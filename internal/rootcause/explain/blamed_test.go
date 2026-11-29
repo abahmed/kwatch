@@ -11,8 +11,8 @@ import (
 
 func rolloutOf(dep inventory.EntityID, at time.Time) inventory.Change {
 	return inventory.Change{Entity: dep, At: at,
-		Fields: []inventory.FieldChange{{Path: "containers[web].image",
-			Before: "web:1", After: "web:2"}}}
+		Fields: []inventory.FieldChange{{Path: "containers[service-a].image",
+			Before: "service-a:1", After: "service-a:2"}}}
 }
 
 // A Deployment degraded for days does not hide the rollout that just
@@ -22,8 +22,8 @@ func TestBlamedChangesLongStandingDegradedRootBlamesRecentRollout(
 	t *testing.T,
 ) {
 	f := newFixture(t)
-	pod := f.workload("shop", "web", 1)[0]
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	pod := f.workload("shop", "service-a", 1)[0]
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	s := f.snapshot()
 	s.Findings = map[inventory.EntityID][]detection.Finding{
 		dep: {{Entity: dep, Mode: "Unavailable", Health: degradedH,
@@ -73,7 +73,7 @@ func TestBlamedChangesRootOnsetStartsAfterLastHealthyMark(t *testing.T) {
 // own onset, so nothing after it is blamed.
 func TestBlamedChangesOldRootWithoutCoversBlamesNothing(t *testing.T) {
 	f := newFixture(t)
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	s := f.snapshot()
 	s.Findings = map[inventory.EntityID][]detection.Finding{
 		dep: {{Entity: dep, Mode: "Unavailable", Health: degradedH,

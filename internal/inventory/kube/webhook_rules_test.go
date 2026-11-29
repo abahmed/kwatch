@@ -52,13 +52,13 @@ func describeHooks(
 func TestWebhookClosedRulesListTheFailClosedRules(t *testing.T) {
 	hook := guardHook("a", admissionv1.Fail, writeRule("", "pods"))
 	hook.NamespaceSelector = &metav1.LabelSelector{
-		MatchLabels: map[string]string{"team": "web"}}
+		MatchLabels: map[string]string{"team": "service-a"}}
 	ignored := guardHook("b", admissionv1.Ignore,
 		writeRule("apps", "deployments"))
 
 	got := describeHooks(t, hook, ignored)
 
-	assert.Equal(t, "guard/guard-svc||pods|*|1|team=web|",
+	assert.Equal(t, "guard/guard-svc||pods|*|1|team=service-a|",
 		got[kube.AttrWebhookClosedRules])
 }
 

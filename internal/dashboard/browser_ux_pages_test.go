@@ -20,15 +20,25 @@ func uxActivity() map[string]any {
 			"kind": "new", "severity": "notify", "workload": "api",
 			"title": "api in shop is not ready", "namespace": "shop"},
 		map[string]any{"id": "inc-002", "at": listAgo(20 * time.Minute),
-			"kind": "resolved", "severity": "page", "workload": "web",
-			"title": "web in shop is not ready", "namespace": "shop"}},
+			"kind": "resolved", "severity": "page", "workload": "service-a",
+			"title": "service-a in shop is not ready", "namespace": "shop"}},
 		"total": 2, "kinds": map[string]int{"new": 1, "resolved": 1},
 		"untold": 0}
 }
 
+// todayRows counts the Activity rows under the "Today" heading.
+const todayRows = `(() => { let today = false, n = 0;
+  for (const li of document.querySelectorAll(".act-list > li")) {
+    if (li.classList.contains("act-day")) {
+      today = li.textContent.trim() === "Today";
+    } else if (today && li.querySelector(".act-row")) n++;
+  }
+  return String(n); })()`
+
 // Activity opens on the last 24 hours, offers 7 days, keeps the last
-// choice in this browser, says how long ago each change was and no
-// longer repeats the title under the sentence.
+// choice in this browser, shows how long ago under the time of today's
+// rows (older days' headings say the day) and no longer repeats the
+// title under the sentence.
 func TestBrowserActivityWindowsAndTimes(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/activity": uxActivity()})
 	tab := pagingTab(t, srv, 390, 844, "/activity", ".act-row")
@@ -37,9 +47,13 @@ func TestBrowserActivityWindowsAndTimes(t *testing.T) {
 	got := evalString(t, tab, pressed+` + "|" + [...document.querySelectorAll(
 	  "[data-act-since]")].map((b) => b.textContent).join(",") + "|" +
 	  document.querySelectorAll(".act-title").length + "|" +
-	  document.querySelector(".act-ago").textContent`)
-	if got != "24h|Last hour,Last 24 hours,Last 7 days|0|10 min ago" {
-		t.Errorf("activity: %q", got)
+	  document.querySelectorAll(".act-ago").length`)
+	// Only today's rows say how long ago: just after midnight the row
+	// of twenty minutes ago is yesterday's.
+	want := "24h|Last hour,Last 24 hours,Last 7 days|0|" +
+		evalString(t, tab, todayRows)
+	if got != want {
+		t.Errorf("activity: %q, want %q", got, want)
 	}
 	err := chromedp.Do(tab, chromedp.Click(`[data-act-since="7d"]`),
 		chromedp.Sleep(300*time.Millisecond),

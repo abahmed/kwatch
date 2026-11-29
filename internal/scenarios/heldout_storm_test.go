@@ -41,8 +41,8 @@ func buildHeldoutMixedStorm(c *cluster) {
 	for _, name := range nodes {
 		c.list(c.node(name, "zone-c"))
 	}
-	stranded := nodeFleet(c, "shop", []string{"cart", "orders", "promo",
-		"reviews", "search-ui", "wishlist"}, []string{"n3", "n4"})
+	stranded := nodePool(c, "shop", []string{"cart", "orders", "promo",
+		"service-e", "search-ui", "wishlist"}, []string{"n3", "n4"})
 	indexer := c.deployment("search", "indexer",
 		clusterRegistry+"/search/indexer:4.2.0", 2)
 	c.list(indexer.objects())

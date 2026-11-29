@@ -42,20 +42,21 @@ func TestSymptomIsNeverPutOnAKindThatCannotHaveIt(t *testing.T) {
 		want   string
 	}{
 		{"secret root, pod member", objID("secret", "shop", "db-creds"),
-			detection.ModeMissingSecret, objID("pod", "shop", "web-5c57-x"),
-			"Pod web-5c57-x in shop couldn't find a Secret it needs."},
+			detection.ModeMissingSecret, objID("pod", "shop", "service-a-5c57-x"),
+			"Pod service-a-5c57-x in shop couldn't find a Secret it needs."},
 		{"aggregated API root, autoscaler member",
 			objID("apiservice", "", "v1.metrics.example.io"),
 			detection.ModeScalingNoMetrics,
-			objID("horizontalpodautoscaler", "shop", "web"),
-			"HorizontalPodAutoscaler web in shop couldn't scale " +
+			objID("horizontalpodautoscaler", "shop", "service-a"),
+			"HorizontalPodAutoscaler service-a in shop couldn't scale " +
 				"automatically."},
 		{"service root, container member", objID("service", "shop", "lookup"),
-			detection.ModeError, objID("container", "shop", "web-7d9f-a/web"),
-			"Container web-7d9f-a/web in shop exited with an error."},
+			detection.ModeError, objID("container", "shop",
+				"service-a-7d9f-a/service-a"),
+			"Container service-a-7d9f-a/service-a in shop exited with an error."},
 		{"node root, service member", objID("node", "", "node-a"),
-			detection.ModeNoEndpoints, objID("service", "shop", "web"),
-			"Service web in shop had no ready pods to send traffic to."},
+			detection.ModeNoEndpoints, objID("service", "shop", "service-a"),
+			"Service service-a in shop had no ready pods to send traffic to."},
 	}
 	for _, c := range cases {
 		p := holderIncident(c.root, c.mode, c.member)
@@ -115,11 +116,11 @@ func TestSymptomOfAGroupNamesEachMember(t *testing.T) {
 // The guard keeps what was right: a root that can have the symptom is
 // its subject.
 func TestSymptomStaysOnARootThatCanHaveIt(t *testing.T) {
-	p := holderIncident(objID("service", "shop", "web"),
-		detection.ModeNoEndpoints, objID("pod", "shop", "web-1"))
+	p := holderIncident(objID("service", "shop", "service-a"),
+		detection.ModeNoEndpoints, objID("pod", "shop", "service-a-1"))
 	d := toDetail(p)
 
-	assert.Equal(t, "Service web in shop has no ready pods to send "+
+	assert.Equal(t, "Service service-a in shop has no ready pods to send "+
 		"traffic to.", whatOf(&d, p))
 	assert.True(t, canHave(objID("Deployment", "shop", "a"), "CrashLoop"))
 	assert.True(t, canHave(inventory.EntityID{Group: "example.com",

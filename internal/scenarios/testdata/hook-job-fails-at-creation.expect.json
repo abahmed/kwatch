@@ -1,0 +1,12 @@
+{
+  "name": "hook-job-fails-at-creation",
+  "description": "A new sync hook Job's pods exit with code 1 until its backoff limit; its own creation is no cause.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "registry//registry.example.com"
+  ],
+  "tail": "20m0s"
+}

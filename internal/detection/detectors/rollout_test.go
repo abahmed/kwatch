@@ -17,8 +17,8 @@ func stsRollout(updated, partition float64) map[string]inventory.Value {
 	return map[string]inventory.Value{
 		kube.AttrReplicas:        inventory.Number(3),
 		kube.AttrReadyReplicas:   inventory.Number(3),
-		kube.AttrRevision:        inventory.Text("web-2"),
-		kube.AttrCurrentRevision: inventory.Text("web-1"),
+		kube.AttrRevision:        inventory.Text("service-a-2"),
+		kube.AttrCurrentRevision: inventory.Text("service-a-1"),
 		kube.AttrCurrentReplicas: inventory.Number(3 - updated),
 		kube.AttrUpdatedReplicas: inventory.Number(updated),
 		kube.AttrPartition:       inventory.Number(partition),
@@ -40,9 +40,9 @@ func rolloutFindings(
 
 func TestWorkloadStatefulSetRolloutStuckNamesUnreadyOrdinal(t *testing.T) {
 	m := newTestModel()
-	sts := newID(kube.KindStatefulSet, "ns", "web")
+	sts := newID(kube.KindStatefulSet, "ns", "service-a")
 	put(m, sts, t0, stsRollout(1, 0))
-	pod := newID(kube.KindPod, "ns", "web-2")
+	pod := newID(kube.KindPod, "ns", "service-a-2")
 	put(m, pod, t0, map[string]inventory.Value{
 		kube.AttrReady: inventory.Bool(false),
 	})
@@ -54,16 +54,16 @@ func TestWorkloadStatefulSetRolloutStuckNamesUnreadyOrdinal(t *testing.T) {
 	require.Len(t, found, 1)
 	assert.Equal(t, "Rollout.Stuck", string(found[0].Mode))
 	assert.Equal(t, detection.Failing, found[0].Health)
-	assert.Contains(t, found[0].Summary, "web-2 not ready")
+	assert.Contains(t, found[0].Summary, "service-a-2 not ready")
 	assert.Contains(t, found[0].Evidence, detection.Evidence{
-		Label: "current revision", Value: "web-1"})
+		Label: "current revision", Value: "service-a-1"})
 	assert.Contains(t, found[0].Evidence, detection.Evidence{
 		Label: "current replicas", Value: "2"})
 }
 
 func TestWorkloadStatefulSetRolloutWaitsForGrace(t *testing.T) {
 	m := newTestModel()
-	sts := newID(kube.KindStatefulSet, "ns", "web")
+	sts := newID(kube.KindStatefulSet, "ns", "service-a")
 	put(m, sts, t0, stsRollout(1, 0))
 
 	eval := evaluate(NewWorkload(0), m, t0.Add(time.Minute), sts, nil)
@@ -76,9 +76,9 @@ func TestWorkloadStatefulSetRolloutHeldByPartitionIsIntentional(
 	t *testing.T,
 ) {
 	m := newTestModel()
-	sts := newID(kube.KindStatefulSet, "ns", "web")
+	sts := newID(kube.KindStatefulSet, "ns", "service-a")
 	put(m, sts, t0, stsRollout(1, 2))
-	pod := newID(kube.KindPod, "ns", "web-0")
+	pod := newID(kube.KindPod, "ns", "service-a-0")
 	put(m, pod, t0, map[string]inventory.Value{
 		kube.AttrReady: inventory.Bool(true)})
 	link(m, pod, inventory.OwnedBy, sts)
@@ -92,9 +92,9 @@ func TestWorkloadStatefulSetRolloutHeldByPartitionWithFailingPod(
 	t *testing.T,
 ) {
 	m := newTestModel()
-	sts := newID(kube.KindStatefulSet, "ns", "web")
+	sts := newID(kube.KindStatefulSet, "ns", "service-a")
 	put(m, sts, t0, stsRollout(1, 2))
-	pod := newID(kube.KindPod, "ns", "web-2")
+	pod := newID(kube.KindPod, "ns", "service-a-2")
 	put(m, pod, t0, map[string]inventory.Value{
 		kube.AttrReady: inventory.Bool(false)})
 	link(m, pod, inventory.OwnedBy, sts)
@@ -105,14 +105,14 @@ func TestWorkloadStatefulSetRolloutHeldByPartitionWithFailingPod(
 	require.Len(t, found, 1)
 	assert.Equal(t, detection.Warning, found[0].Severity)
 	assert.Contains(t, found[0].Summary, "partition 2")
-	assert.Contains(t, found[0].Summary, "web-2 not ready")
+	assert.Contains(t, found[0].Summary, "service-a-2 not ready")
 }
 
 func TestWorkloadStatefulSetRolloutIgnoresSettledAndOnDelete(t *testing.T) {
 	m := newTestModel()
 	settled := newID(kube.KindStatefulSet, "ns", "settled")
 	attrs := stsRollout(3, 0)
-	attrs[kube.AttrCurrentRevision] = inventory.Text("web-2")
+	attrs[kube.AttrCurrentRevision] = inventory.Text("service-a-2")
 	put(m, settled, t0, attrs)
 	onDelete := newID(kube.KindStatefulSet, "ns", "manual")
 	attrs = stsRollout(0, 0)

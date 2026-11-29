@@ -28,7 +28,7 @@ func sandboxFailsOnceThenStarts() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:4", 6)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:4", 6)
 			c.list(w.objects())
 			c.after(10 * time.Minute)
 			born := c.now
@@ -107,11 +107,11 @@ func scaleUpBackendStarting() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:9", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 2)
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(w.objects())
-			c.list(pods[0], pods[1], clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
+			c.list(pods[0], pods[1], clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
 			c.after(10 * time.Minute)
 			setReplicas(w, 3)
 			w.setReady(2)
@@ -119,7 +119,7 @@ func scaleUpBackendStarting() scenario {
 			born := c.now
 			fresh := w.pod(2, "n1", createdAt(born), creating)
 			c.create(fresh)
-			slice := trafficSlice(c, "web", pods[0], pods[1], fresh)
+			slice := trafficSlice(c, "service-a", pods[0], pods[1], fresh)
 			slice.Endpoints[2].Conditions.Ready = boolPtr(false)
 			c.update(slice)
 			c.after(20 * time.Second)
@@ -127,7 +127,7 @@ func scaleUpBackendStarting() scenario {
 			c.update(started)
 			w.setReady(3)
 			c.update(w.objects())
-			c.update(trafficSlice(c, "web", pods[0], pods[1], started))
+			c.update(trafficSlice(c, "service-a", pods[0], pods[1], started))
 		},
 	}
 }

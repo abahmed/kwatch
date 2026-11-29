@@ -18,23 +18,41 @@ var crashLogMarkers = []string{"fatal", "panic:", "connection refused",
 // withoutOwnPredecessor drops the deletion of the affected workload when
 // the same workload was created again afterwards: "kubectl delete" then
 // "kubectl create" leaves a new workload with no earlier working state,
-// so the old one's deletion did not break it.
+// so the old one's deletion did not break it. The workload's own
+// creation is a fact, never a cause, and stays listed; it is dropped
+// only when the lead already says when it was created.
 func withoutOwnPredecessor(
 	f caseFacts, changes []inventory.Change,
 ) []inventory.Change {
 	workload := affectedWorkload(f)
-	if !incident.IsWorkload(workload.Kind) {
-		return changes
+	own := func(id inventory.EntityID) bool {
+		return id == f.p.Root ||
+			id == workload && incident.IsWorkload(workload.Kind)
 	}
+	said := creationInLead(f)
 	out := make([]inventory.Change, 0, len(changes))
 	for _, change := range changes {
-		if change.Deleted && change.Entity == workload &&
-			recreatedAfter(changes, change) {
+		if own(change.Entity) && (change.Created && said ||
+			change.Deleted && recreatedAfter(changes, change)) {
 			continue
 		}
 		out = append(out, change)
 	}
 	return out
+}
+
+// creationInLead reports a lead that says when the workload was
+// created ("has never worked since it was created at 10:01"), so the
+// listed changes need not say it again.
+func creationInLead(f caseFacts) bool {
+	for _, lead := range []func(caseFacts) (string, bool){
+		firstRolloutLead, createdLead,
+	} {
+		if text, ok := lead(f); ok && strings.Contains(leadText(f), text) {
+			return true
+		}
+	}
+	return false
 }
 
 // recreatedAfter reports a creation of the deleted object at or after

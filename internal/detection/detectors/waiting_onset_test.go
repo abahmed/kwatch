@@ -18,7 +18,7 @@ import (
 
 func TestWorkloadWorseningOutageKeepsItsWait(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindDeployment, "shop", "web")
+	id := newID(kube.KindDeployment, "shop", "service-a")
 	replicas := func(at time.Time, ready float64) {
 		put(m, id, at, map[string]inventory.Value{
 			kube.AttrReplicas:      inventory.Number(3),
@@ -41,7 +41,7 @@ func TestWorkloadWorseningOutageKeepsItsWait(t *testing.T) {
 
 func TestWorkloadRecoveryForgetsTheOutageStart(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindDeployment, "shop", "web")
+	id := newID(kube.KindDeployment, "shop", "service-a")
 	replicas := func(at time.Time, ready float64) {
 		put(m, id, at, map[string]inventory.Value{
 			kube.AttrReplicas:      inventory.Number(3),
@@ -141,7 +141,7 @@ func (waitDetector) Detect(
 // sample.
 func TestContainerCPUJitterKeepsItsWait(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindContainer, "default", "web/app")
+	id := newID(kube.KindContainer, "default", "service-a/app")
 	registry := detection.NewRegistry(nil, ContainerResources{})
 	// The limit is old; only usage and throttling went bad at t0.
 	put(m, id, t0.Add(-time.Hour), map[string]inventory.Value{

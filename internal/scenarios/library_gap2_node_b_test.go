@@ -12,17 +12,17 @@ func gap2ConntrackFull() scenario {
 				"workloads on it time out on new connections while "+
 				"their replicas on another node work.",
 			"node//n2", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart",
+			"deployment/shop/service-b", "deployment/shop/cart",
 			"cluster-dns//cluster-dns").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, []string{"n1", "n2"})
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, []string{"n1", "n2"})
 			c.after(2 * time.Minute)
 			n2 := last(c, c.node("n2", "zone-a"))
 			g2Event(c, n2, "Node", "NetfilterConntrackFull", "nf_conntrack: "+
 				"table full, dropping packet", "kernel-monitor", 40)
-			gap2NodeCrash(c, fleet, "n2", 1, "dial tcp 10.96.14.7:5432: "+
+			gap2NodeCrash(c, pool, "n2", 1, "dial tcp 10.96.14.7:5432: "+
 				"i/o timeout", 6)
 		},
 	}

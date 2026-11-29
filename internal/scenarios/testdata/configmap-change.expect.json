@@ -1,11 +1,11 @@
 {
   "name": "configmap-change",
-  "description": "A ConfigMap edit breaks the mounted app.yaml; every pod reloads, exits and crash-loops with an error naming the key.",
-  "root": "configmap/web/frontend-config",
+  "description": "A ConfigMap edit breaks the mounted app.yaml; every pod restarts, exits and crash-loops with an error naming the key.",
+  "root": "configmap/service-a/frontend-config",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "deployment/web/frontend",
+    "deployment/service-a/frontend",
     "node//n1",
     "node//n2",
     "zone//zone-a"

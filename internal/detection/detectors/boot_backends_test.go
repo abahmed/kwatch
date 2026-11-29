@@ -48,7 +48,7 @@ func TestServiceNoEndpointsWaitsForStartingPods(t *testing.T) {
 
 func TestServiceNoEndpointsKeepsCrashLoopingPods(t *testing.T) {
 	model, svc, pod := backendRig(0)
-	container := newID(kube.KindContainer, "shop", "web-1/app")
+	container := newID(kube.KindContainer, "shop", "service-a-1/app")
 	put(model, container, t0, map[string]inventory.Value{
 		kube.AttrRestarts: inventory.Number(2)})
 	relateEntity(model, container, inventory.PartOf, pod)

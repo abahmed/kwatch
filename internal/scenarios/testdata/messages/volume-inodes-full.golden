@@ -1,15 +1,15 @@
 10:04:15 settled
-🟠 Volume claim spool in mail (prod-eu-1) is failing: volume has used over 95% of its inodes. Its inodes are 99% used, its space 12 GiB of 100 GiB, and it is used by relay. relay fails with "queue: cannot create /var/spool/relay/new/1760000000.M1P7: No space left on device". Affected: relay.
+🟠 Volume claim spool in mail (prod-eu-1) is failing: volume has used over 95% of its inodes. Its inodes are 99% used, its space 12 GiB of 100 GiB, and it is used by service-d. service-d fails with "queue: cannot create /var/spool/service-d/new/1760000000.M1P7: No space left on device". Affected: service-d.
 Related alerts: 1 crash loop
 To check the size and capacity of the full volume claim, run kubectl describe pvc spool -n mail
 🟠 Volume claim spool in mail (prod-eu-1) is failing: volume has used over 95% of its inodes.
 | 🟠 Volume claim **spool** in **mail** (**prod-eu-1**) is failing: volume has used over 95% of its inodes.
-| Its inodes are 99% used, its space 12 GiB of 100 GiB, and it is used by **relay**.
-| **relay** fails with
+| Its inodes are 99% used, its space 12 GiB of 100 GiB, and it is used by **service-d**.
+| **service-d** fails with
 | ```
-| queue: cannot create /var/spool/relay/new/1760000000.M1P7: No space left on device
+| queue: cannot create /var/spool/service-d/new/1760000000.M1P7: No space left on device
 | ```
-| Affected: **relay**.
+| Affected: **service-d**.
 | Related alerts: 1 crash loop
 | To check the size and capacity of the full volume claim, run
 | ```

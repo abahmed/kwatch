@@ -19,14 +19,14 @@ func pagingScenarios() []scenario {
 	}
 }
 
-// pagingFleet lists n single-replica Deployments in shop, each behind a
+// pagingPool lists n single-replica Deployments in shop, each behind a
 // Service of type st and on a node of its own, so the failures share no
 // node. A Service makes a workload explain itself: its cause is the
 // workload's own failure, not nothing.
-func pagingFleet(
+func pagingPool(
 	c *cluster, n int, st corev1.ServiceType,
 ) ([]*workload, []string) {
-	var fleet []*workload
+	var pool []*workload
 	var nodes []string
 	for i := range n {
 		node := fmt.Sprintf("n%d", i)
@@ -40,30 +40,30 @@ func pagingFleet(
 		svc := clusterService(c, "shop", name, 8080)
 		svc.Spec.Type = st
 		c.list(svc, trafficSlice(c, name, p))
-		fleet, nodes = append(fleet, w), append(nodes, node)
+		pool, nodes = append(pool, w), append(nodes, node)
 	}
-	return fleet, nodes
+	return pool, nodes
 }
 
-// crashServiced crash-loops the first count apps of the fleet, each with
+// crashServiced crash-loops the first count apps of the pool, each with
 // its own error, taken from outageDependencies from index first on, and
 // leaves their Services without a ready endpoint.
 func crashServiced(
-	c *cluster, fleet []*workload, nodes []string, count, first int,
+	c *cluster, pool []*workload, nodes []string, count, first int,
 ) {
 	c.after(2 * time.Minute)
 	for restarts := int32(1); restarts <= 5; restarts++ {
 		for i := range count {
-			outageCrash(c, fleet[i], nodes[i], first+i, restarts)
+			outageCrash(c, pool[i], nodes[i], first+i, restarts)
 			c.update(trafficUnreadySlice(c, fmt.Sprintf("app%d", i),
-				fleet[i].pod(0, nodes[i])))
+				pool[i].pod(0, nodes[i])))
 			c.after(time.Second)
 		}
 		c.after(20 * time.Second)
 	}
 }
 
-// outageRoots lists the roots of the first count apps of shop's fleet
+// outageRoots lists the roots of the first count apps of shop's pool
 // after app0, as expectations name them.
 func outageRoots(count int) []string {
 	var roots []string

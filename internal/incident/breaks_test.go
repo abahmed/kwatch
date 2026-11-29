@@ -29,19 +29,19 @@ func crashing(restarts float64) map[string]inventory.Value {
 		kube.AttrStateReason:  inventory.Text("CrashLoopBackOff"),
 		kube.AttrLastReason:   inventory.Text("OOMKilled"),
 		kube.AttrLastExitCode: inventory.Number(137),
-		kube.AttrImage:        inventory.Text("registry.io/shop/web:1.2"),
+		kube.AttrImage:        inventory.Text("registry.io/shop/service-a:1.2"),
 		kube.AttrMemoryLimit:  inventory.Number(256 << 20),
 	}
 }
 
 func TestBreakSnapshotKeepsFirstAndWorst(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	r.observe(pod)
 	addContainer(t, r, pod, "app", crashing(3))
 	addContainer(t, r, pod, "sidecar", map[string]inventory.Value{
 		kube.AttrReady: inventory.Bool(true)})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 
 	breaks := r.only().Journal.Breaks
 	require.Len(t, breaks, 1)
@@ -73,29 +73,29 @@ func TestBreakSnapshotKeepsFirstAndWorst(t *testing.T) {
 
 func TestBreakSnapshotSkipsIncidentsWithoutFailingContainers(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	assert.Empty(t, r.only().Journal.Breaks)
 }
 
 func TestBreakSnapshotIsBoundedAndPersisted(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	r.observe(pod)
 	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g", "h",
 		"i", "j", "k", "l"} {
 		addContainer(t, r, pod, name, crashing(1))
 	}
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	records := r.m.Export()
 	require.Len(t, records[0].Breaks, 1)
 	assert.Len(t, records[0].Breaks[0].Containers, maxBreakContainers)
-	assert.Equal(t, "web:1.2",
+	assert.Equal(t, "service-a:1.2",
 		records[0].Breaks[0].Containers[0].Image[len("registry.io/shop/"):])
 }
 
 func TestContainersOfCutsToLimit(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	r.observe(pod)
 	addContainer(t, r, pod, "a", crashing(1))
 	addContainer(t, r, pod, "b", crashing(5))

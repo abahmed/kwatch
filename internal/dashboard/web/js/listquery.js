@@ -14,10 +14,11 @@
   var STATES = ["open", "settling", "flapping", "recovering", "resolved"];
   var ACKED = ["true", "false"];
   var SINCE = ["", "24h", "72h"];
-  /* The tabs of the Active list (the API's ?bucket=; "all" sends none):
-     what needs attention, what has gone on unchanged for over a day,
-     and cleanup (leftovers). */
-  var BUCKETS = ["attention", "ongoing", "cleanup", "all"];
+  /* A part of the Active list (the API's ?bucket=, a filter like the
+     others): what has gone on unchanged for over a day, or cleanup
+     (leftovers). The old tabs' links (bucket=attention, bucket=all)
+     open every active issue. */
+  var BUCKETS = ["", "ongoing", "cleanup"];
   var AGES = ["", "today", "day"];
   /* The columns the table sorts by (the API's sort fields). */
   var SORTS = ["", "severity", "title", "namespace", "object", "status",
@@ -45,15 +46,7 @@
   function blank() {
     return { q: "", severity: [], namespace: [], kind: [], state: [],
       acked: [], stopped: [], node: [], mode: [], status: "active", since: "", age: "", sort: "", dir: "",
-      page: 1, pageSize: 50, like: "", bucket: "attention" };
-  }
-
-  /* implicit: the tab a view without ?bucket= shows: Needs attention
-     for the plain Active list, all of it for any narrowed view, so a
-     link with filters (an Overview link, a saved view) opens as it
-     always did. */
-  function implicit(f) {
-    return f.status === "active" && !used(f) ? "attention" : "all";
+      page: 1, pageSize: 50, like: "", bucket: "" };
   }
 
   /* MULTI: the list filters, as they are named in the address. */
@@ -115,7 +108,7 @@
     var offset = number(p.get("offset"), function (n) { return n > 0; }, 0);
     f.page = number(p.get("page"), function (n) { return n >= 1 && n <= MAX_PAGE; },
       Math.min(MAX_PAGE, Math.floor(offset / f.pageSize) + 1));
-    f.bucket = pick(p.get("bucket"), BUCKETS) || implicit(f);
+    f.bucket = f.status === "active" ? pick(p.get("bucket"), BUCKETS) : "";
     return f;
   }
 
@@ -138,7 +131,7 @@
     if (f.sort && f.dir) p.set("dir", f.dir);
     if (f.page > 1) p.set("page", String(f.page));
     if (f.pageSize && f.pageSize !== 50) p.set("pageSize", String(f.pageSize));
-    if (f.status === "active" && f.bucket && f.bucket !== implicit(f)) p.set("bucket", f.bucket);
+    if (f.status === "active" && f.bucket) p.set("bucket", f.bucket);
     return "?" + p.toString();
   }
 
@@ -146,7 +139,8 @@
      don't). */
   function used(f) {
     return !!(f.q || f.like || MULTI.some(function (k) { return f[k].length; }) ||
-      (f.since && f.status !== "active") || f.age);
+      (f.since && f.status !== "active") || f.age ||
+      (f.bucket && f.status === "active"));
   }
 
   /* sinceMidnight: how long ago midnight today was, in UTC or this
@@ -176,7 +170,7 @@
     if (f.age === "day") p.set("startedBefore", "24h");
     if (f.sort) p.set("sort", f.sort);
     if (f.sort && f.dir) p.set("dir", f.dir);
-    if (f.status === "active" && f.bucket && f.bucket !== "all") p.set("bucket", f.bucket);
+    if (f.status === "active" && f.bucket) p.set("bucket", f.bucket);
     p.set("page", String(f.page));
     p.set("pageSize", String(f.pageSize));
     return p;
@@ -193,11 +187,18 @@
     { id: "long", label: "Going on over a day",
       title: "Active issues that started more than a day ago.",
       set: { age: "day" } },
+    { id: "ongoing", label: "Ongoing",
+      title: "Open for over a day and unchanged since.",
+      set: { bucket: "ongoing" } },
+    { id: "cleanup", label: "Cleanup",
+      title: "Leftovers: objects stuck while deleted, unused Services " +
+        "or claims, expired certificates nothing uses.",
+      set: { bucket: "cleanup" } },
     { id: "resolved", label: "Recently resolved",
       title: "Issues resolved in the last 24 hours.",
       set: { status: "resolved", since: "24h" } },
-    { id: "stopped", label: "Stopped tracking",
-      title: "Resolved issues kwatch stopped tracking while they were still failing.",
+    { id: "stopped", label: "Stopped watching",
+      title: "Resolved issues kwatch stopped watching while they were still failing.",
       set: { status: "resolved", stopped: ["true"] } }
   ];
 
@@ -213,7 +214,6 @@
       f.sort = current.sort;
       f.dir = current.dir;
     }
-    f.bucket = implicit(f);
     return f;
   }
 
@@ -221,7 +221,8 @@
 
   function sameFilters(a, b) {
     return a.q === b.q && a.like === b.like && a.status === b.status && a.since === b.since &&
-      a.age === b.age && MULTI.every(function (k) { return sameList(a[k], b[k]); });
+      a.age === b.age && (a.bucket || "") === (b.bucket || "") &&
+      MULTI.every(function (k) { return sameList(a[k], b[k]); });
   }
 
   /* copy is f with its lists copied, so a change never reaches f. */
@@ -242,6 +243,6 @@
   KW.listQuery = { blank: blank, parse: parse, search: search, used: used, ID: ID,
     api: api, PRESETS: PRESETS,
     presetState: presetState, matchPreset: matchPreset,
-    sameFilters: sameFilters, copy: copy, MULTI: MULTI, BUCKETS: BUCKETS,
-    implicit: implicit, SIZES: SIZES, STATUSES: STATUSES, SORTS: SORTS };
+    sameFilters: sameFilters, copy: copy, MULTI: MULTI,
+    SIZES: SIZES, STATUSES: STATUSES, SORTS: SORTS };
 })();

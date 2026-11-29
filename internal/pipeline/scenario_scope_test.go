@@ -70,20 +70,20 @@ func TestEngineScopedRolloutIncidentDeliversResolve(t *testing.T) {
 	start := time.Date(2026, 9, 29, 14, 0, 0, 0, time.UTC)
 	h := scopedHarness(t, start)
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	old, oldRS := deployment("payments")
+	old, oldRS := deployment("service-b")
 	old.Spec.Template = podTemplate("app:2.2")
 	h.add(kube.DeploymentSchema(), old)
 	h.add(kube.ReplicaSetSchema(), oldRS)
-	h.add(kube.PodSchema{}, pod("payments-old", oldRS.Name, "n1", true,
+	h.add(kube.PodSchema{}, pod("service-b-old", oldRS.Name, "n1", true,
 		start))
 	h.run(start.Add(time.Minute), 10*time.Second)
 	updated := old.DeepCopy()
 	updated.Spec.Template = podTemplate("app:2.3")
 	h.engine.Submit(ctxBackground(), kube.NewTranslator(
 		kube.DeploymentSchema()).Updated(old, updated, h.now)...)
-	newRS := replicaSet("payments-9c", "payments")
+	newRS := replicaSet("service-b-9c", "service-b")
 	h.add(kube.ReplicaSetSchema(), newRS)
-	crashing := crashingPod("payments-new", newRS.Name, "n1",
+	crashing := crashingPod("service-b-new", newRS.Name, "n1",
 		h.now.Add(40*time.Second))
 	h.add(kube.PodSchema{}, crashing)
 	h.run(start.Add(6*time.Minute), 10*time.Second)
@@ -93,7 +93,7 @@ func TestEngineScopedRolloutIncidentDeliversResolve(t *testing.T) {
 			joinTitles(h))
 	}
 
-	fixed := pod("payments-new", newRS.Name, "n1", true, h.now)
+	fixed := pod("service-b-new", newRS.Name, "n1", true, h.now)
 	fixed.ResourceVersion = "next"
 	h.engine.Submit(ctxBackground(), kube.NewTranslator(
 		kube.PodSchema{}).Updated(crashing, fixed, h.now)...)

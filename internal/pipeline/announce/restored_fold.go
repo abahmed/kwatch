@@ -42,7 +42,10 @@ func (c *Collector) carriesThread(d incident.Decision) bool {
 // so they are not news of their own, and the restored-incidents summary
 // names them like their siblings. It only holds in the restore grace,
 // before that summary goes out. Updates and resolves of a held problem
-// fold into the held entry.
+// fold into the held entry. A problem that began while the previous
+// session was watching (inSightBefore) is not held: kwatch saw it
+// before it stopped and told nobody yet, so it is announced, rolled up
+// or digested as without the restart.
 func (c *Collector) holdWarm(
 	ctx context.Context, now time.Time, decisions []incident.Decision,
 ) []incident.Decision {
@@ -83,7 +86,8 @@ func (c *Collector) holdWarmOne(
 	held := indexOfIncident(s.Warm, id)
 	switch {
 	case held < 0 && d.Action == incident.Announce &&
-		d.Incident.Tier == incident.Notify && c.predatesBoot(d.Incident, now):
+		d.Incident.Tier == incident.Notify &&
+		c.predatesBoot(d.Incident, now) && !c.inSightBefore(d.Incident):
 		s.Warm = append(s.Warm, d)
 		c.env.Incidents.HoldAnnouncement(id)
 		c.env.Incidents.RecordRolledUp(id)
@@ -124,6 +128,24 @@ func (c *Collector) predatesBoot(p incident.Incident, now time.Time) bool {
 		}
 	}
 	return !first.IsZero() && first.Before(boot.Add(-StartupWindow))
+}
+
+// inSightBefore reports a problem whose findings began before the
+// previous session stopped (the restart's time less its downtime), so
+// that session was watching when it began. Without a known restart it
+// reports false.
+func (c *Collector) inSightBefore(p incident.Incident) bool {
+	r := c.env.Restart
+	if r.At.IsZero() {
+		return false
+	}
+	stopped := r.At.Add(-r.Down)
+	for _, m := range p.Members {
+		if !m.Advisory && !m.Since.IsZero() && m.Since.Before(stopped) {
+			return true
+		}
+	}
+	return false
 }
 
 // takeWarm returns the problems the restored summary takes in, as

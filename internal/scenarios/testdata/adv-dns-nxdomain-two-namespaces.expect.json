@@ -3,7 +3,7 @@
   "description": "Two workloads in different namespaces fail on the same vanished vendor host with different resolver messages while cluster DNS is healthy.",
   "root": "deployment/shop/checkout",
   "otherRoots": [
-    "deployment/billing/invoicer"
+    "deployment/service-c/invoicer"
   ],
   "tier": "notify",
   "maxMessages": 4,

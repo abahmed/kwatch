@@ -1,13 +1,13 @@
 10:04:15 settled
-🟠 exporter in billing (prod-eu-1) keeps crashing because external endpoint db.example.com:5432 refuses connections. It fails with "dial tcp db.example.com:5432: connect: connection refused". Every error mentions it. All six failing apps use it. Affected: invoicer and ledger in billing; api in orders; and two others. To read the output of the last crash, run kubectl logs deploy/exporter -c app -n billing --previous
-Proof: both replicas fail, on 2 nodes (exporter); both replicas fail, on 2 nodes (invoicer); both replicas fail, on 2 nodes (ledger).
-🟠 exporter in billing (prod-eu-1) keeps crashing because external endpoint db.example.com:5432 refuses connections.
-| 🟠 **exporter** in **billing** (**prod-eu-1**) keeps crashing because external endpoint **db.example.com:5432** refuses connections.
+🟠 api in orders (prod-eu-1) keeps crashing because external endpoint db.example.com:5432 refuses connections. It fails with "dial tcp db.example.com:5432: connect: connection refused". Every error mentions it. All six failing apps use it. Affected: notifier and worker in orders; exporter in service-c; and two others. To read the output of the last crash, run kubectl logs deploy/api -c app -n orders --previous
+Proof: both replicas fail, on 2 nodes (api); both replicas fail, on 2 nodes (notifier); both replicas fail, on 2 nodes (worker).
+🟠 api in orders (prod-eu-1) keeps crashing because external endpoint db.example.com:5432 refuses connections.
+| 🟠 **api** in **orders** (**prod-eu-1**) keeps crashing because external endpoint **db.example.com:5432** refuses connections.
 | It fails with `dial tcp db.example.com:5432: connect: connection refused`. Every error mentions it.
 | All six failing apps use it.
-| Affected: **invoicer** and **ledger** in **billing**; **api** in **orders**; and two others.
+| Affected: **notifier** and **worker** in **orders**; **exporter** in **service-c**; and two others.
 | To read the output of the last crash, run
 | ```
-| kubectl logs deploy/exporter -c app -n billing --previous
+| kubectl logs deploy/api -c app -n orders --previous
 | ```
-| *Proof: both replicas fail, on 2 nodes (exporter); both replicas fail, on 2 nodes (invoicer); both replicas fail, on 2 nodes (ledger).*
+| *Proof: both replicas fail, on 2 nodes (api); both replicas fail, on 2 nodes (notifier); both replicas fail, on 2 nodes (worker).*

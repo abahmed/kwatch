@@ -58,6 +58,6 @@ func TestFinishedPodsOnTheNodeAreNotFailing(t *testing.T) {
 	hostedPod(t, r, "evicted", "Failed", false)
 	assert.False(t, hostedFailing(r.model, node))
 
-	hostedPod(t, r, "web-1", "Running", false)
+	hostedPod(t, r, "service-a-1", "Running", false)
 	assert.True(t, hostedFailing(r.model, node))
 }

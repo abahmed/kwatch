@@ -8,6 +8,6 @@
     "node//r1",
     "node//r2",
     "deployment/ci/runner",
-    "deployment/web/portal"
+    "deployment/service-a/portal"
   ]
 }

@@ -19,7 +19,7 @@ func borderlineTrafficScenarios() []scenario {
 }
 
 // borderlineRouteAndGatewayEdit: the Gateway is edited (its listener
-// gets a new certificate reference) and thirty seconds later the web
+// gets a new certificate reference) and thirty seconds later the service-a
 // HTTPRoute is edited to attach to a listener the Gateway does not
 // have. The route edit is the root; the Gateway edit is the plausible
 // alternative.
@@ -30,20 +30,20 @@ func borderlineRouteAndGatewayEdit() scenario {
 			Description: "A Gateway edit and an HTTPRoute edit land " +
 				"thirty seconds apart; the route names a listener the " +
 				"Gateway does not have.",
-			Root:        "httproute.gateway.networking.k8s.io/shop/web",
+			Root:        "httproute.gateway.networking.k8s.io/shop/service-a",
 			Tier:        "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"service/shop/web",
-				"deployment/shop/web"},
+			MustNotBlame: []string{"service/shop/service-a",
+				"deployment/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
 			gateway := trafficGateway(c)
 			c.list(gateway, trafficRoute(c, 1, "https", "True",
 				"Accepted", ""))
@@ -54,17 +54,17 @@ func borderlineRouteAndGatewayEdit() scenario {
 				map[string]any{"name": "https", "port": int64(443),
 					"protocol": "HTTPS", "tls": map[string]any{
 						"certificateRefs": []any{map[string]any{
-							"name": c.n("web-tls-2026")}}}}}
+							"name": c.n("service-a-tls-2026")}}}}}
 			c.update(edited)
 			c.after(30 * time.Second)
-			c.update(trafficRoute(c, 2, "web-https", "False",
-				"NoMatchingParent", "No listener named web-https"))
+			c.update(trafficRoute(c, 2, "service-a-https", "False",
+				"NoMatchingParent", "No listener named service-a-https"))
 			c.after(5 * time.Minute)
 		},
 	}
 }
 
-// borderlineTwoPolicies: a minute apart, the payments team adds a policy
+// borderlineTwoPolicies: a minute apart, the service-b team adds a policy
 // allowing the api to reach the cache and another that allows only DNS
 // egress. The api times out on its database. NetworkPolicies are
 // additive allow-lists: the first policy to select the pods for egress
@@ -82,15 +82,15 @@ func borderlineTwoPolicies() scenario {
 				"land a minute apart; the first isolates their egress " +
 				"to the cache port, the second adds DNS; the pods time " +
 				"out reaching their database.",
-			Root: "networkpolicy/payments/allow-cache", Tier: "notify",
+			Root: "networkpolicy/service-b/allow-cache", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2",
 				"cluster-dns//cluster-dns"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			api := c.deployment("payments", "api",
-				"registry.example.com/pay:6", 2)
+			api := c.deployment("service-b", "api",
+				"registry.example.com/service-i:6", 2)
 			c.list(api.objects())
 			c.list(api.pod(0, "n1"), api.pod(1, "n2"))
 			c.after(time.Minute)
@@ -99,7 +99,7 @@ func borderlineTwoPolicies() scenario {
 			c.create(clusterEgressPolicy(c, api))
 			c.after(20 * time.Second)
 			message := "FATAL: failed to connect to `host=10.0.3.4 " +
-				"user=payments database=payments`: dial error (dial tcp " +
+				"user=service-b database=service-b`: dial error (dial tcp " +
 				"10.0.3.4:5432: i/o timeout)"
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				c.update(api.pod(0, "n1", crashLoop(1, "Error", message,
@@ -120,7 +120,7 @@ func borderlineAllowCache(
 	tcp := corev1.ProtocolTCP
 	redis := intstr.FromInt32(6379)
 	return &networkingv1.NetworkPolicy{
-		ObjectMeta: clusterMeta(c, "payments", "allow-cache", "netpol"),
+		ObjectMeta: clusterMeta(c, "service-b", "allow-cache", "netpol"),
 		Spec: networkingv1.NetworkPolicySpec{
 			PodSelector: metav1.LabelSelector{
 				MatchLabels: w.deployment.Spec.Template.Labels,

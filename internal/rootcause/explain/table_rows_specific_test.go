@@ -46,10 +46,10 @@ var workloadRowCases = []rowCase{
 			f.fail(pods[0], "Pending", degradedH, 2, "")
 			return pods[0]
 		}},
-	{row: "policy-restricts", want: "networkpolicy/pay/deny",
+	{row: "policy-restricts", want: "networkpolicy/service-i/deny",
 		build: func(f *fixture) inventory.EntityID {
-			pods := f.workload("pay", "api", 2)
-			policy := inventory.CoreID(kube.KindNetworkPolicy, "pay", "deny")
+			pods := f.workload("service-i", "api", 2)
+			policy := inventory.CoreID(kube.KindNetworkPolicy, "service-i", "deny")
 			f.add(policy)
 			f.change(policy, 1)
 			for _, pod := range pods {
@@ -90,7 +90,7 @@ var clusterRowCases = []rowCase{
 	{row: "registry-refuses", want: "registry//registry.corp.example",
 		build: func(f *fixture) inventory.EntityID {
 			var first inventory.EntityID
-			for _, name := range []string{"api", "web"} {
+			for _, name := range []string{"api", "service-a"} {
 				pod := f.workload("shop", name, 1)[0]
 				image := inventory.CoreID(kube.KindImage, "",
 					"registry.corp.example/shop/"+name+":1")
@@ -171,7 +171,7 @@ var clusterRowCases = []rowCase{
 		build: func(f *fixture) inventory.EntityID {
 			api := inventory.CoreID(kube.KindAPIService, "",
 				"v1beta1.metrics.k8s.io")
-			hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+			hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 			f.add(api, hpa)
 			f.fail(api, "APIServiceUnavailable", degradedH, 1, "")
 			f.fail(hpa, "Scaling.NoMetrics", degradedH, 2, "")
@@ -226,7 +226,7 @@ var clusterRowCases = []rowCase{
 // createCase makes two ReplicaSets fail to create pods with text.
 func createCase(f *fixture, text string) inventory.EntityID {
 	var first inventory.EntityID
-	for _, name := range []string{"api", "web"} {
+	for _, name := range []string{"api", "service-a"} {
 		f.workload("shop", name, 0)
 		rs := inventory.CoreID(kube.KindReplicaSet, "shop", name+"-1")
 		f.fail(rs, "FailedCreate", failingH, 2, text)

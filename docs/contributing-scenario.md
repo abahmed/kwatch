@@ -125,6 +125,33 @@ go test ./internal/scenarios -run TestScenarioRatchetHolds -update-ratchet
 A scenario that opts out of the first-message gate with `RevisesRoot` is
 still judged on its final root and still counts for the ratchet.
 
+## Restore parity
+
+Every other scenario test replays a log through one engine that never
+restarts. `TestScenarioRestoreParity` restarts kwatch inside committed
+scenarios: the first session saves its state through the real incident store
+into a real state file and stops; a new engine restores from that file, gets
+the initial list informers would deliver, and finishes the log. Each sampled
+scenario restarts twice, in the middle of its log and just after its first
+message. The restored run must end with the same open incidents (root,
+members, tier, state) and the same cause and confidence level, and must tell
+people the same after the restart as the uninterrupted replay.
+
+One scenario in eight is sampled by a stable hash of its name.
+`KWATCH_RESTORE_SAMPLE=N` samples one in N, `all` every scenario.
+
+`internal/scenarios/testdata/restore_parity_known.txt` lists the scenarios
+known to diverge today, with the kinds of divergence (`open`, `membership`,
+`tier`, `state`, `cause`, `messages`) and the first difference found. A
+listed scenario may diverge in the kinds its line names. Any other
+divergence fails, and so does a listed kind that no longer diverges, so the
+list only shrinks. After a fix, rewrite it and read the diff:
+
+```sh
+KWATCH_RESTORE_SAMPLE=all go test ./internal/scenarios \
+  -run TestScenarioRestoreParity -update-restore-parity
+```
+
 ## Adversarial scenarios
 
 `library_adversarial_*_test.go` holds scenarios written by someone who did

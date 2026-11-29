@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -79,10 +80,7 @@ func probeResultEvidence(note inventory.Note) []detection.Evidence {
 // exit 1 on SIGTERM). Its probes fail because the process is gone or
 // not listening yet, so they are a symptom.
 func crashedByItself(ctx detection.Context, e inventory.Entity) bool {
-	code, known := number(e, kube.AttrLastExitCode)
-	return known &&
-		reasons.CrashExit(int(code), text(e, kube.AttrLastReason)) &&
-		!livenessKillAtExit(ctx, e)
+	return judge.CrashExit(e) && !livenessKillAtExit(ctx, e)
 }
 
 // probeSummary is what a failing probe of a container says. A liveness

@@ -6,10 +6,10 @@ Content-Type: application/json
   "cluster": "dev",
   "key": "p-42",
   "lines": [
-    "payments ran out of memory 3 times."
+    "service-b ran out of memory 3 times."
   ],
   "marker": "✅",
-  "note": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
+  "note": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
   "resolved": true,
   "revision": 3,
   "route": {
@@ -21,7 +21,7 @@ Content-Type: application/json
     ],
     "Severity": "critical"
   },
-  "short": "✅ payments in shop is healthy again.",
+  "short": "✅ service-b in shop is healthy again.",
   "status": "resolved",
-  "title": "payments crashed in shop"
+  "title": "service-b crashed in shop"
 }

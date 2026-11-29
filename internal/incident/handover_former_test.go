@@ -64,7 +64,7 @@ func TestRestoredIncidentOfAMissingRootIsHandedOverByItsMembers(
 func TestMemberEntitiesAreSortedUniqueAndBounded(t *testing.T) {
 	p := &Incident{Members: map[detection.Key]detection.Finding{}}
 	for i := 0; i < maxSavedMembers+5; i++ {
-		s := podSig("web-" + string(rune('a'+i)))
+		s := podSig("service-a-" + string(rune('a'+i)))
 		p.Members[s.Key()] = s
 		other := s
 		other.Reason = reasons.OOMKilled
@@ -72,7 +72,7 @@ func TestMemberEntitiesAreSortedUniqueAndBounded(t *testing.T) {
 	}
 	got := memberEntities(p)
 	assert.Len(t, got, maxSavedMembers)
-	assert.Equal(t, "web-a", got[0].Name)
+	assert.Equal(t, "service-a-a", got[0].Name)
 }
 
 // A second restart inside the restore grace, before any member came

@@ -31,7 +31,7 @@ func borderlinePolicyAndConfig() scenario {
 			Description: "A ConfigMap edit and an egress NetworkPolicy " +
 				"land together; the pods then time out reaching their " +
 				"database.",
-			Root: "networkpolicy/payments/restrict-egress", Tier: "notify",
+			Root: "networkpolicy/service-b/restrict-egress", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) { policyAndConfig(c, dialTimeoutMessage) },
@@ -41,17 +41,17 @@ func borderlinePolicyAndConfig() scenario {
 // dialTimeoutMessage is the database timeout the api reports once the
 // policy is in place.
 const dialTimeoutMessage = "FATAL: failed to connect to `host=10.0.3.4 " +
-	"user=payments database=payments`: dial error (dial tcp " +
+	"user=service-b database=service-b`: dial error (dial tcp " +
 	"10.0.3.4:5432: i/o timeout)"
 
 // policyAndConfig edits the api ConfigMap, creates an egress policy ten
 // seconds later and fails both replicas with message.
 func policyAndConfig(c *cluster, message string) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	cm := configMap(c, "payments", "api-config",
+	cm := configMap(c, "service-b", "api-config",
 		map[string]string{"log_format": "text"})
-	api := c.deployment("payments", "api",
-		"registry.example.com/pay:6", 2)
+	api := c.deployment("service-b", "api",
+		"registry.example.com/service-i:6", 2)
 	configTemplate(api, func(spec *corev1.PodSpec) {
 		spec.Containers[0].EnvFrom = []corev1.EnvFromSource{{
 			ConfigMapRef: &corev1.ConfigMapEnvSource{

@@ -13,11 +13,11 @@ import (
 // that does not cut its text sends a request its service rejects.
 func Oversized(n int) notification.Message {
 	m := withKey(Announce(), "p-huge")
-	line := "сбой *payments* [x](http://e) é " +
+	line := "сбой *service-b* [x](http://e) é " +
 		strings.Repeat("y", 40) + "\n"
 	body := strings.Repeat(line, n/len(line)+1)
-	m.Note = "🔴 payments in shop is crash-looping.\n" + body
-	m.Short = "🔴 " + strings.Repeat("payments ", n/9+1)
+	m.Note = "🔴 service-b in shop is crash-looping.\n" + body
+	m.Short = "🔴 " + strings.Repeat("service-b ", n/10+1)
 	m.Doc = nil
 	m.Output = strings.Split(strings.TrimSpace(body), "\n")
 	return m

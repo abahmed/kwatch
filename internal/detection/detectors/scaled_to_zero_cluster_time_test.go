@@ -56,7 +56,7 @@ func TestWorkloadScaledToZeroWithUnknownStartSaysSo(t *testing.T) {
 
 	require.Len(t, got, 1)
 	assert.Equal(t, "Is scaled to 0 (since before kwatch started) but "+
-		"Ingress shop/web still routes traffic to it via Service api",
+		"Ingress shop/service-a still routes traffic to it via Service api",
 		got[0].Summary)
 	assert.Equal(t, detection.Warning, got[0].Severity)
 }

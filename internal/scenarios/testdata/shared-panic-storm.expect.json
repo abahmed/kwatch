@@ -8,7 +8,7 @@
     "node//s1",
     "node//s2",
     "deployment/tenants/router",
-    "deployment/tenants/billing",
+    "deployment/tenants/service-c",
     "deployment/tenants/search",
     "deployment/tenants/reports"
   ]

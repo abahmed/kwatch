@@ -9,7 +9,7 @@ import (
 // The model keeps only the relations that hold now, so a dependency
 // removed just before a failure would leave no trace. LinkJournal turns
 // the end of a link between long-lived objects into a change of the
-// object that held it ("Service payments stopped routing to deployment
+// object that held it ("Service service-b stopped routing to deployment
 // api"), so the rules and the list of recent changes can name it.
 //
 // Only links people configure are recorded:

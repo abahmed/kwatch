@@ -1,0 +1,11 @@
+{
+  "name": "removed-engine-two-services",
+  "description": "An uninstalled policy engine left six webhooks calling its two gone Services, its release stuck uninstalling and four expired certificates, beside another operator whose webhook Service has no ready pods: two incidents, one per install.",
+  "root": "helmrelease/apps/engine",
+  "otherRoots": [
+    "service/apps/telemetry-operator-webhook"
+  ],
+  "tier": "digest",
+  "maxMessages": 2,
+  "tail": "1h0m0s"
+}

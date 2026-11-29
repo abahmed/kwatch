@@ -30,13 +30,13 @@ func zoneNodesLostStaggered() scenario {
 				nodes[name] = c.node(name, zones[name])
 				c.list(nodes[name])
 			}
-			fleet := nodeFleet(c, "shop",
+			pool := nodePool(c, "shop",
 				[]string{"cart", "search", "auth"}, names)
 			c.after(2 * time.Minute)
 			for step, lost := range []string{"a1", "a2", "a3"} {
 				nodeLose(c, nodes[lost])
 				c.after(40 * time.Second)
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(step, lost, notReady))
 					w.setReady(int32(len(names) - step - 1))
 					c.update(w.objects())

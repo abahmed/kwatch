@@ -390,7 +390,7 @@ the temporary copy. Only the Lease holder opens the file for writing, and every
 write checks a claim epoch, so a process that lost the Lease cannot overwrite
 newer state.
 
-On Pro, a restart reloads the last 24 hours of change records (the newest 1024) and
+On Pro, a restart restores the last 24 hours of change records (the newest 1024) and
 each workload's last healthy time into the model, before the sources report,
 with the original actors and times. The comparison of fingerprints with the
 cluster then adds only what the records do not explain: a change the records

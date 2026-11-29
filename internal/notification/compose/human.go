@@ -273,7 +273,7 @@ func sentenceCase(text string) string {
 }
 
 // endSentence ends text with a full stop. It keeps the first letter as
-// is, because notes often start with a resource name ("payments").
+// is, because notes often start with a resource name ("service-b").
 func endSentence(text string) string {
 	text = strings.TrimSpace(text)
 	if text == "" || strings.HasSuffix(text, ".") ||

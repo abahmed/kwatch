@@ -36,7 +36,7 @@ func TestReplayBadRolloutFixture(t *testing.T) {
 		t.Fatalf("first decision should announce a change cause, got %+v",
 			first)
 	}
-	wantRoot := "deployment/shop/payments"
+	wantRoot := "deployment/shop/service-b"
 	for _, d := range result.Decisions {
 		if got := d.Incident.Root.String(); got != wantRoot {
 			t.Fatalf("decision rooted at %s, want %s", got, wantRoot)
@@ -46,7 +46,7 @@ func TestReplayBadRolloutFixture(t *testing.T) {
 		}
 	}
 	title := result.Messages[0].Title
-	if !strings.Contains(title, "2.3") || !strings.Contains(title, "payments") {
+	if !strings.Contains(title, "2.3") || !strings.Contains(title, "service-b") {
 		t.Fatalf("title %q should name the workload and the new image", title)
 	}
 	if got := actions(result); got != "announce" {
@@ -84,11 +84,11 @@ func TestReplaySanitizedLogKeepsTheStory(t *testing.T) {
 			actions(raw))
 	}
 	root := clean.Decisions[0].Incident.Root
-	if root.Kind != kube.KindDeployment || root.Name == "payments" ||
+	if root.Kind != kube.KindDeployment || root.Name == "service-b" ||
 		root.Namespace == "shop" {
 		t.Fatalf("sanitized root %s", root)
 	}
-	if strings.Contains(clean.Messages[0].Title, "payments") {
+	if strings.Contains(clean.Messages[0].Title, "service-b") {
 		t.Fatalf("sanitized title leaks a name: %q", clean.Messages[0].Title)
 	}
 }

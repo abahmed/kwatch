@@ -26,7 +26,7 @@ func webhookUnknownAuthority() scenario {
 				"namespaces.",
 			Root: "validatingwebhookconfiguration//image-policy",
 			Tier: "page", MaxMessages: 2,
-			MustNotBlame: []string{"deployment/payments/gateway",
+			MustNotBlame: []string{"deployment/service-b/gateway",
 				"deployment/search/api", "node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
@@ -53,7 +53,7 @@ func webhookServingCertExpired() scenario {
 			Root:       "validatingwebhookconfiguration//image-policy",
 			OtherRoots: []string{"secret/policy-system/policy-tls"},
 			Tier:       "page", MaxMessages: 3,
-			MustNotBlame: []string{"deployment/payments/gateway",
+			MustNotBlame: []string{"deployment/service-b/gateway",
 				"deployment/search/api", "node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
@@ -91,7 +91,7 @@ func webhookTLSFleet(c *cluster, notAfter *time.Time, tlsError string) {
 	c.list(clusterValidatingHook(c, "image-policy",
 		"image-policy.example.com", "policy-system", "image-policy"))
 	apps := []*workload{
-		c.deployment("payments", "gateway", "registry.example.com/gw:8", 2),
+		c.deployment("service-b", "gateway", "registry.example.com/gw:8", 2),
 		c.deployment("search", "api", "registry.example.com/search:4", 2),
 	}
 	for _, w := range apps {

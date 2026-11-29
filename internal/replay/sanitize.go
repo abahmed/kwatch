@@ -206,7 +206,7 @@ func (s *Sanitizer) change(c inventory.Change) inventory.Change {
 	// The GitOps application ("argocd/shop") names teams and products.
 	out.App = s.name(c.App)
 	out.Revision = s.code(c.Revision)
-	// The change cause is free text ("deploy of the billing hotfix"),
+	// The change cause is free text ("deploy of the service-c hotfix"),
 	// dropped like note messages unless they are kept.
 	out.Cause = s.freeText(c.Cause)
 	if s.keepMessages {

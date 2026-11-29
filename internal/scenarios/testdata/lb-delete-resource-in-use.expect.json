@@ -1,7 +1,7 @@
 {
   "name": "lb-delete-resource-in-use",
   "description": "A load balancer controller keeps failing to delete a balancer that another service still uses.",
-  "root": "service/shop/web",
+  "root": "service/shop/service-a",
   "tier": "digest",
   "maxMessages": 2,
   "mustNotBlame": [

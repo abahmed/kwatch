@@ -85,7 +85,7 @@ func restartFirstSession() (replay.Log, restartFailing) {
 	c := newCluster(scenarioStart, "")
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	c.after(time.Minute)
-	w := c.deployment("billing", "invoicer",
+	w := c.deployment("service-c", "invoicer",
 		"registry.example.com/invoicer:1.0", 2)
 	name := c.n("stripe-api")
 	configTemplate(w, func(spec *corev1.PodSpec) {
@@ -127,7 +127,7 @@ func restartSecondSession(f restartFailing, restartAt time.Time) replay.Log {
 	c.after(3 * time.Minute)
 	configWarn(c, w, 0, 2, "Failed", message)
 	c.after(time.Minute)
-	c.create(configSecret(c, "billing", "stripe-api", "api-key"))
+	c.create(configSecret(c, "service-c", "stripe-api", "api-key"))
 	c.after(20 * time.Second)
 	for i := range 2 {
 		c.update(w.pod(i, "n"+itoa(i+1), startedNow))

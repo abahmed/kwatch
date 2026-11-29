@@ -24,7 +24,7 @@ const cacheStartLine = "StackExchange.Redis.RedisConnectionException: " +
 
 // coldStartApps are the services of the cold start, one replica each.
 var coldStartApps = []string{"shop/cart", "shop/orders", "shop/search",
-	"billing/ledger", "billing/invoicer", "media/thumbs"}
+	"service-c/ledger", "service-c/invoicer", "media/thumbs"}
 
 // coldStartSharedStartError: every node is new and every pod starts at
 // once. Six services cannot reach their cache at start-up and log the
@@ -61,13 +61,13 @@ func buildColdStart(c *cluster) {
 	settings := configMap(c, "shop", "settings",
 		map[string]string{"mode": "a"})
 	c.list(settings)
-	var fleet []*workload
+	var pool []*workload
 	for _, app := range coldStartApps {
-		fleet = append(fleet, coldStartApp(c, app))
+		pool = append(pool, coldStartApp(c, app))
 	}
 	c.after(time.Minute)
 	for restarts := int32(1); restarts <= 4; restarts++ {
-		for i, w := range fleet {
+		for i, w := range pool {
 			coldStartFail(c, w, i, restarts)
 		}
 		if restarts == 2 {
@@ -75,13 +75,13 @@ func buildColdStart(c *cluster) {
 		}
 		c.after(80 * time.Second)
 	}
-	for i, w := range fleet {
+	for i, w := range pool {
 		c.update(w.pod(0, coldStartNode(i), startedNow))
 		w.setReady(1)
 		c.update(w.objects())
 	}
 	c.after(8 * time.Minute)
-	consolidate(c, fleet)
+	consolidate(c, pool)
 	c.after(10 * time.Minute)
 }
 
@@ -190,14 +190,14 @@ func gitOpsTouch(c *cluster, cm *corev1.ConfigMap) {
 
 // consolidate is Karpenter replacing node n1 after the recovery: it
 // taints the node, its pods are evicted and come back healthy on n3.
-func consolidate(c *cluster, fleet []*workload) {
+func consolidate(c *cluster, pool []*workload) {
 	old := last(c, poolNode(c, "n1", c.start))
 	old.Spec.Taints = []corev1.Taint{{Key: "karpenter.sh/disrupted",
 		Effect: corev1.TaintEffectNoSchedule}}
 	c.update(old)
 	c.create(poolNode(c, "n3", c.now))
 	c.after(20 * time.Second)
-	for i, w := range fleet {
+	for i, w := range pool {
 		if coldStartNode(i) != "n1" {
 			continue
 		}

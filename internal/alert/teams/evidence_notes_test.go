@@ -14,7 +14,7 @@ func TestEvidenceCardShowsNotesAndCapsThem(t *testing.T) {
 	m.Evidence.Grouped = "Grouped because all pods share node n1."
 	m.Evidence.Replicas = []string{"r1", "r2", "r3"}
 	m.Evidence.Checked = []string{"c1", "c2", "c3", "c4", "c5", "c6"}
-	body, _ := json.Marshal(evidenceCardAttachments("payments", m))
+	body, _ := json.Marshal(evidenceCardAttachments("service-b", m))
 	got := string(body)
 	for _, want := range []string{"Users are still served.",
 		"Grouped because", "r1", "r2", "c5"} {

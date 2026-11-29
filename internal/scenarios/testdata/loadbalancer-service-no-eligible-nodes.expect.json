@@ -5,7 +5,7 @@
   "tier": "digest",
   "maxMessages": 2,
   "mustNotBlame": [
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ],
   "tail": "10m0s"
 }

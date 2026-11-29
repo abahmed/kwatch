@@ -59,7 +59,7 @@ func nodeReplaceSandboxStuck() scenario {
 }
 
 // sandboxServices are the single-replica Deployments of the scenarios.
-var sandboxServices = []string{"fleet", "storage", "support"}
+var sandboxServices = []string{"frontend", "storage", "service-h"}
 
 // buildSandboxReplace terminates node n3 of a four-node pool, joins n5
 // and replaces the pods of three single-replica Deployments, each behind

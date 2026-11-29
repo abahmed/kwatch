@@ -78,7 +78,7 @@ func webhookFlapsHourly() scenario {
 				"not ping-pong between healthy and failing.",
 			Root: "validatingwebhookconfiguration//image-policy",
 			Tier: "page", MaxMessages: 3,
-			MustNotBlame: []string{"deployment/payments/gateway",
+			MustNotBlame: []string{"deployment/service-b/gateway",
 				"node//n1", "node//n2"},
 		},
 		build: buildWebhookFlaps,
@@ -100,7 +100,7 @@ func buildWebhookFlaps(c *cluster) {
 	timeout := int32(10)
 	config.Webhooks[0].TimeoutSeconds = &timeout
 	c.list(config)
-	app := c.deployment("payments", "gateway",
+	app := c.deployment("service-b", "gateway",
 		"registry.example.com/gw:8", 2)
 	c.list(app.objects())
 	c.list(app.pod(0, "n1"), app.pod(1, "n2"))

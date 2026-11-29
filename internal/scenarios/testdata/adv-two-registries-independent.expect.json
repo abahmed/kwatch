@@ -10,7 +10,7 @@
   "mustNotBlame": [
     "node//n1",
     "node//n2",
-    "deployment/shop/web",
+    "deployment/shop/service-a",
     "deployment/batch/job"
   ]
 }

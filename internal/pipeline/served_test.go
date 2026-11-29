@@ -12,7 +12,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// servedRun is a run that sees the payments Deployment's newest
+// servedRun is a run that sees the service-b Deployment's newest
 // ReplicaSet with a ready replica, through the recorder, with a writer
 // on store.
 func servedRun(
@@ -24,7 +24,7 @@ func servedRun(
 		&workerStats{})
 	h := &historyRecorder{model: model, writer: w,
 		now: func() time.Time { return restartBase }}
-	rs := kube.EntityFor("apps/v1", "ReplicaSet", "shop", "payments-a")
+	rs := kube.EntityFor("apps/v1", "ReplicaSet", "shop", "service-b-a")
 	for _, o := range []inventory.Observation{
 		{Kind: inventory.Observed, Entity: restartDeploy},
 		{Kind: inventory.Observed, Entity: rs,
@@ -64,7 +64,7 @@ func TestServedRevisionsSurviveARestart(t *testing.T) {
 		At: restartBase.Add(-time.Hour)})
 	w.flush()
 
-	assert.Equal(t, []string{"payments-a"}, restoredServed(t, store))
+	assert.Equal(t, []string{"service-b-a"}, restoredServed(t, store))
 	marks := relaunchedHarness(t, store).engine.deps.Model.HealthMarks(
 		restartDeploy, time.Time{})
 	assert.Len(t, marks, 1, "the healthy mark is kept beside them")
@@ -98,7 +98,7 @@ func TestServedRevisionsRestoreIsBounded(t *testing.T) {
 	var served []inventory.ServedRevision
 	for i := range inventory.MaxServedRevisions + 3 {
 		served = append(served, inventory.ServedRevision{
-			Name: fmt.Sprintf("payments-%d", i),
+			Name: fmt.Sprintf("service-b-%d", i),
 			At:   restartBase.Add(time.Duration(i-10) * time.Hour)})
 	}
 	require.NoError(t, store.(healthyStore).SaveHealthy(
@@ -108,7 +108,7 @@ func TestServedRevisionsRestoreIsBounded(t *testing.T) {
 	got := restoredServed(t, store)
 
 	assert.Len(t, got, inventory.MaxServedRevisions)
-	assert.Equal(t, "payments-7", got[len(got)-1])
+	assert.Equal(t, "service-b-7", got[len(got)-1])
 }
 
 // A served revision alone keeps a record on disk for the served

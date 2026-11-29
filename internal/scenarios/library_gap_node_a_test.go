@@ -15,12 +15,12 @@ func gapNodeAScenarios() []scenario {
 	}
 }
 
-// gapNodeFleet lists three two-replica workloads, one pod on each of n1
+// gapNodePool lists three two-replica workloads, one pod on each of n1
 // and n2, with n3 as the spare node.
-func gapNodeFleet(c *cluster) (*corev1.Node, []*workload) {
+func gapNodePool(c *cluster) (*corev1.Node, []*workload) {
 	n1 := c.node("n1", "zone-a")
 	c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-	return n1, nodeFleet(c, "shop", []string{"orders", "payments", "cart"},
+	return n1, nodePool(c, "shop", []string{"orders", "service-b", "cart"},
 		[]string{"n1", "n2"})
 }
 
@@ -35,10 +35,10 @@ func gapPIDPressure() scenario {
 				"their replicas on another node are healthy.",
 			Root: "node//n1", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/orders",
-				"deployment/shop/payments", "deployment/shop/cart"},
+				"deployment/shop/service-b", "deployment/shop/cart"},
 		},
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(time.Minute)
 			pressured := last(c, n1)
 			setNodeCondition(pressured, corev1.NodePIDPressure,
@@ -54,7 +54,7 @@ func gapPIDPressure() scenario {
 				"temporarily unavailable"
 			for _, restarts := range []int32{2, 4, 6} {
 				c.after(time.Minute)
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(0, "n1", crashLoop(2, "Error", message,
 						restarts)))
 					w.setReady(1)
@@ -77,11 +77,11 @@ func gapPLEGNotHealthy() scenario {
 				"pods on it go unready.",
 			Root: "node//n1", Tier: "page", MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/orders",
-				"deployment/shop/payments", "deployment/shop/cart",
+				"deployment/shop/service-b", "deployment/shop/cart",
 				"zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(time.Minute)
 			down := last(c, n1)
 			setNodeCondition(down, corev1.NodeReady, corev1.ConditionFalse,
@@ -98,7 +98,7 @@ func gapPLEGNotHealthy() scenario {
 					"/run/containerd/containerd.sock: connect: no such "+
 					"file or directory\"", "kubelet", 4))
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(1)
 				c.update(w.objects())
@@ -120,7 +120,7 @@ func gapMaxPodsReached() scenario {
 				"\"Too many pods\" on all nodes.",
 			Root: "scheduling//Too many pods", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"deployment/shop/web",
+			MustNotBlame: []string{"deployment/shop/service-a",
 				"scheduling//Insufficient cpu"},
 		},
 		build: func(c *cluster) {
@@ -138,7 +138,7 @@ func gapMaxPodsReached() scenario {
 				c.list(fill.pod(i, names[i%3]))
 			}
 			c.after(5 * time.Minute)
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 3)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 3)
 			w.setReady(0)
 			c.create(w.objects())
 			message := "0/3 nodes are available: 3 Too many pods. " +

@@ -5,6 +5,6 @@
   "tier": "page",
   "maxMessages": 3,
   "mustNotBlame": [
-    "deployment/billing/worker"
+    "deployment/service-c/worker"
   ]
 }

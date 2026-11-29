@@ -74,7 +74,7 @@ func initRunsLong(
 		cmp := b.Compare(workload, inventory.MetricInitSeconds,
 			waited.Seconds())
 		if cmp.Known {
-			return cmp.Unusual, judge(cmp, "init running "+
+			return cmp.Unusual, weigh(cmp, "init running "+
 				format.Duration(waited.Truncate(time.Minute))+
 				" vs a usual "+usualDuration(cmp.Typical))
 		}

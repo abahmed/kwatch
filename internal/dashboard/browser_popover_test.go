@@ -16,9 +16,9 @@ import (
 // popovers are the Issues page's popovers: what opens one, and the
 // popover. The column menu opens from a header cell.
 var popovers = []struct{ name, open, pop string }{
-	{"view options", "[data-vopts] > summary", ".vopts-pop"},
+	{"view options", "[data-vopts] > button", ".vopts-pop"},
 	{"columns", "[data-cols-btn]", "[data-cols-pop]"},
-	{"search tips", "[data-shint] > summary", ".shint-pop"},
+	{"search tips", "[data-shint] > button", ".shint-pop"},
 	{"column menu", ".itable th .it-menu", ".colmenu"},
 }
 
@@ -127,7 +127,7 @@ var hoverButtons = []struct {
 	sel  string
 	open bool
 }{
-	{"[data-vopts] > summary", false}, {"[data-vopts] > summary", true},
+	{"[data-vopts] > button", false}, {"[data-vopts] > button", true},
 	{"[data-cols-btn]", false}, {"[data-cols-btn]", true},
 	{".stsw-b", false}, {".stsw-b[aria-pressed=true]", false},
 	{".nav a", false}, {".fchip", false},

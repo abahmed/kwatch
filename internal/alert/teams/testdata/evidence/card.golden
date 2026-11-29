@@ -4,13 +4,13 @@
       "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
       "body": [
         {
-          "text": "payments",
+          "text": "service-b",
           "type": "TextBlock",
           "weight": "Bolder",
           "wrap": true
         },
         {
-          "text": "🔴 payments in shop is crash-looping.",
+          "text": "🔴 service-b in shop is crash-looping.",
           "type": "TextBlock",
           "weight": "Bolder",
           "wrap": true
@@ -24,7 +24,7 @@
         },
         {
           "spacing": "None",
-          "text": "- The last run of payments-1/app ended OOMKilled, exit code 137.",
+          "text": "- The last run of service-b-1/app ended OOMKilled, exit code 137.",
           "type": "TextBlock",
           "wrap": true
         },
@@ -66,7 +66,7 @@
         },
         {
           "fontType": "Monospace",
-          "text": "kubectl set resources deployment/payments -n shop -c app --limits=memory=384Mi",
+          "text": "kubectl set resources deployment/service-b -n shop -c app --limits=memory=384Mi",
           "type": "TextBlock",
           "wrap": true
         }

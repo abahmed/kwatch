@@ -21,8 +21,8 @@ var morningNodes = []string{"m1", "m2", "m3", "m4", "m5"}
 
 // morningApps are the Deployments scaled back up, four replicas each,
 // one on each of the first four new nodes.
-var morningApps = []string{"api", "web", "orders", "search", "cart",
-	"billing", "media", "auth", "reports", "events"}
+var morningApps = []string{"api", "service-a", "orders", "search", "cart",
+	"service-c", "media", "auth", "reports", "events"}
 
 // morningSandboxSettles: five nodes join at once; 40 pods on four of
 // them and the node agent on every one fail to set up their sandbox for

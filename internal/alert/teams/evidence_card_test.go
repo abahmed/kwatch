@@ -13,7 +13,7 @@ import (
 // go test -run 'TestEvidenceCardLayout' -update (KWATCH_UPDATE_ALL=1).
 func TestEvidenceCardLayout(t *testing.T) {
 	m := providertest.ProEvidence()
-	attachments := evidenceCardAttachments("payments", m)
+	attachments := evidenceCardAttachments("service-b", m)
 	body, err := json.MarshalIndent(attachments, "", "  ")
 	if err != nil {
 		t.Fatal(err)

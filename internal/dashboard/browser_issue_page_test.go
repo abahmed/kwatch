@@ -110,7 +110,8 @@ func stubDetail() map[string]any {
 		"similar": 5,
 		"similarIssues": []map[string]any{
 			{"id": "inc-002", "title": "worker in shop is not ready", "state": "open"},
-			{"id": "inc-003", "title": "web in shop is not ready", "state": "resolved"}},
+			{"id": "inc-003", "title": "service-a in shop is not ready",
+				"state": "resolved"}},
 		"timing": map[string]any{"startedAt": ago(3 * time.Hour),
 			"noticedAt": ago(179 * time.Minute),
 			"toldAt":    ago(172 * time.Minute), "toldVia": "Slack"},

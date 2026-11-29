@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -119,15 +120,8 @@ func containerCrash(
 // cleanExit reports a termination that was not a crash: exit code 0 or
 // reason Completed, such as a sidecar or an app that exits normally.
 func cleanExit(model inventory.Reader, id inventory.EntityID) bool {
-	if attributeText(model, id, kube.AttrLastReason) == "Completed" {
-		return true
-	}
-	code, ok := model.Attribute(id, kube.AttrLastExitCode)
-	if !ok {
-		return false
-	}
-	n, ok := code.Value.AsNumber()
-	return ok && n == 0
+	e, ok := model.Entity(id)
+	return ok && judge.CleanExit(e)
 }
 
 func attributeText(

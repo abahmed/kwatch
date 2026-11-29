@@ -8,7 +8,7 @@ Authorization: Basic <redacted>
   "cluster": "dev",
   "key": "p-uni",
   "lines": [
-    "payments ran out of memory 3 times."
+    "service-b ran out of memory 3 times."
   ],
   "marker": "🔴",
   "note": "🔴 сервис «платежи» в shop падает — 支付失败 ñandú. Причина: OOMKilled 💥 (café, naïve, 日本語).",

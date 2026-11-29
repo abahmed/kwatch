@@ -13,8 +13,8 @@ func TestMetricsAPIBlamedBeforeItsOwnStatusSays(t *testing.T) {
 		"v1beta1.metrics.k8s.io")
 	f.add(api)
 	var first inventory.EntityID
-	for _, ns := range []string{"shop", "billing"} {
-		hpa := inventory.CoreID(kube.KindHPA, ns, "web")
+	for _, ns := range []string{"shop", "service-c"} {
+		hpa := inventory.CoreID(kube.KindHPA, ns, "service-a")
 		f.add(hpa)
 		f.fail(hpa, "Scaling.NoMetrics", degradedH, 2,
 			"unable to fetch metrics from resource metrics API: the "+
@@ -31,7 +31,7 @@ func TestMetricsAPIHealthyWithoutTheSignal(t *testing.T) {
 	f := newFixture(t)
 	api := inventory.CoreID(kube.KindAPIService, "",
 		"v1beta1.metrics.k8s.io")
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 	f.add(api, hpa)
 	f.fail(hpa, "Scaling.NoMetrics", degradedH, 2, "max replicas reached")
 	if c, ok := f.explain().CauseOf(hpa); ok && c.Root == api {
@@ -58,7 +58,7 @@ func TestMetricsAPINotBlamedForOneAutoscaler(t *testing.T) {
 	f := newFixture(t)
 	api := inventory.CoreID(kube.KindAPIService, "",
 		"v1beta1.metrics.k8s.io")
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 	f.add(api, hpa)
 	f.fail(hpa, "Scaling.NoMetrics", degradedH, 2,
 		"unable to fetch metrics from resource metrics API: the "+

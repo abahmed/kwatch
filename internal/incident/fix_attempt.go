@@ -128,8 +128,18 @@ func (m *Manager) observeAttempts(dirty []inventory.EntityID, now time.Time) {
 // first when the change was seen, once more when the incident still
 // fails FixWatch later. A pending material change goes first, so the
 // attempt never swallows news; the attempt stays recorded until then.
+// The one exception is news of the attempt itself (attemptNewsOnly),
+// which the "still failing" update carries.
 func (m *Manager) attemptUpdate(p *Incident, now time.Time) (Decision, bool) {
-	if p.Tier < Notify || fingerprint(p) != p.Digest {
+	if p.Tier < Notify ||
+		fingerprint(p) != p.Digest && !m.lateCarriesNews(p) {
+		return Decision{}, false
+	}
+	if staleRestoredAttempt(p, now) {
+		// Restored long after its "still failing" update was due:
+		// the watch ends without one, and without news.
+		p.attemptLate = true
+		p.Digest = fingerprint(p)
 		return Decision{}, false
 	}
 	why := m.noteAttempt(p, now)
@@ -159,4 +169,56 @@ func (m *Manager) noteAttempt(p *Incident, now time.Time) Reason {
 		return ReasonFixStillFailing
 	}
 	return ""
+}
+
+// restoredAttemptSlack is how long past FixWatch a restored incident
+// may still say its fix attempt failed: the restore grace, while its
+// findings come back after a restart.
+const restoredAttemptSlack = 10 * time.Minute
+
+// staleRestoredAttempt reports a restored incident still watching a
+// fix attempt older than FixWatch and restoredAttemptSlack, with no
+// newer attempt seen: kwatch was down when its "still failing" update
+// was due, and saying it now is old news.
+func staleRestoredAttempt(p *Incident, now time.Time) bool {
+	return p.restored && p.attemptSeen == nil && p.Attempt != nil &&
+		!p.attemptLate &&
+		now.After(p.Attempt.At.Add(FixWatch+restoredAttemptSlack))
+}
+
+// watchingAttempt reports an incident inside FixWatch after the fix
+// attempt it told, waiting to say whether the attempt worked.
+func watchingAttempt(p *Incident, now time.Time) bool {
+	return p.Attempt != nil && !p.attemptLate &&
+		now.Before(p.Attempt.At.Add(FixWatch))
+}
+
+// lateCarriesNews reports a "still failing" update due with changes
+// that are only the attempt's own (attemptNewsOnly): the update says
+// them, so they need no message first.
+func (m *Manager) lateCarriesNews(p *Incident) bool {
+	return p.attemptSeen == nil && p.Attempt != nil && !p.attemptLate &&
+		m.attemptNewsOnly(p)
+}
+
+// attemptNewsOnly reports changes since the last message that a fix
+// rollout makes on its own while it fails: new pods of the root's
+// workload failing as the old ones did, old pods going, the rollout
+// stalling, the cause moving inside the workload. They are the attempt
+// not working, which the one "still failing" update says at FixWatch.
+// A failure outside the workload, or a rise of the tier, is news.
+func (m *Manager) attemptNewsOnly(p *Incident) bool {
+	if m.model == nil || p.Tier > p.Delivery.SentTier() {
+		return false
+	}
+	for key := range failingKeys(p) {
+		if _, told := p.decided[key]; told {
+			continue
+		}
+		if !sameChain(m.model, p.Root, key.Entity) {
+			return false
+		}
+	}
+	return p.Cause == nil || p.Cause.Root.Kind == "" ||
+		sameChain(m.model, p.Root, p.Cause.Root)
 }

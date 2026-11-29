@@ -187,6 +187,12 @@ func groupingText(
 				" in namespace " + p.Root.Name + " were scaled to 0 " +
 				"while routes still send them traffic."
 		}
+		called := calledByMembers(model, p)
+		if p.Root.Kind != kube.KindHelmRelease && len(called) > 1 {
+			return GroupedLeftover, "Grouped because all " + u.noun() +
+				" were left behind by one removed controller, whose " +
+				"webhooks call " + calledWords(called) + "."
+		}
 		return GroupedLeftover, "Grouped because all " + u.noun() +
 			" were left behind by " + objectWords(p.Root) + "."
 	}
@@ -204,5 +210,5 @@ func groupingText(
 	if p.Cause == nil {
 		return "", ""
 	}
-	return causeGrouping(p, u)
+	return causeGrouping(model, p, u)
 }

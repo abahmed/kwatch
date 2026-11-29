@@ -160,3 +160,19 @@ func TestNodeCommitmentIgnoresInitContainers(t *testing.T) {
 
 	assert.Empty(t, got)
 }
+
+// A memory limit of 0 is unset in Kubernetes: the container may use all
+// of the node's memory, so it counts as one without a limit.
+func TestNodeCommitmentCountsAZeroLimitAsNone(t *testing.T) {
+	m, node := commitmentModel(1000, 800, 800)
+	pod := newID(kube.KindPod, "shop", "api-a")
+	zero := newID(kube.KindContainer, "shop", "api-a/zero")
+	put(m, zero, t0, map[string]inventory.Value{
+		kube.AttrMemoryLimit: inventory.Number(0)})
+	relateEntity(m, zero, inventory.PartOf, pod)
+
+	limits, unlimited := memoryLimitsOn(testDetectorContext(m, t0), node)
+
+	assert.Equal(t, 1600.0, limits)
+	assert.Equal(t, 1, unlimited)
+}

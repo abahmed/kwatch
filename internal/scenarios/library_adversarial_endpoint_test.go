@@ -16,23 +16,24 @@ func advSameNodeIndependent() scenario {
 			Name: "adv-same-node-independent-faults",
 			Description: "Two unrelated workloads fail at the same time " +
 				"on one node that also runs healthy workloads.",
-			Root:        "deployment/billing/ledger",
+			Root:        "deployment/service-c/ledger",
 			OtherRoots:  []string{"deployment/shop/search"},
 			Tier:        "notify",
 			MaxMessages: 4,
 			MustNotBlame: []string{"node//n1", "zone//zone-a",
-				"deployment/shop/cart", "deployment/shop/web"},
+				"deployment/shop/cart", "deployment/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			ledger := c.deployment("billing", "ledger",
+			ledger := c.deployment("service-c", "ledger",
 				"registry.example.com/ledger:2", 1)
 			search := c.deployment("shop", "search",
 				"registry.example.com/search:7", 1)
 			cart := c.deployment("shop", "cart",
 				"registry.example.com/cart:5", 1)
-			web := c.deployment("shop", "web", "registry.example.com/web:5", 1)
-			for _, w := range []*workload{ledger, search, cart, web} {
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:5", 1)
+			for _, w := range []*workload{ledger, search, cart, serviceA} {
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"))
 			}
@@ -116,24 +117,24 @@ func advTwoRegistriesIndependent() scenario {
 			Tier:        "notify",
 			MaxMessages: 4,
 			MustNotBlame: []string{"node//n1", "node//n2",
-				"deployment/shop/web", "deployment/batch/job"},
+				"deployment/shop/service-a", "deployment/batch/job"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			web := c.deployment("shop", "web",
-				clusterRegistry+"/shop/web:2.0", 2)
+			serviceA := c.deployment("shop", "service-a",
+				clusterRegistry+"/shop/service-a:2.0", 2)
 			job := c.deployment("batch", "job",
 				"registry-1.docker.io/library/busybox:1.36", 2)
-			for _, w := range []*workload{web, job} {
+			for _, w := range []*workload{serviceA, job} {
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 			}
 			c.after(3 * time.Minute)
-			setReplicas(web, 4)
+			setReplicas(serviceA, 4)
 			setReplicas(job, 4)
-			web.setReady(2)
+			serviceA.setReady(2)
 			job.setReady(2)
-			c.update(web.objects())
+			c.update(serviceA.objects())
 			c.update(job.objects())
 			auth := "failed to authorize: failed to fetch anonymous " +
 				"token: unexpected status from GET request to https://" +
@@ -144,7 +145,7 @@ func advTwoRegistriesIndependent() scenario {
 				"your pull rate limit"
 			for attempt := range 6 {
 				for i, node := range []string{"n1", "n2"} {
-					clusterPullFailure(c, web, i+2, node, attempt, auth)
+					clusterPullFailure(c, serviceA, i+2, node, attempt, auth)
 					clusterPullFailure(c, job, i+2, node, attempt, limit)
 				}
 				c.after(40 * time.Second)

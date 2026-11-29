@@ -57,10 +57,10 @@ func TestPredicateSpellsOutAPIWords(t *testing.T) {
 	node := inventory.CoreID(kube.KindNode, "", "n1")
 	assert.Equal(t, "has not been ready for two minutes",
 		predicate(node, "Node is NotReady for 2m"))
-	svc := inventory.CoreID(kube.KindService, "shop", "web")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-a")
 	assert.Equal(t, "is failing: a controller cannot delete it",
 		predicate(svc, "a controller cannot delete it (FailedDeployModel)"))
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-1")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-1")
 	assert.Equal(t, "cannot start (registry unavailable)",
 		predicate(pod, "cannot start (RegistryUnavailable)"))
 }

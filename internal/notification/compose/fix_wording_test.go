@@ -41,8 +41,8 @@ func TestFixTextSaysWhatToDo(t *testing.T) {
 		{detection.Place{Object: api, Path: "spec.replicas", Value: "1"},
 			"Fix: scale up deployment/api (now 1 replica)."},
 		{detection.Place{Object: svc, Path: "spec.ports",
-			Value: "80/->web"},
-			"Fix: correct the ports of service/api (now port 80 → web)."},
+			Value: "80/->service-a"},
+			"Fix: correct the ports of service/api (now port 80 → service-a)."},
 		{detection.Place{Object: svc, Path: "spec.ports",
 			Value: "443/TCP->https,53/UDP->dns"},
 			"Fix: correct the ports of service/api (now ports " +
@@ -67,12 +67,12 @@ func TestFixTextSaysWhatToDo(t *testing.T) {
 // An image the lead already named is not repeated in the fix line; a
 // short value such as a replica count always stays.
 func TestFixTextLeavesOutAnImageTheNoteNamed(t *testing.T) {
-	image := "registry.example.com/payments:2.3"
-	assert.True(t, valueNamed("the new version (payments:2.3) fails",
+	image := "registry.example.com/service-b:2.3"
+	assert.True(t, valueNamed("the new version (service-b:2.3) fails",
 		image))
 	assert.False(t, valueNamed("a maximum of 6 replicas", "6"))
 	place := detection.Place{Object: inventory.CoreID(kube.KindDeployment,
-		"shop", "payments"), Container: "app", Path: "image", Value: image}
+		"shop", "service-b"), Container: "app", Path: "image", Value: image}
 	assert.Equal(t, "Fix: change the image of container app in "+
-		"deployment/payments.", fixText(place, true))
+		"deployment/service-b.", fixText(place, true))
 }

@@ -12,10 +12,10 @@ func namespaceOutageScenarios() []scenario {
 	return []scenario{namespaceOutageGroups(), twoFailuresStaySeparate()}
 }
 
-// outageFleet lists n single-replica Deployments in shop, the app i on
+// outagePool lists n single-replica Deployments in shop, the app i on
 // its own node ni, so the failures share no node.
-func outageFleet(c *cluster, n int) ([]*workload, []string) {
-	var fleet []*workload
+func outagePool(c *cluster, n int) ([]*workload, []string) {
+	var pool []*workload
 	var nodes []string
 	for i := range n {
 		node := fmt.Sprintf("n%d", i)
@@ -23,12 +23,12 @@ func outageFleet(c *cluster, n int) ([]*workload, []string) {
 		w := c.deployment("shop", fmt.Sprintf("app%d", i),
 			fmt.Sprintf("registry.example.com/app%d:1.0", i), 1)
 		c.list(w.deployment, w.replicaSet, w.pod(0, node))
-		fleet, nodes = append(fleet, w), append(nodes, node)
+		pool, nodes = append(pool, w), append(nodes, node)
 	}
-	return fleet, nodes
+	return pool, nodes
 }
 
-// outageDependencies name what each app of the fleet lost. The errors
+// outageDependencies name what each app of the pool lost. The errors
 // must differ by more than a number: names with digits read as one error.
 var outageDependencies = []string{"cache", "queue", "mailer", "vault",
 	"ledger", "geocoder", "scheduler", "indexer", "gateway", "notifier",
@@ -45,7 +45,7 @@ const (
 	outageTwoTeamsWords  = 20 // twoTeamsTwoPages: 2 apps.
 )
 
-// outageCrash crash-loops app i of the fleet with its own error.
+// outageCrash crash-loops app i of the pool with its own error.
 func outageCrash(
 	c *cluster, w *workload, node string, i int, restarts int32,
 ) {
@@ -82,11 +82,11 @@ func namespaceOutageGroups() scenario {
 			MustNotBlame: []string{"node//n0", "node//n1", "zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			fleet, nodes := outageFleet(c, 15)
+			pool, nodes := outagePool(c, 15)
 			c.after(2 * time.Minute)
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				for i := range 8 {
-					outageCrash(c, fleet[i], nodes[i], i, restarts)
+					outageCrash(c, pool[i], nodes[i], i, restarts)
 					c.after(time.Second)
 				}
 				c.after(20 * time.Second)
@@ -109,11 +109,11 @@ func twoFailuresStaySeparate() scenario {
 			MustNotBlame: []string{"node//n0", "node//n1", "zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			fleet, nodes := outageFleet(c, 15)
+			pool, nodes := outagePool(c, 15)
 			c.after(2 * time.Minute)
 			for i := range 2 {
 				for restarts := int32(1); restarts <= 5; restarts++ {
-					outageCrash(c, fleet[i], nodes[i], i, restarts)
+					outageCrash(c, pool[i], nodes[i], i, restarts)
 					c.after(20 * time.Second)
 				}
 				c.after(3 * time.Minute)

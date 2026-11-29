@@ -72,7 +72,7 @@ func TestOpsgenieMessageIsTruncated(t *testing.T) {
 func TestOpsgenieEscapesAliasWithSlash(t *testing.T) {
 	c, rec := newTestOpsgenie(t)
 	m := providertest.Update()
-	m.Key = "pod/shop/web"
+	m.Key = "pod/shop/service-a"
 	m.Route.Severity = "critical"
 	if err := c.SendIncident(context.Background(), m); err != nil {
 		t.Fatalf("SendIncident: %v", err)
@@ -81,7 +81,7 @@ func TestOpsgenieEscapesAliasWithSlash(t *testing.T) {
 	if err := c.SendIncident(context.Background(), m); err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
-	escaped := "/v2/alerts/kwatch-dev-pod%2Fshop%2Fweb/"
+	escaped := "/v2/alerts/kwatch-dev-pod%2Fshop%2Fservice-a/"
 	actions := 0
 	for _, req := range rec.Requests() {
 		if req.Path == "/v2/alerts" {

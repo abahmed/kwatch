@@ -17,7 +17,7 @@ func probeThrottleScenarios() []scenario {
 	return []scenario{livenessTimeoutThrottled()}
 }
 
-// livenessTimeoutThrottled: a 200m CPU limit throttles every web pod
+// livenessTimeoutThrottled: a 200m CPU limit throttles every service-a pod
 // 72% of the time, so the health endpoint misses its probe deadline and
 // the kubelet kills the pods in a loop. The message says the probe timed
 // out while the container was throttled. The same loop without the
@@ -29,7 +29,7 @@ func livenessTimeoutThrottled() scenario {
 			Description: "Liveness probes time out and the kubelet " +
 				"kills the pods in a loop while their 200m CPU limit " +
 				"throttles them 72% of the time.",
-			Root: "deployment/shop/web", Tier: "notify", MaxMessages: 2,
+			Root: "deployment/shop/service-a", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
@@ -44,11 +44,11 @@ func livenessTimeoutThrottled() scenario {
 	}
 }
 
-// throttledWorkload is shop/web with a liveness probe and a 200m CPU
+// throttledWorkload is shop/service-a with a liveness probe and a 200m CPU
 // limit on its only container.
 func throttledWorkload(c *cluster) *workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	w := c.deployment("shop", "web", "registry.example.com/web:9", 2)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 2)
 	configTemplate(w, func(spec *corev1.PodSpec) {
 		spec.Containers[0].LivenessProbe = &corev1.Probe{
 			ProbeHandler: corev1.ProbeHandler{

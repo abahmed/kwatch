@@ -52,10 +52,10 @@ func gap24ImageTypo() scenario {
 			"A rollout names an image tag with a letter O for a zero; "+
 				"the registry answers manifest unknown. The message "+
 				"quotes the exact image.",
-			"deployment/billing/worker", "notify", 1,
+			"deployment/service-c/worker", "notify", 1,
 			"registry//registry.example"),
 		build: func(c *cluster) {
-			w := g24Roll(c, "billing", "worker", "registry.example/worker:v2.1",
+			w := g24Roll(c, "service-c", "worker", "registry.example/worker:v2.1",
 				2, nil, g24Image(image))
 			for n := range 6 {
 				clusterPullFailure(c, w, 0, "n1", n, image+
@@ -87,9 +87,9 @@ func gap24ProbePort() scenario {
 			"A release points the readiness probe at port 80 while the "+
 				"container serves 8080; no new pod becomes ready. The "+
 				"message names both ports.",
-			"deployment/shop/web", "notify", 1, "node//n1", "node//n2"),
+			"deployment/shop/service-a", "notify", 1, "node//n1", "node//n2"),
 		build: func(c *cluster) {
-			w := g24Roll(c, "shop", "web", "registry.example.com/web:5", 3,
+			w := g24Roll(c, "shop", "service-a", "registry.example.com/service-a:5", 3,
 				func(spec *corev1.PodSpec) { configProbe(spec, 8080) },
 				func(spec *corev1.PodSpec) { configProbe(spec, 80) })
 			g2Unready("Readiness probe failed: Get \"http://10.244.0.9:80/"+
@@ -106,9 +106,9 @@ func gap24CertificateExpired() scenario {
 				"crash on an expired-certificate handshake. The message "+
 				"is in the past tense and names the Secret.",
 			"secret/shop/bank-client-tls", "notify", 1,
-			"deployment/shop/payments", "node//n1"),
+			"deployment/shop/service-b", "node//n1"),
 		build: func(c *cluster) {
-			w := certificateFleet(c, c.start.Add(-24*time.Hour))
+			w := certificatePool(c, c.start.Add(-24*time.Hour))
 			c.after(time.Minute)
 			message := "Error: POST https://api.bank.example/v2/charge: " +
 				"remote error: tls: expired certificate"

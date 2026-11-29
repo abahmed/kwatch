@@ -100,7 +100,7 @@ func TestWhySaysNothingWithoutAChangeBeforeTheFailure(t *testing.T) {
 		old)), "a change hours before is outside the window")
 
 	other := releaseAt(2, "")
-	other.Entity = inventory.CoreID(kube.KindDeployment, "shop", "web")
+	other.Entity = inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	assert.Empty(t, whySentences(whyCase(reasons.OOMKilled, oomEvidence,
 		other)), "another object's change is not this one's")
 }

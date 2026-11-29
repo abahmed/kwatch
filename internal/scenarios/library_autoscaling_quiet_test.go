@@ -18,8 +18,8 @@ func hpaAtMaxHealthy() scenario {
 		build: func(c *cluster) {
 			nodes := []string{"n1", "n2"}
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			w := c.deployment("shop", "web",
-				"registry.example.com/web:9", 3)
+			w := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:9", 3)
 			c.list(w.objects())
 			for i := range 3 {
 				c.list(w.pod(i, nodes[i%2]))

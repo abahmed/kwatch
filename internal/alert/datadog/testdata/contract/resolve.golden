@@ -9,6 +9,6 @@ DD-APPLICATION-KEY: <redacted>
   "tags": [
     "cluster:dev"
   ],
-  "text": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
-  "title": "✅ payments in shop is healthy again."
+  "text": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
+  "title": "✅ service-b in shop is healthy again."
 }

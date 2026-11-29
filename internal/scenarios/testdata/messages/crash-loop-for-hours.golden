@@ -1,10 +1,10 @@
 10:02:35 settled
-🟠 warehouse in staging (prod-eu-1) keeps crashing because service regional does not exist. warehouse calls regional:8080 and fails with "panic: no route to regional", but there is no Service regional in staging. Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/warehouse -c app -n staging --previous
-🟠 warehouse in staging (prod-eu-1) keeps crashing because service regional does not exist.
-| 🟠 **warehouse** in **staging** (**prod-eu-1**) keeps crashing because service **regional** does not exist.
-| **warehouse** calls regional:8080 and fails with `panic: no route to regional`, but there is no Service **regional** in **staging**.
+🟠 service-a in staging (prod-eu-1) keeps crashing because service regional does not exist. service-a calls regional:8080 and fails with "panic: no route to regional", but there is no Service regional in staging. Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/service-a -c app -n staging --previous
+🟠 service-a in staging (prod-eu-1) keeps crashing because service regional does not exist.
+| 🟠 **service-a** in **staging** (**prod-eu-1**) keeps crashing because service **regional** does not exist.
+| **service-a** calls regional:8080 and fails with `panic: no route to regional`, but there is no Service **regional** in **staging**.
 | Its last run lasted ten seconds.
 | To read the output of the last crash, run
 | ```
-| kubectl logs deploy/warehouse -c app -n staging --previous
+| kubectl logs deploy/service-a -c app -n staging --previous
 | ```

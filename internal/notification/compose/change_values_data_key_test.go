@@ -14,7 +14,7 @@ import (
 func TestChangeValuesLeaveOutTheStateOfAConfigKey(t *testing.T) {
 	for _, state := range []string{"added", "changed", "removed"} {
 		change := inventory.Change{
-			Entity: inventory.CoreID(kube.KindConfigMap, "web", "cfg"),
+			Entity: inventory.CoreID(kube.KindConfigMap, "service-a", "cfg"),
 			Fields: []inventory.FieldChange{{
 				Path: "data.app.yaml", After: state}},
 		}
@@ -26,7 +26,7 @@ func TestChangeValuesLeaveOutTheStateOfAConfigKey(t *testing.T) {
 
 func TestChangeValuesStillSayWhatAnUnsetLabelBecame(t *testing.T) {
 	change := inventory.Change{
-		Entity: inventory.CoreID(kube.KindNamespace, "", "web"),
+		Entity: inventory.CoreID(kube.KindNamespace, "", "service-a"),
 		Fields: []inventory.FieldChange{{
 			Path: "labels.pod-security", After: "enforce=restricted"}},
 	}
@@ -38,7 +38,7 @@ func TestChangeValuesStillSayWhatAnUnsetLabelBecame(t *testing.T) {
 // changed" tells the reader nothing.
 func TestChangeValuesLeaveOutHiddenValues(t *testing.T) {
 	change := inventory.Change{
-		Entity: inventory.CoreID(kube.KindDeployment, "web", "api"),
+		Entity: inventory.CoreID(kube.KindDeployment, "service-a", "api"),
 		Fields: []inventory.FieldChange{{
 			Path:   "spec.template.spec.containers[0].env.FOO",
 			Before: "changed", After: "changed"}},

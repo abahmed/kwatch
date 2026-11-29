@@ -12,7 +12,7 @@ import (
 
 // A failing pod that calls a Service of its own cluster that does not
 // exist: a misspelt name in its configuration or in the errors it
-// quotes ("lookup paymnts.shop.svc.cluster.local: no such host"). The
+// quotes ("lookup servce-b.shop.svc.cluster.local: no such host"). The
 // missing Service is the cause. Healthy pods are never checked: a
 // workload may not use the name yet.
 

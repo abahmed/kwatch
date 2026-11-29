@@ -7,7 +7,7 @@
   "mustNotBlame": [
     "deployment/kube-system/metrics-server",
     "node//n1",
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ],
   "tail": "20m0s"
 }

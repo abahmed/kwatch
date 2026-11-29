@@ -149,7 +149,7 @@ func TestBudgetsAloneDoNotLink(t *testing.T) {
 	var findings []detection.Finding
 	for _, name := range []string{"a", "b"} {
 		pdb := inventory.CoreID(kube.KindPDB, "shop", name)
-		r.observeAttrs(pdb, map[string]string{kube.AttrSelector: "app=web"})
+		r.observeAttrs(pdb, map[string]string{kube.AttrSelector: "app=service-a"})
 		findings = append(findings,
 			sig(pdb, reasons.PdbSelectsNothing, detection.Warning))
 	}
@@ -161,5 +161,5 @@ func TestBudgetsAloneDoNotLink(t *testing.T) {
 func TestSelectorValuesReadEqualityTerms(t *testing.T) {
 	assert.Equal(t, []string{"mesh", "control"},
 		selectorValues("app=mesh,tier=control,zone!=a,env in (x)"))
-	assert.Equal(t, []string{"web"}, selectorValues("app==web"))
+	assert.Equal(t, []string{"service-a"}, selectorValues("app==service-a"))
 }

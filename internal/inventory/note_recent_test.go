@@ -12,7 +12,7 @@ import (
 func sightings(t *testing.T, counts ...int) int {
 	t.Helper()
 	m := NewModel(Options{})
-	id := CoreID("order", "ops", "web")
+	id := CoreID("order", "ops", "service-a")
 	start := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
 	for i, count := range counts {
 		at := start.Add(time.Duration(i) * time.Minute)

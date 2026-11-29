@@ -48,3 +48,25 @@ func TestFailedGetScaleIsATargetProblemNotAMetricsOne(t *testing.T) {
 
 	assert.Equal(t, ModeScalingTargetMissing, got.Mode)
 }
+
+// TestCrashLoops pins incident/worsen.go crashLooping and
+// notification/compose/worsening.go crashLoops, which agreed: a crash
+// loop exactly, or a memory kill of any kind. A liveness crash loop
+// (CrashLoop.Liveness) was not one in either copy, and is still not.
+func TestCrashLoops(t *testing.T) {
+	cases := map[Mode]bool{
+		ModeCrashLoop:         true,
+		ModeCrashLoopLiveness: false,
+		ModeOOMKilled:         true,
+		ModeOOMKilledNode:     true,
+		ModeOOMKilledLimit:    true,
+		"OOMKilledX":          false,
+		ModeRestarting:        false,
+		ModePending:           false,
+		ModeNotReady:          false,
+		"":                    false,
+	}
+	for mode, want := range cases {
+		assert.Equal(t, want, mode.CrashLoops(), string(mode))
+	}
+}

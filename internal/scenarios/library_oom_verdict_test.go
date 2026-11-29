@@ -21,7 +21,7 @@ func oomLimitOnPressuredNode() scenario {
 			Description: "A container is OOM-killed at 95% of its limit " +
 				"on a node under memory pressure; the limit is the " +
 				"cause, not the node.",
-			Root: "deployment/billing/ledger", Tier: "notify",
+			Root: "deployment/service-c/ledger", Tier: "notify",
 			OtherRoots:  []string{"node//n3"},
 			MaxMessages: 5,
 			Tail:        duration(15 * time.Minute),
@@ -51,7 +51,7 @@ func oomUnderLimitOnPressuredNode() scenario {
 
 func pressuredKill(usedMi float64) oomKill {
 	return oomKill{
-		node: "n3", victimNS: "billing", victim: "ledger",
+		node: "n3", victimNS: "service-c", victim: "ledger",
 		hogNS: "search", hog: "indexer", usedMi: usedMi,
 		hogLimit: "24Gi", pressure: true,
 	}

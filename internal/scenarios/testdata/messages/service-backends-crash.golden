@@ -1,12 +1,12 @@
 10:02:35 settled
-🟠 payments is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/payments:4. The previous image was registry.example.com/payments:3. It fails with "panic: runtime error: invalid memory address". Service payments can't serve traffic. Fix: change the image of container app in deployment/payments. To see the rollout state, run kubectl rollout status deployment/payments -n shop
-🟠 payments is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/payments:4.
-| 🟠 **payments** is failing in **shop** (**prod-eu-1**) after the 10:01 UTC release of registry.example.com/payments:4.
-| The previous image was registry.example.com/payments:3.
+🟠 service-b is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/service-b:4. The previous image was registry.example.com/service-b:3. It fails with "panic: runtime error: invalid memory address". Service service-b can't serve traffic. Fix: change the image of container app in deployment/service-b. To see the rollout state, run kubectl rollout status deployment/service-b -n shop
+🟠 service-b is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/service-b:4.
+| 🟠 **service-b** is failing in **shop** (**prod-eu-1**) after the 10:01 UTC release of registry.example.com/service-b:4.
+| The previous image was registry.example.com/service-b:3.
 | It fails with `panic: runtime error: invalid memory address`.
-| Service **payments** can't serve traffic.
-| Fix: change the image of container app in deployment/payments.
+| Service **service-b** can't serve traffic.
+| Fix: change the image of container app in deployment/service-b.
 | To see the rollout state, run
 | ```
-| kubectl rollout status deployment/payments -n shop
+| kubectl rollout status deployment/service-b -n shop
 | ```

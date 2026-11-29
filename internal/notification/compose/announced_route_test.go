@@ -33,13 +33,13 @@ func TestResolveRouteComesFromTheAnnouncedRoute(t *testing.T) {
 func TestUpdateRouteAddsLiveMembersToTheAnnouncedRoute(t *testing.T) {
 	p := scaledToZero()
 	p.AnnouncedRoute = &incident.AnnouncedRoute{
-		Namespaces: []string{"billing"}, Reasons: []string{"OOMKilled"},
+		Namespaces: []string{"service-c"}, Reasons: []string{"OOMKilled"},
 		Severity: "warning",
 	}
 
 	msg := Writer{}.Write(incident.Decision{Action: incident.Update,
 		Incident: p, Reason: incident.ReasonMaterialChange}, writerNow)
 
-	assert.Equal(t, []string{"billing", "shop"}, msg.Route.Namespaces)
+	assert.Equal(t, []string{"service-c", "shop"}, msg.Route.Namespaces)
 	assert.Len(t, msg.Route.Reasons, 2)
 }

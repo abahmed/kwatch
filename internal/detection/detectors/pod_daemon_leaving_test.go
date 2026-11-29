@@ -90,9 +90,9 @@ func TestPodDaemonSetFailureOnASettledNodeIsReported(t *testing.T) {
 func TestPodFailureOfAnotherOwnerOnALeavingNodeIsReported(t *testing.T) {
 	m, _ := daemonPod(map[string]inventory.Value{
 		kube.AttrDeleting: inventory.Bool(true)})
-	rs := newID(kube.KindReplicaSet, "kube-system", "web-rs")
+	rs := newID(kube.KindReplicaSet, "kube-system", "service-a-rs")
 	observeEntity(m, rs, daemonNow, nil)
-	other := newID(kube.KindPod, "kube-system", "web-x")
+	other := newID(kube.KindPod, "kube-system", "service-a-x")
 	observeEntity(m, other, daemonNow, map[string]inventory.Value{
 		kube.AttrPhase: inventory.Text("Failed"),
 	})

@@ -85,7 +85,7 @@ func gapEtcdSpaceExceeded() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			controlPlaneFleet(c)
+			controlPlanePool(c)
 			c.probe(kube.Etcd, "")
 			c.probe(kube.APIServer, "")
 			c.after(time.Minute)
@@ -110,8 +110,8 @@ func gapIngressClassUnknown() scenario {
 				"controller serves; it never gets an address while the " +
 				"backend and the controller are healthy.",
 			Root: "ingress/shop/shop", Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"service/shop/web",
-				"deployment/shop/web",
+			MustNotBlame: []string{"service/shop/service-a",
+				"deployment/shop/service-a",
 				"deployment/ingress-nginx/controller"},
 			Tail: duration(10 * time.Minute),
 		},
@@ -121,14 +121,14 @@ func gapIngressClassUnknown() scenario {
 				"registry.k8s.io/ingress-nginx/controller:v1.11.2", 1)
 			c.list(ctrl.objects())
 			c.list(ctrl.pod(0, "n1"))
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
 			class := "nginx-internal"
-			ingress := trafficIngress(c, "web", "")
+			ingress := trafficIngress(c, "service-a", "")
 			ingress.Spec.IngressClassName = &class
 			c.create(ingress)
 			for range 4 {
@@ -151,12 +151,12 @@ func gapGatewayClassMissing() scenario {
 				"Unknown, waiting for a controller.",
 			Root: "gateway.gateway.networking.k8s.io/shop/public",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"deployment/shop/web", "node//n1"},
+			MustNotBlame: []string{"deployment/shop/service-a", "node//n1"},
 			Tail:         duration(10 * time.Minute),
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"))
 			gateway := trafficGateway(c)

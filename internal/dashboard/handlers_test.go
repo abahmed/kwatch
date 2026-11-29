@@ -33,14 +33,14 @@ func TestListIsNewestFirstAndFiltersByStateAndNamespace(t *testing.T) {
 	done.State = incident.Resolved
 	done.Resolved = testEpoch.Add(time.Hour)
 	s := newTestServer(testIncident("a", "shop", 0),
-		testIncident("b", "web", time.Minute), done)
+		testIncident("b", "service-a", time.Minute), done)
 
 	cases := map[string]string{
 		"/api/incidents":                           "b,a",
 		"/api/incidents?status=all":                "c,b,a",
 		"/api/incidents?status=resolved":           "c",
 		"/api/incidents?status=all&namespace=shop": "c,a",
-		"/api/incidents?namespace=web":             "b",
+		"/api/incidents?namespace=service-a":       "b",
 	}
 	for path, want := range cases {
 		w := get(t, s, path)

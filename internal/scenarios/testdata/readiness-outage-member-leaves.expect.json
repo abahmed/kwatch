@@ -3,7 +3,7 @@
   "description": "Seven services lose their database; two of them then crash on a setting of their own and leave the database's incident.",
   "root": "external-endpoint//10.0.9.40:5432",
   "otherRoots": [
-    "deployment/shop/payments",
+    "deployment/shop/service-b",
     "deployment/shop/reports"
   ],
   "tier": "notify",

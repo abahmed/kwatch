@@ -153,11 +153,11 @@ func TestMissingSecretPlaceFindsAVolumeOfThePod(t *testing.T) {
 
 func TestObjectPlaces(t *testing.T) {
 	f := newFixture(t)
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
-	pdb := inventory.CoreID(kube.KindPDB, "shop", "web")
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
+	pdb := inventory.CoreID(kube.KindPDB, "shop", "service-a")
 	pvc := inventory.CoreID(kube.KindPVC, "shop", "data")
 	ingress := inventory.CoreID(kube.KindIngress, "shop", "front")
-	missing := inventory.CoreID(kube.KindService, "shop", "web-v2")
+	missing := inventory.CoreID(kube.KindService, "shop", "service-a-v2")
 	class := inventory.CoreID(kube.KindStorageClass, "", "fast")
 	f.setAttrs(hpa, attrs{kube.AttrMaxReplicas: inventory.Number(6)})
 	f.setAttrs(pdb, attrs{kube.AttrMinAvailable: inventory.Text("2")})
@@ -178,7 +178,7 @@ func TestObjectPlaces(t *testing.T) {
 			"spec.resources.requests.storage", "20Gi"},
 		{"ingress backend", Cause{Row: "routed-missing", Root: missing,
 			Covers: []inventory.EntityID{ingress}},
-			"spec.rules[].http.paths[].backend.service.name", "web-v2"},
+			"spec.rules[].http.paths[].backend.service.name", "service-a-v2"},
 		{"storage class", Cause{Row: "storage-class-missing", Root: class,
 			Covers: []inventory.EntityID{pvc}},
 			"spec.storageClassName", "fast"},

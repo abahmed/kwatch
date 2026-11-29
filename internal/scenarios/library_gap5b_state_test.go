@@ -80,10 +80,10 @@ func gap5bDeletedOpenFiles() scenario {
 				"still holds open; the kubelet evicts neighbours that "+
 				"use little.",
 			"node//n1", "notify", "deployment/shop/orders",
-			"deployment/shop/payments").tail(10 * time.Minute),
+			"deployment/shop/service-b").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"orders", "payments"},
+			pool := nodePool(c, "shop", []string{"orders", "service-b"},
 				[]string{"n1", "n2"})
 			noisy := c.deployment("batch", "uploader",
 				"registry.example.com/uploader:3", 1)
@@ -93,7 +93,7 @@ func gap5bDeletedOpenFiles() scenario {
 			g2NodeCondition(c, "n1", corev1.NodeDiskPressure,
 				corev1.ConditionTrue, "KubeletHasDiskPressure",
 				"kubelet has disk pressure")
-			for i, w := range fleet {
+			for i, w := range pool {
 				c.update(w.pod(0, "n1", evicted("The node was low on "+
 					"resource: ephemeral-storage. Threshold quantity: "+
 					"10%, available: 3%.")))
@@ -117,10 +117,10 @@ func gap5bInodeExhaustion() scenario {
 				"empty file per restart; the node reports disk pressure "+
 				"for inodes and evicts other pods.",
 			"deployment/batch/flapper", "notify", "deployment/shop/orders",
-			"deployment/shop/payments").budget(3).tail(10 * time.Minute),
+			"deployment/shop/service-b").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"orders", "payments"},
+			pool := nodePool(c, "shop", []string{"orders", "service-b"},
 				[]string{"n1", "n2"})
 			flapper := c.deployment("batch", "flapper",
 				"registry.example.com/flapper:1", 4)
@@ -135,7 +135,7 @@ func gap5bInodeExhaustion() scenario {
 			g2NodeCondition(c, "n1", corev1.NodeDiskPressure,
 				corev1.ConditionTrue, "KubeletHasDiskPressure",
 				"kubelet has disk pressure")
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", evicted("The node was low on "+
 					"resource: inodes. Threshold quantity: 5%, "+
 					"available: 1%.")))
@@ -222,8 +222,8 @@ func gap5bCronJobPileUp() scenario {
 			"A CronJob every minute with a missing image leaves a "+
 				"Pending pod per run until the nodes are at their pod "+
 				"limit and other workloads cannot be scheduled.",
-			"cronjob/ops/sync-feed", "notify", "deployment/shop/web",
-			"deployment/billing/invoices").budget(3).tail(10 * time.Minute),
+			"cronjob/ops/sync-feed", "notify", "deployment/shop/service-a",
+			"deployment/service-c/invoices").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"n1", "n2"}
 			for _, name := range names {
@@ -232,7 +232,7 @@ func gap5bCronJobPileUp() scenario {
 					resource.MustParse("14")
 				c.list(node)
 			}
-			victims := gap2Spread(c, []string{"shop/web", "billing/invoices"},
+			victims := gap2Spread(c, []string{"shop/service-a", "service-c/invoices"},
 				names[:1])
 			cron := scheduleCronJob(c, "ops", "sync-feed", "* * * * *")
 			c.list(cron)

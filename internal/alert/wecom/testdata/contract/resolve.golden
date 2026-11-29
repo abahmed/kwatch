@@ -3,7 +3,7 @@ Content-Type: application/json
 
 {
   "markdown": {
-    "content": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart."
+    "content": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart."
   },
   "msgtype": "markdown"
 }

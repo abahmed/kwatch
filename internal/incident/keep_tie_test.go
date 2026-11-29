@@ -16,7 +16,7 @@ import (
 
 const changedRow = "config-changed"
 
-// tieRig has two announced incidents, api and web, each explained by its
+// tieRig has two announced incidents, api and service-a, each explained by its
 // own ConfigMap (cfg-a, cfg-b). api's cause is the one that gets
 // re-ranked in the tests below.
 type tieRig struct {
@@ -29,13 +29,13 @@ func announcedTieRig(t *testing.T) *tieRig {
 	t.Helper()
 	r := newRig(t, Config{})
 	apiPod, _ := workload(r, "api")
-	webPod, _ := workload(r, "web")
+	serviceAPod, _ := workload(r, "service-a")
 	tr := &tieRig{rig: r, a: cm("cfg-a"), b: cm("cfg-b"),
 		api: sig(apiPod, reasons.CrashLoopBackOff, detection.Warning)}
-	web := sig(webPod, reasons.CrashLoopBackOff, detection.Warning)
+	serviceA := sig(serviceAPod, reasons.CrashLoopBackOff, detection.Warning)
 	r.rule.causes[apiPod] = tieCause(tr.a, 0.50, apiPod)
-	r.rule.causes[webPod] = tieCause(tr.b, 0.50, webPod)
-	r.raise(at(0), tr.api, web)
+	r.rule.causes[serviceAPod] = tieCause(tr.b, 0.50, serviceAPod)
+	r.raise(at(0), tr.api, serviceA)
 	ds := r.tick(at(DefaultSettle))
 	require.Len(t, ds, 2, "both incidents are announced")
 	return tr

@@ -187,14 +187,14 @@ func chainCappedAtThree() scenario {
 			Description: "Five workloads that call each other in a row " +
 				"fail one after another, from a database.",
 			Root: "deployment/shop/postgres", Tier: "notify", MaxMessages: 6,
-			OtherRoots: []string{"service/shop/web"},
+			OtherRoots: []string{"service/shop/service-a"},
 			MustNotBlame: []string{"deployment/shop/api",
-				"deployment/shop/gateway", "deployment/shop/web"},
+				"deployment/shop/gateway", "deployment/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			db := chainTierOf(c, "postgres", 1, "")
-			names := []string{"api", "gateway", "web", "edge"}
+			names := []string{"api", "gateway", "service-a", "edge"}
 			tiers := make([]*chainTier, 0, len(names))
 			callee := "postgres"
 			for _, name := range names {

@@ -158,7 +158,7 @@ func gap3QuotaMustSpecify() scenario {
 }
 
 // gap3ScopedQuota: a quota that limits pods of the high PriorityClass to
-// two is used up; the third replica of web, which sets that class, is
+// two is used up; the third replica of service-a, which sets that class, is
 // refused although the namespace has room.
 func gap3ScopedQuota() scenario {
 	return scenario{
@@ -167,7 +167,7 @@ func gap3ScopedQuota() scenario {
 				"pods; a Deployment's third replica of that class is "+
 				"refused.",
 			"resourcequota/shop/high-priority-pods", "notify",
-			"node//n1", "deployment/shop/web").tail(10 * time.Minute),
+			"node//n1", "deployment/shop/service-a").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			// The class the pods name exists; the quota is scoped to it.
@@ -176,7 +176,7 @@ func gap3ScopedQuota() scenario {
 					APIVersion: "scheduling.k8s.io/v1",
 					Kind:       "PriorityClass"},
 				ObjectMeta: c.meta("", "high")})
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.PriorityClassName = "high"
 			})
@@ -246,7 +246,7 @@ func gap3PSAVersion() scenario {
 		expect: e,
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			var fleet []*workload
+			var pool []*workload
 			for _, team := range []string{"team-a", "team-b", "team-c"} {
 				c.list(namespaceOf(c, team, map[string]string{
 					"pod-security.kubernetes.io/enforce":         "restricted",
@@ -254,10 +254,10 @@ func gap3PSAVersion() scenario {
 				w := c.deployment(team, "app", "registry.example.com/app:1", 2)
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 			c.after(10 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				rs := w.rollout(func(spec *corev1.PodSpec) {
 					spec.Containers[0].Image = "registry.example.com/app:2"
 				})
@@ -272,7 +272,7 @@ func gap3PSAVersion() scenario {
 				c.create(rs)
 			}
 			for m := int32(1); m <= 5; m++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					g2Event(c, w.replicaSet, "ReplicaSet", "FailedCreate",
 						"Error creating: pods \""+w.replicaSet.Name+
 							"-\" is forbidden: "+gap3PSAMessage,
@@ -300,12 +300,12 @@ func gap3PolicyParamDeleted() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			c.list(admissionPolicy(c, "require-owner.example.com"))
-			var fleet []*workload
-			for _, ns := range []string{"shop", "billing", "media"} {
+			var pool []*workload
+			for _, ns := range []string{"shop", "service-c", "media"} {
 				w := c.deployment(ns, "app", "registry.example.com/app:1", 2)
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 			c.after(10 * time.Minute)
 			message := "Error creating: pods is forbidden: " +
@@ -313,7 +313,7 @@ func gap3PolicyParamDeleted() scenario {
 				"with binding 'require-owner-binding' denied request: " +
 				"failed to configure binding: no params found for policy " +
 				"binding with `Deny` parameterNotFoundAction"
-			for _, w := range fleet {
+			for _, w := range pool {
 				rs := w.rollout(func(spec *corev1.PodSpec) {
 					spec.Containers[0].Image = "registry.example.com/app:2"
 				})
@@ -321,7 +321,7 @@ func gap3PolicyParamDeleted() scenario {
 				c.create(rs)
 			}
 			for m := int32(1); m <= 5; m++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					g2Event(c, w.replicaSet, "ReplicaSet", "FailedCreate",
 						message, "replicaset-controller", m)
 				}

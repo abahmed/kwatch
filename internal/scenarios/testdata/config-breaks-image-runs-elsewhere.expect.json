@@ -1,11 +1,11 @@
 {
   "name": "config-breaks-image-runs-elsewhere",
   "description": "A ConfigMap edit crash-loops one workload; the same image runs healthy in another namespace.",
-  "root": "configmap/web/frontend-config",
+  "root": "configmap/service-a/frontend-config",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "deployment/web/frontend",
+    "deployment/service-a/frontend",
     "node//n1",
     "node//n2",
     "zone//zone-a"

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -88,7 +89,7 @@ func readyWords(workload inventory.Entity) string {
 	}
 	ready, _ := a.Value.AsNumber()
 	if ready == 0 {
-		return ", no ready pods"
+		return judge.NoReadyPods
 	}
 	return ", " + strconv.Itoa(int(ready)) + " ready"
 }

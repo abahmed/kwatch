@@ -62,7 +62,7 @@ It notifies, and an incident that paged for a real outage falls back to
 notify once nothing pages any more and the previous version serves again
 (`easePage`); a new outage pages through the usual raise. The fall-back
 owes the providers that keep alerts by key one update, reason `tier
-lowered` (`loweredStep`), sent once and not held by `MaterialGap`: "web in
+lowered` (`loweredStep`), sent once and not held by `MaterialGap`: "service-a in
 shop is no longer urgent: the previous version serves again; only the new
 rollout fails". It is paging-only (`PagingOnly`), so chat is not told; when
 other news is due at the same time it is one material update to every

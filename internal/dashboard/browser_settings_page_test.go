@@ -43,7 +43,7 @@ func TestBrowserCheckFactSaidOnce(t *testing.T) {
 	signInBrowser(t, tab, srv.URL)
 	err := chromedp.Do(tab, chromedp.EmulateViewport(1440, 900),
 		chromedp.Navigate(srv.URL+"/issues/inc-002"),
-		chromedp.WaitVisible(chromedp.CSS(".rd")),
+		chromedp.WaitVisible(chromedp.CSS(".ds-r-why")),
 		chromedp.Sleep(500*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)

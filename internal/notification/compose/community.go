@@ -42,7 +42,7 @@ func (w Writer) ForEdition(e feature.Entitlements, hideHints bool) Writer {
 // tag, links or Pro note, so a Community list never tells a cause the
 // incident's own Community message leaves out.
 func (w Writer) listWriter() Writer {
-	return Writer{Community: w.Community}
+	return Writer{Community: w.Community, inList: true}
 }
 
 // communityParts are the parts of a note that carry detail Pro adds.

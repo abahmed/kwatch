@@ -12,8 +12,8 @@ import (
 // is pruned like any other.
 func TestRelatedAfterGoneLeavesNoEdgeAndIsPruned(t *testing.T) {
 	m := NewModel(Options{})
-	pod := CoreID("pod", "shop", "web-1")
-	endpoint := CoreID("endpoint", "shop", "pay")
+	pod := CoreID("pod", "shop", "service-a-1")
+	endpoint := CoreID("endpoint", "shop", "service-i")
 	at := testTime
 	for _, o := range []Observation{
 		{Kind: Observed, Source: "kubernetes", At: at, Entity: pod},
@@ -38,8 +38,8 @@ func TestRelatedAfterGoneLeavesNoEdgeAndIsPruned(t *testing.T) {
 // they are kept.
 func TestRelatedAfterReturnIsKept(t *testing.T) {
 	m := NewModel(Options{})
-	pod := CoreID("pod", "shop", "web-0")
-	endpoint := CoreID("endpoint", "shop", "pay")
+	pod := CoreID("pod", "shop", "service-a-0")
+	endpoint := CoreID("endpoint", "shop", "service-i")
 	at := testTime
 	for _, o := range []Observation{
 		{Kind: Observed, Source: "kubernetes", At: at, Entity: pod},
@@ -60,8 +60,8 @@ func TestRelatedAfterReturnIsKept(t *testing.T) {
 // before: only a gone entity is refused.
 func TestRelatedBeforeFirstObservationIsKept(t *testing.T) {
 	m := NewModel(Options{})
-	pod := CoreID("pod", "shop", "web-2")
-	endpoint := CoreID("endpoint", "shop", "pay")
+	pod := CoreID("pod", "shop", "service-a-2")
+	endpoint := CoreID("endpoint", "shop", "service-i")
 	_, err := m.Apply(Observation{Kind: Related, Source: "config",
 		At: testTime, Entity: pod, Relation: Calls,
 		Targets: []EntityID{endpoint}})

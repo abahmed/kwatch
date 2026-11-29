@@ -18,16 +18,16 @@ func gap5aMetricsStory(c *cluster, message string, extra func(*cluster)) {
 	c.list(clusterService(c, "kube-system", "metrics-server", 10250))
 	c.list(metricsSlice(c, server, true))
 	c.list(clusterAPIService(c, "True", "Passed", "all checks passed"))
-	w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 	c.list(w.objects())
 	c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-	c.list(clusterHPA(c, "shop", "web", "True", "ValidMetricFound", ""))
+	c.list(clusterHPA(c, "shop", "service-a", "True", "ValidMetricFound", ""))
 	c.after(time.Minute)
 	if extra != nil {
 		extra(c)
 	}
 	for m := int32(1); m <= 6; m++ {
-		hpa := clusterHPA(c, "shop", "web", "False",
+		hpa := clusterHPA(c, "shop", "service-a", "False",
 			"FailedGetResourceMetric", message)
 		c.update(hpa)
 		g2Event(c, hpa, "HorizontalPodAutoscaler", "FailedGetResourceMetric",
@@ -45,7 +45,7 @@ func gap5aMetricsX509() scenario {
 				"certificate name mismatch; the metrics APIService is "+
 				"Available and the HPA reports FailedGetResourceMetric.",
 			"unknown", "digest",
-			"apiservice//v1beta1.metrics.k8s.io", "deployment/shop/web",
+			"apiservice//v1beta1.metrics.k8s.io", "deployment/shop/service-a",
 			"node//n1").tail(20 * time.Minute),
 		build: func(c *cluster) {
 			gap5aMetricsStory(c, "failed to get cpu utilization: unable "+
@@ -69,7 +69,7 @@ func gap5aServingCSRPending() scenario {
 				"FailedGetResourceMetric.",
 			"certificatesigningrequest//csr-4k8x2", "digest",
 			"deployment/kube-system/metrics-server", "node//n1",
-			"deployment/shop/web").tail(20 * time.Minute),
+			"deployment/shop/service-a").tail(20 * time.Minute),
 		build: func(c *cluster) {
 			gap5aMetricsStory(c, "failed to get cpu utilization: unable "+
 				"to get metrics for resource cpu: unable to fetch metrics "+

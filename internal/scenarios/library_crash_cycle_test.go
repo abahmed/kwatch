@@ -49,7 +49,7 @@ func crashQuotesOtherError() scenario {
 			Description: "A crash loop quotes a missing assembly while " +
 				"the configuration names a Service that does not " +
 				"exist; the workload is blamed, not the name.",
-			Root: "deployment/staging/warehouse", Tier: "notify",
+			Root: "deployment/staging/service-a", Tier: "notify",
 			MaxMessages:  2,
 			MustNotBlame: []string{"service/staging/regional"},
 			Tail:         duration(10 * time.Minute),
@@ -64,19 +64,19 @@ func buildCrashLoopForHours(c *cluster) {
 	crashLoopWithError(c, "panic: no route to regional", 22)
 }
 
-// crashLoopWithError crashes the warehouse pod through cycles turns,
+// crashLoopWithError crashes the service-a pod through cycles turns,
 // each time quoting message.
 func crashLoopWithError(c *cluster, message string, cycles int32) {
 	c.list(c.node("n1", "zone-a"))
-	w := c.deployment("staging", "warehouse",
-		"registry.example.com/warehouse:7", 1)
+	w := c.deployment("staging", "service-a",
+		"registry.example.com/service-a:7", 1)
 	configTemplate(w, func(spec *corev1.PodSpec) {
 		spec.Containers[0].Env = []corev1.EnvVar{{
 			Name: "REGIONAL_URL", Value: "http://" + c.n("regional") +
 				"." + c.n("staging") + ".svc:8080"}}
 	})
 	c.list(w.objects())
-	c.list(w.pod(0, "n1"), clusterService(c, "staging", "warehouse", 8080))
+	c.list(w.pod(0, "n1"), clusterService(c, "staging", "service-a", 8080))
 	c.after(time.Minute)
 	for restarts := int32(1); restarts <= cycles; restarts++ {
 		crashCycle(c, w, message, restarts)

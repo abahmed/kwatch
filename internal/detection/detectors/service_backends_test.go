@@ -96,7 +96,7 @@ func TestServicePortMatchQuiet(t *testing.T) {
 
 func TestIngressMetadataAndSyncGate(t *testing.T) {
 	m := newTestModel()
-	ing := newID(kube.KindIngress, "default", "web")
+	ing := newID(kube.KindIngress, "default", "service-a")
 	put(m, ing, t0, nil)
 	link(m, ing, inventory.RoutesTo, newID(kube.KindService, "default", "x"))
 	unsynced := func(k inventory.Kind) bool { return k != kube.KindService }
@@ -128,7 +128,7 @@ func TestMissingReferenceKinds(t *testing.T) {
 // whose Service is deleted and recreated is not Critical at once.
 func TestIngressBackendGraceCountsFromTheMissingService(t *testing.T) {
 	m := newTestModel()
-	ing := newID(kube.KindIngress, "default", "web")
+	ing := newID(kube.KindIngress, "default", "service-a")
 	put(m, ing, t0, nil)
 	link(m, ing, inventory.RoutesTo, newID(kube.KindService, "default", "x"))
 	later := t0.Add(24 * time.Hour)

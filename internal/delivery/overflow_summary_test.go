@@ -19,14 +19,14 @@ func TestRenderOverflowSummaryIsAPlainSentence(t *testing.T) {
 		want  string
 	}{
 		{"one", overflowSummary{
-			byReason: map[string]int{"web crashed": 1}, total: 1,
+			byReason: map[string]int{"service-a crashed": 1}, total: 1,
 		}, "1 notification was not sent one by one to avoid flooding " +
-			"this channel: web crashed ×1."},
+			"this channel: service-a crashed ×1."},
 		{"several", overflowSummary{
-			byReason: map[string]int{"web crashed": 2, "db slow": 1},
+			byReason: map[string]int{"service-a crashed": 2, "db slow": 1},
 			total:    3,
 		}, "3 notifications were not sent one by one to avoid flooding " +
-			"this channel: web crashed ×2, db slow ×1."},
+			"this channel: service-a crashed ×2, db slow ×1."},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

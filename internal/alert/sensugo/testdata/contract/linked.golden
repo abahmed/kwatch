@@ -10,7 +10,7 @@ Authorization: Key <redacted>
       "name": "kwatch-dev-p-link",
       "namespace": "default"
     },
-    "output": "🔴 payments in shop is crash-looping.\nCaused by: Node n1 is not ready.\nCause in dashboard: https://kwatch.example/issues/p-cause\nEarlier times: https://kwatch.example/issues?status=all&like=p-link\nOpen in dashboard: https://kwatch.example/issues/p-link\n\nLast output:\npanic: out of memory",
+    "output": "🔴 service-b in shop is crash-looping.\nCaused by: Node n1 is not ready.\nCause in dashboard: https://kwatch.example/issues/p-cause\nEarlier times: https://kwatch.example/issues?status=all&like=p-link\nOpen in dashboard: https://kwatch.example/issues/p-link\n\nLast output:\npanic: out of memory",
     "status": 2
   },
   "entity": {

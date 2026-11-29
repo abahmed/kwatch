@@ -21,16 +21,16 @@ func TestRecentChangesKeepsOnlyWhatIsWorthNaming(t *testing.T) {
 	r := newRig(t, Config{})
 	root := entity(kube.KindDeployment, "api")
 	cm := entity(kube.KindConfigMap, "app-config")
-	other := inventory.CoreID(kube.KindConfigMap, "billing", "elsewhere")
+	other := inventory.CoreID(kube.KindConfigMap, "service-c", "elsewhere")
 	lease := entity(kube.KindLease, "kwatch")
-	web := entity(kube.KindDeployment, "web")
-	for _, id := range []inventory.EntityID{root, cm, other, lease, web} {
+	serviceA := entity(kube.KindDeployment, "service-a")
+	for _, id := range []inventory.EntityID{root, cm, other, lease, serviceA} {
 		r.observe(id)
 	}
 	r.change(cm, 2*time.Minute, dataEdit("bob"))
 	r.change(other, 3*time.Minute, dataEdit("eve"))
 	r.change(lease, 4*time.Minute, dataEdit("kwatch"))
-	r.change(web, 5*time.Minute, inventory.Change{
+	r.change(serviceA, 5*time.Minute, inventory.Change{
 		Fields: []inventory.FieldChange{{Path: "spec.replicas"}}})
 	r.change(root, 6*time.Minute, inventory.Change{
 		Actor: "hpa", Fields: nil})

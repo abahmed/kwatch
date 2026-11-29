@@ -16,11 +16,11 @@ import (
 // sent, so its announcement was never closed.
 func TestPanicDuringResolveIsRetriedNextTick(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	gone := at(100 * time.Second)
-	r.clear(gone, web)
+	r.clear(gone, serviceA)
 	r.tick(gone)
 	good := r.m.model
 	// A model with no state panics when the resolve reads it.
@@ -40,8 +40,8 @@ func TestPanicDuringResolveIsRetriedNextTick(t *testing.T) {
 // the next tick announces it again.
 func TestPanicDuringAnnounceIsRetriedNextTick(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	good := r.m.model
 	r.m.model = &inventory.Model{}
 

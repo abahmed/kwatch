@@ -13,7 +13,7 @@ func fixAttemptScenarios() []scenario {
 	return []scenario{fixAttempt(true), fixAttempt(false)}
 }
 
-// fixAttempt: a bad rollout crash-loops payments. Alice rolls out
+// fixAttempt: a bad rollout crash-loops service-b. Alice rolls out
 // revision 15 after the announcement. In the working variant its pods
 // are healthy and the incident resolves; in the failing variant they
 // crash too and the thread says so after ten minutes.
@@ -23,7 +23,7 @@ func fixAttempt(works bool) scenario {
 		Description: "A second rollout, made to fix a crash-looping " +
 			"one, crash-loops as well; the thread says it still fails " +
 			"ten minutes after the rollout.",
-		Root: "deployment/shop/payments", Tier: "notify",
+		Root: "deployment/shop/service-b", Tier: "notify",
 		MaxMessages: 5, MustNotBlame: []string{"node//n1", "node//n2"},
 	}
 	if works {
@@ -40,14 +40,14 @@ func fixAttempt(works bool) scenario {
 
 func buildFixAttempt(c *cluster, works bool) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	w := c.deployment("shop", "payments",
-		"registry.example.com/payments:2.2", 2)
+	w := c.deployment("shop", "service-b",
+		"registry.example.com/service-b:2.2", 2)
 	c.list(w.objects())
 	old := []runtime.Object{w.pod(0, "n1"), w.pod(1, "n2")}
 	c.list(old...)
 	c.after(70 * time.Second)
 	bad := w.rollout(func(spec *corev1.PodSpec) {
-		spec.Containers[0].Image = "registry.example.com/payments:2.3"
+		spec.Containers[0].Image = "registry.example.com/service-b:2.3"
 	})
 	w.deployment.Annotations = map[string]string{revisionAnnotation: "14"}
 	c.update(w.deployment)
@@ -61,7 +61,7 @@ func buildFixAttempt(c *cluster, works bool) {
 
 	// Alice's fix: revision 15.
 	fix := w.rollout(func(spec *corev1.PodSpec) {
-		spec.Containers[0].Image = "registry.example.com/payments:2.4"
+		spec.Containers[0].Image = "registry.example.com/service-b:2.4"
 	})
 	w.deployment.Annotations = map[string]string{revisionAnnotation: "15"}
 	editedBy(c, w.deployment, "alice")

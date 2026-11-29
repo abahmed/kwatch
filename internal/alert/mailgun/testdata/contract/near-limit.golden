@@ -3,10 +3,10 @@ Content-Type: application/x-www-form-urlencoded
 Authorization: Basic <redacted>
 
 from=kwatch@example.com
-subject=🔴 payments in shop is crash-looping.
-text=🔴 payments in shop is crash-looping. Last output:
+subject=🔴 service-b in shop is crash-looping.
+text=🔴 service-b in shop is crash-looping. Last output:
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[9974 runes sha256:e3228c66b478bde1c6cf34b3]…xxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[9975 runes sha256:82a34717831aede1d249ccea]…xxxxxxxxxxxxxxxx
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 > panic: out of memory

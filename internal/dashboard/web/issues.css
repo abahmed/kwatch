@@ -55,7 +55,7 @@
 .itable th[aria-sort="ascending"] .it-sort::after { content: "↑"; margin-left: 4px; }
 .itable th[aria-sort="descending"] .it-sort::after { content: "↓"; margin-left: 4px; }
 .itable td { padding: 0 8px; height: 44px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-soft); }
-.itable tbody tr:last-child td { border-bottom: 0; }
+.itable tbody:last-of-type tr:last-child td { border-bottom: 0; }
 .itable.compact td { height: 34px; }
 .itable.compact .chip { padding-top: 0; padding-bottom: 0; }
 .itable tbody tr { cursor: pointer; }
@@ -89,7 +89,28 @@
 .it-marks .i-rep { padding: 0; background: none; color: var(--text-muted); font-weight: 500; }
 .it-marks .i-left, .it-marks .i-acked { padding: 0 6px; line-height: 1.3; }
 /* The gist of why under the title (KW.causeGist), two lines at most. */
-.it-gist { margin-top: 2px; font-size: var(--t-small); line-height: 1.35; color: var(--text-muted); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* One line of why under the title, muted; the whole is in the
+   title's tooltip and on the issue page. */
+.it-gist {
+  margin-top: 2px; font-size: var(--t-small); line-height: 1.35;
+  color: var(--text-muted); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; display: block;
+}
+/* The level in words: with the row's colour bar, the one severity
+   signal of a row. Colour only for Urgent and Needs attention. */
+.it-marks .i-sev { font-weight: 600; color: var(--text-soft); }
+.it-marks .i-sev-page { color: var(--failing); }
+.it-marks .i-sev-notify { color: var(--degraded); }
+.it-marks .i-sev-settled { font-weight: 500; color: var(--text-muted); }
+.i-sev-wait { font-weight: 400; color: var(--text-muted); }
+/* The default order's level headings: plain, not folds. */
+.itable tr.it-group { cursor: default; }
+.itable tr.it-group th {
+  padding: 14px 12px 6px; text-align: left; font-size: var(--t-small);
+  font-weight: 700; color: var(--text); background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.itable tbody tr.it-group:hover th { background: var(--bg); }
 .i-stopped { flex: none; font-size: var(--t-micro); line-height: 1.4; font-weight: 600; color: var(--text-muted); border: 1px solid var(--control-border); border-radius: var(--radius-chip); padding: 0 6px; white-space: nowrap; }
 .i-why { font-size: var(--t-micro); line-height: 1.4; color: var(--text-muted); border: 1px dashed var(--line); border-radius: var(--radius-chip); padding: 0 6px; }
 @media (max-width: 1100px) and (min-width: 901px) {
@@ -135,12 +156,15 @@
      is room, so a card stays about four lines. */
   .itable td.c-title { display: contents; }
   .itable td.c-title .it-link { order: 0; flex: 1 0 100%; }
-  .itable td.c-title .it-gist { order: 0; flex: 1 0 100%; margin-top: 0; -webkit-line-clamp: 1; }
+  .itable td.c-title .it-gist { order: 0; flex: 1 0 100%; margin-top: 0; }
+  .itable tr.it-group { display: block; border: 0; padding: 8px 0 0;
+    margin: 0; }
+  .itable tr.it-group th { display: block; padding: 0; border: 0; }
+  .itable td.c-title .it-marks > .i-sev { order: 3; }
   .itable td.c-title .it-marks { display: contents; }
   .itable td.c-title .it-marks > *, .it-row.is-gone td.c-title::after { order: 6; }
   /* Where takes two lines at most; the whole of it is in the tooltip. */
   .itable td.c-where { order: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .itable td.c-sev { order: 2; }
   .itable td.c-status { order: 3; }
   .itable td.c-last { order: 4; }
   .itable td.c-ack, .itable td.c-started, .itable td.c-dur { order: 5; }
@@ -151,7 +175,7 @@
   .itable td.c-last, .itable td.c-ack, .itable td.c-started, .itable td.c-dur { font-size: var(--t-micro); color: var(--text-muted); }
   /* Tighter chips and gaps keep the last line (level, status, time,
      marks) in one row even when the text draws a little wider. */
-  .itable td.c-sev .chip, .itable td.c-status .chip { padding: 0 7px; }
+  .itable td.c-status .chip { padding: 0 7px; }
   .itable td:empty, .itable td.none { display: none; }
   .itable tbody tr:hover td { background: transparent; }
   .itable tbody tr:focus-within { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -194,9 +218,8 @@
 .shint { position: relative; margin: 0; }
 /* "Search tips" in words: a second "?" beside the help's read as the
    same help. */
-.shint > summary { justify-content: center; height: 30px; min-height: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-chip); font-weight: 600; color: var(--text-muted); white-space: nowrap; }
-.shint > summary::before { display: none; }
-.shint > summary:hover { text-decoration: none; border-color: var(--text); }
+.shint-b { justify-content: center; height: 30px; min-height: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-chip); font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.shint-b:hover { text-decoration: none; border-color: var(--text); }
 .shint-pop { position: absolute; z-index: var(--z-popover); top: calc(100% + 6px); right: 0; width: min(24rem, calc(100vw - 32px)); padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-card) }
 .shint-h { margin: 0 0 4px; font-weight: 600; color: var(--text); }
 .trow2 { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
@@ -213,13 +236,3 @@
 
 /* A settled issue's greyed level stays on one line, like any level. */
 .chip.c-settled { white-space: nowrap; }
-/* The tabs of the Active list (js/issuesfilters.js): Needs attention,
-   Ongoing, Cleanup and All active, each with its count. Tabs, not
-   folds: every issue is one click away. */
-.bktabs { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
-.bktab { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ctl); padding: 0 12px; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: var(--t-small); font-weight: 600; cursor: pointer; }
-.bktab:hover { color: var(--text); }
-.bktab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
-@media (max-width: 700px) {
-  .bktab { padding: 0 8px; min-height: var(--hit); font-size: var(--t-micro); }
-}

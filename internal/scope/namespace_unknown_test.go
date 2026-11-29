@@ -46,14 +46,14 @@ func addNamespace(model *inventory.Model, name, labels string) {
 func TestSelectorHoldsANamespaceItHasNotSeen(t *testing.T) {
 	s, now := clockedScope(t, "alerts!=off")
 	model := inventory.NewModel(inventory.Options{})
-	sig := containerFinding("pay", "api-1", "app", "OOMKilled")
+	sig := containerFinding("service-i", "api-1", "app", "OOMKilled")
 
 	assert.False(t, s.Allows(model, sig), "held, not decided on no labels")
 	assert.True(t, s.Pending(model, sig))
 	assert.Empty(t, s.UncheckedNamespaces())
 
 	*now = now.Add(5 * time.Second)
-	addNamespace(model, "pay", "alerts=off")
+	addNamespace(model, "service-i", "alerts=off")
 	assert.False(t, s.Allows(model, sig), "excluded by its labels")
 	assert.False(t, s.Pending(model, sig), "a verdict now, not a hold")
 
@@ -67,7 +67,7 @@ func TestSelectorHoldsANamespaceItHasNotSeen(t *testing.T) {
 func TestSelectorDecidesOnceTheNamespaceIsSeen(t *testing.T) {
 	s, _ := clockedScope(t, "alerts=on")
 	model := inventory.NewModel(inventory.Options{})
-	sig := containerFinding("shop", "web-1", "app", "OOMKilled")
+	sig := containerFinding("shop", "service-a-1", "app", "OOMKilled")
 
 	assert.False(t, s.Allows(model, sig))
 	assert.True(t, s.Pending(model, sig))
@@ -81,7 +81,7 @@ func TestSelectorDecidesOnceTheNamespaceIsSeen(t *testing.T) {
 func TestSelectorLetsAnUnreadableNamespaceInAfterTheHold(t *testing.T) {
 	s, now := clockedScope(t, "alerts=on")
 	model := inventory.NewModel(inventory.Options{})
-	sig := containerFinding("shop", "web-1", "app", "OOMKilled")
+	sig := containerFinding("shop", "service-a-1", "app", "OOMKilled")
 
 	assert.False(t, s.Allows(model, sig))
 	*now = now.Add(NamespaceHold - time.Second)
@@ -105,7 +105,7 @@ func TestSelectorJudgesAKnownNamespaceWithoutLabels(t *testing.T) {
 	s, _ := clockedScope(t, "alerts!=off")
 	model := inventory.NewModel(inventory.Options{})
 	addNamespace(model, "shop", "")
-	sig := containerFinding("shop", "web-1", "app", "OOMKilled")
+	sig := containerFinding("shop", "service-a-1", "app", "OOMKilled")
 
 	assert.True(t, s.Allows(model, sig))
 	assert.False(t, s.Pending(model, sig))
@@ -135,7 +135,7 @@ func TestPendingOnlyForTheSelector(t *testing.T) {
 	assert.Nil(t, plain.UncheckedNamespaces())
 	var none *Scope
 	assert.False(t, none.Pending(model,
-		containerFinding("shop", "web-1", "app", "OOMKilled")))
+		containerFinding("shop", "service-a-1", "app", "OOMKilled")))
 }
 
 // A held namespace's finding that another rule refuses (its reason) is
@@ -148,8 +148,8 @@ func TestPendingOnlyWhenTheHoldIsTheOnlyRefusal(t *testing.T) {
 		func() time.Time { return now })
 	require.NoError(t, err)
 	model := inventory.NewModel(inventory.Options{})
-	crash := containerFinding("shop", "web-1", "app", "OOMKilled")
-	evicted := containerFinding("shop", "web-1", "app", "Evicted")
+	crash := containerFinding("shop", "service-a-1", "app", "OOMKilled")
+	evicted := containerFinding("shop", "service-a-1", "app", "Evicted")
 
 	assert.False(t, s.Allows(model, crash))
 	assert.True(t, s.Pending(model, crash))
@@ -163,9 +163,9 @@ func TestPendingAgreesWithAllowsPastTheHoldCap(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
 	for i := range maxUnknownNamespaces {
 		s.Allows(model, containerFinding(
-			"ns-"+strconv.Itoa(i), "web-1", "app", "OOMKilled"))
+			"ns-"+strconv.Itoa(i), "service-a-1", "app", "OOMKilled"))
 	}
-	late := containerFinding("late", "web-1", "app", "OOMKilled")
+	late := containerFinding("late", "service-a-1", "app", "OOMKilled")
 	assert.False(t, s.Pending(model, late))
 	assert.True(t, s.Allows(model, late))
 }

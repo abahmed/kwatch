@@ -14,7 +14,7 @@ func TestTypedTransformDropsTheLastAppliedCopy(t *testing.T) {
 		Name: "p", Namespace: "ns",
 		Annotations: map[string]string{
 			lastAppliedAnnotation: `{"a full":"copy of the object"}`,
-			"team":                "payments",
+			"team":                "service-b",
 		},
 	}}
 
@@ -23,7 +23,7 @@ func TestTypedTransformDropsTheLastAppliedCopy(t *testing.T) {
 	require.NoError(t, err)
 	got := out.(*corev1.Pod).Annotations
 	assert.NotContains(t, got, lastAppliedAnnotation)
-	assert.Equal(t, "payments", got["team"], "other annotations stay")
+	assert.Equal(t, "service-b", got["team"], "other annotations stay")
 }
 
 func TestTypedTransformKeepsObjectsWithoutAnnotations(t *testing.T) {

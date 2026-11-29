@@ -86,7 +86,7 @@ func TestWatcherRestartsForConfigEditedBeforeItStarted(t *testing.T) {
 	client := newFakeKwatchConfigClient(driftObject(shopOnly()))
 	signature := bootSignature(t, client)
 	edited := driftObject(map[string]interface{}{
-		"namespaces": []interface{}{"shop", "web"},
+		"namespaces": []interface{}{"shop", "service-a"},
 	})
 	_, err := kwatchConfigs(client).Update(context.Background(), edited,
 		metav1.UpdateOptions{})

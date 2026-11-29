@@ -1,6 +1,7 @@
 package detection
 
 import (
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -15,11 +16,11 @@ func withPlace(e inventory.Entity, f Finding) Finding {
 	if e.ID.Kind != kube.KindContainer || f.Advisory || f.Place != nil {
 		return f
 	}
-	name := containerPart(e.ID.Name)
+	name := judge.ContainerName(e.ID.Name)
 	switch {
 	case f.Reason == reasons.OOMKilled &&
 		!hasEvidence(f, EvidenceKilledByNode):
-		if limit, ok := numberAttr(e, kube.AttrMemoryLimit); ok && limit > 0 {
+		if limit, ok := judge.MemoryLimit(e); ok {
 			f.Place = &Place{Container: name,
 				Path: "resources.limits.memory", Value: MemoryText(limit)}
 		}
@@ -47,15 +48,4 @@ func numberAttr(e inventory.Entity, name string) (float64, bool) {
 		return 0, false
 	}
 	return attribute.Value.AsNumber()
-}
-
-// containerPart is the container's own name: what follows the slash in
-// its "<pod>/<container>" entity name.
-func containerPart(name string) string {
-	for i := len(name) - 1; i >= 0; i-- {
-		if name[i] == '/' {
-			return name[i+1:]
-		}
-	}
-	return name
 }

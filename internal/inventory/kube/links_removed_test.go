@@ -59,7 +59,7 @@ func (r *journalRig) due(d time.Duration) []inventory.Observation {
 }
 
 var (
-	journalSvc = inventory.CoreID(KindService, "shop", "payments")
+	journalSvc = inventory.CoreID(KindService, "shop", "service-b")
 	journalAPI = inventory.CoreID(KindDeployment, "shop", "api")
 	journalCfg = inventory.CoreID(KindConfigMap, "shop", "app-config")
 )
@@ -69,7 +69,7 @@ func selectorAttrs(selector string) map[string]inventory.Value {
 		AttrSelector: inventory.Text(selector)}
 }
 
-// routedRig has Service payments selecting deployment api.
+// routedRig has Service service-b selecting deployment api.
 func routedRig(t *testing.T) *journalRig {
 	r := newJournalRig(t)
 	r.observe(journalAPI, map[string]inventory.Value{
@@ -155,7 +155,7 @@ func TestLinkJournalRecordsPolicyThatStopsCovering(t *testing.T) {
 	r.observe(journalAPI, map[string]inventory.Value{
 		AttrTemplateLabels: inventory.Text("app=api")})
 	r.observe(policy, selectorAttrs("<none>"))
-	r.observe(policy, selectorAttrs("app=web"))
+	r.observe(policy, selectorAttrs("app=service-a"))
 	got := r.due(LinkFlapWindow)
 	require.Len(t, got, 1)
 	rel, target, _ := got[0].Change.RemovedLink()

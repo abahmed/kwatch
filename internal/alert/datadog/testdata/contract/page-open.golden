@@ -9,6 +9,6 @@ DD-APPLICATION-KEY: <redacted>
   "tags": [
     "cluster:dev"
   ],
-  "text": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\nLast output:\npanic: out of memory",
-  "title": "🔴 payments in shop is crash-looping."
+  "text": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\nLast output:\npanic: out of memory",
+  "title": "🔴 service-b in shop is crash-looping."
 }

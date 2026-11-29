@@ -3,6 +3,6 @@ Content-Type: application/json
 Authorization: Bearer <redacted>
 
 {
-  "message": "✅ payments in shop is healthy again.",
+  "message": "✅ service-b in shop is healthy again.",
   "title": "kwatch alert"
 }

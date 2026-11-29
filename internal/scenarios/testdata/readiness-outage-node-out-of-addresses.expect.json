@@ -9,12 +9,12 @@
   "maxMessages": 4,
   "mustNotBlame": [
     "node//n2",
-    "deployment/shop/accounts",
-    "deployment/shop/billing",
-    "deployment/shop/fleet",
-    "deployment/shop/pricing",
-    "deployment/shop/tracking",
-    "deployment/shop/payments",
+    "deployment/shop/app-h",
+    "deployment/shop/service-c",
+    "deployment/shop/frontend",
+    "deployment/shop/queue",
+    "deployment/shop/svc-1",
+    "deployment/shop/service-b",
     "deployment/shop/reports"
   ],
   "tail": "10m0s"

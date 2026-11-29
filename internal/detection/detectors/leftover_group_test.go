@@ -44,7 +44,7 @@ func TestWebhookThatMayBlockIsNoLeftover(t *testing.T) {
 func TestUnusedCertificateBesideGoneBackendIsALeftover(t *testing.T) {
 	m, _ := webhook("Ignore", false, nil)
 	here := newID(kube.KindSecret, "default", "hook-tls")
-	away := newID(kube.KindSecret, "shop", "web-tls")
+	away := newID(kube.KindSecret, "shop", "service-a-tls")
 	for _, id := range []inventory.EntityID{here, away} {
 		put(m, id, t0, map[string]inventory.Value{
 			kube.AttrCertExpiry: inventory.Time(t0.Add(-time.Hour)),

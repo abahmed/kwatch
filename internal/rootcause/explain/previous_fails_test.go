@@ -9,17 +9,17 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// releaseFixture is web with ReplicaSets at revisions 1 (seen at t0)
+// releaseFixture is service-a with ReplicaSets at revisions 1 (seen at t0)
 // and 2 (seen at +5m, with the release), one pod under each, both
 // crash-looping when oldFails, and a template change of the Deployment
 // at +5m; the new pod crashes from +6m.
 func releaseFixture(t *testing.T, oldFails bool) (*fixture, Cause) {
 	f := newFixture(t)
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.add(dep)
 	var pods []inventory.EntityID
 	for i, revision := range []string{"1", "2"} {
-		rs := inventory.CoreID(kube.KindReplicaSet, "shop", "web-"+revision)
+		rs := inventory.CoreID(kube.KindReplicaSet, "shop", "service-a-"+revision)
 		if _, err := f.model.Apply(inventory.Observation{
 			Kind: inventory.Observed, Source: "test", Entity: rs,
 			At: t0.Add(time.Duration(i*5) * time.Minute),
@@ -28,7 +28,7 @@ func releaseFixture(t *testing.T, oldFails bool) (*fixture, Cause) {
 			t.Fatal(err)
 		}
 		f.relate(rs, inventory.OwnedBy, dep)
-		pod := inventory.CoreID(kube.KindPod, "shop", "web-"+revision+"-x")
+		pod := inventory.CoreID(kube.KindPod, "shop", "service-a-"+revision+"-x")
 		f.add(pod, containerOf(pod))
 		f.relate(pod, inventory.OwnedBy, rs)
 		f.relate(containerOf(pod), inventory.PartOf, pod)
@@ -87,7 +87,7 @@ func TestOwnChangeExplainsZeroOnlyWhenItSetTheReplicas(t *testing.T) {
 		{[]string{"containers[app].image", "spec.replicas"}, true},
 	} {
 		f := newFixture(t)
-		dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+		dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 		f.add(dep)
 		f.change(dep, 5, tt.paths...)
 		f.fail(dep, detection.ModeScaledToZero, failingH, 6, "")

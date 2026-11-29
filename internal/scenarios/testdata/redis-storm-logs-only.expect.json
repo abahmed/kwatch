@@ -10,8 +10,8 @@
     "deployment/shop/cart",
     "deployment/shop/session",
     "deployment/shop/search",
-    "deployment/billing/ledger",
-    "deployment/billing/invoicer",
-    "deployment/billing/exporter"
+    "deployment/service-c/ledger",
+    "deployment/service-c/invoicer",
+    "deployment/service-c/exporter"
   ]
 }

@@ -262,7 +262,7 @@ func TestPersistedChangeSetIDResolvesAfterMerge(t *testing.T) {
 	store := NewIncidentStore(openTempStore(t)).(HistoryStore)
 	model := inventory.NewModel(inventory.Options{})
 	api := inventory.CoreID("deployment", "shop", "api")
-	web := inventory.CoreID("deployment", "shop", "web")
+	serviceA := inventory.CoreID("deployment", "shop", "service-a")
 	record := func(change inventory.Change) {
 		_, err := model.Apply(inventory.Observation{
 			Kind: inventory.Changed, Source: "test", At: change.At,
@@ -272,29 +272,30 @@ func TestPersistedChangeSetIDResolvesAfterMerge(t *testing.T) {
 	apiChange := inventory.Change{Entity: api, At: timelineAt(0),
 		App: "argocd/api", Fields: []inventory.FieldChange{
 			{Path: "spec.template"}}}
-	webChange := inventory.Change{Entity: web, At: timelineAt(90 * time.Second),
-		App: "argocd/web", Fields: []inventory.FieldChange{
+	serviceAChange := inventory.Change{Entity: serviceA,
+		At:  timelineAt(90 * time.Second),
+		App: "argocd/service-a", Fields: []inventory.FieldChange{
 			{Path: "spec.template"}}}
 	record(apiChange)
-	record(webChange)
+	record(serviceAChange)
 	w := newHistoryWriter(store, model, wallTimer, &workerStats{})
-	w.add(changeEntry(webChange))
+	w.add(changeEntry(serviceAChange))
 	w.flush()
 
 	// One person edits both workloads in between: the two sets merge.
-	for _, id := range []inventory.EntityID{api, web} {
+	for _, id := range []inventory.EntityID{api, serviceA} {
 		record(inventory.Change{Entity: id, At: timelineAt(time.Minute),
 			Actor: "alice", Fields: []inventory.FieldChange{
 				{Path: "spec.replicas"}}})
 	}
 
-	got, err := store.LoadTimeline(web.String(), time.Time{}, time.Time{})
+	got, err := store.LoadTimeline(serviceA.String(), time.Time{}, time.Time{})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	set, ok := model.ChangeSet(got[0].ChangeSet)
 	require.True(t, ok, "the persisted ID %q resolves", got[0].ChangeSet)
 	assert.NotEqual(t, set.ID, got[0].ChangeSet,
 		"the entry names the absorbed set")
-	assert.Contains(t, set.Entities(), web)
+	assert.Contains(t, set.Entities(), serviceA)
 	assert.Contains(t, set.Entities(), api)
 }

@@ -222,9 +222,9 @@
     return KW.num(n) + " " + (n === 1 ? one : many);
   };
 
-  /* obj: an object as "deployment/payments-api" (the kind in lower
+  /* obj: an object as "deployment/service-b-api" (the kind in lower
      case). The namespace is never part of it: it is shown on its own
-     ("payments", or "whole cluster" without one). With no name the
+     ("service-b", or "whole cluster" without one). With no name the
      object is the namespace itself, or the whole cluster: "". */
   KW.obj = function (kind, ns, name) {
     if (!name) return "";
@@ -273,7 +273,7 @@
     flapping: { label: "Keeps coming back", chip: "c-state c-flap",
       title: "It recovers and fails again." },
     resolved: { label: "Resolved", chip: "c-resolved",
-      title: "Recovered, or kwatch stopped tracking it." }
+      title: "Recovered, or kwatch stopped watching it." }
   };
 
   /* UNTOLD: an issue that recovered while kwatch was still confirming
@@ -385,7 +385,7 @@
     return KW.chip(s.chip, s.label, s.title);
   };
 
-  /* whereText: "payments · deployment/api" or "whole cluster ·
+  /* whereText: "service-b · deployment/api" or "whole cluster ·
      node/ip-10-0-4-7": the namespace, then the object (KW.obj). */
   KW.whereText = function (item) {
     var o = KW.obj(item.workloadKind || item.kind, item.namespace,

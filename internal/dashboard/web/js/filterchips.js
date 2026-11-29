@@ -11,11 +11,15 @@
   var KW = window.KW;
   var LQ = function () { return KW.listQuery; };
   var NAMES = { severity: "Level", namespace: "Namespace", kind: "Kind", state: "State",
-    acked: "Acknowledged", stopped: "Stopped tracking",
+    acked: "Acknowledged", stopped: "Stopped watching",
     node: "Node", mode: "Failure" };
   var ACKED = { "true": "Yes", "false": "No" };
   var AGES = { today: "started today", day: "going on over a day" };
   var SINCES = { "24h": "24 hours", "72h": "3 days" };
+  /* The parts of the active list (the quick views Ongoing and
+     Cleanup). */
+  var BUCKETS = { ongoing: "Ongoing (over a day, unchanged)",
+    cleanup: "Cleanup (leftovers)" };
 
   /* word: a filter value in words. modes are the server's labels of
      the failure types ("CPUHigh" is "CPU high"). */
@@ -110,6 +114,10 @@
       // closed panel still says what narrows the list.
       if (v.age) {
         box.appendChild(chip("Started", AGES[v.age] || v.age, function () { return { age: "" }; }));
+      }
+      if (v.bucket && v.status === "active") {
+        box.appendChild(chip("Only", BUCKETS[v.bucket] || v.bucket,
+          function () { return { bucket: "" }; }));
       }
       if (v.since && v.status !== "active") {
         box.appendChild(chip("Resolved within", SINCES[v.since] || v.since, function () { return { since: "" }; }));

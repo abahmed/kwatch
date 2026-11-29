@@ -20,8 +20,7 @@ import (
 // Related is another live incident an incident is caused by, or causes.
 type Related struct {
 	ID string
-	// Title is the headline of the last message about it, else its
-	// root.
+	// Title is its problem title (FullTitle), else its root.
 	Title string
 	Tier  Tier
 	State State
@@ -193,9 +192,11 @@ func (m *Manager) relateAmong(snap *Incident, ix *relIndex) {
 	}
 }
 
-// relatedOf is q as a related incident.
+// relatedOf is q as a related incident, named by its problem title:
+// what fails, never the lead of an update or a recovery that was its
+// last message. A record without one falls back to that lead.
 func relatedOf(q *Incident) Related {
-	title := strings.TrimSpace(q.Headline)
+	title := strings.TrimSpace(q.FullTitle())
 	if title == "" {
 		title = describe(q.Root)
 	}

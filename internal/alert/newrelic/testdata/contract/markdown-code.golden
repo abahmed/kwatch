@@ -8,13 +8,13 @@ Api-Key: <redacted>
     "cluster": "dev",
     "eventType": "KwatchAlert",
     "incidentKey": "kwatch-dev-p-md",
-    "message": "🔴 payments in shop is crash-looping.\nIt said boom *x* @channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop",
+    "message": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
     "namespace": "shop",
     "reason": "OOMKilled",
     "revision": 1,
     "severity": "critical",
     "state": "firing",
     "status": "critical",
-    "title": "🔴 payments in shop is crash-looping."
+    "title": "🔴 service-b in shop is crash-looping."
   }
 ]

@@ -26,7 +26,7 @@ const (
 )
 
 // OwnerKey is the label or annotation that names an object's owner, such
-// as a team: kwatch.dev/owner=payments. Provider routes match on it.
+// as a team: kwatch.dev/owner=service-b. Provider routes match on it.
 const OwnerKey = "kwatch.dev/owner"
 
 // maxAckNote bounds the text of an acknowledgement kept in the model.

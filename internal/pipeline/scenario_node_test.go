@@ -17,7 +17,7 @@ func TestEngineNodePressureIsOneIncident(t *testing.T) {
 	start := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	h := newHarness(t, start)
 	h.add(kube.NodeSchema{}, node("n1", start), node("n2", time.Time{}))
-	for _, name := range []string{"orders", "payments", "cart"} {
+	for _, name := range []string{"orders", "service-b", "cart"} {
 		d, rs := deployment(name)
 		h.add(kube.DeploymentSchema(), d)
 		h.add(kube.ReplicaSetSchema(), rs)

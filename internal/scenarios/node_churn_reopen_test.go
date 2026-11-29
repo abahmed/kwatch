@@ -15,7 +15,7 @@ import (
 // churnReopenCase says where the rescheduled pods land, how long they
 // stay not ready and how many other workloads move with the mailer.
 type churnReopenCase struct {
-	// others are the workloads besides the mailer, at most api and web.
+	// others are the workloads besides the mailer, at most api and service-a.
 	others int
 	// toFresh sends them to a new node; otherwise to the settled n2.
 	toFresh bool
@@ -25,15 +25,16 @@ type churnReopenCase struct {
 
 // buildChurnAfterNotify: the mailer crash-looped, was fixed and has been
 // healthy for six minutes, so its notify incident can still reopen. Then
-// the spot node n1 is reclaimed; the pods of mailer, api and web move.
+// the spot node n1 is reclaimed; the pods of mailer, api and service-a move.
 func buildChurnAfterNotify(c *cluster, tc churnReopenCase) {
 	n1, n2 := c.node("n1", "zone-a"), c.node("n2", "zone-a")
 	c.list(n1, n2)
 	mailer := c.deployment("shop", "mailer",
 		"registry.example.com/mailer:2", 1)
 	api := c.deployment("shop", "api", "registry.example.com/api:5", 1)
-	web := c.deployment("shop", "web", "registry.example.com/web:9", 1)
-	all := append([]*workload{mailer}, []*workload{api, web}[:tc.others]...)
+	serviceA := c.deployment("shop", "service-a",
+		"registry.example.com/service-a:9", 1)
+	all := append([]*workload{mailer}, []*workload{api, serviceA}[:tc.others]...)
 	for _, w := range all {
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"))

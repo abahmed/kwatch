@@ -32,25 +32,25 @@ func helmSecret(release string, version int, status string,
 }
 
 func TestHelmRevisionOfReadsLabelsOnly(t *testing.T) {
-	s := helmSecret("payments", 3, "failed")
+	s := helmSecret("service-b", 3, "failed")
 	s.Labels["modifiedAt"] = strconv.FormatInt(helmT0.Unix(), 10)
 	r, ok := HelmRevisionOf(s)
 	require.True(t, ok)
-	assert.Equal(t, HelmRevision{Namespace: "shop", Release: "payments",
+	assert.Equal(t, HelmRevision{Namespace: "shop", Release: "service-b",
 		Status: "failed", Version: 3, Since: helmT0,
 		Created: s.CreationTimestamp.Time}, r)
 
-	other := helmSecret("payments", 3, "failed")
+	other := helmSecret("service-b", 3, "failed")
 	other.Labels["owner"] = "someone"
 	_, ok = HelmRevisionOf(other)
 	assert.False(t, ok, "a Secret Helm did not write is ignored")
 }
 
 func TestHelmReleaseObservationUsesLatestRevision(t *testing.T) {
-	id := HelmReleaseID("shop", "payments")
+	id := HelmReleaseID("shop", "service-b")
 	var revisions []HelmRevision
 	for i, status := range []string{"superseded", "deployed", "failed"} {
-		r, _ := HelmRevisionOf(helmSecret("payments", i+1, status))
+		r, _ := HelmRevisionOf(helmSecret("service-b", i+1, status))
 		revisions = append(revisions, r)
 	}
 	o := HelmReleaseObservation(id, revisions, helmT0)
@@ -71,8 +71,8 @@ func TestHelmReleaseObservationUsesLatestRevision(t *testing.T) {
 func TestHelmHandlerDescribesTheWholeRelease(t *testing.T) {
 	indexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc,
 		cache.Indexers{helmIndex: helmIndexFunc})
-	first := helmSecret("payments", 1, "deployed")
-	second := helmSecret("payments", 2, "pending-upgrade")
+	first := helmSecret("service-b", 1, "deployed")
+	second := helmSecret("service-b", 2, "pending-upgrade")
 	require.NoError(t, indexer.Add(first))
 	require.NoError(t, indexer.Add(second))
 	var got []inventory.Observation
@@ -94,7 +94,7 @@ func TestHelmHandlerDescribesTheWholeRelease(t *testing.T) {
 }
 
 func TestTrimHelmMetaDropsManagedFields(t *testing.T) {
-	s := helmSecret("payments", 1, "deployed")
+	s := helmSecret("service-b", 1, "deployed")
 	s.ManagedFields = []metav1.ManagedFieldsEntry{{Manager: "helm"}}
 	s.Annotations = map[string]string{"a": "b"}
 	out, err := trimHelmMeta(s)
@@ -102,7 +102,7 @@ func TestTrimHelmMetaDropsManagedFields(t *testing.T) {
 	trimmed := out.(*metav1.PartialObjectMetadata)
 	assert.Nil(t, trimmed.ManagedFields)
 	assert.Nil(t, trimmed.Annotations)
-	assert.Equal(t, "payments", trimmed.Labels["name"])
+	assert.Equal(t, "service-b", trimmed.Labels["name"])
 }
 
 func TestHelmReleasesFollowTheSecretSwitch(t *testing.T) {

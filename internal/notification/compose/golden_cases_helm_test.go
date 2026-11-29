@@ -18,7 +18,7 @@ func helmCases() []goldenCase {
 // writeHelmFailed is a release whose upgrade to revision 12 failed,
 // with revision 11 deployed before it.
 func writeHelmFailed() notification.Message {
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	p := incident.Incident{
 		ID: "inc-helm", Root: release, Tier: incident.Notify,
 		State: incident.Open, Opened: at(0, 0), Revision: 1,
@@ -29,7 +29,7 @@ func writeHelmFailed() notification.Message {
 				"back at revision 12",
 			Evidence: []detection.Evidence{
 				{Label: detection.EvidenceHelmRelease,
-					Value: "shop/payments"},
+					Value: "shop/service-b"},
 				{Label: detection.EvidenceHelmRevision, Value: "12"},
 				{Label: detection.EvidenceHelmStatus, Value: "failed"},
 				{Label: detection.EvidenceHelmGoodRevision, Value: "11"},

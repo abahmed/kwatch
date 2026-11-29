@@ -11,13 +11,13 @@ import (
 
 func TestManagerRevisedCauseKeepsIncidentIdentity(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	id := r.idOf(web.Entity)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	id := r.idOf(serviceA.Entity)
 	node := entity(kube.KindNode, "n1")
 
-	r.cause(web.Entity, node, "node n1 is out of memory")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	wantNone(t, r.tick(at(2*time.Minute+time.Second)))
 	ds := r.tick(at(2*time.Minute + DefaultReviseSettle))
 
@@ -35,12 +35,12 @@ func TestManagerRevisedCauseKeepsIncidentIdentity(t *testing.T) {
 
 func TestManagerRevisedCauseWaitsForWhatFollows(t *testing.T) {
 	r := newRig(t, Config{})
-	web, api := podSig("web"), podSig("api")
-	announced(t, r, web)
-	id := r.idOf(web.Entity)
+	serviceA, api := podSig("service-a"), podSig("api")
+	announced(t, r, serviceA)
+	id := r.idOf(serviceA.Entity)
 	node := entity(kube.KindNode, "n1")
-	r.cause(web.Entity, node, "node n1 is out of memory")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	// A second workload follows the node within the revise settle.
 	r.cause(api.Entity, node, "node n1 is out of memory")
 	r.raise(at(2*time.Minute+10*time.Second), api)
@@ -56,15 +56,15 @@ func TestManagerRevisedCauseWaitsForWhatFollows(t *testing.T) {
 
 func TestManagerRevisedIncidentResolvesUnderItsOriginalID(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	id := r.idOf(web.Entity)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	id := r.idOf(serviceA.Entity)
 	node := entity(kube.KindNode, "n1")
-	r.cause(web.Entity, node, "node down")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node down")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	r.tick(at(2*time.Minute + time.Second))
 
-	r.clear(at(3*time.Minute), web)
+	r.clear(at(3*time.Minute), serviceA)
 	r.tick(at(3 * time.Minute))
 	ds := r.tick(at(3*time.Minute + DefaultHold))
 
@@ -76,8 +76,8 @@ func TestManagerRevisedIncidentResolvesUnderItsOriginalID(t *testing.T) {
 
 func TestManagerRevisionAbsorbsUnannouncedNewRoot(t *testing.T) {
 	r := newRig(t, Config{})
-	deploy := entity(kube.KindDeployment, "web")
-	a, b := podOf(r, deploy, "web-a"), podOf(r, deploy, "web-b")
+	deploy := entity(kube.KindDeployment, "service-a")
+	a, b := podOf(r, deploy, "service-a-a"), podOf(r, deploy, "service-a-b")
 	r.raise(at(0), a, b)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	id := r.idOf(deploy)
@@ -102,22 +102,22 @@ func TestManagerRevisionAbsorbsUnannouncedNewRoot(t *testing.T) {
 func TestManagerRevisionOntoAnnouncedRootSupersedes(t *testing.T) {
 	r := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	api, web := podSig("api"), podSig("web")
+	api, serviceA := podSig("api"), podSig("service-a")
 	r.cause(api.Entity, node, "node down")
-	r.raise(at(0), api, web)
+	r.raise(at(0), api, serviceA)
 	ds := r.tick(at(DefaultSettle))
 	if len(ds) != 2 {
 		t.Fatalf("want two announcements, got %+v", ds)
 	}
-	webID, nodeID := r.idOf(web.Entity), r.idOf(node)
+	serviceAID, nodeID := r.idOf(serviceA.Entity), r.idOf(node)
 
-	r.cause(web.Entity, node, "node down")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node down")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	ds = r.tick(at(2*time.Minute + time.Second))
 
 	wantAction(t, ds, Resolve, ReasonSuperseded)
 	got := ds[0].Incident
-	if got.ID != webID || got.SupersededBy != nodeID {
+	if got.ID != serviceAID || got.SupersededBy != nodeID {
 		t.Fatalf("old incident should be superseded: %+v", got)
 	}
 	for _, e := range got.Timeline {
@@ -130,20 +130,20 @@ func TestManagerRevisionOntoAnnouncedRootSupersedes(t *testing.T) {
 func TestManagerSupersedeCancelledWhenMemberReturns(t *testing.T) {
 	r := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	api, web := podSig("api"), podSig("web")
+	api, serviceA := podSig("api"), podSig("service-a")
 	r.cause(api.Entity, node, "node down")
-	r.raise(at(0), api, web)
+	r.raise(at(0), api, serviceA)
 	r.tick(at(DefaultSettle))
 
-	r.cause(web.Entity, node, "node down")
-	r.apply(at(2*time.Minute), detection.Changed, web)
-	delete(r.rule.causes, web.Entity)
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node down")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
+	delete(r.rule.causes, serviceA.Entity)
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 
 	wantNone(t, r.tick(at(2*time.Minute+time.Second)))
 	r.m.mu.Lock()
 	defer r.m.mu.Unlock()
-	if p := r.m.lookup(web.Entity); p.SupersededBy != "" ||
+	if p := r.m.lookup(serviceA.Entity); p.SupersededBy != "" ||
 		p.State != Open {
 		t.Fatalf("returning member must cancel supersede: %+v", p)
 	}
@@ -151,25 +151,25 @@ func TestManagerSupersedeCancelledWhenMemberReturns(t *testing.T) {
 
 func TestManagerOldRootFailingAfterRevisionGetsNewID(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	revised := r.idOf(web.Entity)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	revised := r.idOf(serviceA.Entity)
 	node := entity(kube.KindNode, "n1")
-	r.cause(web.Entity, node, "node down")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node down")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	r.tick(at(2*time.Minute + time.Second))
 
-	delete(r.rule.causes, web.Entity)
-	r.clear(at(3*time.Minute), web)
-	oom := sig(web.Entity, "OOMKilled", detection.Warning)
+	delete(r.rule.causes, serviceA.Entity)
+	r.clear(at(3*time.Minute), serviceA)
+	oom := sig(serviceA.Entity, "OOMKilled", detection.Warning)
 	r.raise(at(3*time.Minute), oom)
 
-	fresh := r.idOf(web.Entity)
+	fresh := r.idOf(serviceA.Entity)
 	if fresh == revised || r.idOf(node) != revised {
 		t.Fatalf("old root should get a fresh incident: %s, revised %s",
 			fresh, revised)
 	}
-	if got := r.of(web.Entity).Previous; got != "" {
+	if got := r.of(serviceA.Entity).Previous; got != "" {
 		t.Fatalf("a revised incident is not a recurrence: %q", got)
 	}
 }

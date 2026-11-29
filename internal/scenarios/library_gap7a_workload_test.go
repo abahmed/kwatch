@@ -267,7 +267,7 @@ func gap7aNoPreStopDelay() scenario {
 				"on SIGTERM, its caller's connections to the pod being "+
 				"removed are refused and the caller restarts once per "+
 				"replaced pod.",
-			"unknown", "notify", "deployment/shop/web",
+			"unknown", "notify", "deployment/shop/service-a",
 			"node//n1", "node//n2", "deployment/shop/api").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
@@ -275,26 +275,27 @@ func gap7aNoPreStopDelay() scenario {
 				spec.Containers[0].Env = []corev1.EnvVar{{Name: "V",
 					Value: "2"}}
 			})
-			web := c.deployment("shop", "web", "registry.example.com/web:3", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:3", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 			for i := range 2 {
 				c.after(time.Minute)
 				c.create(w.pod(i, "n1", startedNow, notReady))
 				c.after(20 * time.Second)
 				c.update(w.pod(i, "n1", startedNow))
 				c.remove(w.pod(0, "n1"))
-				c.update(web.pod(i, []string{"n1", "n2"}[i], crashLoop(1,
+				c.update(serviceA.pod(i, []string{"n1", "n2"}[i], crashLoop(1,
 					"Error", "Get \"http://api.shop.svc:8080/items\": "+
 						"read tcp 10.244.1.5:43210->10.96.22.5:8080: "+
 						"read: connection reset by peer", 1)))
-				web.setReady(1)
-				c.update(web.objects())
+				serviceA.setReady(1)
+				c.update(serviceA.objects())
 				c.after(30 * time.Second)
-				c.update(web.pod(i, []string{"n1", "n2"}[i],
+				c.update(serviceA.pod(i, []string{"n1", "n2"}[i],
 					gap2Restarted(1)))
-				web.setReady(2)
-				c.update(web.objects())
+				serviceA.setReady(2)
+				c.update(serviceA.objects())
 			}
 			c.after(10 * time.Minute)
 		},

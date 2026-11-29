@@ -5,7 +5,7 @@
   "tier": "page",
   "maxMessages": 3,
   "mustNotBlame": [
-    "deployment/payments/gateway",
+    "deployment/service-b/gateway",
     "node//n1",
     "node//n2"
   ]

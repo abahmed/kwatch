@@ -30,7 +30,7 @@ func gap2KubeProxySyncFails() scenario {
 				"not ready because it cannot program rules; pods there "+
 				"time out on Service addresses.",
 			"daemonset/kube-system/kube-proxy", "notify", "node//n3",
-			"deployment/shop/web", "deployment/billing/invoices",
+			"deployment/shop/service-a", "deployment/service-c/invoices",
 			"deployment/media/transcode", "cluster-dns//cluster-dns").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
@@ -38,7 +38,7 @@ func gap2KubeProxySyncFails() scenario {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
 			ds := g2Daemon(c, "kube-system", "kube-proxy", nodes...)
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, nodes)
 			c.after(2 * time.Minute)
 			message := "Readiness probe failed: HTTP probe failed with " +
@@ -51,7 +51,7 @@ func gap2KubeProxySyncFails() scenario {
 				c.update(ds, pod)
 				gapKubelet(c, pod, "Unhealthy", message, round)
 				if round >= 2 {
-					gap2CrashPods(c, fleet, nodes, []int{2}, timeout,
+					gap2CrashPods(c, pool, nodes, []int{2}, timeout,
 						round-1)
 				}
 				c.after(time.Minute)
@@ -69,8 +69,8 @@ func gap2RunawayCronJob() scenario {
 			"A CronJob's run creates pods until every node is at its pod "+
 				"limit; Deployments of three other namespaces cannot "+
 				"place new replicas (\"Too many pods\").",
-			"cronjob/batch/fanout", "notify", "deployment/shop/web",
-			"deployment/billing/invoices", "deployment/media/transcode").
+			"cronjob/batch/fanout", "notify", "deployment/shop/service-a",
+			"deployment/service-c/invoices", "deployment/media/transcode").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"n1", "n2", "n3"}
@@ -80,8 +80,8 @@ func gap2RunawayCronJob() scenario {
 					resource.MustParse("12")
 				c.list(node)
 			}
-			victims := gap2Spread(c, []string{"shop/web",
-				"billing/invoices", "media/transcode"}, names[:1])
+			victims := gap2Spread(c, []string{"shop/service-a",
+				"service-c/invoices", "media/transcode"}, names[:1])
 			cron := scheduleCronJob(c, "batch", "fanout", "*/30 * * * *")
 			c.list(cron)
 			c.after(10 * time.Minute)
@@ -132,7 +132,7 @@ func gap2PriorityChain() scenario {
 				"registry.example.com/trainer:2", 1)
 			worker := c.deployment("shop", "worker",
 				"registry.example.com/worker:1", 2)
-			ledger := c.deployment("billing", "ledger-batch",
+			ledger := c.deployment("service-c", "ledger-batch",
 				"registry.example.com/ledger:1", 2)
 			render := c.deployment("media", "render",
 				"registry.example.com/render:1", 2)
@@ -189,7 +189,7 @@ func gap2ControlPlaneCert() scenario {
 			"etcd//etcd"),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			controlPlaneFleet(c)
+			controlPlanePool(c)
 			c.probe(kube.APIServer, "")
 			c.probe(kube.Etcd, "")
 			c.after(time.Minute)
@@ -217,7 +217,7 @@ func gap2NamespaceAPIService() scenario {
 				"endpoints; when the extension is restarted, every "+
 				"workload in the namespace is deleted at once.",
 			"apiservice//v1beta1.metrics.k8s.io", "notify",
-			"namespace//old-shop", "deployment/old-shop/web").
+			"namespace//old-shop", "deployment/old-shop/service-a").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(clusterService(c, "kube-system", "metrics-server", 10250),
@@ -241,18 +241,18 @@ func gap2NamespaceAPIService() scenario {
 			}}
 			c.list(ns)
 			c.list(c.node("n1", "zone-a"))
-			web := c.deployment("old-shop", "web",
-				"registry.example.com/web:7", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n1"))
+			serviceA := c.deployment("old-shop", "service-a",
+				"registry.example.com/service-a:7", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n1"))
 			c.after(20 * time.Minute)
 			c.update(ns.DeepCopy())
 			c.after(20 * time.Minute)
 			c.update(clusterAPIService(c, "True", "Passed",
 				"all checks passed"))
 			c.after(30 * time.Second)
-			c.remove(web.pod(0, "n1"), web.pod(1, "n1"))
-			c.remove(web.objects())
+			c.remove(serviceA.pod(0, "n1"), serviceA.pod(1, "n1"))
+			c.remove(serviceA.objects())
 			c.remove(ns)
 			c.after(5 * time.Minute)
 		},

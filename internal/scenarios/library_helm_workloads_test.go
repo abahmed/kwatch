@@ -19,7 +19,7 @@ func helmWorkloadScenarios() []scenario {
 		helmUpgradeFailsAfterCrash()}
 }
 
-// helmUpgradeBreaksWorkload: revision 12 of release payments rolls out
+// helmUpgradeBreaksWorkload: revision 12 of release service-b rolls out
 // a new image of its Deployment; the new pods crash-loop, and after the
 // wait times out Helm marks the revision failed. One incident, rooted
 // at the release.
@@ -30,27 +30,27 @@ func helmUpgradeBreaksWorkload() scenario {
 			Description: "A Helm upgrade rolls out an image whose pods " +
 				"crash-loop and then fails: the release and its " +
 				"workload are one incident.",
-			Root: "helmrelease/shop/payments", Tier: "notify",
+			Root: "helmrelease/shop/service-b", Tier: "notify",
 			MaxMessages: 3, MustNotBlame: []string{"node//n1"},
 			Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			w := helmWorkload(c, "payments")
+			w := helmWorkload(c, "service-b")
 			c.after(2 * time.Minute)
 			began := c.now
-			helmRevisionsAt(c, "shop", "payments", began, time.Time{},
+			helmRevisionsAt(c, "shop", "service-b", began, time.Time{},
 				upgradeTo("pending-upgrade")...)
-			rolloutStart(c, w, "payments")
+			rolloutStart(c, w, "service-b")
 			// The upgrade's wait gives up after a minute.
 			c.after(20 * time.Second)
-			helmRevisionsAt(c, "shop", "payments", began, c.now,
+			helmRevisionsAt(c, "shop", "service-b", began, c.now,
 				upgradeTo("failed")...)
 			crashOn(c, w)
 		},
 	}
 }
 
-// helmUpgradeFailsBesideOtherCrash: release payments fails while its
+// helmUpgradeFailsBesideOtherCrash: release service-b fails while its
 // own workload stays healthy, and Deployment orders of another release
 // in the same namespace crash-loops after its own rollout. Two
 // incidents: the release is not blamed for orders.
@@ -61,7 +61,7 @@ func helmUpgradeFailsBesideOtherCrash() scenario {
 			Description: "A Helm release fails while a workload of " +
 				"another release in its namespace crash-loops: two " +
 				"separate incidents.",
-			Root: "helmrelease/shop/payments", Tier: "notify",
+			Root: "helmrelease/shop/service-b", Tier: "notify",
 			OtherRoots:  []string{"deployment/shop/orders"},
 			MaxMessages: 4,
 			MustNotBlame: []string{"node//n1",
@@ -69,10 +69,10 @@ func helmUpgradeFailsBesideOtherCrash() scenario {
 			Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			helmWorkload(c, "payments")
+			helmWorkload(c, "service-b")
 			orders := helmWorkload(c, "orders")
 			c.after(2 * time.Minute)
-			helmRevisionsAt(c, "shop", "payments", c.now, c.now,
+			helmRevisionsAt(c, "shop", "service-b", c.now, c.now,
 				upgradeTo("failed")...)
 			c.after(time.Minute)
 			rolloutCrash(c, orders, "orders")
@@ -80,7 +80,7 @@ func helmUpgradeFailsBesideOtherCrash() scenario {
 	}
 }
 
-// helmUpgradeFailsAfterCrash: Deployment payments crash-loops after a
+// helmUpgradeFailsAfterCrash: Deployment service-b crash-loops after a
 // rollout; ten minutes later an upgrade of its release fails on a hook
 // without touching it. The crash began before the revision: two
 // incidents.
@@ -91,17 +91,17 @@ func helmUpgradeFailsAfterCrash() scenario {
 			Description: "A workload crash-loops; a later Helm upgrade " +
 				"of its release fails: the release is not blamed for " +
 				"the earlier crash.",
-			Root: "deployment/shop/payments", Tier: "notify",
-			OtherRoots:  []string{"helmrelease/shop/payments"},
+			Root: "deployment/shop/service-b", Tier: "notify",
+			OtherRoots:  []string{"helmrelease/shop/service-b"},
 			MaxMessages: 4, MustNotBlame: []string{"node//n1"},
 			Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			w := helmWorkload(c, "payments")
+			w := helmWorkload(c, "service-b")
 			c.after(2 * time.Minute)
-			rolloutCrash(c, w, "payments")
+			rolloutCrash(c, w, "service-b")
 			c.after(10 * time.Minute)
-			helmRevisionsAt(c, "shop", "payments", c.now, c.now,
+			helmRevisionsAt(c, "shop", "service-b", c.now, c.now,
 				upgradeTo("failed")...)
 		},
 	}

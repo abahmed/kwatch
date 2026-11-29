@@ -121,7 +121,7 @@ func TestLeftoverCapCountsObjects(t *testing.T) {
 	for i := 0; i < maxLeftovers+5; i++ {
 		for _, reason := range []string{"TLSCertExpired", "SecretUnused"} {
 			f := detection.Finding{Entity: inventory.CoreID("secret",
-				"shop", fmt.Sprintf("web-tls-%03d", i)), Reason: reason,
+				"shop", fmt.Sprintf("service-a-tls-%03d", i)), Reason: reason,
 				Summary: reason, Leftover: p.Root}
 			p.Members[f.Key()] = f
 		}
@@ -131,7 +131,7 @@ func TestLeftoverCapCountsObjects(t *testing.T) {
 
 	require.Len(t, rows, maxLeftovers)
 	assert.Equal(t, maxLeftovers+5, p.LeftoverObjects())
-	assert.Equal(t, "web-tls-099", rows[maxLeftovers-1].Name)
+	assert.Equal(t, "service-a-tls-099", rows[maxLeftovers-1].Name)
 	assert.Equal(t, "SecretUnused, TLSCertExpired",
 		rows[maxLeftovers-1].Reason)
 }
@@ -169,4 +169,25 @@ func TestLeftoverIssueSummaryLeadsWithTheLeftovers(t *testing.T) {
 
 	p.State = incident.Resolved
 	assert.Contains(t, whatOf(&d, p), "while it was gone.")
+}
+
+// A leftover group whose root no longer exists never says the root has
+// no ready pods: that is only for a root that exists and is stopped.
+func TestLeftoverSummaryOfAMissingRootSaysItDoesNotExist(t *testing.T) {
+	p := leftoverIssue()
+	p.Root = inventory.CoreID("deployment", "policy-system", "policy")
+	for k, f := range p.Members {
+		f.Reason, f.Leftover = "WebhookNoEndpoints", p.Root
+		p.Members[k] = f
+	}
+	d := toDetail(p)
+	assert.Contains(t, whatOf(&d, p), "while it has no ready pods.")
+
+	p.RootMissing = true
+	got := whatOf(&d, p)
+	assert.Contains(t, got, "while it does not exist.")
+	assert.NotContains(t, got, "ready pods")
+
+	p.State = incident.Resolved
+	assert.Contains(t, whatOf(&d, p), "while it was removed.")
 }

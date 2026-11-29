@@ -6,7 +6,7 @@
   "maxMessages": 3,
   "mustNotBlame": [
     "namespace//old-shop",
-    "deployment/old-shop/web"
+    "deployment/old-shop/service-a"
   ],
   "tail": "10m0s"
 }

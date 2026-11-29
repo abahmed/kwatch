@@ -11,7 +11,7 @@ import (
 func TestManagerIDsAreUniqueAndDeterministic(t *testing.T) {
 	run := func() []string {
 		r := newRig(t, Config{})
-		r.raise(at(0), podSig("web"), podSig("api"))
+		r.raise(at(0), podSig("service-a"), podSig("api"))
 		r.raise(at(24*time.Hour), podSig("db"))
 		var ids []string
 		for _, rec := range r.m.Export() {
@@ -37,7 +37,7 @@ func TestManagerIDsAreUniqueAndDeterministic(t *testing.T) {
 
 func TestManagerRestoreContinuesIDSequence(t *testing.T) {
 	old := newRig(t, Config{})
-	old.raise(at(0), podSig("web"), podSig("api"))
+	old.raise(at(0), podSig("service-a"), podSig("api"))
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), time.Time{})
@@ -54,14 +54,14 @@ func TestManagerRestoreContinuesIDSequence(t *testing.T) {
 // ID different from the IDs the old store handed out.
 func TestManagerIDsAfterStoreResetNeverRepeat(t *testing.T) {
 	old := newRig(t, Config{IDNonce: "aaaa"})
-	old.raise(at(0), podSig("web"), podSig("api"))
+	old.raise(at(0), podSig("service-a"), podSig("api"))
 	before := map[string]bool{}
 	for _, rec := range old.m.Export() {
 		before[rec.ID] = true
 	}
 
 	reset := newRig(t, Config{IDNonce: "bbbb"})
-	reset.raise(at(time.Minute), podSig("web"), podSig("api"))
+	reset.raise(at(time.Minute), podSig("service-a"), podSig("api"))
 
 	for _, rec := range reset.m.Export() {
 		if before[rec.ID] {
@@ -72,7 +72,7 @@ func TestManagerIDsAfterStoreResetNeverRepeat(t *testing.T) {
 
 func TestManagerRestoreAdoptsStoredNonce(t *testing.T) {
 	old := newRig(t, Config{IDNonce: "aaaa"})
-	old.raise(at(0), podSig("web"))
+	old.raise(at(0), podSig("service-a"))
 
 	fresh := newRig(t, Config{IDNonce: "bbbb"})
 	fresh.m.Restore(old.m.Export(), time.Time{})
@@ -87,7 +87,7 @@ func TestManagerRestoreAdoptsStoredNonce(t *testing.T) {
 func TestManagerRestoreOfIDsWithoutNonceKeepsOwnNonce(t *testing.T) {
 	fresh := newRig(t, Config{IDNonce: "bbbb"})
 	fresh.m.Restore([]Record{{
-		ID: "inc-20260105-0004", Root: podSig("web").Entity,
+		ID: "inc-20260105-0004", Root: podSig("service-a").Entity,
 		State: Resolved, Resolved: at(0),
 	}}, time.Time{})
 	fresh.raise(at(time.Minute), podSig("db"))
@@ -118,17 +118,17 @@ func TestRandomNonceIsShortHexAndVaries(t *testing.T) {
 
 func TestManagerRestoreRoundTripKeepsIDRootAndLink(t *testing.T) {
 	src := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, src, web)
-	src.clear(at(2*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, src, serviceA)
+	src.clear(at(2*time.Minute), serviceA)
 	src.tick(at(2 * time.Minute))
 	src.tick(at(2*time.Minute + DefaultHold))
-	src.raise(at(3*time.Hour), web)
-	want := src.of(web.Entity)
+	src.raise(at(3*time.Hour), serviceA)
+	want := src.of(serviceA.Entity)
 
 	dst := newRig(t, Config{})
 	dst.m.Restore(src.m.Export(), time.Time{})
-	got := dst.of(web.Entity)
+	got := dst.of(serviceA.Entity)
 
 	if got.ID != want.ID || got.Root != want.Root ||
 		got.Previous != want.Previous || got.Previous == "" {
@@ -138,11 +138,11 @@ func TestManagerRestoreRoundTripKeepsIDRootAndLink(t *testing.T) {
 
 func TestManagerRestoreIndexesLiveIncidentOverResolved(t *testing.T) {
 	src := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, src, web)
+	serviceA := podSig("service-a")
+	announced(t, src, serviceA)
 	node := entity(kube.KindNode, "n1")
-	src.cause(web.Entity, node, "node down")
-	src.apply(at(2*time.Minute), detection.Changed, web)
+	src.cause(serviceA.Entity, node, "node down")
+	src.apply(at(2*time.Minute), detection.Changed, serviceA)
 	live := src.idOf(node)
 	records := src.m.Export()
 	stale := records[0]

@@ -52,18 +52,62 @@
     return e.untold ? say + "; " + lower(KW.TERMS.notAlerted) : say;
   }
 
-  /* ago: how long ago, in whole units: "4 min ago", "3 h ago",
-     "2 days ago". */
-  function ago(iso) {
-    var m = Math.max(0, Math.floor((KW.now() - Date.parse(iso)) / 60000));
-    if (m < 1) return "just now";
-    if (m < 60) return m + " min ago";
-    if (m < 1440) return Math.floor(m / 60) + " h ago";
-    var d = Math.floor(m / 1440);
-    return d + (d === 1 ? " day ago" : " days ago");
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
+    "Oct", "Nov", "Dec"];
+
+  /* parts: year, month, day and weekday of a time in the zone the page
+     shows (local or UTC, KW.utc). */
+  function parts(ms) {
+    var d = new Date(ms);
+    return KW.utc ? [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCDay()] :
+      [d.getFullYear(), d.getMonth(), d.getDate(), d.getDay()];
   }
 
-  /* row: when (the clock time and how long ago), one sentence saying
+  /* dayKey: one value per calendar day, for telling days apart. */
+  function dayKey(ms) { return parts(ms).slice(0, 3).join("-"); }
+
+  /* dayBefore: the dayKey of the calendar day before the day of ms in
+     the zone shown, counted in days, not 24 hours: a day that a clock
+     change made 23 or 25 hours long is still one day. */
+  function dayBefore(ms) {
+    var p = parts(ms);
+    return dayKey(KW.utc ? Date.UTC(p[0], p[1], p[2] - 1, 12) :
+      new Date(p[0], p[1], p[2] - 1, 12).getTime());
+  }
+
+  /* dayLabel: "Today", "Yesterday", else "Mon 23 Nov", with the year
+     only when it is not this year. */
+  function dayLabel(iso) {
+    var ms = Date.parse(iso), p = parts(ms), now = KW.now();
+    if (dayKey(ms) === dayKey(now)) return "Today";
+    if (dayKey(ms) === dayBefore(now)) return "Yesterday";
+    var out = DAYS[p[3]] + " " + p[2] + " " + MONS[p[1]];
+    return p[0] === parts(now)[0] ? out : out + " " + p[0];
+  }
+
+  /* clock: just the time of day ("14:02"; "14:02 UTC" in UTC), the
+     exact date and time with seconds in the tooltip. */
+  function clock(iso) {
+    var d = new Date(iso);
+    var t = KW.el("time", "", KW.hhmm(d) + (KW.utc ? " UTC" : ""));
+    t.setAttribute("datetime", iso);
+    t.title = KW.full(iso);
+    return t;
+  }
+
+  /* ago: how long ago, under the time of a row of today only ("3 h
+     ago"; it ticks, KW.tickTimes); an older day's heading says when. */
+  function ago(at, iso) {
+    if (dayKey(Date.parse(iso)) !== dayKey(KW.now())) return;
+    var t = at.appendChild(KW.el("span", "act-ago"))
+      .appendChild(KW.el("time", "", KW.rel(iso)));
+    t.setAttribute("datetime", iso);
+    t.dataset.rel = iso;
+    t.dataset.prefix = "";
+  }
+
+  /* row: when (the clock time; its day is the heading above), one sentence saying
      what happened to which workload, and how urgent it is. The
      issue's own title is the row's tooltip: under the sentence it
      mostly said the same again. */
@@ -74,8 +118,8 @@
     a.dataset.link = "";
     a.dataset.rowlink = "";
     var at = a.appendChild(KW.el("span", "act-at"));
-    at.appendChild(KW.hm(e.at));
-    at.appendChild(KW.el("span", "act-ago", ago(e.at)));
+    at.appendChild(clock(e.at));
+    ago(at, e.at);
     var body = a.appendChild(KW.el("span", "act-body"));
     var line = body.appendChild(KW.el("span", "act-line"));
     line.appendChild(KW.el("b", "act-who", who(e)));
@@ -94,25 +138,24 @@
      14:55". open says which folds the reader has open. */
   function fold(rows, e, open) {
     var li = KW.el("li", "act-burst");
-    var d = li.appendChild(KW.el("details", "act-fold"));
-    var at = KW.hm(e.at).textContent;
-    var key = at + " " + e.kind;
-    d.dataset.burst = key;
-    d.open = !!open[key];
-    d.addEventListener("toggle", function () { open[key] = d.open; });
-    d.appendChild(KW.el("summary", "", KW.num(rows.length) + " more " + T[e.kind] +
-      " at " + at));
-    var ul = d.appendChild(KW.el("ul", "act-sub"));
+    var at = KW.hhmm(new Date(e.at)) + (KW.utc ? " UTC" : "");
+    var key = KW.hm(e.at).textContent + " " + e.kind;
+    var ul = KW.el("ul", "act-sub");
     rows.forEach(function (x) { ul.appendChild(row(x)); });
+    var d = li.appendChild(KW.reveal("act-fold", KW.num(rows.length) +
+      " more " + T[e.kind] + " at " + at, [ul], { open: !!open[key],
+      onToggle: function (on) { open[key] = on; } }));
+    d.dataset.burst = key;
     return li;
   }
 
-  /* drawRows puts events in list, folding bursts, with a marker where
-     kwatch was not running (spans), so a jump in time is not read as
-     a quiet one. whole says the list reaches the window's start, so
-     a gap older than the last event belongs at the end. */
+  /* drawRows puts events in list, folding bursts, with a heading at
+     each new day and a marker where kwatch was not running (spans),
+     so a jump in time is not read as a quiet one. whole says the list
+     reaches the window's start, so a gap older than the last event
+     belongs at the end. */
   function drawRows(list, events, open, spans, whole) {
-    var i = 0, prev = null, seen = {};
+    var i = 0, prev = null, seen = {}, day = "";
     function gaps(after) {
       KW.offBetween(spans, after, prev, seen).forEach(function (sp) {
         list.appendChild(KW.offMarker("li", sp, "act-off"));
@@ -121,6 +164,11 @@
     while (i < events.length) {
       var e = events[i], key = KW.hm(e.at).textContent + e.kind, j = i;
       gaps(Date.parse(e.at));
+      if (day !== dayKey(Date.parse(e.at))) {
+        day = dayKey(Date.parse(e.at));
+        var h = list.appendChild(KW.el("li", "act-day"));
+        h.appendChild(KW.el("h3", "", dayLabel(e.at)));
+      }
       prev = Date.parse(e.at);
       while (j < events.length && events[j].kind === e.kind &&
         KW.hm(events[j].at).textContent + events[j].kind === key) j++;

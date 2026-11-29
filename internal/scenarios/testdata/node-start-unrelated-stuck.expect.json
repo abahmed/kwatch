@@ -1,0 +1,21 @@
+{
+  "name": "node-start-unrelated-stuck",
+  "description": "Every pod waits for the nodes to start; one service is released meanwhile. When they start the services run, but a controller of another namespace on the same node never becomes ready.",
+  "root": "deployment/secrets/cert-controller",
+  "otherRoots": [
+    "scheduling//didn't match Pod's node affinity"
+  ],
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//s1",
+    "node//s2",
+    "node//n0",
+    "deployment/dev/app-a",
+    "deployment/dev/app-b",
+    "deployment/dev/app-c",
+    "deployment/dev/app-d",
+    "deployment/dev/svc-1"
+  ],
+  "tail": "20m0s"
+}

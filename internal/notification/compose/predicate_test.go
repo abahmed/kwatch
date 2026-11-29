@@ -32,7 +32,7 @@ func TestPredicateReadsAsPlainEnglish(t *testing.T) {
 		{inventory.CoreID(kube.KindValidatingHook, "", "policy"),
 			"Admission webhook backend policy-webhook has no ready pods",
 			"has no ready pods behind service policy-webhook"},
-		{inventory.CoreID(kube.KindContainer, "staging", "draftor-1/app"),
+		{inventory.CoreID(kube.KindContainer, "staging", "worker-1/app"),
 			"CPU is throttled 75% of the time; requests slow down",
 			"is throttled on CPU 75% of the time"},
 		{secret, "DNS lookups fail", "is failing: DNS lookups fail"},
@@ -102,14 +102,14 @@ func TestNamesCapitaliseKindsButNotResourceNames(t *testing.T) {
 		id   inventory.EntityID
 		want string
 	}{
-		{inventory.CoreID(kube.KindDeployment, "shop", "payments"),
-			"payments is down."},
+		{inventory.CoreID(kube.KindDeployment, "shop", "service-b"),
+			"service-b is down."},
 		{kube.Etcd, "etcd is down."},
 		{kube.ClusterDNS, "Cluster DNS is down."},
-		{inventory.CoreID(kube.KindHPA, "shop", "web"),
-			"Autoscaler web is down."},
-		{inventory.CoreID("httproute", "shop", "web"),
-			"HTTP route web is down."},
+		{inventory.CoreID(kube.KindHPA, "shop", "service-a"),
+			"Autoscaler service-a is down."},
+		{inventory.CoreID("httproute", "shop", "service-a"),
+			"HTTP route service-a is down."},
 	}
 	for _, c := range cases {
 		got := capitalName(c.id, shortName(c.id)+" is down.")
@@ -128,7 +128,7 @@ func TestOwnerInFindsTheWorkloadOfAPod(t *testing.T) {
 	if got, ok := ownerIn(impact, ct); !ok || got != apiGateway {
 		t.Fatalf("ownerIn = %v, %v; want api-gateway", got, ok)
 	}
-	other := inventory.CoreID(kube.KindPod, "billing", "api-7d-a")
+	other := inventory.CoreID(kube.KindPod, "service-c", "api-7d-a")
 	if _, ok := ownerIn(impact, other); ok {
 		t.Fatal("a pod in another namespace has no owner here")
 	}

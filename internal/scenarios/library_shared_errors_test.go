@@ -32,7 +32,7 @@ const databaseRefused = "dial tcp " + sharedDatabase +
 // incident.
 func externalDatabaseStorm() scenario {
 	apps := []string{"orders/api", "orders/worker", "orders/notifier",
-		"billing/ledger", "billing/invoicer", "billing/exporter"}
+		"service-c/ledger", "service-c/invoicer", "service-c/exporter"}
 	notBlamed := []string{"node//s1", "node//s2"}
 	for _, app := range apps {
 		notBlamed = append(notBlamed, "deployment/"+app)
@@ -48,12 +48,12 @@ func externalDatabaseStorm() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("s1", "zone-a"), c.node("s2", "zone-b"))
-			var fleet []*workload
+			var pool []*workload
 			for _, app := range apps {
-				fleet = append(fleet, sharedErrorApp(c, app))
+				pool = append(pool, sharedErrorApp(c, app))
 			}
 			c.after(3 * time.Minute)
-			sharedErrorCrash(c, fleet, func(int) string {
+			sharedErrorCrash(c, pool, func(int) string {
 				return databaseRefused
 			})
 		},
@@ -92,7 +92,7 @@ func externalDatabaseOneWorkload() scenario {
 // for tenant 17", "... tenant 23" and so on. The number differs, the
 // error is the same: one incident rooted at the shared error.
 func sharedPanicStorm() scenario {
-	apps := []string{"tenants/router", "tenants/billing",
+	apps := []string{"tenants/router", "tenants/service-c",
 		"tenants/search", "tenants/reports"}
 	notBlamed := []string{"node//s1", "node//s2"}
 	for _, app := range apps {
@@ -110,13 +110,13 @@ func sharedPanicStorm() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("s1", "zone-a"), c.node("s2", "zone-b"))
-			var fleet []*workload
+			var pool []*workload
 			for _, app := range apps {
-				fleet = append(fleet, sharedErrorApp(c, app))
+				pool = append(pool, sharedErrorApp(c, app))
 			}
 			c.after(3 * time.Minute)
 			tenants := []int{17, 23, 4, 108}
-			sharedErrorCrash(c, fleet, func(i int) string {
+			sharedErrorCrash(c, pool, func(i int) string {
 				return fmt.Sprintf("panic: license check failed for "+
 					"tenant %d", tenants[i])
 			})
@@ -141,7 +141,7 @@ func stackFrameNotEndpoint() scenario {
 				"connection whose stack frame HikariPool.java:512 " +
 				"looks like host:port.",
 			Root:       "deployment/orders/api",
-			OtherRoots: []string{"deployment/billing/ledger"},
+			OtherRoots: []string{"deployment/service-c/ledger"},
 			Tier:       "notify", MaxMessages: 4,
 			MustNotBlame: []string{"node//s1", "node//s2",
 				"external-endpoint//com.zaxxer.hikari.pool." +
@@ -150,7 +150,7 @@ func stackFrameNotEndpoint() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("s1", "zone-a"), c.node("s2", "zone-b"))
 			api := sharedErrorApp(c, "orders/api")
-			ledger := sharedErrorApp(c, "billing/ledger")
+			ledger := sharedErrorApp(c, "service-c/ledger")
 			c.after(3 * time.Minute)
 			sharedErrorCrash(c, []*workload{api, ledger},
 				func(int) string { return hikariFrame })
@@ -171,10 +171,10 @@ func sharedErrorApp(c *cluster, app string) *workload {
 
 // sharedErrorCrash crash-loops both replicas of every workload, once a
 // minute for five minutes; message gives workload i's error.
-func sharedErrorCrash(c *cluster, fleet []*workload,
+func sharedErrorCrash(c *cluster, pool []*workload,
 	message func(i int) string) {
 	for restarts := int32(1); restarts <= 5; restarts++ {
-		for i, w := range fleet {
+		for i, w := range pool {
 			for replica, node := range []string{"s1", "s2"} {
 				c.update(w.pod(replica, node,
 					crashLoop(1, "Error", message(i), restarts)))
@@ -199,7 +199,7 @@ const redisRefusedRoot = "failure-signature//" +
 // The shared error is the root, and the storm is one incident.
 func redisDownStorm() scenario {
 	apps := []string{"shop/cart", "shop/session", "shop/search",
-		"billing/ledger", "billing/invoicer"}
+		"service-c/ledger", "service-c/invoicer"}
 	addresses := []string{"10.4.7.21:6379", "10.4.9.3:6379",
 		"10.4.2.118:6379", "10.4.11.40:6379", "10.4.5.9:6379"}
 	notBlamed := []string{"node//s1", "node//s2"}
@@ -217,12 +217,12 @@ func redisDownStorm() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("s1", "zone-a"), c.node("s2", "zone-b"))
-			var fleet []*workload
+			var pool []*workload
 			for _, app := range apps {
-				fleet = append(fleet, sharedErrorApp(c, app))
+				pool = append(pool, sharedErrorApp(c, app))
 			}
 			c.after(3 * time.Minute)
-			sharedErrorCrash(c, fleet, func(i int) string {
+			sharedErrorCrash(c, pool, func(i int) string {
 				return "dial tcp " + addresses[i] +
 					": connect: connection refused"
 			})
@@ -234,10 +234,10 @@ func redisDownStorm() scenario {
 // with its own error. Nothing is shared, so nothing is grouped: each
 // is its own incident.
 func differentErrorsStayApart() scenario {
-	apps := []string{"shop/cart", "shop/search", "billing/ledger"}
+	apps := []string{"shop/cart", "shop/search", "service-c/ledger"}
 	messages := []string{
 		"panic: cannot parse feature flag file features.yaml",
-		"fatal: certificate for payments gateway has expired",
+		"fatal: certificate for service-b gateway has expired",
 		"error: migration 42 failed: column owner does not exist",
 	}
 	return scenario{
@@ -247,18 +247,18 @@ func differentErrorsStayApart() scenario {
 				"with a different error.",
 			Root: "deployment/shop/cart",
 			OtherRoots: []string{"deployment/shop/search",
-				"deployment/billing/ledger"},
+				"deployment/service-c/ledger"},
 			Tier: "notify", MaxMessages: 6,
 			MustNotBlame: []string{"node//s1", "node//s2"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("s1", "zone-a"), c.node("s2", "zone-b"))
-			var fleet []*workload
+			var pool []*workload
 			for _, app := range apps {
-				fleet = append(fleet, sharedErrorApp(c, app))
+				pool = append(pool, sharedErrorApp(c, app))
 			}
 			c.after(3 * time.Minute)
-			sharedErrorCrash(c, fleet, func(i int) string {
+			sharedErrorCrash(c, pool, func(i int) string {
 				return messages[i]
 			})
 		},

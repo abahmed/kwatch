@@ -9,12 +9,12 @@ import (
 )
 
 var trafficRowCases = []rowCase{
-	{row: "routed-missing", want: "service/shop/web-v2",
+	{row: "routed-missing", want: "service/shop/service-a-v2",
 		build: func(f *fixture) inventory.EntityID {
-			ingress := inventory.CoreID(kube.KindIngress, "shop", "web")
+			ingress := inventory.CoreID(kube.KindIngress, "shop", "service-a")
 			f.add(ingress)
 			f.relate(ingress, inventory.RoutesTo,
-				inventory.CoreID(kube.KindService, "shop", "web-v2"))
+				inventory.CoreID(kube.KindService, "shop", "service-a-v2"))
 			f.fail(ingress, "BackendMissing", failingH, 2, "")
 			return ingress
 		}},
@@ -61,7 +61,7 @@ func TestCertificateNeedsTLSErrors(t *testing.T) {
 func TestRouteFailingOnMissingBackend(t *testing.T) {
 	f := newFixture(t)
 	route := inventory.NewEntityID("gateway.networking.k8s.io", "httproute",
-		"shop", "web")
+		"shop", "service-a")
 	f.add(route)
 	f.change(route, 1, "spec.rules[0].backendRefs[0].name")
 	f.relate(route, inventory.RoutesTo,

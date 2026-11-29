@@ -12,10 +12,10 @@ import (
 // searchFixture is filterFixture with a node incident and a cause, for
 // the search shortcuts the list sends: kind, exclude and several q.
 func searchFixture() *Server {
-	api := testIncident("a", "pay", 0)
-	api.Headline = "payments-api keeps crashing"
-	worker := testIncident("w", "pay", -5*time.Minute)
-	worker.Headline = "payments worker out of memory"
+	api := testIncident("a", "service-i", 0)
+	api.Headline = "service-b-api keeps crashing"
+	worker := testIncident("w", "service-i", -5*time.Minute)
+	worker.Headline = "service-b worker out of memory"
 	worker.Cause = &rootcause.CauseRecord{Summary: "the memory limit is low"}
 	node := testIncident("n", "", -10*time.Minute)
 	node.Root.Kind = "Node"
@@ -29,15 +29,15 @@ func searchFixture() *Server {
 func TestFilterSearchTermsMustAllMatchAndExcludesDrop(t *testing.T) {
 	s := searchFixture()
 	cases := map[string]string{
-		"/api/incidents?q=payments":                        "a,w",
-		"/api/incidents?q=payments&q=memory":               "w",
-		"/api/incidents?q=crashing&q=shop":                 "s",
-		"/api/incidents?q=out+of+memory":                   "w",
-		"/api/incidents?q=payments&exclude=worker":         "a",
-		"/api/incidents?exclude=crashing":                  "w,n",
-		"/api/incidents?exclude=crashing&exclude=memory":   "n",
-		"/api/incidents?q=&exclude=":                       "a,w,n,s",
-		"/api/incidents?q=PAYMENTS&exclude=Keeps+Crashing": "w",
+		"/api/incidents?q=service-b":                        "a,w",
+		"/api/incidents?q=service-b&q=memory":               "w",
+		"/api/incidents?q=crashing&q=shop":                  "s",
+		"/api/incidents?q=out+of+memory":                    "w",
+		"/api/incidents?q=service-b&exclude=worker":         "a",
+		"/api/incidents?exclude=crashing":                   "w,n",
+		"/api/incidents?exclude=crashing&exclude=memory":    "n",
+		"/api/incidents?q=&exclude=":                        "a,w,n,s",
+		"/api/incidents?q=SERVICE-B&exclude=Keeps+Crashing": "w",
 	}
 	for path, want := range cases {
 		w := get(t, s, path)
@@ -53,12 +53,12 @@ func TestFilterSearchTermsMustAllMatchAndExcludesDrop(t *testing.T) {
 func TestFilterKindAndNamespacesNarrowTheList(t *testing.T) {
 	s := searchFixture()
 	cases := map[string]string{
-		"/api/incidents?kind=node":                    "n",
-		"/api/incidents?kind=Deployment":              "a,w,s",
-		"/api/incidents?kind=node&kind=deployment":    "a,w,n,s",
-		"/api/incidents?kind=statefulset":             "",
-		"/api/incidents?namespace=pay&namespace=shop": "a,w,s",
-		"/api/incidents?namespace=pay&namespace=shop&kind=Deployment": "" +
+		"/api/incidents?kind=node":                          "n",
+		"/api/incidents?kind=Deployment":                    "a,w,s",
+		"/api/incidents?kind=node&kind=deployment":          "a,w,n,s",
+		"/api/incidents?kind=statefulset":                   "",
+		"/api/incidents?namespace=service-i&namespace=shop": "a,w,s",
+		"/api/incidents?namespace=service-i&namespace=shop&kind=Deployment": "" +
 			"a,w,s",
 		"/api/incidents?namespace=shop&q=crashing": "s",
 	}
@@ -107,14 +107,14 @@ func TestFilterSearchCapsTheNumberOfWords(t *testing.T) {
 // word: the haystack already holds it in lower case.
 func TestFilterSearchableIsLowerCasedOnce(t *testing.T) {
 	p := testIncident("A1", "Shop", 0)
-	p.Headline = "Payments-API Keeps Crashing"
+	p.Headline = "Service-b-API Keeps Crashing"
 	h := searchable(p, toListItemWith(p, redactNone), redactNone)
 	for _, s := range h {
 		if s != strings.ToLower(s) {
 			t.Errorf("haystack holds %q, not lower case", s)
 		}
 	}
-	if !h.contains("payments-api keeps") || !h.contains("a1") {
+	if !h.contains("service-b-api keeps") || !h.contains("a1") {
 		t.Errorf("haystack %q misses its own text", h)
 	}
 }

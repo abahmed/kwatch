@@ -1,7 +1,7 @@
 {
   "name": "adv-oom-two-victims",
   "description": "Two containers are OOM-killed on one node under memory pressure: one at its own limit, one far below.",
-  "root": "deployment/billing/ledger",
+  "root": "deployment/service-c/ledger",
   "otherRoots": [
     "node//n1"
   ],

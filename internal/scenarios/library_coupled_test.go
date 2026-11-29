@@ -98,12 +98,12 @@ func coupledConfigFaults() scenario {
 			Description: "A new image and an edited ConfigMap arrive " +
 				"together and the pods stop on a YAML error from " +
 				"the loader.",
-			Root: "configmap/billing/ledger-config", Tier: "notify",
+			Root: "configmap/service-c/ledger-config", Tier: "notify",
 			MaxMessages:  2,
 			MustNotBlame: []string{"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
-			coupledChange(c, coupling{namespace: "billing",
+			coupledChange(c, coupling{namespace: "service-c",
 				name: "ledger", key: "rates.yaml",
 				before: "usd: 1.0", after: "usd: [1.0", image: "5"},
 				"fatal: failed to parse rates.yaml: yaml: line 1: did "+
@@ -151,7 +151,7 @@ func coupledTwins() []scenario {
 			name: "intake", key: "mode", before: "batch",
 			after: "stream", image: "4"}},
 		{"-secret", "fatal: startup failed (exit status 1)", coupling{
-			name: "relay", key: "token", after: "rotated",
+			name: "service-d", key: "token", after: "rotated",
 			image: "6", secret: true}},
 		{"-state", "panic: invariant violated: queue not empty at " +
 			"startup", coupling{name: "ledger", key: "mode",

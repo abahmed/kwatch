@@ -18,10 +18,10 @@ func rcaNodeNetworkScenarios() []scenario {
 
 const rcaCacheAddress = "10.96.40.12"
 
-// rcaCacheFleet lists a cache and three three-replica workloads, one
+// rcaCachePool lists a cache and three three-replica workloads, one
 // replica per node, that all call it; it returns the three. A ClusterIP
 // of "" leaves the dialed address unknown to the model.
-func rcaCacheFleet(c *cluster, clusterIP string) []*workload {
+func rcaCachePool(c *cluster, clusterIP string) []*workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 		c.node("n3", "zone-a"))
 	cache := c.deployment("shop", "cache", "registry.example.com/cache:7", 1)
@@ -30,25 +30,25 @@ func rcaCacheFleet(c *cluster, clusterIP string) []*workload {
 	svc := clusterService(c, "shop", "cache", 6379)
 	svc.Spec.ClusterIP = clusterIP
 	c.list(svc, clusterSlice(c, "shop", "cache", cache.pod(0, "n1")))
-	return nodeFleet(c, "shop", []string{"web", "api", "worker"},
+	return nodePool(c, "shop", []string{"service-a", "api", "worker"},
 		[]string{"n1", "n2", "n3"})
 }
 
-// rcaBrokenNodeRounds makes the replicas on n3 fail: web's go unready
+// rcaBrokenNodeRounds makes the replicas on n3 fail: service-a's go unready
 // on a probe timeout, the others crash dialing the cache.
-func rcaBrokenNodeRounds(c *cluster, fleet []*workload, rounds int32) {
+func rcaBrokenNodeRounds(c *cluster, pool []*workload, rounds int32) {
 	timeout := "dial tcp " + rcaCacheAddress + ":6379: i/o timeout"
 	began := c.now
 	probe := "Readiness probe failed: Get \"http://10.244.2.14:8080/" +
 		"healthz\": context deadline exceeded"
 	for round := int32(1); round <= rounds; round++ {
-		web := fleet[0].pod(2, "n3", notReadySince(began))
-		c.update(web)
-		c.warn(c.warningEvent(web, "Pod", "Unhealthy", probe, "kubelet",
+		serviceA := pool[0].pod(2, "n3", notReadySince(began))
+		c.update(serviceA)
+		c.warn(c.warningEvent(serviceA, "Pod", "Unhealthy", probe, "kubelet",
 			round*3))
-		fleet[0].setReady(2)
-		c.update(fleet[0].objects())
-		for _, w := range fleet[1:] {
+		pool[0].setReady(2)
+		c.update(pool[0].objects())
+		for _, w := range pool[1:] {
 			c.update(w.pod(2, "n3", crashLoop(1, "Error", timeout, round)))
 			w.setReady(2)
 			c.update(w.objects())
@@ -74,9 +74,9 @@ func nodeLocalNetwork() scenario {
 				"zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			fleet := rcaCacheFleet(c, rcaCacheAddress)
+			pool := rcaCachePool(c, rcaCacheAddress)
 			c.after(3 * time.Minute)
-			rcaBrokenNodeRounds(c, fleet, 5)
+			rcaBrokenNodeRounds(c, pool, 5)
 		},
 	}
 }
@@ -97,9 +97,9 @@ func nodeLocalUnmodelledAddress() scenario {
 				"zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			fleet := rcaCacheFleet(c, "")
+			pool := rcaCachePool(c, "")
 			c.after(3 * time.Minute)
-			rcaBrokenNodeRounds(c, fleet, 5)
+			rcaBrokenNodeRounds(c, pool, 5)
 		},
 	}
 }
@@ -118,11 +118,11 @@ func kubeProxyOneNode() scenario {
 			MaxMessages: 4,
 			MustNotBlame: []string{"service/shop/cache",
 				"deployment/shop/cache", "cluster-dns//cluster-dns",
-				"deployment/shop/web", "deployment/shop/api",
+				"deployment/shop/service-a", "deployment/shop/api",
 				"deployment/shop/worker", "node//n3"},
 		},
 		build: func(c *cluster) {
-			fleet := rcaCacheFleet(c, rcaCacheAddress)
+			pool := rcaCachePool(c, rcaCacheAddress)
 			ds := rcaAgent(c, "kube-system", "kube-proxy",
 				[]string{"n1", "n2", "n3"})
 			c.after(3 * time.Minute)
@@ -134,7 +134,7 @@ func kubeProxyOneNode() scenario {
 					crashLoop(1, "Error", crash, round)))
 				setAgentCounts(ds, 3, 2)
 				c.update(ds)
-				rcaBrokenNodeRounds(c, fleet, 1)
+				rcaBrokenNodeRounds(c, pool, 1)
 			}
 		},
 	}

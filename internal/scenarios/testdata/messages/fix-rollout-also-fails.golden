@@ -1,0 +1,20 @@
+10:01:15 settled
+🟠 orders in shop (prod-eu-1) is failing: it stops at start with "connection string 'Default' not found". Nothing it depends on is failing. Its last run lasted ten seconds; 40 restarts since its pod was created one hour ago. Service orders can't serve traffic. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/orders -c app -n shop --previous
+🟠 orders in shop (prod-eu-1) is failing: it stops at start with "connection string 'Default' not found".
+| 🟠 **orders** in **shop** (**prod-eu-1**) is failing: it stops at start with `connection string 'Default' not found`.
+| Nothing it depends on is failing.
+| Its last run lasted ten seconds; 40 restarts since its pod was created one hour ago.
+| Service **orders** can't serve traffic.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/orders -c app -n shop --previous
+| ```
+10:24:00 fix attempt
+🟠 Rollout 5 of orders in shop (prod-eu-1) started at 10:24 UTC (alice); watching.
+🟠 Rollout 5 of orders in shop (prod-eu-1) started at 10:24 UTC (alice); watching.
+| 🟠 Rollout 5 of **orders** in **shop** (**prod-eu-1**) started at 10:24 UTC (alice); watching.
+10:34:00 fix attempt still failing
+🟠 orders in shop (prod-eu-1) is still failing 10 minutes after rollout 5.
+🟠 orders in shop (prod-eu-1) is still failing 10 minutes after rollout 5.
+| 🟠 **orders** in **shop** (**prod-eu-1**) is still failing 10 minutes after rollout 5.

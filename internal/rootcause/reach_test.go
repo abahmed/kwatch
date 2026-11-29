@@ -14,10 +14,10 @@ import (
 // each entity relates to what it depends on or is backed by.
 func reachChain(t *testing.T) (*graph, []inventory.EntityID) {
 	h := newGraph(t)
-	ing := eid(kube.KindIngress, "ns", "web")
-	svc := eid(kube.KindService, "ns", "web")
-	slice := eid(kube.KindEndpointSlice, "ns", "web-x")
-	pod := podID("web-0")
+	ing := eid(kube.KindIngress, "ns", "service-a")
+	svc := eid(kube.KindService, "ns", "service-a")
+	slice := eid(kube.KindEndpointSlice, "ns", "service-a-x")
+	pod := podID("service-a-0")
 	node := eid(kube.KindNode, "", "n1")
 	h.relate(ing, inventory.RoutesTo, svc)
 	h.relate(slice, inventory.Backs, svc)

@@ -95,7 +95,7 @@ func TestUnsyncedReferencedClassKeepsOnlyItsReason(t *testing.T) {
 // backend Service went missing and came back resolves.
 func TestIngressBackendResolvesWithSecretsUnwatched(t *testing.T) {
 	m := newTestModel()
-	ing := newID(kube.KindIngress, "ns", "web")
+	ing := newID(kube.KindIngress, "ns", "service-a")
 	service := inventory.CoreID(kube.KindService, "ns", "checkout")
 	put(m, ing, t0, nil)
 	link(m, ing, inventory.RoutesTo, service)
@@ -119,7 +119,7 @@ func TestIngressBackendResolvesWithSecretsUnwatched(t *testing.T) {
 // Secrets are not watched.
 func TestMissingConfigMapResolvesWithSecretsUnwatched(t *testing.T) {
 	m := newTestModel()
-	pod := newID(kube.KindPod, "ns", "web-0")
+	pod := newID(kube.KindPod, "ns", "service-a-0")
 	config := inventory.CoreID(kube.KindConfigMap, "ns", "settings")
 	put(m, pod, t0, map[string]inventory.Value{
 		kube.AttrPhase: inventory.Text("Pending")})
@@ -148,7 +148,7 @@ func TestMissingConfigMapResolvesWithSecretsUnwatched(t *testing.T) {
 // frozen cache, and must not be reported as not existing.
 func TestAccessLostKindConcludesNothingMissing(t *testing.T) {
 	m := newTestModel()
-	pod := newID(kube.KindPod, "ns", "web-1")
+	pod := newID(kube.KindPod, "ns", "service-a-1")
 	put(m, pod, t0, map[string]inventory.Value{
 		kube.AttrPhase: inventory.Text("Pending")})
 	link(m, pod, inventory.References,

@@ -58,19 +58,19 @@ Two forms. Never claims a future. The requested line "this will likely return" i
 
 3a. Healthy, cause still present (e.g. cause was a config pointing at a dead host, restart cleared the crash):
 ```
-✅ payments in shop is healthy again after a restart, but db.example.com:5432 still refuses connections. The same cause is still present; kwatch will keep watching it. To check it, run kubectl logs payments-6d4f-0 -c app -n shop
+✅ service-b in shop is healthy again after a restart, but db.example.com:5432 still refuses connections. The same cause is still present; kwatch will keep watching it. To check it, run kubectl logs service-b-6d4f-0 -c app -n shop
 
-✅ payments in shop is healthy again after a restart, but db.example.com:5432 still refuses connections.
+✅ service-b in shop is healthy again after a restart, but db.example.com:5432 still refuses connections.
 ```
 "kwatch will keep watching it" is allowed only if the code does keep the incident or a follow-up open (core to verify; else delete the clause). Form: `<what recovered> after <action>, but <cause> still <state>.` `<state>` is the present tense observed state ("refuses connections", "is full at 98%").
 
 3b. Cause confirmed recovered (plain resolve, as today):
 ```
-✅ payments in shop is healthy again. db.example.com:5432 accepts connections again. It was failing for 38 minutes.
+✅ service-b in shop is healthy again. db.example.com:5432 accepts connections again. It was failing for 38 minutes.
 
-✅ payments in shop is healthy again.
+✅ service-b in shop is healthy again.
 ```
-Before: `✅ payments in shop is healthy again. It was failing for 38 minutes.` (resolved_without_fix.golden). The new sentence appears only when the cause was named and its recovery was observed.
+Before: `✅ service-b in shop is healthy again. It was failing for 38 minutes.` (resolved_without_fix.golden). The new sentence appears only when the cause was named and its recovery was observed.
 
 Dashboard: header stays "lasted 38 min, resolved 14:02". Stepper "Resolved" gets a second line when 3a: "Resolved, cause still present" and the Why row keeps the cause with a `Still present` label in `--text` (text, not colour); 3b shows `Recovered 14:02` on the Why row. Tooltip on "cause still present": "The app is healthy, but the thing that was breaking it has not recovered. kwatch checked again at resolve time." Alerts tab "What we sent" shows the exact text.
 

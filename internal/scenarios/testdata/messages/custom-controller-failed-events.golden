@@ -1,12 +1,12 @@
 10:39:15 digest
-🟡 kwatch summary (prod-eu-1): one new low-priority problem. Order web-tls in infra is failing: Kubernetes reported Failed 3 times in the last quarter hour. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one new low-priority problem. Order service-a-tls in infra is failing: Kubernetes reported Failed 3 times in the last quarter hour. Not urgent: kwatch alerts on its own if it gets worse.
 🟡 kwatch summary (prod-eu-1): one new low-priority problem.
 | 🟡 **kwatch summary** · prod-eu-1 — 1 problem
 |
 | **Problems**
-| - Order **web-tls** (**infra**) — Failed ×3 in 15 min
+| - Order **service-a-tls** (**infra**) — Failed ×3 in 15 min
 11:32:00 digest
-🟡 kwatch summary (prod-eu-1): one problem resolved. Resolved: Order web-tls in infra is healthy again.
+🟡 kwatch summary (prod-eu-1): one problem resolved. Resolved: Order service-a-tls in infra is healthy again.
 🟡 kwatch summary (prod-eu-1): one problem resolved.
 | 🟡 **kwatch summary** · prod-eu-1 — 1 resolved
-| ✅ 1 resolved since the last summary: web-tls
+| ✅ 1 resolved since the last summary: service-a-tls

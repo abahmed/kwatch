@@ -25,8 +25,8 @@ func startupPullLog(waited time.Duration, recover bool) replay.Log {
 	since := c.now.Add(-20 * time.Minute)
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	var apps []*workload
-	for _, ns := range []string{"alpha", "beta", "gamma", "delta"} {
-		for _, name := range []string{"web", "jobs"} {
+	for _, ns := range []string{"alpha", "beta", "gamma", "theta"} {
+		for _, name := range []string{"service-a", "jobs"} {
 			w := c.deployment(ns, name,
 				clusterRegistry+"/"+ns+"/"+name+":1.0", 1)
 			w.setReady(0)

@@ -77,7 +77,7 @@ func rcaEvictForDisk(c *cluster, w *workload, i int, node string, gi int) {
 func buildDiskHog(c *cluster) {
 	n1, n2 := c.node("n1", "zone-a"), c.node("n2", "zone-a")
 	c.list(n1, n2, c.node("n3", "zone-a"))
-	nodeFleet(c, "media", []string{"thumbs", "api"}, []string{"n1", "n2"})
+	nodePool(c, "media", []string{"thumbs", "api"}, []string{"n1", "n2"})
 	ingest := c.deployment("media", "ingest",
 		"registry.example.com/ingest:4.2", 1)
 	configTemplate(ingest, func(spec *corev1.PodSpec) {

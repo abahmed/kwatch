@@ -73,7 +73,7 @@ func TestHPAMissingTargetOfAnUnwatchedKindIsNotConcluded(t *testing.T) {
 	hpa := newID(kube.KindHPA, "apps", "rollout-hpa")
 	put(model, hpa, t0, nil)
 	relateEntity(model, hpa, inventory.Scales,
-		newID("rollout", "apps", "web"))
+		newID("rollout", "apps", "service-a"))
 
 	got := detectHPAAt(model, hpa, time.Hour)
 

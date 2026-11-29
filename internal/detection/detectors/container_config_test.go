@@ -19,9 +19,9 @@ func configErrorFixture(
 ) (*inventory.Model, inventory.Entity) {
 	t.Helper()
 	m := newTestModel()
-	pod := newID(kube.KindPod, "default", "web")
+	pod := newID(kube.KindPod, "default", "service-a")
 	put(m, pod, t0, nil)
-	ctr := newID(kube.KindContainer, "default", "web/app")
+	ctr := newID(kube.KindContainer, "default", "service-a/app")
 	put(m, ctr, t0, map[string]inventory.Value{
 		kube.AttrState:       inventory.Text("waiting"),
 		kube.AttrStateReason: inventory.Text(reasons.CreateConfigError),

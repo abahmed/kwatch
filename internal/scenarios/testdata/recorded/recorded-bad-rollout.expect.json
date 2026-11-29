@@ -1,7 +1,7 @@
 {
   "name": "recorded-bad-rollout",
   "description": "Recorded-format example: the synthetic scenario through the flight recorder, sanitizer and export. A Deployment rolls out a new image whose pods crash-loop; pods of the previous revision stay healthy.",
-  "root": "deployment/ns-dacf0cd1f0/name-468f1de69a",
+  "root": "deployment/ns-dacf0cd1f0/name-b62b72132f",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [

@@ -15,7 +15,7 @@ import (
 // an evaluation decides again.
 func TestHeldFindingSaysKwatchCannotVerifyIt(t *testing.T) {
 	r, start := announcedRig(t)
-	id, pod := r.only().ID, podSig("web").Entity
+	id, pod := r.only().ID, podSig("service-a").Entity
 	r.m.NoteHeld(pod, true, start)
 	r.m.NoteHeld(pod, true, start.Add(5*time.Minute))
 

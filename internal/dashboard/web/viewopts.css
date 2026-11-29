@@ -2,9 +2,9 @@
    the saved view chips. Tokens come from app.css. */
 
 .vopts { position: relative; }
-.vopts > summary { list-style: none; display: inline-flex; align-items: center; min-height: 32px; }
-.vopts > summary::-webkit-details-marker { display: none; }
-.vopts[open] > summary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.vopts-btn { display: inline-flex; align-items: center; min-height: 32px; }
+.vopts.is-open > .vopts-btn { background: var(--text); color: var(--bg); border-color: var(--text); }
+.vopts.is-open > .vopts-btn:hover:not(:disabled) { background: var(--text-soft); border-color: var(--text-soft); color: var(--bg); }
 .vopts-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: var(--z-popover); width: min(26.25rem, calc(100vw - 32px)); padding: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-card); font-size: var(--t-small); }
 .vo-h { font-family: var(--font-body); font-size: var(--t-micro); font-weight: 600; letter-spacing: 0; color: var(--text-muted); margin-bottom: 6px; padding: 0; }
 .vo-h { margin-top: 16px; }
@@ -26,10 +26,15 @@
 .vo-act { font-size: var(--t-micro); color: var(--text-muted); min-height: 32px; }
 .vo-rename { margin: 0; min-height: 32px; flex: 1; font-size: var(--t-small); }
 .vo-foot { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-.qv-saved { display: contents; }
+/* Saved views: chips beside the search box (quickviews.js puts the
+   box in the toolbar). Their own line on a phone. */
+.qv-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 45%; }
+.qv-saved[hidden] { display: none; }
+.qv-saved .qv { max-width: 12rem; min-height: 32px; padding: 0 10px; font-size: var(--t-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qv.qv-mine { border-style: dashed; }
 
 @media (max-width: 700px) {
+  .tbar .qv-saved { order: 9; flex: 1 1 100%; max-width: none; }
   .vopts-pop { position: absolute; left: 0; right: auto; }
   .vo-grid { grid-template-columns: 1fr; }
 }

@@ -26,15 +26,15 @@ func configChangeLongCrashLoop() scenario {
 			Description: "A ConfigMap edit breaks the mounted app.yaml " +
 				"and every pod crash-loops for 50 minutes; the edit is " +
 				"still the cause after the causal window has passed.",
-			Root: "configmap/web/frontend-config", Tier: "notify",
+			Root: "configmap/service-a/frontend-config", Tier: "notify",
 			MaxMessages: 3,
-			MustNotBlame: []string{"deployment/web/frontend", "node//n1",
+			MustNotBlame: []string{"deployment/service-a/frontend", "node//n1",
 				"node//n2", "zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			cm := configMap(c, "web", "frontend-config",
+			cm := configMap(c, "service-a", "frontend-config",
 				map[string]string{"app.yaml": "max_connections: 100"})
-			w := c.deployment("web", "frontend",
+			w := c.deployment("service-a", "frontend",
 				"registry.example.com/frontend:7.2", 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.Volumes = []corev1.Volume{{

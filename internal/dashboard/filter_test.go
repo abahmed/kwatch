@@ -13,20 +13,20 @@ import (
 // filterFixture is a small cluster: urgent, notify, low and quiet active
 // incidents and two resolved ones.
 func filterFixture() *Server {
-	urgent := testIncident("u", "pay", 0)
+	urgent := testIncident("u", "service-i", 0)
 	urgent.Tier = incident.Page
-	urgent.Headline = "payments-api keeps crashing"
+	urgent.Headline = "service-b-api keeps crashing"
 	notify := testIncident("n", "shop", 2*time.Minute)
 	notify.State = incident.Flapping
 	notify.Cause = &rootcause.CauseRecord{Summary: "the database is down"}
 	low := testIncident("l", "shop", 3*time.Minute)
 	low.Tier = incident.Digest
-	quiet := testIncident("q", "web", 4*time.Minute)
+	quiet := testIncident("q", "service-a", 4*time.Minute)
 	quiet.Tier = incident.Silent
-	early := testIncident("e", "pay", -2*time.Hour)
+	early := testIncident("e", "service-i", -2*time.Hour)
 	early.State = incident.Resolved
 	early.Resolved = testEpoch.Add(-time.Minute)
-	late := testIncident("r", "web", -time.Hour)
+	late := testIncident("r", "service-a", -time.Hour)
 	late.State = incident.Resolved
 	late.Resolved = testEpoch.Add(-30 * time.Hour)
 	return newTestServer(urgent, notify, low, quiet, early, late)
@@ -35,25 +35,25 @@ func filterFixture() *Server {
 func TestFilterNarrowsTheListOnTheServer(t *testing.T) {
 	s := filterFixture()
 	cases := map[string]string{
-		"/api/incidents":                                 "u,n,l",
-		"/api/incidents?severity=silent":                 "q",
-		"/api/incidents?severity=page&severity=notify":   "u,n",
-		"/api/incidents?severity=page&severity=digest":   "u,l",
-		"/api/incidents?state=flapping":                  "n",
-		"/api/incidents?state=flapping&state=open":       "u,n,l",
-		"/api/incidents?q=PAYMENTS":                      "u",
-		"/api/incidents?q=database":                      "n",
-		"/api/incidents?q=shop+/":                        "n,l",
-		"/api/incidents?namespace=shop":                  "n,l",
-		"/api/incidents?status=resolved":                 "e,r",
-		"/api/incidents?status=resolved&since=24h":       "e",
-		"/api/incidents?status=resolved&since=31h":       "e,r",
-		"/api/incidents?status=resolved&state=open":      "",
-		"/api/incidents?status=all&state=resolved&q=pay": "e",
-		"/api/incidents?state=resolved":                  "e,r",
-		"/api/incidents?state=all":                       "l,n,u,e,r",
-		"/api/incidents?state=active":                    "u,n,l",
-		"/api/incidents?status=all":                      "l,n,u,e,r",
+		"/api/incidents":                                       "u,n,l",
+		"/api/incidents?severity=silent":                       "q",
+		"/api/incidents?severity=page&severity=notify":         "u,n",
+		"/api/incidents?severity=page&severity=digest":         "u,l",
+		"/api/incidents?state=flapping":                        "n",
+		"/api/incidents?state=flapping&state=open":             "u,n,l",
+		"/api/incidents?q=SERVICE-B":                           "u",
+		"/api/incidents?q=database":                            "n",
+		"/api/incidents?q=shop+/":                              "n,l",
+		"/api/incidents?namespace=shop":                        "n,l",
+		"/api/incidents?status=resolved":                       "e,r",
+		"/api/incidents?status=resolved&since=24h":             "e",
+		"/api/incidents?status=resolved&since=31h":             "e,r",
+		"/api/incidents?status=resolved&state=open":            "",
+		"/api/incidents?status=all&state=resolved&q=service-i": "e",
+		"/api/incidents?state=resolved":                        "e,r",
+		"/api/incidents?state=all":                             "l,n,u,e,r",
+		"/api/incidents?state=active":                          "u,n,l",
+		"/api/incidents?status=all":                            "l,n,u,e,r",
 	}
 	for path, want := range cases {
 		w := get(t, s, path)
@@ -99,9 +99,9 @@ func TestFilterRejectsUnknownValues(t *testing.T) {
 }
 
 func TestFilterNarrowsByWhenTheIssueStarted(t *testing.T) {
-	recent := testIncident("new", "pay", -10*time.Minute)
-	old := testIncident("old", "pay", -30*time.Hour)
-	gone := testIncident("gone", "pay", -40*time.Hour)
+	recent := testIncident("new", "service-i", -10*time.Minute)
+	old := testIncident("old", "service-i", -30*time.Hour)
+	gone := testIncident("gone", "service-i", -40*time.Hour)
 	gone.State = incident.Resolved
 	gone.Resolved = testEpoch.Add(-time.Hour)
 	s := newTestServer(recent, old, gone)

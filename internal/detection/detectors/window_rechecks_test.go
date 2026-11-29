@@ -14,8 +14,8 @@ import (
 
 func TestBudgetOverlapRechecksWhenTheControllerFlagAgesOut(t *testing.T) {
 	m := newTestModel()
-	pod := labelledPod(m, "web-1", "app=web,tier=front")
-	id := budget(m, "web", "app=web", 1)
+	pod := labelledPod(m, "service-a-1", "app=service-a,tier=front")
+	id := budget(m, "service-a", "app=service-a", 1)
 	budget(m, "front", "tier=front", 1)
 	warn(m, pod, t0, "MultiplePodDisruptionBudgets",
 		"Pod belongs to multiple PodDisruptionBudgets")

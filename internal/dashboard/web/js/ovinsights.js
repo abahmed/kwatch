@@ -1,5 +1,7 @@
-/* kwatch dashboard: the Overview's "This week" part, below what is
-   wrong now (status.js), from the insights and trends of /api/overview.
+/* kwatch dashboard: "This week", from the insights and trends of
+   /api/overview. The Overview says it in one line (KW.weekLine, with a
+   link here); the whole part is on the Activity page, under the
+   changes (KW.activityWeek).
    Kept quiet on purpose: up to four numbers (none of them a blank),
    all over the issues someone was alerted about, one plain sentence on
    the issues that settled on their own, the week
@@ -42,13 +44,20 @@
      alerted about: those that settled on their own are the side note
      below (settled). An older kwatch without the alerted counts gives
      the plain ones. */
-  function stats(ins, tr) {
-    var resolved = 0, paged = 0, L = KW.TERMS.lists;
-    var w = KW.weekTotals(ins.days || [], tr), alerted = w.opened - w.untold;
+  function totals(ins, tr) {
+    var w = KW.weekTotals(ins.days || [], tr);
+    var out = { alerted: w.opened - w.untold, resolved: 0, paged: 0 };
     (ins.days || []).forEach(function (d) {
-      resolved += typeof d.resolvedAlerted === "number" ? d.resolvedAlerted : d.resolved || 0;
-      paged += d.paged || 0;
+      out.resolved += typeof d.resolvedAlerted === "number" ?
+        d.resolvedAlerted : d.resolved || 0;
+      out.paged += d.paged || 0;
     });
+    return out;
+  }
+
+  function stats(ins, tr) {
+    var L = KW.TERMS.lists, n = totals(ins, tr);
+    var alerted = n.alerted, resolved = n.resolved, paged = n.paged;
     var vs = "", prev = tr && (typeof tr.previousWeekAlerted === "number" ?
       tr.previousWeekAlerted : tr.previousWeek);
     if (typeof prev === "number") {
@@ -89,17 +98,26 @@
     return p;
   }
 
-  /* watching: when kwatch was not running for part of the week, the
-     numbers above count only the time it watched; say so, in words. */
-  function watching(ins) {
+  /* watchedDays: "5" or "4½" of the week's days kwatch watched, null
+     when it ran the whole week; days is how many the week has. */
+  function watchedDays(ins) {
     var w = KW.weekOff(ins.days);
     if (!w.off) return null;
     var whole = Math.floor(w.watched), half = w.watched % 1 ? "½" : "";
-    var n = (whole || !half ? String(whole) : "") + half;
+    return { n: (whole || !half ? String(whole) : "") + half, w: w };
+  }
+
+  /* watching: when kwatch was not running for part of the week, the
+     numbers above count only the time it watched; say so, in words. */
+  function watching(ins) {
+    var d = watchedDays(ins);
+    if (!d) return null;
     var p = KW.el("p", "ov-settled ov-watching");
-    p.dataset.watched = String(w.watched);
-    p.textContent = "Based on " + n + " of " + w.days + " days of watching: kwatch was not running for " +
-      KW.duration(w.off) + " this week, so what happened then is not counted.";
+    p.dataset.watched = String(d.w.watched);
+    p.textContent = "Based on " + d.n + " of " + d.w.days +
+      " days of watching: kwatch was not running for " +
+      KW.duration(d.w.off) + " this week, so what happened then is " +
+      "not counted.";
     return p;
   }
 
@@ -190,6 +208,54 @@
     cards.forEach(function (c) { if (c) grid.appendChild(c); });
     return grid.childElementCount;
   }
+
+  /* KW.weekLine: the week in one line for the Overview: "This week:
+     40 alerted · 0 resolved · 10 sent as urgent · 3 settled on their
+     own · Based on 5 of 7 days · The week in detail →" (the link opens
+     it on Activity). The settled count shows when some did, the days
+     watched when kwatch was not running the whole week. null before
+     the week is read. */
+  KW.weekLine = function (ins, tr) {
+    if (!ins) return null;
+    var n = totals(ins, tr), L = KW.TERMS.lists;
+    var untold = KW.weekTotals(ins.days || [], tr).untold;
+    var d = watchedDays(ins);
+    var p = KW.el("p", "ov-weekline");
+    p.appendChild(KW.el("b", "", "This week: "));
+    p.appendChild(document.createTextNode([
+      KW.num(n.alerted) + " alerted", KW.num(n.resolved) + " resolved",
+      KW.num(n.paged) + " " + L.alertedOnCall.toLowerCase(),
+      untold ? KW.num(untold) + " settled on their own" : "",
+      d ? "Based on " + d.n + " of " + d.w.days + " days" : ""
+    ].filter(Boolean).join(" · ") + " · "));
+    p.appendChild(link("/activity#week", "The week in detail →"));
+    return p;
+  };
+
+  /* KW.activityWeek: the whole "This week" part (numbers, Day by day,
+     patterns) under the Activity page's changes, from /api/overview;
+     the Overview keeps only its one line. It reads again as the
+     Overview did: on live changes and on its interval, with its ETag
+     (a 304 keeps what is drawn). stop() ends it. */
+  KW.activityWeek = function (main) {
+    var box = main.appendChild(KW.el("section", "ov-week act-week"));
+    box.id = "week";
+    var part = KW.insightsPart(box), etag = "", zone = "", first = true;
+    var pg = KW.poller(function () {
+      var q = KW.viz.zone();
+      if (q !== zone) etag = "";
+      zone = q;
+      return KW.api("/api/overview?" + q, { etag: etag }).then(function (r) {
+        if (!box.isConnected) return pg.stop();
+        if (r.status !== 200 || !r.data) return;
+        etag = r.etag;
+        part.set(r.data.insights, r.data.trends);
+        if (first && location.hash === "#week") box.scrollIntoView();
+        first = false;
+      });
+    }, 20000);
+    return { stop: pg.stop };
+  };
 
   /* KW.insightsPart draws the part into box; set() redraws it from an /api/overview answer. */
   KW.insightsPart = function (box) {

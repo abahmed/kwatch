@@ -16,7 +16,7 @@ func helmScenarios() []scenario {
 		helmDeployedQuiet(), helmPendingShortQuiet()}
 }
 
-// helmUpgradeFailed: revision 3 of release payments failed; revision 2
+// helmUpgradeFailed: revision 3 of release service-b failed; revision 2
 // was deployed before it. Its pods still run the old revision.
 func helmUpgradeFailed() scenario {
 	return scenario{
@@ -24,7 +24,7 @@ func helmUpgradeFailed() scenario {
 			Name: "helm-upgrade-failed",
 			Description: "The latest revision of a Helm release is " +
 				"failed; the release is reported once.",
-			Root: "helmrelease/shop/payments", Tier: "notify",
+			Root: "helmrelease/shop/service-b", Tier: "notify",
 			MaxMessages: 2, Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
@@ -41,7 +41,7 @@ func helmPendingStuck() scenario {
 			Name: "helm-pending-upgrade-stuck",
 			Description: "A Helm upgrade stays pending-upgrade far " +
 				"longer than an upgrade takes.",
-			Root: "helmrelease/shop/payments", Tier: "notify",
+			Root: "helmrelease/shop/service-b", Tier: "notify",
 			MaxMessages: 2, Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
@@ -80,25 +80,25 @@ func helmPendingShortQuiet() scenario {
 		build: func(c *cluster) {
 			buildHelm(c, 0, "superseded", "deployed", "pending-upgrade")
 			c.after(5 * time.Minute)
-			c.helmRelease("shop", "payments",
+			c.helmRelease("shop", "service-b",
 				"superseded", "superseded", "deployed")
 		},
 	}
 }
 
-// buildHelm lists a running workload of release payments and its
+// buildHelm lists a running workload of release service-b and its
 // release, whose revisions have the given statuses, oldest first; the
 // latest got its status age ago.
 func buildHelm(c *cluster, age time.Duration, statuses ...string) {
 	c.list(c.node("n1", "zone-a"))
-	api := c.deployment("shop", "payments", "ghcr.io/x/payments:2.0", 2)
+	api := c.deployment("shop", "service-b", "ghcr.io/x/service-b:2.0", 2)
 	api.setReady(2)
 	api.deployment.Labels = map[string]string{
-		"app.kubernetes.io/instance": c.n("payments")}
+		"app.kubernetes.io/instance": c.n("service-b")}
 	c.list(api.objects())
 	c.list(api.pod(0, "n1"), api.pod(1, "n1"))
 	c.after(time.Minute)
-	c.helmReleaseAged("shop", "payments", age, statuses...)
+	c.helmReleaseAged("shop", "service-b", age, statuses...)
 }
 
 // helmRelease delivers what the release Secret watch reports for a

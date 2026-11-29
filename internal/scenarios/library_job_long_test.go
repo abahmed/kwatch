@@ -47,7 +47,7 @@ func jobRunningLongUsual() scenario {
 
 func buildLongJob(c *cluster, runs time.Duration) {
 	c.list(c.node("n1", "zone-a"))
-	cron := scheduleCronJob(c, "billing", "invoice-export", "0 2 * * *")
+	cron := scheduleCronJob(c, "service-c", "invoice-export", "0 2 * * *")
 	c.list(cron)
 	for i, took := range []time.Duration{8 * time.Minute,
 		12 * time.Minute, 10 * time.Minute} {

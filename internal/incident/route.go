@@ -1,6 +1,11 @@
 package incident
 
-import "slices"
+import (
+	"slices"
+	"strings"
+
+	"github.com/abahmed/kwatch/internal/detection/reasons"
+)
 
 // AnnouncedRoute is how the first announcement of an incident was
 // routed to providers: the namespaces and finding reasons it named and
@@ -70,7 +75,7 @@ func unionSorted(a, b []string) []string {
 // routed: the root's and the members' namespaces, the members' reasons,
 // and the severity of the tier.
 func routeOf(p *Incident) *AnnouncedRoute {
-	namespaces, reasons := map[string]bool{}, map[string]bool{}
+	namespaces, why := map[string]bool{}, map[string]bool{}
 	if p.Root.Namespace != "" {
 		namespaces[p.Root.Namespace] = true
 	}
@@ -81,10 +86,13 @@ func routeOf(p *Incident) *AnnouncedRoute {
 		if s.Entity.Namespace != "" {
 			namespaces[s.Entity.Namespace] = true
 		}
-		reasons[s.Reason] = true
+		// A configuration risk is never a reason the incident alerts.
+		if !strings.HasPrefix(s.Reason, reasons.RiskPrefix) {
+			why[s.Reason] = true
+		}
 	}
 	return &AnnouncedRoute{
-		Namespaces: sortedKeys(namespaces), Reasons: sortedKeys(reasons),
+		Namespaces: sortedKeys(namespaces), Reasons: sortedKeys(why),
 		Severity: severityOfTier(p.Tier), Owners: p.Owners,
 	}
 }

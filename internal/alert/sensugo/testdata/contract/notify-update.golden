@@ -10,7 +10,7 @@ Authorization: Key <redacted>
       "name": "kwatch-dev-p-42",
       "namespace": "default"
     },
-    "output": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\nLast output:\npanic: out of memory",
+    "output": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\nLast output:\npanic: out of memory",
     "status": 2
   },
   "entity": {

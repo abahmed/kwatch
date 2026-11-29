@@ -1,0 +1,11 @@
+{
+  "name": "deployment-crashing-then-deleted",
+  "description": "A Deployment keeps crashing and is deleted with its pod five minutes after the alert; it never recovered.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "20m0s"
+}

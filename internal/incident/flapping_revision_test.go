@@ -19,14 +19,14 @@ func TestFlappingResolveClearsTheOwedRevision(t *testing.T) {
 	runCycles(r, 2*time.Minute, 4*time.Minute, 19*time.Minute)
 	require.Equal(t, Flapping, r.only().State)
 
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	node := entity(kube.KindNode, "n1")
-	r.cause(web.Entity, node, "node n1 is out of memory")
-	r.apply(at(19*time.Minute+10*time.Second), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.apply(at(19*time.Minute+10*time.Second), detection.Changed, serviceA)
 	r.tick(at(19*time.Minute + 15*time.Second))
 	require.True(t, r.m.Export()[0].Revised, "the revision is owed")
 
-	r.clear(at(20*time.Minute), web)
+	r.clear(at(20*time.Minute), serviceA)
 	var resolved bool
 	for now := 20 * time.Minute; now < 2*time.Hour; now += 10 * time.Second {
 		for _, d := range r.tick(at(now)) {
@@ -44,7 +44,7 @@ func TestFlappingResolveClearsTheOwedRevision(t *testing.T) {
 func TestFlapperThatRecoversUnheardResolvesNoSecondTime(t *testing.T) {
 	r := newRig(t, Config{MaxHold: 2 * time.Minute,
 		FlapWindow: 4 * time.Hour})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	now := time.Duration(0)
 	settle := func(until time.Duration) bool {
 		for ; now < until; now += 10 * time.Second {
@@ -55,7 +55,7 @@ func TestFlapperThatRecoversUnheardResolvesNoSecondTime(t *testing.T) {
 		return false
 	}
 	for round := 0; ; round++ {
-		r.raise(at(now), web)
+		r.raise(at(now), serviceA)
 		r.tick(at(now + time.Second))
 		if p := r.only(); p.State == Flapping && p.Pending.ReopenOwed() {
 			break
@@ -65,13 +65,13 @@ func TestFlapperThatRecoversUnheardResolvesNoSecondTime(t *testing.T) {
 		for end := now + 2*time.Minute; now < end; now += 10 * time.Second {
 			r.tick(at(now))
 		}
-		r.clear(at(now), web)
+		r.clear(at(now), serviceA)
 		require.True(t, settle(now+time.Hour), "round %d resolves", round)
 		now += time.Minute
 	}
 
 	now += 5 * time.Second
-	r.clear(at(now), web)
+	r.clear(at(now), serviceA)
 	assert.False(t, settle(now+4*time.Hour),
 		"a second resolve for a return nobody was told about")
 	assert.Equal(t, Resolved, r.only().State)

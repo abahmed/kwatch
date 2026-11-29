@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -107,8 +108,8 @@ func (s *workloadShape) read(container inventory.Entity) {
 			s.withReadiness++
 		}
 	}
-	if _, ok := number(container, kube.AttrMemoryLimit); !ok {
-		_, name := splitContainerName(container.ID.Name)
+	if !judge.HasMemoryLimit(container) {
+		name := judge.ContainerName(container.ID.Name)
 		s.withoutMemoryLimit[name] = true
 	}
 	if image := text(container, kube.AttrImage); s.mutableImage == "" &&
@@ -132,12 +133,6 @@ func mutableTag(image string) bool {
 		tag = name[i+1:]
 	}
 	return tag == "" || tag == "latest"
-}
-
-// splitContainerName splits "<pod>/<container>".
-func splitContainerName(name string) (pod, container string) {
-	pod, container, _ = strings.Cut(name, "/")
-	return pod, container
 }
 
 // runningPodsOf lists the pods a workload owns, directly or through its

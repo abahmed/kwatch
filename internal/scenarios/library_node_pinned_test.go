@@ -48,23 +48,23 @@ func nodeLostPinnedTenants() scenario {
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			var fleet []*workload
+			var pool []*workload
 			for _, name := range names {
 				w := c.deployment("apps", name,
 					"registry.example.com/"+name+":1.0", 1)
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"))
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 			c.after(time.Minute)
 			nodeLose(c, n1)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(0)
 				c.update(w.deployment, w.replicaSet)
 			}
 			c.after(5 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady, nodeTaintEvicted))
 				c.create(w.pod(1, "n1", pendingOnNode))
 			}
@@ -96,7 +96,7 @@ func nodeLostAfterMountRace() scenario {
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			var fleet []*workload
+			var pool []*workload
 			began := c.now
 			for _, name := range names {
 				w := c.deployment("apps", name,
@@ -109,11 +109,11 @@ func nodeLostAfterMountRace() scenario {
 						"\"kube-api-access\": failed to sync configmap "+
 						"cache: timed out waiting for the condition",
 					"kubelet", 1))
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 			c.after(40 * time.Second)
 			nodeLose(c, n1)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", ranSince(began), notReady))
 				w.setReady(0)
 				c.update(w.deployment, w.replicaSet)

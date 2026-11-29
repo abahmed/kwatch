@@ -30,7 +30,7 @@ func exitedWith(f *fixture, api []inventory.EntityID, code float64,
 // configuration holds is not blamed before that.
 func TestMissingServiceFromConfigWaitsForTheCrashLog(t *testing.T) {
 	f := newFixture(t)
-	api, missing := missingFixture(f, "shop/paymnts:8080")
+	api, missing := missingFixture(f, "shop/servce-b:8080")
 	exitedWith(f, api, 1, "")
 	failAPI(f, api, "back-off restarting failed container")
 
@@ -43,7 +43,7 @@ func TestMissingServiceFromConfigWaitsForTheCrashLog(t *testing.T) {
 // it.
 func TestMissingServiceFromConfigYieldsToTheLoggedError(t *testing.T) {
 	f := newFixture(t)
-	api, missing := missingFixture(f, "shop/paymnts:8080")
+	api, missing := missingFixture(f, "shop/servce-b:8080")
 	exitedWith(f, api, 1,
 		"panic: dial tcp: lookup cache.example.com: no such host")
 	failAPI(f, api, "back-off restarting failed container")
@@ -54,8 +54,8 @@ func TestMissingServiceFromConfigYieldsToTheLoggedError(t *testing.T) {
 
 func TestMissingServiceFromConfigExplainsALogThatNamesIt(t *testing.T) {
 	f := newFixture(t)
-	api, missing := missingFixture(f, "shop/paymnts:8080")
-	exitedWith(f, api, 1, "fatal: cannot reach paymnts:8080")
+	api, missing := missingFixture(f, "shop/servce-b:8080")
+	exitedWith(f, api, 1, "fatal: cannot reach servce-b:8080")
 	failAPI(f, api, "back-off restarting failed container")
 
 	requireRoot(t, f, containerOf(api[0]), missing.String())
@@ -67,7 +67,7 @@ func TestMissingServiceFromConfigExplainsALogThatNamesIt(t *testing.T) {
 func TestMissingServiceFromConfigYieldsToAProvenOwnFault(t *testing.T) {
 	for _, proven := range []bool{false, true} {
 		f := newFixture(t)
-		api, missing := missingFixture(f, "shop/paymnts:8080")
+		api, missing := missingFixture(f, "shop/servce-b:8080")
 		for _, pod := range api {
 			f.fail(containerOf(pod), detection.ModeNotReady,
 				detection.Failing, 1, "")

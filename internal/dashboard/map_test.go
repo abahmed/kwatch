@@ -9,18 +9,18 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// mapShop is a namespace "shop": an Ingress routing to Service web,
-// which selects the pods of Deployment web; web calls Service db in
+// mapShop is a namespace "shop": an Ingress routing to Service service-a,
+// which selects the pods of Deployment service-a; service-a calls Service db in
 // "data", whose pods belong to StatefulSet db. Namespace "hidden" is
 // out of scope.
 func mapShop(t *testing.T) (*testModel, map[string]inventory.EntityID) {
 	tm := newTestModel(t)
 	ids := map[string]inventory.EntityID{
-		"ing":     inventory.CoreID(kube.KindIngress, "shop", "web"),
-		"svc":     inventory.CoreID(kube.KindService, "shop", "web"),
-		"deploy":  inventory.CoreID(kube.KindDeployment, "shop", "web"),
-		"rs":      inventory.CoreID(kube.KindReplicaSet, "shop", "web-7d9f"),
-		"pod":     inventory.CoreID(kube.KindPod, "shop", "web-7d9f-a1"),
+		"ing":     inventory.CoreID(kube.KindIngress, "shop", "service-a"),
+		"svc":     inventory.CoreID(kube.KindService, "shop", "service-a"),
+		"deploy":  inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
+		"rs":      inventory.CoreID(kube.KindReplicaSet, "shop", "service-a-7d9f"),
+		"pod":     inventory.CoreID(kube.KindPod, "shop", "service-a-7d9f-a1"),
 		"db":      inventory.CoreID(kube.KindService, "data", "db"),
 		"sts":     inventory.CoreID(kube.KindStatefulSet, "data", "db"),
 		"dbpod":   inventory.CoreID(kube.KindPod, "data", "db-0"),
@@ -75,7 +75,7 @@ var mapTestScope = Scope{Excluded: []string{"hidden"}}
 func TestIssueMapShowsWhatTheIssueTouchesAndItsNeighbours(t *testing.T) {
 	tm, ids := mapShop(t)
 	key := detection.Key{Entity: ids["pod"], Reason: "CrashLoopBackOff"}
-	p := incident.Incident{ID: "inc-web", Root: ids["deploy"],
+	p := incident.Incident{ID: "inc-service-a", Root: ids["deploy"],
 		Tier: incident.Page, State: incident.Open,
 		Members: map[detection.Key]detection.Finding{key: {}}}
 	out := issueMap(tm.m, mapTestScope, []incident.Incident{p}, p)
@@ -96,10 +96,10 @@ func TestIssueMapShowsWhatTheIssueTouchesAndItsNeighbours(t *testing.T) {
 			t.Errorf("missing edge %+v in %+v", want, out.Edges)
 		}
 	}
-	web, _ := nodeByID(out, ids["deploy"])
-	if web.Level != "page" || web.Issue != "inc-web" ||
-		web.Ready != "2/3" {
-		t.Errorf("deployment node %+v", web)
+	serviceA, _ := nodeByID(out, ids["deploy"])
+	if serviceA.Level != "page" || serviceA.Issue != "inc-service-a" ||
+		serviceA.Ready != "2/3" {
+		t.Errorf("deployment node %+v", serviceA)
 	}
 	if db, ok := nodeByID(out, ids["db"]); !ok || !db.External {
 		t.Errorf("db: %+v %v, want an external neighbour", db, ok)

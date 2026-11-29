@@ -170,8 +170,8 @@ func backgroundChurn() replay.Log {
 	}
 	workloads := make([]*workload, 0, stagingBackground)
 	for i := range stagingBackground {
-		w := c.deployment(backgroundNamespace, fmt.Sprintf("web-%d", i),
-			fmt.Sprintf("registry.example.com/web-%d:1", i), 3)
+		w := c.deployment(backgroundNamespace, fmt.Sprintf("service-a-%d", i),
+			fmt.Sprintf("registry.example.com/service-a-%d:1", i), 3)
 		c.list(w.objects())
 		for r := range 3 {
 			c.list(w.pod(r, nodes[(i+r)%len(nodes)]))

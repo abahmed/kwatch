@@ -119,10 +119,10 @@ func webhookCalls(
 		return webhookStat{}, false
 	}
 	stat := webhookStat{calls: calls, closed: closed, opened: opened}
-	delta, ok := deltaOf(now.webhooks.get(hook), before.webhooks.get(hook))
+	theta, ok := deltaOf(now.webhooks.get(hook), before.webhooks.get(hook))
 	if !ok {
 		return webhookStat{}, false
 	}
-	stat.p99, _ = delta.quantile(0.99)
+	stat.p99, _ = theta.quantile(0.99)
 	return stat, true
 }

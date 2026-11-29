@@ -43,16 +43,16 @@ func pagesIn(sent []notification.Message) int {
 // another namespace is another team's outage: the roll-up of the same
 // tick never holds it.
 func TestRollupPagesEveryNamespaceOnce(t *testing.T) {
-	c, sent := foldHarness(pageRecord("a", "billing"),
+	c, sent := foldHarness(pageRecord("a", "service-c"),
 		pageRecord("b", "shop"), pageRecord("c", "shop"))
-	announcements := []incident.Decision{pageAnnouncement("a", "billing"),
+	announcements := []incident.Decision{pageAnnouncement("a", "service-c"),
 		pageAnnouncement("b", "shop"), pageAnnouncement("c", "shop")}
 
 	_, sentRollup := c.CollectRollup(context.Background(), foldNow,
 		announcements)
 
 	require.True(t, sentRollup)
-	assert.Equal(t, 2, pagesIn(*sent), "one page each for billing and shop")
+	assert.Equal(t, 2, pagesIn(*sent), "one page each for service-c and shop")
 	held := map[string]bool{}
 	for _, p := range c.env.Incidents.Incidents() {
 		held[p.ID] = p.Delivery.PageHeld()

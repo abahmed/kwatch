@@ -11,24 +11,24 @@ import (
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 )
 
-// restoredWeb announces a crash-looping web at the notify tier, then
+// restoredWeba announces a crash-looping service-a at the notify tier, then
 // restarts kwatch ten minutes later: the incident is restored, its
 // findings are raised again, and the restore grace runs for ten minutes.
-func restoredWeb(
+func restoredServiceA(
 	t *testing.T, cfg Config,
 ) (*rig, detection.Finding, time.Time) {
 	t.Helper()
 	old := newRig(t, cfg)
-	pod, _ := workload(old, "web")
-	web := sig(pod, reasons.CrashLoopBackOff, detection.Warning)
-	announced(t, old, web)
+	pod, _ := workload(old, "service-a")
+	serviceA := sig(pod, reasons.CrashLoopBackOff, detection.Warning)
+	announced(t, old, serviceA)
 
 	restartAt := at(10 * time.Minute)
 	fresh := newRig(t, cfg)
 	fresh.model = old.model
 	fresh.m.Restore(old.m.Export(), restartAt.Add(10*time.Minute))
-	fresh.raise(restartAt, web)
-	return fresh, web, restartAt
+	fresh.raise(restartAt, serviceA)
+	return fresh, serviceA, restartAt
 }
 
 // A tier rise inside the restore grace is news. The grace swallows the
@@ -42,10 +42,10 @@ func TestRestoreGraceDoesNotSwallowARiseToPage(t *testing.T) {
 		"after the grace":  12 * time.Minute,
 	} {
 		t.Run(name, func(t *testing.T) {
-			r, web, restartAt := restoredWeb(t, cfg)
+			r, serviceA, restartAt := restoredServiceA(t, cfg)
 			wantNone(t, r.tick(restartAt.Add(time.Second)))
 
-			oom := sig(web.Entity, reasons.OOMKilled, detection.Critical)
+			oom := sig(serviceA.Entity, reasons.OOMKilled, detection.Critical)
 			r.raise(restartAt.Add(after), oom)
 			var told []Decision
 			for _, d := range []time.Duration{0, time.Minute} {
@@ -66,7 +66,7 @@ func TestRestoreGraceDoesNotSwallowARiseToPage(t *testing.T) {
 func TestRestoreGraceStillAdoptsTheFingerprintOfAnUnchangedIncident(
 	t *testing.T,
 ) {
-	r, _, restartAt := restoredWeb(t, Config{})
+	r, _, restartAt := restoredServiceA(t, Config{})
 
 	for now := time.Second; now <= 12*time.Minute; now += time.Minute {
 		wantNone(t, r.tick(restartAt.Add(now)))
@@ -81,9 +81,9 @@ func TestRestoreGraceStillAdoptsTheFingerprintOfAnUnchangedIncident(
 func TestRestoreGraceTellsARiseToPageOnce(t *testing.T) {
 	cfg := Config{SeverityByReason: map[string]string{
 		reasons.OOMKilled: "critical"}}
-	r, web, restartAt := restoredWeb(t, cfg)
+	r, serviceA, restartAt := restoredServiceA(t, cfg)
 	wantNone(t, r.tick(restartAt.Add(time.Second)))
-	oom := sig(web.Entity, reasons.OOMKilled, detection.Critical)
+	oom := sig(serviceA.Entity, reasons.OOMKilled, detection.Critical)
 	r.raise(restartAt.Add(2*time.Minute), oom)
 
 	var told []Decision

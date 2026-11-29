@@ -20,7 +20,7 @@ var fieldsAddedAfterRC16 = []string{
 func rc16Records(t *testing.T) []Record {
 	t.Helper()
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	var out []Record
 	for _, rec := range r.m.Export() {
 		raw, err := json.Marshal(rec)

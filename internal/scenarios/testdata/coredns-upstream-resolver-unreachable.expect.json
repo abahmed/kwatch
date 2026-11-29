@@ -8,7 +8,7 @@
     "node//n1",
     "node//n2",
     "deployment/shop/cart",
-    "deployment/billing/invoices"
+    "deployment/service-c/invoices"
   ],
   "tail": "10m0s"
 }

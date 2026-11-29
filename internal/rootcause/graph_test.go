@@ -95,7 +95,7 @@ func TestOwnerChainWalksToTopController(t *testing.T) {
 
 func TestOwnerChainExcludesStaticPodNodeOwner(t *testing.T) {
 	h := newGraph(t)
-	p, n := podID("static"), eid(kube.KindNode, "", "n1")
+	p, n := podID("izar"), eid(kube.KindNode, "", "n1")
 	h.relateOwned(p, n)
 
 	if chain := OwnerChain(h.model, p); len(chain) != 0 {

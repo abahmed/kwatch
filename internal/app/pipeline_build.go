@@ -57,6 +57,9 @@ type pipelineBuild struct {
 	// nil when investigation or its log reads are off
 	// (crashLogsEnabled).
 	crashLogs *kube.CrashLogRound
+	// logKeep holds the last lines of the failed runs crashLogs read,
+	// for the investigation's log section once the pod is gone.
+	logKeep *kube.LogKeep
 	// links is the state of the dashboard links in messages; nil
 	// without the dashboard.
 	links *dashboardLinks
@@ -235,6 +238,7 @@ func (p *pipelineBuild) newInvestigator() investigate.Investigator {
 		Logs:        logs.Lines,
 		CurrentLogs: logs.CurrentLines,
 		Tail:        logs.Tail,
+		Kept:        p.keptLogs().OfPod,
 		Endpoints:   kube.EndpointReader{Client: client}.ReadyEndpoints,
 		Readyz:      kube.ReadyzReader{Client: client}.Checks,
 		CloseCall: kube.NewCloseCall(p.deps.clients.Resolver, nil,

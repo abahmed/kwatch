@@ -16,12 +16,12 @@ func TestPortMatchAttributes(t *testing.T) {
 	svc := &corev1.Service{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "api"},
 		Spec: corev1.ServiceSpec{Ports: []corev1.ServicePort{
-			{Port: 80, Name: "http", TargetPort: intstr.FromString("web")},
+			{Port: 80, Name: "http", TargetPort: intstr.FromString("service-a")},
 			{Port: 9000},
 		}},
 	}
 	got, _ := kube.ServiceSchema{}.Describe(svc)
-	assert.Equal(t, "80:http:web,9000::9000",
+	assert.Equal(t, "80:http:service-a,9000::9000",
 		got.Attributes[kube.AttrServicePortSpecs].AsText())
 
 	prefix := networkingv1.PathTypePrefix

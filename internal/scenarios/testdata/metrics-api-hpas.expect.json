@@ -5,6 +5,6 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "horizontalpodautoscaler/shop/web"
+    "horizontalpodautoscaler/shop/service-a"
   ]
 }

@@ -39,7 +39,7 @@ func buildNamespaceDelete(c *cluster) {
 	ns.Status.Phase = corev1.NamespaceActive
 	settings := &corev1.ConfigMap{
 		ObjectMeta: c.meta("preview-4", "mailer-settings"),
-		Data:       map[string]string{"smtp": "relay"},
+		Data:       map[string]string{"smtp": "service-d"},
 	}
 	account := &corev1.ServiceAccount{
 		ObjectMeta: c.meta("preview-4", "default")}

@@ -28,9 +28,9 @@ func scalingWaveScenarios() []scenario {
 // full.
 const waveNoRoom = "0/2 nodes are available: 2 Insufficient cpu."
 
-// waveFleet lists five nodes and the routed shop web Deployment, its
+// wavePool lists five nodes and the routed shop service-a Deployment, its
 // only pod on n1, then lets half an hour pass.
-func waveFleet(c *cluster) (*workload, []*corev1.Node) {
+func wavePool(c *cluster) (*workload, []*corev1.Node) {
 	nodes := make([]*corev1.Node, 0, 5)
 	for i := range 5 {
 		nodes = append(nodes, c.node("n"+strconv.Itoa(i+1), "zone-a"))
@@ -38,39 +38,40 @@ func waveFleet(c *cluster) (*workload, []*corev1.Node) {
 	for _, n := range nodes {
 		c.list(n)
 	}
-	web := c.deployment("shop", "web", "registry.example.com/web:4", 1)
-	c.list(web.objects())
-	pod := web.pod(0, "n1")
-	c.list(pod, clusterService(c, "shop", "web", 8080),
-		trafficSlice(c, "web", pod), trafficIngress(c, "web", ""))
+	serviceA := c.deployment("shop", "service-a",
+		"registry.example.com/service-a:4", 1)
+	c.list(serviceA.objects())
+	pod := serviceA.pod(0, "n1")
+	c.list(pod, clusterService(c, "shop", "service-a", 8080),
+		trafficSlice(c, "service-a", pod), trafficIngress(c, "service-a", ""))
 	c.after(30 * time.Minute)
-	return web, nodes
+	return serviceA, nodes
 }
 
-// movedPod is web's replacement pod on node, created at born: the
+// movedPod is service-a's replacement pod on node, created at born: the
 // ReplicaSet makes it when the old pod goes, not an hour before the
 // story as the other pods of the fixture.
 func movedPod(
-	web *workload, node string, born time.Time, states ...podState,
+	serviceA *workload, node string, born time.Time, states ...podState,
 ) *corev1.Pod {
-	pod := web.pod(1, node, states...)
+	pod := serviceA.pod(1, node, states...)
 	pod.CreationTimestamp = metav1.NewTime(born)
 	return pod
 }
 
 // waveScaleDown removes n1, n2 and n3 one minute apart, as a nightly
-// scale-down does. web's pod goes with n1 and its replacement waits
+// scale-down does. service-a's pod goes with n1 and its replacement waits
 // for room. It returns when the replacement was created.
 func waveScaleDown(
-	c *cluster, web *workload, nodes []*corev1.Node,
+	c *cluster, serviceA *workload, nodes []*corev1.Node,
 ) time.Time {
 	born := c.now
 	c.remove(nodes[0])
-	c.remove(web.pod(0, "n1"))
-	web.setReady(0)
-	c.update(web.objects())
-	c.update(trafficSlice(c, "web"))
-	c.create(movedPod(web, "", born, pendingUnscheduled(waveNoRoom)))
+	c.remove(serviceA.pod(0, "n1"))
+	serviceA.setReady(0)
+	c.update(serviceA.objects())
+	c.update(trafficSlice(c, "service-a"))
+	c.create(movedPod(serviceA, "", born, pendingUnscheduled(waveNoRoom)))
 	for _, n := range nodes[1:3] {
 		c.after(time.Minute)
 		c.remove(n)
@@ -78,22 +79,22 @@ func waveScaleDown(
 	return born
 }
 
-// waveStartsOn schedules web's replacement on n5 and lets it pull its
+// waveStartsOn schedules service-a's replacement on n5 and lets it pull its
 // image for three minutes, then become ready.
-func waveStartsOn(c *cluster, web *workload, born time.Time) {
-	pod := movedPod(web, "n5", born)
+func waveStartsOn(c *cluster, serviceA *workload, born time.Time) {
+	pod := movedPod(serviceA, "n5", born)
 	creating(c, pod)
 	c.update(pod)
 	c.after(3 * time.Minute)
-	ready := movedPod(web, "n5", born, startedNow)
+	ready := movedPod(serviceA, "n5", born, startedNow)
 	c.update(ready)
-	web.setReady(1)
-	c.update(web.objects())
-	c.update(trafficSlice(c, "web", ready))
+	serviceA.setReady(1)
+	c.update(serviceA.objects())
+	c.update(trafficSlice(c, "service-a", ready))
 }
 
 // scaleDownMovedPodHeld: three of five nodes are removed within two
-// minutes. The routed web's only pod went with the first; its
+// minutes. The routed service-a's only pod went with the first; its
 // replacement waits four minutes for room, pulls its image and is ready
 // nine minutes after the move. Nobody is paged for the scaling.
 func scaleDownMovedPodHeld() scenario {
@@ -107,10 +108,10 @@ func scaleDownMovedPodHeld() scenario {
 			Quiet: true, Alone: true, Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, nodes := waveFleet(c)
-			born := waveScaleDown(c, web, nodes)
+			serviceA, nodes := wavePool(c)
+			born := waveScaleDown(c, serviceA, nodes)
 			c.after(4 * time.Minute)
-			waveStartsOn(c, web, born)
+			waveStartsOn(c, serviceA, born)
 		},
 	}
 }
@@ -131,11 +132,11 @@ func scaleDownMovedPodNeverStarts() scenario {
 			// Held on purpose until the nodes settle, as a boot is.
 			BootHeld: true, Alone: true,
 			MaxMessages: 2, Tail: duration(30 * time.Minute),
-			MustNotBlame: []string{"deployment/shop/web"},
+			MustNotBlame: []string{"deployment/shop/service-a"},
 		},
 		build: func(c *cluster) {
-			web, nodes := waveFleet(c)
-			waveScaleDown(c, web, nodes)
+			serviceA, nodes := wavePool(c)
+			waveScaleDown(c, serviceA, nodes)
 			c.after(20 * time.Minute)
 		},
 	}
@@ -151,14 +152,14 @@ func scaleDownCrashLoopPages() scenario {
 			Description: "Three of five nodes are removed within two " +
 				"minutes; the moved pod of a routed Deployment starts " +
 				"on a remaining node and crash-loops.",
-			Root: "deployment/shop/web", Tier: "page", MaxMessages: 2,
+			Root: "deployment/shop/service-a", Tier: "page", MaxMessages: 2,
 			Alone: true, Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, nodes := waveFleet(c)
-			born := waveScaleDown(c, web, nodes)
+			serviceA, nodes := wavePool(c)
+			born := waveScaleDown(c, serviceA, nodes)
 			for restarts := int32(1); restarts <= 5; restarts++ {
-				c.update(movedPod(web, "n5", born, crashLoop(1, "Error",
+				c.update(movedPod(serviceA, "n5", born, crashLoop(1, "Error",
 					"panic: invalid configuration value", restarts)))
 				c.after(time.Minute)
 			}

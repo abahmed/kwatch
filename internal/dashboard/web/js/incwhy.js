@@ -236,11 +236,7 @@
   };
 
   function how(summary, items) {
-    var det = KW.el("details", "al-how");
-    det.dataset.keep = "";
-    det.appendChild(KW.el("summary", "", summary));
-    items.forEach(function (n) { det.appendChild(n); });
-    return det;
+    return KW.reveal("al-how", summary, items);
   }
 
   function ack(root, inc) {

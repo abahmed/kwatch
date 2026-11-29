@@ -18,8 +18,8 @@ func TestMovedLinksTheIncidentsOfAToldHandover(t *testing.T) {
 	grace := 10 * time.Minute
 	r, svc, noEndpoints := restoredServiceRig(t, grace)
 	oldID := r.only().ID
-	deploy := entity(kube.KindDeployment, "warehouse")
-	r.cause(svc, deploy, "warehouse crash loops")
+	deploy := entity(kube.KindDeployment, "service-a")
+	r.cause(svc, deploy, "service-a crash loops")
 	r.raise(at(time.Minute), noEndpoints)
 
 	var moved *Decision

@@ -16,9 +16,9 @@ import (
 // change, as an earlier version of the reasoning stated it.
 func ownChangeRig(t *testing.T) (*rig, detection.Finding) {
 	r := newRig(t, Config{})
-	deploy := entity(kube.KindDeployment, "web")
+	deploy := entity(kube.KindDeployment, "service-a")
 	held := sig(deploy, "ScaledToZeroRouted", detection.Warning)
-	c := r.cause(deploy, deploy, "deployment web changed")
+	c := r.cause(deploy, deploy, "deployment service-a changed")
 	c.Row = "own-change"
 	c.Changes = []inventory.Change{{Entity: deploy, At: t0}}
 	r.rule.causes[deploy] = c

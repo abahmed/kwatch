@@ -31,7 +31,7 @@ func leftoverObjects(n int) []any {
 	var out []any
 	for i := 0; i < n; i++ {
 		out = append(out, map[string]any{"kind": "Secret",
-			"namespace": "shop", "name": fmt.Sprintf("web-tls-%02d", i),
+			"namespace": "shop", "name": fmt.Sprintf("service-a-tls-%02d", i),
 			"reason": "TLSCertExpired",
 			"what":   "TLS certificate expired on 2025-01-01"})
 	}
@@ -143,7 +143,7 @@ func TestBrowserLeftoverGroupIssuePage(t *testing.T) {
 		"kwatch first saw it, and nothing has changed since|" +
 		"12 objects left behind · See which →|" +
 		"Objects left behind (12)|true|10|Show all 12|12|" +
-		"Secret · shop/web-tls-00TLS certificate expired on 2025-01-01"
+		"Secret · shop/service-a-tls-00TLS certificate expired on 2025-01-01"
 	if got != want {
 		t.Errorf("issue page says\n%q, want\n%q", got, want)
 	}

@@ -52,9 +52,9 @@ func gap24RegistryRateLimited() scenario {
 			"registry//docker.io", "notify", 1, "node//n3"),
 		build: func(c *cluster) {
 			var apps []*workload
-			for _, app := range [][2]string{{"shop", "api"}, {"shop", "web"},
-				{"shop", "cart"}, {"billing", "api"}, {"billing", "ledger"},
-				{"billing", "sync"}} {
+			for _, app := range [][2]string{{"shop", "api"}, {"shop", "service-a"},
+				{"shop", "cart"}, {"service-c", "api"}, {"service-c", "ledger"},
+				{"service-c", "sync"}} {
 				apps = append(apps, c.deployment(app[0], app[1],
 					"docker.io/"+app[0]+"/"+app[1]+":4.2", 2))
 			}

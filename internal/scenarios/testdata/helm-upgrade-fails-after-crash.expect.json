@@ -1,9 +1,9 @@
 {
   "name": "helm-upgrade-fails-after-crash",
   "description": "A workload crash-loops; a later Helm upgrade of its release fails: the release is not blamed for the earlier crash.",
-  "root": "deployment/shop/payments",
+  "root": "deployment/shop/service-b",
   "otherRoots": [
-    "helmrelease/shop/payments"
+    "helmrelease/shop/service-b"
   ],
   "tier": "notify",
   "maxMessages": 4,

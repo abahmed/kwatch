@@ -69,14 +69,14 @@ func gap2MaxVolumeCount() scenario {
 				"attached; a new Deployment's pods are Pending with "+
 				"\"exceed max volume count\" on all nodes.",
 			"scheduling//exceed max volume count", "notify",
-			"deployment/shop/web", "scheduling//Insufficient cpu",
+			"deployment/shop/service-a", "scheduling//Insufficient cpu",
 			"scheduling//Too many pods").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
 			c.after(5 * time.Minute)
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 3)
-			storageMount(w, c.n("web-data"))
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 3)
+			storageMount(w, c.n("service-a-data"))
 			w.setReady(0)
 			c.create(w.objects())
 			message := "0/3 nodes are available: 3 node(s) exceed max " +
@@ -90,14 +90,14 @@ func gap2MaxVolumeCount() scenario {
 	}
 }
 
-// gap2Flap plays cycles of an HPA that scales web from 3 to 6 and back,
+// gap2Flap plays cycles of an HPA that scales service-a from 3 to 6 and back,
 // each step a minute apart.
 func gap2Flap(c *cluster, cycles int) {
 	c.list(c.node("n1", "zone-a"))
-	w := c.deployment("shop", "web", "registry.example.com/web:7", 3)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 3)
 	c.list(w.objects())
 	c.list(w.pod(0, "n1"), w.pod(1, "n1"), w.pod(2, "n1"))
-	hpa := clusterHPA(c, "shop", "web", "True", "ValidMetricFound", "")
+	hpa := clusterHPA(c, "shop", "service-a", "True", "ValidMetricFound", "")
 	c.list(hpa)
 	for range cycles {
 		c.after(time.Minute)
@@ -136,7 +136,7 @@ func gap2Flap(c *cluster, cycles int) {
 	c.after(10 * time.Minute)
 }
 
-// gap2HPAFlapping: an oscillating metric makes the HPA scale the web
+// gap2HPAFlapping: an oscillating metric makes the HPA scale the service-a
 // Deployment from 3 to 6 and back every few minutes for half an hour;
 // each scale-up starts three pods that are not ready yet.
 func gap2HPAFlapping() scenario {
@@ -144,7 +144,7 @@ func gap2HPAFlapping() scenario {
 		expect: g2Exp("hpa-flapping-scale-up-down",
 			"An HPA scales a Deployment from three to six replicas and "+
 				"back every few minutes for half an hour.",
-			"horizontalpodautoscaler/shop/web", "digest", "node//n1").
+			"horizontalpodautoscaler/shop/service-a", "digest", "node//n1").
 			tail(10 * time.Minute),
 		build: func(c *cluster) { gap2Flap(c, 8) },
 	}
@@ -161,7 +161,7 @@ func gap2HPASingleScale() scenario {
 	}
 }
 
-// gap2ReplicasFight: an HPA raises the replicas of web to 6 and a GitOps
+// gap2ReplicasFight: an HPA raises the replicas of service-a to 6 and a GitOps
 // controller applies the manifest's replicas: 3 again every few
 // minutes; both appear as managers of the field.
 func gap2ReplicasFight() scenario {
@@ -170,11 +170,11 @@ func gap2ReplicasFight() scenario {
 			"An HPA and a GitOps controller both set the replicas of a "+
 				"Deployment; the count flips between 3 and 6 every few "+
 				"minutes.",
-			"deployment/shop/web", "digest", "node//n1").
+			"deployment/shop/service-a", "digest", "node//n1").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 3)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 3)
 			at := metav1.NewTime(c.start.Add(-time.Hour))
 			field := []byte(`{"f:spec":{"f:replicas":{}}}`)
 			w.deployment.ManagedFields = []metav1.ManagedFieldsEntry{

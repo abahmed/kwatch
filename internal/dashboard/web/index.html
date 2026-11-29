@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="{{asset:map.css}}">
 <link rel="stylesheet" href="{{asset:overview.css}}">
 <link rel="stylesheet" href="{{asset:kwatch.css}}">
+<link rel="stylesheet" href="{{asset:navmenu.css}}">
 <link rel="stylesheet" href="{{asset:look.css}}">
 <script defer src="{{asset:js/terms.js}}"></script>
 <script defer src="{{asset:js/core.js}}"></script>
@@ -50,6 +51,7 @@
 <script defer src="{{asset:js/issuesfilters.js}}"></script>
 <script defer src="{{asset:js/issueslive.js}}"></script>
 <script defer src="{{asset:js/issuesnotes.js}}"></script>
+<script defer src="{{asset:js/voptsui.js}}"></script>
 <script defer src="{{asset:js/viewopts.js}}"></script>
 <script defer src="{{asset:js/pager.js}}"></script>
 <script defer src="{{asset:js/place.js}}"></script>
@@ -93,9 +95,11 @@
 <script defer src="{{asset:js/kwatchpage.js}}"></script>
 <script defer src="{{asset:js/refresh.js}}"></script>
 <script defer src="{{asset:js/push.js}}"></script>
+<script defer src="{{asset:js/notifyask.js}}"></script>
 <script defer src="{{asset:js/notify.js}}"></script>
 <script defer src="{{asset:js/settings.js}}"></script>
 <script defer src="{{asset:js/main.js}}"></script>
+<script defer src="{{asset:js/navmenu.js}}"></script>
 <script defer src="{{asset:js/keys.js}}"></script>
 </head>
 <body>
@@ -130,9 +134,9 @@
           <svg class="mark" width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-mark"/><circle class="mark-dot" cx="28.6" cy="32.2" r="8.6" stroke-width="3.2"/></svg>
           <span class="wordmark">kwatch</span>
         </a>
-        <details class="legend">
-          <summary aria-label="Help: what the colors mean and keyboard keys" aria-keyshortcuts="?">?</summary>
-          <div class="legend-pop">
+        <div class="legend">
+          <button class="legend-b" type="button" data-pop aria-expanded="false" aria-controls="legend-pop" aria-label="Help: what the colors mean and keyboard keys" aria-keyshortcuts="?">?</button>
+          <div class="legend-pop" id="legend-pop" hidden>
             <p class="legend-h">Colors and words</p>
             <ul>
               <li><span class="dot page"></span><b>Urgent</b>: <span data-legend-urgent>kwatch sent it as urgent. Look now.</span></li>
@@ -157,9 +161,11 @@
               <li><kbd>?</kbd> Show or hide this help · <kbd>Esc</kbd> close it, or the issue open beside the table</li>
             </ul>
           </div>
-        </details>
+        </div>
       </div>
       <p class="side-cluster" data-cluster hidden><span class="sr-only">Cluster: </span><span class="cl-name" data-cluster-name></span><span class="chip c-acked cl-env" data-cluster-env title="app.environment marks this cluster as non-production, so kwatch alerts your channels but never pages anyone." hidden>Non-production</span></p>
+      <button class="btn btn-sm menu-btn" type="button" data-menu-btn aria-controls="side-menu">Menu<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span class="menu-dot" data-menu-dot hidden></span><span class="sr-only" data-menu-dot-sr></span></button>
+      <div class="menu" id="side-menu" data-menu>
       <nav class="nav" aria-label="Dashboard">
         <a href="/" data-link data-nav="status">Overview</a>
         <a href="/issues" data-link data-nav="issues">Issues<span class="count" data-badge hidden></span></a>
@@ -169,6 +175,7 @@
       </nav>
       <div class="who" id="who">
         <div class="who-acct"><span>Read-only dashboard</span><button class="link" type="button" data-signout>Sign out</button></div>
+      </div>
       </div>
     </header>
     <div class="main">
@@ -191,6 +198,9 @@
             </div>
             <div class="set-g">
               <h2>Browser alerts</h2>
+              <p class="muted small ntf-about">On by default for Urgent and
+                Needs attention issues, once your browser allows them.
+                Turn them off here at any time.</p>
             <div class="ntf" data-ntf>
               <button class="ntf-b" type="button" data-ntf-toggle aria-pressed="false" aria-describedby="ntf-hint"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Browser alerts</span><span class="ntf-state" data-ntf-state>Off</span></button>
               <p class="ntf-hint" id="ntf-hint" data-ntf-hint hidden></p>
@@ -269,18 +279,15 @@
       </div>
       <button class="btn btn-sm ftoggle" type="button" data-ftoggle aria-expanded="false" aria-controls="fmore">Filters</button>
       <p class="sr-only" id="stsw-help">Active is what is failing now. Resolved is what stopped failing in the last 7 days. All shows both.</p>
-      <details class="shint" data-shint><summary title="Search tips">Search tips</summary><div class="shint-pop"><p class="shint-h">Search tips</p><ul>
+      <div class="shint" data-shint><button class="shint-b" type="button" data-pop aria-expanded="false" aria-controls="shint-pop" title="Search tips">Search tips</button><div class="shint-pop" id="shint-pop" hidden><p class="shint-h">Search tips</p><ul>
         <li><code>ns:staging</code> one namespace</li>
         <li><code>is:urgent</code> one alert level</li>
         <li><code>"out of memory"</code> these words together</li>
       </ul><ul data-shint-rest hidden>
         <li><code>-is:acked</code> not acknowledged yet · <code>-word</code> leave out issues that mention it</li>
-        <li><code>state:open</code> <code>state:flapping</code> one state · <code>is:stopped</code> stopped tracking</li>
+        <li><code>state:open</code> <code>state:flapping</code> one state · <code>is:stopped</code> stopped watching</li>
         <li><code>age:&lt;2h</code> started in the last 2 hours · <code>age:&gt;1d</code> going on over a day</li>
-      </ul><button class="link shint-more" type="button" data-shint-more aria-expanded="false">More</button></div></details>
-    </div>
-    <div class="bktabs" role="tablist" aria-label="Parts of the active list" data-buckets hidden>
-      <button class="bktab" type="button" role="tab" data-bucket="attention" aria-selected="true" aria-controls="issues-table" title="Issues that started or changed in the last day.">Needs attention<span class="fc-n" data-n></span></button><button class="bktab" type="button" role="tab" data-bucket="ongoing" aria-selected="false" aria-controls="issues-table" title="Open for over a day and unchanged since.">Ongoing<span class="fc-n" data-n></span></button><button class="bktab" type="button" role="tab" data-bucket="cleanup" aria-selected="false" aria-controls="issues-table" title="Leftovers: objects stuck while deleted, unused Services or claims, expired certificates nothing uses.">Cleanup<span class="fc-n" data-n></span></button><button class="bktab" type="button" role="tab" data-bucket="all" aria-selected="false" aria-controls="issues-table" title="Every active issue.">All active<span class="fc-n" data-n></span></button>
+      </ul><button class="link shint-more" type="button" data-shint-more aria-expanded="false">More</button></div></div>
     </div>
     <div class="factive" data-factive role="group" hidden></div>
     <div class="fmore" id="fmore" data-fmore>
@@ -303,22 +310,7 @@
       <div class="trow2">
         <div class="qvbox" data-qv></div>
     <div class="ttools">
-      <details class="vopts" data-vopts>
-      <summary class="btn btn-sm">View options</summary>
-      <div class="vopts-pop">
-        <div class="vo-grid">
-          <label>Density<select name="vo-density" data-vo-density><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
-          <label>Issues opens with<select name="vo-status" data-vo-status><option value="active">Active</option><option value="resolved">Resolved</option><option value="all">All</option></select></label>
-          <label>Order<select name="vo-sort" data-vo-sort></select></label>
-        </div>
-        <p class="vo-colsnote">Which columns show, their order and width: <button class="link" type="button" data-vo-cols>Columns</button></p>
-        <h3 class="vo-h">Saved views</h3>
-        <form class="vo-save" data-vo-save><input type="text" name="view-name" maxlength="40" placeholder="Name this view" aria-label="Name for this view" autocomplete="off"><button class="btn btn-sm" type="submit">Save this view</button></form>
-        <p class="muted small" data-vo-none>No saved views yet. A saved view keeps the filters, order and columns.</p>
-        <ul class="vo-views" data-vo-views></ul>
-        <p class="vo-foot"><button class="link" type="button" data-vo-reset>Reset to defaults</button><span class="muted small">Kept in this browser only.</span></p>
-      </div>
-      </details>
+      <div class="vopts" data-vopts></div>
       <div class="cols" data-cols>
       <button class="btn btn-sm cols-btn" type="button" data-cols-btn aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-columns"/></svg>Columns</button>
       <div class="cols-pop" data-cols-pop role="dialog" aria-label="Columns">
@@ -394,7 +386,7 @@
       <div class="cap"><span data-logcap></span><span class="cap-actions"><button class="btn btn-sm" type="button" data-wrap-logs aria-pressed="false">Wrap lines</button><button class="btn btn-sm" type="button" data-copy-logs>Copy all</button></span></div>
     </div></details>
     <details class="fold" data-fold="containers" hidden><summary>Containers</summary><div class="fold-body"><div data-containers></div><div class="ct-part" data-resources></div><div class="ct-part" data-usage></div></div></details>
-    <details class="fold" data-fold="map" hidden open><summary>How it connects</summary><div class="fold-body"><p class="map-line" data-map-line></p><div class="map-canvas" data-map-canvas></div><details class="map-more" open><summary>As a list</summary><ul class="map-list" data-map-list></ul></details></div></details>
+    <details class="fold" data-fold="map" hidden open><summary>How it connects</summary><div class="fold-body"><p class="map-line" data-map-line></p><div class="map-canvas" data-map-canvas></div><div class="map-more"><p class="map-more-h">As a list</p><ul class="map-list" data-map-list></ul></div></div></details>
     <details class="fold" data-fold="related" hidden><summary>Affected objects</summary><div class="fold-body"><div data-affected></div><div data-related></div></div></details>
     <details class="fold" data-fold="told" hidden><summary>Who was told</summary><div class="fold-body" data-told></div></details>
     <details class="fold" data-fold="more"><summary>Reference</summary><div class="fold-body"><dl class="facts" data-facts></dl></div></details>

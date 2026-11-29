@@ -308,7 +308,7 @@ func TestExplainSignatureNeedsFailuresBegunTogether(t *testing.T) {
 func TestExplainDifferentErrorsShareNoSignature(t *testing.T) {
 	f := newFixture(t)
 	messages := []string{"panic: cannot parse feature flag file",
-		"fatal: certificate for payments gateway expired",
+		"fatal: certificate for service-b gateway expired",
 		"error: migration failed: column owner is missing"}
 	var effects []inventory.EntityID
 	for i, text := range messages {

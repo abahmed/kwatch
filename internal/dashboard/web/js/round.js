@@ -4,14 +4,11 @@
    the share of the failing pods behind a change, the check that settled
    a close call, whether a resolved issue's cause is still there, and the
    chain of events. Everything is visible text; each term has a one-line
-   meaning in its tooltip (on focus too) and in the folded "What does
-   this mean?", which stays closed until opened and remembers its state
-   in localStorage (kwatch.issueHelp). Hides when the API sends no
-   "round". */
+   meaning in its tooltip (on focus too) and in the plain "What does
+   this mean?" list at the end. Hides when the API sends no "round". */
 (function () {
   "use strict";
   var KW = window.KW;
-  var HELP_KEY = "kwatch.issueHelp";
 
   /* TERMS are the words this block uses and what each means. */
   var TERMS = {
@@ -120,19 +117,14 @@
     });
   }
 
-  /* help is the folded list of every term used above, closed until
-     opened, its state kept for this browser. */
+  /* help is the plain list of every term used above. */
   function help(box, used) {
-    var d = box.appendChild(KW.el("details", "rd-help"));
-    d.appendChild(KW.el("summary", "", "What does this mean?"));
+    var d = box.appendChild(KW.el("div", "rd-help"));
+    d.appendChild(KW.el("p", "rd-help-h", "What does this mean?"));
     var dl = d.appendChild(KW.el("dl"));
     used.forEach(function (name) {
       dl.appendChild(KW.el("dt", "", name));
       dl.appendChild(KW.el("dd", "", TERMS[name]));
-    });
-    try { d.open = window.localStorage.getItem(HELP_KEY) === "open"; } catch (e) { /* private mode */ }
-    d.addEventListener("toggle", function () {
-      try { window.localStorage.setItem(HELP_KEY, d.open ? "open" : "closed"); } catch (e) { /* private mode */ }
     });
   }
 
@@ -140,12 +132,15 @@
   KW.roundBlock = function (root, inc) {
     var host = KW.$("[data-round]", root);
     if (!host) {
-      host = KW.el("section", "rd");
+      // The first section of Proof: the Summary's Why? already says
+      // the cause and the candidates' verdict, and links here.
+      host = KW.el("section", "rd sec");
       host.dataset.round = "";
+      host.dataset.fold = "round";
       host.setAttribute("aria-label", "What kwatch found");
-      var grid = KW.$(".ds-body .ds-grid", root);
-      if (!grid) return;
-      grid.parentNode.insertBefore(host, grid.nextSibling);
+      var panel = KW.$('[data-panel="evidence"]', root);
+      if (!panel) return;
+      panel.insertBefore(host, KW.$(":scope > [data-fold]", panel));
     }
     host.textContent = "";
     var r = inc.round;

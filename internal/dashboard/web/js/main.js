@@ -121,7 +121,12 @@
     KW.startDot();
     var views = { issues: KW.issuesView, detail: KW.detailView,
       status: KW.statusView, kwatch: KW.kwatchView,
-      activity: KW.activityView,
+      // The week's numbers and chart sit under the changes
+      // (ovinsights.js); the Overview says the week in one line.
+      activity: function (el, rt) {
+        var v = KW.activityView(el, rt), w = KW.activityWeek(el);
+        return { stop: function () { v.stop(); w.stop(); } };
+      },
       settings: function (el) { return KW.settingsView(shellEl, el); },
       missing: KW.pageNotFound };
     view = views[r.name](main, r);

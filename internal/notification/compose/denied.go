@@ -15,7 +15,7 @@ func deniedCause(cause *rootcause.CauseRecord) bool {
 		webhookKind(cause.Root.Kind)
 }
 
-// deniedLead says what the policy blocks and why: "checkout in payments
+// deniedLead says what the policy blocks and why: "checkout in service-b
 // is blocked by admission policy image-policy: image r/checkout:unsigned
 // has no signature".
 func deniedLead(f caseFacts) string {

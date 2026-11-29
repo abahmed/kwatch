@@ -1,7 +1,7 @@
 {
   "name": "config-run-as-non-root-rejected",
   "description": "New pods fail with CreateContainerConfigError because the image runs as root under runAsNonRoot.",
-  "root": "deployment/billing/ledger",
+  "root": "deployment/service-c/ledger",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [

@@ -232,8 +232,7 @@
     return box;
   }
 
-  /* proofBlock: the decisive line with Copy, the key number and the
-     link to every other proof. */
+  /* proofBlock: the decisive line, the key number, a link to Proof. */
   function proofBlock(dd, root, inc) {
     var p = decisive(inc), n = keyNumber(inc);
     var total = (sum(inc).proof || []).length + KW.cutCount(inc, "summaryProof");
@@ -246,7 +245,8 @@
       if (src) dd.appendChild(src);
     }
     if (n) dd.appendChild(KW.el("p", "ds-key", n));
-    if (total > (p ? 1 : 0) + (n ? 1 : 0) || (inc.evidence && inc.evidence.length)) {
+    if (total > (p ? 1 : 0) + (n ? 1 : 0) || inc.round ||
+        (inc.evidence && inc.evidence.length)) {
       var b = dd.appendChild(KW.el("button", "link ds-steps-b", "See all " + T.proof.toLowerCase() + " →"));
       b.type = "button";
       b.addEventListener("click", function () { KW.showTab(root, "evidence"); });
@@ -431,10 +431,10 @@
   }
 
   /* KW.issueStateChip: the state as a chip: "Happening now",
-     "Resolved", "Stopped tracking" or "Settled before alerting". */
+     "Resolved", "Stopped watching" or "Settled before alerting". */
   KW.issueStateChip = function (inc) {
     var st = KW.STATE[inc.state] || {}, resolved = inc.state === "resolved";
-    var text = resolved ? (inc.stoppedTracking ? "Stopped tracking" :
+    var text = resolved ? (inc.stoppedTracking ? "Stopped watching" :
       KW.isUntold(inc) ? T.settled.label : "Resolved") : st.label || inc.state || "";
     var c = KW.chip((st.chip || "c-state") + " ds-state s-" + inc.state, text, st.title || "");
     c.dataset.dsStatus = "";

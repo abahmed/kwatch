@@ -30,9 +30,9 @@ func TestBrowserWhatsWrongShowsTheIssueShape(t *testing.T) {
 					{"kind": "pod", "namespace": "shop", "name": "api-1"},
 					{"kind": "pod", "namespace": "shop", "name": "api-2"}}},
 			{"owner": map[string]any{"kind": "deployment",
-				"namespace": "shop", "name": "web"},
+				"namespace": "shop", "name": "service-a"},
 				"members": []map[string]any{
-					{"kind": "pod", "namespace": "shop", "name": "web-1"}},
+					{"kind": "pod", "namespace": "shop", "name": "service-a-1"}},
 				"more": 2}}}
 	sum["replicas"] = []string{"Only the 3 pods on arm64 nodes fail; " +
 		"the 4 pods on amd64 nodes are healthy."}
@@ -53,11 +53,11 @@ func TestBrowserWhatsWrongShowsTheIssueShape(t *testing.T) {
 		  const wide = Array.from(dd.querySelectorAll("*")).some((e) =>
 		    e.getBoundingClientRect().right >
 		    document.documentElement.clientWidth + 1);
-		  dd.querySelector(".sh-groups").open = true;
+		  dd.querySelector(".sh-groups .rv-b").click();
 		  return [dd.firstElementChild.className,
 		    dd.querySelector(".sh-users").textContent,
 		    dd.querySelector(".sh-why").textContent,
-		    dd.querySelector(".sh-groups summary").textContent,
+		    dd.querySelector(".sh-groups .rv-b").textContent,
 		    Array.from(dd.querySelectorAll(".sh-list li"))
 		      .map((li) => li.textContent).join(" / "),
 		    dd.querySelector(".sh-split").textContent,
@@ -72,7 +72,7 @@ func TestBrowserWhatsWrongShowsTheIssueShape(t *testing.T) {
 		"Grouped because all 3 pods run on node",
 		"Members by group (2)",
 		"deployment/api · pod/api-1, pod/api-2 / " +
-			"deployment/web · pod/web-1, 2 more",
+			"deployment/service-a · pod/service-a-1, 2 more",
 		"Only the 3 pods on arm64 nodes fail;",
 		"\nfits"} {
 		if !strings.Contains(got, want) {

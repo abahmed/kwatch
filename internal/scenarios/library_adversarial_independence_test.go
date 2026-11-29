@@ -45,9 +45,9 @@ func advNodeLostAndAppCrash() scenario {
 			n2 := c.node("n2", "zone-a")
 			c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-a"))
 			nodes := []string{"n1", "n2", "n3"}
-			fleet := nodeFleet(c, "shop",
+			pool := nodePool(c, "shop",
 				[]string{"api", "cart", "search"}, nodes)
-			api := fleet[0]
+			api := pool[0]
 			c.after(2 * time.Minute)
 			old := []*corev1.Pod{api.pod(0, "n1"), api.pod(1, "n2"),
 				api.pod(2, "n3")}
@@ -67,7 +67,7 @@ func advNodeLostAndAppCrash() scenario {
 			c.after(40 * time.Second)
 			notReady(c, old[1])
 			c.update(old[1])
-			for _, w := range fleet[1:] {
+			for _, w := range pool[1:] {
 				c.update(w.pod(1, "n2", notReady))
 				w.setReady(2)
 				c.update(w.objects())
@@ -136,7 +136,7 @@ func advSilentExit() scenario {
 				"zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
+			api, _ := accessPool(c)
 			c.after(5 * time.Minute)
 			for restarts := int32(1); restarts <= 6; restarts++ {
 				c.update(api.pod(0, "n1", crashLoop(1, "Error", "",

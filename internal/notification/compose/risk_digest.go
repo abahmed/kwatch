@@ -95,7 +95,7 @@ func groupRisks(risks []detection.Finding) []riskGroup {
 }
 
 // riskGroupText is "40 workloads have no readiness probe (orders,
-// payments, cart and 37 more)".
+// service-b, cart and 37 more)".
 func riskGroupText(g riskGroup) string {
 	n := len(g.names)
 	text := "1 workload " + g.clause

@@ -11,7 +11,7 @@ import (
 
 // initWaitModes are the failure modes of an init container that runs
 // too long.
-var initWaitModes = []string{"InitWaiting"}
+var initWaitModes = []detection.Mode{detection.ModeInitWaiting}
 
 // maxInitLines is how many of the init container's last lines are quoted.
 const maxInitLines = 2
@@ -52,7 +52,7 @@ func readInitWait(
 func initWaiting(p incident.Incident) []detection.Finding {
 	var out []detection.Finding
 	for _, c := range topContainers(p) {
-		if modeIn(string(c.Mode), initWaitModes) {
+		if modeIn(c.Mode, initWaitModes) {
 			out = append(out, c)
 		}
 	}

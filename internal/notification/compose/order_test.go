@@ -33,7 +33,7 @@ func TestSortByImpactOrdersTierTrafficSizeName(t *testing.T) {
 		orderCase("zeta", incident.Notify),
 		orderCase("big", incident.Notify, pod("a"), pod("b")),
 		orderCase("alpha", incident.Notify),
-		orderCase("web", incident.Notify, svc),
+		orderCase("service-a", incident.Notify, svc),
 		orderCase("pager", incident.Page),
 	}
 
@@ -43,7 +43,7 @@ func TestSortByImpactOrdersTierTrafficSizeName(t *testing.T) {
 	for _, d := range list {
 		got = append(got, d.Incident.Root.Name)
 	}
-	want := []string{"pager", "web", "big", "alpha", "zeta"}
+	want := []string{"pager", "service-a", "big", "alpha", "zeta"}
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("got %v, want %v", got, want)

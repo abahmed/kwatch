@@ -15,7 +15,7 @@ import (
 // A synced Deployment with an unsynced Pod list says nothing about
 // recovery, so the incident stays open.
 func TestRestoredWorkloadWaitsForItsPodKind(t *testing.T) {
-	root := entity(kube.KindDeployment, "web")
+	root := entity(kube.KindDeployment, "service-a")
 	old := newRig(t, Config{})
 	announced(t, old, sig(root, "Unavailable", detection.Warning))
 
@@ -36,7 +36,7 @@ func TestRestoredWorkloadWaitsForItsPodKind(t *testing.T) {
 // The grace can be moved later once the sources synced, never earlier.
 func TestExtendGraceOnlyMovesLater(t *testing.T) {
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), at(10*time.Minute))
 

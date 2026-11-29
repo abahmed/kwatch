@@ -33,9 +33,9 @@ func nodeStallFromCappedContainer() scenario {
 			Quiet: true,
 		},
 		build: func(c *cluster) {
-			report, web := cpuCappedFleet(c)
+			report, serviceA := cpuCappedPool(c)
 			for range 15 {
-				cpuReadings(c, 54, []*corev1.Pod{report, web},
+				cpuReadings(c, 54, []*corev1.Pod{report, serviceA},
 					[]float64{249, 150})
 				c.after(time.Minute)
 			}
@@ -55,9 +55,9 @@ func nodeStallFromBusyNode() scenario {
 			Root: "node//n1", Tier: "digest", MaxMessages: 2,
 		},
 		build: func(c *cluster) {
-			report, web := cpuCappedFleet(c)
+			report, serviceA := cpuCappedPool(c)
 			for range 15 {
-				cpuReadings(c, 54, []*corev1.Pod{report, web},
+				cpuReadings(c, 54, []*corev1.Pod{report, serviceA},
 					[]float64{249, 3600})
 				c.after(time.Minute)
 			}
@@ -65,9 +65,9 @@ func nodeStallFromBusyNode() scenario {
 	}
 }
 
-// cpuCappedFleet is a report pod with a 250m CPU limit and a web pod
+// cpuCappedPool is a report pod with a 250m CPU limit and a service-a pod
 // without one, both on the 4-CPU node n1.
-func cpuCappedFleet(c *cluster) (report, web *corev1.Pod) {
+func cpuCappedPool(c *cluster) (report, serviceA *corev1.Pod) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	r := c.deployment("shop", "report",
 		"registry.example.com/report:3.1", 1)
@@ -76,13 +76,13 @@ func cpuCappedFleet(c *cluster) (report, web *corev1.Pod) {
 			corev1.ResourceCPU: resource.MustParse("250m"),
 		}
 	})
-	w := c.deployment("shop", "web", "registry.example.com/web:9", 1)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 1)
 	c.list(r.objects())
 	c.list(w.objects())
-	report, web = r.pod(0, "n1"), w.pod(0, "n1")
-	c.list(report, web)
+	report, serviceA = r.pod(0, "n1"), w.pod(0, "n1")
+	c.list(report, serviceA)
 	c.after(time.Minute)
-	return report, web
+	return report, serviceA
 }
 
 // cpuReadings is one kubelet poll: the node's CPU stall and the CPU

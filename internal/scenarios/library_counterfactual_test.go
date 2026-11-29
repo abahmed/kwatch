@@ -24,16 +24,16 @@ func configBreaksWhileImageRunsElsewhere() scenario {
 			Name: "config-breaks-image-runs-elsewhere",
 			Description: "A ConfigMap edit crash-loops one workload; the " +
 				"same image runs healthy in another namespace.",
-			Root: "configmap/web/frontend-config", Tier: "notify",
+			Root: "configmap/service-a/frontend-config", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"deployment/web/frontend", "node//n1",
+			MustNotBlame: []string{"deployment/service-a/frontend", "node//n1",
 				"node//n2", "zone//zone-a"},
 		},
 		build: func(c *cluster) {
 			const image = "registry.example.com/frontend:7.2"
-			cm := configMap(c, "web", "frontend-config",
+			cm := configMap(c, "service-a", "frontend-config",
 				map[string]string{"app.yaml": "max_connections: 100"})
-			w := c.deployment("web", "frontend", image, 2)
+			w := c.deployment("service-a", "frontend", image, 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.Volumes = []corev1.Volume{{
 					Name: "config",

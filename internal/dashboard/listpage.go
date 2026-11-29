@@ -81,27 +81,33 @@ func buildList(req listRequest, incidents []incident.Incident,
 	slices.SortFunc(matched, listOrder(req.sort, req.desc, f.status, now))
 	out.Total = len(matched)
 	out.TotalPages = (out.Total + req.pageSize - 1) / req.pageSize
-	out.Incidents = pageOf(matched, req.page, req.pageSize)
+	out.Incidents = pageOf(matched, req.page, req.pageSize, req.why)
 	return out
 }
 
-// pageOf is page (1-based) of items, each fitted to maxListItemBytes;
-// empty past the last page.
-func pageOf(items []IncidentListItem, page, size int) []IncidentListItem {
+// pageOf is page (1-based) of items, each with its short why (when why
+// is set) and fitted to maxListItemBytes; empty past the last page.
+func pageOf(items []IncidentListItem, page, size int,
+	why func(id, rev string) string) []IncidentListItem {
 	out := make([]IncidentListItem, 0)
 	for i := (page - 1) * size; i < len(items) && len(out) < size; i++ {
-		out = append(out, fitItem(items[i]))
+		item := items[i]
+		if why != nil {
+			item.Why = why(item.ID, item.Rev)
+			item.Rev = itemRev(item)
+		}
+		out = append(out, fitItem(item))
 	}
 	return out
 }
 
-// fitItem shortens the free text of item (cause, title, object name,
-// acknowledgement) by halves until its JSON fits maxListItemBytes.
+// fitItem shortens the free text of item (cause, why, title, object
+// name, acknowledgement) by halves until its JSON fits maxListItemBytes.
 func fitItem(item IncidentListItem) IncidentListItem {
 	for limit := maxListTitle / 2; limit >= 8 &&
 		itemBytes(item) > maxListItemBytes; limit /= 2 {
-		for _, s := range []*string{&item.RootCause, &item.Title,
-			&item.Workload, &item.AckedBy} {
+		for _, s := range []*string{&item.RootCause, &item.Why,
+			&item.Title, &item.Workload, &item.AckedBy} {
 			*s, _ = shortText(*s, limit)
 		}
 	}

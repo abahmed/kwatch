@@ -14,7 +14,7 @@ func startMidOutageMissingSecret() scenario {
 			Name: "start-mid-outage-missing-secret",
 			Description: "kwatch starts half an hour into an outage: " +
 				"a pod cannot start because its Secret does not exist.",
-			Root: "secret/billing/invoicer-creds", Tier: "notify",
+			Root: "secret/service-c/invoicer-creds", Tier: "notify",
 			MaxMessages:  1,
 			MustNotBlame: []string{"node//n1", "zone//zone-a"},
 			SyncAfter:    duration(30 * time.Second),
@@ -22,7 +22,7 @@ func startMidOutageMissingSecret() scenario {
 		build: func(c *cluster) {
 			since := c.now.Add(-30 * time.Minute)
 			c.list(c.node("n1", "zone-a"))
-			inv := c.deployment("billing", "invoicer",
+			inv := c.deployment("service-c", "invoicer",
 				"registry.example.com/invoicer:2.0", 1)
 			inv.rollout(lifecycleSecretEnv(c.n("invoicer-creds")))
 			inv.setReady(0)

@@ -16,7 +16,7 @@ import (
 func TestEndedLinksRecordsADroppedTemplateCall(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
 	api := inventory.CoreID(kube.KindDeployment, "shop", "api")
-	svc := inventory.CoreID(kube.KindService, "shop", "payments")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-b")
 	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
 	var links endedLinks
 	observe := func(when time.Time, attrs map[string]inventory.Value) {

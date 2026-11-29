@@ -61,13 +61,13 @@ func certificateExpiredIngress() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			expiredTLSSecret(c, "shop-tls")
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
-			c.list(trafficIngress(c, "web", "shop-tls"))
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
+			c.list(trafficIngress(c, "service-a", "shop-tls"))
 			c.after(time.Minute)
 		},
 	}

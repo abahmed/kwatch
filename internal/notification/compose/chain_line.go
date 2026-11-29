@@ -163,8 +163,8 @@ func belongsTo(entity, hop inventory.EntityID) bool {
 
 // newBeyond are the failures past the end of the chain that the chain
 // does not already name: the Service of the workload that ends it is
-// that workload again, so it is no news that "service web" also fails
-// after "web".
+// that workload again, so it is no news that "service service-a" also fails
+// after "service-a".
 func newBeyond(cause *rootcause.CauseRecord) []rootcause.Hop {
 	named := map[string]bool{}
 	for _, hop := range cause.Hops {

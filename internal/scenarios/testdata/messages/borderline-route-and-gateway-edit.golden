@@ -1,11 +1,11 @@
 10:04:45 settled
-🟠 HTTP route web in shop (prod-eu-1) is not accepted: "parent public: No listener named web-https". Its spec changed at 10:01 UTC. The apps that use it failed soon after it changed. Also changed before it broke: gateway public changed at 10:01 UTC. To see the object's state and events, run kubectl describe httproute web -n shop
-🟠 HTTP route web in shop (prod-eu-1) is not accepted: "parent public: No listener named web-https".
-| 🟠 HTTP route **web** in **shop** (**prod-eu-1**) is not accepted: `parent public: No listener named web-https`.
+🟠 HTTP route service-a in shop (prod-eu-1) is not accepted: "parent public: No listener named service-a-https". Its spec changed at 10:01 UTC. The apps that use it failed soon after it changed. Also changed before it broke: gateway public changed at 10:01 UTC. To see the object's state and events, run kubectl describe httproute service-a -n shop
+🟠 HTTP route service-a in shop (prod-eu-1) is not accepted: "parent public: No listener named service-a-https".
+| 🟠 HTTP route **service-a** in **shop** (**prod-eu-1**) is not accepted: `parent public: No listener named service-a-https`.
 | Its spec changed at 10:01 UTC.
 | The apps that use it failed soon after it changed.
 | Also changed before it broke: gateway public changed at 10:01 UTC.
 | To see the object's state and events, run
 | ```
-| kubectl describe httproute web -n shop
+| kubectl describe httproute service-a -n shop
 | ```

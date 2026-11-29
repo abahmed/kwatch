@@ -11,9 +11,9 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-var webTerm = kube.PodTerm{
+var serviceATerm = kube.PodTerm{
 	Selector: []kube.Requirement{{Key: "app", Op: "In",
-		Values: []string{"web"}}},
+		Values: []string{"service-a"}}},
 	TopologyKey: "kubernetes.io/hostname",
 }
 
@@ -21,12 +21,12 @@ func TestFitAntiAffinityBlocksNodeWithMatchingPod(t *testing.T) {
 	m := newTestModel()
 	fitNodeIn(m, "n1", "a", "z", 4000, nil)
 	fitNodeIn(m, "n2", "b", "z", 4000, nil)
-	fitRunning(m, "w1", "n1", "app=web", 100)
+	fitRunning(m, "w1", "n1", "app=service-a", 100)
 	pod := fitPending(m, "p", 1000, kube.SchedulingSpec{
-		Anti: []kube.PodTerm{webTerm}})
+		Anti: []kube.PodTerm{serviceATerm}})
 	ev := fitOf(t, m, pod)
 	assert.Empty(t, ev)
-	fitRunning(m, "w2", "n2", "app=web", 100)
+	fitRunning(m, "w2", "n2", "app=service-a", 100)
 	got := fitLines(fitOf(t, m, pod), detection.EvidenceFit)
 	assert.Equal(t, []string{
 		"pool a: the closest node, n1, already runs d/w1 in its " +
@@ -40,8 +40,8 @@ func TestFitAffinityNeedsMatchingPodInDomain(t *testing.T) {
 	m := newTestModel()
 	fitNodeIn(m, "n1", "a", "z1", 4000, nil)
 	fitNodeIn(m, "n2", "b", "z2", 4000, nil)
-	fitRunning(m, "db", "n2", "app=web", 100)
-	term := webTerm
+	fitRunning(m, "db", "n2", "app=service-a", 100)
+	term := serviceATerm
 	term.TopologyKey = "topology.kubernetes.io/zone"
 	pod := fitPending(m, "p", 1000, kube.SchedulingSpec{
 		Affinity: []kube.PodTerm{term}})
@@ -52,8 +52,8 @@ func TestFitAffinityFirstPodOfGroupMayStart(t *testing.T) {
 	m := newTestModel()
 	fitNodeIn(m, "n1", "a", "z1", 4000, nil)
 	pod := fitPending(m, "p", 1000, kube.SchedulingSpec{
-		Affinity: []kube.PodTerm{webTerm}})
-	// The pod's own labels (app=web) match the term and nothing else
+		Affinity: []kube.PodTerm{serviceATerm}})
+	// The pod's own labels (app=service-a) match the term and nothing else
 	// does, so the scheduler lets it start the group.
 	assert.Empty(t, fitOf(t, m, pod))
 }
@@ -62,10 +62,10 @@ func TestFitSpreadSkew(t *testing.T) {
 	m := newTestModel()
 	fitNodeIn(m, "n1", "a", "z1", 4000, nil)
 	fitNodeIn(m, "n2", "b", "z2", 4000, nil)
-	fitRunning(m, "w1", "n1", "app=web", 100)
-	fitRunning(m, "w2", "n1", "app=web", 100)
+	fitRunning(m, "w1", "n1", "app=service-a", 100)
+	fitRunning(m, "w2", "n1", "app=service-a", 100)
 	spread := kube.Spread{TopologyKey: "topology.kubernetes.io/zone",
-		MaxSkew: 1, Selector: webTerm.Selector}
+		MaxSkew: 1, Selector: serviceATerm.Selector}
 	pod := fitPending(m, "p", 1000, kube.SchedulingSpec{
 		Spread: []kube.Spread{spread}})
 	// Only the empty zone keeps the skew within 1.
@@ -93,11 +93,11 @@ func TestFitPodSelectorOutsideNamespaceIgnored(t *testing.T) {
 		Name: "w"}
 	observeEntity(m, other, podNodeNow, map[string]inventory.Value{
 		kube.AttrPhase:  inventory.Text("Running"),
-		kube.AttrLabels: inventory.Text("app=web")})
+		kube.AttrLabels: inventory.Text("app=service-a")})
 	relateEntity(m, other, inventory.RunsOn,
 		inventory.EntityID{Kind: kube.KindNode, Name: "n1"})
 	pod := fitPending(m, "p", 1000, kube.SchedulingSpec{
-		Anti: []kube.PodTerm{webTerm}})
+		Anti: []kube.PodTerm{serviceATerm}})
 	assert.Empty(t, fitOf(t, m, pod))
 }
 

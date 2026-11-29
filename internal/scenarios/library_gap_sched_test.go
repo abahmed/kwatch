@@ -221,7 +221,7 @@ func gapHPANoCPURequest() scenario {
 			Description: "An HPA on CPU utilisation reports \"missing " +
 				"request for cpu\" because its target Deployment's pods " +
 				"set no CPU request; the metrics API is healthy.",
-			Root: "horizontalpodautoscaler/shop/web", Tier: "digest",
+			Root: "horizontalpodautoscaler/shop/service-a", Tier: "digest",
 			MaxMessages: 2,
 			MustNotBlame: []string{"apiservice//v1beta1.metrics.k8s.io",
 				"deployment/kube-system/metrics-server"},
@@ -236,17 +236,17 @@ func gapHPANoCPURequest() scenario {
 			c.list(metricsSlice(c, server, true))
 			c.list(clusterAPIService(c, "True", "Passed",
 				"all checks passed"))
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-			c.list(clusterHPA(c, "shop", "web", "True",
+			c.list(clusterHPA(c, "shop", "service-a", "True",
 				"ValidMetricFound", ""))
 			c.after(time.Minute)
 			message := "the HPA was unable to compute the replica " +
 				"count: failed to get cpu utilization: missing request " +
 				"for cpu in container app of Pod " + w.pod(0, "n1").Name
 			for m := int32(1); m <= 6; m++ {
-				hpa := clusterHPA(c, "shop", "web", "False",
+				hpa := clusterHPA(c, "shop", "service-a", "False",
 					"FailedGetResourceMetric", message)
 				c.update(hpa)
 				c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",

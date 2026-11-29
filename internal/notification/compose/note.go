@@ -64,6 +64,8 @@ type caseFacts struct {
 	// community writes the Community message: the lead stops before the
 	// cause and causeTeaser tells only its category.
 	community bool
+	// inList: the lead is one line of a list, which stays short.
+	inList bool
 	// changeSeen is set when the decision before its Community copy
 	// had a recent change to name: the copy no longer carries it.
 	changeSeen bool
@@ -184,6 +186,7 @@ type sentenceWriter func(caseFacts) []sentence
 var noteWriters = []sentenceWriter{
 	unclearSentences,
 	checkedSentences,
+	leftoverLoudSentences,
 	changeSentences,
 	blastSentences,
 	causeProofSentences,

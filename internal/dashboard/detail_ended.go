@@ -28,19 +28,16 @@ func resolveReasonOf(p incident.Incident) string {
 	return ""
 }
 
-// stoppedTracking reports a resolved p that kwatch stopped tracking at
+// stoppedTracking reports a resolved p that kwatch stopped watching at
 // its still-broken cap rather than one that recovered.
 func stoppedTracking(p incident.Incident) bool {
-	return strings.HasPrefix(resolveReasonOf(p),
-		incident.StoppedTrackingPrefix)
+	return incident.StoppedTracking(incident.Reason(resolveReasonOf(p)))
 }
 
-// stillCrashing reports a stopped-tracking resolve that held because a
+// stillCrashing reports a stopped-watching resolve that held because a
 // container kept crashing.
 func stillCrashing(p incident.Incident) bool {
-	reason := resolveReasonOf(p)
-	return strings.HasPrefix(reason, incident.StoppedTrackingPrefix) &&
-		strings.HasSuffix(reason, incident.StillCrashingNote)
+	return incident.StillCrashing(incident.Reason(resolveReasonOf(p)))
 }
 
 // addEnd fills how p ended, what its pagers and channels hold, and

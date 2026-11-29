@@ -10,8 +10,8 @@
 | ```
 | kubectl logs deploy/api -c app -n shop --previous
 | ```
-10:18:00 healthy for 3m0s
-✅ Replica set api-4dffe2cd in shop (prod-eu-1) was deleted. It was failing for 15 minutes.
-✅ Replica set api-4dffe2cd in shop (prod-eu-1) was deleted.
-| ✅ Replica set **api-4dffe2cd** in **shop** (**prod-eu-1**) was deleted.
+10:18:00 deleted while failing
+✅ Replica set api-4dffe2cd in shop (prod-eu-1) was deleted while failing. It was failing for 15 minutes.
+✅ Replica set api-4dffe2cd in shop (prod-eu-1) was deleted while failing.
+| ✅ Replica set **api-4dffe2cd** in **shop** (**prod-eu-1**) was deleted while failing.
 | It was failing for 15 minutes.

@@ -304,7 +304,7 @@ func (m *Manager) deliver(
 	metrics.DefaultRegistry().NotificationsTotal.Add(1)
 
 	// Routes are evaluated before rendering: a filtered incident should not
-	// pay for message building, and routes depend only on the incident.
+	// service-i for message building, and routes depend only on the incident.
 	if !m.wants(*entry, job) {
 		klog.V(4).InfoS("incident filtered by route",
 			"provider", p.Name(),

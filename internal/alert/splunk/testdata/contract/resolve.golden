@@ -6,7 +6,7 @@ Authorization: Splunk <redacted>
   "event": {
     "cluster": "dev",
     "incidentKey": "kwatch-dev-p-42",
-    "message": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
+    "message": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
     "namespaces": [
       "shop"
     ],
@@ -18,7 +18,7 @@ Authorization: Splunk <redacted>
     "source": "kwatch",
     "state": "resolved",
     "status": "resolved",
-    "title": "✅ payments in shop is healthy again."
+    "title": "✅ service-b in shop is healthy again."
   },
   "index": "k8s",
   "sourcetype": "kwatch:incident"

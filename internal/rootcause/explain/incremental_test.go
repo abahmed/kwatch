@@ -9,7 +9,7 @@ import (
 
 // nodeOutage fails n1 and the pods on it.
 func nodeOutage(f *fixture) (inventory.EntityID, []inventory.EntityID) {
-	node, pods := nodeWithPods(f, 2, "api", "web")
+	node, pods := nodeWithPods(f, 2, "api", "service-a")
 	f.fail(node, "NotReady", failingH, 1, "")
 	for _, pod := range pods {
 		f.fail(pod, "NotReady", degradedH, 2, "")
@@ -84,8 +84,8 @@ func TestSolverMergesANewFailureWithItsSharedCause(t *testing.T) {
 func TestSolverSolvesAgainWhenAnUpstreamCauseFailsLater(t *testing.T) {
 	f := newFixture(t)
 	ceilingCase(f)
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
-	deployment := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
+	deployment := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.fail(deployment, "Unavailable", degradedH, 3, "")
 	scaling := f.findings[hpa]
 	delete(f.findings, hpa)

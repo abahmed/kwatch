@@ -54,8 +54,8 @@ func advRolloutInFlightNodeLost() scenario {
 			n2 := c.node("n2", "zone-a")
 			c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-a"))
 			nodes := []string{"n1", "n2", "n3"}
-			fleet := nodeFleet(c, "shop", []string{"catalog", "cart"}, nodes)
-			catalog := fleet[0]
+			pool := nodePool(c, "shop", []string{"catalog", "cart"}, nodes)
+			catalog := pool[0]
 			c.after(3 * time.Minute)
 			rs := catalog.rollout(func(spec *corev1.PodSpec) {
 				spec.Containers[0].Image = "registry.example.com/catalog:1.1"
@@ -68,9 +68,9 @@ func advRolloutInFlightNodeLost() scenario {
 			c.create(catalog.pod(1, "n2", startedNow, creating))
 			nodeLose(c, n2)
 			c.after(40 * time.Second)
-			c.update(fleet[1].pod(1, "n2", notReady))
-			fleet[1].setReady(2)
-			c.update(fleet[1].objects())
+			c.update(pool[1].pod(1, "n2", notReady))
+			pool[1].setReady(2)
+			c.update(pool[1].objects())
 			c.update(catalog.pod(0, "n1", startedNow))
 			c.after(5 * time.Minute)
 		},
@@ -97,9 +97,9 @@ func advNodeBlipThenBadRollout() scenario {
 		build: func(c *cluster) {
 			n2 := c.node("n2", "zone-a")
 			c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"api", "cart"},
+			pool := nodePool(c, "shop", []string{"api", "cart"},
 				[]string{"n1", "n2", "n3"})
-			api := fleet[0]
+			api := pool[0]
 			c.after(3 * time.Minute)
 			nodeLose(c, n2)
 			c.after(40 * time.Second)

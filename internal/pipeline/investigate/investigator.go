@@ -71,6 +71,10 @@ type Sources struct {
 	Endpoints   ServiceEndpoints
 	// Tail reads the long log tails of the report.
 	Tail LogTail
+	// Kept returns the lines of a pod's failed runs that were read when
+	// the failure was seen; the report shows them when the live read
+	// finds nothing (the pod is gone). Nil keeps none.
+	Kept func(pod inventory.EntityID, now time.Time) []kube.KeptLog
 	// Readyz reads the API server's /readyz?verbose lines.
 	Readyz func(context.Context) ([]string, error)
 	// Now stamps when each check returned; nil leaves sections
@@ -103,6 +107,7 @@ const maxAPIReads = 4
 func NewInvestigator(sources Sources) *RootInvestigator {
 	if sources.LogsOff {
 		sources.Logs, sources.CurrentLogs, sources.Tail = nil, nil, nil
+		sources.Kept = nil
 	}
 	return &RootInvestigator{sources: sources,
 		slots: make(chan struct{}, maxAPIReads)}

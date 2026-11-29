@@ -1,16 +1,16 @@
 10:02:15 settled
-🟠 draftor in shop (prod-eu-1) keeps crashing. It fails with "panic: draftor: template cache is corrupt". Every app that uses it is failing. Service draftor can't serve traffic. To read the output of the last crash, run kubectl logs deploy/draftor -c app -n shop --previous
-🟠 draftor in shop (prod-eu-1) keeps crashing.
-| 🟠 **draftor** in **shop** (**prod-eu-1**) keeps crashing.
-| It fails with `panic: draftor: template cache is corrupt`.
+🟠 worker in shop (prod-eu-1) keeps crashing: it stops at start with "panic: worker: template cache is corrupt". Every app that uses it is failing. Nothing it depends on is failing. Service worker can't serve traffic. To read the output of the last crash, run kubectl logs deploy/worker -c app -n shop --previous
+🟠 worker in shop (prod-eu-1) keeps crashing: it stops at start with "panic: worker: template cache is corrupt".
+| 🟠 **worker** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: worker: template cache is corrupt`.
 | Every app that uses it is failing.
-| Service **draftor** can't serve traffic.
+| Nothing it depends on is failing.
+| Service **worker** can't serve traffic.
 | To read the output of the last crash, run
 | ```
-| kubectl logs deploy/draftor -c app -n shop --previous
+| kubectl logs deploy/worker -c app -n shop --previous
 | ```
 10:16:00 flapping
-🟠 draftor in shop (prod-eu-1) keeps failing and recovering: it has recovered three times recently. kwatch will write again when it stays healthy or fails differently.
-🟠 draftor in shop (prod-eu-1) keeps failing and recovering: it has recovered three times recently.
-| 🟠 **draftor** in **shop** (**prod-eu-1**) keeps failing and recovering: it has recovered three times recently.
+🟠 worker in shop (prod-eu-1) keeps failing and recovering: it has recovered three times recently. kwatch will write again when it stays healthy or fails differently.
+🟠 worker in shop (prod-eu-1) keeps failing and recovering: it has recovered three times recently.
+| 🟠 **worker** in **shop** (**prod-eu-1**) keeps failing and recovering: it has recovered three times recently.
 | kwatch will write again when it stays healthy or fails differently.

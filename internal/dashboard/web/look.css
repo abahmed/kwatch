@@ -46,8 +46,8 @@ html[data-text="xl"] { font-size: 125%; --text-scale: 1.25; }
 @media (pointer: coarse) {
   .tz-b, .fchip, .pager .btn, .ttools .btn, .updated .upd-try, .who .link, .dd-opt,
   .stsw .stsw-b, .qv, .ttools .vopts > summary, .offline .btn,
-  .incnav .btn, .shint > summary, .shint .shint-more, .badreq .btn { min-height: 44px; }
-  .legend > summary { width: 44px; height: 44px; }
+  .incnav .btn, .shint-b, .shint .shint-more, .badreq .btn { min-height: 44px; }
+  .legend-b { width: 44px; height: 44px; }
   .pager .btn { min-width: 44px; }
   .brand, .btn, .btn-sm, details > summary, .back a, .link, .fpill, .fpill-clear,
   .dd-btn, .vopts-pop .dd-btn, .pager .dd-btn, .pager-size .dd-btn,

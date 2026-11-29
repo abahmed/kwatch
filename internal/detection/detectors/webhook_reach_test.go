@@ -14,7 +14,7 @@ import (
 
 // webhookWithRules is webhook(policy, false, nil), a backend Service
 // that does not exist, whose fail-closed rules are lines, beside a pod
-// in namespace web.
+// in namespace service-a.
 func webhookWithRules(
 	policy, lines string,
 ) (*inventory.Model, inventory.EntityID) {
@@ -26,7 +26,7 @@ func webhookWithRules(
 		attrs[name] = a.Value
 	}
 	put(m, hook, t0, attrs)
-	put(m, newID(kube.KindPod, "web", "api-1"), t0, nil)
+	put(m, newID(kube.KindPod, "service-a", "api-1"), t0, nil)
 	return m, hook
 }
 

@@ -33,10 +33,10 @@ func advLogCrash(c *cluster, w *workload, line string, rounds int32) {
 }
 
 // advRBACTwoBindings: GitOps prunes two RoleBindings of shop at once,
-// the one that lets api read ConfigMaps and the one web used to. Three
+// the one that lets api read ConfigMaps and the one service-a used to. Three
 // minutes later api restarts and its log says the api account may not
-// read the ConfigMap; web keeps running. Only the api binding is the
-// root; the web binding was removed too but nothing needed it.
+// read the ConfigMap; service-a keeps running. Only the api binding is the
+// root; the service-a binding was removed too but nothing needed it.
 func advRBACTwoBindings() scenario {
 	return scenario{
 		expect: expectation{
@@ -46,17 +46,18 @@ func advRBACTwoBindings() scenario {
 				"error is only in the previous log.",
 			Root: "rolebinding/shop/api-config-reader", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"rolebinding/shop/web-config-reader",
-				"deployment/shop/api", "deployment/shop/web", "node//n1",
+			MustNotBlame: []string{"rolebinding/shop/service-a-config-reader",
+				"deployment/shop/api", "deployment/shop/service-a", "node//n1",
 				"node//n2"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
+			api, _ := accessPool(c)
 			apiBinding := accessRoleBinding(c, "api-config-reader", "api")
-			webBinding := accessRoleBinding(c, "web-config-reader", "web")
-			c.list(apiBinding, webBinding)
+			serviceABinding := accessRoleBinding(c, "service-a-config-reader",
+				"service-a")
+			c.list(apiBinding, serviceABinding)
 			c.after(time.Minute)
-			c.remove(apiBinding, webBinding)
+			c.remove(apiBinding, serviceABinding)
 			c.after(3 * time.Minute)
 			advLogCrash(c, api, advForbiddenLine(c, "api"), 5)
 		},
@@ -79,7 +80,7 @@ func advForbiddenPartnerAPI() scenario {
 				"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
+			api, _ := accessPool(c)
 			binding := accessRoleBinding(c, "metrics-reader", "prometheus")
 			c.list(binding)
 			c.after(time.Minute)
@@ -93,9 +94,9 @@ func advForbiddenPartnerAPI() scenario {
 	}
 }
 
-// advSimilarNameConfigMap: payments crashes on a nil dereference. The
-// ConfigMap payments-config was edited twenty seconds earlier, but it
-// belongs to payments-batch; payments reads payments-settings. A name
+// advSimilarNameConfigMap: service-b crashes on a nil dereference. The
+// ConfigMap service-b-config was edited twenty seconds earlier, but it
+// belongs to service-b-batch; service-b reads service-b-settings. A name
 // that starts the same is not a dependency.
 func advSimilarNameConfigMap() scenario {
 	return scenario{
@@ -104,23 +105,23 @@ func advSimilarNameConfigMap() scenario {
 			Description: "An app crashes on a nil dereference right " +
 				"after a ConfigMap with a similar name, used by another " +
 				"Deployment, was edited.",
-			Root: "deployment/payments/payments", Tier: "notify",
+			Root: "deployment/service-b/service-b", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"configmap/payments/payments-config",
-				"configmap/payments/payments-settings",
-				"deployment/payments/payments-batch"},
+			MustNotBlame: []string{"configmap/service-b/service-b-config",
+				"configmap/service-b/service-b-settings",
+				"deployment/service-b/service-b-batch"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			settings := configMap(c, "payments", "payments-settings",
+			settings := configMap(c, "service-b", "service-b-settings",
 				map[string]string{"MODE": "live"})
-			batchConfig := configMap(c, "payments", "payments-config",
+			batchConfig := configMap(c, "service-b", "service-b-config",
 				map[string]string{"BATCH_SIZE": "500"})
-			app := c.deployment("payments", "payments",
-				"registry.example.com/payments:6.1", 2)
+			app := c.deployment("service-b", "service-b",
+				"registry.example.com/service-b:6.1", 2)
 			configTemplate(app, advEnvFromConfigMap(settings.Name))
-			batch := c.deployment("payments", "payments-batch",
-				"registry.example.com/payments-batch:6.1", 1)
+			batch := c.deployment("service-b", "service-b-batch",
+				"registry.example.com/service-b-batch:6.1", 1)
 			configTemplate(batch, advEnvFromConfigMap(batchConfig.Name))
 			c.list(settings, batchConfig)
 			c.list(app.deployment, app.replicaSet, batch.deployment, batch.replicaSet)
@@ -132,7 +133,7 @@ func advSimilarNameConfigMap() scenario {
 			c.after(20 * time.Second)
 			crash := "panic: runtime error: invalid memory address or " +
 				"nil pointer dereference\n[signal SIGSEGV] " +
-				"payments/ledger.(*Entry).Post"
+				"service-b/ledger.(*Entry).Post"
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				c.update(app.pod(0, "n1", crashLoop(2, "Error", crash,
 					restarts)), app.pod(1, "n2", crashLoop(2, "Error",

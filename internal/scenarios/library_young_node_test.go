@@ -18,7 +18,7 @@ func youngNodeScenarios() []scenario {
 const youngNodeLine = "dial tcp 10.0.7.20:6379: connect: connection " +
 	"refused"
 
-var youngNodeApps = []string{"orders", "payments", "search"}
+var youngNodeApps = []string{"orders", "service-b", "search"}
 
 // youngNodeTransient: node n3 joins; the new replicas of three services
 // on it cannot reach the cache for two minutes, then recover. Their
@@ -80,19 +80,19 @@ func youngAndOldNodesFail() scenario {
 // minutes minutes. With oldToo the replicas on n1 fail as well.
 func buildYoungNode(c *cluster, minutes int, oldToo bool) {
 	c.list(c.node("n1", "zone-a"))
-	var fleet []*workload
+	var pool []*workload
 	for _, app := range youngNodeApps {
 		w := c.deployment("shop", app, "registry.example.com/"+app+":2", 1)
 		w.setReady(1)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"))
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
 	c.after(5 * time.Minute)
 	n3 := c.node("n3", "zone-a")
 	n3.CreationTimestamp = metav1.NewTime(c.now)
 	c.list(n3)
-	for _, w := range fleet {
+	for _, w := range pool {
 		// Scaled out: the new replica lands on the new node.
 		two := int32(2)
 		w.deployment.Spec.Replicas, w.replicaSet.Spec.Replicas = &two, &two
@@ -102,7 +102,7 @@ func buildYoungNode(c *cluster, minutes int, oldToo bool) {
 	}
 	c.after(time.Minute)
 	for restarts := int32(1); restarts <= int32(minutes); restarts++ {
-		for _, w := range fleet {
+		for _, w := range pool {
 			c.update(w.pod(1, "n3", crashLoop(1, "Error", youngNodeLine,
 				restarts)))
 			if oldToo {
@@ -114,7 +114,7 @@ func buildYoungNode(c *cluster, minutes int, oldToo bool) {
 		}
 		c.after(time.Minute)
 	}
-	for _, w := range fleet {
+	for _, w := range pool {
 		c.update(w.pod(1, "n3"))
 		c.update(w.pod(0, "n1"))
 		w.setReady(2)

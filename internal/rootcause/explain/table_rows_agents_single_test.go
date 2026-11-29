@@ -45,7 +45,7 @@ func TestNodeAgentBlamedWhenErrorNamesItsFunction(t *testing.T) {
 	f := newFixture(t)
 	agent, nodes := agentOnN1(f)
 	pods := f.workload("shop", "api", 1, nodes[0])
-	f.workload("shop", "web", 1, nodes[0])
+	f.workload("shop", "service-a", 1, nodes[0])
 	f.fail(pods[0], detection.ModeCreating, failingH, 2,
 		"failed to setup network for sandbox: network plugin is not ready")
 
@@ -59,7 +59,7 @@ func TestNodeAgentNotBlamedForOneOfSeveralWorkloads(t *testing.T) {
 	f := newFixture(t)
 	agent, nodes := agentOnN1(f)
 	pods := f.workload("shop", "api", 1, nodes[0])
-	f.workload("shop", "web", 1, nodes[0])
+	f.workload("shop", "service-a", 1, nodes[0])
 	f.fail(pods[0], detection.ModeProbe, failingH, 2, "")
 
 	if blamesAgent(f, pods[0], agent) {

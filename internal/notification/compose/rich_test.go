@@ -15,7 +15,7 @@ import (
 
 func digestMessage() notification.Message {
 	now := time.Date(2026, 10, 6, 10, 0, 0, 0, time.UTC)
-	node := inventory.CoreID(kube.KindNode, "", "ip-10-0-67-211")
+	node := inventory.CoreID(kube.KindNode, "", "node-a")
 	svc := inventory.CoreID(kube.KindService, "kube-addons", "ingress-nginx")
 	open := []incident.Decision{
 		announce(incident.Incident{ID: "n", Root: node,
@@ -34,7 +34,7 @@ func digestMessage() notification.Message {
 	open[0].Action = incident.Update
 	open[0].Reason = incident.ReasonFailingAgain
 	var resolved []incident.Decision
-	for _, n := range []string{"accounts", "assets", "comms", "d", "e"} {
+	for _, n := range []string{"app-h", "assets", "comms", "d", "e"} {
 		resolved = append(resolved, podDecision(n, incident.Digest))
 	}
 	var risks []detection.Finding
@@ -45,10 +45,10 @@ func digestMessage() notification.Message {
 	}
 	// Configuration advice is hidden; only pods that never become ready
 	// are announced.
-	for _, n := range []string{"accounts", "web", "app", "x", "y"} {
+	for _, n := range []string{"app-h", "service-a", "app", "x", "y"} {
 		add(reasons.RiskSingleReplica, n)
 	}
-	add(reasons.RiskMutableImageTag, "website")
+	add(reasons.RiskMutableImageTag, "service-g")
 	add(reasons.WorkloadNeverReady, "cart")
 	return Writer{Cluster: "staging"}.Digest(open, resolved, risks, now)
 }
@@ -59,10 +59,10 @@ func TestDigestIsAScannableList(t *testing.T) {
 	want := "🟡 *kwatch summary* · staging — 2 problems · 5 resolved · " +
 		"1 workload not ready\n\n" +
 		"*Problems*\n" +
-		"• Node *ip-10-0-67-211* — failing again (2nd time in 2h)\n" +
+		"• Node *node-a* — failing again (2nd time in 2h)\n" +
 		"• Service *ingress-nginx* (*kube-addons*) — failed to deploy its " +
 		"load balancer: FailedDeployModel ×3 in 15 min\n\n" +
-		"✅ 5 resolved since the last summary: accounts, assets, comms +2\n\n" +
+		"✅ 5 resolved since the last summary: app-h, assets, comms +2\n\n" +
 		"*Running but not ready*\n" +
 		"• Pods never ready — 1: cart"
 	if slack != want {
@@ -70,7 +70,7 @@ func TestDigestIsAScannableList(t *testing.T) {
 	}
 	plain := msg.Plain()
 	if strings.ContainsAny(plain, "*`") || !strings.Contains(plain,
-		"\n- Node ip-10-0-67-211 — failing again (2nd time in 2h)\n") {
+		"\n- Node node-a — failing again (2nd time in 2h)\n") {
 		t.Fatalf("plain digest:\n%s", plain)
 	}
 	if !strings.Contains(msg.Note, "kwatch summary (staging): two") {
@@ -83,12 +83,12 @@ func TestIncidentLinesAndEmphasis(t *testing.T) {
 		at(5, 0))
 	got := msg.Render(notification.SlackDialect())
 	for _, want := range []string{
-		"🔴 *payments* is down in *shop* (*prod-eu-1*) after the 14:02 UTC",
+		"🔴 *service-b* is down in *shop* (*prod-eu-1*) after the 14:02 UTC",
 		"\nOnly pods of the new revision fail.\n",
-		"Service *payments* and ingress *storefront* can't serve traffic.",
+		"Service *service-b* and ingress *storefront* can't serve traffic.",
 		"Affected: *checkout*.",
 		"(changes the cluster):\n```\nkubectl rollout undo " +
-			"deployment/payments -n shop --to-revision=13\n```",
+			"deployment/service-b -n shop --to-revision=13\n```",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
@@ -117,16 +117,16 @@ func TestQuotedPodTextBecomesCode(t *testing.T) {
 
 func TestBoldNamesOnlyWholeWords(t *testing.T) {
 	blocks := []notification.Block{{Kind: notification.Para,
-		Spans: []notification.Span{{Text: "payments:2.3 of payments, " +
-			"mypayments and shop/payments in shop."}}}}
-	boldNames(blocks, []string{"payments", "shop"})
+		Spans: []notification.Span{{Text: "service-b:2.3 of service-b, " +
+			"myservice-b and shop/service-b in shop."}}}}
+	boldNames(blocks, []string{"service-b", "shop"})
 	var bold []string
 	for _, s := range blocks[0].Spans {
 		if s.Style == notification.Bold {
 			bold = append(bold, s.Text)
 		}
 	}
-	if strings.Join(bold, ",") != "payments,shop" {
+	if strings.Join(bold, ",") != "service-b,shop" {
 		t.Fatalf("bold = %v", bold)
 	}
 }
@@ -161,9 +161,10 @@ func TestWorkloadListShowsRepeatedNamesOnce(t *testing.T) {
 	id := func(ns, name string) inventory.EntityID {
 		return inventory.CoreID(kube.KindDeployment, ns, name)
 	}
-	got := workloadList([]inventory.EntityID{id("a", "web"), id("b", "web"),
+	got := workloadList([]inventory.EntityID{id("a", "service-a"), id("b",
+		"service-a"),
 		id("a", "api"), id("a", "x"), id("a", "y")})
-	if got != "api, web (a, b), x +1" {
+	if got != "api, service-a (a, b), x +1" {
 		t.Fatalf("got %q", got)
 	}
 	twice := []inventory.EntityID{id("", "n"), id("", "n")}

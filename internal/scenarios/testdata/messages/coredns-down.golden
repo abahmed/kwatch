@@ -1,8 +1,8 @@
 10:02:30 settled
-🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes. It reports "lookup kubernetes.default.svc.cluster.local on 10.96.0.10:53: read udp 10.244.1.7:41234->10.96.0.10:53: i/o timeout". All three failing apps use it. Affected: invoices in billing; coredns in kube-system; cart in shop.
+🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes. It reports "lookup kubernetes.default.svc.cluster.local on 10.96.0.10:53: read udp 10.244.1.7:41234->10.96.0.10:53: i/o timeout". All three failing apps use it. Affected: coredns in kube-system; invoices in service-c; cart in shop.
 Related alerts: 6 crash loops
 To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
-Proof: both replicas fail, on 2 nodes (invoices); both replicas fail, on 2 nodes (coredns); both replicas fail, on 2 nodes (cart).
+Proof: both replicas fail, on 2 nodes (coredns); both replicas fail, on 2 nodes (invoices); both replicas fail, on 2 nodes (cart).
 🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes.
 | 🔴 Cluster DNS (**prod-eu-1**) has been failing for about two minutes.
 | It reports
@@ -10,10 +10,10 @@ Proof: both replicas fail, on 2 nodes (invoices); both replicas fail, on 2 nodes
 | lookup kubernetes.default.svc.cluster.local on 10.96.0.10:53: read udp 10.244.1.7:41234->10.96.0.10:53: i/o timeout
 | ```
 | All three failing apps use it.
-| Affected: **invoices** in **billing**; **coredns** in **kube-system**; **cart** in **shop**.
+| Affected: **coredns** in **kube-system**; **invoices** in **service-c**; **cart** in **shop**.
 | Related alerts: 6 crash loops
 | To see the cluster DNS pods, run
 | ```
 | kubectl -n kube-system get pods -l k8s-app=kube-dns
 | ```
-| *Proof: both replicas fail, on 2 nodes (invoices); both replicas fail, on 2 nodes (coredns); both replicas fail, on 2 nodes (cart).*
+| *Proof: both replicas fail, on 2 nodes (coredns); both replicas fail, on 2 nodes (invoices); both replicas fail, on 2 nodes (cart).*

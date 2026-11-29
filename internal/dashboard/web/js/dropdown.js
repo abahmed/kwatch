@@ -71,6 +71,9 @@
       api.open();
     });
     pop.addEventListener("keydown", function (e) {
+      // A closed panel can still show (the phone menu is the sidebar
+      // on a wide screen): trap Tab and take Escape only while open.
+      if (pop.hidden) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();

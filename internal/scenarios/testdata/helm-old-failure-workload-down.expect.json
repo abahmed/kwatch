@@ -1,9 +1,9 @@
 {
   "name": "helm-old-failure-workload-down",
   "description": "A Helm release failed two months ago; now its workload crash-loops after a rollout: the release is not blamed for the new crash, nor hidden.",
-  "root": "deployment/shop/payments",
+  "root": "deployment/shop/service-b",
   "otherRoots": [
-    "helmrelease/shop/payments"
+    "helmrelease/shop/service-b"
   ],
   "tier": "notify",
   "maxMessages": 4,

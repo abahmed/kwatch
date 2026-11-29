@@ -1,10 +1,10 @@
 10:05:15 settled
-🟠 ValidatingAdmissionPolicy require-team.example.com is failing (prod-eu-1) after the 10:03 UTC change. It was created shortly before. Affected: relay in mailing. To see the object's state and events, run kubectl describe replicaset relay-d9d73841 -n mailing
+🟠 ValidatingAdmissionPolicy require-team.example.com is failing (prod-eu-1) after the 10:03 UTC change. It was created shortly before. Affected: service-d in mailing. To see the object's state and events, run kubectl describe replicaset service-d-79b5129f -n mailing
 🟠 ValidatingAdmissionPolicy require-team.example.com is failing (prod-eu-1) after the 10:03 UTC change.
 | 🟠 ValidatingAdmissionPolicy **require-team.example.com** is failing (**prod-eu-1**) after the 10:03 UTC change.
 | It was created shortly before.
-| Affected: **relay** in **mailing**.
+| Affected: **service-d** in **mailing**.
 | To see the object's state and events, run
 | ```
-| kubectl describe replicaset relay-d9d73841 -n mailing
+| kubectl describe replicaset service-d-79b5129f -n mailing
 | ```

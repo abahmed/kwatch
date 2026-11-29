@@ -53,21 +53,21 @@ func TestEngineMissingSecretIsTheRoot(t *testing.T) {
 	start := time.Date(2026, 9, 29, 11, 0, 0, 0, time.UTC)
 	h := newHarness(t, start)
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("billing")
+	d, rs := deployment("service-c")
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	p := pod("billing-a", rs.Name, "n1", false, start)
+	p := pod("service-c-a", rs.Name, "n1", false, start)
 	p.Spec.Containers[0].EnvFrom = []corev1.EnvFromSource{{
 		SecretRef: &corev1.SecretEnvSource{
 			LocalObjectReference: corev1.LocalObjectReference{
-				Name: "billing-creds",
+				Name: "service-c-creds",
 			},
 		},
 	}}
 	p.Status.ContainerStatuses[0].State = corev1.ContainerState{
 		Waiting: &corev1.ContainerStateWaiting{
 			Reason:  "CreateContainerConfigError",
-			Message: `secret "billing-creds" not found`,
+			Message: `secret "service-c-creds" not found`,
 		},
 	}
 	h.add(kube.PodSchema{}, p)
@@ -79,8 +79,8 @@ func TestEngineMissingSecretIsTheRoot(t *testing.T) {
 			joinTitles(h))
 	}
 	root := h.decisions[0].Incident.Root
-	if root.Kind != kube.KindSecret || root.Name != "billing-creds" {
-		t.Fatalf("root = %s, want secret billing-creds", root)
+	if root.Kind != kube.KindSecret || root.Name != "service-c-creds" {
+		t.Fatalf("root = %s, want secret service-c-creds", root)
 	}
 	t.Logf("\n%s", notification.Text(h.messages[0]))
 }

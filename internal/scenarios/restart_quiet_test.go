@@ -98,7 +98,7 @@ func TestRestartTellsOnlyTheNewProblemAndNotTheUnchanged(t *testing.T) {
 	for _, m := range run.Messages {
 		text := m.Title + " " + m.Note
 		assert.NotContains(t, text, "invoicer")
-		assert.NotContains(t, text, "thirdparty")
+		assert.NotContains(t, text, "backend")
 	}
 	assert.Equal(t, 1, quietRestarts(run))
 }

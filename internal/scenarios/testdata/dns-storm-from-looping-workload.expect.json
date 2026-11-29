@@ -5,8 +5,8 @@
   "tier": "page",
   "maxMessages": 4,
   "mustNotBlame": [
-    "deployment/shop/web",
-    "deployment/billing/invoices"
+    "deployment/shop/service-a",
+    "deployment/service-c/invoices"
   ],
   "ambiguous": true,
   "tail": "10m0s"

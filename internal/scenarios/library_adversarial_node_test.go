@@ -36,9 +36,9 @@ func advRolloutThenNodeLost() scenario {
 			n2 := c.node("n2", "zone-a")
 			c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-a"))
 			nodes := []string{"n1", "n2", "n3"}
-			fleet := nodeFleet(c, "shop",
+			pool := nodePool(c, "shop",
 				[]string{"catalog", "cart", "search"}, nodes)
-			catalog := fleet[0]
+			catalog := pool[0]
 			c.after(3 * time.Minute)
 			old := []*corev1.Pod{catalog.pod(0, "n1"), catalog.pod(1, "n2"),
 				catalog.pod(2, "n3")}
@@ -58,7 +58,7 @@ func advRolloutThenNodeLost() scenario {
 			c.after(2 * time.Second)
 			nodeLose(c, n2)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(1, "n2", notReady))
 				w.setReady(2)
 				c.update(w.objects())

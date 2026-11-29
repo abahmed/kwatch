@@ -11,10 +11,10 @@ import (
 // before the newest ReplicaSet.
 func TestRollbackRevisionFromDeploymentCover(t *testing.T) {
 	f := newFixture(t)
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.add(dep)
 	for name, revision := range map[string]string{
-		"web-7": "7", "web-5": "5", "web-3": "3",
+		"service-a-7": "7", "service-a-5": "5", "service-a-3": "3",
 	} {
 		rs := inventory.CoreID(kube.KindReplicaSet, "shop", name)
 		f.apply(inventory.Observation{Kind: inventory.Observed,
@@ -31,9 +31,9 @@ func TestRollbackRevisionFromDeploymentCover(t *testing.T) {
 // A Deployment with a single ReplicaSet has nothing to roll back to.
 func TestRollbackRevisionNeedsAnEarlierRevision(t *testing.T) {
 	f := newFixture(t)
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.add(dep)
-	rs := inventory.CoreID(kube.KindReplicaSet, "shop", "web-1")
+	rs := inventory.CoreID(kube.KindReplicaSet, "shop", "service-a-1")
 	f.apply(inventory.Observation{Kind: inventory.Observed,
 		Entity: rs, Attributes: map[string]inventory.Value{
 			kube.AttrRevision: inventory.Text("1")}})
@@ -48,11 +48,11 @@ func TestRollbackRevisionNeedsAnEarlierRevision(t *testing.T) {
 // and 3, and one pod under each of the revisions 7 and 5 and one pod
 // that no controller owns.
 func revisionsFixture(f *fixture) (bare, old, newest inventory.EntityID) {
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.add(dep)
 	pods := map[string]inventory.EntityID{}
 	for name, revision := range map[string]string{
-		"web-7": "7", "web-5": "5", "web-3": "3",
+		"service-a-7": "7", "service-a-5": "5", "service-a-3": "3",
 	} {
 		rs := inventory.CoreID(kube.KindReplicaSet, "shop", name)
 		f.apply(inventory.Observation{Kind: inventory.Observed,
@@ -64,9 +64,9 @@ func revisionsFixture(f *fixture) (bare, old, newest inventory.EntityID) {
 		f.relate(pod, inventory.OwnedBy, rs)
 		pods[name] = pod
 	}
-	bare = inventory.CoreID(kube.KindPod, "shop", "static")
+	bare = inventory.CoreID(kube.KindPod, "shop", "izar")
 	f.add(bare)
-	return bare, pods["web-5"], pods["web-7"]
+	return bare, pods["service-a-5"], pods["service-a-7"]
 }
 
 // The rollback target is the revision before the Deployment's newest,
@@ -87,7 +87,7 @@ func TestRollbackRevisionIgnoresTheCoveredPodsOwnRevision(t *testing.T) {
 func TestBlamedWorkloadTriesLaterCovers(t *testing.T) {
 	f := newFixture(t)
 	bare, _, newest := revisionsFixture(f)
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 
 	got, ok := blamedWorkload(f.snapshot().Model,
 		inventory.Change{Entity: dep},

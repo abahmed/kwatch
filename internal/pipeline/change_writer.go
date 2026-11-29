@@ -48,8 +48,12 @@ func (w *historyWriter) flushChanges() bool {
 	ids := w.changeSetIDs(oldest(batch))
 	records := make([]changeRecord, 0, len(batch))
 	for _, change := range batch {
-		records = append(records, changeRecord{Change: change,
-			ChangeSet: ids[changeKey(change.Entity.String(), change.At)]})
+		record := changeRecord{Change: change,
+			ChangeSet: ids[changeKey(change.Entity.String(), change.At)]}
+		if change.Deleted {
+			record.Gone = w.model.GoneAttributes(change.Entity)
+		}
+		records = append(records, record)
 	}
 	if err := store.AppendChanges(records); err != nil {
 		w.failed(err, "changes")

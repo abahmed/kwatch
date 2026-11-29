@@ -1,7 +1,7 @@
 {
   "name": "networkpolicy-change",
   "description": "A NetworkPolicy restricting egress to DNS is created for the api pods; they time out connecting to their database while unselected pods stay healthy.",
-  "root": "networkpolicy/payments/restrict-egress",
+  "root": "networkpolicy/service-b/restrict-egress",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [

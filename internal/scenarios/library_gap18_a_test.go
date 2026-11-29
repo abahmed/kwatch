@@ -212,7 +212,7 @@ func gap18CorruptImageCache() scenario {
 			for _, name := range place {
 				c.list(c.node(name, "zone-a"))
 			}
-			w := g18Deploy(c, "shop", "web", place, nil)
+			w := g18Deploy(c, "shop", "service-a", place, nil)
 			c.after(5 * time.Minute)
 			message := "failed to resolve rootfs: layer does not exist"
 			pod := w.pod(3, "node-c", startedNow, waiting(

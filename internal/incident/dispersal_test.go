@@ -12,24 +12,24 @@ import (
 // conversation does not continue under whichever member left last.
 func TestManagerDispersedMembersEndTheIncident(t *testing.T) {
 	r := newRig(t, Config{})
-	web, api := podSig("web"), podSig("api")
-	pool := entity(kube.KindNodePool, "pool")
-	r.cause(web.Entity, pool, "node pool pool is failing")
-	r.cause(api.Entity, pool, "node pool pool is failing")
-	r.raise(at(0), web, api)
+	serviceA, api := podSig("service-a"), podSig("api")
+	pool := entity(kube.KindNodePool, "np1")
+	r.cause(serviceA.Entity, pool, "node pool np1 is failing")
+	r.cause(api.Entity, pool, "node pool np1 is failing")
+	r.raise(at(0), serviceA, api)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	id := r.idOf(pool)
 
 	// The pool recovers: each workload is explained by itself again.
-	delete(r.rule.causes, web.Entity)
+	delete(r.rule.causes, serviceA.Entity)
 	delete(r.rule.causes, api.Entity)
-	r.apply(at(2*time.Minute), detection.Changed, web, api)
+	r.apply(at(2*time.Minute), detection.Changed, serviceA, api)
 
 	if r.idOf(pool) != id || r.of(pool).State != Open ||
 		len(r.of(pool).Members) != 0 {
 		t.Fatalf("the pool incident must stay, empty: %+v", r.of(pool))
 	}
-	for _, s := range []detection.Finding{web, api} {
+	for _, s := range []detection.Finding{serviceA, api} {
 		if p := r.of(s.Entity); p.ID == id || p.State != Settling {
 			t.Fatalf("%s must start its own incident, got %+v",
 				s.Entity, p)
@@ -52,15 +52,15 @@ func TestManagerDispersedMembersEndTheIncident(t *testing.T) {
 // before: a revised cause keeps the incident's identity.
 func TestManagerMembersLeavingTogetherMoveTheIncident(t *testing.T) {
 	r := newRig(t, Config{})
-	web, api := podSig("web"), podSig("api")
+	serviceA, api := podSig("service-a"), podSig("api")
 	node := entity(kube.KindNode, "n1")
-	announced(t, r, web)
+	announced(t, r, serviceA)
 	announced(t, r, api)
-	id := r.idOf(web.Entity)
+	id := r.idOf(serviceA.Entity)
 
-	r.cause(web.Entity, node, "node n1 is out of memory")
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
 	r.cause(api.Entity, node, "node n1 is out of memory")
-	r.apply(at(2*time.Minute), detection.Changed, web, api)
+	r.apply(at(2*time.Minute), detection.Changed, serviceA, api)
 
 	if r.idOf(node) != id {
 		t.Fatalf("the incident must move to the node, ids: %s vs %s",

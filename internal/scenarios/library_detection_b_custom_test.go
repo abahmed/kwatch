@@ -66,7 +66,7 @@ func customControllerFailedEvents() scenario {
 			Description: "A custom resource's controller repeats a " +
 				"Warning event reasoned Failed: a digest line that " +
 				"quotes it.",
-			Root: "order.acme.example.com/infra/web-tls", Tier: "digest",
+			Root: "order.acme.example.com/infra/service-a-tls", Tier: "digest",
 			MaxMessages: 2, Tail: duration(time.Hour),
 		},
 		build: func(c *cluster) {
@@ -134,7 +134,7 @@ func customWarningsThenRecovery() scenario {
 			Description: "A custom resource's Warnings open an incident; " +
 				"once it is Ready=True the incident resolves although " +
 				"Warnings continue.",
-			Root: "order.acme.example.com/infra/web-tls", Tier: "digest",
+			Root: "order.acme.example.com/infra/service-a-tls", Tier: "digest",
 			MaxMessages: 2, Tail: duration(10 * time.Minute),
 		},
 		build: func(c *cluster) {
@@ -163,7 +163,7 @@ func customWarningsThenRecovery() scenario {
 
 // acmeOrder is a healthy certificate order of a certificate controller.
 func acmeOrder(c *cluster) *unstructured.Unstructured {
-	meta := clusterMeta(c, "infra", "web-tls", "order")
+	meta := clusterMeta(c, "infra", "service-a-tls", "order")
 	u := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "acme.example.com/v1", "kind": "Order",
 		"spec":   map[string]any{},

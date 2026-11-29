@@ -18,20 +18,20 @@ import (
 // back on them continues the resolved incident.
 func TestNodesLeavingAtStartupAreNotDisplacements(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	node := entity(kube.KindNode, "n1")
 	r.setAttrs(node, map[string]inventory.Value{
 		kube.AttrReady: inventory.Bool(false)})
-	r.setAttrs(web.Entity, map[string]inventory.Value{
+	r.setAttrs(serviceA.Entity, map[string]inventory.Value{
 		kube.AttrCreated: inventory.Time(at(-48 * time.Hour))})
-	r.relate(web.Entity, inventory.RunsOn, node)
-	announced(t, r, web)
-	r.clear(at(2*time.Minute), web)
+	r.relate(serviceA.Entity, inventory.RunsOn, node)
+	announced(t, r, serviceA)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
 	r.tick(at(2*time.Minute + DefaultHold))
 
 	again := at(5 * time.Minute)
-	r.raise(again, web)
+	r.raise(again, serviceA)
 	assert.True(t, r.m.churn.at.IsZero(), "no displacement was seen")
 	wantAction(t, r.tick(again.Add(DefaultReviseSettle)), Update,
 		ReasonFailingAgain)

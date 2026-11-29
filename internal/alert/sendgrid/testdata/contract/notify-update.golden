@@ -6,7 +6,7 @@ Authorization: Bearer <redacted>
   "content": [
     {
       "type": "text/plain",
-      "value": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n> panic: out of memory"
+      "value": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n> panic: out of memory"
     }
   ],
   "from": {
@@ -24,5 +24,5 @@ Authorization: Bearer <redacted>
       ]
     }
   ],
-  "subject": "🔴 payments in shop is still crash-looping."
+  "subject": "🔴 service-b in shop is still crash-looping."
 }

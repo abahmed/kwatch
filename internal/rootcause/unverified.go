@@ -21,7 +21,7 @@ var kindPlurals = map[inventory.Kind]string{
 }
 
 // UnverifiedScope names the objects of id's kind and namespace in plain
-// words, such as "secrets in billing" or "nodes".
+// words, such as "secrets in service-c" or "nodes".
 func UnverifiedScope(id inventory.EntityID) string {
 	return unverifiedKind(id.Kind, id.Namespace)
 }

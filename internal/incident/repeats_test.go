@@ -107,12 +107,12 @@ func replicaRig(t *testing.T) (*rig, func(at time.Time, n int)) {
 	r := newRig(t, Config{})
 	var pods []inventory.EntityID
 	for i := 0; i < 4; i++ {
-		pod := entity(kube.KindPod, "web-"+string(rune('a'+i)))
-		r.relate(pod, inventory.OwnedBy, entity(kube.KindReplicaSet, "web-rs"))
+		pod := entity(kube.KindPod, "service-a-"+string(rune('a'+i)))
+		r.relate(pod, inventory.OwnedBy, entity(kube.KindReplicaSet, "service-a-rs"))
 		pods = append(pods, pod)
 	}
-	r.relate(entity(kube.KindReplicaSet, "web-rs"), inventory.OwnedBy,
-		entity(kube.KindDeployment, "web"))
+	r.relate(entity(kube.KindReplicaSet, "service-a-rs"), inventory.OwnedBy,
+		entity(kube.KindDeployment, "service-a"))
 	return r, func(now time.Time, n int) {
 		for _, pod := range pods[:n] {
 			r.apply(now, detection.Raised,
@@ -148,7 +148,7 @@ func TestPodGrowthIsIgnoredWithoutRollup(t *testing.T) {
 
 func TestRolledUpIncidentIsRemindedDaily(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	ds := r.tick(at(DefaultSettle))
 	require.Len(t, ds, 1)
 	r.m.RecordRolledUp(ds[0].Incident.ID)
@@ -160,7 +160,7 @@ func TestRolledUpIncidentIsRemindedDaily(t *testing.T) {
 
 func TestDigestTierIncidentIsRemindedDaily(t *testing.T) {
 	r := newRig(t, Config{})
-	hpa := sig(entity(kube.KindPod, "web"), reasons.ServiceUnused,
+	hpa := sig(entity(kube.KindPod, "service-a"), reasons.ServiceUnused,
 		detection.Warning)
 	r.raise(at(0), hpa)
 	ds := r.tick(at(DefaultSettle))
@@ -172,7 +172,7 @@ func TestDigestTierIncidentIsRemindedDaily(t *testing.T) {
 
 func TestPagedFlagTracksAnnouncementsAndSurvivesRestore(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	ds := r.tick(at(DefaultSettle))
 	require.Len(t, ds, 1)
 	id := ds[0].Incident.ID
@@ -228,7 +228,7 @@ func TestDigestWorthy(t *testing.T) {
 
 func TestRecordDigestedIsKept(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	ds := r.tick(at(DefaultSettle))
 	r.m.RecordDigested(ds[0].Incident.ID, at(time.Hour))
 	assert.Equal(t, at(time.Hour), r.only().DigestedAt)

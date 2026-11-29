@@ -25,12 +25,12 @@ func gap17PostgresDown() scenario {
 				"namespaces log its cross-namespace name with no "+
 				"endpoints. One incident, rooted at the database.",
 			"statefulset/data/pg", "notify", "deployment/shop/api",
-			"deployment/billing/ledger", "deployment/reports/gen").
+			"deployment/service-c/ledger", "deployment/reports/gen").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			sts := g17Sts(c, "data", "pg", "n1")
-			apps := g17Apps(c, 3, "shop/api", "billing/ledger",
+			apps := g17Apps(c, 3, "shop/api", "service-c/ledger",
 				"reports/gen")
 			c.after(10 * time.Minute)
 			g17Loop(c, 6, func(round int32) {
@@ -49,15 +49,15 @@ func gap17CacheScaledToZero() scenario {
 	return scenario{
 		expect: g2Exp("shared-cache-no-endpoints-cross-namespace",
 			"A shared cache Deployment is scaled to zero by a values "+
-				"edit; web pods of two other namespaces time out on its "+
+				"edit; service-a pods of two other namespaces time out on its "+
 				"Service and go NotReady. The edit is named.",
 			"unknown", "notify",
-			"deployment/shop/web", "deployment/jobs/render").
+			"deployment/shop/service-a", "deployment/jobs/render").
 			budget(1).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			cache := g17Up(c, "platform", "memcached", 2)
-			apps := g17Apps(c, 2, "shop/web", "jobs/render")
+			apps := g17Apps(c, 2, "shop/service-a", "jobs/render")
 			c.after(10 * time.Minute)
 			scaleToZero(c, cache)
 			d := cache.deployment
@@ -85,20 +85,20 @@ func gap17IngressControllerDown() scenario {
 				"separate incidents.",
 			"deployment/ingress-nginx/controller", "page",
 			"ingress/shop/storefront", "ingress/shop/admin",
-			"ingress/billing/portal", "ingress/reports/site",
+			"ingress/service-c/portal", "ingress/reports/site",
 			"ingress/reports/api", "ingress/jobs/ui").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			ctl := g17UpService(c, "ingress-nginx", "controller", 2,
 				corev1.ServiceTypeLoadBalancer)
-			g17Apps(c, 2, "shop/web", "billing/web", "reports/web",
-				"jobs/web")
+			g17Apps(c, 2, "shop/service-a", "service-c/service-a", "reports/service-a",
+				"jobs/service-a")
 			for _, ing := range [][2]string{{"shop", "storefront"},
-				{"shop", "admin"}, {"billing", "portal"},
+				{"shop", "admin"}, {"service-c", "portal"},
 				{"reports", "site"}, {"reports", "api"},
 				{"jobs", "ui"}} {
-				c.list(g17Ingress(c, ing[0], ing[1], "web"))
+				c.list(g17Ingress(c, ing[0], ing[1], "service-a"))
 			}
 			c.after(10 * time.Minute)
 			g17Loop(c, 6, func(round int32) {
@@ -116,15 +116,15 @@ func gap17NFSDown() scenario {
 				"after a drain; pods of three namespaces that mount its "+
 				"volumes stay in ContainerCreating on mount timeouts.",
 			"deployment/storage/nfs-server", "notify",
-			"deployment/shop/web", "deployment/billing/api",
+			"deployment/shop/service-a", "deployment/service-c/api",
 			"deployment/reports/gen").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			nfs := g17Up(c, "storage", "nfs-server", 1)
 			c.list(scheduleClass(c, "nfs", "Immediate"))
 			var apps []*workload
-			for _, app := range [][2]string{{"shop", "web"},
-				{"billing", "api"}, {"reports", "gen"}} {
+			for _, app := range [][2]string{{"shop", "service-a"},
+				{"service-c", "api"}, {"reports", "gen"}} {
 				apps = append(apps, gap5bNFSConsumer(c, app[0], app[1]))
 			}
 			c.after(10 * time.Minute)
@@ -150,14 +150,14 @@ func gap17EgressProxyDown() scenario {
 				"pods of three namespaces with HTTPS_PROXY pointing at "+
 				"it crash on every outbound call.",
 			"deployment/egress/proxy", "notify", "deployment/shop/api",
-			"deployment/shop/web", "deployment/billing/api",
-			"deployment/billing/sync", "deployment/reports/gen",
+			"deployment/shop/service-a", "deployment/service-c/api",
+			"deployment/service-c/sync", "deployment/reports/gen",
 			"deployment/reports/mail").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			proxy := g17Up(c, "egress", "proxy", 2)
-			apps := g17Apps(c, 2, "shop/api", "shop/web", "billing/api",
-				"billing/sync", "reports/gen", "reports/mail")
+			apps := g17Apps(c, 2, "shop/api", "shop/service-a", "service-c/api",
+				"service-c/sync", "reports/gen", "reports/mail")
 			c.after(10 * time.Minute)
 			g17Loop(c, 6, func(round int32) {
 				g17Crash(c, proxy, round, "invalid acl")
@@ -177,12 +177,12 @@ func gap17AuthJWKSUnreachable() scenario {
 				"apps of three namespaces fetch its JWKS at start and "+
 				"never become Ready, without restarts.",
 			"deployment/identity/auth", "notify", "deployment/shop/api",
-			"deployment/billing/api", "deployment/jobs/runner").
+			"deployment/service-c/api", "deployment/jobs/runner").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			auth := g17Up(c, "identity", "auth", 2)
-			apps := g17Apps(c, 2, "shop/api", "billing/api", "jobs/runner")
+			apps := g17Apps(c, 2, "shop/api", "service-c/api", "jobs/runner")
 			c.after(10 * time.Minute)
 			g17Unready(c, auth, 1, "Readiness probe failed: HTTP probe "+
 				"failed with statuscode: 503")
@@ -208,7 +208,7 @@ func gap17CacheRollingQuiet() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			cache := g17Up(c, "platform", "redis", 2)
-			apps := g17Apps(c, 2, "shop/web", "billing/api", "jobs/runner")
+			apps := g17Apps(c, 2, "shop/service-a", "service-c/api", "jobs/runner")
 			c.after(10 * time.Minute)
 			rs := cache.rollout(func(spec *corev1.PodSpec) {
 				spec.Containers[0].Image = "registry.example.com/redis:2"
@@ -243,7 +243,7 @@ func gap17DatabaseFailoverDigest() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			sts := g17Sts(c, "data", "pg", "n1")
-			apps := g17Apps(c, 2, "shop/api", "billing/ledger")
+			apps := g17Apps(c, 2, "shop/api", "service-c/ledger")
 			for day := 0; day < 3; day++ {
 				c.after(7 * 24 * time.Hour)
 				c.update(clusterSlice(c, "data", "pg"))

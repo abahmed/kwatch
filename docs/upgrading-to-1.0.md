@@ -129,7 +129,7 @@ v0.10.x install has no license key, so v1.0.0 starts it as Community, and
   silences keep working. `kwatch lint` lists
   everything that is ignored.
 - A Community alert says what broke and the type of cause, never which
-  object, change, image or version it is: "payments in shop keeps
+  object, change, image or version it is: "service-b in shop keeps
   crashing. Most likely cause: a config change." The exact cause and its
   proof, the commands to run, the fix ("Fix: change the image of container
   app in deployment/api ...") and how often it happened before ("This is

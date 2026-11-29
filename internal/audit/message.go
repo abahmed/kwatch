@@ -27,7 +27,7 @@ func LevelFor(tier string) string {
 }
 
 // Describe builds the short human line of an entry from its own fields:
-// "deployment/web in prod: alert updated (still open)". It is
+// "deployment/service-a in prod: alert updated (still open)". It is
 // deterministic and carries no wording of its own about causes.
 func Describe(e Entry) string {
 	var b strings.Builder

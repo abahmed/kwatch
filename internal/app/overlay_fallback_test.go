@@ -57,9 +57,9 @@ func TestApplyStartupCRDFallsBackToBaseOnInvalidOverlay(t *testing.T) {
 		"app":        map[string]interface{}{"clusterName": "overlay"},
 		"namespaces": []interface{}{"apps", "!kube-system"},
 	})
-	reloads := 0
+	rereads := 0
 	reload := func() (*config.Config, error) {
-		reloads++
+		rereads++
 		return crdBase(), nil
 	}
 
@@ -70,9 +70,9 @@ func TestApplyStartupCRDFallsBackToBaseOnInvalidOverlay(t *testing.T) {
 	if err != nil || !outcome.invalid {
 		t.Fatalf("outcome = %+v, err = %v; want fallback", outcome, err)
 	}
-	if reloads != 1 || cfg.App.ClusterName != "base" {
-		t.Fatalf("reloads = %d, cluster = %q; want the fresh base",
-			reloads, cfg.App.ClusterName)
+	if rereads != 1 || cfg.App.ClusterName != "base" {
+		t.Fatalf("rereads = %d, cluster = %q; want the fresh base",
+			rereads, cfg.App.ClusterName)
 	}
 }
 

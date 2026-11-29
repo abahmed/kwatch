@@ -70,7 +70,7 @@ func TestTimelineKeepsUnreportedRepeats(t *testing.T) {
 func TestTimelineFoldsOnlyTheSameEventAboutTheSameMember(t *testing.T) {
 	inc := &Incident{}
 	for i := 0; i < maxTimeline+10; i++ {
-		id := inventory.CoreID(kube.KindPod, "shop", "web-"+strconv.Itoa(i))
+		id := inventory.CoreID(kube.KindPod, "shop", "service-a-"+strconv.Itoa(i))
 		inc.noteAbout(at(time.Duration(i)*time.Minute), "joined", &id)
 		inc.sent.decided(true)
 	}
@@ -79,7 +79,7 @@ func TestTimelineFoldsOnlyTheSameEventAboutTheSameMember(t *testing.T) {
 	for _, e := range inc.Timeline {
 		assert.Zero(t, e.Repeats, "distinct members are kept apart")
 	}
-	assert.Equal(t, "web-0", inc.Timeline[0].Entity.Name)
+	assert.Equal(t, "service-a-0", inc.Timeline[0].Entity.Name)
 	assert.Equal(t, 10, droppedIn(inc))
 }
 
@@ -99,7 +99,7 @@ func TestLongLivedTimelineKeepsItsStartPhasesAndNewest(t *testing.T) {
 	inc := &Incident{}
 	inc.note(at(0), "kwatch noticed this")
 	for i := 1; i <= 500; i++ {
-		id := inventory.CoreID(kube.KindPod, "shop", "web-"+strconv.Itoa(i))
+		id := inventory.CoreID(kube.KindPod, "shop", "service-a-"+strconv.Itoa(i))
 		at := at(time.Duration(i) * time.Minute)
 		inc.noteAbout(at, "joined", &id)
 		if i%100 == 0 {
@@ -160,7 +160,7 @@ func TestTimelineDropOfUnsentEntriesKeepsTheReportedCount(t *testing.T) {
 	inc := &Incident{}
 	const sent, held = 30, 50
 	for i := 0; i < sent; i++ {
-		id := inventory.CoreID(kube.KindPod, "shop", "web-"+strconv.Itoa(i))
+		id := inventory.CoreID(kube.KindPod, "shop", "service-a-"+strconv.Itoa(i))
 		inc.noteAbout(at(time.Duration(i)*time.Minute), "joined", &id)
 		inc.sent.decided(true)
 	}
@@ -175,7 +175,7 @@ func TestTimelineDropOfUnsentEntriesKeepsTheReportedCount(t *testing.T) {
 	reported, known := inc.sent.reported(len(inc.Timeline))
 	require.True(t, known)
 	for i, e := range inc.Timeline {
-		isSent := strings.HasPrefix(e.Entity.Name, "web-")
+		isSent := strings.HasPrefix(e.Entity.Name, "service-a-")
 		assert.Equal(t, i < reported, isSent,
 			"entry %d (%s) against reported %d", i, e.Entity.Name,
 			reported)

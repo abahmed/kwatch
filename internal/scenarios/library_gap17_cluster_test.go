@@ -81,7 +81,7 @@ func gap17InjectorMissingImage() scenario {
 				"of three namespaces stay ImagePullBackOff on a "+
 				"container that is in no workload spec.",
 			"mutatingwebhookconfiguration//sidecar-injector", "notify",
-			"deployment/shop/api", "deployment/billing/ledger",
+			"deployment/shop/api", "deployment/service-c/ledger",
 			"deployment/jobs/runner").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -89,7 +89,7 @@ func gap17InjectorMissingImage() scenario {
 			bad := "registry.example/proxy-init:9.9"
 			c.list(g17Injector(c, good, "enabled"))
 			apps := []*workload{g17Up(c, "shop", "api", 4),
-				g17Up(c, "billing", "ledger", 4), g17Up(c, "jobs", "runner", 3)}
+				g17Up(c, "service-c", "ledger", 4), g17Up(c, "jobs", "runner", 3)}
 			c.after(10 * time.Minute)
 			c.update(g17Injector(c, bad, "all"))
 			c.after(time.Minute)
@@ -158,7 +158,7 @@ func gap17PriorityClassDeleted() scenario {
 				"ReplicaSets cannot create pods, and the old pods keep "+
 				"serving.",
 			"priorityclass//team-high", "notify", "deployment/shop/api",
-			"deployment/billing/api", "deployment/jobs/runner").
+			"deployment/service-c/api", "deployment/jobs/runner").
 			budget(1).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -167,7 +167,7 @@ func gap17PriorityClassDeleted() scenario {
 			c.list(class)
 			var apps []*workload
 			for _, app := range [][2]string{{"shop", "api"},
-				{"billing", "api"}, {"jobs", "runner"}} {
+				{"service-c", "api"}, {"jobs", "runner"}} {
 				apps = append(apps, g17UpSpec(c, app[0], app[1], 2,
 					func(spec *corev1.PodSpec) {
 						spec.PriorityClassName = c.n("team-high")
@@ -189,7 +189,7 @@ func gap17ClusterRoleEdited() scenario {
 				"endpointslices resource; the agents there are denied "+
 				"listing it and exit on their next restart.",
 			"clusterrole//app-discovery", "notify", "deployment/shop/api",
-			"deployment/billing/api", "deployment/jobs/runner").
+			"deployment/service-c/api", "deployment/jobs/runner").
 			budget(1).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -203,7 +203,7 @@ func gap17ClusterRoleEdited() scenario {
 			c.list(role("pods", "endpointslices"))
 			var apps []*workload
 			for _, app := range [][2]string{{"shop", "api"},
-				{"billing", "api"}, {"jobs", "runner"}} {
+				{"service-c", "api"}, {"jobs", "runner"}} {
 				c.list(&corev1.ServiceAccount{
 					ObjectMeta: c.meta(app[0], "agent")})
 				c.list(rbacObject(c, "RoleBinding", app[0], "app-discovery",
@@ -286,7 +286,7 @@ func gap17CRDVersionRemoved() scenario {
 				"in that version and crash-loop.",
 			"failure-signature//no matches for kind \"widget\" in "+
 				"version \"example.com/v#beta#\"", "notify",
-			"deployment/shop/widget-op", "deployment/billing/widget-op",
+			"deployment/shop/widget-op", "deployment/service-c/widget-op",
 			"deployment/reports/widget-op").budget(1).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
@@ -301,7 +301,7 @@ func gap17CRDVersionRemoved() scenario {
 							map[string]any{"name": "v1", "served": true}}}})
 			}
 			c.list(crd(true))
-			apps := g17Apps(c, 2, "shop/widget-op", "billing/widget-op",
+			apps := g17Apps(c, 2, "shop/widget-op", "service-c/widget-op",
 				"reports/widget-op")
 			c.after(10 * time.Minute)
 			c.update(crd(false))

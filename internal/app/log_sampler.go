@@ -38,6 +38,7 @@ func (p *pipelineBuild) logRunners(
 			Now:     p.clock.Now,
 			Submit:  submit,
 			Paused:  p.deps.clients.Pressure.High,
+			Keep:    p.keptLogs(),
 		})
 		out = append(out, p.crashLogs.Run)
 	}
@@ -45,4 +46,13 @@ func (p *pipelineBuild) logRunners(
 		out = append(out, p.newLogSampler(submit).Run)
 	}
 	return out
+}
+
+// keptLogs is the keep the crash-log round fills and the investigation
+// reads, made on first use.
+func (p *pipelineBuild) keptLogs() *kube.LogKeep {
+	if p.logKeep == nil {
+		p.logKeep = kube.NewLogKeep()
+	}
+	return p.logKeep
 }

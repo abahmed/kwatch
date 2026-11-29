@@ -24,8 +24,8 @@ func rootStatus(t *testing.T, d IncidentDetail) string {
 // own object is not labelled the likely cause; with a cause that names
 // the root, it is.
 func TestDetailAffectedRootIsCauseOnlyWithACause(t *testing.T) {
-	root := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	pod := kube.ContainerID("shop", "web-1", "web")
+	root := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	pod := kube.ContainerID("shop", "service-a-1", "service-a")
 	p := failingAt("c", pod, testEpoch)
 	p.Root = root
 	if got := rootStatus(t, toDetail(p)); got != statusAffected {

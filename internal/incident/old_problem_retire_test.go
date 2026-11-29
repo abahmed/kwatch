@@ -99,7 +99,7 @@ func TestOldProblemOfAnObjectWithAnIssueIsListedOnce(t *testing.T) {
 	r.raise(at(0), old)
 	require.Len(t, r.m.OldProblems(), 1)
 
-	pod := podSig("web")
+	pod := podSig("service-a")
 	r.cause(pod.Entity, secret, "its certificate expired")
 	r.raise(at(time.Minute), pod)
 

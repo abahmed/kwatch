@@ -75,7 +75,7 @@ func TestProvisionerWorkloadsMatch(t *testing.T) {
 
 func TestProvisionerWorkloadsLookAlikesDoNotMatch(t *testing.T) {
 	m := provisionerModel(t,
-		serving{"ebs-billing-controller", "shop/billing:1", ""},
+		serving{"ebs-service-c-controller", "shop/service-c:1", ""},
 		serving{"aws-ebs-csi-controller", "x/aws-ebs-csi-driver:1", ""},
 		serving{"kubernetes-csi-snapshot-controller",
 			"sig-storage/snapshot-controller:1", ""},

@@ -6,7 +6,7 @@ import (
 )
 
 // linkFact is the clause of a change that records the end of a link:
-// "service payments stopped routing to api at 10:02 by alice". ok is
+// "service service-b stopped routing to api at 10:02 by alice". ok is
 // false for any other change.
 func linkFact(change inventory.Change, who, at string) (string, bool) {
 	words, target, ok := incident.EndedLink(change)

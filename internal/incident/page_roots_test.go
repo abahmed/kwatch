@@ -31,7 +31,7 @@ func observe(t *testing.T, model *inventory.Model, id inventory.EntityID,
 // not needed: its endpoints may be ready while its calls time out.
 func TestAdmissionBlockedNeedsFailClosedWebhook(t *testing.T) {
 	hook := inventory.CoreID(kube.KindValidatingHook, "", "policy")
-	rs := entity(kube.KindReplicaSet, "web-1")
+	rs := entity(kube.KindReplicaSet, "service-a-1")
 	cases := map[string]struct {
 		policy string
 		rule   string
@@ -64,7 +64,7 @@ func TestAdmissionBlockedNeedsFailClosedWebhook(t *testing.T) {
 // when the route reports it only as a warning.
 func TestRoutedMissingServicePages(t *testing.T) {
 	route := inventory.NewEntityID("gateway.networking.k8s.io",
-		"httproute", "shop", "web")
+		"httproute", "shop", "service-a")
 	cases := map[string]struct {
 		exists bool
 		want   Tier

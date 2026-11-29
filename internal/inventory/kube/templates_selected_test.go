@@ -25,7 +25,7 @@ func TestSelectedByTemplateMatchesAWorkloadWithNoPods(t *testing.T) {
 		assert.NoError(t, err)
 	}
 	observe(kube.KindDeployment, "shop", "api", map[string]inventory.Value{
-		kube.AttrTemplateLabels: inventory.Text("app=api,tier=web"),
+		kube.AttrTemplateLabels: inventory.Text("app=api,tier=service-a"),
 	})
 	observe(kube.KindDeployment, "other", "db", map[string]inventory.Value{
 		kube.AttrTemplateLabels: inventory.Text("app=db"),

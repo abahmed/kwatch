@@ -93,11 +93,11 @@ func TestWorkloadDescribeListsTheCallsOfItsTemplate(t *testing.T) {
 		return desc.Attributes
 	}
 	attrs := describe(deploy(
-		corev1.EnvVar{Name: "PAYMENTS_URL", Value: "http://payments:80"},
+		corev1.EnvVar{Name: "SERVICE_B_URL", Value: "http://service-b:80"},
 		corev1.EnvVar{Name: "DB_URL",
 			Value: "postgres://db.example.com:5432/x"}))
 	assert.Equal(t, "external-endpoint//db.example.com:5432,"+
-		"service/shop/payments", attrs[AttrTemplateCalls].AsText())
+		"service/shop/service-b", attrs[AttrTemplateCalls].AsText())
 	_, has := describe(deploy())[AttrTemplateCalls]
 	assert.False(t, has, "absent when the template calls nothing")
 }

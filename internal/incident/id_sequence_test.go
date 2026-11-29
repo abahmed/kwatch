@@ -15,7 +15,7 @@ import (
 // announced, and a new incident with it would continue the old thread.
 func TestRestoreNeverReusesTheIDOfAForgottenIncident(t *testing.T) {
 	src := newRig(t, Config{})
-	src.raise(at(0), podSig("web"))
+	src.raise(at(0), podSig("service-a"))
 	src.raise(at(time.Second), podSig("api"))
 	gone := src.idOf(podSig("api").Entity)
 	require.True(t, strings.HasSuffix(gone, "-0002"), gone)
@@ -42,7 +42,7 @@ func TestRestoreNeverReusesTheIDOfAForgottenIncident(t *testing.T) {
 // saved one, and only on one record: an ordinary save changes nothing.
 func TestSequenceMarkIsOnlyWrittenWhenNeeded(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.raise(at(time.Second), podSig("api"))
 
 	for _, record := range r.m.Export() {

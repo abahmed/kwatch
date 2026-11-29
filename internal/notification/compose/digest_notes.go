@@ -126,9 +126,9 @@ func startedWhen(from, to time.Time) string {
 	return "between " + clock(from) + " and " + clock(to)
 }
 
-// Line is one bullet: "Service web (shop) is still failing, for two days
+// Line is one bullet: "Service service-a (shop) is still failing, for two days
 // now." Without a title it says only the subject and when it began:
-// "Service web (shop) — still failing since 17:14", or "still open" for
+// "Service service-a (shop) — still failing since 17:14", or "still open" for
 // a condition that fails nothing. A reason code is never part of it.
 func (o Ongoing) Line(now time.Time) string {
 	if o.Title != "" {
@@ -163,7 +163,7 @@ func stillWord(problems []Ongoing) string {
 const maxUnchangedNamed = 3
 
 // unchangedLine is the one line for the problems that did not change:
-// "Still failing and unchanged (3): web, db +1". Empty when none. Its
+// "Still failing and unchanged (3): service-a, db +1". Empty when none. Its
 // wording follows stillWord.
 func unchangedLine(unchanged []Ongoing) string {
 	if len(unchanged) == 0 {

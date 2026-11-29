@@ -5,7 +5,7 @@ Authorization: Key <redacted>
 {
   "attributes": {
     "reason": "OOMKilled",
-    "summary": "✅ payments in shop is healthy again."
+    "summary": "✅ service-b in shop is healthy again."
   },
   "environment": "Staging",
   "event": "incident",
@@ -15,6 +15,6 @@ Authorization: Key <redacted>
   ],
   "severity": "normal",
   "status": "closed",
-  "text": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
-  "value": "✅ payments in shop is healthy again."
+  "text": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
+  "value": "✅ service-b in shop is healthy again."
 }

@@ -39,7 +39,7 @@ func judgeAt(minutes int) time.Time {
 // IDs, or a later message of one of them, must not make one of them first.
 func TestReportedIncidentsDatesARollUpMemberByTheRollUp(t *testing.T) {
 	t.Parallel()
-	a := causedIncident("inc-1", entityID("service", "billing", "db-b"), 0.9)
+	a := causedIncident("inc-1", entityID("service", "service-c", "db-b"), 0.9)
 	b := causedIncident("inc-2", entityID("deployment", "shop", "db-a"), 0.9)
 	result := replay.Result{
 		Decisions: []incident.Decision{{Action: incident.Update, Incident: b}},
@@ -62,12 +62,12 @@ func TestReportedIncidentsDatesARollUpMemberByTheRollUp(t *testing.T) {
 // apart: a label that lists them the other way round still matches both.
 func TestRootCasesMatchEachRootInAnyOrder(t *testing.T) {
 	t.Parallel()
-	first := reported{ID: "inc-1", Root: "service/billing/db-b",
+	first := reported{ID: "inc-1", Root: "service/service-c/db-b",
 		Cause: &rootcause.CauseRecord{Score: 0.9}, First: judgeAt(1)}
 	second := reported{ID: "inc-2", Root: "deployment/shop/db-a",
 		Cause: &rootcause.CauseRecord{Score: 0.9}, First: judgeAt(2)}
 	e := expectation{Name: "two", Root: "deployment/shop/db-a",
-		OtherRoots: []string{"service/billing/db-b"}}
+		OtherRoots: []string{"service/service-c/db-b"}}
 	for _, heard := range [][]reported{{first, second}, {second, first}} {
 		for _, c := range rootCases(e, heard) {
 			if !c.Correct {
@@ -166,7 +166,7 @@ func TestWrongRootsAnnouncedAcceptsUnknownAndUnrelated(t *testing.T) {
 
 func TestWrongRootsAnnouncedNamesAHedgeRival(t *testing.T) {
 	t.Parallel()
-	rival := entityID("rolebinding", "shop", "web-config-reader")
+	rival := entityID("rolebinding", "shop", "service-a-config-reader")
 	p := causedIncident("inc-1",
 		entityID("rolebinding", "shop", "api-config-reader"), 0.69)
 	p.Cause.Rival = &rootcause.CauseRecord{Root: rival, Score: 0.6}
@@ -232,25 +232,26 @@ func TestBlamedReadsTheSentenceThatStatesTheCause(t *testing.T) {
 	}{
 		"names a cause after the tag": {messageLine(append(subject,
 			plainSpan("is failing after the 10:01 deletion of role binding "),
-			boldSpan("web-config-reader"), plainSpan("."))...), 1},
+			boldSpan("service-a-config-reader"), plainSpan("."))...), 1},
 		"names a hedge": {messageLine(append(subject,
-			plainSpan("keeps crashing; node "), boldSpan("web-config-reader"),
+			plainSpan("keeps crashing; node "), boldSpan("service-a-config-reader"),
 			plainSpan(" is what they share, which might be related."))...), 1},
 		"is the subject only": {messageLine(append(subject,
 			plainSpan("keeps crashing because its limit is too low."))...), 0},
 		"context without a cause cue": {messageLine(plainSpan(
 			"In the last 30 minutes in shop: role binding "),
-			boldSpan("web-config-reader"),
+			boldSpan("service-a-config-reader"),
 			plainSpan(" was deleted.")), 0},
 		"quoted output is code": {messageLine(append(subject,
-			plainSpan("fails with "), codeSpan("because of web-config-reader"))...), 0},
+			plainSpan("fails with "),
+			codeSpan("because of service-a-config-reader"))...), 0},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			result := replay.Result{Messages: []notification.Message{
 				{Doc: []notification.Block{c.doc}}}}
 			e := expectation{Root: "deployment/shop/api",
-				MustNotBlame: []string{"rolebinding/shop/web-config-reader"}}
+				MustNotBlame: []string{"rolebinding/shop/service-a-config-reader"}}
 			if got := blamed(e, result); len(got) != c.want {
 				t.Errorf("blamed = %v, want %d", got, c.want)
 			}

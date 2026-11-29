@@ -10,7 +10,7 @@ import (
 )
 
 // attemptSentences say that someone changed the incident's workload, or
-// the configuration it uses, while it was open: "Rollout 15 of payments
+// the configuration it uses, while it was open: "Rollout 15 of service-b
 // started at 21:30 UTC (alice); watching." A change to something other
 // than the failing workload names the workload it is watching, so the
 // Short of the update still says what it is about.
@@ -24,7 +24,7 @@ func attemptSentences(f caseFacts) []sentence {
 		watchedWorkload(f, *change) + "."}}
 }
 
-// watchedWorkload is " payments in shop" when the change is to something
+// watchedWorkload is " service-b in shop" when the change is to something
 // else than the incident's own subject, and nothing when the sentence
 // already names the subject.
 func watchedWorkload(f caseFacts, change inventory.Change) string {
@@ -36,7 +36,7 @@ func watchedWorkload(f caseFacts, change inventory.Change) string {
 }
 
 // stillFailingSentences say, once, that the fix attempt did not end the
-// incident: "payments in shop is still failing 10 minutes after rollout
+// incident: "service-b in shop is still failing 10 minutes after rollout
 // 15." The subject comes first, so the Short names it.
 func stillFailingSentences(f caseFacts) []sentence {
 	change := f.p.Attempt
@@ -53,7 +53,7 @@ func stillFailingSentences(f caseFacts) []sentence {
 			attemptName(*change)+".")}}
 }
 
-// attemptStarted is the news of a change: "Rollout 15 of payments
+// attemptStarted is the news of a change: "Rollout 15 of service-b
 // started" or "Config map app-config changed".
 func attemptStarted(f caseFacts, change inventory.Change) string {
 	name := f.leadName(change.Entity)
@@ -67,7 +67,7 @@ func attemptStarted(f caseFacts, change inventory.Change) string {
 }
 
 // attemptName is how a later sentence refers to the change: "rollout 15",
-// "the rollout of payments" or "the change to config map app-config".
+// "the rollout of service-b" or "the change to config map app-config".
 func attemptName(change inventory.Change) string {
 	if incident.IsWorkload(change.Entity.Kind) {
 		if change.Revision != "" {

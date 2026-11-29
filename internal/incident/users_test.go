@@ -27,7 +27,7 @@ func servedAPI(s *shapeModel, ready int) []inventory.EntityID {
 func TestUsersAffectedWhenTheRouteHasNoReadyEndpoint(t *testing.T) {
 	s := newShapeModel(t)
 	pods := servedAPI(s, 0)
-	s.ingress("web", "shop.example.com", entity(kube.KindService, "api"))
+	s.ingress("service-a", "shop.example.com", entity(kube.KindService, "api"))
 
 	u := UsersOf(s.m, crashIncident(pods[0], pods...))
 
@@ -40,7 +40,7 @@ func TestUsersAffectedWhenTheRouteHasNoReadyEndpoint(t *testing.T) {
 func TestUsersStillServedWhileEndpointsAreLeft(t *testing.T) {
 	s := newShapeModel(t)
 	pods := servedAPI(s, 2)
-	s.ingress("web", "shop.example.com", entity(kube.KindService, "api"))
+	s.ingress("service-a", "shop.example.com", entity(kube.KindService, "api"))
 
 	u := UsersOf(s.m, crashIncident(pods[0], pods...))
 
@@ -54,7 +54,7 @@ func TestUsersWithoutARouteNameTheCallers(t *testing.T) {
 	s := newShapeModel(t)
 	pods := servedAPI(s, 1)
 	n1 := inventory.CoreID(kube.KindNode, "", "n1")
-	for _, name := range []string{"orders", "billing"} {
+	for _, name := range []string{"orders", "service-c"} {
 		rs := s.replicaSet(name+"-1", entity(kube.KindDeployment, name))
 		caller := s.pod(name+"-a", rs, n1, true)
 		s.relate(caller, inventory.Calls, entity(kube.KindService, "api"))
@@ -66,7 +66,7 @@ func TestUsersWithoutARouteNameTheCallers(t *testing.T) {
 	assert.Equal(t, UsersNoRoute, u.State)
 	assert.Equal(t, "Service api has 1 of 3 ready endpoints; kwatch "+
 		"does not see a route to it from outside the cluster; other "+
-		"workloads that call it: billing, orders.", u.Text)
+		"workloads that call it: orders, service-c.", u.Text)
 }
 
 func TestUsersSayWhatKwatchDoesNotSee(t *testing.T) {
@@ -101,7 +101,7 @@ func TestUsersDoNotGuessWhatKwatchCannotCount(t *testing.T) {
 	pod := s.pod("api-a", rs, n1, false)
 	p := crashIncident(pod, pod)
 	p.Impact = []inventory.EntityID{entity(kube.KindService, "gone")}
-	s.ingress("web", "shop.example.com", entity(kube.KindService, "gone"))
+	s.ingress("service-a", "shop.example.com", entity(kube.KindService, "gone"))
 
 	u := UsersOf(s.m, p)
 
@@ -115,7 +115,7 @@ func TestUsersDoNotGuessWhatKwatchCannotCount(t *testing.T) {
 	s.set(svc, map[string]inventory.Value{})
 	s.relate(svc, inventory.Selects, pod)
 	p.Impact = nil
-	s.ingress("web", "shop.example.com", svc)
+	s.ingress("service-a", "shop.example.com", svc)
 	u = UsersOf(s.m, p)
 	require.NotNil(t, u)
 	assert.Equal(t, UsersUnknown, u.State)

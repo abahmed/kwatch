@@ -4,7 +4,7 @@ Content-Type: application/json
 Authorization: Basic <redacted>
 
 {
-  "body": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart."
+  "body": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart."
 }
 
 --- request 2 of 3

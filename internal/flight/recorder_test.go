@@ -54,7 +54,7 @@ func TestSecretsNeverReachTheRing(t *testing.T) {
 	rec, ring, _ := newRecorder(t, newClock())
 	secret := inventory.Observation{
 		Kind: inventory.Observed, Source: "kubernetes",
-		Entity: inventory.CoreID("secret", "billing", "Pull"),
+		Entity: inventory.CoreID("secret", "service-c", "Pull"),
 		Attributes: map[string]inventory.Value{
 			"keys": inventory.Text("Token"), "digest": inventory.Text("Abc"),
 		},
@@ -62,7 +62,7 @@ func TestSecretsNeverReachTheRing(t *testing.T) {
 	submitAll(rec, secret)
 	rec.Flush()
 	data, _ := json.Marshal(readAll(t, ring))
-	for _, leak := range []string{"Token", "Abc", "Pull", "billing"} {
+	for _, leak := range []string{"Token", "Abc", "Pull", "service-c"} {
 		if strings.Contains(string(data), leak) {
 			t.Errorf("%q leaked: %s", leak, data)
 		}

@@ -107,6 +107,7 @@ func (s *Server) incidentsHandler(w http.ResponseWriter, r *http.Request) {
 	if req.filter.wrongReleases {
 		req.filter.onWrong = s.wrongReleaseIssues(now)
 	}
+	req.why = func(id, rev string) string { return s.whyFor(v, id, rev) }
 	writeTagged(w, r, buildList(req, items, now, s.texts.redact))
 }
 
@@ -153,7 +154,8 @@ func (s *Server) incidentDetailHandler(
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	writeJSON(w, r, s.detailOf(v, *p))
+	d := s.detailOf(v, *p)
+	writeJSON(w, r, d)
 }
 
 // statusHandler serves GET /api/status.

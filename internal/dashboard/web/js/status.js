@@ -2,9 +2,10 @@
    anything broken right now, and what do I look at first" first:
    notices only when someone must act (kwatch is starting, alert links
    are off, alerts failed to send), one status tile, the active issues
-   by alert level as one line, up to eight issues to look at first (lookfit.js) and
-   the releases and changes that caused issues (only when there are any).
-   Below that, how the week went (ovinsights.js, trends.js). kwatch's
+   by alert level as one line, the five issues to look at first, each
+   with its why (lookfit.js) and the releases and changes that caused
+   issues (only when there are any). Below that, the week in one line
+   (KW.weekLine; the whole week is on Activity). kwatch's
    own health is on the kwatch page (kwatchpage.js), the change feed on
    Activity (activity.js). Data: /api/overview, /api/status
    (its insights and trends parts). */
@@ -129,7 +130,7 @@
   }
 
   /* causeGist: what is wrong, in a few words, from the part of the
-     title the short title leaves out ("tracking: the new version can't
+     title the short title leaves out ("service-a: the new version can't
      start; the previous one still serves"). "" when there is none. */
   function causeGist(title, i) {
     var full = String(title || ""), short = KW.shortTitle(full, i, true);
@@ -159,10 +160,18 @@
     var mid = a.appendChild(KW.el("span", "ov-what"));
     var title = mid.appendChild(KW.el("span", "ov-title", KW.shortTitle(i.title || i.id, i, true)));
     title.title = i.title || i.id;
-    var gist = causeGist(i.title, i);
-    if (gist) mid.appendChild(KW.el("span", "ov-gist", gist));
-    mid.appendChild(KW.wrapName(KW.whereText({ namespace: i.namespace,
-      kind: i.kind, workload: i.name }), "ov-where mono"));
+    // Why, as the Issues row says it: the page's Why? cut short, else
+    // the part of the title the short one leaves out.
+    var gist = i.why || causeGist(i.title, i);
+    if (gist) mid.appendChild(KW.el("span", "ov-gist", gist)).title = gist;
+    // The object only when the title does not name it already.
+    var named = KW.listNotes.namesObject({ title: i.title,
+      workload: i.name, kind: i.kind, namespace: i.namespace });
+    var where = mid.appendChild(KW.wrapName(named ? i.namespace ||
+      "whole cluster" : KW.whereText({ namespace: i.namespace,
+        kind: i.kind, workload: i.name }), "ov-where mono"));
+    where.title = KW.whereText({ namespace: i.namespace, kind: i.kind,
+      workload: i.name });
     var side = a.appendChild(KW.el("span", "ov-side"));
     var chips = side.appendChild(KW.el("span", "ov-chips"));
     chips.appendChild(KW.severityChip(i.severity));
@@ -184,21 +193,11 @@
     box.hidden = !list.length;
     if (!list.length) return;
     V.head(box, "Look at these first", KW.TERMS.lists.order,
-      V.seeAll("/issues?status=active&bucket=all", "See all " + KW.plural(total, "issue", "issues") + " →"), "ov-h2");
+      V.seeAll("/issues?status=active",
+        "See all " + KW.plural(total, "issue", "issues") + " →"), "ov-h2");
     var ul = box.appendChild(KW.el("ul", "ov-look"));
-    var urgent = 0;
-    list.forEach(function (i) {
-      var li = ul.appendChild(row(i));
-      if (i.severity === "page") { li.dataset.urgent = "1"; urgent++; }
-    });
-    // The server sends at most LOOK_LIMIT: say how many urgent ones
-    // did not fit, with the way to all of them.
-    var left = ((d.counts || {}).urgent || 0) - urgent;
-    if (left > 0 && urgent >= list.length) {
-      var more = box.appendChild(KW.el("p", "ov-more-urgent"));
-      more.appendChild(link("/issues?status=active&bucket=all&severity=page",
-        "+" + KW.num(left) + " more urgent →"));
-    }
+    // The urgent count is the tile's alone: no "+N more urgent" here.
+    list.forEach(function (i) { ul.appendChild(row(i)); });
     // Every active issue is here when the server sent fewer than its cap.
     ul.dataset.all = list.length < KW.LOOK_LIMIT ? "1" : "";
     box.appendChild(KW.el("p", "ov-end", "That's everything happening now."));
@@ -290,8 +289,8 @@
   KW.statusView = function (main) {
     var etag = "", zoneNow = "", data = null, status = null, kw = null;
     // Made before pageView, which reads (read() below) right away.
-    var weekBox = KW.el("section", "ov-week");
-    var week = KW.insightsPart(weekBox);
+    // The week in one line; the whole of it is on Activity.
+    var weekLine = KW.el("div", "ov-weekbox");
     var pg = KW.pageView(main, { title: "Overview", read: read, conn: draw });
     var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
     var tileBox = pg.body.appendChild(KW.el("section"));
@@ -316,7 +315,7 @@
     // Only when a release or change caused an issue.
     var rel = pair.appendChild(KW.el("section", "pcard ov-act ov-rel"));
     rel.hidden = true;
-    pg.body.appendChild(weekBox);
+    pg.body.appendChild(weekLine);
     pg.body.hidden = true;
     // Fills the issues card up to the height of the releases card.
     var fitter = KW.lookFit(pair, lookCard, rel);
@@ -353,7 +352,9 @@
         if (r.status === 200 && r.data) {
           etag = r.etag;
           data = r.data;
-          week.set(data.insights, data.trends);
+          weekLine.textContent = "";
+          var said = KW.weekLine(data.insights, data.trends);
+          if (said) weekLine.appendChild(said);
           var c = data.counts || {};
           KW.updateBadge({ page: c.urgent || 0, notify: c.attention || 0,
             digest: c.low || 0, silent: c.quiet || 0 });

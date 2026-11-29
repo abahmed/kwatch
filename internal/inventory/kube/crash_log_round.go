@@ -46,6 +46,9 @@ type CrashLogConfig struct {
 	// Paused, when set, reports that the API server is under pressure:
 	// the reads of running containers' logs wait while it holds.
 	Paused func() bool
+	// Keep, when set, keeps the lines of every failed run read, as
+	// evidence that outlives the pod (log_keep.go).
+	Keep *LogKeep
 }
 
 // crashRun identifies one termination of a container: a new restart
@@ -56,6 +59,21 @@ type crashRun struct {
 	finished time.Time
 	// short is a run that stopped within shortRun of its start.
 	short bool
+	// current is a run that failed and was not restarted: the
+	// container's current run, read as such (crash_log_failed.go).
+	current bool
+}
+
+// same reports the same termination seen twice: one finish time, even
+// when it was first seen as the current run of a container not yet
+// restarted (restarts 0) and then as the previous run after the
+// restart. Without a finish time the whole identity must match.
+func (c crashRun) same(o crashRun) bool {
+	if c.finished.IsZero() || o.finished.IsZero() {
+		return c == o
+	}
+	return c.finished.Equal(o.finished) &&
+		(c.restarts == o.restarts || c.current != o.current)
 }
 
 // shortRun is how long a run may last and still count as stopping at
@@ -166,7 +184,8 @@ func (r *CrashLogRound) crashPass(
 			observations = append(observations, r.forgetRun(id)...)
 			continue
 		}
-		if pass.holding || r.read[id] == run || r.retryAt[id] > r.rounds {
+		if pass.holding || r.read[id].same(run) ||
+			r.retryAt[id] > r.rounds {
 			continue
 		}
 		if pass.spent(ctx) {
@@ -186,6 +205,7 @@ func (r *CrashLogRound) crashPass(
 		r.denied.Store(false)
 		r.readOK.Store(true)
 		r.read[id] = run
+		r.cfg.Keep.keep(id, !run.current, r.cfg.Now(), lines)
 		observations = append(observations,
 			CrashLogObservation(id, r.cfg.Now(), lines))
 	}
@@ -193,11 +213,15 @@ func (r *CrashLogRound) crashPass(
 	return observations
 }
 
-// previous reads a run's log: from its start too when the run was short
-// and the reader can (StartLogReader), else its tail only.
+// previous reads a run's log: the current run's tail for a run that
+// was not restarted, from its start too when the run was short and the
+// reader can (StartLogReader), else its tail only.
 func (r *CrashLogRound) previous(
 	ctx context.Context, id inventory.EntityID, run crashRun,
 ) ([]string, error) {
+	if run.current {
+		return r.cfg.Current.CurrentRunLines(ctx, id)
+	}
 	if s, ok := r.cfg.Logs.(StartLogReader); ok && run.short {
 		return s.PreviousLinesFromStart(ctx, id)
 	}
@@ -255,6 +279,9 @@ func (r *CrashLogRound) crashedRun(id inventory.EntityID) (crashRun, bool) {
 	e, ok := r.cfg.Model.Entity(id)
 	if !ok {
 		return crashRun{}, false
+	}
+	if run, failed := r.failedRun(e); failed {
+		return run, true
 	}
 	restarts, _ := e.Attribute(AttrRestarts)
 	count, _ := restarts.Value.AsNumber()

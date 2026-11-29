@@ -38,13 +38,14 @@ func crashLoopBeforeNodeDrain() scenario {
 			c.list(n1, c.node("n2", "zone-a"))
 			w := c.deployment("shop", "report",
 				"registry.example.com/report:3.1", 1)
-			web := c.deployment("shop", "web", "registry.example.com/web:9",
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:9",
 				1)
 			w.setReady(0)
 			c.list(w.objects())
-			c.list(web.objects())
+			c.list(serviceA.objects())
 			c.list(w.pod(0, "n1", crashLoop(1, "Error", absorbStartLine,
-				3)), web.pod(0, "n1"))
+				3)), serviceA.pod(0, "n1"))
 			for restarts := int32(4); restarts <= 8; restarts++ {
 				c.after(4 * time.Minute)
 				c.update(w.pod(0, "n1", crashLoop(1, "Error",

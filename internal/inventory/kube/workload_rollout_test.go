@@ -10,7 +10,7 @@ import (
 )
 
 func TestStatefulSetSchemaRecordsRollout(t *testing.T) {
-	ss := statefulSet("web")
+	ss := statefulSet("service-a")
 	partition := int32(2)
 	ss.Spec.UpdateStrategy = appsv1.StatefulSetUpdateStrategy{
 		Type: appsv1.RollingUpdateStatefulSetStrategyType,
@@ -18,16 +18,16 @@ func TestStatefulSetSchemaRecordsRollout(t *testing.T) {
 			Partition: &partition,
 		},
 	}
-	ss.Status.CurrentRevision = "web-1"
-	ss.Status.UpdateRevision = "web-2"
+	ss.Status.CurrentRevision = "service-a-1"
+	ss.Status.UpdateRevision = "service-a-2"
 	ss.Status.CurrentReplicas = 2
 
 	desc, ok := kube.StatefulSetSchema().Describe(ss)
 
 	assert.True(t, ok)
 	attrs := desc.Attributes
-	assert.Equal(t, "web-1", attrs[kube.AttrCurrentRevision].AsText())
-	assert.Equal(t, "web-2", attrs[kube.AttrRevision].AsText())
+	assert.Equal(t, "service-a-1", attrs[kube.AttrCurrentRevision].AsText())
+	assert.Equal(t, "service-a-2", attrs[kube.AttrRevision].AsText())
 	current, _ := attrs[kube.AttrCurrentReplicas].AsNumber()
 	assert.Equal(t, 2.0, current)
 	held, _ := attrs[kube.AttrPartition].AsNumber()

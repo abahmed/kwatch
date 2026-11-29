@@ -5,8 +5,8 @@
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [
-    "deployment/shop/web",
-    "deployment/billing/invoices",
+    "deployment/shop/service-a",
+    "deployment/service-c/invoices",
     "deployment/media/transcode"
   ],
   "tail": "10m0s"

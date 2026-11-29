@@ -30,11 +30,11 @@ func benchModel(b *testing.B) (*inventory.Model, inventory.EntityID) {
 			app := "app" + strconv.Itoa(p%10)
 			observe(inventory.CoreID(kube.KindPod, ns, "pod"+strconv.Itoa(p)),
 				map[string]inventory.Value{
-					kube.AttrLabels: inventory.Text("app=" + app + ",tier=web"),
+					kube.AttrLabels: inventory.Text("app=" + app + ",tier=service-a"),
 				})
 		}
 		observe(inventory.CoreID(kube.KindDeployment, ns, "op"+ns), nil)
-		service = inventory.CoreID(kube.KindService, ns, "web")
+		service = inventory.CoreID(kube.KindService, ns, "service-a")
 		observe(service, map[string]inventory.Value{
 			kube.AttrSelector: inventory.Text("app=app3"),
 		})

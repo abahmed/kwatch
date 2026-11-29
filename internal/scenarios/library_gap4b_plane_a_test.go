@@ -33,7 +33,7 @@ func gap4bSelectorLabelRemoved() scenario {
 				"nodeSelector requires; it selects no node, its pods "+
 				"are gone and new pods cannot set up their network.",
 			"daemonset/kube-system/net-agent", "notify", "node//n1",
-			"node//n2", "deployment/shop/web", "deployment/billing/invoices").
+			"node//n2", "deployment/shop/service-a", "deployment/service-c/invoices").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			const label = "node-role.kubernetes.io/net"
@@ -47,7 +47,7 @@ func gap4bSelectorLabelRemoved() scenario {
 			ds := g2Daemon(c, "kube-system", "net-agent", "n1", "n2")
 			ds.Spec.Template.Spec.NodeSelector = map[string]string{label: ""}
 			c.update(ds)
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices"},
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices"},
 				[]string{"n1"})
 			c.after(10 * time.Minute)
 			for _, node := range nodes {
@@ -62,13 +62,13 @@ func gap4bSelectorLabelRemoved() scenario {
 				"Unknown desc = failed to setup network for sandbox: " +
 				"plugin type=\"net-agent\" failed (add): cni plugin not " +
 				"initialized"
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 2
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n2", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)
@@ -92,7 +92,7 @@ func gap4bCoreDNSOOM() scenario {
 				"namespaces and the DNS probe fails.",
 			"deployment/kube-system/coredns", "page", "node//n1",
 			"node//n2", "deployment/shop/cart",
-			"deployment/billing/invoices").budget(3),
+			"deployment/service-c/invoices").budget(3),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 			dns := c.deployment("kube-system", "coredns",
@@ -103,7 +103,7 @@ func gap4bCoreDNSOOM() scenario {
 			})
 			cart := c.deployment("shop", "cart",
 				"registry.example.com/cart:3.1", 2)
-			invoices := c.deployment("billing", "invoices",
+			invoices := c.deployment("service-c", "invoices",
 				"registry.example.com/invoices:1.8", 2)
 			for _, w := range []*workload{dns, cart, invoices} {
 				c.list(w.objects())
@@ -124,7 +124,7 @@ func gap4bCoreDNSOOM() scenario {
 					clusterDNSVictims(c, cart, "db.shop.svc.cluster.local",
 						restarts-1)
 					clusterDNSVictims(c, invoices,
-						"payments-api.billing.svc.cluster.local",
+						"service-b-api.service-c.svc.cluster.local",
 						restarts-1)
 				}
 				c.after(30 * time.Second)
@@ -144,7 +144,7 @@ func gap4bWebhookBackendEvicted() scenario {
 				"endpoint, including the backend's replacement.",
 			"validatingwebhookconfiguration//policy-guard", "page",
 			"node//n1", "deployment/shop/orders",
-			"deployment/billing/ledger").budget(3).tail(10 * time.Minute),
+			"deployment/service-c/ledger").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			guard := c.deployment("policy-system", "guard",
@@ -155,7 +155,7 @@ func gap4bWebhookBackendEvicted() scenario {
 				clusterSlice(c, "policy-system", "guard", guard.pod(0, "n1")))
 			c.list(clusterValidatingHook(c, "policy-guard",
 				"guard.policy.example.com", "policy-system", "guard"))
-			fleet := gap2Spread(c, []string{"shop/orders", "billing/ledger"},
+			pool := gap2Spread(c, []string{"shop/orders", "service-c/ledger"},
 				[]string{"n1", "n2"})
 			c.after(10 * time.Minute)
 			c.update(guard.pod(0, "n1", evicted("The node was low on "+
@@ -167,7 +167,7 @@ func gap4bWebhookBackendEvicted() scenario {
 				"\"guard.policy.example.com\": failed to call webhook: " +
 				"Post \"https://guard.policy-system.svc:443/validate?" +
 				"timeout=10s\": no endpoints available for service \"guard\""
-			for _, w := range append(fleet, guard) {
+			for _, w := range append(pool, guard) {
 				rs := w.rollout(func(spec *corev1.PodSpec) {
 					spec.Containers[0].Env = []corev1.EnvVar{{
 						Name: "REV", Value: "2"}}
@@ -182,7 +182,7 @@ func gap4bWebhookBackendEvicted() scenario {
 				c.create(rs)
 			}
 			for m := int32(1); m <= 5; m++ {
-				for _, w := range append(fleet, guard) {
+				for _, w := range append(pool, guard) {
 					g2Event(c, w.replicaSet, "ReplicaSet", "FailedCreate",
 						message, "replicaset-controller", m)
 				}
@@ -207,7 +207,7 @@ func gap4bAgentRolloutLoadsAPI() scenario {
 			"node//n2").budget(5).tail(15 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := controlPlaneFleet(c)
+			pool := controlPlanePool(c)
 			ds := g2Daemon(c, "kube-system", "node-inventory", "n1", "n2")
 			c.probe(kube.APIServer, "")
 			c.probe(kube.ClusterDNS, "")
@@ -231,7 +231,7 @@ func gap4bAgentRolloutLoadsAPI() scenario {
 					kube.AttrThrottledLevel: inventory.Text("workload-low"),
 				})
 				if round > 6 {
-					gap2CrashPods(c, fleet, []string{"n1", "n2"},
+					gap2CrashPods(c, pool, []string{"n1", "n2"},
 						[]int{0, 1}, message, round-6)
 				}
 				c.after(time.Minute)
@@ -240,7 +240,7 @@ func gap4bAgentRolloutLoadsAPI() scenario {
 			for round := int32(1); round <= 3; round++ {
 				c.probe(kube.ClusterDNS, "lookup kubernetes.default.svc."+
 					"cluster.local on 10.96.0.10:53: i/o timeout")
-				clusterDNSVictims(c, fleet[0], "db.shop.svc.cluster.local",
+				clusterDNSVictims(c, pool[0], "db.shop.svc.cluster.local",
 					10+round)
 				c.after(time.Minute)
 			}
@@ -341,7 +341,7 @@ func gap4bFinalizerPodsHoldIPs() scenario {
 				"Terminating for hours; the address pool is used up and "+
 				"new pods elsewhere cannot get an address.",
 			"finalizer/jobs/"+finalizer, "notify", "node//n1",
-			"deployment/shop/web").budget(3).tail(10 * time.Minute),
+			"deployment/shop/service-a").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			runner := c.deployment("jobs", "runner",
@@ -353,19 +353,20 @@ func gap4bFinalizerPodsHoldIPs() scenario {
 					finalizer)
 				c.list(pod)
 			}
-			web := c.deployment("shop", "web", "registry.example.com/web:7", 1)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:7", 1)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"))
 			c.after(10 * time.Minute)
-			*web.deployment.Spec.Replicas = 3
-			web.setReady(1)
-			c.update(web.objects())
+			*serviceA.deployment.Spec.Replicas = 3
+			serviceA.setReady(1)
+			c.update(serviceA.objects())
 			message := "Failed to create pod sandbox: rpc error: code = " +
 				"Unknown desc = failed to setup network for sandbox: " +
 				"failed to assign an IP address to container"
 			for round := int32(1); round <= 5; round++ {
 				for i := 1; i <= 2; i++ {
-					pod := web.pod(i, "n1", startedNow,
+					pod := serviceA.pod(i, "n1", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)
 					gapKubelet(c, pod, "FailedCreatePodSandBox", message,

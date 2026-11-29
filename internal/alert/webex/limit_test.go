@@ -11,7 +11,7 @@ import (
 // hugeIncident is a message with a note and output far over any limit.
 func hugeIncident() notification.Message {
 	m := providertest.Announce()
-	m.Note = strings.Repeat("payments keeps crashing. ", 1000)
+	m.Note = strings.Repeat("service-b keeps crashing. ", 1000)
 	m.Doc = nil
 	m.Output = []string{strings.Repeat("panic: out of memory\n", 2000)}
 	return m

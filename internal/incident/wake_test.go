@@ -7,12 +7,12 @@ import (
 
 func TestManagerTickOpenToRecoveringReturnsHold(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 
 	gone := at(100 * time.Second)
-	r.clear(gone, web)
+	r.clear(gone, serviceA)
 	ds, next := r.m.Tick(gone)
 	wantNone(t, ds)
 	if r.only().State != Recovering {
@@ -25,7 +25,7 @@ func TestManagerTickOpenToRecoveringReturnsHold(t *testing.T) {
 
 func TestManagerTickSettlingReturnsSettleDeadline(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	_, next := r.m.Tick(at(5 * time.Second))
 	if want := DefaultSettle - 5*time.Second; next != want {
 		t.Fatalf("next wake = %v, want %v", next, want)
@@ -42,7 +42,7 @@ func TestManagerTickWithoutTimersReturnsZero(t *testing.T) {
 // An open incident's only timer is its weekly reminder.
 func TestManagerTickOpenIncidentWakesForItsReminder(t *testing.T) {
 	r := newRig(t, Config{Remember: time.Hour})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	if _, next := r.m.Tick(at(DefaultSettle)); next != RemindEvery {
 		t.Fatalf("open incident next wake = %v, want %v", next, RemindEvery)
@@ -51,8 +51,8 @@ func TestManagerTickOpenIncidentWakesForItsReminder(t *testing.T) {
 
 func TestManagerTickEarliestDeadlineWins(t *testing.T) {
 	r := newRig(t, Config{})
-	web, db := podSig("web"), podSig("db")
-	r.raise(at(0), web)
+	serviceA, db := podSig("service-a"), podSig("db")
+	r.raise(at(0), serviceA)
 	r.raise(at(20*time.Second), db)
 	_, next := r.m.Tick(at(30 * time.Second))
 	if want := DefaultSettle - 30*time.Second; next != want {
@@ -62,9 +62,9 @@ func TestManagerTickEarliestDeadlineWins(t *testing.T) {
 
 func TestManagerTickResolvedReportsForgetDeadline(t *testing.T) {
 	r := newRig(t, Config{Remember: time.Hour})
-	web := podSig("web")
-	r.raise(at(0), web)
-	r.clear(at(time.Second), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
+	r.clear(at(time.Second), serviceA)
 	_, next := r.m.Tick(at(2 * time.Second))
 	if want := time.Hour + time.Nanosecond; next != want {
 		t.Fatalf("next wake = %v, want %v", next, want)
@@ -77,8 +77,8 @@ func TestManagerTickResolvedReportsForgetDeadline(t *testing.T) {
 
 func TestManagerTickRestoreGraceReportsGraceEnd(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	r.m.Restore(r.m.Export(), at(DefaultSettle+time.Minute))
 	_, next := r.m.Tick(at(DefaultSettle))

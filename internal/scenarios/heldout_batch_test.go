@@ -26,7 +26,7 @@ func heldoutCronJobFailing() scenario {
 			Description: "Two consecutive runs of an hourly CronJob fail: " +
 				"each Job's pods exit 1 and the Job reaches its backoff " +
 				"limit.",
-			Root: "cronjob/billing/invoice-export", Tier: "notify",
+			Root: "cronjob/service-c/invoice-export", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
 		},
 		build: buildHeldoutCronJob,
@@ -35,7 +35,7 @@ func heldoutCronJobFailing() scenario {
 
 func buildHeldoutCronJob(c *cluster) {
 	c.list(c.node("n1", "zone-a"))
-	cron := scheduleCronJob(c, "billing", "invoice-export", "0 * * * *")
+	cron := scheduleCronJob(c, "service-c", "invoice-export", "0 * * * *")
 	cron.Spec.JobTemplate.Spec.Template.Spec.RestartPolicy =
 		corev1.RestartPolicyNever
 	// The run an hour before the scenario starts was on time and fine.

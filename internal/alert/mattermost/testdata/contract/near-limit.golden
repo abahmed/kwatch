@@ -13,5 +13,5 @@ Content-Type: application/json
       ]
     }
   ],
-  "text": "🔴 payments in shop is crash-looping. Last output:\n\n```\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3987 runes sha256:472a25aeb82344ccf1591213]…xxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n```\npanic: out of memory\n```"
+  "text": "🔴 service-b in shop is crash-looping. Last output:\n\n```\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3988 runes sha256:241b8a25f82537c9bc23b0e1]…xxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n```\npanic: out of memory\n```"
 }

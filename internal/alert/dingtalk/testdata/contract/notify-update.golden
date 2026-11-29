@@ -3,8 +3,8 @@ Content-Type: application/json
 
 {
   "markdown": {
-    "text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n> panic: out of memory",
-    "title": "🔴 payments in shop is still crash-looping."
+    "text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n> panic: out of memory",
+    "title": "🔴 service-b in shop is still crash-looping."
   },
   "msgtype": "markdown"
 }

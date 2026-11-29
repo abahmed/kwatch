@@ -36,25 +36,25 @@ func TestNodeTaintChangeIsNotCreditedAsTheFix(t *testing.T) {
 // fixed anything.
 func TestReplacedPodIsNotCreditedAsTheFix(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	r.change(web.Entity, 3*time.Minute, inventory.Change{
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	r.change(serviceA.Entity, 3*time.Minute, inventory.Change{
 		Actor: "kubectl", Deleted: true})
-	next := entity(kube.KindPod, "web-next")
+	next := entity(kube.KindPod, "service-a-next")
 	r.observe(next)
-	r.relate(web.Entity, inventory.References, next)
+	r.relate(serviceA.Entity, inventory.References, next)
 	r.change(next, 3*time.Minute+time.Second, inventory.Change{
 		Actor: "kube-controller-manager", Created: true})
 
-	failOnce(r, web, 0, 4*time.Minute)
+	failOnce(r, serviceA, 0, 4*time.Minute)
 
-	got := r.of(web.Entity)
+	got := r.of(serviceA.Entity)
 	assert.Equal(t, FixNone, got.Fix)
 	assert.Nil(t, got.FixedBy)
 }
 
 func TestNotAFix(t *testing.T) {
-	pod, node := entity(kube.KindPod, "web"), nodeID()
+	pod, node := entity(kube.KindPod, "service-a"), nodeID()
 	edit := []inventory.FieldChange{{Path: "spec.template"}}
 	taint := []inventory.FieldChange{{Path: "spec.taints"}}
 	assert.True(t, notAFix(inventory.Change{Entity: pod, Created: true}))

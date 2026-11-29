@@ -139,7 +139,7 @@ func coldStartPreexisting() scenario {
 				"crash-loops and another cannot start because a Secret " +
 				"it needs does not exist; both belong in one startup " +
 				"summary.",
-			Root: "secret/billing/invoicer-creds",
+			Root: "secret/service-c/invoicer-creds",
 			OtherRoots: []string{
 				"deployment/shop/api",
 			},
@@ -159,7 +159,7 @@ func coldStartPreexisting() scenario {
 				c.list(api.pod(i, node, crashLoop(1, "Error",
 					"invalid value for LISTEN_PORT: \"80a\"", 14)))
 			}
-			inv := c.deployment("billing", "invoicer",
+			inv := c.deployment("service-c", "invoicer",
 				"registry.example.com/invoicer:2.0", 1)
 			inv.rollout(lifecycleSecretEnv(c.n("invoicer-creds")))
 			inv.setReady(0)

@@ -16,11 +16,7 @@
 🟠 Rollout queue-c of queue in streaming (prod-eu-1) started at 10:07 UTC; watching.
 🟠 Rollout queue-c of queue in streaming (prod-eu-1) started at 10:07 UTC; watching.
 | 🟠 Rollout queue-c of **queue** in **streaming** (**prod-eu-1**) started at 10:07 UTC; watching.
-10:17:00 material change
-🟠 queue in streaming (prod-eu-1) is now failing: rollout to revision queue-c is stuck: 0 of 3 pods updated.
-🟠 queue in streaming (prod-eu-1) is now failing: rollout to revision queue-c is stuck: 0 of 3 pods updated.
-| 🟠 **queue** in **streaming** (**prod-eu-1**) is now failing: rollout to revision queue-c is stuck: 0 of 3 pods updated.
-10:17:10 fix attempt still failing
+10:17:00 fix attempt still failing
 🟠 queue in streaming (prod-eu-1) is still failing 10 minutes after rollout queue-c.
 🟠 queue in streaming (prod-eu-1) is still failing 10 minutes after rollout queue-c.
 | 🟠 **queue** in **streaming** (**prod-eu-1**) is still failing 10 minutes after rollout queue-c.

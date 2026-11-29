@@ -14,8 +14,8 @@ import (
 func rotatedSecretCase(
 	f *fixture, hoursBefore int, answer string,
 ) (effect, secret inventory.EntityID) {
-	pod := f.workload("payments", "ledger", 1)[0]
-	secret = inventory.CoreID(kube.KindSecret, "payments", "pull-creds")
+	pod := f.workload("service-b", "ledger", 1)[0]
+	secret = inventory.CoreID(kube.KindSecret, "service-b", "pull-creds")
 	f.add(secret)
 	f.relate(pod, inventory.References, secret)
 	f.observe(pod, map[string]inventory.Value{
@@ -23,7 +23,7 @@ func rotatedSecretCase(
 		kube.AttrCreated:     inventory.Time(t0.Add(time.Minute))})
 	f.noteRefused(pod, "Failed to pull image: "+answer, "")
 	f.fail(containerOf(pod), "ImagePull", failingH, 3,
-		"Back-off pulling image registry.example.com/payments/ledger:3")
+		"Back-off pulling image registry.example.com/service-b/ledger:3")
 	f.change(secret, -hoursBefore*60, "data..dockerconfigjson")
 	return containerOf(pod), secret
 }

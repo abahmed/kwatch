@@ -31,8 +31,8 @@ func ownedSteps(
 // The grep keeps the header of each listing, whose first column is
 // NAME for "get pods" and POD for "top pod --containers"; neither
 // pattern has a word the reader must replace.
-const pickWeb = "kubectl get pods -n shop -o wide | " +
-	"grep -E '^(NAME|web-)'"
+const pickServiceA = "kubectl get pods -n shop -o wide | " +
+	"grep -E '^(NAME|service-a-)'"
 
 // A controller's pod is replaced under a new name by a restart, a
 // rollout or an eviction: a step that names it fails with NotFound
@@ -44,19 +44,19 @@ func TestStepsReadAControllersPodThroughTheController(t *testing.T) {
 		root inventory.EntityID
 		want string
 	}{
-		{"deployment", inventory.CoreID(kube.KindDeployment, "shop", "web"),
-			"kubectl logs deploy/web -c app -n shop --previous"},
-		{"daemonset", inventory.CoreID(kube.KindDaemonSet, "shop", "web"),
-			"kubectl logs ds/web -c app -n shop --previous"},
-		{"replicaset", inventory.CoreID(kube.KindReplicaSet, "shop", "web"),
-			"kubectl logs rs/web -c app -n shop --previous"},
-		{"job", inventory.CoreID(kube.KindJob, "shop", "web"),
-			"kubectl logs job/web -c app -n shop --previous"},
+		{"deployment", inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
+			"kubectl logs deploy/service-a -c app -n shop --previous"},
+		{"daemonset", inventory.CoreID(kube.KindDaemonSet, "shop", "service-a"),
+			"kubectl logs ds/service-a -c app -n shop --previous"},
+		{"replicaset", inventory.CoreID(kube.KindReplicaSet, "shop", "service-a"),
+			"kubectl logs rs/service-a -c app -n shop --previous"},
+		{"job", inventory.CoreID(kube.KindJob, "shop", "service-a"),
+			"kubectl logs job/service-a -c app -n shop --previous"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got := ownedSteps(c.root, "web-7d9f-a", crash)
+			got := ownedSteps(c.root, "service-a-7d9f-a", crash)
 
-			assert.Equal(t, []string{c.want, pickWeb}, got)
+			assert.Equal(t, []string{c.want, pickServiceA}, got)
 		})
 	}
 }
@@ -65,15 +65,15 @@ func TestStepsReadAControllersPodThroughTheController(t *testing.T) {
 // may have no previous run: the next step says how to read another.
 func TestPickPodStepNamesTheControllerRef(t *testing.T) {
 	ref := podRefOf([]inventory.EntityID{
-		inventory.CoreID(kube.KindDeployment, "shop", "web")},
-		inventory.CoreID(kube.KindContainer, "shop", "web-7d9f-a/app"))
+		inventory.CoreID(kube.KindDeployment, "shop", "service-a")},
+		inventory.CoreID(kube.KindContainer, "shop", "service-a-7d9f-a/app"))
 
 	steps := ref.pickPodStep()
 
 	assert.Equal(t, []notification.Step{{
-		Text: "kubectl reads only one of web's pods; to read another, " +
-			"find it in this list and use its name in place of deploy/web",
-		Command: pickWeb,
+		Text: "kubectl reads only one of service-a's pods; to read another, " +
+			"find it in this list and use its name in place of deploy/service-a",
+		Command: pickServiceA,
 	}}, steps)
 }
 
@@ -89,10 +89,10 @@ func TestStepsKeepThePodNameWhenItIsStable(t *testing.T) {
 	}{
 		{"statefulset", inventory.CoreID(kube.KindStatefulSet, "shop",
 			"db"), "db-0"},
-		{"bare pod", inventory.CoreID(kube.KindPod, "shop", "web-7d9f-a"),
-			"web-7d9f-a"},
-		{"cronjob", inventory.CoreID(kube.KindCronJob, "shop", "web"),
-			"web-29170-a"},
+		{"bare pod", inventory.CoreID(kube.KindPod, "shop", "service-a-7d9f-a"),
+			"service-a-7d9f-a"},
+		{"cronjob", inventory.CoreID(kube.KindCronJob, "shop", "service-a"),
+			"service-a-29170-a"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := ownedSteps(c.root, c.pod, crash)
@@ -106,21 +106,21 @@ func TestStepsKeepThePodNameWhenItIsStable(t *testing.T) {
 // The longest controller name wins, as the pod is named after it.
 func TestPodRefPicksTheLongestMatchingController(t *testing.T) {
 	ref := podRefOf([]inventory.EntityID{
-		inventory.CoreID(kube.KindDeployment, "shop", "web"),
-		inventory.CoreID(kube.KindDeployment, "shop", "web-api"),
-	}, inventory.CoreID(kube.KindContainer, "shop", "web-api-7d9f-a/app"))
+		inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
+		inventory.CoreID(kube.KindDeployment, "shop", "service-a-api"),
+	}, inventory.CoreID(kube.KindContainer, "shop", "service-a-api-7d9f-a/app"))
 
-	assert.Equal(t, "deploy/web-api -c app", ref.logs())
-	assert.Equal(t, "pods web-api-", ref.describe())
+	assert.Equal(t, "deploy/service-a-api -c app", ref.logs())
+	assert.Equal(t, "pods service-a-api-", ref.describe())
 
 	other := podRefOf([]inventory.EntityID{
-		inventory.CoreID(kube.KindDeployment, "pay", "web"),
-	}, inventory.CoreID(kube.KindContainer, "shop", "web-7d9f-a/app"))
-	assert.Equal(t, "web-7d9f-a -c app", other.logs())
+		inventory.CoreID(kube.KindDeployment, "service-i", "service-a"),
+	}, inventory.CoreID(kube.KindContainer, "shop", "service-a-7d9f-a/app"))
+	assert.Equal(t, "service-a-7d9f-a -c app", other.logs())
 }
 
 func TestStepsDescribeEveryPodOfTheController(t *testing.T) {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	for _, c := range []struct {
 		name    string
 		finding detection.Finding
@@ -128,65 +128,65 @@ func TestStepsDescribeEveryPodOfTheController(t *testing.T) {
 	}{
 		{"never started", detection.Finding{
 			Reason: reasons.CreateConfigError},
-			[]string{"kubectl describe pods web- -n shop"}},
+			[]string{"kubectl describe pods service-a- -n shop"}},
 		{"never restarted", detection.Finding{
 			Reason: reasons.ReadinessProbeFailed},
-			[]string{"kubectl describe pods web- -n shop",
-				"kubectl logs deploy/web -c app -n shop", pickWeb,
-				"kubectl describe deploy/web -n shop"}},
+			[]string{"kubectl describe pods service-a- -n shop",
+				"kubectl logs deploy/service-a -c app -n shop", pickServiceA,
+				"kubectl describe deploy/service-a -n shop"}},
 		{"liveness kill", detection.Finding{
 			Reason: reasons.LivenessProbeFailed,
 			Evidence: []detection.Evidence{{Label: "restarts",
 				Value: "2"}}},
-			[]string{"kubectl logs deploy/web -c app -n shop --previous",
-				pickWeb, "kubectl describe deploy/web -n shop"}},
+			[]string{"kubectl logs deploy/service-a -c app -n shop --previous",
+				pickServiceA, "kubectl describe deploy/service-a -n shop"}},
 		{"init container", detection.Finding{
 			Reason: reasons.InitContainerWaiting},
-			[]string{"kubectl logs deploy/web -c app -n shop", pickWeb}},
+			[]string{"kubectl logs deploy/service-a -c app -n shop", pickServiceA}},
 		{"evicted", detection.Finding{Reason: reasons.Evicted},
-			[]string{"kubectl describe pods web- -n shop"}},
+			[]string{"kubectl describe pods service-a- -n shop"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Equal(t, c.want, ownedSteps(web, "web-7d9f-a", c.finding))
+			assert.Equal(t, c.want, ownedSteps(serviceA, "service-a-7d9f-a", c.finding))
 		})
 	}
 }
 
 func TestStepsCompareMemoryOfEveryPodOfTheController(t *testing.T) {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 
-	got := ownedSteps(web, "web-7d9f-a",
+	got := ownedSteps(serviceA, "service-a-7d9f-a",
 		detection.Finding{Reason: reasons.OOMKilled,
 			Evidence: []detection.Evidence{
 				{Label: "last termination", Value: "OOMKilled"}}})
 
 	assert.Equal(t, []string{
-		"kubectl logs deploy/web -c app -n shop --previous", pickWeb,
+		"kubectl logs deploy/service-a -c app -n shop --previous", pickServiceA,
 		"kubectl top pod -n shop --containers | " +
-			"grep -E '^(POD|web-)'",
+			"grep -E '^(POD|service-a-)'",
 	}, got)
 }
 
 // A controller found in the impact, not the root, is used too.
 func TestStepsFindTheControllerInTheImpact(t *testing.T) {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	ct := inventory.CoreID(kube.KindContainer, "shop", "web-7d9f-a/app")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	ct := inventory.CoreID(kube.KindContainer, "shop", "service-a-7d9f-a/app")
 	p := incident.Incident{
 		Root:   inventory.CoreID(kube.KindConfigMap, "shop", "conf"),
-		Impact: []inventory.EntityID{web},
+		Impact: []inventory.EntityID{serviceA},
 	}
 
 	steps := symptomSteps(knownOwners(p), []detection.Finding{{Entity: ct,
 		Reason: reasons.CrashLoopBackOff}})
 
-	assert.Equal(t, "kubectl logs deploy/web -c app -n shop --previous",
+	assert.Equal(t, "kubectl logs deploy/service-a -c app -n shop --previous",
 		steps[0].Command)
 }
 
 func TestNewPodCommandsMapToThePodStateCheck(t *testing.T) {
-	assert.Equal(t, incident.CheckPodState, stepCheck(pickWeb))
+	assert.Equal(t, incident.CheckPodState, stepCheck(pickServiceA))
 	assert.Equal(t, incident.CheckPodState,
-		stepCheck("kubectl describe pods web- -n shop"))
+		stepCheck("kubectl describe pods service-a- -n shop"))
 	assert.Equal(t, incident.CheckUsage,
 		stepCheck("kubectl top pod -n shop --containers"))
 }
@@ -194,14 +194,14 @@ func TestNewPodCommandsMapToThePodStateCheck(t *testing.T) {
 // A pending pod is read through its controller too: a new pod with a
 // new name may take its place.
 func TestStepsDescribeAPendingPodWithTheControllersPods(t *testing.T) {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-7d9f-a")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-7d9f-a")
 
-	steps := nextSteps(incident.Incident{Root: web},
+	steps := nextSteps(incident.Incident{Root: serviceA},
 		[]detection.Finding{{Entity: pod, Reason: "Unschedulable"}})
 
 	assert.Equal(t, []notification.Step{{
 		Text:    "See the pods' state and events",
-		Command: "kubectl describe pods web- -n shop",
+		Command: "kubectl describe pods service-a- -n shop",
 	}}, steps)
 }

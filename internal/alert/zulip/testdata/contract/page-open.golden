@@ -2,7 +2,7 @@ POST /api/v1/messages
 Content-Type: application/x-www-form-urlencoded
 Authorization: Basic <redacted>
 
-content=🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.
+content=🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.
 
 ```
 panic: out of memory

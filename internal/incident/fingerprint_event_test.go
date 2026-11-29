@@ -49,7 +49,7 @@ func TestManagerFingerprintNeverReadyAfterNotReady(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t, Config{})
-			root := inventory.NewEntityID("apps", "deployment", "shop", "web")
+			root := inventory.NewEntityID("apps", "deployment", "shop", "service-a")
 			announced(t, r, sig(root, reasons.ContainersNotReady,
 				detection.Warning))
 			never := sig(root, reasons.WorkloadNeverReady, detection.Warning)
@@ -80,7 +80,7 @@ func TestManagerRestatedReasonStaysQuietWhenItsCauseClears(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t, Config{})
-			root := inventory.NewEntityID("apps", "deployment", "shop", "web")
+			root := inventory.NewEntityID("apps", "deployment", "shop", "service-a")
 			main := sig(root, kinds[0], detection.Warning)
 			announced(t, r, main)
 			repeat := sig(root, kinds[1], detection.Warning)

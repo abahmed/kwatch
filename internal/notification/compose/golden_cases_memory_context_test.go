@@ -35,7 +35,7 @@ func memEv(label, value string) detection.Evidence {
 }
 
 func writeOOMOwnLimitSizing() notification.Message {
-	f := detection.Finding{Entity: paymentsCt, Reason: reasons.OOMKilled,
+	f := detection.Finding{Entity: serviceBCt, Reason: reasons.OOMKilled,
 		Mode: detection.ModeOOMKilledLimit, Severity: detection.Critical,
 		Since: at(0, 0), Summary: "Container was OOM-killed",
 		Evidence: []detection.Evidence{
@@ -47,11 +47,11 @@ func writeOOMOwnLimitSizing() notification.Message {
 			memEv(detection.EvidenceMemoryFlat, "near 510Mi for 4h"),
 			memEv(detection.EvidenceMemoryNearLimit, "4"),
 		}}
-	return Writer{}.Write(announce(singleMember(payments, f)), at(3, 0))
+	return Writer{}.Write(announce(singleMember(serviceB, f)), at(3, 0))
 }
 
 func writeOOMNodeWithRequest() notification.Message {
-	f := detection.Finding{Entity: paymentsCt, Reason: reasons.OOMKilled,
+	f := detection.Finding{Entity: serviceBCt, Reason: reasons.OOMKilled,
 		Mode: detection.ModeOOMKilledNode, Severity: detection.Critical,
 		Since: at(0, 0), Summary: "Container was OOM-killed by the node " +
 			"and not by its own limit",
@@ -67,11 +67,11 @@ func writeOOMNodeWithRequest() notification.Message {
 			memEv(detection.EvidenceOverRequest,
 				"used 180Mi, over its 128Mi request"),
 		}}
-	return Writer{}.Write(announce(singleMember(payments, f)), at(3, 0))
+	return Writer{}.Write(announce(singleMember(serviceB, f)), at(3, 0))
 }
 
 func writeEvictionMemory() notification.Message {
-	pod := inventory.CoreID(kube.KindPod, "shop", "payments-7d9f")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-b-7d9f")
 	f := detection.Finding{Entity: pod, Reason: reasons.Evicted,
 		Severity: detection.Warning, Since: at(0, 0),
 		Summary: "Pod was evicted",
@@ -85,11 +85,11 @@ func writeEvictionMemory() notification.Message {
 			memEv(detection.EvidenceNodeMemoryUser,
 				"batch/importer 3.1Gi (request 1Gi, no limit)"),
 		}}
-	return Writer{}.Write(announce(singleMember(payments, f)), at(3, 0))
+	return Writer{}.Write(announce(singleMember(serviceB, f)), at(3, 0))
 }
 
 func writeProbeAtCPULimit() notification.Message {
-	f := detection.Finding{Entity: paymentsCt,
+	f := detection.Finding{Entity: serviceBCt,
 		Reason: reasons.ReadinessProbeFailed, Severity: detection.Warning,
 		Since: at(0, 0), Summary: "Readiness probe failed",
 		Evidence: []detection.Evidence{
@@ -99,5 +99,5 @@ func writeProbeAtCPULimit() notification.Message {
 			memEv(detection.EvidenceCPULimit, "250m"),
 			memEv(detection.EvidenceCPUPeak, "250m"),
 		}}
-	return Writer{}.Write(announce(singleMember(payments, f)), at(3, 0))
+	return Writer{}.Write(announce(singleMember(serviceB, f)), at(3, 0))
 }

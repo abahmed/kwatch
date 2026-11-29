@@ -26,9 +26,9 @@ func missingServiceRule(cause *rootcause.CauseRecord) bool {
 // not there, quote the lookup that failed, and name a Service of the
 // namespace whose name is very close:
 //
-//	api calls paymnts:8080 and fails with "lookup paymnts.shop.svc.
-//	cluster.local: no such host", but there is no Service paymnts in
-//	shop. A Service named payments exists.
+//	api calls servce-b:8080 and fails with "lookup servce-b.shop.svc.
+//	cluster.local: no such host", but there is no Service servce-b in
+//	shop. A Service named service-b exists.
 func missingServiceSentences(f caseFacts) []sentence {
 	cause := f.p.Cause
 	if !missingServiceRule(cause) {

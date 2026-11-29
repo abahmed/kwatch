@@ -20,19 +20,19 @@ func badRollout() scenario {
 			Name: "bad-rollout",
 			Description: "A Deployment rolls out a new image whose pods " +
 				"crash-loop; pods of the previous revision stay healthy.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			w := c.deployment("shop", "payments",
-				"registry.example.com/payments:2.2", 2)
+			w := c.deployment("shop", "service-b",
+				"registry.example.com/service-b:2.2", 2)
 			c.list(w.objects())
 			old := w.pod(0, "n1")
 			c.list(old, w.pod(1, "n2"))
 			c.after(70 * time.Second)
 			rs := w.rollout(func(spec *corev1.PodSpec) {
-				spec.Containers[0].Image = "registry.example.com/payments:2.3"
+				spec.Containers[0].Image = "registry.example.com/service-b:2.3"
 			})
 			c.update(w.deployment)
 			c.create(rs)

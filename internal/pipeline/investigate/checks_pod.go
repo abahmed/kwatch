@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -102,16 +103,12 @@ func readLogs(
 	var out []incident.Section
 	seen := map[string]bool{}
 	for _, pod := range incidentPods(s.Model, p) {
-		var pending []incident.Section
+		pending := podLogs(ctx, s, pod)
 		fresh := false
-		for _, c := range containersOf(s.Model, pod) {
-			for _, previous := range runsOf(s.Model, c) {
-				sec := readTail(ctx, s, c, previous)
-				pending = append(pending, sec)
-				sig := sectionSignature(sec)
-				fresh = fresh || sig == "" || !seen[sig]
-				seen[sig] = true
-			}
+		for _, sec := range pending {
+			sig := sectionSignature(sec)
+			fresh = fresh || sig == "" || !seen[sig]
+			seen[sig] = true
 		}
 		if fresh {
 			out = append(out, pending...)
@@ -187,8 +184,10 @@ func readEvents(
 // usesMemoryOrCPU reports an incident whose containers' use matters: a
 // memory kill, CPU throttling or any container member.
 func usesMemoryOrCPU(p incident.Incident, model inventory.Reader) bool {
-	return hasMode(p, []string{"OOMKilled", "CPUThrottled", "CrashLoop",
-		"Restarting", "Evicted"}) && hasPods(p, model)
+	return hasMode(p, []detection.Mode{detection.ModeOOMKilled,
+		detection.ModeCPUThrottled, detection.ModeCrashLoop,
+		detection.ModeRestarting, detection.ModeEvicted}) &&
+		hasPods(p, model)
 }
 
 // readUsage compares each container's use with its request and limit,
@@ -245,7 +244,8 @@ func limitOf(e inventory.Entity, attr string) string {
 }
 
 // probeModes are the failure modes a probe check explains.
-var probeModes = []string{"Probe", "Liveness", "Readiness", "Unready"}
+var probeModes = []detection.Mode{detection.ModeProbe, "Liveness",
+	"Readiness", "Unready"}
 
 func failsProbe(p incident.Incident, _ inventory.Reader) bool {
 	return hasMode(p, probeModes)

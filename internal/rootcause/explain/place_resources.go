@@ -2,6 +2,7 @@ package explain
 
 import (
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -9,8 +10,8 @@ import (
 // every start.
 func (s Snapshot) memoryLimitPlace(c Cause) *detection.Place {
 	for _, container := range s.containersOf(c) {
-		if limit, ok := attrNumber(container, kube.AttrMemoryLimit); ok &&
-			limit > 0 && shortLastRun(container) {
+		if limit, ok := judge.MemoryLimit(container); ok &&
+			shortLastRun(container) {
 			return s.containerPlace(container, "resources.limits.memory",
 				detection.MemoryText(limit))
 		}

@@ -58,7 +58,7 @@ func observeAttrsAt(
 
 func TestAckPostsOneUpdateAndStopsReminders(t *testing.T) {
 	r, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 
 	setAck(t, r, pod, "looking into it")
 	ds := r.tick(start.Add(time.Minute))
@@ -74,9 +74,9 @@ func TestAckPostsOneUpdateAndStopsReminders(t *testing.T) {
 
 func TestAckOnAMemberOfTheIncident(t *testing.T) {
 	r := newRig(t, Config{})
-	root, member := entity(kube.KindNode, "n1"), entity(kube.KindPod, "web")
+	root, member := entity(kube.KindNode, "n1"), entity(kube.KindPod, "service-a")
 	r.cause(member, root, "node n1 is down")
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	require.Equal(t, root, r.only().Root)
 
@@ -90,7 +90,7 @@ func TestAckOnAMemberOfTheIncident(t *testing.T) {
 
 func TestAckRemovedResumesRemindersFromThen(t *testing.T) {
 	r, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	setAck(t, r, pod, "on it")
 	wantAction(t, r.tick(start.Add(time.Minute)), Update, ReasonAcknowledged)
 
@@ -107,8 +107,8 @@ func TestAckRemovedResumesRemindersFromThen(t *testing.T) {
 // An annotation written while the incident settles is about it.
 func TestAckPresentAtAnnouncementIsMentionedNotPosted(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
-	r.raise(at(0), podSig("web"))
+	pod := entity(kube.KindPod, "service-a")
+	r.raise(at(0), podSig("service-a"))
 	setAckAt(t, r, pod, "known issue", at(10*time.Second))
 
 	ds := r.tick(at(DefaultSettle))
@@ -121,7 +121,7 @@ func TestAckPresentAtAnnouncementIsMentionedNotPosted(t *testing.T) {
 
 func TestAckStaysUntilTheAnnotationIsGone(t *testing.T) {
 	r, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	setAck(t, r, pod, "first note")
 	wantAction(t, r.tick(start.Add(time.Minute)), Update, ReasonAcknowledged)
 
@@ -132,7 +132,7 @@ func TestAckStaysUntilTheAnnotationIsGone(t *testing.T) {
 
 func TestAckSurvivesARestore(t *testing.T) {
 	src, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	setAck(t, src, pod, "on it")
 	wantAction(t, src.tick(start.Add(time.Minute)), Update,
 		ReasonAcknowledged)
@@ -147,11 +147,11 @@ func TestAckSurvivesARestore(t *testing.T) {
 
 func TestAckedIncidentStillSendsItsResolve(t *testing.T) {
 	r, start := announcedRig(t)
-	setAck(t, r, entity(kube.KindPod, "web"), "on it")
+	setAck(t, r, entity(kube.KindPod, "service-a"), "on it")
 	wantAction(t, r.tick(start.Add(time.Minute)), Update, ReasonAcknowledged)
 
 	cleared := start.Add(2 * time.Minute)
-	r.clear(cleared, podSig("web"))
+	r.clear(cleared, podSig("service-a"))
 	var ds []Decision
 	for now := cleared; now.Before(cleared.Add(time.Hour)); now =
 		now.Add(10 * time.Second) {
@@ -236,9 +236,9 @@ func TestStaleAckDoesNotSilenceANewIncident(t *testing.T) {
 // Changing the note of a stale annotation acknowledges the new incident.
 func TestStaleAckCountsOnceItsNoteChanges(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	setAck(t, r, pod, "last week's outage")
-	r.raise(at(time.Hour), podSig("web"))
+	r.raise(at(time.Hour), podSig("service-a"))
 	ds := r.tick(at(time.Hour + DefaultSettle))
 	wantAction(t, ds, Announce, "settled")
 	require.Nil(t, ds[0].Incident.Ack)
@@ -254,9 +254,9 @@ func TestStaleAckCountsOnceItsNoteChanges(t *testing.T) {
 // incident remembers that it ignored it.
 func TestStaleAckStaysIgnoredAfterARestore(t *testing.T) {
 	src := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	setAck(t, src, pod, "last week's outage")
-	src.raise(at(time.Hour), podSig("web"))
+	src.raise(at(time.Hour), podSig("service-a"))
 	wantAction(t, src.tick(at(time.Hour+DefaultSettle)), Announce,
 		"settled")
 
@@ -265,7 +265,7 @@ func TestStaleAckStaysIgnoredAfterARestore(t *testing.T) {
 	grace := restart.Add(5 * time.Minute)
 	dst.m.Restore(src.m.Export(), grace)
 	setAckAt(t, dst, pod, "last week's outage", restart)
-	dst.raise(restart.Add(time.Minute), podSig("web"))
+	dst.raise(restart.Add(time.Minute), podSig("service-a"))
 
 	wantNone(t, dst.tick(grace.Add(time.Minute)))
 	assert.Nil(t, dst.only().Ack)
@@ -277,14 +277,14 @@ func TestStaleAckStaysIgnoredAfterARestore(t *testing.T) {
 
 func TestRestoredAckIsNotRemovedWhileTheModelIsRebuilt(t *testing.T) {
 	src, start := announcedRig(t)
-	setAck(t, src, entity(kube.KindPod, "web"), "on it")
+	setAck(t, src, entity(kube.KindPod, "service-a"), "on it")
 	wantAction(t, src.tick(start.Add(time.Minute)), Update,
 		ReasonAcknowledged)
 
 	dst := newRig(t, Config{})
 	grace := start.Add(5 * time.Minute)
 	dst.m.Restore(src.m.Export(), grace)
-	dst.raise(start.Add(2*time.Minute), podSig("web"))
+	dst.raise(start.Add(2*time.Minute), podSig("service-a"))
 
 	wantNone(t, dst.tick(start.Add(3*time.Minute)))
 	assert.NotNil(t, dst.only().Ack, "the annotation is not seen yet")
@@ -292,9 +292,9 @@ func TestRestoredAckIsNotRemovedWhileTheModelIsRebuilt(t *testing.T) {
 
 func TestAckKeptSilentlyWhenItsPodIsReplaced(t *testing.T) {
 	r := newRig(t, Config{})
-	root, member := entity(kube.KindNode, "n1"), entity(kube.KindPod, "web")
+	root, member := entity(kube.KindNode, "n1"), entity(kube.KindPod, "service-a")
 	r.cause(member, root, "node n1 is down")
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	setAck(t, r, member, "on it")
 	wantAction(t, r.tick(at(DefaultSettle+time.Minute)), Update,
@@ -315,14 +315,14 @@ func TestAckKeptSilentlyWhenItsPodIsReplaced(t *testing.T) {
 // restart keeps ignoring every one of them, not only the listed ones.
 func TestStaleAcksPastTheListStayIgnoredAfterARestore(t *testing.T) {
 	src := newRig(t, Config{})
-	src.raise(at(time.Hour), podSig("web"))
+	src.raise(at(time.Hour), podSig("service-a"))
 	wantAction(t, src.tick(at(time.Hour+DefaultSettle)), Announce,
 		"settled")
 	pods := make([]inventory.EntityID, maxAckIgnored+1)
 	src.m.mu.Lock()
-	p := src.m.lookup(entity(kube.KindPod, "web"))
+	p := src.m.lookup(entity(kube.KindPod, "service-a"))
 	for i := range pods {
-		pods[i] = entity(kube.KindPod, fmt.Sprintf("web-%d", i))
+		pods[i] = entity(kube.KindPod, fmt.Sprintf("service-a-%d", i))
 		require.True(t, src.m.staleAck(p, pods[i], t0))
 	}
 	src.m.mu.Unlock()

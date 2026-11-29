@@ -113,7 +113,7 @@ func TestDashboardAddressFollowsServicePorts(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
 	observe(t, model,
 		inventory.CoreID(kube.KindService, "kwatch", "kwatch-dashboard"),
-		kube.AttrServicePortSpecs, "443:https:dashboard,80:web:8061")
+		kube.AttrServicePortSpecs, "443:https:dashboard,80:service-a:8061")
 	observeAddresses(t, model, ingressID("a"),
 		"https a.example.com / kwatch-dashboard https")
 	assert.Equal(t, "https://a.example.com", testDashboard.address(model, nil))

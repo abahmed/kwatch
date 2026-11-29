@@ -19,8 +19,8 @@ func TestModelKindNamespaceIndex(t *testing.T) {
 	}
 	b := CoreID("pod", "shop", "b")
 	a := CoreID("pod", "shop", "a")
-	other := CoreID("pod", "billing", "a")
-	observe(b, "app=web")
+	other := CoreID("pod", "service-c", "a")
+	observe(b, "app=service-a")
 	observe(a, "app=api")
 	observe(other, "app=api")
 	observe(CoreID("deployment", "shop", "a"), "")
@@ -28,7 +28,7 @@ func TestModelKindNamespaceIndex(t *testing.T) {
 	assert.Equal(t, []EntityID{a, b}, m.EntitiesIn("pod", "shop"))
 	assert.Equal(t, []EntityID{other, a}, m.CoreEntitiesNamed("pod", "a"))
 	assert.Equal(t, map[EntityID]Value{
-		a: Text("app=api"), b: Text("app=web"),
+		a: Text("app=api"), b: Text("app=service-a"),
 	}, m.AttributeIn("pod", "shop", "labels"))
 
 	_, err := m.Apply(Observation{Kind: Gone, At: testTime, Entity: a})

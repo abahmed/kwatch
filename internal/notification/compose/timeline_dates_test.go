@@ -17,7 +17,7 @@ func timelineOf(events ...incident.Event) incident.Incident {
 // date, and the same minute on another day is its own line.
 func TestTimelineDatesLinesOnlyWhenTheySpanDays(t *testing.T) {
 	day := time.Date(2026, 10, 12, 9, 50, 0, 0, time.UTC)
-	text := "Is scaled to 0 (deployment staging/reviews)"
+	text := "Is scaled to 0 (deployment staging/service-e)"
 
 	sameDay := timeline(timelineOf(
 		incident.Event{At: day, Text: "kwatch noticed this"},

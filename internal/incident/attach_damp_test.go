@@ -15,42 +15,42 @@ import (
 // failure, does not move the failure again.
 func TestManagerDampsCauseSwingingBack(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	first, second := entity(kube.KindConfigMap, "cfg-a"),
 		entity(kube.KindConfigMap, "cfg-b")
-	r.cause(web.Entity, first, "cfg-a changed")
-	r.raise(at(0), web)
+	r.cause(serviceA.Entity, first, "cfg-a changed")
+	r.raise(at(0), serviceA)
 	r.tick(at(DefaultSettle))
-	r.cause(web.Entity, second, "cfg-b changed")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, second, "cfg-b changed")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 
-	r.cause(web.Entity, first, "cfg-a changed")
-	r.apply(at(2*time.Minute+20*time.Second), detection.Changed, web)
+	r.cause(serviceA.Entity, first, "cfg-a changed")
+	r.apply(at(2*time.Minute+20*time.Second), detection.Changed, serviceA)
 
-	assert.Equal(t, second, r.ofMember(web).Root,
+	assert.Equal(t, second, r.ofMember(serviceA).Root,
 		"a swing back within the damping keeps the failure")
 
-	r.apply(at(2*time.Minute+flipDamping), detection.Changed, web)
-	assert.Equal(t, first, r.ofMember(web).Root,
+	r.apply(at(2*time.Minute+flipDamping), detection.Changed, serviceA)
+	assert.Equal(t, first, r.ofMember(serviceA).Root,
 		"after the damping the revision is real")
 }
 
 // A finding that becomes its own root is not "explained by" itself.
 func TestManagerReviseToOwnObjectWritesNoSelfNote(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	cfg := entity(kube.KindConfigMap, "cfg")
-	r.cause(web.Entity, cfg, "cfg changed")
-	r.raise(at(0), web)
+	r.cause(serviceA.Entity, cfg, "cfg changed")
+	r.raise(at(0), serviceA)
 	r.tick(at(DefaultSettle))
-	delete(r.rule.causes, web.Entity)
+	delete(r.rule.causes, serviceA.Entity)
 
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 
 	for _, p := range r.m.Incidents() {
 		for _, e := range p.Timeline {
-			self := describe(web.Entity) + " is now explained by " +
-				describe(web.Entity)
+			self := describe(serviceA.Entity) + " is now explained by " +
+				describe(serviceA.Entity)
 			assert.False(t, strings.Contains(e.Text, self), e.Text)
 		}
 	}

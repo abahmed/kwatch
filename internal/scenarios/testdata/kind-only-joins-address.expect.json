@@ -6,7 +6,7 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n1",
-    "deployment/shop/pricing",
-    "deployment/shop/tracking"
+    "deployment/shop/queue",
+    "deployment/shop/svc-1"
   ]
 }

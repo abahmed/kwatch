@@ -189,12 +189,12 @@ func unusualEventRecurs() scenario {
 			Name: "unusual-event-recurs",
 			Description: "A Service gets repeated FailedDeployModel " +
 				"events, they stop, and they return.",
-			Root: "service/shop/web", Tier: "digest", MaxMessages: 4,
+			Root: "service/shop/service-a", Tier: "digest", MaxMessages: 4,
 			Tail: duration(40 * time.Minute),
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			svc := clusterService(c, "shop", "web", 80)
+			svc := clusterService(c, "shop", "service-a", 80)
 			c.list(svc)
 			message := "Failed deploy model due to AccessDenied: not " +
 				"authorized to perform elasticloadbalancing:" +

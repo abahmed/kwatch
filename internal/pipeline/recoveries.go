@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/incident"
@@ -73,10 +72,10 @@ func (a *announcer) jointKind(d incident.Decision) jointEnd {
 func (a *announcer) endOf(d incident.Decision) jointEnd {
 	p := d.Incident
 	switch {
-	case strings.HasPrefix(string(d.Reason),
-		incident.StoppedTrackingPrefix):
+	case incident.StoppedTracking(d.Reason):
 		return alone
-	case len(p.Removed) == 0 && !p.NamespaceRemoved:
+	case len(p.Removed) == 0 && !p.NamespaceRemoved &&
+		p.DeletedFailing.IsZero():
 		return jointRecovered
 	case !p.Subject.IsZero() && a.listedOnly(d, false) != "" &&
 		deleted(p, p.Subject):

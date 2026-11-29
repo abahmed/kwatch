@@ -25,10 +25,10 @@ func expiredSecret(
 }
 
 func TestSecretStepNamesTheIngressThatUsesIt(t *testing.T) {
-	p, members := expiredSecret(detection.Critical, "ingress/web")
+	p, members := expiredSecret(detection.Critical, "ingress/service-a")
 	steps := nextSteps(p, members)
 	if len(steps) != 1 || steps[0].Command !=
-		"kubectl get ingress web -n shop" ||
+		"kubectl get ingress service-a -n shop" ||
 		!strings.Contains(steps[0].Text, "hosts") ||
 		strings.Contains(steps[0].Text, "pods") {
 		t.Errorf("steps = %+v", steps)

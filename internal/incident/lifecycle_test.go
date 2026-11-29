@@ -10,7 +10,7 @@ import (
 
 func TestManagerSettlesThenAnnouncesOnce(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 
 	ds, next := r.m.Tick(at(10 * time.Second))
 	wantNone(t, ds)
@@ -45,7 +45,7 @@ func TestManagerPageTierSettlesFaster(t *testing.T) {
 
 func TestManagerSilentTierNeverAnnounces(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.m.mu.Lock()
 	for _, p := range r.m.incidents {
 		p.Tier = Silent
@@ -60,9 +60,9 @@ func TestManagerSilentTierNeverAnnounces(t *testing.T) {
 
 func TestManagerRecoveryBeforeAnnouncementStaysSilent(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
-	r.clear(at(10*time.Second), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
+	r.clear(at(10*time.Second), serviceA)
 
 	wantNone(t, r.tick(at(DefaultSettle)))
 	if got := r.only(); got.State != Resolved || got.Revision != 0 {
@@ -72,12 +72,12 @@ func TestManagerRecoveryBeforeAnnouncementStaysSilent(t *testing.T) {
 
 func TestManagerResolvesAfterHold(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 
 	gone := at(100 * time.Second)
-	r.clear(gone, web)
+	r.clear(gone, serviceA)
 	r.tick(gone)
 	if r.only().State != Recovering {
 		t.Fatal("incident should be recovering")
@@ -100,13 +100,13 @@ func TestManagerResolvesAfterHold(t *testing.T) {
 
 func TestManagerRecurrenceInsideHoldIsSilent(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	r.tick(at(DefaultSettle))
 
-	r.clear(at(100*time.Second), web)
+	r.clear(at(100*time.Second), serviceA)
 	r.tick(at(100 * time.Second))
-	r.raise(at(110*time.Second), web)
+	r.raise(at(110*time.Second), serviceA)
 
 	wantNone(t, r.tick(at(110*time.Second)))
 	got := r.only()
@@ -117,17 +117,17 @@ func TestManagerRecurrenceInsideHoldIsSilent(t *testing.T) {
 
 func TestManagerFlappingIncidentGoesQuietThenResolves(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	r.tick(at(DefaultSettle))
 
 	now := at(100 * time.Second)
 	var ds []Decision
 	for i := 0; i < DefaultFlapCycles; i++ {
-		r.clear(now, web)
+		r.clear(now, serviceA)
 		wantNone(t, r.tick(now))
 		now = now.Add(10 * time.Second)
-		r.raise(now, web)
+		r.raise(now, serviceA)
 		ds = r.tick(now)
 	}
 	wantAction(t, ds, Update, "flapping")
@@ -136,7 +136,7 @@ func TestManagerFlappingIncidentGoesQuietThenResolves(t *testing.T) {
 	}
 	wantNone(t, r.tick(now.Add(time.Minute)))
 
-	r.clear(now.Add(time.Minute), web)
+	r.clear(now.Add(time.Minute), serviceA)
 	quiet := now.Add(time.Minute)
 	_, next := r.m.Tick(quiet)
 	if next != DefaultMaxHold {
@@ -149,17 +149,17 @@ func TestManagerFlappingIncidentGoesQuietThenResolves(t *testing.T) {
 
 func TestManagerFlappingResetsQuietWhenFailingAgain(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	r.tick(at(DefaultSettle))
 	r.m.mu.Lock()
-	p := r.m.lookup(web.Entity)
+	p := r.m.lookup(serviceA.Entity)
 	p.State = Flapping
 	r.m.mu.Unlock()
 
-	r.clear(at(time.Minute), web)
+	r.clear(at(time.Minute), serviceA)
 	r.tick(at(time.Minute))
-	r.raise(at(2*time.Minute), web)
+	r.raise(at(2*time.Minute), serviceA)
 	wantNone(t, r.tick(at(2*time.Minute)))
 	if !r.only().RecoveringSince.IsZero() {
 		t.Fatal("failing again should reset the quiet period")
@@ -168,9 +168,9 @@ func TestManagerFlappingResetsQuietWhenFailingAgain(t *testing.T) {
 
 func TestManagerForgetsResolvedIncidentsAfterRemember(t *testing.T) {
 	r := newRig(t, Config{Remember: time.Hour})
-	web := podSig("web")
-	r.raise(at(0), web)
-	r.clear(at(time.Second), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
+	r.clear(at(time.Second), serviceA)
 	r.tick(at(DefaultSettle))
 	if len(r.m.Export()) != 1 {
 		t.Fatal("resolved incident should be remembered")
@@ -183,15 +183,15 @@ func TestManagerForgetsResolvedIncidentsAfterRemember(t *testing.T) {
 
 func TestManagerRecurrenceOpensLinkedIncident(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
-	r.clear(at(time.Second), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
+	r.clear(at(time.Second), serviceA)
 	r.tick(at(DefaultSettle))
-	first := r.idOf(web.Entity)
+	first := r.idOf(serviceA.Entity)
 
 	again := at(2 * time.Hour)
-	r.raise(again, web)
-	got := r.of(web.Entity)
+	r.raise(again, serviceA)
+	got := r.of(serviceA.Entity)
 	if got.ID == first || got.Previous != first {
 		t.Fatalf("recurrence should be a new incident linked to %s: %+v",
 			first, got)

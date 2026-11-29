@@ -19,7 +19,7 @@ func waitingService(t *testing.T, class string) (
 ) {
 	t.Helper()
 	m := newTestModel()
-	svc := newID(kube.KindService, "shop", "web")
+	svc := newID(kube.KindService, "shop", "service-a")
 	attrs := map[string]inventory.Value{
 		kube.AttrServiceType:  inventory.Text("LoadBalancer"),
 		kube.AttrLoadBalancer: inventory.Bool(false),
@@ -99,7 +99,7 @@ func TestLoadBalancerWaitTierFollowsImpact(t *testing.T) {
 	assert.Equal(t, detection.Info, waitFinding(t, m, svc, 12*time.Minute)[0].
 		Severity, "a brand-new Service waits in the digest")
 
-	ing := newID(kube.KindIngress, "shop", "web")
+	ing := newID(kube.KindIngress, "shop", "service-a")
 	put(m, ing, t0, nil)
 	link(m, ing, inventory.RoutesTo, svc)
 	assert.Equal(t, detection.Warning, waitFinding(t, m, svc,
@@ -126,7 +126,7 @@ func TestLoadBalancerWaitAfterLosingItsAddressNotifies(t *testing.T) {
 
 func TestLoadBalancerWaitCountsFromTheTypeChange(t *testing.T) {
 	m := newTestModel()
-	svc := newID(kube.KindService, "shop", "web")
+	svc := newID(kube.KindService, "shop", "service-a")
 	put(m, svc, t0, map[string]inventory.Value{
 		kube.AttrServiceType:  inventory.Text("ClusterIP"),
 		kube.AttrLoadBalancer: inventory.Bool(false),

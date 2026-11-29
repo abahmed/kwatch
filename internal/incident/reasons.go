@@ -1,5 +1,7 @@
 package incident
 
+import "strings"
+
 // Reason says why a decision was made. Renderers and the audit trail
 // switch on the declared values; resolve reasons also carry a duration
 // ("healthy for 5m0s"), which is why this is a string type.
@@ -45,6 +47,28 @@ const ReasonRecoveredUnheard Reason = "recovered before it was announced"
 // of replicas. The reason names the cap and says the coverage check
 // carries on, since "healthy" would be false (see stoppedTracking).
 const StoppedTrackingPrefix = "stopped tracking after "
+
+// StoppedTracking reports a resolve reason of an incident kwatch
+// stopped watching at a cap (StoppedTrackingPrefix) instead of seeing
+// it recover; StillCrashing, one of those held by a container that
+// kept crashing (StillCrashingNote). Readers of a stored reason, such
+// as the timeline note of a resolve, share these.
+func StoppedTracking(why Reason) bool {
+	return strings.HasPrefix(string(why), StoppedTrackingPrefix)
+}
+
+// StillCrashing reports a StoppedTracking reason held by a container
+// that kept crashing.
+func StillCrashing(why Reason) bool {
+	return StoppedTracking(why) &&
+		strings.HasSuffix(string(why), StillCrashingNote)
+}
+
+// ReasonDeletedWhileFailing closes an incident whose failing object was
+// deleted before it recovered: the resolve says it was deleted, never
+// that it is healthy. Like the "healthy for" reasons it is a resolve
+// reason, so it is not in AllReasons.
+const ReasonDeletedWhileFailing Reason = "deleted while failing"
 
 // AllReasons lists every fixed reason, for tests that check a consumer
 // handles each one. Resolve reasons that carry a duration are not fixed.

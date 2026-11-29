@@ -19,14 +19,14 @@ func rcaEndpointScenarios() []scenario {
 
 const rcaExternalDB = "ext-db.corp.example:5432"
 
-// rcaDatabaseFleet lists three Deployments of "shop" whose containers
+// rcaDatabasePool lists three Deployments of "shop" whose containers
 // read the external database address from DATABASE_URL, with replicas
 // spread over nodes.
-func rcaDatabaseFleet(
+func rcaDatabasePool(
 	c *cluster, replicas int32, nodes []string,
 ) []*workload {
-	var fleet []*workload
-	for _, name := range []string{"web", "api", "worker"} {
+	var pool []*workload
+	for _, name := range []string{"service-a", "api", "worker"} {
 		w := c.deployment("shop", name,
 			"registry.example.com/"+name+":1.0", replicas)
 		configTemplate(w, func(spec *corev1.PodSpec) {
@@ -38,9 +38,9 @@ func rcaDatabaseFleet(
 		for i, node := range nodes {
 			c.list(w.pod(i, node))
 		}
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
-	return fleet
+	return pool
 }
 
 // endpointAnswersProbe: all replicas of three workloads time out on the
@@ -58,7 +58,7 @@ func endpointAnswersProbe() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := rcaDatabaseFleet(c, 2, []string{"n1", "n2"})
+			pool := rcaDatabasePool(c, 2, []string{"n1", "n2"})
 			db := inventory.CoreID(kube.KindExternalEndpoint, "",
 				rcaExternalDB)
 			c.probe(db, "")
@@ -66,7 +66,7 @@ func endpointAnswersProbe() scenario {
 			message := "dial tcp " + rcaExternalDB + ": i/o timeout"
 			for round := int32(1); round <= 5; round++ {
 				c.probe(db, "")
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(
 						w.pod(0, "n1", crashLoop(1, "Error", message,
 							round)),
@@ -99,7 +99,7 @@ func nodeEgressExternalEndpoint() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
-			fleet := rcaDatabaseFleet(c, 3, []string{"n1", "n2", "n3"})
+			pool := rcaDatabasePool(c, 3, []string{"n1", "n2", "n3"})
 			db := inventory.CoreID(kube.KindExternalEndpoint, "",
 				rcaExternalDB)
 			c.probe(db, "")
@@ -107,7 +107,7 @@ func nodeEgressExternalEndpoint() scenario {
 			message := "dial tcp " + rcaExternalDB + ": i/o timeout"
 			for round := int32(1); round <= 5; round++ {
 				c.probe(db, "")
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(2, "n3", crashLoop(1, "Error", message,
 						round)))
 					w.setReady(2)

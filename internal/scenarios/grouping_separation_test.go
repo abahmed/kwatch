@@ -48,7 +48,7 @@ func memberNames(p incident.Incident) []string {
 }
 
 // ownsNothingOf reports whether none of the members of p belongs to the
-// workload app, a Deployment name such as "pay".
+// workload app, a Deployment name such as "service-i".
 func ownsNothingOf(p incident.Incident, app string) bool {
 	for _, name := range memberNames(p) {
 		if strings.Contains(name, "/"+app) {
@@ -63,18 +63,18 @@ func ownsNothingOf(p incident.Incident, app string) bool {
 func crashTwoAtOnce(namespaces [2]string) func(c *cluster) {
 	return func(c *cluster) {
 		c.list(c.node("n0", "zone-a"), c.node("n1", "zone-a"))
-		var fleet []*workload
+		var pool []*workload
 		for i, node := range []string{"n0", "n1"} {
 			w := c.deployment(namespaces[i], []string{"orders", "search"}[i],
 				"registry.example.com/app:1.0", 1)
 			c.list(w.deployment, w.replicaSet, w.pod(0, node))
-			fleet = append(fleet, w)
+			pool = append(pool, w)
 		}
 		c.after(2 * time.Minute)
 		errs := []string{"fatal: ledger lost its own dependency",
 			"fatal: geocoder lost its own dependency"}
 		for restarts := int32(1); restarts <= 5; restarts++ {
-			for i, w := range fleet {
+			for i, w := range pool {
 				c.update(w.pod(0, []string{"n0", "n1"}[i], crashLoop(1,
 					"Error", errs[i], restarts)))
 				w.setReady(0)
@@ -90,7 +90,7 @@ func crashTwoAtOnce(namespaces [2]string) func(c *cluster) {
 func TestSimultaneousUnrelatedFailuresStaySeparate(t *testing.T) {
 	cases := map[string][2]string{
 		"same namespace":       {"shop", "shop"},
-		"different namespaces": {"shop", "billing"},
+		"different namespaces": {"shop", "service-c"},
 	}
 	for name, ns := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -111,15 +111,15 @@ func TestSimultaneousUnrelatedFailuresStaySeparate(t *testing.T) {
 // into it app8, in the same namespace, starts crashing after its own bad
 // release, a cause of its own.
 func buildOutageWithOwnCause(c *cluster) {
-	fleet, nodes := outageFleet(c, 15)
+	pool, nodes := outagePool(c, 15)
 	c.after(2 * time.Minute)
 	for restarts := int32(1); restarts <= 5; restarts++ {
 		for i := range 8 {
-			outageCrash(c, fleet[i], nodes[i], i, restarts)
+			outageCrash(c, pool[i], nodes[i], i, restarts)
 			c.after(time.Second)
 		}
 		if restarts == 2 {
-			releaseCrash(c, fleet[8], nodes[8])
+			releaseCrash(c, pool[8], nodes[8])
 		}
 		c.after(20 * time.Second)
 	}
@@ -163,18 +163,18 @@ func TestOwnCauseDuringNamespaceOutageIsNotFolded(t *testing.T) {
 
 // buildNodeLostThenOther loses node n2 and, thirty seconds later, while
 // that outage is still settling, starts another failure on other nodes.
-func buildNodeLostThenOther(other func(c *cluster, fleet []*workload)) func(
+func buildNodeLostThenOther(other func(c *cluster, pool []*workload)) func(
 	c *cluster,
 ) {
 	return func(c *cluster) {
 		n2 := c.node("n2", "zone-a")
 		c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-b"))
 		nodes := []string{"n1", "n2", "n3"}
-		fleet := nodeFleet(c, "shop", []string{"cart", "pay"}, nodes)
+		pool := nodePool(c, "shop", []string{"cart", "service-i"}, nodes)
 		c.after(2 * time.Minute)
 		nodeLose(c, n2)
 		c.after(30 * time.Second)
-		other(c, fleet)
+		other(c, pool)
 		for range 8 {
 			c.after(time.Minute)
 		}
@@ -185,17 +185,17 @@ func buildNodeLostThenOther(other func(c *cluster, fleet []*workload)) func(
 // own cause: the node outage does not take it in.
 func TestOwnCauseDuringNodeOutageSettleIsNotMerged(t *testing.T) {
 	result := replayBuilt(t, 10*time.Minute, buildNodeLostThenOther(
-		func(c *cluster, fleet []*workload) {
-			pay := fleet[1]
-			rs := pay.rollout(func(spec *corev1.PodSpec) {
-				spec.Containers[0].Image = "registry.example.com/pay:2.0"
+		func(c *cluster, pool []*workload) {
+			serviceI := pool[1]
+			rs := serviceI.rollout(func(spec *corev1.PodSpec) {
+				spec.Containers[0].Image = "registry.example.com/service-i:2.0"
 			})
-			c.update(pay.deployment)
+			c.update(serviceI.deployment)
 			c.create(rs)
 			for restarts := int32(1); restarts <= 4; restarts++ {
-				c.update(pay.pod(0, "n1", startedNow, crashLoop(2, "Error",
+				c.update(serviceI.pod(0, "n1", startedNow, crashLoop(2, "Error",
 					"panic: assignment to entry in nil map", restarts)),
-					pay.pod(2, "n3", startedNow, crashLoop(2, "Error",
+					serviceI.pod(2, "n3", startedNow, crashLoop(2, "Error",
 						"panic: assignment to entry in nil map", restarts)))
 				c.after(30 * time.Second)
 			}
@@ -205,8 +205,8 @@ func TestOwnCauseDuringNodeOutageSettleIsNotMerged(t *testing.T) {
 	node, ok := roots["node//n2"]
 	require.True(t, ok, pageTexts(result))
 	assert.Empty(t, node.Merged, pageTexts(result))
-	assert.True(t, ownsNothingOf(node, "pay"), memberNames(node))
-	own, ok := roots["deployment/shop/pay"]
+	assert.True(t, ownsNothingOf(node, "service-i"), memberNames(node))
+	own, ok := roots["deployment/shop/service-i"]
 	require.True(t, ok, pageTexts(result))
 	assert.NotContains(t, memberNames(own), "node//n2")
 }

@@ -8,13 +8,13 @@
   var KW = window.KW;
   var LQ = function () { return KW.listQuery; };
 
-  /* The table's columns. Severity and title are always shown; the
-     title also carries how often an issue failed again (× 3) and the
-     New / Changed mark. "When" is how long an active issue has been
+  /* The table's columns. The title is always shown; it also carries
+     the level in words (with the row's colour bar, the one severity
+     signal: a saved "sev" column is dropped), how often an issue
+     failed again (× 3) and the New / Changed mark. "When" is how long an active issue has been
      going on, or when a resolved one resolved (issuetable.js). */
   var COLUMNS = [
     { key: "title", label: "Issue", sort: "title", always: true },
-    { key: "sev", label: "Severity", sort: "severity", always: true },
     { key: "where", label: "Where", sort: "namespace" },
     { key: "status", label: "Status", sort: "status" },
     { key: "last", label: "When (happening now or resolved)", sort: "last" },
@@ -22,10 +22,10 @@
     { key: "started", label: "Start time", sort: "started" },
     { key: "dur", label: "Duration", sort: "duration" }
   ];
-  var SHOWN = ["title", "sev", "where", "status", "last"];
+  var SHOWN = ["title", "where", "status", "last"];
   /* Column presets of the Columns panel. */
   var PRESETS = [
-    { id: "compact", label: "Compact", cols: ["title", "sev", "where", "last"] },
+    { id: "compact", label: "Compact", cols: ["title", "where", "last"] },
     { id: "standard", label: "Standard", cols: SHOWN },
     { id: "all", label: "Everything", cols: COLUMNS.map(function (c) { return c.key; }) }
   ];
@@ -96,11 +96,16 @@
     ["cols", "order", "widths"].forEach(function (k) { KW.store.set(k, undefined); });
   }
 
-  /* useView puts a saved view's columns back. */
+  /* useView puts a saved view's columns back. A view saved before
+     views kept columns has none: the columns shown stay as they are;
+     one without widths keeps the widths dragged. */
   function useView(v) {
+    if (!Array.isArray(v.cols)) return;
     if (Array.isArray(v.order)) KW.store.set("order", migrate(v.order));
-    if (Array.isArray(v.cols)) KW.store.set("cols", migrate(v.cols));
-    KW.store.set("widths", v.widths && typeof v.widths === "object" ? v.widths : undefined);
+    KW.store.set("cols", migrate(v.cols));
+    if (v.widths && typeof v.widths === "object") {
+      KW.store.set("widths", v.widths);
+    }
   }
 
   function oneOf(v, allowed, fallback) {
@@ -131,16 +136,35 @@
     KW.look(text, contrast ? "more" : "");
   }
 
-  /* start: the view "/issues" opens with when the address has none. */
+  /* start: the view "/issues" opens with when the address has none.
+     The default view opens once a session, with its columns, as a
+     click on it does; later a bare /issues keeps what the reader set
+     since (columns, widths) and opens with the stored options. */
   function start() {
     var v = defaultView();
-    if (v) return LQ().parse(v.query);
+    if (v && firstStart()) {
+      useView(v);
+      return LQ().parse(v.query);
+    }
     var o = options(), f = LQ().blank();
     f.status = o.status;
     f.sort = o.sort;
     f.dir = o.sort ? o.dir : "";
     f.pageSize = o.size;
     return f;
+  }
+
+  /* firstStart reports the first start of this session (this tab
+     since it opened, across page loads) and marks it done. */
+  var started = false;
+  function firstStart() {
+    var KEY = "kwatch.defaultViewUsed", first = !started;
+    started = true;
+    try {
+      first = first && !window.sessionStorage.getItem(KEY);
+      window.sessionStorage.setItem(KEY, "1");
+    } catch (e) { /* no session storage: this page's memory only */ }
+    return first;
   }
 
   /* reset puts every view option back, Local times included (the
@@ -196,6 +220,14 @@
     return true;
   }
 
+  /* updateView puts the filters (query) and the columns shown now
+     into the saved view name, keeping its name and default mark. It
+     returns what saveView does, or false for a view not saved. */
+  function updateView(name, query) {
+    if (find(views(), name) < 0) return false;
+    return saveView(name, query);
+  }
+
   function removeView(name) {
     var list = views(), at = find(list, name);
     if (at >= 0) list.splice(at, 1);
@@ -230,7 +262,8 @@
     resetColumns: resetColumns, useView: useView, options: options,
     setLook: setLook,
     start: start, reset: reset, views: views, saveView: saveView,
-    removeView: removeView, renameView: renameView, setDefault: setDefault,
+    updateView: updateView, removeView: removeView,
+    renameView: renameView, setDefault: setDefault,
     defaultView: defaultView,
     set: function (k, v) { KW.store.set(k, v); } };
 })();

@@ -11,7 +11,7 @@ import (
 )
 
 func attemptFacts() caseFacts {
-	api := inventory.CoreID(kube.KindDeployment, "shop", "payments")
+	api := inventory.CoreID(kube.KindDeployment, "shop", "service-b")
 	change := inventory.Change{Entity: api, Actor: "alice", Revision: "15",
 		At: at(30, 0)}
 	return caseFacts{now: at(40, 0), fix: &change, p: incident.Incident{
@@ -21,12 +21,12 @@ func attemptFacts() caseFacts {
 func TestAttemptSentencesSayWhatStartedAndWhatFailed(t *testing.T) {
 	f := attemptFacts()
 	if got := attemptSentences(f)[0].text; got !=
-		"Rollout 15 of payments in shop started at 14:30 UTC (alice); "+
+		"Rollout 15 of service-b in shop started at 14:30 UTC (alice); "+
 			"watching." {
 		t.Errorf("started: %q", got)
 	}
 	if got := stillFailingSentences(f)[0].text; got !=
-		"payments in shop is still failing 10 minutes after rollout 15." {
+		"service-b in shop is still failing 10 minutes after rollout 15." {
 		t.Errorf("late: %q", got)
 	}
 	want := "Fixed by rollout 15 (alice) after 18 minutes"
@@ -64,7 +64,7 @@ func TestAttemptShortNamesTheWorkload(t *testing.T) {
 	} {
 		var msg notification.Message
 		fill(&msg, "🟠", sentences)
-		if !strings.Contains(msg.Short, "payments") {
+		if !strings.Contains(msg.Short, "service-b") {
 			t.Errorf("%s: Short %q does not name the workload", name,
 				msg.Short)
 		}

@@ -17,18 +17,18 @@ import (
 // update and no new root message.
 func TestNotifyIncidentReopensWithAFailingAgainUpdate(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
 	first := r.only()
 	require.Equal(t, Notify, first.Tier)
 
-	r.clear(at(2*time.Minute), web)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
 	wantAction(t, r.tick(at(2*time.Minute+DefaultHold)), Resolve,
 		"healthy for 3m0s")
 
 	again := at(20 * time.Minute)
-	r.raise(again, web)
+	r.raise(again, serviceA)
 	ds := r.tick(again.Add(DefaultReviseSettle))
 	wantAction(t, ds, Update, ReasonFailingAgain)
 	got := ds[0].Incident
@@ -39,7 +39,7 @@ func TestNotifyIncidentReopensWithAFailingAgainUpdate(t *testing.T) {
 	assert.Len(t, r.m.Incidents(), 1)
 
 	// And it resolves under the same ID again.
-	r.clear(again.Add(3*time.Minute), web)
+	r.clear(again.Add(3*time.Minute), serviceA)
 	r.tick(again.Add(3 * time.Minute))
 	ds = r.tick(again.Add(3*time.Minute + 2*ChronicFactor*DefaultHold))
 	require.Len(t, ds, 1)
@@ -53,7 +53,7 @@ func TestNotifyIncidentReopensWithAFailingAgainUpdate(t *testing.T) {
 func digestRecurs(t *testing.T, heldFirst bool) (*rig, Decision) {
 	t.Helper()
 	r := newRig(t, Config{})
-	ds0 := sig(entity(kube.KindPod, "web"), reasons.ServiceUnused,
+	ds0 := sig(entity(kube.KindPod, "service-a"), reasons.ServiceUnused,
 		detection.Warning)
 	r.raise(at(0), ds0)
 	ds := r.tick(at(DefaultSettle))
@@ -101,18 +101,18 @@ func TestUnlistedDigestIncidentIsNotReopened(t *testing.T) {
 // flap collapses into fewer messages.
 func TestReopenedIncidentWaitsLongerBeforeResolving(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	r.clear(at(2*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
 	wantAction(t, r.tick(at(2*time.Minute+DefaultHold)), Resolve,
 		"healthy for 3m0s")
 
 	again := at(20 * time.Minute)
-	r.raise(again, web)
+	r.raise(again, serviceA)
 	wantAction(t, r.tick(again.Add(DefaultReviseSettle)), Update,
 		ReasonFailingAgain)
-	r.clear(again.Add(2*time.Minute), web)
+	r.clear(again.Add(2*time.Minute), serviceA)
 	r.tick(again.Add(2 * time.Minute))
 	// One recent recovery doubles the hold; the re-opening multiplies it.
 	hold := 2 * ChronicFactor * DefaultHold
@@ -130,7 +130,7 @@ func TestReopenMatchesAnyModeTheIncidentHad(t *testing.T) {
 	} {
 		t.Run(string(again), func(t *testing.T) {
 			r := newRig(t, Config{})
-			crash := podSig("web")
+			crash := podSig("service-a")
 			crash.Mode = detection.ModeCrashLoop
 			waiting := sig(crash.Entity, reasons.NotReady, detection.Warning)
 			waiting.Mode = detection.ModeNotReady
@@ -157,7 +157,7 @@ func TestReopenMatchesAnyModeTheIncidentHad(t *testing.T) {
 // A failure the incident never had is not the same failure.
 func TestReopenNeedsAModeTheIncidentHad(t *testing.T) {
 	r := newRig(t, Config{})
-	crash := podSig("web")
+	crash := podSig("service-a")
 	crash.Mode = detection.ModeCrashLoop
 	announced(t, r, crash)
 	r.clear(at(2*time.Minute), crash)

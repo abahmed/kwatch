@@ -17,7 +17,7 @@ func heldoutStartupScenarios() []scenario {
 		heldoutLivenessTooAggressive()}
 }
 
-// heldoutPullSecretRotated: automation rotates the payments namespace's
+// heldoutPullSecretRotated: automation rotates the service-b namespace's
 // image pull Secret and writes a token that the private registry does
 // not accept. Running pods are unaffected, but when the ledger scales
 // from 2 to 4 the new replicas fail to pull with 401 Unauthorized. The
@@ -31,10 +31,10 @@ func heldoutPullSecretRotated() scenario {
 			Description: "A namespace's image pull Secret is rotated to " +
 				"a token the registry rejects; new replicas fail to pull " +
 				"with 401 while another namespace pulls fine.",
-			Root: "secret/payments/pull-creds", Tier: "notify",
+			Root: "secret/service-b/pull-creds", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"registry//" + heldoutRegistry,
-				"deployment/payments/ledger", "deployment/risk/scorer",
+				"deployment/service-b/ledger", "deployment/risk/scorer",
 				"node//p1", "node//p2"},
 		},
 		build: buildHeldoutPullSecret,
@@ -46,16 +46,16 @@ const heldoutRegistry = "images.internal.example"
 
 func buildHeldoutPullSecret(c *cluster) {
 	c.list(c.node("p1", "zone-a"), c.node("p2", "zone-b"))
-	ledger := heldoutPrivateApp(c, "payments", "ledger", "pull-creds")
+	ledger := heldoutPrivateApp(c, "service-b", "ledger", "pull-creds")
 	scorer := heldoutPrivateApp(c, "risk", "scorer", "registry-auth")
-	c.list(heldoutPullSecret(c, "payments", "pull-creds", "token-v7"),
+	c.list(heldoutPullSecret(c, "service-b", "pull-creds", "token-v7"),
 		heldoutPullSecret(c, "risk", "registry-auth", "token-r2"))
 	for _, w := range []*workload{ledger, scorer} {
 		c.list(w.objects())
 		c.list(w.pod(0, "p1"), w.pod(1, "p2"))
 	}
 	c.after(2 * time.Minute)
-	c.update(heldoutPullSecret(c, "payments", "pull-creds", "token-v8"))
+	c.update(heldoutPullSecret(c, "service-b", "pull-creds", "token-v8"))
 	c.after(6 * time.Minute)
 	setReplicas(scorer, 3)
 	scorer.setReady(2)

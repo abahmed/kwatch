@@ -27,13 +27,19 @@ import (
 //     "guard-svc.tls";
 //   - the same API domain: objects stuck on finalizer
 //     runs.example.com/cleanup and a webhook named
-//     mutate.runs.example.com.
+//     mutate.runs.example.com;
+//   - the same release: a release stuck uninstalling and the objects
+//     that carry its name, or cluster-scoped ones named after it
+//     (joinReleases).
 //
 // Each linked group of at least two objects with an anchor is marked
 // a leftover of its best anchor (rootRank): a workload, else a Service,
 // else a release, else, for workloads parked at zero replicas that
-// routes still reach, their namespace. Only findings low alone are
-// read: a live failure is never a leftover and keeps its own incident.
+// routes still reach, their namespace; a release that ties several
+// workloads or Services of the group roots it instead. Findings low
+// alone are read first. A live failure is never a leftover and keeps
+// its own incident; a webhook that is not low alone joins only the
+// group of an install that was removed (leftover_removal.go).
 
 // linkLeftovers marks the findings of s and transitions that are
 // leftovers of one removed controller with it (detection.Finding's
@@ -41,13 +47,13 @@ import (
 // place: the caller still owns them.
 func linkLeftovers(
 	s explain.Snapshot, transitions []detection.Transition,
-) (explain.Snapshot, []detection.Transition) {
+) (explain.Snapshot, []detection.Transition, map[detection.Key]bool) {
 	if s.Model == nil {
-		return s, transitions
+		return s, transitions, nil
 	}
-	marks := leftoverMarks(s)
+	marks, removed := leftoverMarks(s)
 	if len(marks) == 0 {
-		return s, transitions
+		return s, transitions, nil
 	}
 	findings := make(map[inventory.EntityID][]detection.Finding,
 		len(s.Findings))
@@ -59,7 +65,7 @@ func linkLeftovers(
 	for i := range out {
 		out[i].Finding = marked(out[i].Finding, marks)
 	}
-	return s, out
+	return s, out, removed
 }
 
 // markAll is list with each marked finding marked; list itself when
@@ -93,20 +99,21 @@ func marked(
 }
 
 // leftoverMarks maps each finding of a linked group to the group's
-// root.
+// root: first the groups of low findings, then the groups of every
+// finding whose root was removed (removalMarks). removed lists the
+// keys marked that are not low alone.
 func leftoverMarks(
 	s explain.Snapshot,
-) map[detection.Key]inventory.EntityID {
-	var clues []leftoverClue
+) (map[detection.Key]inventory.EntityID, map[detection.Key]bool) {
+	var clues, others []leftoverClue
 	for _, list := range s.Findings {
 		for _, f := range list {
 			if c, ok := clueOf(s.Model, f); ok {
 				clues = append(clues, c)
+			} else if c, ok := removalClue(s.Model, f); ok {
+				others = append(others, c)
 			}
 		}
-	}
-	if len(clues) < minLeftovers {
-		return nil
 	}
 	marks := map[detection.Key]inventory.EntityID{}
 	for _, group := range linkClues(clues) {
@@ -118,20 +125,38 @@ func leftoverMarks(
 			marks[c.key] = root
 		}
 	}
-	return marks
+	if len(others) == 0 {
+		return marks, nil
+	}
+	return marks, removalMarks(s.Model, append(clues, others...), marks)
 }
 
 // groupRoot is the best anchor of group: the highest rootRank, then the
-// first by name. ok is false when no anchor may root it.
+// first by name. ok is false when no anchor may root it. Several
+// anchors of that rank, such as the two Services of one removed
+// engine, are one install when a release ties them: the release roots
+// the group, as every member was left behind by it.
 func groupRoot(group []leftoverClue) (inventory.EntityID, bool) {
-	var best inventory.EntityID
-	rank := 0
+	var best, release inventory.EntityID
+	rank, tops := 0, map[inventory.EntityID]bool{}
 	for _, c := range group {
 		r := rootRank(c.anchor)
+		if c.anchor.Kind == kube.KindHelmRelease {
+			release = c.anchor
+		}
+		if r > rank {
+			clear(tops)
+		}
+		if r >= rank && r > 0 {
+			tops[c.anchor] = true
+		}
 		if r > rank || r == rank && r > 0 &&
 			c.anchor.String() < best.String() {
 			best, rank = c.anchor, r
 		}
+	}
+	if len(tops) > 1 && !release.IsZero() {
+		return release, true
 	}
 	return best, rank > 0
 }

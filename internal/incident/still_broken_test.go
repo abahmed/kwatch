@@ -62,19 +62,19 @@ func TestShortWorkloadWithoutFailingPodsDoesNotBlockResolve(t *testing.T) {
 func TestFlappingIncidentDoesNotResolveWhileWorkloadIsBroken(t *testing.T) {
 	r := newRig(t, Config{})
 	deploy, _ := r.workloadRig(t, 2, 0, 5)
-	web := podSig("web")
-	container := entity(kube.KindContainer, "web.app")
-	r.setAttrs(web.Entity, map[string]inventory.Value{
+	serviceA := podSig("service-a")
+	container := entity(kube.KindContainer, "service-a.app")
+	r.setAttrs(serviceA.Entity, map[string]inventory.Value{
 		kube.AttrReady: inventory.Bool(false)})
 	r.setAttrs(container, map[string]inventory.Value{
 		kube.AttrRestarts: inventory.Number(9)})
-	r.relate(web.Entity, inventory.OwnedBy, deploy)
-	r.relate(container, inventory.PartOf, web.Entity)
+	r.relate(serviceA.Entity, inventory.OwnedBy, deploy)
+	r.relate(container, inventory.PartOf, serviceA.Entity)
 	runCycles(r, 2*time.Minute, 4*time.Minute, 30*time.Minute)
 	require.Equal(t, Flapping, r.only().State)
 
 	last := 30 * time.Minute
-	r.clear(at(last), web)
+	r.clear(at(last), serviceA)
 	r.tick(at(last))
 	wantNone(t, r.tick(at(last+DefaultMaxHold)))
 	wantNone(t, r.tick(at(last+2*DefaultMaxHold)))

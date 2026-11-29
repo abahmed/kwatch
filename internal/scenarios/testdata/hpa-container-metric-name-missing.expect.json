@@ -1,7 +1,7 @@
 {
   "name": "hpa-container-metric-name-missing",
   "description": "An HPA's containerResource metric names a container that the pods no longer have; it cannot scale.",
-  "root": "horizontalpodautoscaler/shop/web",
+  "root": "horizontalpodautoscaler/shop/service-a",
   "tier": "digest",
   "maxMessages": 2,
   "mustNotBlame": [

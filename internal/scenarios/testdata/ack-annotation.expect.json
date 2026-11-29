@@ -1,7 +1,7 @@
 {
   "name": "ack-annotation",
   "description": "A crash-looping Deployment is acknowledged with an annotation; it stays quiet for eight days, and the removal of the annotation is told.",
-  "root": "deployment/shop/payments",
+  "root": "deployment/shop/service-b",
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [

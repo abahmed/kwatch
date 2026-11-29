@@ -20,7 +20,7 @@ func TestClaimUnusedIdleWorkloadsAndAdvice(t *testing.T) {
 	}{
 		"deployment scaled to zero": {"data", func(
 			m *inventory.Model, claim inventory.EntityID) {
-			d := newID(kube.KindDeployment, "shop", "web")
+			d := newID(kube.KindDeployment, "shop", "service-a")
 			put(m, d, t0, map[string]inventory.Value{
 				kube.AttrReplicas: inventory.Number(0)})
 			link(m, d, inventory.References, claim)

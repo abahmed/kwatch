@@ -32,17 +32,17 @@ func TestDependencyWordsNameTheDependencyAndQuoteTheLog(t *testing.T) {
 func TestDependencyStepsCheckTheServiceOrTheAddress(t *testing.T) {
 	inCluster := dependencyCause(string(explain.ModeDependencyService),
 		"dial tcp cache.data:6379: connect: connection refused")
-	steps := dependencySteps(inCluster, "web", "api")
+	steps := dependencySteps(inCluster, "service-a", "api")
 	if len(steps) != 1 || steps[0].Command !=
 		"kubectl get svc,endpoints cache -n data" {
 		t.Fatalf("steps = %+v", steps)
 	}
 	named := dependencyCause(string(explain.ModeDependencyUnreachable),
 		"RedisConnectionException: It was not possible to connect")
-	steps = dependencySteps(named, "web", "api")
+	steps = dependencySteps(named, "service-a", "api")
 	if len(steps) != 1 || steps[0].Command != "" || steps[0].Text !=
 		"Check the Redis address in api's configuration and that it "+
-			"is reachable from web" {
+			"is reachable from service-a" {
 		t.Fatalf("steps = %+v", steps)
 	}
 }
@@ -76,7 +76,7 @@ func TestDependencyMessageNeverShowsUserinfo(t *testing.T) {
 			"12345") || strings.Contains(words, "98765") {
 			t.Errorf("%q: words = %q", line, words)
 		}
-		steps := dependencySteps(p.Cause, "web", "api")
+		steps := dependencySteps(p.Cause, "service-a", "api")
 		if len(steps) != 1 || strings.Contains(steps[0].Text, "admin") ||
 			strings.Contains(steps[0].Text, "default:") {
 			t.Errorf("%q: steps = %+v", line, steps)

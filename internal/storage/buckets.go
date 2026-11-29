@@ -108,7 +108,7 @@ const (
 	// of it filled the state file and made every start check it.
 	DefaultTimelineRetention = 7 * 24 * time.Hour
 	// DefaultChangeRetention keeps change records for 7 days. A restart
-	// reloads only the last day of them; the rest is for a post-mortem.
+	// restores only the last day of them; the rest is for a post-mortem.
 	DefaultChangeRetention = 7 * 24 * time.Hour
 	// DefaultChangesCap bounds the change records to 8 MiB, tens of
 	// thousands of records. The oldest go first.

@@ -2,30 +2,55 @@ package compose
 
 import (
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // movedNote is the close of an incident whose failures another incident
 // took over, in the words of the thread that reads it: no incident ids,
-// no claim that anything is healthy.
+// no claim that anything is healthy. When the chat never shows that
+// incident, it says where to find it instead (movedWhere).
 func movedNote(f caseFacts) []sentence {
+	out := []sentence{{part: partLead, text: movedLead(f)}}
+	if where := movedWhere(f.p.Moved.IntoReach); where != "" {
+		out = append(out, sentence{part: partFollowUp, text: where})
+	}
+	return out
+}
+
+// movedLead is the "Moved: …" sentence that names where the failures
+// went.
+func movedLead(f caseFacts) string {
 	p := f.p
 	if p.SupersededRoot == (inventory.EntityID{}) {
-		return []sentence{{part: partLead,
-			text: "Moved: the failures of " + f.leadName(p.Root) +
-				" are now part of another incident and are not resolved."}}
+		return "Moved: the failures of " + f.leadName(p.Root) +
+			" are now part of another incident and are not resolved."
 	}
 	if p.SupersededRoot.Kind == explain.KindFailureSignature {
 		// The signature's name is normalised error words, not an
 		// object: say what the other incident is about instead.
-		return []sentence{{part: partLead, text: "Moved: this is now " +
-			"part of the incident of workloads failing with the same " +
-			"error" + f.clusterTag() + "."}}
+		return "Moved: this is now part of the incident of workloads " +
+			"failing with the same error" + f.clusterTag() + "."
 	}
-	return []sentence{{part: partLead, text: "Moved: this is now part of " +
-		"the " + shortName(p.SupersededRoot) + movedNoun(p.Mode) +
-		movedPlace(p.SupersededRoot) + f.clusterTag() + "."}}
+	return "Moved: this is now part of the " + shortName(p.SupersededRoot) +
+		movedNoun(p.Mode) + movedPlace(p.SupersededRoot) +
+		f.clusterTag() + "."
+}
+
+// movedWhere says where the incident the failures moved into can be
+// found when no chat message will ever show it, so the thread does not
+// point at nothing; "" when the chat has it.
+func movedWhere(reach incident.MovedReach) string {
+	switch reach {
+	case incident.ReachSummary:
+		return "That incident is Low, so kwatch posts nothing about it " +
+			"here: find it in the daily summary."
+	case incident.ReachNone:
+		return "That incident needs no alert, so kwatch posts nothing " +
+			"about it here or in the daily summary."
+	}
+	return ""
 }
 
 // movedNoun words what failed: a crash, or else a failure.

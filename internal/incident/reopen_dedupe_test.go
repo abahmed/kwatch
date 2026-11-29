@@ -10,16 +10,16 @@ import (
 	"github.com/abahmed/kwatch/internal/detection"
 )
 
-// resolvedWebWithCycles announces web, lets it recover and resolve, and
+// resolvedWebaWithCycles announces service-a, lets it recover and resolve, and
 // gives it earlier recoveries inside the flap window, so the number of
 // cycles decides what its return does. It returns the time it resolved.
-func resolvedWebWithCycles(
-	t *testing.T, r *rig, web detection.Finding, earlier int,
+func resolvedServiceAWithCycles(
+	t *testing.T, r *rig, serviceA detection.Finding, earlier int,
 ) time.Time {
 	t.Helper()
-	announced(t, r, web)
+	announced(t, r, serviceA)
 	now := at(DefaultSettle + 10*time.Second)
-	r.clear(now, web)
+	r.clear(now, serviceA)
 	r.tick(now)
 	now = now.Add(DefaultHold + time.Second)
 	require.Equal(t, Resolve, r.tick(now)[0].Action)
@@ -62,17 +62,17 @@ func failingAgains(r *rig, from, to time.Time) (again, flapping int) {
 // owed one is not sent after it.
 func TestFlappingUpdateTakesTheOwedFailingAgainWithIt(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	now := resolvedWebWithCycles(t, r, web, 1).Add(20 * time.Second)
-	r.raise(now, web)
+	serviceA := podSig("service-a")
+	now := resolvedServiceAWithCycles(t, r, serviceA, 1).Add(20 * time.Second)
+	r.raise(now, serviceA)
 	require.Equal(t, Open, r.only().State, "setup: one more cycle to flap")
 	require.True(t, reopenOwed(r))
 
 	// It recovers and fails again before "failing again" is due.
-	r.clear(now.Add(5*time.Second), web)
+	r.clear(now.Add(5*time.Second), serviceA)
 	r.tick(now.Add(5 * time.Second))
 	back := now.Add(10 * time.Second)
-	r.raise(back, web)
+	r.raise(back, serviceA)
 	again, flapping := failingAgains(r, back, back.Add(3*time.Minute))
 
 	assert.Equal(t, 1, flapping, "the flapping update tells the thread")
@@ -86,9 +86,9 @@ func TestFlappingUpdateTakesTheOwedFailingAgainWithIt(t *testing.T) {
 func TestRestartKeepsTheFailingAgainOfAFlappingReopen(t *testing.T) {
 	for _, restart := range []bool{false, true} {
 		r := newRig(t, Config{})
-		web := podSig("web")
-		now := resolvedWebWithCycles(t, r, web, 2).Add(20 * time.Second)
-		r.raise(now, web)
+		serviceA := podSig("service-a")
+		now := resolvedServiceAWithCycles(t, r, serviceA, 2).Add(20 * time.Second)
+		r.raise(now, serviceA)
 		require.Equal(t, Flapping, r.only().State)
 		require.True(t, reopenOwed(r))
 
@@ -99,7 +99,7 @@ func TestRestartKeepsTheFailingAgainOfAFlappingReopen(t *testing.T) {
 			r.m = again
 			r.active = map[detection.Key]detection.Finding{}
 			now = now.Add(time.Minute)
-			r.raise(now, web)
+			r.raise(now, serviceA)
 		}
 		told, _ := failingAgains(r, now, now.Add(3*time.Minute))
 

@@ -1,8 +1,8 @@
 /* kwatch dashboard: "View options" on the Issues page. Density, what
    a bare /issues opens with (status,
-   order, or a saved view) and the saved views: save, open, rename,
-   delete and pick the default. The columns have their own panel
-   (columns.js), which a link here opens; rows per page are under the
+   order, or a saved view) and the saved views: save, open, update
+   with what is shown now, rename, delete and pick the default. The
+   columns have their own panel (columns.js), which a link here opens; rows per page are under the
    table (pager.js); Local or UTC times, the theme, text size and high
    contrast are in the sidebar's Settings (settings.js).
    Everything is kept in this browser (prefs.js). */
@@ -24,7 +24,24 @@
   KW.viewOptions = function (box, hooks) {
     var $ = function (sel) { return KW.$(sel, box); };
     var P = KW.prefs, LQ = KW.listQuery;
+    var ui = KW.viewOptionsUI(box);
     var list = $("[data-vo-views]");
+    var pv = KW.popover(box, ui.btn, ui.pop, { opened: function () {
+      paint();
+      // Into the panel, so Escape and Tab reach it; again after the
+      // frame when the panel could not take the focus yet.
+      var first = KW.$$("select, button, input", ui.pop)
+        .filter(function (e) { return e.getClientRects().length; })[0];
+      if (!first) return;
+      first.focus();
+      requestAnimationFrame(function () {
+        if (!ui.pop.hidden && !ui.pop.contains(document.activeElement)) {
+          first.focus();
+        }
+      });
+    } });
+    // The Tab trap of KW.popover counts what has a tabindex.
+    KW.$$("select", ui.pop).forEach(function (e) { e.tabIndex = 0; });
 
     function paint() {
       var o = P.options();
@@ -58,6 +75,10 @@
         def.appendChild(cb);
         def.appendChild(document.createTextNode("Open by default"));
         li.appendChild(def);
+        var upd = action("Update view", function () { update(v); });
+        upd.title = "Save the filters and columns shown now into " +
+          "this view";
+        li.appendChild(upd);
         li.appendChild(action("Rename", function () { rename(li, v); }));
         li.appendChild(action("Delete", function () {
           P.removeView(v.name);
@@ -74,6 +95,24 @@
       b.type = "button";
       b.addEventListener("click", fn);
       return b;
+    }
+
+    /* update overwrites a saved view with the filters, order, search
+       and columns shown now. */
+    function update(v) {
+      var f = Object.assign({}, hooks.view(), { page: 1 });
+      var ok = P.updateView(v.name, LQ.search(f));
+      if (ok !== true) {
+        saveErr.textContent = ok === "full" ?
+          "Couldn't save: browser storage is full." :
+          "That view is no longer saved.";
+        saveErr.hidden = false;
+        return KW.announce(saveErr.textContent);
+      }
+      saveErr.hidden = true;
+      paint();
+      hooks.saved();
+      KW.announce("Updated the view " + v.name + ".");
     }
 
     function rename(li, v) {
@@ -104,7 +143,7 @@
     /* use shows a saved view with its columns. */
     function use(v) {
       P.useView(v);
-      box.open = false;
+      pv.close(true);
       hooks.open(v.query);
     }
 
@@ -140,7 +179,7 @@
       hooks.saved();
     });
     $("[data-vo-cols]").addEventListener("click", function () {
-      box.open = false;
+      pv.close(false);
       hooks.columns();
     });
     $("[data-vo-reset]").addEventListener("click", function () {
@@ -150,23 +189,7 @@
       hooks.redraw();
       KW.announce("View options are back to their defaults.");
     });
-    box.addEventListener("toggle", function () { if (box.open) paint(); });
-    function close(e) {
-      // A button that redrew itself is no longer in the page: still inside.
-      if (box.open && e.target.isConnected && !box.contains(e.target)) box.open = false;
-    }
-    function esc(e) {
-      if (e.key === "Escape" && box.open) {
-        box.open = false;
-        KW.$("summary", box).focus();
-      }
-    }
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", esc);
     paint();
-    return { use: use, stop: function () {
-      document.removeEventListener("click", close);
-      document.removeEventListener("keydown", esc);
-    } };
+    return { use: use, stop: function () { pv.close(false); } };
   };
 })();

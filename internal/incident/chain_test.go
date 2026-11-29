@@ -12,16 +12,16 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
-// chainRig announces an incident of two pods of deployment web, which a
+// chainRig announces an incident of two pods of deployment service-a, which a
 // Service backs through an EndpointSlice.
 func chainRig(t *testing.T) (
 	*rig, inventory.EntityID, inventory.EntityID, [2]detection.Finding,
 ) {
 	r := newRig(t, Config{})
-	deploy := entity(kube.KindDeployment, "web")
-	svc := entity(kube.KindService, "web")
-	slice := entity(kube.KindEndpointSlice, "web-x")
-	a, b := podOf(r, deploy, "web-a"), podOf(r, deploy, "web-b")
+	deploy := entity(kube.KindDeployment, "service-a")
+	svc := entity(kube.KindService, "service-a")
+	slice := entity(kube.KindEndpointSlice, "service-a-x")
+	a, b := podOf(r, deploy, "service-a-a"), podOf(r, deploy, "service-a-b")
 	r.relate(slice, inventory.Backs, svc)
 	r.relate(slice, inventory.RoutesTo, a.Entity, b.Entity)
 	r.raise(at(0), a, b)
@@ -36,7 +36,7 @@ func TestSameChainFlipKeepsRootAndStaysQuiet(t *testing.T) {
 	id := r.idOf(deploy)
 
 	for _, pod := range pods {
-		r.cause(pod.Entity, svc, "service web has no endpoints")
+		r.cause(pod.Entity, svc, "service service-a has no endpoints")
 		r.apply(at(2*time.Minute), detection.Changed, pod)
 	}
 

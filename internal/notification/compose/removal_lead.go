@@ -12,7 +12,7 @@ import (
 
 // removalLead leads with what a node's removal broke and says the
 // removal is why. A removed node is not "down", and "the 10:10 UTC
-// change" does not say what changed: "fleet and storage in shop
+// change" does not say what changed: "pool and storage in shop
 // (prod-eu-1) have no ready replicas (0 of 1) because node n3 was
 // removed at 10:10 UTC". Without a failing workload the node is the
 // subject: "Node n3 (prod-eu-1) was removed at 10:10 UTC".
@@ -46,10 +46,10 @@ func removalWhy(f caseFacts, change inventory.Change) string {
 }
 
 // removalSpread says what newly fails after a node's removal, led by the
-// workloads as the first message is: "fleet and storage in shop
+// workloads as the first message is: "pool and storage in shop
 // (prod-eu-1) now have no ready replicas (0 of 1) because node n3 was
 // removed at 10:10 UTC". Only the first group says why; later ones
-// follow it: "Services fleet and storage in shop now have no ready
+// follow it: "Services pool and storage in shop now have no ready
 // backends". ok is false when the node was not removed (a node that is
 // NotReady keeps the node as the subject).
 func removalSpread(f caseFacts, home inventory.EntityID, first bool,

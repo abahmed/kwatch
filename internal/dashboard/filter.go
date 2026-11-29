@@ -80,7 +80,7 @@ type filter struct {
 	onWrong       map[string]bool
 	// modes are failure families (?mode=, insights_causes.go).
 	modes map[string]bool
-	// stopped narrows to resolved issues kwatch stopped tracking at
+	// stopped narrows to resolved issues kwatch stopped watching at
 	// their still-broken cap ("true") or not ("false").
 	stopped map[string]bool
 	// bucket is ?bucket= (buckets.go): one part of the active list, or

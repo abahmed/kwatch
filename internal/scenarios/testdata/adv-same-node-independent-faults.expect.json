@@ -1,7 +1,7 @@
 {
   "name": "adv-same-node-independent-faults",
   "description": "Two unrelated workloads fail at the same time on one node that also runs healthy workloads.",
-  "root": "deployment/billing/ledger",
+  "root": "deployment/service-c/ledger",
   "otherRoots": [
     "deployment/shop/search"
   ],
@@ -11,6 +11,6 @@
     "node//n1",
     "zone//zone-a",
     "deployment/shop/cart",
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ]
 }

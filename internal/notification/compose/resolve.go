@@ -12,7 +12,7 @@ import (
 )
 
 // resolveNote closes an incident. Its lead follows how the incident
-// ended: "payments in shop is healthy again." after a fix or a
+// ended: "service-b in shop is healthy again." after a fix or a
 // recovery, "Node n1 is gone and its pods were rescheduled." after a
 // node was deleted. A superseded incident never claims that anything
 // is healthy: its failures now belong to another incident.
@@ -21,7 +21,7 @@ func resolveNote(f caseFacts) (string, []sentence) {
 	if p.SupersededBy != "" {
 		return marker(p), movedNote(f)
 	}
-	subject := resolveSubject(f)
+	subject := deletedSubject(f, resolveSubject(f))
 	if rest, ok := strings.CutPrefix(string(f.reason),
 		incident.StoppedTrackingPrefix); ok {
 		return notification.MarkerResolved, stoppedTracking(f, subject, rest)
@@ -97,7 +97,7 @@ func endedWords(f caseFacts, subject inventory.EntityID) string {
 
 // lastAffected names the root an incident ended on when its resolve
 // speaks of the subject a listing announced and the root moved since:
-// "Last affected: deployment draftor in staging." A shared error is no
+// "Last affected: deployment worker in staging." A shared error is no
 // object to name: its key is kwatch's own, and the lead already speaks
 // of its workloads.
 func lastAffected(f caseFacts, subject inventory.EntityID) string {
@@ -141,7 +141,40 @@ func removed(f caseFacts, subject inventory.EntityID) bool {
 		return false
 	}
 	return slices.Contains(f.p.Removed, subject) ||
+		deletedFailing(f, subject) ||
 		(f.p.NamespaceRemoved && subject.Namespace == f.p.Root.Namespace)
+}
+
+// deletedSubject is the object whose deletion ended a failure that
+// never recovered (incident.DeletedFailing), which the resolve is then
+// about, else subject. A shared-error group ends on its workloads and
+// keeps its subject, and a node keeps its own wording.
+func deletedSubject(
+	f caseFacts, subject inventory.EntityID,
+) inventory.EntityID {
+	gone := f.p.DeletedFailing
+	if zeroID(gone) || sharedErrorGroup(f.p) ||
+		subject.Kind == kube.KindNode {
+		return subject
+	}
+	return gone
+}
+
+// deletedFailing reports a subject deleted before it got well; never a
+// node, which has its own wording.
+func deletedFailing(f caseFacts, subject inventory.EntityID) bool {
+	return !zeroID(subject) && f.p.DeletedFailing == subject &&
+		subject.Kind != kube.KindNode
+}
+
+// deletedWhileFailing says that subject was deleted before it got
+// well: a Job "was deleted after it failed; it never completed", any
+// other object "was deleted while failing".
+func deletedWhileFailing(subject inventory.EntityID) string {
+	if subject.Kind == kube.KindJob {
+		return "was deleted after it failed; it never completed"
+	}
+	return "was deleted while failing"
 }
 
 // resolution says how the subject ended: gone, replaced or healthy.
@@ -149,6 +182,8 @@ func resolution(f caseFacts, subject inventory.EntityID) string {
 	switch {
 	case removed(f, subject) && f.p.NamespaceRemoved:
 		return "was deleted with its namespace"
+	case deletedFailing(f, subject):
+		return deletedWhileFailing(subject)
 	case removed(f, subject):
 		return "was deleted"
 	}
@@ -257,7 +292,7 @@ func stoppedTracking(
 	}
 	state := " has not recovered."
 	switch {
-	case strings.HasSuffix(rest, incident.StillCrashingNote):
+	case incident.StillCrashing(f.reason):
 		state = " still has a container that keeps crashing."
 	case incident.IsWorkload(subject.Kind):
 		state = " is still short of replicas."
@@ -265,7 +300,7 @@ func stoppedTracking(
 	return []sentence{
 		{part: partLead, text: capitalName(subject,
 			f.leadName(subject)+state)},
-		{part: partFollowUp, text: "kwatch stopped tracking this " +
+		{part: partFollowUp, text: "kwatch stopped watching this " +
 			"after " + strings.TrimSpace(span) + "; it is still not " +
 			"healthy, so check it yourself."},
 	}

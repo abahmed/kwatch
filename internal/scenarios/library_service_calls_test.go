@@ -75,19 +75,19 @@ func serviceCallApp(c *cluster) *workload {
 	return api
 }
 
-// cacheScaledToZero: the shop storefront's web pods call Service cache
+// cacheScaledToZero: the shop storefront's service-a pods call Service cache
 // by name and crash with a refused connection after someone scales the
-// cache to zero. An Ingress routes to web. The scaled Deployment is the
-// root; the Service only has no endpoints, and the web pods are what
+// cache to zero. An Ingress routes to service-a. The scaled Deployment is the
+// root; the Service only has no endpoints, and the service-a pods are what
 // users reach through the Ingress.
 func cacheScaledToZero() scenario {
 	return scenario{
 		expect: expectation{
 			Name: "ingress-service-no-endpoints-chain",
-			Description: "An Ingress routes to a web Service whose pods " +
+			Description: "An Ingress routes to a service-a Service whose pods " +
 				"crash calling a cache Service that was scaled to zero.",
 			Root: "deployment/shop/cache", Tier: "page", MaxMessages: 2,
-			MustNotBlame: []string{"deployment/shop/web", "node//n1",
+			MustNotBlame: []string{"deployment/shop/service-a", "node//n1",
 				"service/shop/cache"},
 		},
 		build: func(c *cluster) {
@@ -98,17 +98,18 @@ func cacheScaledToZero() scenario {
 			cachePod := cache.pod(0, "n1")
 			c.list(cachePod, clusterService(c, "shop", "cache", 6379),
 				trafficSlice(c, "cache", cachePod))
-			web := c.deployment("shop", "web", "registry.example.com/web:9", 2)
-			configTemplate(web, func(spec *corev1.PodSpec) {
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:9", 2)
+			configTemplate(serviceA, func(spec *corev1.PodSpec) {
 				spec.Containers[0].Env = []corev1.EnvVar{{
 					Name: "CACHE_URL", Value: "redis://" + c.n("cache"),
 				}}
 			})
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n1"))
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", web.pod(0, "n1"), web.pod(1, "n1")))
-			c.list(trafficIngress(c, "web", ""))
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n1"))
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", serviceA.pod(0, "n1"), serviceA.pod(1, "n1")))
+			c.list(trafficIngress(c, "service-a", ""))
 			c.after(10 * time.Minute)
 			scaleToZero(c, cache)
 			c.remove(cachePod)
@@ -116,12 +117,12 @@ func cacheScaledToZero() scenario {
 			c.after(30 * time.Second)
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				for replica := range 2 {
-					c.update(web.pod(replica, "n1", crashLoop(1, "Error",
+					c.update(serviceA.pod(replica, "n1", crashLoop(1, "Error",
 						"redis: dial tcp "+c.n("cache")+
 							":6379: connect: connection refused", restarts)))
 				}
-				web.setReady(0)
-				c.update(web.objects())
+				serviceA.setReady(0)
+				c.update(serviceA.objects())
 				c.after(time.Minute)
 			}
 		},

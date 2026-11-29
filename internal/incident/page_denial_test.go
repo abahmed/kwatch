@@ -15,7 +15,7 @@ import (
 // one that times out blocks every create (page).
 func TestWebhookDenialNotifiesButTimeoutPages(t *testing.T) {
 	hook := inventory.CoreID(kube.KindValidatingHook, "", "policy")
-	rs := entity(kube.KindReplicaSet, "web-1")
+	rs := entity(kube.KindReplicaSet, "service-a-1")
 	cases := map[string]struct {
 		mode detection.Mode
 		want Tier

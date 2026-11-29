@@ -1,7 +1,7 @@
 {
   "name": "helm-upgrade-breaks-workload",
   "description": "A Helm upgrade rolls out an image whose pods crash-loop and then fails: the release and its workload are one incident.",
-  "root": "helmrelease/shop/payments",
+  "root": "helmrelease/shop/service-b",
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [

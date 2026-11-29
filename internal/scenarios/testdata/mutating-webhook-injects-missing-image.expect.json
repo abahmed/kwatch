@@ -6,7 +6,7 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "deployment/shop/api",
-    "deployment/billing/ledger",
+    "deployment/service-c/ledger",
     "deployment/jobs/runner"
   ],
   "tail": "10m0s"

@@ -65,49 +65,42 @@ const fillProbe = `(() => {
   ].join("|")
 })()`
 
-// The issues card uses the height its neighbour sets: more rows when
-// there is room, the end line when there are no more, the usual five
-// on a phone and when no release went wrong.
-func TestBrowserOverviewLookFillsItsRow(t *testing.T) {
+// The issues card shows the top five at every width, never more, each
+// with its why line; the end line only when those are every issue.
+func TestBrowserOverviewLookShowsTopFive(t *testing.T) {
 	cases := []struct {
-		name        string
-		w           int64
-		n, rels     int
-		rows, end   int
-		maxGap      int
-		minRows     int
-		sameBottoms bool
-		exactRows   bool
+		name      string
+		w         int64
+		n, rels   int
+		rows, end int
 	}{
-		{"one-issue", 1440, 1, 9, 1, 1, 400, 1, true, true},
-		{"many", 1440, 8, 7, 0, 0, 80, 6, true, false},
-		{"many-wide", 2000, 8, 7, 0, 0, 80, 6, true, false},
-		{"none-bad", 1440, 8, 0, 5, 0, 1 << 20, 5, false, true},
-		{"phone", 390, 8, 9, 5, 0, 1 << 20, 5, false, true},
-		{"phone-one", 390, 1, 9, 1, 0, 1 << 20, 1, false, true},
+		{"one-issue", 1440, 1, 9, 1, 1},
+		{"many", 1440, 8, 7, 5, 0},
+		{"many-wide", 2000, 8, 7, 5, 0},
+		{"none-bad", 1440, 8, 0, 5, 0},
+		{"phone", 390, 8, 9, 5, 0},
+		{"phone-one", 390, 1, 9, 1, 1},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			srv := listsServer(t, map[string]any{
-				"/api/overview": fillAnswer(c.n, c.rels)})
+			ans := fillAnswer(c.n, c.rels)
+			for _, it := range ans["lookFirst"].([]any) {
+				it.(map[string]any)["why"] = "Its image is not built " +
+					"for this node's CPU."
+			}
+			srv := listsServer(t, map[string]any{"/api/overview": ans})
 			tab := pagingTab(t, srv, c.w, 900, "/", ".ov-look")
 			time.Sleep(400 * time.Millisecond)
 			got := strings.Split(evalString(t, tab, fillProbe), "|")
-			rows, _ := strconv.Atoi(got[0])
-			gap, _ := strconv.Atoi(got[2])
-			if c.exactRows && rows != c.rows || rows < c.minRows {
-				t.Errorf("%d rows shown, want %d (%v)", rows, c.rows, got)
+			want := fmt.Sprintf("%d|%d", c.rows, c.end)
+			if got[0]+"|"+got[1] != want {
+				t.Errorf("rows|end %v, want %s", got, want)
 			}
-			if got[1] != fmt.Sprint(c.end) && c.name != "many" &&
-				c.name != "many-wide" {
-				t.Errorf("end line %s, want %d", got[1], c.end)
-			}
-			if gap > c.maxGap || gap < 0 {
-				t.Errorf("%dpx empty under the last row (max %d): %v",
-					gap, c.maxGap, got)
-			}
-			if c.sameBottoms && got[3] != got[4] {
-				t.Errorf("card bottoms differ: %v", got)
+			whys := evalString(t, tab, `[...document.querySelectorAll(
+			  ".ov-look > li:not([hidden]) .ov-gist")].filter((g) =>
+			  g.textContent.startsWith("Its image")).length + ""`)
+			if whys != fmt.Sprint(c.rows) {
+				t.Errorf("%s rows with their why, want %d", whys, c.rows)
 			}
 			if dir := os.Getenv("KW_SHOTS"); dir != "" {
 				save(t, tab, filepath.Join(dir, fmt.Sprintf(

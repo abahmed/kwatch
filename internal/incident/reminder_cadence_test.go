@@ -14,7 +14,7 @@ import (
 func rolledUpRig(t *testing.T) (*rig, string, time.Time) {
 	t.Helper()
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	id := r.only().ID
 	r.m.RecordRolledUp(id)
 	return r, id, r.only().Announced
@@ -58,7 +58,7 @@ func TestIntroductionKeepsTheReminderBackoff(t *testing.T) {
 // UnchangedFor: weekly at first, then monthly.
 func TestUnchangedProblemIsRemindedMonthly(t *testing.T) {
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	start := r.only().Announced
 	last := start
 	for range 4 {
@@ -77,8 +77,8 @@ func TestUnchangedProblemIsRemindedMonthly(t *testing.T) {
 // for the end of the grace.
 func TestNoReminderInsideTheRestoreGrace(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
 	start := r.only().Announced
 	records := r.m.Export()
 
@@ -86,7 +86,7 @@ func TestNoReminderInsideTheRestoreGrace(t *testing.T) {
 	grace := restart.Add(10 * time.Minute)
 	again := newRig(t, Config{})
 	again.m.Restore(records, grace)
-	again.raise(restart, web)
+	again.raise(restart, serviceA)
 	for _, d := range []time.Duration{0, time.Minute, 9 * time.Minute} {
 		wantNone(t, again.tick(restart.Add(d)))
 	}

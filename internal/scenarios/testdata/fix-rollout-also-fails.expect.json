@@ -1,0 +1,13 @@
+{
+  "name": "fix-rollout-also-fails",
+  "description": "A fix rollout of a long crash-looping Deployment crashes the same way; the thread hears of the rollout and once that it still fails.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/orders"
+  ],
+  "tail": "5m0s"
+}

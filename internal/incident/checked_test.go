@@ -12,14 +12,14 @@ import (
 // failures were checked and found healthy, once each, sorted.
 func TestManagerKeepsCheckedKinds(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	node := entity(kube.KindNode, "n1")
 	image := inventory.CoreID(kube.KindImage, "", "registry/app:1")
 	r.rule.checked = map[inventory.EntityID][]inventory.EntityID{
-		web.Entity: {node, image, node},
+		serviceA.Entity: {node, image, node},
 	}
 
-	r.raise(at(0), web)
+	r.raise(at(0), serviceA)
 
 	got := r.only()
 	if len(got.Checked) != 2 || got.Checked[0] != string(kube.KindImage) ||
@@ -44,15 +44,15 @@ func TestCheckedKindsAreSortedAndUnique(t *testing.T) {
 // audit log.
 func TestManagerKeepsConsideredAlternatives(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	r.rule.alternatives = map[inventory.EntityID][]explain.Cause{
-		web.Entity: {
+		serviceA.Entity: {
 			{Root: entity(kube.KindNode, "n1"), Row: "node-not-ready",
 				Confidence: 0.42},
 		},
 	}
 
-	r.raise(at(0), web)
+	r.raise(at(0), serviceA)
 
 	got := r.only()
 	want := entity(kube.KindNode, "n1").String() + " (node-not-ready, 0.42)"

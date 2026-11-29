@@ -22,7 +22,7 @@ func TestRerootMergeLeavesNoIndexOnTheMergedIncident(t *testing.T) {
 		Merged: []inventory.EntityID{node},
 		Members: map[detection.Key]detection.Finding{
 			podSig("api-1").Key(): podSig("api-1")}}
-	moved := &Incident{ID: "moved", Root: entity(kube.KindPod, "web"),
+	moved := &Incident{ID: "moved", Root: entity(kube.KindPod, "service-a"),
 		State: Open, Members: map[detection.Key]detection.Finding{}}
 	for _, p := range []*Incident{target, moved} {
 		m.incidents[p.ID] = p

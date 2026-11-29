@@ -14,18 +14,18 @@ import (
 
 func TestSummaryWhatOfANewVersionThatCannotStart(t *testing.T) {
 	p := summaryIncident()
-	p.Root.Name, p.Mode = "tracking", detection.ModeRolloutStuck
+	p.Root.Name, p.Mode = "svc-1", detection.ModeRolloutStuck
 	p.PreviousServes = true
 	p.Cause = &rootcause.CauseRecord{SharedError: "Unhandled " +
 		"exception. System.InvalidOperationException: bad config"}
 	d := toDetail(p)
 
-	assert.Equal(t, "The new version of tracking crashes every time it "+
+	assert.Equal(t, "The new version of svc-1 crashes every time it "+
 		"starts. The previous version is still serving users.",
 		whatOf(&d, p))
 
 	p.State = incident.Resolved
-	assert.Equal(t, "The new version of tracking crashed every time it "+
+	assert.Equal(t, "The new version of svc-1 crashed every time it "+
 		"started. The previous version kept serving users.",
 		whatOf(&d, p))
 }

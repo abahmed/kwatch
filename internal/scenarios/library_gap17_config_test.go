@@ -50,11 +50,11 @@ func g17CAStory(
 	c.list(secret, issuer("True", "KeyPairVerified", "Signing CA verified"))
 	var certs []*unstructured.Unstructured
 	for _, namespace := range namespaces {
-		cert := g17Cert(c, namespace, "web-tls", "internal-ca")
+		cert := g17Cert(c, namespace, "service-a-tls", "internal-ca")
 		certs = append(certs, cert)
 		c.list(cert)
 	}
-	app := g17Up(c, namespaces[0], "web", 2)
+	app := g17Up(c, namespaces[0], "service-a", 2)
 	c.after(10 * time.Minute)
 	reason, message, keep := fault(secret)
 	if keep {
@@ -71,7 +71,7 @@ func g17CAStory(
 	}
 	g17Loop(c, 6, func(round int32) {
 		g17Mount(c, app, round, "MountVolume.SetUp failed for volume "+
-			"\"tls\": secret \""+c.n("web-tls")+"\" not found")
+			"\"tls\": secret \""+c.n("service-a-tls")+"\" not found")
 	})
 }
 
@@ -83,12 +83,12 @@ func gap17IssuerSecretDeleted() scenario {
 				"Secret and Certificates of three namespaces stay "+
 				"Issuing. Only metadata is read.",
 			"clusterissuer.certs.example.com//internal-ca", "notify",
-			"certificate.certs.example.com/shop/web-tls",
-			"certificate.certs.example.com/billing/web-tls",
-			"certificate.certs.example.com/reports/web-tls").budget(3).
+			"certificate.certs.example.com/shop/service-a-tls",
+			"certificate.certs.example.com/service-c/service-a-tls",
+			"certificate.certs.example.com/reports/service-a-tls").budget(3).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			g17CAStory(c, []string{"shop", "billing", "reports"},
+			g17CAStory(c, []string{"shop", "service-c", "reports"},
 				func(*corev1.Secret) (string, string, bool) {
 					return "ErrGetKeyPair", "secret \"" +
 						c.n("internal-ca-keypair") + "\" not found", false
@@ -105,11 +105,11 @@ func gap17IssuerSecretExpired() scenario {
 				"certificate; Certificates of four namespaces are not "+
 				"Ready. Read from the public certificate only.",
 			"clusterissuer.certs.example.com//internal-ca", "notify",
-			"certificate.certs.example.com/shop/web-tls",
-			"certificate.certs.example.com/billing/web-tls").budget(3).
+			"certificate.certs.example.com/shop/service-a-tls",
+			"certificate.certs.example.com/service-c/service-a-tls").budget(3).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			g17CAStory(c, []string{"shop", "billing", "reports", "jobs"},
+			g17CAStory(c, []string{"shop", "service-c", "reports", "jobs"},
 				func(secret *corev1.Secret) (string, string, bool) {
 					secret.Annotations = map[string]string{
 						"kwatch.dev/tls-not-after": c.now.Add(
@@ -129,7 +129,7 @@ func gap17SharedConfigBadJSON() scenario {
 				"crash naming it, while older pods keep running.",
 			"failure-signature//unexpected end of json input reading "+
 				"platform/shared-flags key flags.json", "notify",
-			"deployment/shop/api", "deployment/billing/api",
+			"deployment/shop/api", "deployment/service-c/api",
 			"deployment/reports/api").budget(1).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -137,7 +137,7 @@ func gap17SharedConfigBadJSON() scenario {
 				ObjectMeta: c.meta("platform", "shared-flags"),
 				Data:       map[string]string{"flags.json": "{\"a\": true}"}}
 			c.list(flags)
-			apps := g17Apps(c, 3, "shop/api", "billing/api", "reports/api")
+			apps := g17Apps(c, 3, "shop/api", "service-c/api", "reports/api")
 			c.after(10 * time.Minute)
 			flags = last(c, flags)
 			flags.Data["flags.json"] = "{\"a\": tru"
@@ -164,7 +164,7 @@ func gap17CorefileForwarder() scenario {
 				"time out.",
 			"configmap/kube-system/coredns", "notify",
 			"deployment/kube-system/coredns", "cluster-dns//cluster-dns",
-			"deployment/shop/checkout", "deployment/billing/sync").
+			"deployment/shop/checkout", "deployment/service-c/sync").
 			budget(1).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -180,7 +180,7 @@ func gap17CorefileForwarder() scenario {
 							ConfigMapVolumeSource{LocalObjectReference: corev1.
 							LocalObjectReference{Name: corefile.Name}}}}}
 				})
-			apps := g17Apps(c, 2, "shop/checkout", "billing/sync")
+			apps := g17Apps(c, 2, "shop/checkout", "service-c/sync")
 			c.after(10 * time.Minute)
 			corefile = last(c, corefile)
 			corefile.Data["Corefile"] = ".:53 {\n  forward . 10.9.9.9\n}"
@@ -203,7 +203,7 @@ func gap17ConversionWebhook() scenario {
 				"the root.",
 			"deployment/crd-system/gadget-conv", "notify",
 			"customresourcedefinition//gadgets.example.com",
-			"deployment/shop/gadget-ctl", "deployment/billing/gadget-ctl").
+			"deployment/shop/gadget-ctl", "deployment/service-c/gadget-ctl").
 			budget(2).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -218,7 +218,7 @@ func gap17ConversionWebhook() scenario {
 									"name":      c.n("gadget-conv")}}}}}})
 			c.list(crd)
 			conv := g17Up(c, "crd-system", "gadget-conv", 1)
-			apps := g17Apps(c, 2, "shop/gadget-ctl", "billing/gadget-ctl")
+			apps := g17Apps(c, 2, "shop/gadget-ctl", "service-c/gadget-ctl")
 			c.after(10 * time.Minute)
 			g17Loop(c, 6, func(round int32) {
 				g17State(c, conv, 1, gapPending(waiting("ImagePullBackOff",
@@ -241,7 +241,7 @@ func gap17SecretStoreCredential() scenario {
 				"Secret two hops downstream.",
 			"unknown", "notify",
 			"externalsecret.secrets.example.com/shop/db-creds",
-			"externalsecret.secrets.example.com/billing/db-creds",
+			"externalsecret.secrets.example.com/service-c/db-creds",
 			"deployment/shop/api").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -252,7 +252,7 @@ func gap17SecretStoreCredential() scenario {
 						"namespace": c.n("platform"),
 						"name":      c.n("store-token")}}})
 			c.list(token, store)
-			spaces := []string{"shop", "billing", "reports"}
+			spaces := []string{"shop", "service-c", "reports"}
 			var apps []*workload
 			var syncs []*unstructured.Unstructured
 			for _, namespace := range spaces {

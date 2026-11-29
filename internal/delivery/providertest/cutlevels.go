@@ -28,7 +28,7 @@ func CutLevel(level, limit int) notification.Message {
 	case 1:
 		quote = numbered("cache warm: entries ", 40, limit/30)
 	case 2:
-		proof = append(proof, padded("Also affected: web, worker", limit/2),
+		proof = append(proof, padded("Also affected: service-a, worker", limit/2),
 			padded("Changed: api:2.9 rolled out at 12:58 UTC", limit/2))
 	case 3:
 		proof = numbered("Memory climbed before kill ", 40, limit/20)

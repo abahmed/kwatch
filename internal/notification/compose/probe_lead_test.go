@@ -13,14 +13,14 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// probeIncident is web in shop whose container's probe of reason failed
+// probeIncident is service-a in shop whose container's probe of reason failed
 // with evidence.
 func probeIncident(
 	reason string, ev ...detection.Evidence,
 ) incident.Incident {
-	deploy := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	deploy := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	container := inventory.EntityID{Kind: kube.KindContainer,
-		Namespace: "shop", Name: "web-1-x/app"}
+		Namespace: "shop", Name: "service-a-1-x/app"}
 	return incident.Incident{
 		ID: "probe-1", Root: deploy, Tier: incident.Notify,
 		State: incident.Open, Opened: writerNow.Add(-10 * time.Minute),
@@ -43,7 +43,7 @@ func TestProbeLeadSaysWhatTheCheckAnswers(t *testing.T) {
 		{"readiness answers an error", reasons.ReadinessProbeFailed,
 			[]detection.Evidence{check, {
 				Label: detection.EvidenceProbeResult, Value: "HTTP 500"}},
-			"web in shop is not ready: its readiness check (/readyz " +
+			"service-a in shop is not ready: its readiness check (/readyz " +
 				"on port 8081) answers HTTP 500"},
 		{"with the app's own words", reasons.ReadinessProbeFailed,
 			[]detection.Evidence{check,
@@ -56,7 +56,7 @@ func TestProbeLeadSaysWhatTheCheckAnswers(t *testing.T) {
 			[]detection.Evidence{check,
 				{Label: detection.EvidenceProbeResult, Value: "timed out"},
 				{Label: detection.EvidenceProbeTimeout, Value: "2"}},
-			"web in shop keeps being restarted: its liveness check " +
+			"service-a in shop keeps being restarted: its liveness check " +
 				"(/readyz on port 8081) does not answer within 2s"},
 		{"liveness refused after a start-up error",
 			reasons.LivenessProbeFailed,
@@ -65,13 +65,13 @@ func TestProbeLeadSaysWhatTheCheckAnswers(t *testing.T) {
 					Value: "connection refused"},
 				{Label: detection.EvidenceError, Value: "java.net." +
 					"ConnectException: Connection refused to cache:6379"}},
-			"web in shop keeps being restarted: its liveness check " +
+			"service-a in shop keeps being restarted: its liveness check " +
 				"(/readyz on port 8081) fails (connection refused) after " +
 				"it failed at start-up: ConnectException: Connection " +
 				"refused to cache:6379"},
 		{"readiness fails without a known result",
 			reasons.ReadinessProbeFailed, []detection.Evidence{check},
-			"web in shop is not ready: its readiness check (/readyz on " +
+			"service-a in shop is not ready: its readiness check (/readyz on " +
 				"port 8081) fails"},
 	}
 	for _, c := range cases {
@@ -87,7 +87,7 @@ func TestProbeLeadSaysARefusedConnectionPlainly(t *testing.T) {
 		detection.Evidence{Label: detection.EvidenceProbeResult,
 			Value: "connection refused"})
 	msg := Writer{}.Write(announce(p), writerNow)
-	assert.Contains(t, msg.Title, "web in shop is not ready: its "+
+	assert.Contains(t, msg.Title, "service-a in shop is not ready: its "+
 		"readiness check fails (connection refused)")
 }
 
@@ -95,13 +95,13 @@ func TestProbeLeadSaysARefusedConnectionPlainly(t *testing.T) {
 func TestProbeLeadPrefersTheLivenessKill(t *testing.T) {
 	p := probeIncident(reasons.ReadinessProbeFailed)
 	container := inventory.EntityID{Kind: kube.KindContainer,
-		Namespace: "shop", Name: "web-1-x/app"}
+		Namespace: "shop", Name: "service-a-1-x/app"}
 	live := detection.Finding{Entity: container,
 		Reason: reasons.LivenessProbeFailed, Severity: detection.Warning,
 		Since: writerNow.Add(-9 * time.Minute)}
 	p.Members[live.Key()] = live
 	msg := Writer{}.Write(announce(p), writerNow)
-	assert.Contains(t, msg.Title, "web in shop keeps being restarted: "+
+	assert.Contains(t, msg.Title, "service-a in shop keeps being restarted: "+
 		"its liveness check fails")
 }
 

@@ -32,8 +32,8 @@ func captureKlog(t *testing.T) *bytes.Buffer {
 func TestIncidentOpenLoggedOncePerIncident(t *testing.T) {
 	out := captureKlog(t)
 	r := newRig(t, Config{})
-	pod := podSig("web")
-	other := sig(entity(kube.KindPod, "web"),
+	pod := podSig("service-a")
+	other := sig(entity(kube.KindPod, "service-a"),
 		reasons.OOMKilled, detection.Warning)
 
 	r.raise(at(0), pod)
@@ -43,13 +43,13 @@ func TestIncidentOpenLoggedOncePerIncident(t *testing.T) {
 
 	logged := out.String()
 	assert.Equal(t, 2, strings.Count(logged, `"incident opened"`))
-	web := lineWith(logged, `name="web"`)
-	assert.Contains(t, web, `namespace="shop"`)
-	assert.Contains(t, web, `kind="pod"`)
-	assert.Contains(t, web, `reason="`+reasons.CrashLoopBackOff+`"`)
-	assert.Contains(t, web, `incident="`+r.idOf(pod.Entity)+`"`)
-	assert.Contains(t, web, `tier=`)
-	assert.Contains(t, web,
+	serviceA := lineWith(logged, `name="service-a"`)
+	assert.Contains(t, serviceA, `namespace="shop"`)
+	assert.Contains(t, serviceA, `kind="pod"`)
+	assert.Contains(t, serviceA, `reason="`+reasons.CrashLoopBackOff+`"`)
+	assert.Contains(t, serviceA, `incident="`+r.idOf(pod.Entity)+`"`)
+	assert.Contains(t, serviceA, `tier=`)
+	assert.Contains(t, serviceA,
 		`sendsAt="`+at(DefaultSettle).UTC().Format(time.RFC3339)+`"`)
 }
 

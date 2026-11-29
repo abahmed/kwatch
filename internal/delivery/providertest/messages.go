@@ -13,13 +13,13 @@ const Key = "p-42"
 func Announce() notification.Message {
 	return notification.Message{
 		Key: Key, Revision: 1, Status: notification.StatusCritical,
-		Title:  "payments crashed in shop",
-		Lines:  []string{"payments ran out of memory 3 times."},
+		Title:  "service-b crashed in shop",
+		Lines:  []string{"service-b ran out of memory 3 times."},
 		Marker: notification.MarkerPage,
-		Short:  "🔴 payments in shop is crash-looping.",
-		Note: "🔴 payments in shop is crash-looping. It ran out of " +
+		Short:  "🔴 service-b in shop is crash-looping.",
+		Note: "🔴 service-b in shop is crash-looping. It ran out of " +
 			"memory 3 times in 10 minutes. Try " +
-			"kubectl -n shop describe pod payments-1.",
+			"kubectl -n shop describe pod service-b-1.",
 		Output: []string{"panic: out of memory"},
 		Route: notification.Route{
 			Namespaces: []string{"shop"}, Reasons: []string{"OOMKilled"},
@@ -32,8 +32,8 @@ func Announce() notification.Message {
 func Update() notification.Message {
 	m := Announce()
 	m.Revision = 2
-	m.Short = "🔴 payments in shop is still crash-looping."
-	m.Note = "🔴 payments in shop is still crash-looping. It restarted " +
+	m.Short = "🔴 service-b in shop is still crash-looping."
+	m.Note = "🔴 service-b in shop is still crash-looping. It restarted " +
 		"5 times now."
 	return m
 }
@@ -45,8 +45,8 @@ func Resolve() notification.Message {
 	m.Status = notification.StatusResolved
 	m.Marker = notification.MarkerResolved
 	m.Output = nil
-	m.Short = "✅ payments in shop is healthy again."
-	m.Note = "✅ payments in shop is healthy again. It ran for 10 " +
+	m.Short = "✅ service-b in shop is healthy again."
+	m.Note = "✅ service-b in shop is healthy again. It ran for 10 " +
 		"minutes without a restart."
 	return m
 }
@@ -54,8 +54,8 @@ func Resolve() notification.Message {
 // Hostile carries markup and a broadcast mention, for escaping tests.
 func Hostile() notification.Message {
 	m := Announce()
-	m.Short = "🔴 <b>pay</b> & <script>alert(1)</script>"
-	m.Note = "🔴 <b>pay</b> & <script>alert(1)</script> @channel"
+	m.Short = "🔴 <b>service-i</b> & <script>alert(1)</script>"
+	m.Note = "🔴 <b>service-i</b> & <script>alert(1)</script> @channel"
 	return m
 }
 
@@ -92,13 +92,13 @@ func Summary() notification.Message {
 // it holds markup and a broadcast mention.
 func Rich() notification.Message {
 	m := Announce()
-	m.Note = "🔴 payments in shop is crash-looping. It said " +
-		"\"boom *x* @channel\". Service web can't serve traffic. " +
-		"Run kubectl logs payments -n shop"
+	m.Note = "🔴 service-b in shop is crash-looping. It said " +
+		"\"boom *x* @channel\". Service service-a can't serve traffic. " +
+		"Run kubectl logs service-b -n shop"
 	m.Doc = []notification.Block{
 		{Kind: notification.Para, Spans: []notification.Span{
 			{Text: "🔴 "},
-			{Text: "payments", Style: notification.Bold},
+			{Text: "service-b", Style: notification.Bold},
 			{Text: " in "},
 			{Text: "shop", Style: notification.Bold},
 			{Text: " is crash-looping."}}},
@@ -108,17 +108,17 @@ func Rich() notification.Message {
 			{Text: "."}}},
 		{Kind: notification.Para, Spans: []notification.Span{
 			{Text: "Service "},
-			{Text: "web", Style: notification.Bold},
+			{Text: "service-a", Style: notification.Bold},
 			{Text: " can't serve traffic. Run"}}},
 		{Kind: notification.CodeBlock, Spans: []notification.Span{
-			{Text: "kubectl logs payments -n shop"}}},
+			{Text: "kubectl logs service-b -n shop"}}},
 	}
 	m.Output = nil
 	return m
 }
 
 // FixCommand is the command of ProFix's fix.
-const FixCommand = "kubectl set resources deployment/payments -n shop " +
+const FixCommand = "kubectl set resources deployment/service-b -n shop " +
 	"-c app --limits=memory=384Mi"
 
 // ProFix is a Pro announcement whose proof is longer than any chat
@@ -154,7 +154,7 @@ func ProEvidence() notification.Message {
 		"cache warm: 96310 entries <@everyone>"}
 	m.Evidence = &notification.Evidence{Confirmed: true, Checks: 5,
 		Facts: []string{
-			"The last run of payments-1/app ended OOMKilled, exit code 137.",
+			"The last run of service-b-1/app ended OOMKilled, exit code 137.",
 			"Memory climbed from 118Mi to 255Mi in 9 minutes.",
 		},
 		Quote: &notification.Quote{Container: "app", Run: "previous",

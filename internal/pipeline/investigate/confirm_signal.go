@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -31,7 +32,8 @@ func signalExitUnexplained(
 	if reason == "" || strings.EqualFold(reason, "OOMKilled") {
 		return false
 	}
-	if hasMode(p, append([]string{"OOMKilled", "Evicted"}, probeModes...)) {
+	if hasMode(p, append([]detection.Mode{detection.ModeOOMKilled,
+		detection.ModeEvicted}, probeModes...)) {
 		return false
 	}
 	if n, _ := strconv.Atoi(textOf(e, kube.AttrLivenessFailures)); n > 0 ||

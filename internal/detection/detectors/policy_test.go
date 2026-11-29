@@ -17,7 +17,7 @@ import (
 func pdb(allowed, healthy, desired, expected float64,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	id := newID(kube.KindPDB, "default", "web")
+	id := newID(kube.KindPDB, "default", "service-a")
 	put(m, id, t0, map[string]inventory.Value{
 		kube.AttrDisruptionsAllowed: inventory.Number(allowed),
 		kube.AttrCurrentHealthy:     inventory.Number(healthy),
@@ -66,10 +66,10 @@ func TestQuotaExhausted(t *testing.T) {
 	put(m, id, t0, map[string]inventory.Value{
 		kube.AttrExhausted: inventory.Text("pods,cpu"),
 	})
-	rs := newID(kube.KindReplicaSet, "default", "web-1")
+	rs := newID(kube.KindReplicaSet, "default", "service-a-1")
 	put(m, rs, t0, nil)
 	warn(m, rs, t0, "FailedCreate",
-		`Error creating: pods "web-1-x" is forbidden: exceeded quota: q`)
+		`Error creating: pods "service-a-1-x" is forbidden: exceeded quota: q`)
 	got := evaluate(Quota{}, m, t0.Add(time.Minute), id, nil).Findings
 	require.Len(t, got, 1)
 	assert.Equal(t, reasons.ResourceQuotaExhausted, got[0].Reason)

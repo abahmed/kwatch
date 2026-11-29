@@ -20,14 +20,14 @@ func newSince(p Incident) []Event {
 // still new: the mark counts entries instead of comparing times.
 func TestManagerUpdateNamesEntriesNotedInTheSameSecond(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	id := r.idOf(web.Entity)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	id := r.idOf(serviceA.Entity)
 	r.m.RecordScope(id, true)
-	reported := len(r.of(web.Entity).Timeline)
+	reported := len(r.of(serviceA.Entity).Timeline)
 
 	// Same timestamp as the announcement.
-	r.raise(at(DefaultSettle), sig(web.Entity,
+	r.raise(at(DefaultSettle), sig(serviceA.Entity,
 		reasons.OOMKilled, detection.Warning))
 	ds := r.tick(at(DefaultSettle + time.Minute))
 	wantAction(t, ds, Update, "material change")
@@ -46,11 +46,11 @@ func TestManagerUpdateNamesEntriesNotedInTheSameSecond(t *testing.T) {
 // message must still report everything.
 func TestManagerOutOfScopeAnnouncementKeepsSentMark(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	r.m.RecordScope(r.idOf(web.Entity), false)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	r.m.RecordScope(r.idOf(serviceA.Entity), false)
 
-	r.raise(at(2*time.Minute), sig(web.Entity,
+	r.raise(at(2*time.Minute), sig(serviceA.Entity,
 		reasons.OOMKilled, detection.Warning))
 	ds := r.tick(at(3 * time.Minute))
 	wantAction(t, ds, Update, "material change")
@@ -63,17 +63,17 @@ func TestManagerOutOfScopeAnnouncementKeepsSentMark(t *testing.T) {
 // A held announcement moves the mark only when it is released.
 func TestManagerHeldAnnouncementMovesSentMarkOnRelease(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	id := r.idOf(web.Entity)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	id := r.idOf(serviceA.Entity)
 	r.m.RecordScope(id, true)
 	r.m.HoldAnnouncement(id)
-	if p := r.of(web.Entity); p.Reported != 0 {
+	if p := r.of(serviceA.Entity); p.Reported != 0 {
 		t.Fatalf("held: reported = %d, want 0", p.Reported)
 	}
 
 	r.m.ReleaseAnnouncement(id)
-	p := r.of(web.Entity)
+	p := r.of(serviceA.Entity)
 	if p.Reported == 0 || p.Reported != len(p.Timeline) {
 		t.Fatalf("released: reported = %d of %d entries",
 			p.Reported, len(p.Timeline))
@@ -82,12 +82,12 @@ func TestManagerHeldAnnouncementMovesSentMarkOnRelease(t *testing.T) {
 
 func TestManagerRestoredIncidentHasUnknownSentMark(t *testing.T) {
 	src := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, src, web)
+	serviceA := podSig("service-a")
+	announced(t, src, serviceA)
 
 	dst := newRig(t, Config{})
 	dst.m.Restore(src.m.Export(), time.Time{})
-	if p := dst.of(web.Entity); p.ReportedKnown {
+	if p := dst.of(serviceA.Entity); p.ReportedKnown {
 		t.Fatalf("restored mark must be unknown: %d", p.Reported)
 	}
 }

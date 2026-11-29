@@ -21,7 +21,7 @@ const inUseDelete = "Failed deploy model due to operation error: " +
 // Event object kept.
 func TestEventFailedDeleteOfAResourceInUseIsReportedAtOnce(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindService, "shop", "web")
+	id := newID(kube.KindService, "shop", "service-a")
 	put(m, id, t0, nil)
 	noteEntity(m, id, "FailedDeployModel", inUseDelete, 21,
 		t0.Add(time.Minute))

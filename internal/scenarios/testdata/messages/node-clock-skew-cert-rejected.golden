@@ -11,6 +11,6 @@
 | kubectl describe node n3
 | ```
 10:05:30 material change
-🔴 Node n3 (prod-eu-1) is now also affecting cart, orders and payments in shop: they have not been ready for three minutes.
-🔴 Node n3 (prod-eu-1) is now also affecting cart, orders and payments in shop: they have not been ready for three minutes.
-| 🔴 Node n3 (**prod-eu-1**) is now also affecting **cart**, **orders** and **payments** in shop: they have not been ready for three minutes.
+🔴 Node n3 (prod-eu-1) is now also affecting cart, orders and service-b in shop: they have not been ready for three minutes.
+🔴 Node n3 (prod-eu-1) is now also affecting cart, orders and service-b in shop: they have not been ready for three minutes.
+| 🔴 Node n3 (**prod-eu-1**) is now also affecting **cart**, **orders** and **service-b** in shop: they have not been ready for three minutes.

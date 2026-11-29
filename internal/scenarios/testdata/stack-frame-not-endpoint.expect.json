@@ -3,7 +3,7 @@
   "description": "Two Deployments crash with a refused connection whose stack frame HikariPool.java:512 looks like host:port.",
   "root": "deployment/orders/api",
   "otherRoots": [
-    "deployment/billing/ledger"
+    "deployment/service-c/ledger"
   ],
   "tier": "notify",
   "maxMessages": 4,

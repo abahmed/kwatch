@@ -168,7 +168,7 @@ func TestProvisionerDownNeedsOneClearCandidate(t *testing.T) {
 	}
 	cases := map[string]func(f *fixture){
 		"look-alike name": func(f *fixture) {
-			down(f, "ebs-billing-controller", 0)
+			down(f, "ebs-service-c-controller", 0)
 		},
 		"one of two ready": func(f *fixture) {
 			down(f, "ebs-csi-controller", 0)

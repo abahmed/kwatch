@@ -95,7 +95,8 @@ func (m *Manager) attach(
 	key := s.Key()
 	where = m.reroute(now, s, where)
 	revised, rerooted := false, false
-	if previous, ok := m.byMember[key]; ok && !m.holds(previous, where.root) {
+	if previous, ok := m.heldBy(now, s, where); ok &&
+		!m.holds(previous, where.root) {
 		if m.keepsMember(now, previous, s, where) {
 			return
 		}
@@ -115,7 +116,7 @@ func (m *Manager) attach(
 	p.Members[key] = s
 	logMember("added to", p, key)
 	p.SupersededBy, p.SupersededRoot = "", inventory.EntityID{}
-	p.takeCause(where)
+	p.takeCause(m.withoutOwnPartCause(p, s.Entity, where))
 	p.Unverified = rootcause.MergeUnverified(p.Unverified, where.unverified)
 	for _, kind := range where.checked {
 		p.Checked = mergeSorted(p.Checked, kind)
@@ -143,9 +144,10 @@ func (m *Manager) keepsMember(
 		!m.edgesOutIncumbent(now, previous, where) &&
 		!m.beganTooLate(previous, where.cause) &&
 		!m.sameChainFlip(previous, key, where.root) &&
-		!m.explanationLapsed(previous, where) &&
+		!m.lapsedOutsideGroup(previous, s, where) &&
 		!m.deletionFinishing(previous, s, where) &&
-		!m.swingsBack(now, key, where.root) {
+		!m.swingsBack(now, key, where.root) &&
+		!m.keepsRejoined(now, previous, s, where) {
 		return false
 	}
 	m.noteRose(m.incidents[previous], s)
@@ -206,6 +208,7 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 			p.admissionBlocked = admissionBlocked(model, p)
 			p.noteRejection(now)
 			p.routedMissing = routedMissing(model, p)
+			p.RootMissing = leftoverRootGone(model, p)
 			p.impactPeak = max(p.impactPeak, impactSize(p))
 			p.noteRadius(model)
 			p.rememberRootReasons()
@@ -271,9 +274,7 @@ func (m *Manager) detach(
 	// What is left decides the tier and the page rules now (refresh).
 	m.changed[p.ID] = true
 	logMember("removed from", p, key)
-	if !s.Advisory && !stillFailing {
-		p.recoveredHere = true
-	}
+	m.noteLeaving(p, s, stillFailing)
 	if !(stillFailing && m.tierUnsettled(p, now)) {
 		about := s.Entity
 		p.noteAbout(now,

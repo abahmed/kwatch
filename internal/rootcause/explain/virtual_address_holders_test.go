@@ -24,9 +24,9 @@ var addressHolderRowCases = []rowCase{
 							", ")}},
 				})
 			}
-			web := f.workload("shop", "web", 1, nodes[0])
-			f.fail(web[0], detection.ModeNetworkIPExhausted, failingH, 10,
+			serviceA := f.workload("shop", "service-a", 1, nodes[0])
+			f.fail(serviceA[0], detection.ModeNetworkIPExhausted, failingH, 10,
 				"failed to assign an IP address to container")
-			return web[0]
+			return serviceA[0]
 		}},
 }

@@ -99,6 +99,6 @@ func TestUpdatesNameWorkloadsNotPods(t *testing.T) {
 
 	for i, text := range textsOf(result) {
 		assert.NotContains(t, text, "container app in pod", "message %d", i)
-		assert.NotContains(t, text, "pods billing-app", "message %d", i)
+		assert.NotContains(t, text, "pods service-c-app", "message %d", i)
 	}
 }

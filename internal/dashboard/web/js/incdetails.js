@@ -167,7 +167,7 @@
     if (last) add("Last change", KW.timeEl(last, "", false), "", "The newest thing kwatch saw happen: " + KW.full(last));
     add("Started", oneLine(inc.firstSeen));
     if (inc.state === "resolved" && KW.valid(inc.resolvedAt)) {
-      add(inc.stoppedTracking ? "Stopped tracking" : "Resolved", KW.stamp(inc.resolvedAt) + " (lasted " +
+      add(inc.stoppedTracking ? "Stopped watching" : "Resolved", KW.stamp(inc.resolvedAt) + " (lasted " +
         KW.lasted(inc.firstSeen, inc.resolvedAt) + ")");
     }
     if (inc.ackedBy) {

@@ -8,7 +8,7 @@
     "service/shop/cache",
     "deployment/shop/cache",
     "cluster-dns//cluster-dns",
-    "deployment/shop/web",
+    "deployment/shop/service-a",
     "deployment/shop/api",
     "deployment/shop/worker",
     "node//n3"

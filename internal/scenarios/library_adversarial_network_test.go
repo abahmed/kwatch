@@ -129,7 +129,7 @@ func advDNSSharedHostMixed() scenario {
 				"the same vanished vendor host with different resolver " +
 				"messages while cluster DNS is healthy.",
 			Root:        "deployment/shop/checkout",
-			OtherRoots:  []string{"deployment/billing/invoicer"},
+			OtherRoots:  []string{"deployment/service-c/invoicer"},
 			Tier:        "notify",
 			MaxMessages: 4,
 			MustNotBlame: []string{"cluster-dns//cluster-dns",
@@ -137,7 +137,7 @@ func advDNSSharedHostMixed() scenario {
 		},
 		build: func(c *cluster) {
 			checkout := advDNSCast(c, nil)
-			invoicer := c.deployment("billing", "invoicer",
+			invoicer := c.deployment("service-c", "invoicer",
 				"registry.example.com/invoicer:2.1", 2)
 			c.list(invoicer.objects())
 			c.list(invoicer.pod(0, "n1"), invoicer.pod(1, "n2"))
@@ -232,7 +232,7 @@ func advDBService(
 // advSameErrorDifferentTargets: two clients crash with the same
 // "connection refused" on port 5432, each dialing the address of its own
 // database Service. shop's db-a crash-loops on a bad password setting;
-// billing's db-b is healthy but its Service selector was edited to match
+// service-c's db-b is healthy but its Service selector was edited to match
 // nothing. Same words, two unrelated failures.
 func advSameErrorDifferentTargets() scenario {
 	return scenario{
@@ -242,11 +242,11 @@ func advSameErrorDifferentTargets() scenario {
 				"to two different database Services that fail for " +
 				"unrelated reasons.",
 			Root:        "deployment/shop/db-a",
-			OtherRoots:  []string{"service/billing/db-b"},
+			OtherRoots:  []string{"service/service-c/db-b"},
 			Tier:        "notify",
 			MaxMessages: 4,
 			MustNotBlame: []string{"deployment/shop/api-a",
-				"deployment/billing/api-b", "node//n1", "node//n2"},
+				"deployment/service-c/api-b", "node//n1", "node//n2"},
 		},
 		build: buildAdvSameError,
 	}
@@ -255,17 +255,17 @@ func advSameErrorDifferentTargets() scenario {
 func buildAdvSameError(c *cluster) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	dbA := c.deployment("shop", "db-a", "registry.example.com/pg:15", 1)
-	dbB := c.deployment("billing", "db-b", "registry.example.com/pg:15", 1)
+	dbB := c.deployment("service-c", "db-b", "registry.example.com/pg:15", 1)
 	apiA := c.deployment("shop", "api-a", "registry.example.com/api:2", 2)
-	apiB := c.deployment("billing", "api-b", "registry.example.com/api:2", 2)
+	apiB := c.deployment("service-c", "api-b", "registry.example.com/api:2", 2)
 	for _, w := range []*workload{dbA, dbB, apiA, apiB} {
 		c.list(w.objects())
 	}
 	podA, podB := dbA.pod(0, "n1"), dbB.pod(0, "n2")
-	svcB := advDBService(c, "billing", "db-b", "10.96.18.40")
+	svcB := advDBService(c, "service-c", "db-b", "10.96.18.40")
 	c.list(podA, podB, advDBService(c, "shop", "db-a", "10.96.12.5"), svcB,
 		advDBSlice(c, "shop", "db-a", true, podA),
-		advDBSlice(c, "billing", "db-b", true, podB))
+		advDBSlice(c, "service-c", "db-b", true, podB))
 	for _, w := range []*workload{apiA, apiB} {
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 	}
@@ -273,7 +273,7 @@ func buildAdvSameError(c *cluster) {
 	edited := last(c, svcB)
 	edited.Spec.Selector = map[string]string{"app": "db-b-v2"}
 	c.update(edited)
-	c.update(advDBSlice(c, "billing", "db-b", true))
+	c.update(advDBSlice(c, "service-c", "db-b", true))
 	for restarts := int32(1); restarts <= 5; restarts++ {
 		c.update(dbA.pod(0, "n1", crashLoop(1, "Error", "FATAL: password "+
 			"authentication failed for user \"postgres\"", restarts)))

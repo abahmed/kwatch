@@ -24,7 +24,7 @@ const scaledToZeroParked = 24 * time.Hour
 
 // scaleChangeWindow is how far back the history is searched for who
 // scaled the workload: as far as the model keeps changes, since it
-// prunes and reloads no more than that after a restart.
+// prunes and restores no more than that after a restart.
 const scaleChangeWindow = inventory.ChangeRetention
 
 // routeKindNames are the names people use for the kinds of routes.
@@ -221,7 +221,7 @@ func exposureKey(x exposure) string {
 	return x.route.String() + "|" + x.service.String()
 }
 
-// exposureText says what still sends traffic: "Ingress shop/web still
+// exposureText says what still sends traffic: "Ingress shop/service-a still
 // routes traffic to it via Service api".
 func exposureText(x exposure) string {
 	if x.route.IsZero() {

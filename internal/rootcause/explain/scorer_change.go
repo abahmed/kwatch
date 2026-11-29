@@ -9,7 +9,8 @@ import (
 
 // scoreChange rewards a candidate changed inside the causal window,
 // no later than the failures began. A replica-count change alone is
-// not evidence: scaling adds pods, it does not break them. A change
+// not evidence: scaling adds pods, it does not break them, and neither
+// is the creation of the failing object itself (ownCreation). A change
 // the row itself matched is not counted twice.
 func scoreChange(v *view, c *candidate) outcome {
 	// A row that matched the change itself already counts it.
@@ -18,7 +19,8 @@ func scoreChange(v *view, c *candidate) outcome {
 	}
 	first := v.earliestSince(c.others())
 	for _, change := range v.changesOf(c.id) {
-		if changeMode(change) == ModeScaled {
+		if changeMode(change) == ModeScaled ||
+			change.Created && v.createdItsEffects(c.id, c.others()) {
 			continue
 		}
 		if first.ok && change.At.After(first.t.Add(TemporalSlack)) {

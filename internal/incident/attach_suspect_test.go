@@ -17,16 +17,16 @@ import (
 func TestSuspectedNodeThatFailsTakesItsWorkloadsBack(t *testing.T) {
 	r := newRig(t, Config{})
 	node := inventory.CoreID(kube.KindNode, "", "n1")
-	api, web := podSig("api"), podSig("web")
+	api, serviceA := podSig("api"), podSig("service-a")
 	r.cause(api.Entity, node, "node n1 is what they share")
-	r.cause(web.Entity, node, "node n1 is what they share")
-	r.raise(at(0), api, web)
+	r.cause(serviceA.Entity, node, "node n1 is what they share")
+	r.raise(at(0), api, serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, ReasonSettled)
 
 	// The suspicion lapses and each pod goes its own way.
 	delete(r.rule.causes, api.Entity)
-	delete(r.rule.causes, web.Entity)
-	r.raise(at(2*time.Minute), api, web)
+	delete(r.rule.causes, serviceA.Entity)
+	r.raise(at(2*time.Minute), api, serviceA)
 	require.Len(t, r.m.Export(), 3, "two workload incidents are settling")
 
 	r.raise(at(3*time.Minute), nodeDown())
@@ -40,7 +40,7 @@ func TestSuspectedNodeThatFailsTakesItsWorkloadsBack(t *testing.T) {
 		assert.NotEqual(t, Announce, d.Action, "nothing new to announce")
 	}
 	held := r.of(node)
-	for _, f := range []string{api.Entity.Name, web.Entity.Name} {
+	for _, f := range []string{api.Entity.Name, serviceA.Entity.Name} {
 		found := false
 		for key := range held.Members {
 			found = found || key.Entity.Name == f
@@ -53,16 +53,16 @@ func TestSuspectedNodeThatFailsTakesItsWorkloadsBack(t *testing.T) {
 func TestSuspectedNodeThatStaysHealthyKeepsThemApart(t *testing.T) {
 	r := newRig(t, Config{})
 	node := inventory.CoreID(kube.KindNode, "", "n1")
-	api, web := podSig("api"), podSig("web")
+	api, serviceA := podSig("api"), podSig("service-a")
 	r.cause(api.Entity, node, "node n1 is what they share")
-	r.cause(web.Entity, node, "node n1 is what they share")
-	r.raise(at(0), api, web)
+	r.cause(serviceA.Entity, node, "node n1 is what they share")
+	r.raise(at(0), api, serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, ReasonSettled)
 	delete(r.rule.causes, api.Entity)
-	delete(r.rule.causes, web.Entity)
-	r.raise(at(2*time.Minute), api, web)
+	delete(r.rule.causes, serviceA.Entity)
+	r.raise(at(2*time.Minute), api, serviceA)
 
-	r.raise(at(3*time.Minute), api, web)
+	r.raise(at(3*time.Minute), api, serviceA)
 
 	assert.Empty(t, r.of(node).Members)
 }

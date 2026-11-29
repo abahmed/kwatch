@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -61,9 +62,8 @@ func crashLoopRunning(
 		restarts < crashLoopRestarts && !ctx.Ongoing(crashLoopKey) {
 		return nil
 	}
-	code, known := number(e, kube.AttrLastExitCode)
 	oom := text(e, kube.AttrLastReason) == reasons.OOMKilled
-	if (!known || code == 0) && !oom {
+	if !judge.ErrorExit(e) && !oom {
 		return nil
 	}
 	last := timestamp(e, kube.AttrLastFinished)

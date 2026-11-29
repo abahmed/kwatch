@@ -22,7 +22,7 @@ func unusedPod(name string) detection.Finding {
 func digestRig(t *testing.T) (*rig, time.Time) {
 	t.Helper()
 	r := newRig(t, Config{})
-	r.raise(at(0), unusedPod("web"))
+	r.raise(at(0), unusedPod("service-a"))
 	ds := r.tick(at(DefaultSettle))
 	require.Len(t, ds, 1)
 	require.Equal(t, Digest, ds[0].Incident.Tier)
@@ -77,7 +77,7 @@ func TestReminderCountIsPersisted(t *testing.T) {
 // Notify-tier incidents keep their weekly reminder.
 func TestNotifyReminderCadenceIsUnchanged(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.tick(at(DefaultSettle))
 	start := r.only().Announced
 	wantNone(t, r.tick(start.Add(RemindEvery-time.Second)))

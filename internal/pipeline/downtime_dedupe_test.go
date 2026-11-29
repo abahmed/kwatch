@@ -22,7 +22,7 @@ func TestRestoredChangeWinsOverDowntimeGuess(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
 	snapshot := restartBase.Add(-20 * time.Minute)
 	model.RestoreChanges([]inventory.Change{
-		templateChange("payments", snapshot.Add(5*time.Minute))})
+		templateChange("service-b", snapshot.Add(5*time.Minute))})
 	guess := downtimeTemplateEdit(snapshot)
 
 	kept := withoutRestored(model, []inventory.Observation{guess})
@@ -36,7 +36,7 @@ func TestRestoredChangeDoesNotHideAnotherEdit(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
 	snapshot := restartBase.Add(-20 * time.Minute)
 	model.RestoreChanges([]inventory.Change{
-		templateChange("payments", snapshot.Add(-time.Hour)),
+		templateChange("service-b", snapshot.Add(-time.Hour)),
 		{Entity: restartDeploy, At: snapshot.Add(time.Minute),
 			Fields: []inventory.FieldChange{{Path: "spec.replicas"}}},
 	})

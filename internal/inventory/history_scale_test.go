@@ -33,7 +33,7 @@ func hasImageChange(changes []Change) bool {
 // of them, and so do the latest replica edits.
 func TestScaleOnlyChangesDoNotEvictARollout(t *testing.T) {
 	m := NewModel(Options{})
-	app := CoreID("deployment", "shop", "web")
+	app := CoreID("deployment", "shop", "service-a")
 	other := CoreID("deployment", "shop", "api")
 	_, err := m.Apply(Observation{Kind: Changed, Source: "test",
 		Entity: app, At: ringBase, Change: Change{Fields: []FieldChange{

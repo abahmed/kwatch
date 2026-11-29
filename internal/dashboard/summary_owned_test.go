@@ -14,18 +14,18 @@ import (
 // A same-named object of another kind is not the workload's own
 // without a relation; with one, its own autoscaler is.
 func TestOwnedNameFollowsRelations(t *testing.T) {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
-	cm := inventory.CoreID(kube.KindConfigMap, "shop", "web-settings")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-7d-a")
-	p := incident.Incident{Root: web}
-	assert.False(t, ownedName(p, web, hpa))
-	assert.False(t, ownedName(p, web, cm))
-	assert.True(t, ownedName(p, web, pod))
-	p.Belongs = incident.Belongs{hpa: web}
-	assert.True(t, ownedName(p, web, hpa))
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
+	cm := inventory.CoreID(kube.KindConfigMap, "shop", "service-a-settings")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-7d-a")
+	p := incident.Incident{Root: serviceA}
+	assert.False(t, ownedName(p, serviceA, hpa))
+	assert.False(t, ownedName(p, serviceA, cm))
+	assert.True(t, ownedName(p, serviceA, pod))
+	p.Belongs = incident.Belongs{hpa: serviceA}
+	assert.True(t, ownedName(p, serviceA, hpa))
 	p.Members = map[detection.Key]detection.Finding{
 		{Entity: cm}: {Entity: cm}}
-	assert.False(t, failsOnItsOwn(p, web),
-		"a ConfigMap named after web is not web failing on its own")
+	assert.False(t, failsOnItsOwn(p, serviceA),
+		"a ConfigMap named after service-a is not service-a failing on its own")
 }

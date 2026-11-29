@@ -37,12 +37,12 @@ func TestStagePeakSurvivesARestart(t *testing.T) {
 
 // The fix attempt of an earlier occurrence is not the new occurrence's.
 func TestReopenForgetsTheEarlierFixAttempt(t *testing.T) {
-	r, web, failing := openedRollout(t)
-	r.change(web, 3*time.Minute, rollout("15"))
-	r.touch(at(3*time.Minute), web)
+	r, serviceA, failing := openedRollout(t)
+	r.change(serviceA, 3*time.Minute, rollout("15"))
+	r.touch(at(3*time.Minute), serviceA)
 	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
 	r.m.mu.Lock()
-	r.m.lookup(web).attemptSeen = &inventory.Change{Revision: "16"}
+	r.m.lookup(serviceA).attemptSeen = &inventory.Change{Revision: "16"}
 	r.m.mu.Unlock()
 
 	r.clear(at(5*time.Minute), failing)
@@ -59,7 +59,7 @@ func TestReopenForgetsTheEarlierFixAttempt(t *testing.T) {
 
 	r.raise(at(resolvedAt+time.Minute), failing)
 	r.m.mu.Lock()
-	p := r.m.lookup(web)
+	p := r.m.lookup(serviceA)
 	r.m.mu.Unlock()
 	assert.Nil(t, p.Attempt)
 	assert.Nil(t, p.attemptSeen)
@@ -85,14 +85,14 @@ func TestOccurrenceCountsOnlyPagesThatReachedSomeone(t *testing.T) {
 func TestRecoveringUnverifiableRootCountsNoCycle(t *testing.T) {
 	sight := &kindSight{hidden: map[inventory.Kind]bool{}}
 	r := newRig(t, Config{Verifiable: sight.verifiable})
-	web := podSig("web")
-	announced(t, r, web)
-	r.clear(at(5*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	r.clear(at(5*time.Minute), serviceA)
 	wantNone(t, r.tick(at(5*time.Minute)))
 	require.Equal(t, Recovering, r.only().State)
 
 	sight.hidden[kube.KindPod] = true
-	r.raise(at(6*time.Minute), web)
+	r.raise(at(6*time.Minute), serviceA)
 	wantNone(t, r.tick(at(6*time.Minute)))
 
 	assert.Equal(t, Open, r.only().State)

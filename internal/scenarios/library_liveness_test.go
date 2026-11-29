@@ -19,7 +19,7 @@ func livenessKillLoop() scenario {
 			Description: "The kubelet kills every pod of a Deployment " +
 				"every 40s for a failing liveness probe; restarts " +
 				"climb and it reads as a crash loop.",
-			Root: "deployment/shop/web", Tier: "notify", MaxMessages: 2,
+			Root: "deployment/shop/service-a", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
@@ -54,10 +54,10 @@ func livenessSingleKill() scenario {
 	}
 }
 
-// livenessWorkload is shop/web with two pods and a liveness probe.
+// livenessWorkload is shop/service-a with two pods and a liveness probe.
 func livenessWorkload(c *cluster) *workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	w := c.deployment("shop", "web", "registry.example.com/web:9", 2)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 2)
 	configTemplate(w, func(spec *corev1.PodSpec) {
 		spec.Containers[0].LivenessProbe = &corev1.Probe{
 			ProbeHandler: corev1.ProbeHandler{

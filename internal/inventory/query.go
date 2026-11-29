@@ -187,7 +187,7 @@ func (m *Model) Prune(before time.Time) int {
 
 // PruneKeeping is Prune with a longer memory for changes and health
 // marks: notes older than before go, changes and marks older than
-// keepFrom go. A restart reloads a day of changes, so the owner keeps
+// keepFrom go. A restart restores a day of changes, so the owner keeps
 // that day while notes stay short-lived.
 //
 // The records are pruned in chunks of pruneChunk, and the lock is released

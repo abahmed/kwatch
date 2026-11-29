@@ -109,34 +109,34 @@ func gap3DevicePlugin() scenario {
 	}
 }
 
-// gap3HPAAmbiguous: a second HPA is created for the Deployment web; both
+// gap3HPAAmbiguous: a second HPA is created for the Deployment service-a; both
 // report that the pods are controlled by several autoscalers and stop
 // scaling.
 func gap3HPAAmbiguous() scenario {
 	e := g2Exp("hpa-duplicate-for-one-deployment",
 		"A second HPA is created for a Deployment; both report "+
 			"AmbiguousSelector and neither scales.",
-		"horizontalpodautoscaler/shop/web-extra", "digest", "node//n1").
+		"horizontalpodautoscaler/shop/service-a-extra", "digest", "node//n1").
 		tail(10 * time.Minute)
 	e.Ambiguous = true
 	return scenario{
 		expect: e,
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-			c.list(clusterHPA(c, "shop", "web", "True", "ValidMetricFound",
+			c.list(clusterHPA(c, "shop", "service-a", "True", "ValidMetricFound",
 				""))
 			c.after(10 * time.Minute)
-			message := "pods by selector app=" + c.n("web") + " are " +
-				"controlled by multiple HPAs: [shop/" + c.n("web") +
-				" shop/" + c.n("web-extra") + "]"
+			message := "pods by selector app=" + c.n("service-a") + " are " +
+				"controlled by multiple HPAs: [shop/" + c.n("service-a") +
+				" shop/" + c.n("service-a-extra") + "]"
 			for m := int32(1); m <= 4; m++ {
-				for _, name := range []string{"web", "web-extra"} {
+				for _, name := range []string{"service-a", "service-a-extra"} {
 					hpa := clusterHPA(c, "shop", name, "False",
 						"AmbiguousSelector", message)
-					hpa.Spec.ScaleTargetRef.Name = c.n("web")
+					hpa.Spec.ScaleTargetRef.Name = c.n("service-a")
 					c.update(hpa)
 					g2Event(c, hpa, "HorizontalPodAutoscaler",
 						"AmbiguousSelector", message,
@@ -155,11 +155,11 @@ func gap3HPAContainerMetric() scenario {
 		expect: g2Exp("hpa-container-metric-name-missing",
 			"An HPA's containerResource metric names a container that "+
 				"the pods no longer have; it cannot scale.",
-			"horizontalpodautoscaler/shop/web", "digest", "node//n1",
+			"horizontalpodautoscaler/shop/service-a", "digest", "node//n1",
 			"apiservice//v1beta1.metrics.k8s.io").tail(20 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"))
 			c.list(clusterAPIService(c, "True", "Passed",
@@ -169,7 +169,7 @@ func gap3HPAContainerMetric() scenario {
 				w.pod(0, "n1").Namespace + "/" + w.pod(0, "n1").Name
 			for m := int32(1); m <= 6; m++ {
 				c.after(time.Minute)
-				hpa := clusterHPA(c, "shop", "web", "False",
+				hpa := clusterHPA(c, "shop", "service-a", "False",
 					"FailedGetContainerResourceMetric", message)
 				c.update(hpa)
 				g2Event(c, hpa, "HorizontalPodAutoscaler",
@@ -230,7 +230,7 @@ func gap3CoreDNSRBAC() scenario {
 				"of Services fail in several namespaces and the DNS "+
 				"probe fails.",
 			"clusterrole//system:coredns", "page", "node//n1", "node//n2",
-			"deployment/shop/cart", "deployment/billing/invoices"),
+			"deployment/shop/cart", "deployment/service-c/invoices"),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 			role := func(resources ...any) *unstructured.Unstructured {
@@ -255,7 +255,7 @@ func gap3CoreDNSRBAC() scenario {
 						"kind":     "ClusterRole", "name": "system:coredns"}})
 			cart := c.deployment("shop", "cart",
 				"registry.example.com/cart:3.1", 2)
-			invoices := c.deployment("billing", "invoices",
+			invoices := c.deployment("service-c", "invoices",
 				"registry.example.com/invoices:1.8", 2)
 			c.list(role("endpointslices"), binding)
 			for _, w := range []*workload{dns, cart, invoices} {
@@ -273,7 +273,7 @@ func gap3CoreDNSRBAC() scenario {
 					clusterDNSVictims(c, cart, "db.shop.svc.cluster.local",
 						round-1)
 					clusterDNSVictims(c, invoices,
-						"payments-api.billing.svc.cluster.local", round-1)
+						"service-b-api.service-c.svc.cluster.local", round-1)
 				}
 				c.after(30 * time.Second)
 			}

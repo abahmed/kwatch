@@ -2,8 +2,8 @@ POST /<secret>/everyone
 Content-Type: application/json
 
 {
-  "entity_display_name": "🔴 payments in shop is crash-looping.",
+  "entity_display_name": "🔴 service-b in shop is crash-looping.",
   "entity_id": "kwatch-dev-p-42",
   "message_type": "CRITICAL",
-  "state_message": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\npanic: out of memory"
+  "state_message": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\npanic: out of memory"
 }

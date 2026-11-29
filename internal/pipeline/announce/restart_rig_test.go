@@ -85,7 +85,7 @@ func (r *restartRig) manager(now time.Time) *incident.Manager {
 	snapshot := explain.Snapshot{Now: now,
 		Model:    inventory.NewModel(inventory.Options{}),
 		Findings: map[inventory.EntityID][]detection.Finding{}}
-	for _, name := range []string{"api", "web"} {
+	for _, name := range []string{"api", "service-a"} {
 		root := inventory.CoreID(kube.KindPod, "shop", name)
 		tier, ok := r.tiers[name]
 		if !ok {

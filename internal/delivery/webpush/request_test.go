@@ -18,7 +18,7 @@ func TestParseEndpointTakesOnlyPushServices(t *testing.T) {
 	for _, ok := range []string{
 		"https://fcm.googleapis.com/fcm/send/abc:def",
 		"https://updates.push.services.mozilla.com/wpush/v2/gAAA",
-		"https://web.push.apple.com/QGt1",
+		"https://service-a.push.apple.com/QGt1",
 		"https://wns2-par02p.notify.windows.com/w/?token=AQE",
 		"https://FCM.googleapis.com/fcm/send/x",
 	} {

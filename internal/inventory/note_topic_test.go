@@ -14,7 +14,7 @@ import (
 // count; one topic again replaces its own note.
 func TestNoteTopicsAreKeptApart(t *testing.T) {
 	m := NewModel(Options{})
-	id := CoreID("order", "ops", "web")
+	id := CoreID("order", "ops", "service-a")
 	at := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
 	note := func(topic, message string, count int, origin string) {
 		m.Apply(Observation{Kind: Noted, Source: "test", At: at, Entity: id,
@@ -23,9 +23,9 @@ func TestNoteTopicsAreKeptApart(t *testing.T) {
 				Origin: origin}})
 		at = at.Add(time.Minute)
 	}
-	note("readiness", "Readiness probe failed: refused", 23, "web.r")
-	note("liveness", "Liveness probe failed: refused", 4, "web.l")
-	note("readiness", "Readiness probe failed: refused again", 25, "web.r")
+	note("readiness", "Readiness probe failed: refused", 23, "service-a.r")
+	note("liveness", "Liveness probe failed: refused", 4, "service-a.l")
+	note("readiness", "Readiness probe failed: refused again", 25, "service-a.r")
 
 	notes := m.Notes(id, time.Time{})
 	require.Len(t, notes, 2)

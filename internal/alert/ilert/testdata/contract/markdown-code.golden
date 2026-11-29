@@ -3,9 +3,9 @@ Content-Type: application/json
 
 {
   "alertKey": "kwatch-dev-p-md",
-  "details": "🔴 payments in shop is crash-looping.\nIt said boom *x* @channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop",
+  "details": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
   "eventType": "ALERT",
   "integrationKey": "<secret>",
   "priority": "HIGH",
-  "summary": "🔴 payments in shop is crash-looping."
+  "summary": "🔴 service-b in shop is crash-looping."
 }

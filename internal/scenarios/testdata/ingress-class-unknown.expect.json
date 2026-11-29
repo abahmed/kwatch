@@ -5,8 +5,8 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "service/shop/web",
-    "deployment/shop/web",
+    "service/shop/service-a",
+    "deployment/shop/service-a",
     "deployment/ingress-nginx/controller"
   ],
   "tail": "10m0s"

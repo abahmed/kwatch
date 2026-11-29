@@ -10,7 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// rolloutStuck makes web's ready replicas cover its desired count again
+// rolloutStuck makes service-a's ready replicas cover its desired count again
 // with a pod of the previous ReplicaSet (the previous version serves)
 // while its crashing pod keeps failing.
 func (r *impactRig) rolloutStuck(ready float64) {
@@ -26,9 +26,9 @@ func (r *impactRig) rolloutStuck(ready float64) {
 		kube.AttrRestarts: inventory.Number(6)})
 	r.relate(container, inventory.PartOf, r.pod)
 	// The previous version's pod, of the previous ReplicaSet.
-	old := inventory.CoreID(kube.KindPod, r.pod.Namespace, "web-old-0")
+	old := inventory.CoreID(kube.KindPod, r.pod.Namespace, "service-a-old-0")
 	oldSet := inventory.CoreID(kube.KindReplicaSet, r.pod.Namespace,
-		"web-old-rs")
+		"service-a-old-rs")
 	r.relate(old, inventory.OwnedBy, oldSet)
 	r.relate(oldSet, inventory.OwnedBy, r.deploy)
 	r.observeWith(old, map[string]inventory.Value{

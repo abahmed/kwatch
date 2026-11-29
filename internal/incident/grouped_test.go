@@ -44,7 +44,7 @@ func TestGroupingRestsOnTheCause(t *testing.T) {
 	s := newShapeModel(t)
 	_, pods := twoWorkloads(s)
 	db := entity(kube.KindService, "db")
-	image := inventory.CoreID(kube.KindImage, "", "payments:1.5")
+	image := inventory.CoreID(kube.KindImage, "", "service-b:1.5")
 	cases := []struct {
 		name  string
 		cause rootcause.CauseRecord
@@ -62,7 +62,7 @@ func TestGroupingRestsOnTheCause(t *testing.T) {
 		{"shared release", rootcause.CauseRecord{Root: image,
 			Change: &inventory.Change{Entity: image}}, GroupedImage,
 			"Grouped because both workloads were changed to image " +
-				"payments:1.5."},
+				"service-b:1.5."},
 		{"another cause", rootcause.CauseRecord{
 			Root: entity(kube.KindLease, "lock")}, GroupedCause,
 			"Grouped because kwatch traced both workloads to lease lock."},

@@ -11,9 +11,9 @@ import (
 )
 
 var secretWords = []string{
-	"shop", "payments", "n1", "registry.corp", "2.3", "alice",
+	"shop", "service-b", "n1", "registry.corp", "2.3", "alice",
 	"DB_PASSWORD", "panic", "prod", "argocd", "acme-operator",
-	"hotfix", "acme-billing", "9f3a-secret", "acme-origin",
+	"hotfix", "acme-service-c", "9f3a-secret", "acme-origin",
 }
 
 // mustSanitizer builds a sanitizer or fails the test.
@@ -30,13 +30,13 @@ func mustSanitizer(
 
 func sensitiveObservations() []inventory.Observation {
 	at := time.Date(2026, 9, 29, 14, 0, 0, 0, time.UTC)
-	pod := inventory.CoreID("pod", "shop", "payments-1")
-	container := inventory.CoreID("container", "shop", "payments-1/app")
+	pod := inventory.CoreID("pod", "shop", "service-b-1")
+	container := inventory.CoreID("container", "shop", "service-b-1/app")
 	return []inventory.Observation{
 		{Kind: inventory.Observed, Source: "kubernetes", At: at,
-			Entity: container, UID: "uid-payments",
+			Entity: container, UID: "uid-service-b",
 			Attributes: map[string]inventory.Value{
-				"image":        inventory.Text("registry.corp/payments:2.3"),
+				"image":        inventory.Text("registry.corp/service-b:2.3"),
 				"reason":       inventory.Text("CrashLoopBackOff"),
 				"last.message": inventory.Text("panic: DB_PASSWORD"),
 				"restarts":     inventory.Number(4),
@@ -46,13 +46,13 @@ func sensitiveObservations() []inventory.Observation {
 			}},
 		{Kind: inventory.Observed, Source: "kubernetes", At: at,
 			Entity: pod, Attributes: map[string]inventory.Value{
-				"labels": inventory.Text("app=payments,env=prod"),
+				"labels": inventory.Text("app=service-b,env=prod"),
 			}},
 		{Kind: inventory.Observed, Source: "kubernetes", At: at,
-			Entity: inventory.CoreID("service", "shop", "payments"),
+			Entity: inventory.CoreID("service", "shop", "service-b"),
 			Attributes: map[string]inventory.Value{
-				"selector": inventory.Text("app=payments,env!=prod," +
-					"tier in (payments,shop)"),
+				"selector": inventory.Text("app=service-b,env!=prod," +
+					"tier in (service-b,shop)"),
 			}},
 		{Kind: inventory.Related, Source: "kubernetes", At: at,
 			Entity: pod, Relation: inventory.RunsOn,
@@ -62,11 +62,11 @@ func sensitiveObservations() []inventory.Observation {
 		{Kind: inventory.Changed, Source: "kubernetes", At: at,
 			Entity: pod, Change: inventory.Change{
 				Entity: pod, At: at, Actor: "alice", Revision: "3",
-				App: "argocd/payments", Cause: "hotfix for acme-billing",
+				App: "argocd/service-b", Cause: "hotfix for acme-service-c",
 				Fields: []inventory.FieldChange{
 					{Path: "containers[app].image",
-						Before: "registry.corp/payments:2.2",
-						After:  "registry.corp/payments:2.3"},
+						Before: "registry.corp/service-b:2.2",
+						After:  "registry.corp/service-b:2.3"},
 					{Path: "spec.note", Before: "was prod",
 						After: "now shop"},
 				},
@@ -74,7 +74,7 @@ func sensitiveObservations() []inventory.Observation {
 		{Kind: inventory.Noted, Source: "events", At: at, Entity: pod,
 			Note: inventory.Note{
 				At: at, Source: "acme-operator", Reason: "BackOff",
-				Message: "Back-off restarting payments", Count: 2,
+				Message: "Back-off restarting service-b", Count: 2,
 				UID: "uid-9f3a-secret", Origin: "events/acme-origin-77",
 			}},
 	}
@@ -117,7 +117,7 @@ func TestSanitizerHidesChangeCauseAndNoteIdentity(t *testing.T) {
 	kept := mustSanitizer(t, replay.SanitizeOptions{Salt: "s",
 		KeepMessages: true})
 	if got := kept.Observation(obs[4]).Change.Cause; got !=
-		"hotfix for acme-billing" {
+		"hotfix for acme-service-c" {
 		t.Fatalf("kept cause = %q", got)
 	}
 }
@@ -223,7 +223,7 @@ func TestSanitizerKeepsExplicitlyAllowedText(t *testing.T) {
 		t.Fatalf("allowed text = %q", got)
 	}
 	if got := sanitizer.Observation(obs[5]).Note.Message; got !=
-		"Back-off restarting payments" {
+		"Back-off restarting service-b" {
 		t.Fatalf("allowed message = %q", got)
 	}
 }

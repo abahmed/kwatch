@@ -38,7 +38,7 @@ func TestUnheardLeavesOutWhatHasNothingToAnnounce(t *testing.T) {
 	assert.Empty(t, r.m.Unheard(), "delivered")
 
 	r.m.RecordScope(r.only().ID, false)
-	r.clear(start.Add(time.Minute), podSig("web"))
+	r.clear(start.Add(time.Minute), podSig("service-a"))
 	r.tick(start.Add(time.Minute))
 
 	assert.Empty(t, r.m.Unheard(), "recovering: nothing fails")

@@ -43,9 +43,9 @@ func advSecretRotationQuiet() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			secret := configSecret(c, "shop", "payments-keys", "api-key")
-			w := c.deployment("shop", "payments",
-				"registry.example.com/payments:3", 2)
+			secret := configSecret(c, "shop", "service-b-keys", "api-key")
+			w := c.deployment("shop", "service-b",
+				"registry.example.com/service-b:3", 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.Containers[0].Env = []corev1.EnvVar{configSecretEnv(
 					"API_KEY", secret.Name, "api-key")}

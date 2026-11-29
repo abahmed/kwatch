@@ -24,10 +24,10 @@ func gap5aPageCacheEviction() scenario {
 				"the node reports MemoryPressure and the kubelet evicts "+
 				"that pod repeatedly.",
 			"deployment/media/reader", "notify", "node//n1",
-			"deployment/shop/orders", "deployment/shop/payments",
+			"deployment/shop/orders", "deployment/shop/service-b",
 			"deployment/shop/cart").tail(10 * time.Minute),
 		build: func(c *cluster) {
-			gapNodeFleet(c)
+			gapNodePool(c)
 			reader := c.deployment("media", "reader",
 				"registry.example.com/reader:2", 1)
 			c.list(reader.objects())
@@ -65,17 +65,17 @@ func gap5aEvictionsInSuccession() scenario {
 				"different workloads in six minutes because each "+
 				"frees too little; DiskPressure persists.",
 			"node//n1", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"orders", "payments",
+			pool := nodePool(c, "shop", []string{"orders", "service-b",
 				"cart", "search", "ledger"}, []string{"n1", "n2"})
 			c.after(5 * time.Minute)
 			g2NodeCondition(c, "n1", corev1.NodeDiskPressure,
 				corev1.ConditionTrue, "KubeletHasDiskPressure",
 				"kubelet has disk pressure")
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", evicted("The node was low on "+
 					"resource: ephemeral-storage. Threshold quantity: "+
 					"10%, available: 9%.")))
@@ -97,10 +97,10 @@ func gap5aPressureFlaps() scenario {
 			"A node's MemoryPressure condition and taint switch on and "+
 				"off six times in half an hour while it stays Ready.",
 			"node//n1", "digest", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			gapNodeFleet(c)
+			gapNodePool(c)
 			for range 6 {
 				c.after(2 * time.Minute)
 				node := g2NodeCondition(c, "n1", corev1.NodeMemoryPressure,

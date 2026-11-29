@@ -16,13 +16,13 @@ func coOnsetScenarios() []scenario {
 	}
 }
 
-// pairCrash crash-loops the first replica of each fleet workload on its
+// pairCrash crash-loops the first replica of each pool workload on its
 // node, gap apart, five times over.
 func pairCrash(
-	c *cluster, fleet []*workload, names, nodes []string, gap time.Duration,
+	c *cluster, pool []*workload, names, nodes []string, gap time.Duration,
 ) {
 	for restarts := int32(1); restarts <= 5; restarts++ {
-		for i, w := range fleet {
+		for i, w := range pool {
 			c.update(w.pod(0, nodes[i], crashLoop(1, "Error",
 				fmt.Sprintf("fatal: %s worker lost its socket", names[i]),
 				restarts)))
@@ -52,9 +52,9 @@ func pairSharesNodeTogether() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop", names, []string{"n1", "n2"})
+			pool := nodePool(c, "shop", names, []string{"n1", "n2"})
 			c.after(2 * time.Minute)
-			pairCrash(c, fleet, names, []string{"n1", "n1"},
+			pairCrash(c, pool, names, []string{"n1", "n1"},
 				4*time.Second)
 		},
 	}
@@ -78,9 +78,9 @@ func pairSharesNodeApart() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop", names, []string{"n1", "n2"})
+			pool := nodePool(c, "shop", names, []string{"n1", "n2"})
 			c.after(2 * time.Minute)
-			pairCrash(c, fleet, names, []string{"n1", "n1"},
+			pairCrash(c, pool, names, []string{"n1", "n1"},
 				3*time.Minute)
 		},
 	}
@@ -105,9 +105,9 @@ func pairOnSeparateNodesTogether() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop", names, []string{"n1", "n2", "n3"})
+			pool := nodePool(c, "shop", names, []string{"n1", "n2", "n3"})
 			c.after(2 * time.Minute)
-			pairCrash(c, fleet, names, []string{"n1", "n2"},
+			pairCrash(c, pool, names, []string{"n1", "n2"},
 				4*time.Second)
 		},
 	}

@@ -10,10 +10,10 @@ import (
 
 func TestStoreDetailKeepsEachFactOnce(t *testing.T) {
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	id := r.only().ID
 
-	r.m.StoreDetail(id, Detail{Headline: "web is crash looping",
+	r.m.StoreDetail(id, Detail{Headline: "service-a is crash looping",
 		Facts: []string{"panic: boom", "exit 2"}})
 	r.m.StoreDetail(id, Detail{Facts: []string{"panic: boom", "retry"}})
 
@@ -22,14 +22,14 @@ func TestStoreDetailKeepsEachFactOnce(t *testing.T) {
 	if strings.Join(got.Facts, "|") != strings.Join(want, "|") {
 		t.Fatalf("facts = %q, want %q", got.Facts, want)
 	}
-	if got.Headline != "web is crash looping" {
+	if got.Headline != "service-a is crash looping" {
 		t.Fatalf("headline = %q, want the stored one", got.Headline)
 	}
 }
 
 func TestStoreDetailCutsALongFactOnARuneBoundary(t *testing.T) {
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	id := r.only().ID
 	long := strings.Repeat("a", maxFactLength-1) + "é tail"
 
@@ -44,7 +44,7 @@ func TestStoreDetailCutsALongFactOnARuneBoundary(t *testing.T) {
 
 func TestStoreDetailKeepsTheMostRecentFacts(t *testing.T) {
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	id := r.only().ID
 	facts := make([]string, 0, maxFacts+5)
 	for i := range maxFacts + 5 {
@@ -61,7 +61,7 @@ func TestStoreDetailKeepsTheMostRecentFacts(t *testing.T) {
 
 func TestRestoreReadsARecordWrittenBeforeFacts(t *testing.T) {
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 	body, err := json.Marshal(old.m.Export())
 	if err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestRestoreReadsARecordWrittenBeforeFacts(t *testing.T) {
 
 func TestExportKeepsTheDetailAcrossARestart(t *testing.T) {
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 	id := old.only().ID
 	old.m.StoreDetail(id, Detail{Headline: "h", DocsLink: "https://x",
 		Facts: []string{"log line"},
@@ -111,7 +111,7 @@ func TestExportKeepsTheDetailAcrossARestart(t *testing.T) {
 
 func TestStoreDetailReplacesStepsAndBoundsThem(t *testing.T) {
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	id := r.only().ID
 	many := make([]FixStep, 0, maxSteps+3)
 	for i := range maxSteps + 3 {

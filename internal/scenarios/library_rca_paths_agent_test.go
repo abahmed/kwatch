@@ -28,21 +28,21 @@ func agentWithHealthyPeers() scenario {
 				"of six workloads crash on their own panics and the " +
 				"rest run.",
 			Root:        "deployment/shop/api",
-			OtherRoots:  []string{"deployment/shop/web"},
+			OtherRoots:  []string{"deployment/shop/service-a"},
 			Tier:        "notify",
 			MaxMessages: 5,
 			Unrelated:   []string{"daemonset/observability/logship"},
 		},
 		build: func(c *cluster) {
 			ds := logshipAgent(c)
-			var fleet []*workload
-			for _, name := range []string{"api", "web", "cart", "search",
-				"pay", "mail"} {
+			var pool []*workload
+			for _, name := range []string{"api", "service-a", "cart", "search",
+				"service-i", "mail"} {
 				w := c.deployment("shop", name,
 					"registry.example.com/"+name+":2", 2)
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"), w.pod(1, "n2"))
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 			c.after(10 * time.Minute)
 			setAgentCounts(ds, 2, 1)
@@ -50,13 +50,13 @@ func agentWithHealthyPeers() scenario {
 			panics := map[string]string{
 				"api": "panic: runtime error: index out of range [3] " +
 					"with length 3",
-				"web": "panic: assignment to entry in nil map",
+				"service-a": "panic: assignment to entry in nil map",
 			}
 			for round := int32(1); round <= 5; round++ {
 				c.update(agentPod(c, ds, "n1", crashLoop(1, "Error",
 					"failed to open /var/log/pods: permission denied",
 					round)))
-				for _, w := range fleet[:2] {
+				for _, w := range pool[:2] {
 					c.update(w.pod(0, "n1", crashLoop(2, "Error",
 						panics[w.deployment.Name], round)))
 					w.setReady(1)

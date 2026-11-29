@@ -31,6 +31,7 @@ func judge(r *Record, v View, next time.Time, now time.Time) {
 		r.Final = true
 		return
 	}
+	unlinkStale(r, v, id)
 	st := rolloutOf(e, inventory.Kind(r.Kind))
 	r.Ready, r.Desired = st.ready, st.desired
 	r.OldServing = st.ready > 0 && st.updated < st.desired
@@ -155,13 +156,14 @@ func count(e inventory.Entity, name string) int {
 	return int(n)
 }
 
-// incidentVerdict is the bad verdict an incident about the workload,
-// opened while the release was watched, says, with its ID: Regressed for
-// the release watch's finding, Failed for any other failure people were
-// told of (Down is decided by the caller from the replicas). While the
-// new revision serves every replica, an incident already resolved says
-// nothing against it: its failures ended, and the release is what
-// serves now (a forward fix of an earlier break is not a failure).
+// incidentVerdict is the bad verdict an incident about the workload
+// (blamable), opened while the release was watched, says, with its ID:
+// Regressed for the release watch's finding, Failed for any other
+// failure people were told of (Down is decided by the caller from the
+// replicas). While the new revision serves every replica, an incident
+// already resolved says nothing against it: its failures ended, and the
+// release is what serves now (a forward fix of an earlier break is not
+// a failure).
 func incidentVerdict(
 	r *Record, v View, id inventory.EntityID, next time.Time,
 	serving bool,
@@ -173,7 +175,7 @@ func incidentVerdict(
 	verdict, found := Verdict(""), ""
 	for _, p := range v.Incidents {
 		if p.Opened.Before(r.At.Add(-time.Minute)) || p.Opened.After(end) ||
-			!about(v.Model, p, id) || !told(p) ||
+			!blamable(v.Model, p, id) || !told(p) ||
 			serving && p.State == incident.Resolved {
 			continue
 		}

@@ -67,7 +67,7 @@ func joinLines(lines []string) string {
 }
 
 func walkFindings() []detection.Finding {
-	crash := podSig("web")
+	crash := podSig("service-a")
 	crash.Mode = "CrashLoop"
 	down := sig(entity(kube.KindPod, "api"), reasons.CrashLoopBackOff,
 		detection.Critical)

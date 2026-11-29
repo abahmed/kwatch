@@ -88,7 +88,7 @@ type Incident struct {
 	// best first, as "root (row, confidence"). Audit log only.
 	Considered []string
 	// Unverified names what root-cause rules could not check because
-	// kwatch cannot see it ("secrets in billing"); every message says so.
+	// kwatch cannot see it ("secrets in service-c"); every message says so.
 	Unverified []string
 	// ProCause: an analysis the edition withholds would explain the
 	// incident, so a Community message says Pro found a cause. Not
@@ -203,13 +203,14 @@ type Incident struct {
 	// names again even when no member is left to lead it. Zero when it
 	// is unknown (an older record).
 	Subject inventory.EntityID
-	// Removed lists the root and Subject that were deleted while the
-	// incident was open, and NamespaceRemoved says the root's namespace
-	// was. Set when the incident resolves; the resolve says "deleted"
-	// instead of "healthy again". Not persisted: the message is written
-	// at once.
+	// Removed lists the root and Subject deleted while the incident was
+	// open, NamespaceRemoved says the root's namespace was, and
+	// DeletedFailing is the failing object deleted before it recovered
+	// (deleted_failing.go). Set at the resolve, which then says
+	// "deleted", not "healthy again"; not persisted.
 	Removed          []inventory.EntityID
 	NamespaceRemoved bool
+	DeletedFailing   inventory.EntityID
 	// SupersededRoot is the root of that incident, so the closing message
 	// can name it. It is not persisted: the message is written at once.
 	SupersededRoot inventory.EntityID
@@ -374,6 +375,8 @@ type Incident struct {
 	// generic, non-critical condition, so its members alone are not
 	// critical either. It is recomputed with the impact.
 	routedMissing bool
+	// RootMissing: a leftover group's root does not exist; not saved.
+	RootMissing bool `json:"-"`
 	// chronic is how long the failure had already lasted when the
 	// incident opened, when every member that may interrupt anyone is
 	// that old (see old_problem.go). Zero for a new onset.

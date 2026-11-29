@@ -73,7 +73,7 @@ func TestLeftoverThatBlocksKeepsItsOwnIncident(t *testing.T) {
 // leftover group.
 func TestOrdinaryIncidentHasNoLeftovers(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 
 	_, ok := r.only().Leftovers()
 	assert.False(t, ok)

@@ -3,9 +3,9 @@ Content-Type: application/json
 
 {
   "alertKey": "kwatch-dev-p-big",
-  "details": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[5991 runes sha256:b045391af4c74fe89264808d]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+  "details": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[5992 runes sha256:f256df1d75173beb67fb8d47]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
   "eventType": "ALERT",
   "integrationKey": "<secret>",
   "priority": "HIGH",
-  "summary": "🔴 payments in shop is crash-looping."
+  "summary": "🔴 service-b in shop is crash-looping."
 }

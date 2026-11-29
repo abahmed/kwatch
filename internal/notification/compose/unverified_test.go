@@ -18,8 +18,8 @@ func TestUnverifiedLine(t *testing.T) {
 		want  string
 	}{
 		{"none", nil, ""},
-		{"one", []string{"secrets in billing"},
-			"kwatch can't see secrets in billing, so a changed secret " +
+		{"one", []string{"secrets in service-c"},
+			"kwatch can't see secrets in service-c, so a changed secret " +
 				"can't be ruled out."},
 		{"two kinds", []string{"config maps in shop", "secrets in shop"},
 			"kwatch can't see config maps in shop or secrets in shop, so a " +
@@ -42,8 +42,8 @@ func TestUnverifiedLine(t *testing.T) {
 
 func TestWriteStatesUnverified(t *testing.T) {
 	now := time.Date(2024, 1, 15, 10, 0, 0, 0, time.UTC)
-	root := inventory.CoreID("deployment", "billing", "invoicer")
-	pod := inventory.CoreID("pod", "billing", "invoicer-1")
+	root := inventory.CoreID("deployment", "service-c", "invoicer")
+	pod := inventory.CoreID("pod", "service-c", "invoicer-1")
 	f := detection.Finding{
 		Entity: pod, Reason: "CrashLoopBackOff",
 		Severity: detection.Critical, Since: now.Add(-time.Minute),
@@ -53,11 +53,11 @@ func TestWriteStatesUnverified(t *testing.T) {
 		ID: "inc-1", Root: root, Tier: incident.Notify,
 		State: incident.Open, Opened: now.Add(-time.Minute),
 		Members:    map[detection.Key]detection.Finding{f.Key(): f},
-		Unverified: []string{"secrets in billing"},
+		Unverified: []string{"secrets in service-c"},
 	}
 	msg := Writer{}.Write(
 		incident.Decision{Action: incident.Announce, Incident: p}, now)
-	assert.Contains(t, msg.Lines, "kwatch can't see secrets in billing, so a "+
+	assert.Contains(t, msg.Lines, "kwatch can't see secrets in service-c, so a "+
 		"changed secret can't be ruled out.")
 	assert.NotContains(t, msg.Title, "couldn't find")
 

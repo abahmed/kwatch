@@ -8,7 +8,7 @@
     "node//n3",
     "deployment/shop/api",
     "deployment/shop/worker",
-    "deployment/billing/ledger",
+    "deployment/service-c/ledger",
     "secret/shop/regcred"
   ]
 }

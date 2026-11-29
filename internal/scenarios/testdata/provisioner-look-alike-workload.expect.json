@@ -5,6 +5,6 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "deployment/kube-system/ebs-billing-controller"
+    "deployment/kube-system/ebs-service-c-controller"
   ]
 }

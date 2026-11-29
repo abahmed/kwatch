@@ -1,12 +1,13 @@
 package inventory
 
 import (
+	"maps"
 	"sort"
 	"time"
 )
 
 // ChangeRetention is how long the model keeps changes and health marks
-// in memory, and how far back a restart reloads them from the state
+// in memory, and how far back a restart restores them from the state
 // file. The rings are bounded by count, so a longer age costs nothing
 // on a busy cluster.
 const ChangeRetention = 24 * time.Hour
@@ -75,4 +76,36 @@ func (m *Model) RestoreHealth(id EntityID, mark HealthMark) {
 	if over := len(rec.health) - DefaultMaxHealthMarks; over > 0 {
 		rec.health = append(rec.health[:0:0], rec.health[over:]...)
 	}
+}
+
+// GoneAttributes returns a copy of the attributes a source handed over
+// when it deleted the entity (see GoneAttribute), or nil.
+func (m *Model) GoneAttributes(id EntityID) map[string]Value {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	rec := m.records[id]
+	if rec == nil || rec.present {
+		return nil
+	}
+	return maps.Clone(rec.goneAttrs)
+}
+
+// RestoreGone puts back the tombstone of an entity an earlier run saw
+// deleted at at, with the attributes handed over with the deletion, so
+// rules can still read who a deleted binding bound. It is meant for
+// startup, with RestoreHistory, before the sources report: an entity
+// they list again is present, and a present entity is left alone.
+func (m *Model) RestoreGone(
+	id EntityID, at time.Time, attrs map[string]Value,
+) {
+	if id.IsZero() || at.IsZero() {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	rec := m.recordFor(id)
+	if rec.present || rec.goneAt.After(at) {
+		return
+	}
+	rec.goneAt, rec.goneAttrs = at, maps.Clone(attrs)
 }

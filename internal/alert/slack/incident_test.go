@@ -105,7 +105,7 @@ func TestSlackIncidentEscapesMarkupAndMentions(t *testing.T) {
 	blocks := noteBlocks(providertest.Hostile())
 	text := firstText(blocks)
 	require.NotContains(t, text, "<script>")
-	require.Contains(t, text, "&lt;b&gt;pay&lt;/b&gt; &amp;")
+	require.Contains(t, text, "&lt;b&gt;service-i&lt;/b&gt; &amp;")
 	require.NotContains(t, text, "@channel")
 	providertest.AssertOneLeadingEmoji(t, text)
 }

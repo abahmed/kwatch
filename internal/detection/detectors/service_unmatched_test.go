@@ -44,7 +44,7 @@ func emptyService(
 			kube.AttrReady:  inventory.Bool(true),
 		})
 	if routed {
-		ing := newID(kube.KindIngress, "shop", "web")
+		ing := newID(kube.KindIngress, "shop", "service-a")
 		put(m, ing, t0, nil)
 		link(m, ing, inventory.RoutesTo, svc)
 	}

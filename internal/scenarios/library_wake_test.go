@@ -26,19 +26,19 @@ const wakeReadyDelay = 9 * time.Minute
 
 func wakeName(i int) string { return "wake-app" + strconv.Itoa(i) }
 
-// wakeFleet lists the nodes and wakeApps Deployments at zero replicas, as
+// wakePool lists the nodes and wakeApps Deployments at zero replicas, as
 // the night left them, then lets half an hour pass.
-func wakeFleet(c *cluster) []*workload {
+func wakePool(c *cluster) []*workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	var fleet []*workload
+	var pool []*workload
 	for i := range wakeApps {
 		w := c.deployment("shop", wakeName(i),
 			"registry.example.com/app:1.0", 0)
 		c.list(w.objects())
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
 	c.after(30 * time.Minute)
-	return fleet
+	return pool
 }
 
 // wakeStart scales w to two replicas; both pods start not ready.
@@ -75,23 +75,23 @@ func wakeReady(c *cluster, w *workload, created []time.Time) {
 	c.update(w.objects())
 }
 
-// wakeUp starts the fleet, fifteen seconds apart. crash, when it is not
+// wakeUp starts the pool, fifteen seconds apart. crash, when it is not
 // negative, is the index of the workload whose pods crash-loop instead
 // of recovering. The probes fail for wakeReadyDelay after the first
 // start; the others recover then.
-func wakeUp(c *cluster, fleet []*workload, crash int) {
+func wakeUp(c *cluster, pool []*workload, crash int) {
 	first := c.now
-	created := make([][]time.Time, len(fleet))
-	for i, w := range fleet {
+	created := make([][]time.Time, len(pool))
+	for i, w := range pool {
 		created[i] = wakeStart(c, w)
 		c.after(15 * time.Second)
 	}
 	c.after(2 * time.Minute)
-	for i, w := range fleet {
+	for i, w := range pool {
 		wakeProbeFailures(c, w, created[i])
 	}
 	c.after(first.Add(wakeReadyDelay).Sub(c.now))
-	for i, w := range fleet {
+	for i, w := range pool {
 		if i != crash {
 			wakeReady(c, w, created[i])
 		}
@@ -99,7 +99,7 @@ func wakeUp(c *cluster, fleet []*workload, crash int) {
 	if crash >= 0 {
 		for restarts := int32(2); restarts <= 6; restarts += 2 {
 			for j, node := range []string{"n1", "n2"} {
-				w := fleet[crash]
+				w := pool[crash]
 				c.update(w.pod(j, node, createdAt(created[crash][j]),
 					crashLoop(1, "Error", "panic: cannot reach the "+
 						"database", restarts)))
@@ -122,7 +122,7 @@ func wakeUpBlipsHeld() scenario {
 				"readiness probe for nine minutes, then all pass.",
 			Quiet: true, Tail: duration(20 * time.Minute),
 		},
-		build: func(c *cluster) { wakeUp(c, wakeFleet(c), -1) },
+		build: func(c *cluster) { wakeUp(c, wakePool(c), -1) },
 	}
 }
 
@@ -138,7 +138,7 @@ func wakeUpCrashLoop() scenario {
 			Root: "deployment/shop/wake-app2", Tier: "notify",
 			MaxMessages: 3, Tail: duration(30 * time.Minute),
 		},
-		build: func(c *cluster) { wakeUp(c, wakeFleet(c), 2) },
+		build: func(c *cluster) { wakeUp(c, wakePool(c), 2) },
 	}
 }
 
@@ -163,7 +163,7 @@ func smallScaleUpNodeLost() scenario {
 			for i := range 8 {
 				names = append(names, "svc-"+strconv.Itoa(i))
 			}
-			fleet := nodeFleet(c, "apps", names, []string{"n1", "n2"})
+			pool := nodePool(c, "apps", names, []string{"n1", "n2"})
 			c.after(time.Minute)
 			for i := range wakeApps - 2 {
 				w := c.deployment("shop", wakeName(i),
@@ -176,7 +176,7 @@ func smallScaleUpNodeLost() scenario {
 			c.after(10 * time.Minute)
 			nodeLose(c, n1)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(1)
 				c.update(w.deployment, w.replicaSet)
@@ -201,7 +201,7 @@ func plannedScaleDownQuiet() scenario {
 		build: func(c *cluster) {
 			n2 := c.node("n2", "zone-a")
 			c.list(c.node("n1", "zone-a"), n2)
-			var fleet []*workload
+			var pool []*workload
 			for i := range 5 {
 				name := wakeName(i)
 				w := c.deployment("shop", name,
@@ -209,10 +209,10 @@ func plannedScaleDownQuiet() scenario {
 				c.list(w.deployment, w.replicaSet, w.pod(0, "n1"), w.pod(1, "n2"))
 				c.list(clusterService(c, "shop", name, 8080))
 				c.list(scaleDownIngress(c, name))
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 			c.after(30 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				setToZero(c, w)
 				c.after(15 * time.Second)
 			}

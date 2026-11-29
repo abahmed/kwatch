@@ -17,7 +17,7 @@ func ackScenarios() []scenario {
 	}
 }
 
-// crashingRollout lists a payments Deployment and rolls out an image
+// crashingRollout lists a service-b Deployment and rolls out an image
 // whose pods crash-loop, as badRollout does. The Deployment starts with
 // the annotations given.
 func crashingRollout(c *cluster, annotations map[string]string) *workload {
@@ -30,14 +30,14 @@ func crashingRolloutThen(
 	c *cluster, annotations map[string]string, settling func(*workload),
 ) *workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	w := c.deployment("shop", "payments",
-		"registry.example.com/payments:2.2", 2)
+	w := c.deployment("shop", "service-b",
+		"registry.example.com/service-b:2.2", 2)
 	w.deployment.Annotations = annotations
 	c.list(w.objects())
 	c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 	c.after(70 * time.Second)
 	rs := w.rollout(func(spec *corev1.PodSpec) {
-		spec.Containers[0].Image = "registry.example.com/payments:2.3"
+		spec.Containers[0].Image = "registry.example.com/service-b:2.3"
 	})
 	c.update(w.deployment)
 	c.create(rs)
@@ -81,7 +81,7 @@ func ackAnnotation() scenario {
 			Description: "A crash-looping Deployment is acknowledged " +
 				"with an annotation; it stays quiet for eight days, " +
 				"and the removal of the annotation is told.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages: 3, MustNotBlame: []string{"node//n1"},
 			Tail: duration(time.Hour),
 		},
@@ -104,7 +104,7 @@ func ackAtAnnounce() scenario {
 			Name: "ack-at-announce",
 			Description: "A crash-looping Deployment is acknowledged " +
 				"with an annotation before its incident is announced.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
 			Tail: duration(time.Hour),
 		},
@@ -126,7 +126,7 @@ func ackStaleIgnored() scenario {
 			Description: "A crash-looping Deployment carries an ack " +
 				"annotation left over from an earlier incident; the " +
 				"new incident is not acknowledged and still reminds.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
 			Tail: duration(time.Hour),
 		},
@@ -183,12 +183,12 @@ func ownerRouted() scenario {
 			Name: "owner-routed",
 			Description: "A crash-looping Deployment in a namespace " +
 				"labelled with its owner.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
 		},
 		build: func(c *cluster) {
 			namespace := &corev1.Namespace{ObjectMeta: c.meta("", "shop")}
-			namespace.Labels = map[string]string{kube.OwnerKey: "payments"}
+			namespace.Labels = map[string]string{kube.OwnerKey: "service-b"}
 			c.list(namespace)
 			crashingRollout(c, nil)
 		},

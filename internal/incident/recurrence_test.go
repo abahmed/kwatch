@@ -10,7 +10,7 @@ import (
 func runCycles(
 	r *rig, fail, healthy, until time.Duration,
 ) []Decision {
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	var out []Decision
 	period := fail + healthy
 	failing := false
@@ -18,9 +18,9 @@ func runCycles(
 		want := now%period < fail
 		switch {
 		case want && !failing:
-			r.raise(at(now), web)
+			r.raise(at(now), serviceA)
 		case !want && failing:
-			r.clear(at(now), web)
+			r.clear(at(now), serviceA)
 		}
 		failing = want
 		out = append(out, r.tick(at(now))...)
@@ -49,33 +49,33 @@ func TestManagerRecurrenceAfterResolveCountsAsFlapCycle(t *testing.T) {
 
 func TestManagerRecurrenceOutsideFlapWindowIsNotACycle(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	r.clear(at(2*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
 	wantAction(t, r.tick(at(2*time.Minute+DefaultHold)), Resolve,
 		"healthy for 3m0s")
 
-	r.raise(at(2*time.Hour), web)
+	r.raise(at(2*time.Hour), serviceA)
 
-	if got := r.of(web.Entity); len(got.Cycles) != 0 {
+	if got := r.of(serviceA.Entity); len(got.Cycles) != 0 {
 		t.Fatalf("cycles = %v, want none", got.Cycles)
 	}
 }
 
 func TestManagerRecurrenceStartsItsOwnConversation(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	first := r.idOf(web.Entity)
-	r.clear(at(2*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	first := r.idOf(serviceA.Entity)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
 	ds := r.tick(at(2*time.Minute + DefaultHold))
 	wantAction(t, ds, Resolve, "healthy for 3m0s")
 
 	// Past RepageWindow; sooner it would re-open the same incident.
 	again := at(3 * time.Hour)
-	r.raise(again, web)
+	r.raise(again, serviceA)
 	ds = r.tick(again.Add(DefaultSettle))
 	wantAction(t, ds, Announce, "settled")
 	got := ds[0].Incident

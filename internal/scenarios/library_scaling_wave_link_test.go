@@ -5,7 +5,7 @@ import "time"
 // wavePullDenied is the kubelet's text when the registry refuses the
 // pull.
 const wavePullDenied = "Back-off pulling image " +
-	"\"registry.example.com/web:4\": ErrImagePull: failed to pull " +
+	"\"registry.example.com/service-a:4\": ErrImagePull: failed to pull " +
 	"and unpack image: failed to resolve reference: pulling from " +
 	"host registry.example.com failed with status code [manifests " +
 	"4]: 401 Unauthorized"
@@ -14,7 +14,7 @@ const wavePullDenied = "Back-off pulling image " +
 // pod of another routed Deployment stops being ready. It has run for an
 // hour on n5, a node the scaling never touched: the scaling does not
 // explain it, so it is told as on any other day, without waiting for
-// the nodes, while web's moved pod stays quiet.
+// the nodes, while service-a's moved pod stays quiet.
 func scaleDownUnrelatedOutageTold() scenario {
 	return scenario{
 		expect: expectation{
@@ -22,24 +22,24 @@ func scaleDownUnrelatedOutageTold() scenario {
 			Description: "Three of five nodes are removed within two " +
 				"minutes; meanwhile the only pod of another routed " +
 				"Deployment, on a node that stays, stops being ready.",
-			Root: "deployment/shop/pay", Tier: "notify", MaxMessages: 2,
+			Root: "deployment/shop/service-i", Tier: "notify", MaxMessages: 2,
 			Alone: true, Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			pay := c.deployment("shop", "pay",
-				"registry.example.com/pay:9", 1)
-			c.list(pay.objects())
-			pod := pay.pod(0, "n5")
-			c.list(pod, clusterService(c, "shop", "pay", 8080),
-				trafficSlice(c, "pay", pod), trafficIngress(c, "pay", ""))
-			web, nodes := waveFleet(c)
-			born := waveScaleDown(c, web, nodes)
-			c.update(pay.pod(0, "n5", notReady))
-			pay.setReady(0)
-			c.update(pay.objects())
-			c.update(trafficSlice(c, "pay"))
+			serviceI := c.deployment("shop", "service-i",
+				"registry.example.com/service-i:9", 1)
+			c.list(serviceI.objects())
+			pod := serviceI.pod(0, "n5")
+			c.list(pod, clusterService(c, "shop", "service-i", 8080),
+				trafficSlice(c, "service-i", pod), trafficIngress(c, "service-i", ""))
+			serviceA, nodes := wavePool(c)
+			born := waveScaleDown(c, serviceA, nodes)
+			c.update(serviceI.pod(0, "n5", notReady))
+			serviceI.setReady(0)
+			c.update(serviceI.objects())
+			c.update(trafficSlice(c, "service-i"))
 			c.after(4 * time.Minute)
-			waveStartsOn(c, web, born)
+			waveStartsOn(c, serviceA, born)
 		},
 	}
 }
@@ -55,14 +55,14 @@ func scaleDownMovedPodPullFails() scenario {
 				"minutes; the moved pod of a routed Deployment is " +
 				"scheduled on a remaining node and its image pull is " +
 				"refused.",
-			Root: "deployment/shop/web", Tier: "page", MaxMessages: 2,
+			Root: "deployment/shop/service-a", Tier: "page", MaxMessages: 2,
 			Alone: true, Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, nodes := waveFleet(c)
-			born := waveScaleDown(c, web, nodes)
+			serviceA, nodes := wavePool(c)
+			born := waveScaleDown(c, serviceA, nodes)
 			c.after(time.Minute)
-			c.update(movedPod(web, "n5", born,
+			c.update(movedPod(serviceA, "n5", born,
 				waiting("ImagePullBackOff", wavePullDenied)))
 			c.after(10 * time.Minute)
 		},

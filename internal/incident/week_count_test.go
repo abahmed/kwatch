@@ -19,7 +19,7 @@ func TestManagerRecurrenceNoteUsesOneCountAndNoID(t *testing.T) {
 	for i := range 20 {
 		openings = append(openings, at(time.Duration(i)*time.Hour))
 	}
-	previous := &Incident{ID: "inc-old", Root: podSig("web").Entity,
+	previous := &Incident{ID: "inc-old", Root: podSig("service-a").Entity,
 		State: Resolved, Opened: at(40 * time.Hour),
 		Resolved: at(41 * time.Hour), Occurrences: openings,
 		History: []Occurrence{{Opened: at(time.Hour),

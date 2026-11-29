@@ -48,10 +48,10 @@ func gap7bPolicyExpressionError() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.list(admissionPolicy(c, "require-team-label"))
-			fleet := gap2Spread(c, []string{"shop/orders", "billing/ledger",
+			pool := gap2Spread(c, []string{"shop/orders", "service-c/ledger",
 				"media/thumbs"}, []string{"n1", "n2"})
 			c.after(10 * time.Minute)
-			gap6Rollouts(c, fleet, "Error creating: pods is forbidden: "+
+			gap6Rollouts(c, pool, "Error creating: pods is forbidden: "+
 				"ValidatingAdmissionPolicy 'require-team-label' with "+
 				"binding 'require-team-label-binding' denied request: "+
 				"expression 'object.metadata.labels.team == \"core\"' "+

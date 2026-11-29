@@ -9,36 +9,56 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// leftBehindBy reports that member belongs with the absent backend
+// Ties of a member to the absent backend of a webhook call, weakest
+// first: none, a shared installation or CA Secret, a name after the
+// controller or the Service, or member is part of the call itself.
+const (
+	tieNone = iota
+	tieShared
+	tieNamed
+	tieDirect
+)
+
+// leftBehindBy is how strongly member belongs with the absent backend
 // service of the webhook config, run by controller (the Service itself
 // when no workload is left). A namespace holds the objects of many
-// installations, so being there is not enough; one of these is:
+// installations, so being there is not enough; one of these is, the
+// strongest first:
 //   - member is the webhook, the Service or the controller;
-//   - member and one of them carry the same installation name
-//     (app.kubernetes.io/instance or part-of label, Helm release);
 //   - member is named after the controller or the Service, without
 //     its role word ("policy-tls" beside "policy-webhook");
-//   - member is the Secret cert-manager injects the webhook's CA from.
+//   - member and one of them carry the same installation name
+//     (app.kubernetes.io/instance or part-of label, Helm release), or
+//     member is the Secret cert-manager injects the webhook's CA from.
+//
+// One installation may run several backends: a webhook that calls one
+// of them shares its release with the webhooks of the others, but it
+// was left behind by the one it calls.
 func leftBehindBy(
 	ctx detection.Context,
 	member, config, service, controller inventory.EntityID,
-) bool {
+) int {
 	backend := []inventory.EntityID{config, service, controller}
 	if slices.Contains(backend, member) {
-		return true
+		return tieDirect
 	}
 	e, ok := ctx.Model.Entity(member)
 	if !ok {
-		return false
+		return tieNone
+	}
+	if kube.NamedAfter(member.Name, controller.Name) ||
+		kube.NamedAfter(member.Name, service.Name) {
+		return tieNamed
 	}
 	for _, id := range backend {
 		if other, ok := ctx.Model.Entity(id); ok && sameRelease(e, other) {
-			return true
+			return tieShared
 		}
 	}
-	return kube.NamedAfter(member.Name, controller.Name) ||
-		kube.NamedAfter(member.Name, service.Name) ||
-		caSecretOf(ctx, e, config)
+	if caSecretOf(ctx, e, config) {
+		return tieShared
+	}
+	return tieNone
 }
 
 // sameRelease reports two objects that name a common installation.

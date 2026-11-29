@@ -61,7 +61,7 @@ func firstAt(t *testing.T, r *rig, from time.Time) time.Time {
 // is the scaling at work: it is held until the wave is over.
 func TestScalingWaveHoldsAPodItMoved(t *testing.T) {
 	r := scaleDown(t)
-	pod := r.wavePod("web", at(90*time.Second), nodeName(3))
+	pod := r.wavePod("service-a", at(90*time.Second), nodeName(3))
 	r.raise(at(2*time.Minute), notReadyAt(pod, at(2*time.Minute)))
 
 	when := firstAt(t, r, at(2*time.Minute))
@@ -74,7 +74,7 @@ func TestScalingWaveHoldsAPodItMoved(t *testing.T) {
 // after the usual settle.
 func TestScalingWaveNeverHoldsAnOutageOnUntouchedNodes(t *testing.T) {
 	r := scaleDown(t)
-	pod := r.wavePod("pay", at(-time.Hour), nodeName(3))
+	pod := r.wavePod("service-i", at(-time.Hour), nodeName(3))
 	r.raise(at(2*time.Minute), notReadyAt(pod, at(2*time.Minute)))
 
 	when := firstAt(t, r, at(2*time.Minute))
@@ -88,7 +88,7 @@ func TestScalingWaveLinksPodsOnItsNodesAndUnscheduledOnes(t *testing.T) {
 	r := scaleDown(t)
 	r.setAttrs(nodeName(3), map[string]inventory.Value{
 		kube.AttrUnschedulable: inventory.Bool(true)})
-	leaving := r.wavePod("web", at(-time.Hour), nodeName(3))
+	leaving := r.wavePod("service-a", at(-time.Hour), nodeName(3))
 	waiting := r.wavePod("api", at(-time.Hour), inventory.EntityID{})
 	r.raise(at(2*time.Minute), notReadyAt(leaving, at(2*time.Minute)),
 		notReadyAt(waiting, at(2*time.Minute)))
@@ -100,7 +100,7 @@ func TestScalingWaveLinksPodsOnItsNodesAndUnscheduledOnes(t *testing.T) {
 // for a pod the wave moved.
 func TestScalingWaveNeverHoldsAFailedImagePull(t *testing.T) {
 	r := scaleDown(t)
-	pod := r.wavePod("web", at(90*time.Second), nodeName(3))
+	pod := r.wavePod("service-a", at(90*time.Second), nodeName(3))
 	pull := sig(pod, reasons.ImagePullBackOff, detection.Critical)
 	pull.Since = at(2 * time.Minute)
 	r.raise(at(2*time.Minute), pull)
@@ -113,7 +113,7 @@ func TestScalingWaveNeverHoldsAFailedImagePull(t *testing.T) {
 // A failure that began well before the wave is not its side effect.
 func TestScalingWaveNeverHoldsAFailureOlderThanTheWave(t *testing.T) {
 	r := scaleDown(t)
-	pod := r.wavePod("web", at(90*time.Second), nodeName(3))
+	pod := r.wavePod("service-a", at(90*time.Second), nodeName(3))
 	old := at(time.Minute).Add(-scaleOnsetSlack - time.Second)
 	r.raise(at(2*time.Minute), notReadyAt(pod, old))
 
@@ -151,7 +151,7 @@ func TestScalingWaveHoldsAJoinedNodeOnlyWhileItBoots(t *testing.T) {
 func TestScalingWaveHoldIsShorterWhenNothingServes(t *testing.T) {
 	r := waveRig(t, 13)
 	r.removeNodes(at(time.Minute), nodeName(0), nodeName(1), nodeName(2))
-	pod := r.wavePod("web", at(90*time.Second), nodeName(12))
+	pod := r.wavePod("service-a", at(90*time.Second), nodeName(12))
 	onset := at(2 * time.Minute)
 	r.raise(onset, notReadyAt(pod, onset))
 	r.m.mu.Lock()
@@ -169,7 +169,7 @@ func TestScalingWaveHoldIsShorterWhenNothingServes(t *testing.T) {
 func TestScalingWaveCapCountsFromTheOnset(t *testing.T) {
 	r := waveRig(t, 13)
 	r.removeNodes(at(time.Minute), nodeName(0), nodeName(1), nodeName(2))
-	pod := r.wavePod("web", at(90*time.Second), nodeName(12))
+	pod := r.wavePod("service-a", at(90*time.Second), nodeName(12))
 	onset := at(2 * time.Minute)
 	r.removeNodes(at(5*time.Minute), nodeName(3))
 	r.raise(at(6*time.Minute), notReadyAt(pod, onset))

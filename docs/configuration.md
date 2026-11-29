@@ -367,14 +367,14 @@ status, resource versions, and deletion metadata remain intact.
   name. The closing messages of those carry no problems and follow the
   summary they close. Plain notices go to every provider.
 - **Routing by owner.** Label or annotate a workload, or its namespace,
-  with `kwatch.dev/owner: payments`, and give a provider a route for it:
+  with `kwatch.dev/owner: service-b`, and give a provider a route for it:
 
   ```yaml
   alert:
     slack:
-      webhook: https://hooks.slack.com/services/T000/B000/payments
+      webhook: https://hooks.slack.com/services/T000/B000/service-b
       routes:
-        - owners: ["payments"]
+        - owners: ["service-b"]
     pagerduty:
       routingKey: "..."
       routes:
@@ -1119,7 +1119,7 @@ The audit log is Pro: Community writes no audit log, and a file `output`
 is listed at startup as an ignored setting.
 
 Each line has `message` (one short sentence built from the other fields,
-such as `deployment/web in prod: alert updated (still open)`) and `level`
+such as `deployment/service-a in prod: alert updated (still open)`) and `level`
 (`info` for the digest and silent tiers, `warning` for notify, `error` for
 page), so a log tool shows a readable row and can filter by level.
 

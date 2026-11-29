@@ -7,7 +7,7 @@
   "mustNotBlame": [
     "ingress/shop/storefront",
     "ingress/shop/admin",
-    "ingress/billing/portal",
+    "ingress/service-c/portal",
     "ingress/reports/site",
     "ingress/reports/api",
     "ingress/jobs/ui"

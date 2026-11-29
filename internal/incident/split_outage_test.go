@@ -12,28 +12,28 @@ import (
 )
 
 // splitRig announces a paged outage of a node pool whose two workloads
-// then fail on two nodes of their own: web on n1, api on n2. The node
+// then fail on two nodes of their own: service-a on n1, api on n2. The node
 // incidents open settling. It returns the rig, the two findings and the
 // ID of the pool incident.
 func splitRig(t *testing.T) (*rig, detection.Finding, detection.Finding,
 	string) {
 	t.Helper()
 	r := newRig(t, Config{})
-	web, api := podSig("web"), podSig("api")
-	pool := entity(kube.KindNodePool, "pool")
-	r.cause(web.Entity, pool, "node pool pool is failing")
-	r.cause(api.Entity, pool, "node pool pool is failing")
-	r.raise(at(0), web, api)
+	serviceA, api := podSig("service-a"), podSig("api")
+	pool := entity(kube.KindNodePool, "np1")
+	r.cause(serviceA.Entity, pool, "node pool np1 is failing")
+	r.cause(api.Entity, pool, "node pool np1 is failing")
+	r.raise(at(0), serviceA, api)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	id := r.idOf(pool)
 	r.m.RecordPaged(id, true)
 
-	r.cause(web.Entity, entity(kube.KindNode, "n1"), "node n1 is down")
+	r.cause(serviceA.Entity, entity(kube.KindNode, "n1"), "node n1 is down")
 	r.cause(api.Entity, entity(kube.KindNode, "n2"), "node n2 is down")
-	r.apply(at(2*time.Minute), detection.Changed, web, api)
+	r.apply(at(2*time.Minute), detection.Changed, serviceA, api)
 	require.Empty(t, r.of(pool).Members)
 	require.Equal(t, Settling, r.of(entity(kube.KindNode, "n1")).State)
-	return r, web, api, id
+	return r, serviceA, api, id
 }
 
 // A paged pool outage that splits into outages of nodes still settling
@@ -41,9 +41,9 @@ func splitRig(t *testing.T) (*rig, detection.Finding, detection.Finding,
 // before it is announced sends no message for the thread to point at.
 // The pool incident goes on and resolves with a resolve of its own.
 func TestSplitOutageSkipsANodeIncidentNeverAnnounced(t *testing.T) {
-	r, web, api, id := splitRig(t)
+	r, serviceA, api, id := splitRig(t)
 	got := r.tick(at(2*time.Minute + time.Second))
-	r.clear(at(2*time.Minute+20*time.Second), web, api)
+	r.clear(at(2*time.Minute+20*time.Second), serviceA, api)
 	got = append(got, tickEvery(r, 2*time.Minute+20*time.Second,
 		3*time.Hour)...)
 

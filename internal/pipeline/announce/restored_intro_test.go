@@ -17,7 +17,7 @@ import (
 func TestRestoredIncidentOwedItsIntroduction(t *testing.T) {
 	r := &restartRig{t: t, rolledUp: map[string]bool{"api": true}}
 	r.marker.Rollups = []Listing{{Key: "rollup/1",
-		Incidents: []string{"inc-api", "inc-web"}}}
+		Incidents: []string{"inc-api", "inc-service-a"}}}
 	r.start(foldNow, apiLost)
 
 	owed := r.last.TakeRestoredIntros()

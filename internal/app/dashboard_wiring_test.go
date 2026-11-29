@@ -14,8 +14,8 @@ import (
 
 func TestDashboardDetailKeepsStepsWithoutTheRunbook(t *testing.T) {
 	const runbook = "https://runbooks.example.com/crash"
-	const logs = "kubectl -n shop logs deploy/web"
-	m := notification.Message{Title: "web is crash looping",
+	const logs = "kubectl -n shop logs deploy/service-a"
+	m := notification.Message{Title: "service-a is crash looping",
 		Steps: []notification.Step{
 			{Text: "Runbook for CrashLoop: " + runbook},
 			{Text: "Read the logs:", Command: logs},

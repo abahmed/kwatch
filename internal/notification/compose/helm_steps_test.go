@@ -13,18 +13,18 @@ import (
 )
 
 func TestHelmStepsOfferMarkedRollback(t *testing.T) {
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	failed := detection.Finding{Entity: release,
 		Reason: reasons.HelmReleaseFailed, Evidence: []detection.Evidence{
 			{Label: detection.EvidenceHelmGoodRevision, Value: "11"}}}
 	sure := &rootcause.CauseRecord{Root: release, Score: 0.9}
 	steps := helmSteps(release, sure, []detection.Finding{failed})
 	require.Len(t, steps, 3)
-	assert.Equal(t, "helm history payments -n shop", steps[0].Command)
+	assert.Equal(t, "helm history service-b -n shop", steps[0].Command)
 	assert.False(t, steps[0].Mutating)
 	rollback := steps[2]
 	assert.True(t, rollback.Mutating)
-	assert.Equal(t, "helm rollback payments 11 -n shop", rollback.Command)
+	assert.Equal(t, "helm rollback service-b 11 -n shop", rollback.Command)
 	assert.Contains(t, rollback.Text, "(changes the cluster)")
 	assert.Contains(t, rollback.Text, "change it in Git instead")
 

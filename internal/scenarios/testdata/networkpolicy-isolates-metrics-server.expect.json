@@ -7,7 +7,7 @@
   "mustNotBlame": [
     "deployment/kube-system/metrics-server",
     "apiservice//v1beta1.metrics.k8s.io",
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ],
   "tail": "20m0s"
 }

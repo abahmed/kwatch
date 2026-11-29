@@ -10,7 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// restoreChanges reloads the last day of persisted changes and the
+// restoreChanges restores the last day of persisted changes and the
 // last-healthy marks into the model, with their original times and
 // actors, and pins older changes of the entities of open incidents
 // (change_pin.go). It runs before the sources report, so before the
@@ -42,6 +42,7 @@ func (h *historyRecorder) restoreChanges() {
 		}
 		pinned = h.pinnedChanges(until)
 		restored = h.model.RestoreHistory(changes, pinned)
+		h.restoreTombstones(records)
 	}
 	marks := h.restoreHealthy(since)
 	if restored > 0 || marks > 0 {
@@ -103,4 +104,15 @@ func (h *historyRecorder) revisionOf(id inventory.EntityID) string {
 		}
 	}
 	return ""
+}
+
+// restoreTombstones puts back what the model knew of the objects the
+// restored changes deleted: when, and the attributes handed over with
+// the deletion.
+func (h *historyRecorder) restoreTombstones(records []changeRecord) {
+	for _, record := range records {
+		if change := record.Change; change.Deleted {
+			h.model.RestoreGone(change.Entity, change.At, record.Gone)
+		}
+	}
 }

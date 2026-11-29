@@ -10,7 +10,7 @@ import (
 // What a pod or an event said is quoted byte for byte: durations are not
 // spoken and a semicolon does not end it.
 func TestPredicateKeepsQuotedTextByteExact(t *testing.T) {
-	svc := inventory.CoreID(kube.KindService, "shop", "web")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-a")
 	cases := []struct{ summary, want string }{
 		{`has been waiting 2 min for a load balancer: "context deadline ` +
 			`exceeded after 30s; retrying in 5m"`,
@@ -39,9 +39,9 @@ func TestPredicateKeepsQuotedTextByteExact(t *testing.T) {
 }
 
 func TestPredicateQuotesAreMarkedForRichLines(t *testing.T) {
-	svc := inventory.CoreID(kube.KindService, "shop", "web")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-a")
 	got := predicate(svc, `reports "a; b"; commentary`)
-	blocks := paragraphs("web " + got + ".")
+	blocks := paragraphs("service-a " + got + ".")
 	if payloads := quotePayloads(blocks); len(payloads) != 1 ||
 		payloads[0] != "a; b" {
 		t.Fatalf("rich quote = %q", payloads)

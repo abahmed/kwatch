@@ -17,7 +17,7 @@ import (
 // warning is unusual again.
 func TestLoadBalancerWarningOfAnyControllerIsQuoted(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindService, "shop", "web")
+	id := newID(kube.KindService, "shop", "service-a")
 	put(m, id, t0, map[string]inventory.Value{
 		kube.AttrServiceType:  inventory.Text("LoadBalancer"),
 		kube.AttrLoadBalancer: inventory.Bool(false),

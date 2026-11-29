@@ -57,7 +57,7 @@ func TestEngineReplaysRecordedRollout(t *testing.T) {
 	}
 	d := result.Decisions[0]
 	if d.Action != incident.Announce ||
-		d.Incident.Root.String() != "deployment/shop/payments" ||
+		d.Incident.Root.String() != "deployment/shop/service-b" ||
 		d.Incident.Cause == nil || d.Incident.Cause.Change == nil {
 		t.Fatalf("decision %+v", d)
 	}

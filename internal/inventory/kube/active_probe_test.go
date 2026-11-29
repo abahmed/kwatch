@@ -126,8 +126,8 @@ func TestActiveProberProbesServicePorts(t *testing.T) {
 		dialed = append(dialed, address)
 		return nil, errors.New("connection refused")
 	}
-	web := add("ns", "web", "80/TCP->8080")
-	add("skipped", "web", "80/TCP->8080")
+	serviceA := add("ns", "service-a", "80/TCP->8080")
+	add("skipped", "service-a", "80/TCP->8080")
 	add("ns", "noports", "")
 	add("ns", "textport", "http/TCP->80")
 	add("ns", "bare", "443")
@@ -138,22 +138,22 @@ func TestActiveProberProbesServicePorts(t *testing.T) {
 		Timeout:      200 * time.Millisecond,
 		Dial:         refuse,
 	})
-	assert.Contains(t, observations, web)
+	assert.Contains(t, observations, serviceA)
 	mu.Lock()
-	assert.ElementsMatch(t, []string{"web.ns.svc:80", "bare.ns.svc:443"},
+	assert.ElementsMatch(t, []string{"service-a.ns.svc:80", "bare.ns.svc:443"},
 		dialed)
 	mu.Unlock()
 	assert.Contains(t, observations,
 		inventory.CoreID(kube.KindService, "ns", "bare"))
 	assert.Len(t, observations, 2)
-	assert.Equal(t, "active-probe-service", observations[web].Source)
+	assert.Equal(t, "active-probe-service", observations[serviceA].Source)
 }
 
 func TestActiveProberLateServiceProbeDoesNotResurrect(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{
 		EnrichmentSources: kube.EnrichmentSources(),
 	})
-	svc := inventory.CoreID(kube.KindService, "ns", "web")
+	svc := inventory.CoreID(kube.KindService, "ns", "service-a")
 	apply := func(o inventory.Observation) {
 		t.Helper()
 		_, err := model.Apply(o)

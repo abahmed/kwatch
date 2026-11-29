@@ -11,12 +11,12 @@ import (
 // a restart restored it from the state file.
 func TestManagerResolvedIncidentKeepsItsLevelReason(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	announced(t, r, web)
-	failOnceFrom(r, web, 2*time.Minute)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	announced(t, r, serviceA)
+	failOnceFrom(r, serviceA, 2*time.Minute)
 
-	got := r.of(web.Entity)
+	got := r.of(serviceA.Entity)
 	assert.NotEmpty(t, WhyOf(got, at(time.Hour)).AlertLevel)
 
 	fresh := newRig(t, Config{})
@@ -40,7 +40,7 @@ func TestManagerResolveFillsAMissingLevelReason(t *testing.T) {
 func restoreAfterGapIncident(t *testing.T, mutate func(*Record)) Incident {
 	t.Helper()
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 	records := old.m.Export()
 	mutate(&records[0])
 	fresh := newRig(t, Config{})

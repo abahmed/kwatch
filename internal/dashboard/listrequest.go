@@ -25,6 +25,9 @@ type listRequest struct {
 	desc     bool
 	page     int
 	pageSize int
+	// why is the short why of an issue at a list fingerprint, for the
+	// rows of the page only; nil leaves it out.
+	why func(id, rev string) string
 }
 
 // parseListRequest reads the query. A value it doesn't know is an

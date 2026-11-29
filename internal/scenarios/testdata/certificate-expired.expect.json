@@ -5,7 +5,7 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "deployment/shop/payments",
+    "deployment/shop/service-b",
     "node//n1"
   ]
 }

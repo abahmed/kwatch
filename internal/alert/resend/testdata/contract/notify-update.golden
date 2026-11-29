@@ -4,8 +4,8 @@ Authorization: Bearer <redacted>
 
 {
   "from": "kwatch@example.com",
-  "subject": "🔴 payments in shop is still crash-looping.",
-  "text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n> panic: out of memory",
+  "subject": "🔴 service-b in shop is still crash-looping.",
+  "text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n> panic: out of memory",
   "to": [
     "ops@example.com",
     "oncall@example.com"

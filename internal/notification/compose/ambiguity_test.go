@@ -16,16 +16,16 @@ import (
 
 // Names from several namespaces always say their namespace, the lead's
 // own included, and groups are told apart by semicolons: "app1 in
-// billing, app0 and app1 in media" reads as three names in media.
+// service-c, app0 and app1 in media" reads as three names in media.
 func TestNameListSaysEveryNamespaceWhenThereAreSeveral(t *testing.T) {
 	home := inventory.CoreID(kube.KindDeployment, "shop", "api")
 	dep := func(ns, name string) inventory.EntityID {
 		return inventory.CoreID(kube.KindDeployment, ns, name)
 	}
 
-	got := nameList(home, []inventory.EntityID{dep("billing", "app1"),
+	got := nameList(home, []inventory.EntityID{dep("service-c", "app1"),
 		dep("media", "app0"), dep("media", "app1")})
-	assert.Equal(t, "app1 in billing; app0 and app1 in media", got)
+	assert.Equal(t, "app1 in service-c; app0 and app1 in media", got)
 
 	got = nameList(home, []inventory.EntityID{dep("shop", "cart"),
 		dep("media", "app0")})
@@ -42,8 +42,8 @@ func TestNameListKeepsTheLeadsNamespaceImplicitWhenAlone(t *testing.T) {
 		return inventory.CoreID(kube.KindDeployment, "shop", name)
 	}
 
-	assert.Equal(t, "cart and web",
-		nameList(home, []inventory.EntityID{dep("cart"), dep("web")}))
+	assert.Equal(t, "cart and service-a",
+		nameList(home, []inventory.EntityID{dep("cart"), dep("service-a")}))
 }
 
 // A policy that blocks a call leads with the caller, which is a
@@ -113,11 +113,11 @@ func TestBaselineKeepsEachPhrasesOwnVerdictOnce(t *testing.T) {
 func TestUpdateTellsAContainerAndItsPodRecoveringOnce(t *testing.T) {
 	p := badRollout()
 	p.Revision = 2
-	pod := inventory.CoreID(kube.KindPod, "shop", "payments-7d9f")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-b-7d9f")
 	p.Timeline = []incident.Event{
 		{At: at(2, 20), Text: "Container is crash looping"},
 		{At: at(9, 0), Text: incident.RecoveredPrefix + "Container ok",
-			Entity: aboutEntity(paymentsCt)},
+			Entity: aboutEntity(serviceBCt)},
 		{At: at(9, 0), Text: incident.RecoveredPrefix + "Pod ready",
 			Entity: aboutEntity(pod)},
 	}
@@ -129,5 +129,5 @@ func TestUpdateTellsAContainerAndItsPodRecoveringOnce(t *testing.T) {
 
 	assert.Equal(t, 1, strings.Count(note, "has recovered"), note)
 	assert.Equal(t, 1, strings.Count(note, "still has"), note)
-	assert.Contains(t, note, "Pod payments-7d9f has recovered")
+	assert.Contains(t, note, "Pod service-b-7d9f has recovered")
 }

@@ -117,7 +117,7 @@ func sourceClause(cause *rootcause.CauseRecord) string {
 		cause.Source.Key + ")"
 }
 
-// placedName adds the namespace to shortName ("payments in shop").
+// placedName adds the namespace to shortName ("service-b in shop").
 func placedName(id inventory.EntityID) string {
 	if id.Namespace == "" {
 		return shortName(id)
@@ -135,7 +135,7 @@ func nameFrom(home, other inventory.EntityID) string {
 }
 
 // startsWithName reports whether a sentence about id starts with the
-// resource's own name, which must keep its case ("payments", "etcd").
+// resource's own name, which must keep its case ("service-b", "etcd").
 // Every other name starts with a kind word that is capitalised.
 func startsWithName(id inventory.EntityID) bool {
 	return incident.IsWorkload(id.Kind) || id == kube.Etcd

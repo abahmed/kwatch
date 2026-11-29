@@ -30,22 +30,22 @@ func gap4bStaleEndpoints() scenario {
 		"After a control-plane change a Service's EndpointSlice lists "+
 			"pods that no longer exist and omits the running ones; "+
 			"callers get \"no route to host\".", "unknown", "notify",
-		"deployment/shop/payments", "node//n1", "node//n2",
+		"deployment/shop/service-b", "node//n1", "node//n2",
 		"external-endpoint//10.244.0.10:8080").budget(3).
 		tail(10 * time.Minute)
 	e.Ambiguous = true
 	return scenario{expect: e, build: func(c *cluster) {
 		c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-		payments := c.deployment("shop", "payments",
-			"registry.example.com/payments:3", 2)
-		c.list(payments.objects())
-		c.list(payments.pod(0, "n1"), payments.pod(1, "n2"))
-		c.list(clusterService(c, "shop", "payments", 8080))
+		serviceB := c.deployment("shop", "service-b",
+			"registry.example.com/service-b:3", 2)
+		c.list(serviceB.objects())
+		c.list(serviceB.pod(0, "n1"), serviceB.pod(1, "n2"))
+		c.list(clusterService(c, "shop", "service-b", 8080))
 		c.probe(kube.Etcd, "")
-		gone := payments.pod(5, "n1")
-		goneToo := payments.pod(6, "n2")
-		c.list(clusterSlice(c, "shop", "payments", gone, goneToo))
-		callers := gap2Spread(c, []string{"shop/cart", "billing/invoices"},
+		gone := serviceB.pod(5, "n1")
+		goneToo := serviceB.pod(6, "n2")
+		c.list(clusterSlice(c, "shop", "service-b", gone, goneToo))
+		callers := gap2Spread(c, []string{"shop/cart", "service-c/invoices"},
 			[]string{"n1", "n2"})
 		c.after(10 * time.Minute)
 		c.probe(kube.Etcd, "[-]etcd failed: etcdserver: leader changed")
@@ -111,11 +111,11 @@ func gap4bSecretBacklog() scenario {
 			sync := c.deployment("credentials", "secret-sync",
 				"registry.example.com/secret-sync:2", 0)
 			c.list(sync.objects())
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, []string{"n1"})
 			c.after(10 * time.Minute)
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					if round == 1 {
 						*w.deployment.Spec.Replicas = 2
 						w.setReady(1)
@@ -271,7 +271,7 @@ func gap4bEtcdIntermittent() scenario {
 			"node//n1", "node//n2").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			controlPlaneFleet(c)
+			controlPlanePool(c)
 			c.probe(kube.Etcd, "")
 			c.probe(kube.APIServer, "")
 			for range 3 {

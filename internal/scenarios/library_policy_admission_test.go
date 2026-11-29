@@ -76,7 +76,7 @@ func podSecurityRejects() scenario {
 	}
 }
 
-// limitRangeRejects: the LimitRange of the billing namespace is edited
+// limitRangeRejects: the LimitRange of the service-c namespace is edited
 // to cap a container at one CPU; the next pods, which ask for two, are
 // refused. The LimitRange is the root.
 func limitRangeRejects() scenario {
@@ -86,15 +86,15 @@ func limitRangeRejects() scenario {
 			Description: "A LimitRange is edited to cap containers at " +
 				"one CPU; a scale-up of a Deployment whose pods limit " +
 				"two is refused.",
-			Root: "limitrange/billing/container-bounds", Tier: "notify",
+			Root: "limitrange/service-c/container-bounds", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"node//n1", "deployment/billing/api",
-				"namespace//billing"},
+			MustNotBlame: []string{"node//n1", "deployment/service-c/api",
+				"namespace//service-c"},
 		},
 		build: func(c *cluster) {
 			bounds := func(cpu string) *corev1.LimitRange {
 				return &corev1.LimitRange{
-					ObjectMeta: clusterMeta(c, "billing",
+					ObjectMeta: clusterMeta(c, "service-c",
 						"container-bounds", "limitrange"),
 					Spec: corev1.LimitRangeSpec{Limits: []corev1.
 						LimitRangeItem{{Type: corev1.LimitTypeContainer,
@@ -103,7 +103,7 @@ func limitRangeRejects() scenario {
 				}
 			}
 			c.list(bounds("4"))
-			policyDenied(c, "billing", "api", func(c *cluster) {
+			policyDenied(c, "service-c", "api", func(c *cluster) {
 				c.update(bounds("1"))
 			}, "maximum cpu usage per Container is 1, but limit is 2")
 		},
@@ -122,10 +122,10 @@ func admissionPolicyDenies() scenario {
 				"refused and the denial names the policy.",
 			Root: "validatingadmissionpolicy//require-team.example.com",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"node//n1", "deployment/mailing/relay"},
+			MustNotBlame: []string{"node//n1", "deployment/mailing/service-d"},
 		},
 		build: func(c *cluster) {
-			policyDenied(c, "mailing", "relay", func(c *cluster) {
+			policyDenied(c, "mailing", "service-d", func(c *cluster) {
 				c.create(admissionPolicy(c, "require-team.example.com"))
 			}, "ValidatingAdmissionPolicy 'require-team.example.com' "+
 				"with binding 'require-team-binding' denied request: "+

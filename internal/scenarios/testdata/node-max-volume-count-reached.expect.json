@@ -5,7 +5,7 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "deployment/shop/web",
+    "deployment/shop/service-a",
     "scheduling//Insufficient cpu",
     "scheduling//Too many pods"
   ],

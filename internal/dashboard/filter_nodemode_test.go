@@ -52,7 +52,7 @@ func TestListFiltersByNode(t *testing.T) {
 	tm.relate(pod, inventory.RunsOn, n1)
 	on := issueAt("on", "shop", incident.Notify, time.Hour)
 	on.Root = root
-	off := issueAt("off", "web", incident.Notify, time.Hour)
+	off := issueAt("off", "service-a", incident.Notify, time.Hour)
 	s := newTestServer(on, off)
 
 	assert.Empty(t, pageIDs(t, s, "/api/incidents?node=n1"),

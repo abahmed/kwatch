@@ -46,7 +46,7 @@ type CauseRecord struct {
 	// Score is the confidence, between 0 and 1.
 	Score float64
 	// Unverified names, in plain words, what kwatch could not see where
-	// a cause might have been ("secrets in billing").
+	// a cause might have been ("secrets in service-c").
 	Unverified []string `json:",omitempty"`
 	// Rival is another cause for the same failures whose score is
 	// within RivalMargin below this one's, or higher than it. While it

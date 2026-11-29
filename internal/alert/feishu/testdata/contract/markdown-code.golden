@@ -8,7 +8,7 @@ Content-Type: application/json
     },
     "elements": [
       {
-        "content": "🔴 **payments** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **web** can't serve traffic. Run\n\n```\nkubectl logs payments -n shop\n```",
+        "content": "🔴 **service-b** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **service-a** can't serve traffic. Run\n\n```\nkubectl logs service-b -n shop\n```",
         "tag": "markdown"
       }
     ],

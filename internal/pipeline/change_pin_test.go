@@ -16,14 +16,14 @@ import (
 
 const pinImage = "spec.template.spec.containers[app].image"
 
-// rollout is bob's image change of the payments deployment at at.
+// rollout is bob's image change of the service-b deployment at at.
 func rollout(at time.Time, before, after string) inventory.Change {
 	return inventory.Change{Entity: restartDeploy, At: at, Actor: "bob",
 		Revision: "8", Fields: []inventory.FieldChange{
 			{Path: pinImage, Before: before, After: after}}}
 }
 
-// openIncidentOn is the record of an incident on the payments
+// openIncidentOn is the record of an incident on the service-b
 // deployment that opened a minute after change and blames it.
 func openIncidentOn(change inventory.Change) incident.Record {
 	return incident.Record{ID: "inc-pinned", Root: restartDeploy,
@@ -71,11 +71,11 @@ func TestRestartPinsOldChangeOfOpenIncident(t *testing.T) {
 		"the rollout's change set links it")
 
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("payments")
+	d, rs := deployment("service-b")
 	d.Status.ReadyReplicas, d.Status.AvailableReplicas = 2, 2
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	h.add(kube.PodSchema{}, pod("payments-1", rs.Name, "n1", true, h.now))
+	h.add(kube.PodSchema{}, pod("service-b-1", rs.Name, "n1", true, h.now))
 	back := rollout(h.now.Add(30*time.Second), "app:2.3", "app:2.2")
 	_, err := model.Apply(inventory.Observation{Kind: inventory.Changed,
 		Source: "test", At: back.At, Entity: restartDeploy, Change: back})

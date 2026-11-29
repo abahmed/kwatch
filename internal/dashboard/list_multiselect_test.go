@@ -13,11 +13,11 @@ import (
 )
 
 // multiFixture is four active incidents of two kinds, one acknowledged,
-// and a resolved one: a = Deployment in pay (urgent, acknowledged),
+// and a resolved one: a = Deployment in service-i (urgent, acknowledged),
 // b = Node cluster-wide (flapping), c = StatefulSet in shop, d =
-// Deployment in shop (low), z = resolved Deployment in pay.
+// Deployment in shop (low), z = resolved Deployment in service-i.
 func multiFixture() *Server {
-	a := testIncident("a", "pay", 0)
+	a := testIncident("a", "service-i", 0)
 	a.Tier = incident.Page
 	a.Ack = &incident.Ack{On: a.Root, Note: "on it"}
 	b := testIncident("b", "", time.Minute)
@@ -27,7 +27,7 @@ func multiFixture() *Server {
 	c.Root.Kind = "StatefulSet"
 	d := testIncident("d", "shop", 3*time.Minute)
 	d.Tier = incident.Digest
-	z := testIncident("z", "pay", -time.Hour)
+	z := testIncident("z", "service-i", -time.Hour)
 	z.State = incident.Resolved
 	z.Resolved = testEpoch.Add(-time.Minute)
 	return newTestServer(a, b, c, d, z)
@@ -49,7 +49,7 @@ func TestListRepeatableFiltersAreOredWithinAndAndedAcross(t *testing.T) {
 		"/api/incidents?status=active&acked=true":             "a",
 		"/api/incidents?status=active&kind=node&kind=Deployment": "" +
 			"a,b,d",
-		"/api/incidents?status=active&namespace=pay&namespace=shop": "" +
+		"/api/incidents?status=active&namespace=service-i&namespace=shop": "" +
 			"a,c,d",
 		"/api/incidents?status=active&namespace=shop&kind=deployment": "d",
 		"/api/incidents?status=active&severity=page&severity=digest" +

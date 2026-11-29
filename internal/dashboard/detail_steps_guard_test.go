@@ -51,6 +51,6 @@ func TestStepsAboutTheIncidentAreKept(t *testing.T) {
 	d := toDetail(p)
 
 	assert.Len(t, d.FixSteps, len(steps))
-	_, ok := describedObject("kubectl describe deploy/web -n ops")
+	_, ok := describedObject("kubectl describe deploy/service-a -n ops")
 	assert.False(t, ok)
 }

@@ -1,11 +1,11 @@
 10:03:05 settled
-🟠 payments in shop (prod-eu-1): the new version (payments:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (payments:2.2) is still serving. Its last run lasted ten seconds. It is already acknowledged (annotation on deployment/payments), so kwatch sends no reminders while it stays. Fix: change the image of container app in deployment/payments. To see the rollout state, run kubectl rollout status deployment/payments -n shop
-🟠 payments in shop (prod-eu-1): the new version (payments:2.3) can't start; the previous version (payments:2.2) is still serving.
-| 🟠 **payments** in **shop** (**prod-eu-1**): the new version (payments:2.3) can't start (it stops at start with `panic: missing key DB_PASSWORD_V2`); the previous version (payments:2.2) is still serving.
+🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving. Its last run lasted ten seconds. It is already acknowledged (annotation on deployment/service-b), so kwatch sends no reminders while it stays. Fix: change the image of container app in deployment/service-b. To see the rollout state, run kubectl rollout status deployment/service-b -n shop
+🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start; the previous version (service-b:2.2) is still serving.
+| 🟠 **service-b** in **shop** (**prod-eu-1**): the new version (service-b:2.3) can't start (it stops at start with `panic: missing key DB_PASSWORD_V2`); the previous version (service-b:2.2) is still serving.
 | Its last run lasted ten seconds.
-| It is already acknowledged (annotation on deployment/payments), so kwatch sends no reminders while it stays.
-| Fix: change the image of container app in deployment/payments.
+| It is already acknowledged (annotation on deployment/service-b), so kwatch sends no reminders while it stays.
+| Fix: change the image of container app in deployment/service-b.
 | To see the rollout state, run
 | ```
-| kubectl rollout status deployment/payments -n shop
+| kubectl rollout status deployment/service-b -n shop
 | ```

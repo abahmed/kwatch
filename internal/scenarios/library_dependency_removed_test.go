@@ -100,7 +100,7 @@ func removedLine(c *cluster, i int) string {
 }
 
 // removedNamespaces are the callers' namespaces.
-var removedNamespaces = []string{"shop", "billing", "fleet"}
+var removedNamespaces = []string{"shop", "service-c", "dev"}
 
 // buildDependencyRemoved runs the evening, the night and the morning;
 // with failing the callers and reports fail through the night.
@@ -112,7 +112,7 @@ func buildDependencyRemoved(c *cluster, failing bool) {
 	}
 	cache, objects := removedCacheObjects(c)
 	c.list(objects...)
-	callers := removedCallerFleet(c)
+	callers := removedCallerPool(c)
 	reports := c.deployment("shop", "reports",
 		"registry.example.com/reports:3", 1)
 	c.list(reports.objects())
@@ -158,11 +158,11 @@ func removedCacheObjects(c *cluster) (*workload, []runtime.Object) {
 	return cache, []runtime.Object{d, rs, pod, service, slice}
 }
 
-// removedCallerFleet lists the callers, one replica each on n1 or n2.
+// removedCallerPool lists the callers, one replica each on n1 or n2.
 // Their configuration names the cache's port only: the address is in a
 // Secret. Five also name a Service that never existed.
-func removedCallerFleet(c *cluster) []*workload {
-	var fleet []*workload
+func removedCallerPool(c *cluster) []*workload {
+	var pool []*workload
 	for i := range removedCallers {
 		name := removedCallerName(i)
 		w := c.deployment(removedNamespaces[i%3], name,
@@ -179,9 +179,9 @@ func removedCallerFleet(c *cluster) []*workload {
 		})
 		c.list(w.objects())
 		c.list(w.pod(0, removedCallerNode(i)))
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
-	return fleet
+	return pool
 }
 
 func removedCallerNode(i int) string { return []string{"n1", "n2"}[i%2] }

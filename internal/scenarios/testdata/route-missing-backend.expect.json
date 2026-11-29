@@ -6,7 +6,7 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "gateway.gateway.networking.k8s.io/shop/public",
-    "service/shop/web",
-    "deployment/shop/web"
+    "service/shop/service-a",
+    "deployment/shop/service-a"
   ]
 }

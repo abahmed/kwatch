@@ -105,12 +105,11 @@
     var p = h.appendChild(KW.el("p", "rd-line"));
     KW.roundTerm(p, "failing pods read it", b.count + " of " + b.total + " failing pods " + b.verb + " it");
     p.appendChild(document.createTextNode("."));
-    var d = h.appendChild(KW.el("details", "rd-fold"));
-    d.appendChild(KW.el("summary", "", "Read it: " + read.length + ", did not: " + other.length));
+    var d = [];
     [["Read it", read], ["Did not", other]].forEach(function (g) {
       if (!g[1].length) return;
-      d.appendChild(KW.el("h4", "rd-sub", g[0]));
-      var ul = d.appendChild(KW.el("ul", "rd-podlist"));
+      d.push(KW.el("h4", "rd-sub", g[0]));
+      var ul = d[d.push(KW.el("ul", "rd-podlist")) - 1];
       g[1].forEach(function (x) {
         var a = ul.appendChild(KW.el("li")).appendChild(KW.el("button", "link mono", x.name));
         a.type = "button";
@@ -118,6 +117,8 @@
         a.onclick = function () { KW.openFold(root, "containers"); };
       });
     });
+    h.appendChild(KW.reveal("rd-fold", "Read it: " + read.length +
+      ", did not: " + other.length, d));
   }
 
   KW.roundMore = function (root, inc) {

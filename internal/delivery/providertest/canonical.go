@@ -57,11 +57,11 @@ func unicode() notification.Message {
 // about limit bytes; providers must shorten it without an open fence.
 func nearLimit(limit int) notification.Message {
 	m := withKey(Announce(), "p-big")
-	head := "🔴 payments in shop is crash-looping. Last output:\n"
+	head := "🔴 service-b in shop is crash-looping. Last output:\n"
 	line := strings.Repeat("x", 59) + "\n"
 	fill := strings.Repeat(line, (limit-len(head))/len(line))
 	m.Note = head + "```\n" + fill + "```"
-	m.Short = "🔴 payments in shop is crash-looping."
+	m.Short = "🔴 service-b in shop is crash-looping."
 	m.Doc = []notification.Block{
 		{Kind: notification.Para, Spans: []notification.Span{
 			{Text: head}}},

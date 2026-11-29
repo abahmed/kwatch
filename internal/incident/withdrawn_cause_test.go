@@ -17,14 +17,14 @@ import (
 // is found or the incident resolves.
 func TestWithdrawnCauseSendsNoRevision(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	node := entity(kube.KindNode, "n1")
-	r.cause(web.Entity, node, "node n1 is out of memory")
-	r.raise(at(0), web)
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 
-	delete(r.rule.causes, web.Entity)
-	r.apply(at(5*time.Minute), detection.Changed, web)
+	delete(r.rule.causes, serviceA.Entity)
+	r.apply(at(5*time.Minute), detection.Changed, serviceA)
 
 	wantNone(t, r.tick(at(5*time.Minute+DefaultReviseSettle)))
 	wantNone(t, r.tick(at(7*time.Minute)))
@@ -34,13 +34,13 @@ func TestWithdrawnCauseSendsNoRevision(t *testing.T) {
 // A revision that finds a different cause is still news.
 func TestReplacedCauseStillSendsRevision(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.cause(web.Entity, entity(kube.KindNode, "n1"), "node n1 is down")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.cause(serviceA.Entity, entity(kube.KindNode, "n1"), "node n1 is down")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 
-	r.cause(web.Entity, entity(kube.KindNode, "n2"), "node n2 is down")
-	r.apply(at(5*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, entity(kube.KindNode, "n2"), "node n2 is down")
+	r.apply(at(5*time.Minute), detection.Changed, serviceA)
 
 	wantAction(t, r.tick(at(5*time.Minute+DefaultReviseSettle)),
 		Update, ReasonCauseRevised)

@@ -14,7 +14,7 @@ import (
 )
 
 // zeroShop builds shop/api scaled to zero, selected by Service api,
-// which Ingress web routes to. The scale-down was 10 minutes ago.
+// which Ingress service-a routes to. The scale-down was 10 minutes ago.
 func zeroShop() (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
 	api := newID(kube.KindDeployment, "shop", "api")
@@ -28,7 +28,7 @@ func zeroShop() (*inventory.Model, inventory.EntityID) {
 		kube.AttrSelector:    inventory.Text("app=api"),
 		kube.AttrServiceType: inventory.Text("ClusterIP"),
 	})
-	ingress := newID(kube.KindIngress, "shop", "web")
+	ingress := newID(kube.KindIngress, "shop", "service-a")
 	put(m, ingress, t0.Add(-time.Hour), nil)
 	link(m, ingress, inventory.RoutesTo, svc)
 	return m, api
@@ -47,7 +47,7 @@ func TestWorkloadReportsScaleToZeroWhileAnIngressStillRoutesToIt(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Equal(t, reasons.ScaledToZeroRouted, got[0].Reason)
 	assert.Equal(t, detection.Warning, got[0].Severity)
-	assert.Equal(t, "Is scaled to 0 but Ingress shop/web still routes "+
+	assert.Equal(t, "Is scaled to 0 but Ingress shop/service-a still routes "+
 		"traffic to it via Service api", got[0].Summary)
 }
 
@@ -204,7 +204,7 @@ func TestWorkloadWaitsBeforeReportingAFreshScaleToZero(t *testing.T) {
 	svc := newID(kube.KindService, "shop", "api")
 	put(m, svc, t0, map[string]inventory.Value{
 		kube.AttrSelector: inventory.Text("app=api")})
-	link(m, newID(kube.KindIngress, "shop", "web"), inventory.RoutesTo, svc)
+	link(m, newID(kube.KindIngress, "shop", "service-a"), inventory.RoutesTo, svc)
 
 	eval := evaluate(NewWorkload(0), m, t0, api, nil)
 

@@ -13,7 +13,7 @@ import (
 
 func TestAckRecordsWhenAndWhoSetIt(t *testing.T) {
 	r, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	r.change(pod, 30*time.Second, inventory.Change{
 		Actor: "kubectl-annotate",
 		Fields: []inventory.FieldChange{{
@@ -46,7 +46,7 @@ func TestAckRecordsWhenAndWhoSetIt(t *testing.T) {
 
 func TestAckWithoutAnEditInHistoryNamesNoTool(t *testing.T) {
 	r, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	setAck(t, r, pod, "on it")
 	r.tick(start.Add(time.Minute))
 	ack := r.only().Ack
@@ -62,7 +62,7 @@ func TestAckWithoutAnEditInHistoryNamesNoTool(t *testing.T) {
 // holds as an attribute next to the ack.
 func TestAckByComesFromTheAnnotationWriter(t *testing.T) {
 	r, start := announcedRig(t)
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	observeAttrs(t, r, pod, map[string]inventory.Value{
 		kube.AttrAck:   inventory.Text("on it"),
 		kube.AttrAckBy: inventory.Text("kubectl-annotate")})

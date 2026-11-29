@@ -258,7 +258,7 @@ func pruneModel(
 }
 
 // pruneOnce drops notes older than modelRetention and changes and health
-// marks older than inventory.ChangeRetention, the day a restart reloads.
+// marks older than inventory.ChangeRetention, the day a restart restores.
 // It leaves baselines alone.
 func pruneOnce(model *inventory.Model, now time.Time) {
 	model.PruneKeeping(now.Add(-modelRetention),

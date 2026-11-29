@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -166,9 +167,7 @@ func errorExit(model inventory.Reader, id inventory.EntityID) bool {
 	if !ok {
 		return false
 	}
-	code, hasCode := e.Attribute(kube.AttrLastExitCode)
-	exit, _ := code.Value.AsNumber()
 	restarts, _ := e.Attribute(kube.AttrRestarts)
 	count, _ := restarts.Value.AsNumber()
-	return hasCode && exit != 0 && count >= 1
+	return judge.ErrorExit(e) && count >= 1
 }

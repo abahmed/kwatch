@@ -72,7 +72,7 @@ func roleCreatedBeforeForbiddenCrash() scenario {
 			MustNotBlame: []string{"role/shop/metrics-reader"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
+			api, _ := accessPool(c)
 			c.after(time.Minute)
 			c.create(accessRole(c, "metrics-reader"))
 			c.after(20 * time.Second)
@@ -86,7 +86,7 @@ func roleCreatedBeforeForbiddenCrash() scenario {
 
 // bindingOfAnotherAccountRemoved: api is refused a ConfigMap for its own
 // account, which was never granted it. The only RoleBinding deleted in
-// the namespace is web's. A forbidden error next to an RBAC deletion is
+// the namespace is service-a's. A forbidden error next to an RBAC deletion is
 // not evidence the deletion caused it: the binding names another account.
 func bindingOfAnotherAccountRemoved() scenario {
 	return scenario{
@@ -96,15 +96,15 @@ func bindingOfAnotherAccountRemoved() scenario {
 				"its own account while only another account's " +
 				"RoleBinding was deleted.",
 			Root: "deployment/shop/api", Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"rolebinding/shop/web-config-reader",
+			MustNotBlame: []string{"rolebinding/shop/service-a-config-reader",
 				"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
-			web := accessRoleBinding(c, "web-config-reader", "web")
-			c.list(web)
+			api, _ := accessPool(c)
+			serviceA := accessRoleBinding(c, "service-a-config-reader", "service-a")
+			c.list(serviceA)
 			c.after(time.Minute)
-			c.remove(web)
+			c.remove(serviceA)
 			c.after(2 * time.Minute)
 			accessLogCrash(c, api, accessForbiddenLine(c, "api"), 5)
 		},

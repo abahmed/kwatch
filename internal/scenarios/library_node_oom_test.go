@@ -84,11 +84,11 @@ func limitsOvercommittedQuiet() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			web := c.deployment("shop", "web",
-				"registry.example.com/web:1.0", 1)
-			c.list(web.objects())
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:1.0", 1)
+			c.list(serviceA.objects())
 			c.after(time.Minute)
-			pod := web.pod(0, "n1")
+			pod := serviceA.pod(0, "n1")
 			pod.Spec.Containers[0].Resources.Limits = corev1.ResourceList{
 				corev1.ResourceMemory: resource.MustParse("30Gi"),
 				corev1.ResourceCPU:    resource.MustParse("12"),

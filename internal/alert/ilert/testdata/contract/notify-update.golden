@@ -3,9 +3,9 @@ Content-Type: application/json
 
 {
   "alertKey": "kwatch-dev-p-42",
-  "details": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
+  "details": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
   "eventType": "ALERT",
   "integrationKey": "<secret>",
   "priority": "HIGH",
-  "summary": "🔴 payments in shop is still crash-looping."
+  "summary": "🔴 service-b in shop is still crash-looping."
 }

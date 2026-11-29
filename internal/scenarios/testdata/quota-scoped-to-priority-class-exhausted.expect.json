@@ -6,7 +6,7 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n1",
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ],
   "tail": "10m0s"
 }

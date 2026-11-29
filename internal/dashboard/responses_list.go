@@ -7,7 +7,7 @@ package dashboard
 // many pages of PageSize they fill; Page and PageSize echo the page
 // asked for. A page past the last is empty. Facets count the filtered
 // set by severity, state, namespace, kind, acknowledgement and
-// stopped tracking, each ignoring its own filter, so a choice shows
+// stopped watching, each ignoring its own filter, so a choice shows
 // what picking it would show. ModeLabels name each failure type of the
 // request's ?mode= in plain words, as the Overview's causes card does.
 type ListResponse struct {
@@ -25,7 +25,7 @@ type ListResponse struct {
 // so it counts the active and the resolved issues. Namespace and Kind
 // hold the 50 and 20 with the most issues; Acked counts acknowledged
 // ("true") and not acknowledged ("false") issues, and Stopped the
-// resolved issues kwatch stopped tracking at their still-broken cap
+// resolved issues kwatch stopped watching at their still-broken cap
 // ("true") and the others ("false").
 type ListFacets struct {
 	Severity  map[string]int `json:"severity"`

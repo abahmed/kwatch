@@ -17,7 +17,7 @@ import (
 // or before it counts as expired.
 var restartBase = time.Unix(1_800_000_000, 0).UTC()
 
-var restartDeploy = kube.EntityFor("apps/v1", "Deployment", "shop", "payments")
+var restartDeploy = kube.EntityFor("apps/v1", "Deployment", "shop", "service-b")
 
 // savePreviousRun plays the run before a restart: the deployment was
 // healthy at healthyAt, and bob changed its template at changeAt. The
@@ -55,14 +55,14 @@ func relaunchedHarness(t *testing.T, store IncidentStore) *harness {
 	return h
 }
 
-// failAfterRestart makes the payments deployment fail 14 hours after
+// failAfterRestart makes the service-b deployment fail 14 hours after
 // the change, the way a nightly restart leaves it.
 func failAfterRestart(h *harness) {
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("payments")
+	d, rs := deployment("service-b")
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	h.add(kube.PodSchema{}, crashingPod("payments-a", rs.Name, "n1",
+	h.add(kube.PodSchema{}, crashingPod("service-b-a", rs.Name, "n1",
 		h.now.Add(10*time.Second)))
 	h.run(h.now.Add(12*time.Minute), 10*time.Second)
 }
@@ -109,7 +109,7 @@ func TestRestartWithoutHealthyMarkSaysNoWindow(t *testing.T) {
 	assert.False(t, strings.Contains(firstNote(t, h), "(last healthy)"))
 }
 
-// A change older than the day a restart reloads is not brought back, and
+// A change older than the day a restart restores is not brought back, and
 // a healthy mark that old is not claimed as a window start.
 func TestRestartReloadsOnlyTheLastDay(t *testing.T) {
 	store := NewIncidentStore(openTempStore(t))

@@ -1,12 +1,12 @@
 10:15:00 settled
-🟠 orders in shop (prod-eu-1) and two other workloads keep crashing with the same error. The failing pods run on node n3, which joined under a minute before they began failing. It fails with "dial tcp 10.0.7.20:6379: connect: connection refused". Affected: payments and search.
+🟠 orders in shop (prod-eu-1) and two other workloads keep crashing with the same error. The failing pods run on node n3, which joined under a minute before they began failing. It fails with "dial tcp 10.0.7.20:6379: connect: connection refused". Affected: search and service-b.
 Related alerts: 3 unavailable workloads
 To read the output of the last crash, run kubectl logs deploy/orders -c app -n shop --previous
 🟠 orders in shop (prod-eu-1) and two other workloads keep crashing with the same error.
 | 🟠 **orders** in **shop** (**prod-eu-1**) and two other workloads keep crashing with the same error.
 | The failing pods run on node n3, which joined under a minute before they began failing.
 | It fails with `dial tcp 10.0.7.20:6379: connect: connection refused`.
-| Affected: **payments** and **search**.
+| Affected: **search** and **service-b**.
 | Related alerts: 3 unavailable workloads
 | To read the output of the last crash, run
 | ```

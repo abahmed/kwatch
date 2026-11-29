@@ -16,16 +16,17 @@
 .act-at { display: flex; flex-direction: column; font-size: var(--t-small); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .act-at time { color: var(--text); }
 .act-ago { font-size: var(--t-micro); }
+.act-at .act-ago time { color: var(--text-muted); }
 .act-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .act-line { overflow-wrap: anywhere; }
 .act-who { font-weight: 700; }
 .act-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 /* The folded rest of a burst: one quiet line that opens the rows. */
-.act-fold > summary { display: flex; align-items: center; min-height: var(--hit); padding: 0 16px 0 calc(4.5rem + 32px); cursor: pointer; color: var(--text-muted); font-size: var(--t-small); font-weight: 600; }
-.act-fold > summary:hover { background: var(--surface); color: var(--text); }
-.act-fold > summary::before { content: "+"; display: inline-block; width: 1.25em; font-weight: 700; }
-.act-fold[open] > summary::before { content: "\2212"; }
-.act-fold[open] > summary { border-bottom: 1px solid var(--line); }
+.act-fold > .rv-b { display: flex; width: 100%; text-align: left; text-decoration: none; background: none; border: 0; font-family: inherit; color: var(--text-muted); font-size: var(--t-small); font-weight: 600; }
+.act-fold > .rv-b:hover { background: var(--surface); color: var(--text); }
+.act-fold > .rv-b::before { content: "+"; display: inline-block; width: 1.25em; font-weight: 700; }
+.act-fold.is-open > .rv-b::before { content: "\2212"; }
+.act-fold.is-open > .rv-b { border-bottom: 1px solid var(--line); }
 .act-quiet { margin-top: 8px; font-size: var(--t-small); }
 .act-more { margin-top: 10px; color: var(--text-muted); font-size: var(--t-small); }
 /* A time kwatch was not running (js/offtime.js), here and in an
@@ -39,5 +40,5 @@
   .act-row { grid-template-columns: auto minmax(0, 1fr); padding: 10px 14px; }
   .act-body { grid-column: 1 / -1; grid-row: 2; }
   .act-chips { grid-column: 2; grid-row: 1; }
-  .act-fold > summary { padding: 0 14px; }
+  .act-fold > .rv-b { padding: 0 14px; }
 }

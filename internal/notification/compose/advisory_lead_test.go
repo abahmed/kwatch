@@ -37,11 +37,11 @@ func advisoryIncident(
 // A risk is never the state of a message, even when it is the only
 // member left after the failure recovered.
 func TestAdvisoryNeverLeadsAnUpdate(t *testing.T) {
-	root := inventory.CoreID(kube.KindDeployment, "staging", "shield")
+	root := inventory.CoreID(kube.KindDeployment, "staging", "api")
 	p := advisoryIncident(root, riskFinding(root))
 	p.Timeline = []incident.Event{
 		{At: advisoryNow, Text: incident.RecoveredPrefix +
-			"Pod is crash looping (pod staging/shield-1)"},
+			"Pod is crash looping (pod staging/api-1)"},
 	}
 	for _, reason := range []incident.Reason{"material change", ""} {
 		d := incident.Decision{Action: incident.Update, Incident: p,
@@ -59,8 +59,8 @@ func TestAdvisoryNeverLeadsAnUpdate(t *testing.T) {
 // A risk that joins an incident is not "spreading", and a failure that
 // is still open keeps leading.
 func TestAdvisoryIsNotSpreadAndFailureLeads(t *testing.T) {
-	root := inventory.CoreID(kube.KindDeployment, "staging", "shield")
-	pod := inventory.CoreID(kube.KindPod, "staging", "shield-1")
+	root := inventory.CoreID(kube.KindDeployment, "staging", "api")
+	pod := inventory.CoreID(kube.KindPod, "staging", "api-1")
 	crash := detection.Finding{Entity: pod, Reason: "CrashLoopBackOff",
 		Severity: detection.Warning, Since: advisoryNow,
 		Summary: "Pod keeps crashing and is restarting with back-off"}
@@ -68,7 +68,7 @@ func TestAdvisoryIsNotSpreadAndFailureLeads(t *testing.T) {
 	p := advisoryIncident(root, crash, risk)
 	p.Timeline = []incident.Event{
 		{At: advisoryNow, Text: risk.Summary +
-			" (deployment staging/shield)"}}
+			" (deployment staging/api)"}}
 	d := incident.Decision{Action: incident.Update, Incident: p,
 		Reason: "material change"}
 	note := Writer{}.Write(d, advisoryNow).Note
@@ -85,8 +85,8 @@ func TestAdvisoryIsNotSpreadAndFailureLeads(t *testing.T) {
 // Self cause: no "because it is failing on its own" in an announcement,
 // an update that revises the cause, or a roll-up title.
 func TestSelfCauseNeverSaysBecauseAtAnyCertainty(t *testing.T) {
-	root := inventory.CoreID(kube.KindDeployment, "staging", "transactions")
-	svc := inventory.CoreID(kube.KindService, "staging", "transactions")
+	root := inventory.CoreID(kube.KindDeployment, "staging", "backend")
+	svc := inventory.CoreID(kube.KindService, "staging", "backend")
 	backends := detection.Finding{Entity: svc, Reason: "NoEndpoints",
 		Severity: detection.Critical, Symptom: true, Since: advisoryNow,
 		Summary: "Service has no ready backends; traffic to it fails"}

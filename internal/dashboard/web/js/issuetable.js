@@ -69,9 +69,10 @@
   /* marks: under the title (never beside it, so they cannot squeeze
      it), only when there is one: "failed again 3 times", Acknowledged, New or
      Changed since the last visit, "Settled on its own", "Stopped
-     tracking"; "in the cause" when the search matched only the likely cause. */
+     watching"; "in the cause" when the search matched only the likely cause. */
   function marks(td, item, ctx) {
     var row = KW.el("span", "it-marks");
+    row.appendChild(KW.listNotes.sevLabel(item));
     if (item.repeatCount > 0) {
       var rep = row.appendChild(KW.el("span", "i-rep", KW.failedAgain(item.repeatCount).toLowerCase()));
       rep.title = "It recovered and failed again " + KW.plural(item.repeatCount, "time", "times") + ".";
@@ -90,8 +91,8 @@
     if (m) row.appendChild(KW.visitChip(m));
     if (KW.isUntold(item)) row.appendChild(KW.untoldMark());
     if (item.stoppedTracking) {
-      var stop = row.appendChild(KW.el("span", "i-stopped", "Stopped tracking"));
-      stop.title = "kwatch stopped tracking this issue while it was still failing.";
+      var stop = row.appendChild(KW.el("span", "i-stopped", "Stopped watching"));
+      stop.title = "kwatch stopped watching this issue while it was still failing.";
     }
     if (ctx.terms.length && !found(item.title + " " + item.namespace + " " +
         objectText(item), ctx.terms) && found(item.rootCause, ctx.terms)) {
@@ -103,9 +104,6 @@
 
   /* CELLS fill one cell of an issue row. */
   var CELLS = {
-    sev: function (td, item) {
-      td.appendChild(KW.isUntold(item) ? KW.settledChip(item.severity) : KW.severityChip(item.severity));
-    },
     title: function (td, item, ctx) {
       var a = KW.el("a", "it-link");
       // A search shows the whole title, so its match is there to see.
@@ -115,13 +113,13 @@
       a.dataset.link = "";
       a.dataset.rowlink = "";
       a.dataset.fk = "row:" + item.id;
-      a.title = item.title + (item.rootCause && item.rootCause !== item.title ?
-        "\nLikely cause: " + item.rootCause : "");
+      a.title = item.title + (item.why ? "\nWhy: " + item.why : "");
       td.appendChild(a);
-      // The gist of why, as on the Overview: the part of the title the
-      // short one leaves out, else the likely cause.
-      var gist = KW.causeGist ? KW.causeGist(item.title, item) : "";
-      if (!gist && item.rootCause && item.rootCause !== item.title) gist = item.rootCause;
+      // One muted line of why: the issue page's Why? cut short
+      // (item.why), else the part of the title the short one leaves
+      // out. Never kwatch's internal cause text.
+      var gist = item.why ||
+        (KW.causeGist ? KW.causeGist(item.title, item) : "");
       if (gist) KW.highlight(td.appendChild(KW.el("span", "it-gist")), gist, ctx.terms);
       // Where is hidden at 900-1100px; the namespace stays under the title.
       var ns = td.appendChild(KW.el("span", "it-ns mono", item.namespace || "whole cluster"));
@@ -131,7 +129,8 @@
     /* where: the namespace and the object in one mono cell, the
        namespace first: "shop · deployment/api". */
     where: function (td, item, ctx) {
-      var ns = item.namespace || "whole cluster", o = objectText(item);
+      var ns = item.namespace || "whole cluster";
+      var o = KW.listNotes.namesObject(item) ? "" : objectText(item);
       var first = td.appendChild(KW.el("span", "mono"));
       KW.highlight(first, ns, ctx.terms);
       breaks(first);
@@ -197,6 +196,7 @@
     tr.className = "it-row " + (ctx.status === "resolved" ? "sev-none" :
       item.state === "resolved" ? "sev-resolved" : sev ? sev.stripe : "sev-low");
     tr.dataset.id = item.id;
+    tr.dataset.sev = item.severity || "";
     // rev plus the mark: a mark can change while the issue does not.
     tr.dataset.rev = markSig(item, ctx);
     ctx.cols.forEach(function (key) {
@@ -294,7 +294,7 @@
        timer ends once the table has left the page. */
     var ticker = window.setInterval(function () {
       if (!table.isConnected) return stop();
-      KW.$$("td[data-tick]", body).forEach(function (td) {
+      KW.$$("td[data-tick]", table).forEach(function (td) {
         td.textContent = td.dataset.tick === "last" ? KW.forLong(td.dataset.since) :
           KW.lasted(td.dataset.since, new Date(KW.now()).toISOString());
       });
@@ -319,7 +319,8 @@
     function draw(page, f, o) {
       var plain = plainStatus(page, f);
       var cols = o.cols.filter(function (k) { return !(k === "status" && plain); });
-      ctx = { cols: cols, marks: o.marks, terms: o.terms, status: f.status };
+      ctx = { cols: cols, marks: o.marks, terms: o.terms, status: f.status,
+        f: f, counts: o.counts ? Object.assign({}, o.counts) : null };
       KW.columnHead.close(false);
       drawHead(cols, f);
       table.classList.toggle("compact", o.density === "compact");
@@ -331,25 +332,35 @@
         fillRow(tr, item, ctx);
         body.appendChild(tr);
       });
+      KW.listNotes.groupHeads(table, body, ctx, true);
       KW.columnHead.size(table, cols);
       return ids;
     }
 
     /* patch refreshes, in place, the rows of issues in byId whose
-       content changed, and dims rows listed in gone. Nothing moves. */
+       content changed, and dims rows listed in gone. Nothing moves but
+       a row whose level changed: it goes under its level's heading and
+       the counts follow. */
     function patch(byId, gone, marks2) {
       if (!ctx) return;
       ctx.marks = marks2;
-      KW.$$("tr[data-id]", body).forEach(function (tr) {
+      var moved = [];
+      KW.$$("tr[data-id]", table).forEach(function (tr) {
         var item = byId[tr.dataset.id];
         tr.classList.toggle("is-gone", !!gone[tr.dataset.id]);
         tr.title = gone[tr.dataset.id] ? "No longer in this list. Show the new list to update it." : "";
         if (!item || markSig(item, ctx) === tr.dataset.rev) return;
-        var had = tr.contains(document.activeElement);
+        var had = tr.contains(document.activeElement), was = tr.dataset.sev;
         fillRow(tr, item, ctx);
         if (had) KW.$("[data-rowlink]", tr).focus({ preventScroll: true });
         tr.classList.add("is-updated");
+        if (KW.listNotes.recount(ctx.counts, was, tr.dataset.sev)) {
+          moved.push(tr);
+        }
       });
+      if (moved.length) {
+        KW.listNotes.groupHeads(table, body, ctx, false, moved);
+      }
     }
 
     /* A click anywhere on a row, or on its title (Enter on it too),
@@ -357,7 +368,7 @@
        middle button its page opens in a new tab. Other links and
        buttons in a row do their own thing, and a click that ends a
        text selection opens nothing. */
-    body.addEventListener("click", function (e) {
+    table.addEventListener("click", function (e) {
       var tr = e.target.closest("tr[data-id]"), link = e.target.closest("a, button");
       if (!tr || (link && !link.hasAttribute("data-rowlink")) ||
           KW.selecting(tr)) return;
@@ -368,7 +379,7 @@
       e.preventDefault();
       hooks.open(tr.dataset.id);
     });
-    body.addEventListener("auxclick", function (e) {
+    table.addEventListener("auxclick", function (e) {
       var tr = e.target.closest("tr[data-id]");
       if (e.button !== 1 || !tr || e.target.closest("a, button")) return;
       e.preventDefault();

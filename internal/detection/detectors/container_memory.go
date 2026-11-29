@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -51,7 +52,7 @@ func memoryEvidence(e inventory.Entity) []detection.Evidence {
 	if !ok || peak <= 0 {
 		return out
 	}
-	if limit, ok := number(e, kube.AttrMemoryLimit); ok && limit > 0 {
+	if limit, ok := judge.MemoryLimit(e); ok {
 		add(detection.EvidenceMemoryLimit, quantity(limit))
 	}
 	add(detection.EvidenceMemoryPeak, quantity(peak))

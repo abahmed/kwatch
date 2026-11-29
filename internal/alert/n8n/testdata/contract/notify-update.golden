@@ -7,10 +7,10 @@ Authorization: Bearer <redacted>
   "cluster": "dev",
   "key": "p-42",
   "lines": [
-    "payments ran out of memory 3 times."
+    "service-b ran out of memory 3 times."
   ],
   "marker": "🔴",
-  "note": "🔴 payments in shop is still crash-looping. It restarted 5 times now.",
+  "note": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.",
   "output": [
     "panic: out of memory"
   ],
@@ -25,7 +25,7 @@ Authorization: Bearer <redacted>
     ],
     "Severity": "critical"
   },
-  "short": "🔴 payments in shop is still crash-looping.",
+  "short": "🔴 service-b in shop is still crash-looping.",
   "status": "critical",
-  "title": "payments crashed in shop"
+  "title": "service-b crashed in shop"
 }

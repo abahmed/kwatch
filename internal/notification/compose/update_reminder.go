@@ -10,7 +10,7 @@ import (
 // reminderSentences restate an incident that has stayed open: what
 // fails, in the words of its own lead and with its cause when one is
 // known, then how long, counted from when the problem started:
-// "payments in shop keeps crash looping because secret db does not
+// "service-b in shop keeps crash looping because secret db does not
 // exist; still failing, for two weeks now."
 func reminderSentences(f caseFacts) []sentence {
 	age := humanDuration(f.now.Sub(StartedAt(f.p)))

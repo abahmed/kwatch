@@ -18,7 +18,7 @@ import (
 // long Apply does not hold up the dashboard.
 func TestViewReadDoesNotWaitForTheManager(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.m.Publish()
 
 	r.m.mu.Lock() // a long Apply or Tick
@@ -39,7 +39,7 @@ func TestViewReadDoesNotWaitForTheManager(t *testing.T) {
 func TestViewIsOneRevisionThatNeverChanges(t *testing.T) {
 	r := newRig(t, Config{})
 	assert.Nil(t, r.m.View(), "nothing before the first publish")
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	first := r.m.Publish()
 
 	r.raise(at(time.Second), podSig("api"))
@@ -101,7 +101,7 @@ func TestViewReadsAreSafeDuringTheLoop(t *testing.T) {
 	}
 	for i := range 50 {
 		r.raise(at(time.Duration(i)*time.Second),
-			podSig("web-"+strconv.Itoa(i%5)))
+			podSig("service-a-"+strconv.Itoa(i%5)))
 		r.tick(at(time.Duration(i) * time.Second))
 		r.m.Publish()
 	}
@@ -115,7 +115,7 @@ func manyIncidents(b *testing.B, n int) *rig {
 	r := newRig(b, Config{})
 	sigs := make([]detection.Finding, 0, n)
 	for i := range n {
-		sigs = append(sigs, podSig("web-"+strconv.Itoa(i)))
+		sigs = append(sigs, podSig("service-a-"+strconv.Itoa(i)))
 	}
 	r.raise(at(0), sigs...)
 	r.tick(at(DefaultSettle))

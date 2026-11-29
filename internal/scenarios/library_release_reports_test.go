@@ -14,8 +14,8 @@ func releaseReportScenarios() []scenario {
 	return []scenario{
 		managedBadRelease("release-gitops-managed", "orders",
 			map[string]string{"argocd.argoproj.io/instance": "shop"}, nil),
-		managedBadRelease("release-helm-managed", "billing", nil,
-			map[string]string{helmReleaseAnnotation: "billing"}),
+		managedBadRelease("release-helm-managed", "service-c", nil,
+			map[string]string{helmReleaseAnnotation: "service-c"}),
 	}
 }
 

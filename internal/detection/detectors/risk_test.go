@@ -140,3 +140,18 @@ func TestRiskSummariesStatePresentFactsOnly(t *testing.T) {
 		assert.Equal(t, detection.Info, f.Severity, f.Reason)
 	}
 }
+
+// A memory limit of 0 is unset in Kubernetes, so it is no limit.
+func TestRiskCountsAZeroMemoryLimitAsNone(t *testing.T) {
+	m, deploy := riskWorkload(1, []string{"n1"},
+		map[string]inventory.Value{
+			kube.AttrImage:       inventory.Text("registry/api:2.4"),
+			kube.AttrProbes:      inventory.Text("readiness,liveness"),
+			kube.AttrMemoryLimit: inventory.Number(0),
+		})
+
+	got := Risk{}.Detect(testDetectorContext(m, t0), entityOf(m, deploy))
+
+	assert.Equal(t, []string{reasons.RiskNoMemoryLimit,
+		reasons.RiskSingleReplica}, riskReasons(got))
+}

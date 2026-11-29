@@ -40,15 +40,15 @@ func placedWaiting(
 
 // drainBesideReplacement removes n1, whose api pod is replaced on n3
 // and waits there, and in the same minute n2, a cleanly drained node
-// whose web pod moved and runs. cart, placed on n3 too, never ran on
+// whose service-a pod moved and runs. cart, placed on n3 too, never ran on
 // either removed node and waits as well. It returns the api replacement
 // and cart.
 func drainBesideReplacement(f *fixture) (api, cart inventory.EntityID) {
 	nodes := f.nodes("zone-a", "n1", "n2", "n3")
 	gone := f.workload("shop", "api", 1, nodes[0])[0]
-	web := f.workload("shop", "web", 1, nodes[1])[0]
+	serviceA := f.workload("shop", "service-a", 1, nodes[1])[0]
 	f.workload("shop", "cart", 0)
-	removeAt(f, web, 40*time.Second)
+	removeAt(f, serviceA, 40*time.Second)
 	removeAt(f, nodes[1], time.Minute)
 	removeAt(f, gone, time.Minute)
 	removeAt(f, nodes[0], time.Minute+10*time.Second)

@@ -20,16 +20,16 @@ func probeCases() []goldenCase {
 	}
 }
 
-// writeLivenessStartError: one replica of web hung at start-up after
+// writeLivenessStartError: one replica of service-a hung at start-up after
 // it logged that it could not reach its cache; its liveness probe
 // killed it and its preStop hook failed as it died. Since then the pod
 // was evicted and replaced, so the steps must read it through the
 // Deployment, never by the old pod's name.
 func writeLivenessStartError() notification.Message {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-6bc6ff5bd-86qv7")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-6bc6ff5bd-86qv7")
 	app := inventory.CoreID(kube.KindContainer, "shop",
-		"web-6bc6ff5bd-86qv7/app")
+		"service-a-6bc6ff5bd-86qv7/app")
 	live := detection.Finding{Entity: app,
 		Reason: reasons.LivenessProbeFailed, Severity: detection.Warning,
 		Mode: detection.ModeProbeLiveness, Since: at(1, 0),
@@ -54,7 +54,7 @@ func writeLivenessStartError() notification.Message {
 		Reason: reasons.ContainersNotReady, Severity: detection.Warning,
 		Mode: detection.ModeNotReady, Since: at(0, 0),
 		Summary: "Pod has not been ready for 3m"}
-	p := incident.Incident{ID: "inc-probe", Root: web,
+	p := incident.Incident{ID: "inc-probe", Root: serviceA,
 		Tier: incident.Notify, State: incident.Open, Opened: at(1, 0),
 		Members: members(live, hook, notReady)}
 	return Writer{}.Write(announce(p), at(3, 0))
@@ -70,10 +70,10 @@ func TestLivenessStartErrorStepsReadTheController(t *testing.T) {
 		commands = append(commands, s.Command)
 	}
 	assert.Contains(t, commands,
-		"kubectl logs deploy/web -c app -n shop --previous")
-	assert.Contains(t, commands, "kubectl describe deploy/web -n shop")
+		"kubectl logs deploy/service-a -c app -n shop --previous")
+	assert.Contains(t, commands, "kubectl describe deploy/service-a -n shop")
 	for _, c := range commands {
-		assert.NotContains(t, c, "web-6bc6ff5bd-86qv7")
+		assert.NotContains(t, c, "service-a-6bc6ff5bd-86qv7")
 	}
 }
 
@@ -86,8 +86,8 @@ func TestStopEventNeverLeadsAProbeFailure(t *testing.T) {
 
 // An earlier stop event still sorts after the failure it follows.
 func TestStopEventSortsAfterOtherFailures(t *testing.T) {
-	app := inventory.CoreID(kube.KindContainer, "shop", "web-1-x/app")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-1-x")
+	app := inventory.CoreID(kube.KindContainer, "shop", "service-a-1-x/app")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-1-x")
 	hook := detection.Finding{Entity: app, Reason: "FailedPreStopHook",
 		Severity: detection.Warning, Since: at(0, 10),
 		Summary: "Kubernetes reported FailedPreStopHook"}

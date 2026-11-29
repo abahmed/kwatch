@@ -22,7 +22,7 @@ var ablations = []struct {
 }{
 	{"the specificity scorer", explain.Ablation{
 		Scorers: []string{"specificity"}},
-		[]string{"missing-secret"}},
+		[]string{"ingress-tls-secret-missing"}},
 	{"every veto", explain.Ablation{Vetoes: true},
 		[]string{"bad-config-value-change", "nodes-lost-same-zone"}},
 	// The counterfactual checks only move confidences, so the ratchet's

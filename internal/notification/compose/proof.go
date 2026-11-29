@@ -27,9 +27,9 @@ const maxQuote = 120
 const weightCoOnset = 0.6
 
 // changeSentences say what the blamed change did: "The release changed
-// the image from payments:2.2 to payments:2.3." When the lead does not
+// the image from service-b:2.2 to service-b:2.3." When the lead does not
 // blame the change, they say when it happened: "Its selector changed
-// at 14:02 from app=payments to app=payment." Secret values are never
+// at 14:02 from app=service-b to app=servise-b." Secret values are never
 // quoted.
 func changeSentences(f caseFacts) []sentence {
 	if f.p.Cause == nil || f.p.Cause.Change == nil ||

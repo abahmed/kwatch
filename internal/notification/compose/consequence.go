@@ -45,8 +45,8 @@ func impactSentences(f caseFacts) []sentence {
 }
 
 // withoutOwnServices drops the workloads whose own Service is among the
-// ones that cannot serve traffic: "services fleet and storage can't
-// serve traffic" already says that fleet and storage are affected.
+// ones that cannot serve traffic: "services pool and storage can't
+// serve traffic" already says that pool and storage are affected.
 func withoutOwnServices(
 	workloads, traffic []inventory.EntityID,
 ) []inventory.EntityID {
@@ -64,10 +64,10 @@ func withoutOwnServices(
 }
 
 // nameList names entities relative to home. When they all live in one
-// other namespace it is said once ("api and web in shop"), and so is a
+// other namespace it is said once ("api and service-a in shop"), and so is a
 // kind they share ("pods a and b"). When they live in several, every
 // group says its own namespace, the lead's included, and the groups are
-// told apart by semicolons: "a in billing; b and c in media".
+// told apart by semicolons: "a in service-c; b and c in media".
 func nameList(home inventory.EntityID, ids []inventory.EntityID) string {
 	if _, shared := sharedNamespace(ids); !shared {
 		groups := byNamespace(limitIDs(ids, maxNamed))

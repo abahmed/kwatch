@@ -10,12 +10,12 @@ Content-Type: application/json
   "embeds": [
     {
       "color": 1993530,
-      "description": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
+      "description": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
       "footer": {
         "text": "kwatch · dev"
       },
       "timestamp": "<time>",
-      "title": "✅ payments in shop is healthy again."
+      "title": "✅ service-b in shop is healthy again."
     }
   ]
 }

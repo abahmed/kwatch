@@ -23,21 +23,21 @@ func loadBalancerSubnets() scenario {
 			Description: "A LoadBalancer Service behind an Ingress has " +
 				"no address for minutes; the controller fails to " +
 				"build its model.",
-			Root: "service/shop/web", Tier: "notify", MaxMessages: 3,
+			Root: "service/shop/service-a", Tier: "notify", MaxMessages: 3,
 			MustNotBlame: []string{"node//n1"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			web := c.deployment("shop", "web",
-				"registry.example.com/web:3", 2)
-			c.list(web.objects())
-			pods := []*corev1.Pod{web.pod(0, "n1"), web.pod(1, "n2")}
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:3", 2)
+			c.list(serviceA.objects())
+			pods := []*corev1.Pod{serviceA.pod(0, "n1"), serviceA.pod(1, "n2")}
 			c.list(pods[0], pods[1])
-			svc := clusterService(c, "shop", "web", 8080)
+			svc := clusterService(c, "shop", "service-a", 8080)
 			svc.Spec.Type = corev1.ServiceTypeLoadBalancer
 			c.list(svc)
-			c.list(clusterSlice(c, "shop", "web", pods...))
-			c.list(trafficIngress(c, "web", ""))
+			c.list(clusterSlice(c, "shop", "service-a", pods...))
+			c.list(trafficIngress(c, "service-a", ""))
 			c.warn(c.normalEvent(svc, "EnsuringLoadBalancer",
 				"Ensuring load balancer", "service-controller", 1))
 			c.after(2 * time.Minute)

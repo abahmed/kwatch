@@ -13,7 +13,7 @@ func TestRedactKeepsAWSCredentialErrors(t *testing.T) {
 			"fetching new ones and retrying",
 		"read token file /var/run/secrets/eks.amazonaws.com/" +
 			"serviceaccount/token is empty",
-		"assume role arn:aws:iam::123456789012:role/kwatch with web " +
+		"assume role arn:aws:iam::123456789012:role/kwatch with service-a " +
 			"identity: (STS code InvalidIdentityToken)",
 	} {
 		if got := Credentials(text); got != text {

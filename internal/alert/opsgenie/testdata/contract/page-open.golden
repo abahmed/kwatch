@@ -4,12 +4,12 @@ Authorization: GenieKey <redacted>
 
 {
   "alias": "kwatch-dev-p-42",
-  "description": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\npanic: out of memory",
+  "description": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\npanic: out of memory",
   "details": {
     "Cluster": "dev",
     "Namespace": "shop",
     "Reason": "OOMKilled"
   },
-  "message": "🔴 payments in shop is crash-looping.",
+  "message": "🔴 service-b in shop is crash-looping.",
   "priority": "P1"
 }

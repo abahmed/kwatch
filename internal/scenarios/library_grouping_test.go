@@ -16,19 +16,19 @@ func groupingScenarios() []scenario {
 	}
 }
 
-// groupNamespaces are the namespaces the grouping fleets live in.
-var groupNamespaces = []string{"shop", "billing", "search", "media"}
+// groupNamespaces are the namespaces the grouping pools live in.
+var groupNamespaces = []string{"shop", "service-c", "search", "media"}
 
-// groupFleet lists healthy two-replica Deployments, perNS in each of
+// groupPool lists healthy two-replica Deployments, perNS in each of
 // the grouping namespaces, one replica on each of the nodes.
-func groupFleet(c *cluster, perNS int, nodes []string) []*workload {
+func groupPool(c *cluster, perNS int, nodes []string) []*workload {
 	var all []*workload
 	for _, ns := range groupNamespaces {
 		var names []string
 		for i := range perNS {
 			names = append(names, fmt.Sprintf("%s-app%d", ns, i))
 		}
-		all = append(all, nodeFleet(c, ns, names, nodes)...)
+		all = append(all, nodePool(c, ns, names, nodes)...)
 	}
 	return all
 }
@@ -59,7 +59,7 @@ func nodeBlipThenDown() scenario {
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			groupFleet(c, 2, []string{"n1", "n2"})
+			groupPool(c, 2, []string{"n1", "n2"})
 			c.after(time.Minute)
 			nodeLose(c, n1)
 			c.after(4 * time.Minute)
@@ -88,7 +88,7 @@ func nodesLost(zones []string, down []int) func(c *cluster) {
 			nodes, names = append(nodes, n), append(names, name)
 			c.list(n)
 		}
-		var fleet []*workload
+		var pool []*workload
 		for i, ns := range groupNamespaces {
 			for j := range 3 {
 				w := c.deployment(ns, fmt.Sprintf("%s-app%d", ns, j),
@@ -97,7 +97,7 @@ func nodesLost(zones []string, down []int) func(c *cluster) {
 				for r := range 3 {
 					c.list(w.pod(r, names[(i*3+j+r)%12]))
 				}
-				fleet = append(fleet, w)
+				pool = append(pool, w)
 			}
 		}
 		c.after(time.Minute)
@@ -107,7 +107,7 @@ func nodesLost(zones []string, down []int) func(c *cluster) {
 			}
 		}
 		c.after(40 * time.Second)
-		for fi, w := range fleet {
+		for fi, w := range pool {
 			var ready int32 = 3
 			for r := range 3 {
 				if idx := (fi + r) % 12; isDown[idx] {

@@ -169,6 +169,7 @@ func library() []scenario {
 		namespaceOutageScenarios(),
 		reopenScenarios(), jobLongScenarios(), scaleZeroScenarios(),
 		firstRolloutScenarios(), usageHistoryScenarios(), nodeOOMScenarios(),
+		selfCreatedScenarios(), fixRolloutScenarios(),
 		oomVerdictScenarios(), namespaceDeleteScenarios(),
 		namespaceBootstrapScenarios(),
 		nameMatchScenarios(), namedMissingScenarios(),
@@ -195,6 +196,7 @@ func library() []scenario {
 		upstreamReasonScenarios(),
 		crashCycleScenarios(), nodeChurnScenarios(),
 		dependencyRemovedScenarios(), morningSandboxScenarios(),
+		nodeStartScenarios(),
 		ambiguousScenarios(), reachScenarios(), groupingScenarios(),
 		detectionAScenarios(),
 		detectionBScenarios(),
@@ -226,7 +228,7 @@ func library() []scenario {
 		gap5aScenarios(), gap5bScenarios(), gap67Scenarios(),
 		gap10Scenarios(),
 		gap17Scenarios(), gap24Scenarios(),
-		removedControllerScenarios(),
+		removedControllerScenarios(), removedInstallScenarios(),
 	} {
 		out = append(out, group...)
 	}

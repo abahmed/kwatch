@@ -27,7 +27,9 @@ const tabsState = `(() => {
       "[data-ds-row], [data-round], .ds-notes, .ds-stage").length,
     rows, !!document.querySelector(
       "[data-panel=alerts] > .ds-alerted [data-ds-row=told]"),
-    !!sum.querySelector("[data-round]:not([hidden])")].join("|");
+    // What kwatch found is the first section of Proof now.
+    !!document.querySelector(
+      "[data-panel=evidence] > [data-round]:not([hidden])")].join("|");
 })()`
 
 // tabRoles is "ok" when every tab names its panel and the panel names
@@ -108,8 +110,8 @@ func checkPlainAnswers(t *testing.T, tab context.Context) {
 	  document.querySelector(".ds-r-what").hidden,
 	  document.querySelector(".ds-r-next dd").textContent].join("|")`)
 	for _, want := range []string{"true|true|",
-		"kubectl describe deployment/app-inc-002 -n web",
-		"kubectl logs deployment/app-inc-002 -n web"} {
+		"kubectl describe deployment/app-inc-002 -n service-a",
+		"kubectl logs deployment/app-inc-002 -n service-a"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("answers lack %q: %q", want, got)
 		}
@@ -188,7 +190,13 @@ func TestBrowserIssueTabBarSticks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := evalString(t, tab, `(() => { scrollTo(0, 900);
+	// A long tab: the Summary is short now that What kwatch found
+	// is in Proof, so the test makes it long.
+	got := evalString(t, tab, `(() => {
+	  const pad = document.createElement("div");
+	  pad.style.height = "3000px";
+	  document.querySelector("[data-panel=summary]").appendChild(pad);
+	  scrollTo(0, 900);
 	  const r = document.querySelector(".d-tabbar").getBoundingClientRect();
 	  return Math.round(scrollY > 0 ? r.top : -1) + ""; })()`)
 	if got != "0" {

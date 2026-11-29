@@ -55,9 +55,9 @@ func fullJournal(p *Incident) {
 
 func TestRecordStaysBoundedWithEveryListFull(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.m.mu.Lock()
-	p := r.m.lookup(entity(kube.KindPod, "web"))
+	p := r.m.lookup(entity(kube.KindPod, "service-a"))
 	modes := []detection.Mode{detection.ModeCrashLoop,
 		detection.ModeOOMKilled, detection.ModeImagePull}
 	for i := 0; i < 2*maxHistory; i++ {

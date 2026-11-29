@@ -14,7 +14,7 @@ import (
 )
 
 func TestWriteLongJobComparesItWithRecentRuns(t *testing.T) {
-	id := inventory.CoreID(kube.KindJob, "billing", "invoice-export-123")
+	id := inventory.CoreID(kube.KindJob, "service-c", "invoice-export-123")
 	p := incident.Incident{
 		ID: "job-1", Root: id, Tier: incident.Notify, State: incident.Open,
 		Opened: writerNow.Add(-time.Hour),
@@ -30,7 +30,7 @@ func TestWriteLongJobComparesItWithRecentRuns(t *testing.T) {
 
 	msg := Writer{}.Write(announce(p), writerNow)
 
-	assert.Contains(t, msg.Note, "Job invoice-export-123 in billing has "+
+	assert.Contains(t, msg.Note, "Job invoice-export-123 in service-c has "+
 		"run far longer than its recent runs.")
 	assert.Contains(t, msg.Note, "It has run 2h10m; recent runs took 8–12m.")
 }

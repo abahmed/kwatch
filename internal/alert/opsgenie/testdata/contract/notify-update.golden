@@ -5,13 +5,13 @@ Authorization: GenieKey <redacted>
 
 {
   "alias": "kwatch-dev-p-42",
-  "description": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
+  "description": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
   "details": {
     "Cluster": "dev",
     "Namespace": "shop",
     "Reason": "OOMKilled"
   },
-  "message": "🔴 payments in shop is still crash-looping.",
+  "message": "🔴 service-b in shop is still crash-looping.",
   "priority": "P1"
 }
 
@@ -30,7 +30,7 @@ Content-Type: application/json
 Authorization: GenieKey <redacted>
 
 {
-  "message": "🔴 payments in shop is still crash-looping."
+  "message": "🔴 service-b in shop is still crash-looping."
 }
 
 --- request 4 of 4
@@ -39,5 +39,5 @@ Content-Type: application/json
 Authorization: GenieKey <redacted>
 
 {
-  "description": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory"
+  "description": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory"
 }

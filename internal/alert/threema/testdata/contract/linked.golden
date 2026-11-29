@@ -3,7 +3,7 @@ Content-Type: application/x-www-form-urlencoded
 
 from=*KWATCH1
 secret=<redacted>
-text=🔴 payments in shop is crash-looping.
+text=🔴 service-b in shop is crash-looping.
 Caused by: Node n1 is not ready.
 Cause in dashboard: https://kwatch.example/issues/p-cause
 Earlier times: https://kwatch.example/issues?status=all

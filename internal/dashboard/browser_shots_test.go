@@ -125,7 +125,7 @@ func kwatchShots(t *testing.T, ctx context.Context, dir string) {
 // longNode is the whole title of an issue whose names are long.
 const longNode = "Node ip-10-0-12-34.region-1.compute.internal is " +
 	"failing; two possible causes: it has lost its network or pod " +
-	"web-7c9d8f6b5-x2k4q in shop cannot reach its database through " +
+	"service-a-7c9d8f6b5-x2k4q in shop cannot reach its database through " +
 	"the cluster DNS service"
 
 // longTitleShots saves the issue page of an issue with a long title
@@ -179,7 +179,7 @@ func popShot(t *testing.T, tab context.Context, base, path string) {
 	pt, err := chromedp.Run(tab, chromedp.Evaluate[[]float64](`(() => {
   document.querySelector(".ftoggle").click();
   KW.scrollBox().scrollTop = 400;
-  const s = document.querySelector("[data-vopts] > summary");
+  const s = document.querySelector("[data-vopts] > button");
   s.click();
   const r = s.getBoundingClientRect();
   return [r.left + r.width / 2, r.top + r.height / 2]; })()`))

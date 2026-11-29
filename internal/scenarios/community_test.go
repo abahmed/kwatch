@@ -78,9 +78,9 @@ var proOnlyParts = []string{
 var communityCauseLeaks = map[string][]string{
 	"crash-loop-for-hours": {"regional"},
 	"bad-rollout": {
-		"registry.example.com", "payments:2.", "rolled out"},
+		"registry.example.com", "service-b:2.", "rolled out"},
 	"fix-attempt-works": {
-		"registry.example.com", "payments:2.", "rolled out"},
+		"registry.example.com", "service-b:2.", "rolled out"},
 	"oom-limit-too-low": {"memory limit is too low"},
 	"unschedulable-taint": {
 		"untolerated taint", "rejects every node"},
@@ -97,7 +97,7 @@ var communityCauseLeaks = map[string][]string{
 // so its message names none and tells no category: the names must
 // still not leak.
 var proUnconfirmed = map[string]bool{
-	"missing-secret": true, "adv-two-causes-stable": true,
+	"adv-two-causes-stable": true,
 }
 
 // causeTeaser starts the Community sentence that tells the category.

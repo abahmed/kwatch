@@ -14,8 +14,8 @@ Accept: application/json
 {
   "correlation_display": "kwatch",
   "correlation_id": "kwatchkey7497924e83b66aac",
-  "description": "🔴 payments in shop is crash-looping.\nIt said boom *x* @​channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop\n\nRef: kwatchkey7497924e83b66aac",
+  "description": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @​channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop\n\nRef: kwatchkey7497924e83b66aac",
   "impact": "1",
-  "short_description": "🔴 payments in shop is crash-looping.",
+  "short_description": "🔴 service-b in shop is crash-looping.",
   "urgency": "1"
 }

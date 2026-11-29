@@ -72,7 +72,7 @@ func TestWriteOwnLimitOOMKeepsItsWording(t *testing.T) {
 // throttledProbe is a container whose liveness probe fails while it is
 // throttled on CPU.
 func throttledProbe(message string) incident.Incident {
-	id := inventory.CoreID(kube.KindContainer, "shop", "web-1/app")
+	id := inventory.CoreID(kube.KindContainer, "shop", "service-a-1/app")
 	return incident.Incident{
 		ID: "probe-1", Root: id, Tier: incident.Notify,
 		State: incident.Open, Opened: writerNow.Add(-time.Hour),

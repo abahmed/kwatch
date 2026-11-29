@@ -63,7 +63,7 @@
 .al-t { cursor: help; white-space: nowrap; }
 .al-t time { font-size: var(--t-micro); color: var(--text); }
 .al-how { margin-top: 4px; font-size: var(--t-small); }
-.al-how summary { cursor: pointer; color: var(--text-soft); text-decoration: underline; text-decoration-color: var(--line); min-height: 28px; display: inline-flex; align-items: center; }
+.al-how .rv-b { text-decoration-color: var(--line); }
 .al-how > p { margin-top: 6px; max-width: var(--measure); }
 .al-how .cmd { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .al-fill { transition: none; } }
@@ -75,7 +75,7 @@
 
 /* Before and after of a change. */
 .cx-diff { margin-top: 6px; font-size: var(--t-micro); }
-.cx-diff summary { cursor: pointer; color: var(--text-soft); min-height: 28px; display: inline-flex; align-items: center; }
+
 .cx-fields { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr); gap: 4px 12px; margin: 6px 0 0; padding: 8px 10px; border-radius: var(--radius-input); background: var(--surface); }
 .cx-fields dt { overflow-wrap: anywhere; color: var(--text-muted); }
 .cx-fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -159,7 +159,6 @@
 .sh-users.sh-hit { color: var(--failing); }
 .sh-grouped, .sh-split { margin: 4px 0 0; font-size: var(--t-small); color: var(--text-soft); overflow-wrap: anywhere; }
 .sh-why { margin: 0; }
-.sh-groups > summary { cursor: pointer; }
 .sh-list { margin: 4px 0 0; padding-left: 1.25rem; }
 .sh-members, .sh-more { color: var(--text-soft); }
 /* Beside the alert level: why kwatch lowered, capped or held it. */
@@ -182,3 +181,10 @@
 .d-upd:not([hidden]) + .d-acts { margin-left: 0; }
 .d-wait { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 10px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: var(--t-small); color: var(--text-soft); }
 .d-wait .link { font-size: var(--t-small); font-weight: 600; }
+
+/* KW.reveal (js/timeline.js): a plain button that shows what follows. */
+.rv-b { display: inline-flex; align-items: center; min-height: 28px; padding: 0; border: 0; background: none; font: inherit; color: var(--text-soft); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.rv-b:hover { text-decoration-thickness: 2px; }
+.rv-b:focus-visible { outline: var(--focus-width) solid var(--text); outline-offset: 2px; }
+.rv-body[hidden] { display: none; }
+@media (pointer: coarse) { .rv-b { min-height: 44px; } }

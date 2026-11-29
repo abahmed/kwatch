@@ -7,7 +7,7 @@ Content-Type: application/json
   "payload": {
     "custom_details": {
       "cluster": "dev",
-      "details": "🔴 payments in shop is still crash-looping. It restarted 5 times now.",
+      "details": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.",
       "namespaces": [
         "shop"
       ],
@@ -20,7 +20,7 @@ Content-Type: application/json
     },
     "severity": "critical",
     "source": "dev",
-    "summary": "🔴 payments in shop is still crash-looping."
+    "summary": "🔴 service-b in shop is still crash-looping."
   },
   "routing_key": "<secret>"
 }

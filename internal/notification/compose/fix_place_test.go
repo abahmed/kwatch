@@ -54,10 +54,10 @@ func TestFixLineNamesObjectContainerFieldAndValue(t *testing.T) {
 func TestFixLineLeavesOutWhatIsNotThere(t *testing.T) {
 	cause := &rootcause.CauseRecord{Rule: "autoscaling-limit-unavailable",
 		Place: &detection.Place{Object: inventory.CoreID(
-			kube.KindHPA, "shop", "web"), Path: "spec.maxReplicas",
+			kube.KindHPA, "shop", "service-a"), Path: "spec.maxReplicas",
 			Value: "6"}}
 	assert.Equal(t, "Fix: raise maxReplicas of "+
-		"horizontalpodautoscaler/web above 6.",
+		"horizontalpodautoscaler/service-a above 6.",
 		placeLine(placeCase(cause, nil)))
 
 	env := place("app", "env[DB_HOST]", "")

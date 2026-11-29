@@ -65,7 +65,7 @@ func sharedNodeStorm() storm {
 	c := newCluster(stormStart, "")
 	node := c.node("storm-node", "zone-a")
 	c.list(node, c.node("spare-node", "zone-a"))
-	workloads := stormFleet(c, "registry.example.com/fleet",
+	workloads := stormPool(c, "registry.example.com/storm",
 		func(*workload, int) string { return "storm-node" })
 	c.after(time.Minute)
 	lost := last(c, node)
@@ -97,7 +97,7 @@ func sharedRegistryStorm() storm {
 			return fmt.Sprintf("%s-%d", prefix, i%10)
 		}
 	}
-	workloads := stormFleet(c, "registry.corp.example/base", spread("old"))
+	workloads := stormPool(c, "registry.corp.example/base", spread("old"))
 	c.after(time.Minute)
 	for i := range 10 {
 		c.create(c.node(fmt.Sprintf("new-%d", i), "zone-a"))
@@ -126,9 +126,9 @@ func sharedRegistryStorm() storm {
 
 func stormPods() int { return stormWorkloads * stormReplicas }
 
-// stormFleet lists 500 healthy two-replica Deployments, placing each
+// stormPool lists 500 healthy two-replica Deployments, placing each
 // replica with place.
-func stormFleet(
+func stormPool(
 	c *cluster, repository string, place func(*workload, int) string,
 ) []*workload {
 	workloads := make([]*workload, 0, stormWorkloads)

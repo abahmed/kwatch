@@ -20,11 +20,11 @@ func gap2NodeScenarios() []scenario {
 // gap2NodeCrash restarts replica idx of every workload on node with
 // message, once a minute for rounds rounds; the other replica is ready.
 func gap2NodeCrash(
-	c *cluster, fleet []*workload, node string, idx int, message string,
+	c *cluster, pool []*workload, node string, idx int, message string,
 	rounds int32,
 ) {
 	for round := int32(1); round <= rounds; round++ {
-		for _, w := range fleet {
+		for _, w := range pool {
 			c.update(w.pod(idx, node, crashLoop(1, "Error", message,
 				round)))
 			w.setReady(1)
@@ -123,10 +123,10 @@ func gap2RuntimeNotReady() scenario {
 				"\"container runtime not ready\" and its pods go "+
 				"unready.",
 			"node//n1", "page", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(5 * time.Minute),
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(time.Minute)
 			down := last(c, n1)
 			setNodeCondition(down, corev1.NodeReady, corev1.ConditionFalse,
@@ -137,7 +137,7 @@ func gap2RuntimeNotReady() scenario {
 					"RuntimeService", c.now)
 			c.update(down)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(1)
 				c.update(w.objects())
@@ -216,15 +216,15 @@ func gap2KubeletRestartsAll() scenario {
 				"every container of the node at once; three workloads "+
 				"restart together and are ready again within a minute."),
 		build: func(c *cluster) {
-			_, fleet := gapNodeFleet(c)
+			_, pool := gapNodePool(c)
 			c.after(5 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", gap2Restarted(1), notReady))
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			c.after(25 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", gap2Restarted(1)))
 				w.setReady(2)
 				c.update(w.objects())
@@ -311,10 +311,10 @@ func gap2ImageGCFailed() scenario {
 				"collection reports ImageGCFailed, the node has "+
 				"DiskPressure and its pods are evicted.",
 			"node//n1", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(time.Minute)
 			node := g2NodeCondition(c, "n1", corev1.NodeDiskPressure,
 				corev1.ConditionTrue, "KubeletHasDiskPressure",
@@ -328,7 +328,7 @@ func gap2ImageGCFailed() scenario {
 				"to free 6442450944 bytes, but only found 0 bytes "+
 				"eligible to free.", "kubelet", 3)
 			c.after(time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", evicted("The node was low on "+
 					"resource: ephemeral-storage. Threshold quantity: "+
 					"10%, available: 1%.")))

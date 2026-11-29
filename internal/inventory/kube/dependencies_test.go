@@ -13,19 +13,21 @@ func TestDependencyInReadsHostAndPortOnly(t *testing.T) {
 	cases := map[string]string{
 		"postgres://app:s3cret@db.example.com:5432/orders?sslmode=require": "" +
 			"db.example.com:5432",
-		"postgres://db.example.com/orders":            "db.example.com:5432",
-		"redis://cache.example.com":                   "cache.example.com:6379",
-		"https://api.stripe.com/v1":                   "api.stripe.com:443",
-		"Kafka.Example.COM:9092":                      "kafka.example.com:9092",
-		"orders-db.internal.corp:5432":                "orders-db.internal.corp:5432",
-		"http://payments.shop.svc.cluster.local:8080": "",
-		"redis://cache.shop.svc:6379":                 "",
-		"http://localhost:8080":                       "",
-		"10.0.5.7:5432":                               "",
-		"postgres://db:5432/orders":                   "",
-		"debug":                                       "",
-		"8080":                                        "",
-		"":                                            "",
+		"postgres://db.example.com/orders": "db.example.com:5432",
+		"redis://cache.example.com":        "cache.example.com:6379",
+		"https://api.stripe.com/v1":        "api.stripe.com:443",
+		"Kafka.Example.COM:9092":           "kafka.example.com:9092",
+		"orders-db.internal.corp:5432":     "orders-db.internal.corp:5432",
+
+		"http://service-b.shop.svc.cluster.local:8080": "",
+
+		"redis://cache.shop.svc:6379": "",
+		"http://localhost:8080":       "",
+		"10.0.5.7:5432":               "",
+		"postgres://db:5432/orders":   "",
+		"debug":                       "",
+		"8080":                        "",
+		"":                            "",
 	}
 	for value, want := range cases {
 		got, ok := dependencyIn(value)

@@ -44,22 +44,22 @@ func TestHelmPendingUpgradeStuckLongStaysWarning(t *testing.T) {
 	assert.Equal(t, detection.Warning, got[0].Severity)
 }
 
-// releaseOnly is release "payments" in "shop" with status, which it got
+// releaseOnly is release "service-b" in "shop" with status, which it got
 // age ago, and its Deployment when workload is set.
 func releaseOnly(
 	status string, age time.Duration, workload bool,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	put(m, release, t0, map[string]inventory.Value{
 		kube.AttrHelmStatus:      inventory.Text(status),
 		kube.AttrHelmRevision:    inventory.Number(12),
 		kube.AttrHelmStatusSince: inventory.Time(t0.Add(-age)),
 	})
 	if workload {
-		put(m, newID(kube.KindDeployment, "shop", "payments-api"), t0,
+		put(m, newID(kube.KindDeployment, "shop", "service-b-api"), t0,
 			map[string]inventory.Value{
-				kube.AttrRelease: inventory.Text("payments"),
+				kube.AttrRelease: inventory.Text("service-b"),
 			})
 	}
 	return m, release

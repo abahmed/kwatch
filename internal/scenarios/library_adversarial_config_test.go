@@ -50,9 +50,9 @@ func advBadConfigSetup(
 ) (inv, ledger *workload, cm *corev1.ConfigMap, n2 *corev1.Node) {
 	n2 = c.node("n2", "zone-a")
 	c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-a"))
-	cm = configMap(c, "billing", "invoicer-config",
+	cm = configMap(c, "service-c", "invoicer-config",
 		map[string]string{"TAX_RATE": "0.14", "CURRENCY": "EGP"})
-	inv = c.deployment("billing", "invoicer",
+	inv = c.deployment("service-c", "invoicer",
 		"registry.example.com/invoicer:3.2", 2)
 	configTemplate(inv, advEnvFromConfigMap(cm.Name))
 	ledger = c.deployment("shop", "ledger",
@@ -93,11 +93,11 @@ func advBadConfigStuckDrain() scenario {
 			Description: "A bad ConfigMap value breaks a restarted " +
 				"Deployment while, unrelated, a drain of another node " +
 				"is blocked by a PodDisruptionBudget.",
-			Root:        "configmap/billing/invoicer-config",
+			Root:        "configmap/service-c/invoicer-config",
 			OtherRoots:  []string{"poddisruptionbudget/shop/ledger"},
 			Tier:        "notify",
 			MaxMessages: 5,
-			MustNotBlame: []string{"node//n2", "deployment/billing/invoicer",
+			MustNotBlame: []string{"node//n2", "deployment/service-c/invoicer",
 				"deployment/shop/ledger", "node//n1"},
 			Tail: duration(10 * time.Minute),
 		},
@@ -128,9 +128,9 @@ func advBadConfigCleanDrain() scenario {
 			Description: "A bad ConfigMap value breaks a restarted " +
 				"Deployment while a drain of another node completes " +
 				"within its budget.",
-			Root: "configmap/billing/invoicer-config", Tier: "notify",
+			Root: "configmap/service-c/invoicer-config", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"node//n2", "deployment/billing/invoicer",
+			MustNotBlame: []string{"node//n2", "deployment/service-c/invoicer",
 				"deployment/shop/ledger", "node//n1"},
 			Tail: duration(10 * time.Minute),
 		},
@@ -232,9 +232,9 @@ func advConfigMapRecreatedBlip() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			cm := configMap(c, "web", "web-config",
+			cm := configMap(c, "service-a", "service-a-config",
 				map[string]string{"LEVEL": "info"})
-			w := c.deployment("web", "site", "registry.example.com/site:2", 3)
+			w := c.deployment("service-a", "site", "registry.example.com/site:2", 3)
 			configTemplate(w, advEnvFromConfigMap(cm.Name))
 			c.list(cm, w.deployment, w.replicaSet)
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"), w.pod(2, "n1"))
@@ -253,7 +253,7 @@ func advConfigMapRecreatedBlip() scenario {
 			c.create(stuck[0], stuck[1])
 			configWarn(c, w, 3, 5, "Failed", "Error: "+message)
 			c.after(10 * time.Second)
-			c.create(configMap(c, "web", "web-config",
+			c.create(configMap(c, "service-a", "service-a-config",
 				map[string]string{"LEVEL": "info"}))
 			c.after(25 * time.Second)
 			c.update(w.pod(3, "n1", startedNow), w.pod(4, "n2", startedNow))

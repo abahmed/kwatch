@@ -112,12 +112,12 @@ func gap3DNSLatency() scenario {
 			"node//n1", "node//n2").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, []string{"n1", "n2"})
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, []string{"n1", "n2"})
 			c.probe(kube.ClusterDNS, "")
 			for round := int32(1); round <= 12; round++ {
 				c.after(5 * time.Minute)
-				w := fleet[int(round)%3]
+				w := pool[int(round)%3]
 				pod := w.pod(int(round)%2, "n"+itoa(int(round)%2+1), notReady)
 				c.update(pod)
 				gapKubelet(c, pod, "Unhealthy", "Readiness probe failed: "+

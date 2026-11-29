@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -100,7 +101,7 @@ func memoryLimitsOn(
 			continue
 		}
 		for _, container := range runningContainers(ctx, pod) {
-			limit, ok := number(container, kube.AttrMemoryLimit)
+			limit, ok := judge.MemoryLimit(container)
 			if !ok {
 				unlimited++
 				continue

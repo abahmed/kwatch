@@ -26,12 +26,12 @@ func TestManagerTrafficLostPagesOnlyWhenBackendsAreLost(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t, Config{})
-			pod, _ := workload(r, "web")
-			slice := entity(kube.KindEndpointSlice, "web-x")
-			svc := entity(kube.KindService, "web")
+			pod, _ := workload(r, "service-a")
+			slice := entity(kube.KindEndpointSlice, "service-a-x")
+			svc := entity(kube.KindService, "service-a")
 			r.relate(slice, inventory.RoutesTo, pod)
 			r.relate(slice, inventory.Backs, svc)
-			r.relate(entity(kube.KindIngress, "web"),
+			r.relate(entity(kube.KindIngress, "service-a"),
 				inventory.RoutesTo, svc)
 			if tc.total >= 0 {
 				r.observe(svc)
@@ -57,11 +57,11 @@ func TestManagerTrafficLostPagesOnlyWhenBackendsAreLost(t *testing.T) {
 
 func TestManagerTrafficLostIgnoresServicesNobodyRoutesTo(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, _ := workload(r, "web")
-	slice := entity(kube.KindEndpointSlice, "web-x")
+	pod, _ := workload(r, "service-a")
+	slice := entity(kube.KindEndpointSlice, "service-a-x")
 	r.relate(slice, inventory.RoutesTo, pod)
-	r.relate(slice, inventory.Backs, entity(kube.KindService, "web"))
-	r.observe(entity(kube.KindService, "web"))
+	r.relate(slice, inventory.Backs, entity(kube.KindService, "service-a"))
+	r.observe(entity(kube.KindService, "service-a"))
 	r.raise(at(0), sig(pod, reasons.CrashLoopBackOff, detection.Critical))
 	if got := r.only().Tier; got != Notify {
 		t.Fatalf("tier = %v, want notify without an Ingress", got)

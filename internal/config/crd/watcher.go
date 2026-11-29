@@ -49,7 +49,7 @@ type Watcher struct {
 	optionalUnavailable bool
 	done                chan struct{}
 	runWG               *sync.WaitGroup
-	// loadBase reloads the mounted configuration so a changed KwatchConfig
+	// loadBase rereads the mounted configuration so a changed KwatchConfig
 	// can be validated before kwatch restarts to apply it. Nil skips the
 	// check.
 	loadBase func() (*config.Config, error)
@@ -345,7 +345,7 @@ func (w *Watcher) changed(obj interface{}) {
 	}
 	// An Add event after the initial cache seed is a configuration that was
 	// not present when startup configuration was applied. Treat it like an
-	// update so the process reloads the new object immediately.
+	// update so the process loads the new object immediately.
 	if known && previous == version {
 		return
 	}

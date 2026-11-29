@@ -11,7 +11,7 @@ import (
 func TestEvidenceCardSaysWhatWasChecked(t *testing.T) {
 	m := providertest.ProEvidence()
 	m.Evidence.Checked = []string{"kwatch checked: its node is healthy."}
-	body, err := json.Marshal(evidenceCardAttachments("payments", m))
+	body, err := json.Marshal(evidenceCardAttachments("service-b", m))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestEvidenceCardSaysWhatWasChecked(t *testing.T) {
 		t.Fatalf("checked part missing:\n%s", got)
 	}
 	m.Evidence.Checked = nil
-	body, _ = json.Marshal(evidenceCardAttachments("payments", m))
+	body, _ = json.Marshal(evidenceCardAttachments("service-b", m))
 	if strings.Contains(string(body), "What kwatch checked") {
 		t.Fatal("an empty checked part has a heading")
 	}

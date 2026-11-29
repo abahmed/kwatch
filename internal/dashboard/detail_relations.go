@@ -14,7 +14,7 @@ type IncidentRelations struct {
 	Causing  []RelatedIncident `json:"causing,omitempty"`
 	// BlastRadius says in one line what the incident affects now, or
 	// at its widest once nothing fails: "Affects 2 services, 1 ingress
-	// and 3 of 4 pods of payments".
+	// and 3 of 4 pods of service-b".
 	BlastRadius string `json:"blastRadius,omitempty"`
 }
 

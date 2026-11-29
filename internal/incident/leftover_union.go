@@ -1,6 +1,9 @@
 package incident
 
 import (
+	"slices"
+
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -12,6 +15,7 @@ func linkClues(clues []leftoverClue) [][]leftoverClue {
 	for i := range u {
 		u[i] = i
 	}
+	u.joinReleases(clues)
 	for _, in := range u.joinKeys(clues) {
 		for a := range in {
 			for _, b := range in[a+1:] {
@@ -71,6 +75,35 @@ func namesLink(a, b leftoverClue) bool {
 		}
 	}
 	return false
+}
+
+// joinReleases joins a Helm release stuck uninstalling with the clues
+// of the objects it installed: one that carries the release's name as
+// its installation, in the release's namespace or cluster-scoped, or a
+// cluster-scoped one named after the release, such as the webhook
+// configurations of a removed policy engine. Their backends may live
+// in another namespace than the release, or in none that is left.
+func (u union) joinReleases(clues []leftoverClue) {
+	for i, r := range clues {
+		if r.anchor.Kind != kube.KindHelmRelease {
+			continue
+		}
+		for j, c := range clues {
+			if i != j && installedBy(c, r.anchor) {
+				u.join(i, j)
+			}
+		}
+	}
+}
+
+// installedBy reports a clue about an object that release installed.
+func installedBy(c leftoverClue, release inventory.EntityID) bool {
+	ns := c.entity.Namespace
+	if ns != "" && ns != release.Namespace {
+		return false
+	}
+	return slices.Contains(c.releases, release.Name) ||
+		ns == "" && kube.NamedAfter(c.entity.Name, release.Name)
 }
 
 // union is a disjoint-set forest over clue indexes.

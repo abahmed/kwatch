@@ -13,6 +13,6 @@ const (
 	// deployed: the one a rollback goes back to.
 	EvidenceHelmGoodRevision = "helm deployed revision"
 	// EvidenceHelmWorkload is one workload the release deploys, such as
-	// "deployment/payments"; it repeats.
+	// "deployment/service-b"; it repeats.
 	EvidenceHelmWorkload = "helm workload"
 )

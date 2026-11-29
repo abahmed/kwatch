@@ -18,7 +18,7 @@ func nodeRemovalTieScenarios() []scenario {
 }
 
 // drainBesideStuckReplacement: node-replace-sandbox-stuck, while n2 of
-// the same pool and zone is drained in a planned way: its web pod is
+// the same pool and zone is drained in a planned way: its service-a pod is
 // evicted, starts on n4 within seconds, and n2 is removed twenty
 // seconds before n3. Only the removal of n3 touches the stuck pods;
 // the drained node ran none of them and must not be named.
@@ -34,12 +34,12 @@ func drainBesideStuckReplacement() scenario {
 			MustNotBlame: []string{"node//n2"},
 		},
 		build: func(c *cluster) {
-			web := c.deployment("shop", "web",
-				"registry.example.com/web:1", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:1", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 			buildSandboxReplace(c, 0, func(c *cluster) {
-				cleanDrain(c, "n2", web, 1, "n4")
+				cleanDrain(c, "n2", serviceA, 1, "n4")
 			})
 		},
 	}
@@ -99,12 +99,12 @@ func drainEvictionsFindNoRoom() scenario {
 func buildDrainNoRoom(c *cluster) {
 	n3 := c.node("n3", "zone-a")
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"), n3)
-	fleet := nodeFleet(c, "shop", []string{"cart", "search"},
+	pool := nodePool(c, "shop", []string{"cart", "search"},
 		[]string{"n1", "n3"})
 	c.after(time.Minute)
 	n3.Spec.Unschedulable = true
 	c.update(n3)
-	for _, w := range fleet {
+	for _, w := range pool {
 		evict(c, last(c, w.pod(1, "n3")))
 		w.setReady(1)
 		c.update(w.objects())
@@ -112,7 +112,7 @@ func buildDrainNoRoom(c *cluster) {
 	c.after(10 * time.Second)
 	c.remove(last(c, n3))
 	c.after(5 * time.Second)
-	for _, w := range fleet {
+	for _, w := range pool {
 		c.create(w.pod(2, "", pendingUnscheduled(insufficientCPU)))
 		scheduleFailedEvents(c, w, insufficientCPU, 1)
 	}

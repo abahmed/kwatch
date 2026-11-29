@@ -29,7 +29,7 @@ func restoredServiceRigWith(
 	t *testing.T, cfg Config, graceEnd time.Duration,
 ) (*rig, inventory.EntityID, detection.Finding) {
 	t.Helper()
-	svc := entity(kube.KindService, "warehouse")
+	svc := entity(kube.KindService, "service-a")
 	noEndpoints := sig(svc, reasons.NodeNotReady, detection.Critical)
 	old := newRig(t, Config{})
 	old.raise(at(0), noEndpoints)
@@ -48,8 +48,8 @@ func TestRestoredIncidentMovesToTheIncidentThatExplainsIt(t *testing.T) {
 	grace := 10 * time.Minute
 	r, svc, noEndpoints := restoredServiceRig(t, grace)
 	oldID := r.only().ID
-	deploy := entity(kube.KindDeployment, "warehouse")
-	r.cause(svc, deploy, "warehouse crash loops")
+	deploy := entity(kube.KindDeployment, "service-a")
+	r.cause(svc, deploy, "service-a crash loops")
 	r.raise(at(time.Minute), noEndpoints)
 
 	var got []Decision
@@ -75,7 +75,7 @@ func TestRestoredIncidentMovesToTheIncidentThatExplainsIt(t *testing.T) {
 // coming back, and the old incident may take them itself.
 func TestRestoredIncidentWaitsForTheGraceBeforeHandover(t *testing.T) {
 	r, svc, noEndpoints := restoredServiceRig(t, time.Hour)
-	r.cause(svc, entity(kube.KindDeployment, "warehouse"), "crash loops")
+	r.cause(svc, entity(kube.KindDeployment, "service-a"), "crash loops")
 	r.raise(at(time.Minute), noEndpoints)
 	for now := time.Minute; now <= 30*time.Minute; now += 10 * time.Second {
 		for _, d := range r.tick(at(now)) {
@@ -90,7 +90,7 @@ func TestRestoredIncidentOfABrokenServiceNeverResolvesHealthy(t *testing.T) {
 	grace := 10 * time.Minute
 	r, svc, _ := restoredServiceRig(t, grace)
 	deploy, pod := r.workloadRig(t, 2, 0, 5)
-	slice := entity(kube.KindEndpointSlice, "warehouse-x")
+	slice := entity(kube.KindEndpointSlice, "service-a-x")
 	r.relate(slice, inventory.Backs, svc)
 	r.relate(slice, inventory.RoutesTo, pod)
 	_ = deploy

@@ -199,10 +199,11 @@
       }) && !KW.$(":scope > .ds-body, :scope > .ds-alerted", panel);
       empty.hidden = !none;
       empty.textContent = t[0] === "alerts" ? KW.nobodyText(inc) : EMPTY[t[0]];
-      var words = t[1] + (n ? " (" + KW.num(n) + ")" : "");
+      // A count says something only above 1: "Proof 1" is noise.
+      var words = t[1] + (n > 1 ? " (" + KW.num(n) + ")" : "");
       if (full) {
         var b = KW.$('[data-tab="' + t[0] + '"] .d-badge', root);
-        b.hidden = !n;
+        b.hidden = n < 2;
         b.textContent = KW.num(n);
       } else if (more && (n || t[0] === "evidence")) {
         // Evidence is always one click away from the drawer, even before

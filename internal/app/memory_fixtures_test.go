@@ -80,7 +80,7 @@ func buildMemCluster(now time.Time) memCluster {
 	podIndex := 0
 	for i := 0; i < memDeployments; i++ {
 		ns := fmt.Sprintf("ns-%d", i%memNamespaces)
-		name := fmt.Sprintf("web-%d", i)
+		name := fmt.Sprintf("service-a-%d", i)
 		c.addDeployment(ns, name)
 		for p := 0; p < memDeployPods; p++ {
 			pod := memPod(ns, fmt.Sprintf("%s-7f-%d", name, p),

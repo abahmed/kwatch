@@ -86,8 +86,8 @@ func shortWhat(rest string) string {
 }
 
 // workloadList lists workloads for a digest line: names that repeat across
-// namespaces show once with their namespaces, "web (shop, data)", or
-// "web ×2" when there is no namespace to tell them apart. At most three
+// namespaces show once with their namespaces, "service-a (shop, data)", or
+// "service-a ×2" when there is no namespace to tell them apart. At most three
 // entries are shown and the rest is counted as "+N" workloads.
 func workloadList(ids []inventory.EntityID) string {
 	byName := map[string][]string{}

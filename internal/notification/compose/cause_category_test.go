@@ -53,7 +53,7 @@ func TestCauseCategoryFollowsTheRowAndMode(t *testing.T) {
 	}
 }
 
-// missingSecretCrash is the payments crash blamed on a missing Secret.
+// missingSecretCrash is the service-b crash blamed on a missing Secret.
 func missingSecretCrash(score float64) incident.Incident {
 	p := badRollout()
 	secret := inventory.CoreID("secret", "shop", "stripe-api")
@@ -61,7 +61,7 @@ func missingSecretCrash(score float64) incident.Incident {
 	cause.Root, cause.Rule, cause.Mode = secret, "config-missing-or-changed",
 		explain.ModeMissing
 	cause.Score, cause.Change, cause.Summary = score, nil, ""
-	cause.Chain = []inventory.EntityID{secret, payments, paymentsCt}
+	cause.Chain = []inventory.EntityID{secret, serviceB, serviceBCt}
 	p.Cause = &cause
 	return p
 }

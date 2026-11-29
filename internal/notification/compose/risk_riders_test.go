@@ -58,3 +58,22 @@ func TestRiskRidersStateFactsNotPredictions(t *testing.T) {
 		})
 	}
 }
+
+// A risk is never a reason an incident alerts for: providers show and
+// route by the route's reasons, and the decision log records them. A
+// route an earlier version saved with a risk in it loses the risk too.
+func TestIncidentRouteNamesNoRisk(t *testing.T) {
+	f := riderFacts(detection.ModeCrashLoop, reasons.RiskSingleReplica)
+	live := route(f.p, f.members)
+	assert.Equal(t, []string{reasons.CrashLoopBackOff}, live.Reasons)
+
+	f.p.AnnouncedRoute = &incident.AnnouncedRoute{
+		Reasons: []string{reasons.CrashLoopBackOff,
+			reasons.RiskNoMemoryLimit}}
+	for _, action := range []incident.Action{incident.Update,
+		incident.Resolve} {
+		got := routeOfMessage(action, f.p, f.members)
+		assert.Equal(t, []string{reasons.CrashLoopBackOff}, got.Reasons,
+			"action %v", action)
+	}
+}

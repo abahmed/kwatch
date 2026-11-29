@@ -20,7 +20,7 @@ func TestBudgetSelectingNothingAfterRestartKeepsItsAge(t *testing.T) {
 	boot := t0.Add(447 * 24 * time.Hour)
 	emptied := t0
 	m := newTestModel()
-	labelledPod(m, "web-1", "app=web")
+	labelledPod(m, "service-a-1", "app=service-a")
 	id := newID(kube.KindPDB, "ns", "api")
 	put(m, id, boot, conditionAttrs(map[string]inventory.Value{
 		kube.AttrSelector:           inventory.Text("app=api"),

@@ -18,20 +18,20 @@ import (
 func TestSeverityOverrideDoesNotDefeatAHeldRepeatPage(t *testing.T) {
 	r := newRig(t, Config{SeverityByReason: map[string]string{
 		reasons.CrashLoopBackOff: "critical"}})
-	pod, _ := workload(r, "web")
-	web := sig(pod, reasons.CrashLoopBackOff, detection.Warning)
-	r.raise(at(0), web)
+	pod, _ := workload(r, "service-a")
+	serviceA := sig(pod, reasons.CrashLoopBackOff, detection.Warning)
+	r.raise(at(0), serviceA)
 	first := r.tick(at(DefaultSettle))
 	wantAction(t, first, Announce, ReasonSettled)
 	require.Equal(t, Page, first[0].Incident.Tier, "setup: override pages")
 	now := at(DefaultSettle + 10*time.Second)
-	r.clear(now, web)
+	r.clear(now, serviceA)
 	r.tick(now)
 	now = now.Add(DefaultHold + time.Second)
 	require.Equal(t, Resolve, r.tick(now)[0].Action)
 
 	now = now.Add(time.Minute)
-	r.raise(now, web)
+	r.raise(now, serviceA)
 	var told []Decision
 	for end := now.Add(2 * time.Minute); now.Before(end); now =
 		now.Add(10 * time.Second) {

@@ -9,7 +9,7 @@
     "node//n1",
     "node//n2",
     "service/shop/api",
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ],
   "tail": "10m0s"
 }

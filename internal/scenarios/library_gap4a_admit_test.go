@@ -51,17 +51,17 @@ func gap4aCriticalPreempts() scenario {
 			"killing two application pods; their replacements stay "+
 			"Pending for lack of CPU.",
 		rootUnknown, "notify", "deployment/shop/orders",
-		"deployment/billing/payments").budget(3).tail(10 * time.Minute)
+		"deployment/service-c/service-b").budget(3).tail(10 * time.Minute)
 	e.Ambiguous = true
 	return scenario{expect: e, build: func(c *cluster) {
 		c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 		orders := c.deployment("shop", "orders",
 			"registry.example.com/orders:2", 1)
-		payments := c.deployment("billing", "payments",
-			"registry.example.com/payments:2", 1)
+		serviceB := c.deployment("service-c", "service-b",
+			"registry.example.com/service-b:2", 1)
 		c.list(orders.objects())
-		c.list(payments.objects())
-		c.list(orders.pod(0, "n1"), payments.pod(0, "n1"))
+		c.list(serviceB.objects())
+		c.list(orders.pod(0, "n1"), serviceB.pod(0, "n1"))
 		ds := g2Daemon(c, "kube-system", "node-agent", "n2")
 		c.after(10 * time.Minute)
 		message := "Preempted in order to admit critical pod"
@@ -71,7 +71,7 @@ func gap4aCriticalPreempts() scenario {
 		setAgentCounts(ds, 2, 2)
 		c.update(ds)
 		c.create(agentPod(c, ds, "n1", startedNow))
-		for _, w := range []*workload{orders, payments} {
+		for _, w := range []*workload{orders, serviceB} {
 			pod := w.pod(0, "n1", g2Failed("Preempting", message))
 			c.update(pod)
 			gapKubelet(c, pod, "Preempting", message, 1)
@@ -82,7 +82,7 @@ func gap4aCriticalPreempts() scenario {
 		stuck := "0/2 nodes are available: 2 Insufficient cpu. preemption: " +
 			"0/2 nodes are available: 2 No preemption victims found for " +
 			"incoming pod."
-		for _, w := range []*workload{orders, payments} {
+		for _, w := range []*workload{orders, serviceB} {
 			c.create(w.pod(1, "", pendingUnscheduled(stuck)))
 		}
 		c.after(5 * time.Minute)

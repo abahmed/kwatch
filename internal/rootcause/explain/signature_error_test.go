@@ -17,7 +17,7 @@ func errorFinding(id inventory.EntityID, text string) detection.Finding {
 // signature, and picks the same one every time.
 func TestSharedErrorIsAFailingPodsOwnText(t *testing.T) {
 	first := inventory.CoreID(kube.KindPod, "shop", "api-a")
-	second := inventory.CoreID(kube.KindPod, "shop", "web-b")
+	second := inventory.CoreID(kube.KindPod, "shop", "service-a-b")
 	text := "panic: License key rejected for tenant 4711"
 	other := "panic: License key rejected for tenant 99"
 	signature := signatureName(normalizeSignature(text))

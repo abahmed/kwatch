@@ -7,7 +7,7 @@ Content-Type: application/json
   "payload": {
     "custom_details": {
       "cluster": "dev",
-      "details": "🔴 payments in shop is crash-looping.\nIt said boom *x* @channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop",
+      "details": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
       "namespaces": [
         "shop"
       ],
@@ -17,7 +17,7 @@ Content-Type: application/json
     },
     "severity": "critical",
     "source": "dev",
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   },
   "routing_key": "<secret>"
 }

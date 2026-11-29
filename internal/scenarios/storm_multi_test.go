@@ -21,8 +21,8 @@ const (
 	multiStormLostNodes  = 4
 	multiStormRegistries = 3
 	multiStormSecrets    = 3
-	// multiStormFleet is how many workloads one cause breaks.
-	multiStormFleet = 50
+	// multiStormPool is how many workloads one cause breaks.
+	multiStormPool = 50
 )
 
 // multiStormCauses is the number of independent causes.
@@ -52,7 +52,7 @@ func runMultiCauseStorm(t testing.TB) multiStormResult {
 	out := multiStormResult{
 		stormResult: stormResult{
 			name:     "multi-cause",
-			pods:     multiStormCauses * multiStormFleet * stormReplicas,
+			pods:     multiStormCauses * multiStormPool * stormReplicas,
 			messages: len(result.Messages),
 			peak: scorecard.PeakInWindow(result.Times,
 				scorecard.GoalStormWindow),
@@ -135,8 +135,8 @@ func multiStormLostNode(c *cluster, k int) (string, func()) {
 	name := fmt.Sprintf("lost-%d", k)
 	node := c.node(name, zone)
 	c.list(node, c.node(fmt.Sprintf("spare-%d", k), zone))
-	fleet := multiStormWorkloads(c, fmt.Sprintf("nodes-%d", k),
-		"registry.example.com/fleet", func(int) string { return name })
+	pool := multiStormWorkloads(c, fmt.Sprintf("nodes-%d", k),
+		"registry.example.com/storm", func(int) string { return name })
 	return "node//" + name, func() {
 		lost := last(c, node)
 		setNodeCondition(lost, corev1.NodeReady, corev1.ConditionUnknown,
@@ -144,7 +144,7 @@ func multiStormLostNode(c *cluster, k int) (string, func()) {
 			c.now)
 		c.update(lost)
 		c.after(40 * time.Second)
-		for _, w := range fleet {
+		for _, w := range pool {
 			for i := range stormReplicas {
 				c.update(w.pod(i, name, notReady))
 			}
@@ -168,14 +168,14 @@ func multiStormRegistry(c *cluster, k int) (string, func()) {
 	for i := range 5 {
 		c.list(c.node(old(i), "zone-e"))
 	}
-	fleet := multiStormWorkloads(c, fmt.Sprintf("images-%d", k),
+	members := multiStormWorkloads(c, fmt.Sprintf("images-%d", k),
 		host+"/base", old)
 	return "registry//" + host, func() {
 		fresh := pool(fmt.Sprintf("fresh-%d", k))
 		for i := range 5 {
 			c.create(c.node(fresh(i), "zone-e"))
 		}
-		for i, w := range fleet {
+		for i, w := range members {
 			image := w.deployment.Spec.Template.Spec.Containers[0].Image
 			message := "Back-off pulling image \"" + image + "\": " +
 				"ErrImagePull: failed to pull and unpack image \"" +
@@ -204,7 +204,7 @@ func multiStormSecret(c *cluster, k int) (string, func()) {
 	c.list(c.node(node, "zone-f"))
 	return "secret/" + namespace + "/" + secret, func() {
 		message := "secret \"" + secret + "\" not found"
-		for i := range multiStormFleet {
+		for i := range multiStormPool {
 			w := c.deployment(namespace, fmt.Sprintf("app-%d", i),
 				fmt.Sprintf("registry.example.com/app-%d:1.0", i),
 				stormReplicas)
@@ -233,21 +233,21 @@ func multiStormSecret(c *cluster, k int) (string, func()) {
 func multiStormWorkloads(
 	c *cluster, namespace, repository string, place func(int) string,
 ) []*workload {
-	fleet := make([]*workload, 0, multiStormFleet)
-	for i := range multiStormFleet {
+	pool := make([]*workload, 0, multiStormPool)
+	for i := range multiStormPool {
 		w := c.deployment(namespace, fmt.Sprintf("svc-%d", i),
 			fmt.Sprintf("%s/svc-%d:v1", repository, i), stormReplicas)
 		c.list(w.objects())
 		for r := range stormReplicas {
 			c.list(w.pod(r, place(i*stormReplicas+r)))
 		}
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
-	return fleet
+	return pool
 }
 
 func TestMultiCauseStormIsThousandPods(t *testing.T) {
-	if pods := multiStormCauses * multiStormFleet * stormReplicas; pods !=
+	if pods := multiStormCauses * multiStormPool * stormReplicas; pods !=
 		1000 {
 		t.Fatalf("storm has %d pods, want 1000", pods)
 	}

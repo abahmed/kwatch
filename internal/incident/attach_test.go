@@ -22,9 +22,9 @@ func workload(r *rig, name string) (pod, deploy inventory.EntityID) {
 
 func TestManagerGroupsReplicasUnderTheirWorkload(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
-	other := entity(kube.KindPod, "web-1")
-	r.relate(other, inventory.OwnedBy, entity(kube.KindReplicaSet, "web-rs"))
+	pod, deploy := workload(r, "service-a")
+	other := entity(kube.KindPod, "service-a-1")
+	r.relate(other, inventory.OwnedBy, entity(kube.KindReplicaSet, "service-a-rs"))
 
 	r.raise(at(0), sig(pod, reasons.CrashLoopBackOff, detection.Warning),
 		sig(other, reasons.CrashLoopBackOff, detection.Warning))
@@ -37,8 +37,8 @@ func TestManagerGroupsReplicasUnderTheirWorkload(t *testing.T) {
 
 func TestManagerContainerFindingBelongsToPodWorkload(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
-	container := entity(kube.KindContainer, "web-0/app")
+	pod, deploy := workload(r, "service-a")
+	container := entity(kube.KindContainer, "service-a-0/app")
 	r.relate(container, inventory.PartOf, pod)
 
 	r.raise(at(0), sig(container, reasons.OOMKilled, detection.Warning))
@@ -49,7 +49,7 @@ func TestManagerContainerFindingBelongsToPodWorkload(t *testing.T) {
 
 func TestManagerAttributesSymptomToCauseRoot(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, _ := workload(r, "web")
+	pod, _ := workload(r, "service-a")
 	node := entity(kube.KindNode, "n1")
 	h := r.cause(pod, node, "node ran out of memory")
 
@@ -64,7 +64,7 @@ func TestManagerAttributesSymptomToCauseRoot(t *testing.T) {
 
 func TestManagerCauseInsideOwnWorkloadIsNotACause(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	r.cause(deploy, pod, "pods are crashing")
 	r.sigs[pod] = []detection.Finding{
 		sig(pod, reasons.CrashLoopBackOff, detection.Warning),
@@ -82,7 +82,7 @@ func TestManagerCauseInsideOwnWorkloadIsNotACause(t *testing.T) {
 // it names no outside object and nothing changed.
 func TestManagerInsideRowOfOwnWorkloadIsACause(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	c := r.cause(pod, deploy, "memory limit too low")
 	c.Row = "memory-limit-too-low"
 	r.rule.causes[pod] = c
@@ -108,7 +108,7 @@ func (f explainerFunc) Solve(
 
 func TestManagerPlacesEveryFailureOfASolvedArea(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	node := entity(kube.KindNode, "n1")
 	r.m.explainer = explainerFunc(func(
 		explain.Snapshot, []inventory.EntityID,
@@ -131,7 +131,7 @@ func TestManagerPlacesEveryFailureOfASolvedArea(t *testing.T) {
 
 func TestManagerChangeOfOwnWorkloadIsACause(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	c := r.cause(pod, deploy, "new image rolled out")
 	c.Changes = []inventory.Change{{Entity: deploy, Revision: "7"}}
 	r.rule.causes[pod] = c
@@ -146,7 +146,7 @@ func TestManagerChangeOfOwnWorkloadIsACause(t *testing.T) {
 
 func TestManagerInformationalFindingBelongsToItsWorkload(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	// No area covers the finding: the explainer only explains failures.
 	r.m.explainer = explainerFunc(func(
 		explain.Snapshot, []inventory.EntityID,
@@ -161,7 +161,7 @@ func TestManagerInformationalFindingBelongsToItsWorkload(t *testing.T) {
 
 func TestManagerReattachesFindingWhenCauseIsRevised(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := podSig("web")
+	pod := podSig("service-a")
 	r.raise(at(0), pod)
 	node := entity(kube.KindNode, "n1")
 	r.cause(pod.Entity, node, "node down")
@@ -207,10 +207,10 @@ func TestManagerClearingUnknownFindingIsIgnored(t *testing.T) {
 
 func TestManagerImpactListsWorkloadServiceAndIngress(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
-	slice := entity(kube.KindEndpointSlice, "web-x")
-	svc := entity(kube.KindService, "web")
-	ingress := entity(kube.KindIngress, "web")
+	pod, deploy := workload(r, "service-a")
+	slice := entity(kube.KindEndpointSlice, "service-a-x")
+	svc := entity(kube.KindService, "service-a")
+	ingress := entity(kube.KindIngress, "service-a")
 	r.relate(slice, inventory.RoutesTo, pod)
 	r.relate(slice, inventory.Backs, svc)
 	r.relate(ingress, inventory.RoutesTo, svc)

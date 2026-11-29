@@ -14,18 +14,18 @@ import (
 
 func TestLinkedChangesOutliveTheChangeHistory(t *testing.T) {
 	r := newRig(t, Config{})
-	web := entity(kube.KindPod, "web")
-	deploy := entity(kube.KindDeployment, "web")
+	serviceA := entity(kube.KindPod, "service-a")
+	deploy := entity(kube.KindDeployment, "service-a")
 	r.observe(deploy)
-	r.observe(web)
-	r.relate(web, inventory.OwnedBy, deploy)
-	r.change(deploy, -5*time.Minute, image("web:1", "web:2"))
-	r.raise(at(0), sig(web, "CrashLoopBackOff", 2))
+	r.observe(serviceA)
+	r.relate(serviceA, inventory.OwnedBy, deploy)
+	r.change(deploy, -5*time.Minute, image("service-a:1", "service-a:2"))
+	r.raise(at(0), sig(serviceA, "CrashLoopBackOff", 2))
 
 	got := r.only().Journal.Changes
 	require.Len(t, got, 1)
 	assert.Equal(t, deploy, got[0].Entity)
-	assert.Equal(t, "web:2", got[0].Fields[0].After)
+	assert.Equal(t, "service-a:2", got[0].Fields[0].After)
 
 	records := r.m.Export()
 	require.Len(t, records[0].LinkedChanges, 1)
@@ -33,13 +33,13 @@ func TestLinkedChangesOutliveTheChangeHistory(t *testing.T) {
 
 func TestLinkedChangesAreLookedForOncePerMinute(t *testing.T) {
 	r := newRig(t, Config{})
-	web := entity(kube.KindPod, "web")
-	deploy := entity(kube.KindDeployment, "web")
+	serviceA := entity(kube.KindPod, "service-a")
+	deploy := entity(kube.KindDeployment, "service-a")
 	r.observe(deploy)
-	r.observe(web)
-	r.relate(web, inventory.OwnedBy, deploy)
-	r.raise(at(0), sig(web, "CrashLoopBackOff", 2))
-	r.change(deploy, 10*time.Second, image("web:2", "web:3"))
+	r.observe(serviceA)
+	r.relate(serviceA, inventory.OwnedBy, deploy)
+	r.raise(at(0), sig(serviceA, "CrashLoopBackOff", 2))
+	r.change(deploy, 10*time.Second, image("service-a:2", "service-a:3"))
 	r.tick(at(30 * time.Second))
 	assert.Empty(t, r.only().Journal.Changes, "looked at the open")
 	r.tick(at(time.Minute))
@@ -118,13 +118,13 @@ func TestSafeChangeBoundsFields(t *testing.T) {
 func TestNoJournalDetailLinksNoChanges(t *testing.T) {
 	run := func(cfg Config) Incident {
 		r := newRig(t, cfg)
-		web := entity(kube.KindPod, "web")
-		deploy := entity(kube.KindDeployment, "web")
+		serviceA := entity(kube.KindPod, "service-a")
+		deploy := entity(kube.KindDeployment, "service-a")
 		r.observe(deploy)
-		r.observe(web)
-		r.relate(web, inventory.OwnedBy, deploy)
-		r.change(deploy, -5*time.Minute, image("web:1", "web:2"))
-		r.raise(at(0), sig(web, "CrashLoopBackOff", 2))
+		r.observe(serviceA)
+		r.relate(serviceA, inventory.OwnedBy, deploy)
+		r.change(deploy, -5*time.Minute, image("service-a:1", "service-a:2"))
+		r.raise(at(0), sig(serviceA, "CrashLoopBackOff", 2))
 		r.tick(at(2 * time.Minute))
 		return r.only()
 	}

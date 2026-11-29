@@ -1,7 +1,7 @@
 {
   "name": "ambiguous-rollout-every-node",
   "description": "A rollout while one node is under memory pressure; the new replicas fail on every node.",
-  "root": "deployment/shop/payments",
+  "root": "deployment/shop/service-b",
   "tier": "notify",
   "maxMessages": 3,
   "unrelated": [

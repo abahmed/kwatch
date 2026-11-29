@@ -20,13 +20,14 @@ func TestUrgencyLineAgreesWithHowManyProblemsAreOpen(t *testing.T) {
 }
 
 func TestUnchangedLineSpellsOutOne(t *testing.T) {
-	web := Ongoing{Root: inventory.CoreID(kube.KindDeployment, "shop", "web")}
+	serviceA := Ongoing{Root: inventory.CoreID(kube.KindDeployment, "shop",
+		"service-a")}
 	db := Ongoing{Root: inventory.CoreID(kube.KindDeployment, "shop", "db")}
 
-	assert.Equal(t, "Still failing and unchanged: web",
-		unchangedLine([]Ongoing{web}))
-	assert.Equal(t, "Still failing and unchanged (2): web, db",
-		unchangedLine([]Ongoing{web, db}))
+	assert.Equal(t, "Still failing and unchanged: service-a",
+		unchangedLine([]Ongoing{serviceA}))
+	assert.Equal(t, "Still failing and unchanged (2): service-a, db",
+		unchangedLine([]Ongoing{serviceA, db}))
 }
 
 // kwatch is a name that keeps its case at the start of a sentence, as it

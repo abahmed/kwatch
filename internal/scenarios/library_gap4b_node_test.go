@@ -37,7 +37,7 @@ func gap4bOldNodesLoseNetwork() scenario {
 				"a node that joined after it stays Ready; pods on the "+
 				"four go unready.",
 			"node//n1", "page", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart",
+			"deployment/shop/service-b", "deployment/shop/cart",
 			"node//n5").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			nodes := []string{"n1", "n2", "n3", "n4", "n5"}
@@ -49,15 +49,15 @@ func gap4bOldNodesLoseNetwork() scenario {
 				}
 				c.list(node)
 			}
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, nodes)
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, nodes)
 			c.after(5 * time.Minute)
 			for i, name := range nodes[:4] {
 				g2NodeCondition(c, name, corev1.NodeReady,
 					corev1.ConditionFalse, "KubeletNotReady",
 					gap4bNetworkMessage)
 				c.after(20 * time.Second)
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(i, name, notReady))
 					w.setReady(int32(4 - i))
 					c.update(w.objects())
@@ -123,14 +123,14 @@ func gap4bHogMovesNodes() scenario {
 				"node after each node it ran on reports a system OOM "+
 				"and stops reporting.",
 			"deployment/batch/ingest", "page", "node//n1", "node//n2",
-			"node//n3", "deployment/shop/orders", "deployment/shop/payments",
+			"node//n3", "deployment/shop/orders", "deployment/shop/service-b",
 			"deployment/shop/cart").budget(4).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"n1", "n2", "n3"}
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, names)
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, names)
 			hog := c.deployment("batch", "ingest",
 				"registry.example.com/ingest:9", 1)
 			c.list(hog.objects())
@@ -146,7 +146,7 @@ func gap4bHogMovesNodes() scenario {
 					"kubelet", 1)
 				nodeLose(c, node)
 				c.after(30 * time.Second)
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(i, name, notReady))
 					w.setReady(2)
 					c.update(w.objects())
@@ -159,29 +159,30 @@ func gap4bHogMovesNodes() scenario {
 	}
 }
 
-// gap4bAllReplicasOneNode: nothing spreads the three replicas of web or
+// gap4bAllReplicasOneNode: nothing spreads the three replicas of service-a or
 // its cache; all four pods run on n1, which stops reporting.
 func gap4bAllReplicasOneNode() scenario {
 	return scenario{
 		expect: g2Exp("all-replicas-on-one-node-lost",
 			"All replicas of a service and its cache run on one node, "+
 				"which stops reporting; the service has no ready pod.",
-			"node//n1", "page", "deployment/shop/web",
+			"node//n1", "page", "deployment/shop/service-a",
 			"deployment/shop/cache").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"))
-			web := c.deployment("shop", "web", "registry.example.com/web:7", 3)
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:7", 3)
 			cache := c.deployment("shop", "cache",
 				"registry.example.com/cache:4", 1)
-			c.list(web.objects())
+			c.list(serviceA.objects())
 			c.list(cache.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n1"), web.pod(2, "n1"),
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n1"), serviceA.pod(2, "n1"),
 				cache.pod(0, "n1"))
 			c.after(10 * time.Minute)
 			nodeLose(c, n1)
 			c.after(40 * time.Second)
-			for _, w := range []*workload{web, cache} {
+			for _, w := range []*workload{serviceA, cache} {
 				for i := range int(*w.deployment.Spec.Replicas) {
 					c.update(w.pod(i, "n1", notReady))
 				}
@@ -241,7 +242,7 @@ func gap4bNodesBlipTogether() scenario {
 				"after the API server's address changes and then "+
 				"reports Ready again; pods keep running."),
 		build: func(c *cluster) {
-			n1, _ := gapNodeFleet(c)
+			n1, _ := gapNodePool(c)
 			c.after(5 * time.Minute)
 			nodes := []*corev1.Node{n1, c.node("n2", "zone-a"),
 				c.node("n3", "zone-a")}
@@ -269,7 +270,7 @@ func gap4bDataplaneSaturated() scenario {
 				"churn and fails its probes; pods of three namespaces on "+
 				"that node time out while other nodes are fine.",
 			"daemonset/kube-system/cni-agent", "notify", "node//n2",
-			"deployment/shop/web", "deployment/billing/invoices",
+			"deployment/shop/service-a", "deployment/service-c/invoices",
 			"deployment/media/transcode", "cluster-dns//cluster-dns").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
@@ -277,7 +278,7 @@ func gap4bDataplaneSaturated() scenario {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
 			ds := g2Daemon(c, "kube-system", "cni-agent", nodes...)
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, nodes)
 			c.after(5 * time.Minute)
 			lookup := "dial tcp 10.96.14.7:5432: i/o timeout"
@@ -291,7 +292,7 @@ func gap4bDataplaneSaturated() scenario {
 					"deadline exceeded (Client.Timeout exceeded while "+
 					"awaiting headers)", round)
 				if round >= 2 {
-					gap2CrashPods(c, fleet, nodes, []int{1}, lookup,
+					gap2CrashPods(c, pool, nodes, []int{1}, lookup,
 						round-1)
 				}
 				c.after(time.Minute)

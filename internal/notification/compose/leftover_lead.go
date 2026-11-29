@@ -1,10 +1,14 @@
 package compose
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -16,29 +20,37 @@ import (
 //     stopped: "Leftovers of a removed or stopped controller (4
 //     objects): Service policy-system/policy-svc, which its webhooks
 //     call, is gone";
+//   - a controller workload that does not exist: "Leftovers of a
+//     removed controller (5 objects): deployment mesh-control in
+//     mesh-system does not exist";
 //   - a namespace of workloads parked at zero replicas: "Scaled to 0
 //     but still routed in namespace demo (3 workloads): cart, search,
 //     wishlist";
-//   - a controller without webhooks that the members say is gone (an
-//     autoscaler lost it, its release is uninstalling): "Leftovers of
-//     removed controller mesh-control in mesh-system: 2 objects".
+//   - a release stuck uninstalling, or a controller without webhooks
+//     that the members say is gone (an autoscaler lost it): "Leftovers
+//     of removed controller mesh-control in mesh-system: 2 objects".
 //
 // One object alone keeps its own lead.
 func leftoverLead(f caseFacts) (string, bool) {
 	objects := f.p.LeftoverObjects()
+	count := strconv.Itoa(objects) + " objects"
 	switch {
 	case objects < 2:
 		return "", false
 	case f.p.Root.Kind == kube.KindNamespace:
 		return parkedLead(f, objects), true
-	case !calledByWebhooks(f) && rootRemoved(f):
+	case f.p.Root.Kind == kube.KindHelmRelease ||
+		!calledByWebhooks(f) && rootRemoved(f):
 		return "Leftovers of removed controller " +
-			f.leadName(f.p.Root) + ": " + strconv.Itoa(objects) +
-			" objects", true
+			f.leadName(f.p.Root) + ": " + count, true
+	case f.p.RootMissing && f.p.Root.Kind != kube.KindService:
+		return "Leftovers of a removed controller (" + count + "): " +
+			string(f.p.Root.Kind) + " " + f.leadName(f.p.Root) +
+			" does not exist", true
 	}
-	return "Leftovers of a removed or stopped controller (" +
-		strconv.Itoa(objects) + " objects): " + f.leadName(f.p.Root) +
-		", which its webhooks call, " + leftoverState(f), true
+	return "Leftovers of a removed or stopped controller (" + count +
+		"): " + f.leadName(f.p.Root) + ", which its webhooks call, " +
+		leftoverState(f), true
 }
 
 // rootRemoved reports a group whose root the members say is gone: a
@@ -110,4 +122,32 @@ func leftoverState(f caseFacts) string {
 		}
 	}
 	return "is gone or has nothing ready"
+}
+
+// leftoverLoudSentences name, in a group of leftovers, the member that
+// made the group louder than the digest: a webhook that fails closed
+// and calls the removed backend says what it does now in its own
+// words. A group of low leftovers has none.
+func leftoverLoudSentences(f caseFacts) []sentence {
+	if f.p.LeftoverObjects() < 2 {
+		return nil
+	}
+	var loud []detection.Finding
+	for _, m := range failing(f.members) {
+		if !incident.LowAlone(m) && m.Summary != "" {
+			loud = append(loud, m)
+		}
+	}
+	if len(loud) == 0 {
+		return nil
+	}
+	slices.SortStableFunc(loud, func(a, b detection.Finding) int {
+		return cmp.Compare(b.Severity, a.Severity)
+	})
+	text := "The most urgent of them is " + f.objectName(loud[0].Entity)
+	if more := len(loud) - 1; more > 0 {
+		text += " (and " + strconv.Itoa(more) + " more like it)"
+	}
+	return []sentence{{part: partCause, text: text + ": " +
+		lowerFirst(strings.TrimRight(loud[0].Summary, ".")) + "."}}
 }

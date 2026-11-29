@@ -11,8 +11,8 @@ import (
 
 // The rollback revision is the blamed workload's, so a rollback of the
 // root goes to it only when the blamed change is the root's own. A
-// cause rooted at payments that blames a change of checkout offers no
-// rollback of payments, as the dashboard offers none for a release the
+// cause rooted at service-b that blames a change of checkout offers no
+// rollback of service-b, as the dashboard offers none for a release the
 // cause does not blame.
 func TestRollbackOnlyOfTheBlamedWorkload(t *testing.T) {
 	p := badRollout()

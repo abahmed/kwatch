@@ -19,7 +19,7 @@ func TestEngineStartupSlowSyncHoldsAnnouncements(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	for _, name := range []string{"queue", "cache", "web"} {
+	for _, name := range []string{"queue", "cache", "service-a"} {
 		d, rs := deployment(name)
 		d.Status.ReadyReplicas = *d.Spec.Replicas
 		h.add(kube.DeploymentSchema(), d)

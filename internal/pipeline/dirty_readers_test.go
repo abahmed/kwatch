@@ -32,8 +32,8 @@ func link(
 
 func TestEngineMarksTheServiceOfAnUpdatedEndpointSlice(t *testing.T) {
 	e := solveInputEngine(t)
-	service := inventory.CoreID(kube.KindService, "shop", "web")
-	slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "web-1")
+	service := inventory.CoreID(kube.KindService, "shop", "service-a")
+	slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "service-a-1")
 	e.apply([]inventory.Observation{link(slice, inventory.Backs,
 		service)})
 	dirty := e.apply([]inventory.Observation{seen(slice, time.Now(),
@@ -47,18 +47,18 @@ func TestEngineMarksTheServiceOfAnUpdatedEndpointSlice(t *testing.T) {
 
 func TestEngineMarksReferrersOfAGoneObject(t *testing.T) {
 	e := solveInputEngine(t)
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	config := inventory.CoreID(kube.KindConfigMap, "shop", "settings")
 	ingress := inventory.CoreID(kube.KindIngress, "shop", "front")
-	service := inventory.CoreID(kube.KindService, "shop", "web")
+	service := inventory.CoreID(kube.KindService, "shop", "service-a")
 	e.apply([]inventory.Observation{
 		seen(config, time.Now(), nil),
 		seen(service, time.Now(), nil),
-		link(web, inventory.References, config),
+		link(serviceA, inventory.References, config),
 		link(ingress, inventory.RoutesTo, service),
 	})
 	cases := map[inventory.EntityID]inventory.EntityID{
-		config: web, service: ingress,
+		config: serviceA, service: ingress,
 	}
 	for gone, referrer := range cases {
 		dirty := e.apply([]inventory.Observation{{Kind: inventory.Gone,
@@ -94,8 +94,8 @@ func TestEngineMarksTheIngressOfAClassThatAppears(t *testing.T) {
 func TestEngineRaisesServiceNoEndpointsOnSliceUpdate(t *testing.T) {
 	start := time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC)
 	h := newHarness(t, start)
-	service := inventory.CoreID(kube.KindService, "shop", "web")
-	slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "web-1")
+	service := inventory.CoreID(kube.KindService, "shop", "service-a")
+	slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "service-a-1")
 	endpoints := func(ready float64) map[string]inventory.Value {
 		return map[string]inventory.Value{
 			kube.AttrEndpoints:      inventory.Number(2),
@@ -105,7 +105,7 @@ func TestEngineRaisesServiceNoEndpointsOnSliceUpdate(t *testing.T) {
 	h.engine.Submit(context.Background(),
 		seen(service, start, map[string]inventory.Value{
 			kube.AttrServiceType: inventory.Text("ClusterIP"),
-			kube.AttrSelector:    inventory.Text("app=web"),
+			kube.AttrSelector:    inventory.Text("app=service-a"),
 		}),
 		seen(slice, start, endpoints(2)),
 		link(slice, inventory.Backs, service))
@@ -156,7 +156,7 @@ func TestEngineTimerDoesNotWaitWithDirtyEntities(t *testing.T) {
 		func(d *Dependencies) { d.Clock = clock })
 	e.timer(newRechecks(), time.Time{})
 	e.dirty = []inventory.EntityID{
-		inventory.CoreID(kube.KindService, "shop", "web")}
+		inventory.CoreID(kube.KindService, "shop", "service-a")}
 	e.timer(newRechecks(), time.Time{})
 	if len(clock.waits) != 2 || clock.waits[0] != heartbeat ||
 		clock.waits[1] != 0 {

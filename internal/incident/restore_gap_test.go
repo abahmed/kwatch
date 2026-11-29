@@ -13,7 +13,7 @@ func restoreAfterGap(
 ) time.Time {
 	t.Helper()
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 	records := old.m.Export()
 	if mutate != nil {
 		mutate(&records[0])

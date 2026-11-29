@@ -8,8 +8,8 @@
     "node//n1",
     "node//n2",
     "cluster-dns//cluster-dns",
-    "deployment/shop/web",
-    "deployment/billing/invoices",
+    "deployment/shop/service-a",
+    "deployment/service-c/invoices",
     "deployment/media/transcode"
   ],
   "tail": "10m0s"

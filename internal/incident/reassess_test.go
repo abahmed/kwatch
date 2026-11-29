@@ -13,12 +13,12 @@ import (
 )
 
 func scaleFailure() detection.Finding {
-	return sig(entity(kube.KindHPA, "thirdparty"),
+	return sig(entity(kube.KindHPA, "backend"),
 		reasons.FailedGetScale, detection.Warning)
 }
 
 func missingTarget() detection.Finding {
-	return sig(entity(kube.KindHPA, "thirdparty"),
+	return sig(entity(kube.KindHPA, "backend"),
 		reasons.HPATargetMissing, detection.Info)
 }
 
@@ -114,7 +114,7 @@ func TestManagerLoweredIncidentStillRises(t *testing.T) {
 		ReasonCauseRevised)
 
 	later := now.Add(time.Hour)
-	r.raise(later, sig(entity(kube.KindHPA, "thirdparty"),
+	r.raise(later, sig(entity(kube.KindHPA, "backend"),
 		"ScalingFailed", detection.Warning))
 	ds := r.tick(later)
 	wantAction(t, ds, Update, ReasonMaterialChange)

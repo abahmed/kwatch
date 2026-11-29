@@ -27,8 +27,8 @@ func TestCollectionOfNamesListedAndWatchedResources(t *testing.T) {
 		assert.Equal(t, want, [2]string{group, resource}, path)
 	}
 	for _, path := range []string{
-		"/api/v1/namespaces/shop", "/api/v1/namespaces/shop/pods/web-1",
-		"/api/v1/namespaces/shop/pods/web-1/log", "/api/v1/nodes/n1",
+		"/api/v1/namespaces/shop", "/api/v1/namespaces/shop/pods/service-a-1",
+		"/api/v1/namespaces/shop/pods/service-a-1/log", "/api/v1/nodes/n1",
 		"/apis/apps/v1", "/api", "/version", "/healthz", "",
 	} {
 		_, _, ok := collectionOf(path)

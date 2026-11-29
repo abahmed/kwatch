@@ -1,9 +1,8 @@
 package compose
 
 import (
-	"strings"
-
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
@@ -20,9 +19,6 @@ const provisionerNone = "none found"
 // a claim's provisioner.
 var provisionerRules = []string{
 	explain.RuleProvisionerDown, explain.RuleProvisionerDownPending}
-
-// noReadyPods ends the evidence of a serving workload with no ready pod.
-const noReadyPods = ", no ready pods"
 
 // provisionerClaim is the Pending claim whose evidence names its
 // provisioner and what runs it.
@@ -46,7 +42,7 @@ func provisionerLead(f caseFacts) (string, bool) {
 		return "", false
 	}
 	runs := evidence(claim, detection.EvidenceProvisionerWorkload)
-	workload, down := strings.CutSuffix(runs, noReadyPods)
+	workload, down := judge.ProvisionerDown(runs)
 	if !down {
 		return "", false
 	}
@@ -69,7 +65,7 @@ func provisionerSentences(f caseFacts) []sentence {
 	runs := evidence(claim, detection.EvidenceProvisionerWorkload)
 	subject := "Claim " + claim.Entity.Name + " is Pending: its " +
 		"provisioner " + evidence(claim, detection.EvidenceProvisioner)
-	if workload, down := strings.CutSuffix(runs, noReadyPods); down {
+	if workload, down := judge.ProvisionerDown(runs); down {
 		return []sentence{{part: partProof, weight: weightProvisioner,
 			text: subject + " runs as " + workload +
 				", which has no ready pods."}}

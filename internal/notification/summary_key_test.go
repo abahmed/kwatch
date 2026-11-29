@@ -21,7 +21,7 @@ func TestMessageIsInformational(t *testing.T) {
 		{"startup summary resolve",
 			writer.StartupResolved(compose.StartupKey(at), 2), true, true},
 		{"plain notice", notification.Notice("kwatch started"), false, true},
-		{"incident", notification.Message{Key: "pod/web"}, false, false},
+		{"incident", notification.Message{Key: "pod/service-a"}, false, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

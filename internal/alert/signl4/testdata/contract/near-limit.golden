@@ -4,8 +4,8 @@ Content-Type: application/json
 {
   "X-S4-ExternalID": "kwatch-dev-p-big",
   "X-S4-Status": "new",
-  "message": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[6005 runes sha256:4b971d9fcc02cf20b55b746f]…xxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n\nCluster: dev",
+  "message": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[6006 runes sha256:12aa3ad8844c3ad8cc035803]…xxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n\nCluster: dev",
   "severity": "critical",
-  "title": "🔴 payments in shop is crash-looping.",
+  "title": "🔴 service-b in shop is crash-looping.",
   "user": "kwatch"
 }

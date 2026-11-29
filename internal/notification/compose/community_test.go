@@ -152,7 +152,7 @@ func TestCommunityTellsNoCauseWhereProConfirmsNone(t *testing.T) {
 // its resolve say what changed and when, never by whom.
 func TestCommunityAttemptDoesNotNameTheActor(t *testing.T) {
 	p := badRollout()
-	change := inventory.Change{Entity: payments, Actor: "alice",
+	change := inventory.Change{Entity: serviceB, Actor: "alice",
 		Revision: "15", At: at(6, 0)}
 	p.Attempt = &change
 	d := announce(p)
@@ -161,7 +161,7 @@ func TestCommunityAttemptDoesNotNameTheActor(t *testing.T) {
 
 	assert.Contains(t, full.Write(d, at(7, 0)).Note, "(alice)")
 	got := community.Write(d, at(7, 0))
-	assert.Contains(t, got.Note, "Rollout 15 of payments")
+	assert.Contains(t, got.Note, "Rollout 15 of service-b")
 	assert.NotContains(t, got.Note, "alice")
 	assert.Equal(t, "alice", p.Attempt.Actor, "the incident keeps it")
 

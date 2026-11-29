@@ -7,6 +7,6 @@
   "mustNotBlame": [
     "node//n1",
     "node//n2",
-    "deployment/web/site"
+    "deployment/service-a/site"
   ]
 }

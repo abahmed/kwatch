@@ -49,6 +49,12 @@ type Manager struct {
 	// untitled are the incidents whose problem title is due (see
 	// problem.go).
 	untitled map[string]bool
+	// formerOf maps a member key restored incidents were saved with to
+	// their IDs, until it is placed again (restored_moved.go).
+	formerOf map[detection.Key][]string
+	// rejoin holds what restored incidents were saved with, for the
+	// failures that go back to them (restore_rejoin.go).
+	rejoin rejoin
 	// seq numbers new incident IDs; nonce tells IDs of one store
 	// apart from those of an earlier, reset store (see newID).
 	seq   int
@@ -87,6 +93,8 @@ type Manager struct {
 	// fingerprint is still to be replaced by the current one (see
 	// adoptFingerprints).
 	refingerprint []string
+	// told holds what restored incidents told (restore_told.go).
+	told map[string]toldView
 	// churn tracks node churn and the findings held for it.
 	churn nodeChurn
 	// nodesDirty is set when a node entity changed since churn last
@@ -102,6 +110,10 @@ type Manager struct {
 	// leftovers counts, per absent backend, the objects the findings of
 	// the latest Apply say it left behind (leftover.go).
 	leftovers map[inventory.EntityID]int
+	// removals are the findings of the latest Apply that are not low
+	// alone and were marked leftovers of a removed install
+	// (leftover_removal.go).
+	removals map[detection.Key]bool
 	// wave tracks nodes added and removed in numbers, and scaleHolds
 	// the settling pages it holds (scale_wave.go).
 	wave       scaleWave
@@ -180,7 +192,7 @@ func (m *Manager) Apply(
 	m.nodesDirty = m.nodesDirty || touchesNode(dirty, transitions)
 	m.wave.noteSync(s.Synced)
 	m.observeNodes(s.Model, s.Now)
-	s, transitions = linkLeftovers(s, transitions)
+	s, transitions, m.removals = linkLeftovers(s, transitions)
 	m.noteLeftovers(s)
 	touched := append([]inventory.EntityID(nil), dirty...)
 	for _, t := range transitions {
@@ -208,6 +220,7 @@ func (m *Manager) Apply(
 		}
 	}
 	m.regroupLeftovers(s)
+	m.noteFormerMoved(s.Now)
 	m.recallSuspects(s.Now)
 	m.adoptAdvisories(s)
 	m.refresh(s.Model, s.Now)

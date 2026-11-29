@@ -1,7 +1,7 @@
 {
   "name": "scale-down-moved-pod-pull-fails",
   "description": "Three of five nodes are removed within two minutes; the moved pod of a routed Deployment is scheduled on a remaining node and its image pull is refused.",
-  "root": "deployment/shop/web",
+  "root": "deployment/shop/service-a",
   "tier": "page",
   "maxMessages": 2,
   "alone": true,

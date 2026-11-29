@@ -27,7 +27,7 @@ func digestsOf(result replay.Result) []notification.Message {
 // one line of the next digest: nobody is interrupted, nothing is lost.
 func TestWakeUpBlipsAreSummarisedInOneDigestLine(t *testing.T) {
 	c := newCluster(scenarioStart, "")
-	wakeUp(c, wakeFleet(c), -1)
+	wakeUp(c, wakePool(c), -1)
 
 	result := replayLog(t, c.log(), replay.Options{Tail: time.Hour})
 
@@ -45,8 +45,8 @@ func TestWakeUpBlipsAreSummarisedInOneDigestLine(t *testing.T) {
 // A wake-up with no failing pod has nothing to report.
 func TestWakeUpWithoutFailuresSaysNothing(t *testing.T) {
 	c := newCluster(scenarioStart, "")
-	fleet := wakeFleet(c)
-	for _, w := range fleet {
+	pool := wakePool(c)
+	for _, w := range pool {
 		created := wakeStart(c, w)
 		c.after(15 * time.Second)
 		wakeReady(c, w, created)
@@ -61,7 +61,7 @@ func TestWakeUpWithoutFailuresSaysNothing(t *testing.T) {
 // message says the cluster was waking up.
 func TestWakeUpCrashLoopMentionsTheWakeUp(t *testing.T) {
 	c := newCluster(scenarioStart, "")
-	wakeUp(c, wakeFleet(c), 2)
+	wakeUp(c, wakePool(c), 2)
 
 	result := replayLog(t, c.log(), replay.Options{Tail: time.Hour})
 

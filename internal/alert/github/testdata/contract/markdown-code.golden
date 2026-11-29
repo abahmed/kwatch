@@ -13,6 +13,6 @@ Authorization: Bearer <redacted>
 Accept: application/vnd.github+json
 
 {
-  "body": "🔴 **payments** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **web** can't serve traffic. Run\n\n```\nkubectl logs payments -n shop\n```\n\nRef: kwatchkey7497924e83b66aac",
-  "title": "🔴 payments in shop is crash-looping."
+  "body": "🔴 **service-b** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **service-a** can't serve traffic. Run\n\n```\nkubectl logs service-b -n shop\n```\n\nRef: kwatchkey7497924e83b66aac",
+  "title": "🔴 service-b in shop is crash-looping."
 }

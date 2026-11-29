@@ -88,17 +88,17 @@ func registryLoginExpired() scenario {
 			Root: "registry//" + clusterRegistry, Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n3", "deployment/shop/api",
-				"deployment/shop/worker", "deployment/billing/ledger",
+				"deployment/shop/worker", "deployment/service-c/ledger",
 				"secret/shop/regcred"},
 		},
 		build: func(c *cluster) {
 			age := 92 * 24 * time.Hour
 			c.list(loginSecret(c, "shop", "regcred", age),
-				loginSecret(c, "billing", "regcred", age))
+				loginSecret(c, "service-c", "regcred", age))
 			apps := []*workload{
 				loginApp(c, "shop", "api", "regcred"),
 				loginApp(c, "shop", "worker", "regcred"),
-				loginApp(c, "billing", "ledger", "regcred"),
+				loginApp(c, "service-c", "ledger", "regcred"),
 			}
 			loginOutage(c, apps, loginAnswer)
 		},

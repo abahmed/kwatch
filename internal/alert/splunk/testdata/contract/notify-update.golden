@@ -6,7 +6,7 @@ Authorization: Splunk <redacted>
   "event": {
     "cluster": "dev",
     "incidentKey": "kwatch-dev-p-42",
-    "message": "🔴 payments in shop is still crash-looping. It restarted 5 times now.",
+    "message": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.",
     "namespaces": [
       "shop"
     ],
@@ -21,7 +21,7 @@ Authorization: Splunk <redacted>
     "source": "kwatch",
     "state": "firing",
     "status": "critical",
-    "title": "🔴 payments in shop is still crash-looping."
+    "title": "🔴 service-b in shop is still crash-looping."
   },
   "index": "k8s",
   "sourcetype": "kwatch:incident"

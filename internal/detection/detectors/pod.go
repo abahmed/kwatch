@@ -262,9 +262,7 @@ func (d Pod) notReady(
 	}
 	s := detection.Finding{
 		Reason: reasons.ContainersNotReady, Severity: detection.Warning,
-		Since: since,
-		Summary: "Pod has not been ready for " +
-			format.Duration(ctx.Now.Sub(since)),
+		Since: since, Summary: notReadySummary(ctx.Now, since),
 	}
 	// A start inside what the workload's pods usually need is the
 	// usual start, a slow one that the digest can carry.
@@ -339,4 +337,14 @@ func unschedulableEvidence(
 	out := []detection.Evidence{{Label: "scheduler", Value: message}}
 	out = append(out, capacityEvidence(ctx, e.ID, message)...)
 	return append(out, fitEvidence(ctx, e)...)
+}
+
+// notReadySummary says how long a pod has not been ready. Without a
+// known start it says only that it is not ready: a duration from the
+// zero time would read as centuries.
+func notReadySummary(now, since time.Time) string {
+	if since.IsZero() {
+		return "Pod is not ready"
+	}
+	return "Pod has not been ready for " + format.Duration(now.Sub(since))
 }

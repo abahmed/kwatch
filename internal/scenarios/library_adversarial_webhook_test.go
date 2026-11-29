@@ -6,7 +6,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 )
 
-var advNamespaces = []string{"payments", "search", "billing", "shipping",
+var advNamespaces = []string{"service-b", "search", "service-c", "shipping",
 	"identity", "reports"}
 
 // advWebhookTimeoutManyNamespaces: a fail-closed webhook with ready
@@ -23,8 +23,8 @@ func advWebhookTimeoutManyNamespaces() scenario {
 			Tier: "page", MaxMessages: 2,
 			MustNotBlame: []string{"deployment/policy-system/image-policy",
 				"service/policy-system/image-policy", "node//n1",
-				"deployment/payments/app", "deployment/search/app",
-				"deployment/billing/app", "deployment/shipping/app",
+				"deployment/service-b/app", "deployment/search/app",
+				"deployment/service-c/app", "deployment/shipping/app",
 				"deployment/identity/app", "deployment/reports/app"},
 		},
 		build: func(c *cluster) {

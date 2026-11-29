@@ -3,5 +3,5 @@ Content-Type: application/x-www-form-urlencoded
 
 from=*KWATCH1
 secret=<redacted>
-text=✅ payments in shop is healthy again. It ran for 10 minutes without a restart.
+text=✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.
 to=ABCD1234

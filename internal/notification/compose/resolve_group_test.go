@@ -27,7 +27,7 @@ func TestResolveOfASharedErrorGroupSpeaksOfItsWorkloads(t *testing.T) {
 			"apps", fmt.Sprintf("svc-%02d", i)))
 	}
 	p := incident.Incident{ID: "sig-1", Root: signature,
-		Subject: inventory.CoreID(kube.KindService, "apps", "projects"),
+		Subject: inventory.CoreID(kube.KindService, "apps", "app-h"),
 		Impact:  impact, Tier: incident.Notify, State: incident.Resolved,
 		Opened:   writerNow.Add(-20 * time.Minute),
 		Resolved: writerNow}
@@ -43,6 +43,6 @@ func TestResolveOfASharedErrorGroupSpeaksOfItsWorkloads(t *testing.T) {
 	assert.True(t, strings.HasPrefix(all, "svc-00 in apps and 15 other "+
 		"workloads are healthy again."), all)
 	assert.NotContains(t, all, "failure-signature")
-	assert.NotContains(t, all, "projects")
+	assert.NotContains(t, all, "app-h")
 	assert.NotContains(t, all, "Last affected")
 }

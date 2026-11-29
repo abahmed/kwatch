@@ -1,0 +1,8 @@
+{
+  "name": "removed-operator-no-workload",
+  "description": "A removed operator left its webhook Service without pods, its webhook, its expired certificate and a budget selecting nothing: one digest incident rooted at the Service.",
+  "root": "service/elastic-ops/elastic-webhook-server",
+  "tier": "digest",
+  "maxMessages": 1,
+  "tail": "1h0m0s"
+}

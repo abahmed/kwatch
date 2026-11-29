@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/abahmed/kwatch/internal/inventory"
 )
 
 // The problem title is the stable headline of an incident: what is
@@ -62,23 +64,29 @@ func appendNew(list []string, s string) []string {
 // worse or more specific: another root, another cause (not one that
 // went away), a failure reason or a piece of naming evidence the title
 // was not written for, or a reshape the key does not show (Pending.
-// reshaped: a member moved out, a refuted cause dropped). Members that
-// only drop out (recoveries) never re-title it: the last one left,
-// such as an event about how a killed container stopped, is not what
-// the incident is about. An incident titled in an earlier session
-// (restored, so without the key it was titled for) takes its current
-// key as the baseline. Only a live incident with a failing member is
-// titled: the composer has nothing to say about one without.
+// reshaped: a member moved out, a refuted cause dropped), or another
+// member set or root than it was written for (regrouped): a member
+// that joined, one now in another incident, a new root or merged
+// outage. Members that only drop out (recoveries) never re-title it:
+// the last one left, such as an event about how a killed container
+// stopped, is not what the incident is about. An incident titled in an
+// earlier session (restored, so without the key it was titled for)
+// takes its current key as the baseline. Only a live incident with a
+// failing member is titled: the composer has nothing to say about one
+// without.
 func (m *Manager) noteProblem(p *Incident) {
 	if p.State == Resolved || !hasFailingMember(p) {
 		return
 	}
+	// Failing again: a deletion noted before ended nothing.
+	p.Pending.goneFailing = inventory.EntityID{}
 	key := problemKey(p)
 	if p.problemKey == "" && p.Problem != "" && !p.Pending.reshaped {
-		p.problemKey = key
+		p.problemKey, p.Pending.titledFor = key, titleSetOf(p)
 		return
 	}
-	if !p.Pending.reshaped && !worseProblem(p.problemKey, key) {
+	if !p.Pending.reshaped && !worseProblem(p.problemKey, key) &&
+		!m.regrouped(p) {
 		return
 	}
 	if m.untitled == nil {
@@ -127,7 +135,7 @@ func (m *Manager) TakeUntitled() []Incident {
 		if p.State == Resolved || !hasFailingMember(p) {
 			continue
 		}
-		p.problemKey = problemKey(p)
+		p.problemKey, p.Pending.titledFor = problemKey(p), titleSetOf(p)
 		p.Pending.reshaped = false
 		out = append(out, p.Snapshot())
 	}

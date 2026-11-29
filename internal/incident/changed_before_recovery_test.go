@@ -17,7 +17,7 @@ func recoveredAtTen(minutesBefore ...int) Incident {
 	for _, m := range minutesBefore {
 		p.Journal.Changes = append(p.Journal.Changes, inventory.Change{
 			Entity: inventory.EntityID{Kind: kube.KindDeployment,
-				Namespace: "shop", Name: "payments"},
+				Namespace: "shop", Name: "service-b"},
 			At: end.Add(-time.Duration(m) * time.Minute),
 			Fields: []inventory.FieldChange{{Path: "spec.image",
 				Before: "v1", After: "v2"}}})

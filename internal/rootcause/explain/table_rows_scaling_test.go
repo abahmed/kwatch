@@ -13,7 +13,7 @@ const probeTimeout = "Readiness probe failed: Get \"http://10.0.0.7:8080/" +
 
 var scalingRowCases = []rowCase{
 	{row: "autoscaling-limit",
-		want: "horizontalpodautoscaler/shop/web",
+		want: "horizontalpodautoscaler/shop/service-a",
 		build: func(f *fixture) inventory.EntityID {
 			pods := ceilingCase(f)
 			for _, pod := range pods {
@@ -22,24 +22,24 @@ var scalingRowCases = []rowCase{
 			return pods[0]
 		}},
 	{row: "autoscaling-limit-unavailable",
-		want: "horizontalpodautoscaler/shop/web",
+		want: "horizontalpodautoscaler/shop/service-a",
 		build: func(f *fixture) inventory.EntityID {
 			ceilingCase(f)
 			deployment := inventory.CoreID(kube.KindDeployment, "shop",
-				"web")
+				"service-a")
 			f.fail(deployment, "Unavailable", degradedH, 3, "")
 			return deployment
 		}},
 }
 
-// ceilingCase is the web Deployment, scaled by an HPA at its maximum
+// ceilingCase is the service-a Deployment, scaled by an HPA at its maximum
 // that wants more replicas.
 func ceilingCase(f *fixture) []inventory.EntityID {
-	pods := f.workload("shop", "web", 3)
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+	pods := f.workload("shop", "service-a", 3)
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 	f.add(hpa)
 	f.relate(hpa, inventory.Scales,
-		inventory.CoreID(kube.KindDeployment, "shop", "web"))
+		inventory.CoreID(kube.KindDeployment, "shop", "service-a"))
 	f.fail(hpa, detection.ModeScalingMaxedOut, degradedH, 1, "")
 	return pods
 }
@@ -63,10 +63,10 @@ func TestAutoscalingLimitNeedsBusyPods(t *testing.T) {
 // never a cause, so no hop leads to it.
 func TestHealthyAutoscalerIsNotFollowed(t *testing.T) {
 	f := newFixture(t)
-	f.workload("shop", "web", 1)
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+	f.workload("shop", "service-a", 1)
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 	f.add(hpa)
-	deployment := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	deployment := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.relate(hpa, inventory.Scales, deployment)
 	v := newView(f.snapshot())
 	if hops := v.scalerHops(deployment); len(hops) != 0 {

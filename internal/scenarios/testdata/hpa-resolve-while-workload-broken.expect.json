@@ -1,7 +1,7 @@
 {
   "name": "hpa-resolve-while-workload-broken",
   "description": "An HPA at its maximum stops being limited while the Deployment it scales crash-loops with no ready replica; only the Deployment is announced.",
-  "root": "deployment/shop/warehouse",
+  "root": "deployment/shop/service-a",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [

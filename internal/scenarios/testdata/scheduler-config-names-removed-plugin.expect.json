@@ -9,7 +9,7 @@
     "node//n2",
     "deployment/shop/cart",
     "deployment/shop/search",
-    "deployment/billing/invoices"
+    "deployment/service-c/invoices"
   ],
   "tail": "5m0s"
 }

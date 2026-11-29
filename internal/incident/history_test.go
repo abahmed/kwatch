@@ -69,7 +69,7 @@ func (r *rig) change(id inventory.EntityID, when time.Duration,
 
 func image(before, after string) inventory.Change {
 	return inventory.Change{Fields: []inventory.FieldChange{{
-		Path: "containers[web].image", Before: before, After: after,
+		Path: "containers[service-a].image", Before: before, After: after,
 	}}}
 }
 
@@ -82,11 +82,11 @@ func TestRecurrenceRemembersHowEachOccurrenceEnded(t *testing.T) {
 		{"recovered without change", func(*rig, inventory.EntityID) {},
 			FixNone},
 		{"rollback", func(r *rig, pod inventory.EntityID) {
-			r.change(pod, -30*time.Second, image("web:v1", "web:v2"))
-			r.change(pod, 3*time.Minute, image("web:v2", "web:v1"))
+			r.change(pod, -30*time.Second, image("service-a:v1", "service-a:v2"))
+			r.change(pod, 3*time.Minute, image("service-a:v2", "service-a:v1"))
 		}, FixRollback},
 		{"config fix", func(r *rig, pod inventory.EntityID) {
-			config := entity(kube.KindConfigMap, "web-config")
+			config := entity(kube.KindConfigMap, "service-a-config")
 			r.observe(config)
 			r.relate(pod, inventory.References, config)
 			r.change(config, 3*time.Minute, inventory.Change{
@@ -101,18 +101,18 @@ func TestRecurrenceRemembersHowEachOccurrenceEnded(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t, Config{})
-			web := podSig("web")
-			web.Mode = "CrashLoop"
-			r.observe(web.Entity)
-			tt.setup(r, web.Entity)
-			failOnce(r, web, 0, 4*time.Minute)
-			first := r.of(web.Entity)
+			serviceA := podSig("service-a")
+			serviceA.Mode = "CrashLoop"
+			r.observe(serviceA.Entity)
+			tt.setup(r, serviceA.Entity)
+			failOnce(r, serviceA, 0, 4*time.Minute)
+			first := r.of(serviceA.Entity)
 			assert.Equal(t, tt.want, first.Fix)
 
 			// Past RepageWindow: an earlier return would re-open the
 			// same incident instead.
-			r.raise(at(3*time.Hour), web)
-			again := r.of(web.Entity)
+			r.raise(at(3*time.Hour), serviceA)
+			again := r.of(serviceA.Entity)
 			require.NotEqual(t, first.ID, again.ID)
 			last, ok := again.LastOccurrence()
 			require.True(t, ok)
@@ -152,13 +152,13 @@ func TestRecurrenceHistoryIsBoundedAndPersisted(t *testing.T) {
 	assert.Equal(t, at(3*time.Hour), history[0].Opened)
 
 	r := newRig(t, Config{})
-	web := podSig("web")
-	failOnce(r, web, 0, time.Minute)
-	r.raise(at(2*time.Hour), web)
+	serviceA := podSig("service-a")
+	failOnce(r, serviceA, 0, time.Minute)
+	r.raise(at(2*time.Hour), serviceA)
 	records := r.m.Export()
 	restored := newRig(t, Config{})
 	restored.m.Restore(records, time.Time{})
-	assert.Len(t, restored.of(web.Entity).History, 1)
+	assert.Len(t, restored.of(serviceA.Entity).History, 1)
 }
 
 func TestLastOccurrenceMatchesMode(t *testing.T) {
@@ -176,15 +176,16 @@ func TestLastOccurrenceMatchesMode(t *testing.T) {
 
 func TestResolveKeepsTheFixingChange(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	r.change(web.Entity, -30*time.Second, image("web:v1", "web:v2"))
-	rollback := image("web:v2", "web:v1")
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	r.change(serviceA.Entity, -30*time.Second, image("service-a:v1",
+		"service-a:v2"))
+	rollback := image("service-a:v2", "service-a:v1")
 	rollback.Actor = "alice"
-	r.change(web.Entity, 3*time.Minute, rollback)
-	failOnce(r, web, 0, 4*time.Minute)
+	r.change(serviceA.Entity, 3*time.Minute, rollback)
+	failOnce(r, serviceA, 0, 4*time.Minute)
 
-	got := r.of(web.Entity).FixedBy
+	got := r.of(serviceA.Entity).FixedBy
 	require.NotNil(t, got, "the rollback fixed it")
 	assert.Equal(t, "alice", got.Actor)
 	assert.Equal(t, at(3*time.Minute), got.At)
@@ -192,10 +193,10 @@ func TestResolveKeepsTheFixingChange(t *testing.T) {
 
 func TestResolveWithoutChangeHasNoFixingChange(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	failOnce(r, web, 0, 4*time.Minute)
-	assert.Nil(t, r.of(web.Entity).FixedBy)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	failOnce(r, serviceA, 0, 4*time.Minute)
+	assert.Nil(t, r.of(serviceA.Entity).FixedBy)
 }
 
 func TestTriggerOfClassifiesCauses(t *testing.T) {

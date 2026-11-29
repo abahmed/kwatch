@@ -32,7 +32,7 @@ var controlPlaneRowCases = []rowCase{
 		build: func(f *fixture) inventory.EntityID {
 			f.fail(kube.Scheduler, "Unavailable.Scheduler", failingH, 1, "")
 			var first inventory.EntityID
-			for _, name := range []string{"api", "web"} {
+			for _, name := range []string{"api", "service-a"} {
 				pod := f.workload("shop", name, 1)[0]
 				f.fail(pod, "Pending", degradedH, 2, "")
 				if first.IsZero() {
@@ -47,11 +47,11 @@ var controlPlaneRowCases = []rowCase{
 			f.fail(kube.ControllerManager, "Unavailable.ControllerManager",
 				failingH, 1, "")
 			f.workload("shop", "api", 1)
-			f.workload("shop", "web", 1)
+			f.workload("shop", "service-a", 1)
 			api := inventory.CoreID(kube.KindDeployment, "shop", "api")
-			web := inventory.CoreID(kube.KindDeployment, "shop", "web")
+			serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 			f.fail(api, "NotReconciling", degradedH, 2, "")
-			f.fail(web, "NotReconciling", degradedH, 2, "")
+			f.fail(serviceA, "NotReconciling", degradedH, 2, "")
 			return api
 		}},
 	{row: "etcd-unavailable", want: "etcd//etcd",

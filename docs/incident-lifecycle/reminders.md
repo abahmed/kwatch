@@ -41,14 +41,14 @@ failure right now; one that recovers, or flaps and is healthy at the
 moment, is left out, because "still failing" would be false:
 `stillFailing` in `announce/ongoing.go`)
 is therefore named again in the digests that go out, as an ongoing item
-in the Problems list: `Service web (shop) is still failing, for two days
+in the Problems list: `Service service-a (shop) is still failing, for two days
 now.` Each ongoing item is listed in full at most once a day (UTC): in the
 first digest of the day, or when it changed (flapping, its reason, how many
 things fail, its cause). A problem that began more than `WeeklyAfter` (7
 days) ago and did not change is listed in full at most once a week (ISO
 week, UTC): the first digest of the week lists it with the others still
 open. Other digests carry one line for the rest: `3 more
-still failing, unchanged (web, db, cache +1)`. The audit entry of a digest
+still failing, unchanged (service-a, db, cache +1)`. The audit entry of a digest
 names every ongoing item. The list is capped like the rest (five, then
 `+N more still failing`; `announce/ongoing_compact.go`).
 

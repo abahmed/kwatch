@@ -16,7 +16,7 @@ import (
 // failing before the opening still moves it earlier.
 func TestOnsetIsNeverAfterTheOpening(t *testing.T) {
 	opened := time.Date(2026, 11, 12, 5, 7, 0, 0, time.UTC)
-	pod := inventory.CoreID(kube.KindPod, "staging", "tank-new")
+	pod := inventory.CoreID(kube.KindPod, "staging", "api-new")
 	late := detection.Finding{Entity: pod, Reason: "CrashLoopBackOff",
 		Since: opened.Add(80 * time.Hour)}
 	p := Incident{Opened: opened,

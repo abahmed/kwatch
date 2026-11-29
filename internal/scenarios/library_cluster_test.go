@@ -35,7 +35,7 @@ func clusterDNSDown() scenario {
 				"name-resolution errors.",
 			Root: "cluster-dns//cluster-dns", Tier: "page", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2",
-				"deployment/shop/cart", "deployment/billing/invoices"},
+				"deployment/shop/cart", "deployment/service-c/invoices"},
 		},
 		build: buildClusterDNSDown,
 	}
@@ -46,7 +46,7 @@ func buildClusterDNSDown(c *cluster) {
 	dns := c.deployment("kube-system", "coredns",
 		"registry.k8s.io/coredns/coredns:v1.11.1", 2)
 	cart := c.deployment("shop", "cart", "registry.example.com/cart:3.1", 2)
-	invoices := c.deployment("billing", "invoices",
+	invoices := c.deployment("service-c", "invoices",
 		"registry.example.com/invoices:1.8", 2)
 	for _, w := range []*workload{dns, cart, invoices} {
 		c.list(w.objects())
@@ -68,7 +68,7 @@ func buildClusterDNSDown(c *cluster) {
 			clusterDNSVictims(c, cart, "db.shop.svc.cluster.local",
 				restarts-1)
 			clusterDNSVictims(c, invoices,
-				"payments-api.billing.svc.cluster.local", restarts-1)
+				"service-b-api.service-c.svc.cluster.local", restarts-1)
 		}
 		c.after(30 * time.Second)
 	}
@@ -284,12 +284,12 @@ func buildClusterMetricsAPI(c *cluster) {
 	c.list(c.node("n1", "zone-a"))
 	c.list(clusterService(c, "kube-system", "metrics-server", 10250))
 	c.list(clusterAPIService(c, "True", "Passed", "all checks passed"))
-	namespaces := []string{"shop", "billing", "search"}
+	namespaces := []string{"shop", "service-c", "search"}
 	for _, ns := range namespaces {
-		w := c.deployment(ns, "web", "registry.example.com/web:7", 2)
+		w := c.deployment(ns, "service-a", "registry.example.com/service-a:7", 2)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-		c.list(clusterHPA(c, ns, "web", "True", "ValidMetricFound", ""))
+		c.list(clusterHPA(c, ns, "service-a", "True", "ValidMetricFound", ""))
 	}
 	c.after(time.Minute)
 	c.update(clusterSlice(c, "kube-system", "metrics-server"))
@@ -307,7 +307,7 @@ func buildClusterMetricsAPI(c *cluster) {
 	// once; later rounds only repeat the controller's event.
 	for n := int32(1); n <= 24; n++ {
 		for _, ns := range namespaces {
-			hpa := clusterHPA(c, ns, "web", "False",
+			hpa := clusterHPA(c, ns, "service-a", "False",
 				"FailedGetResourceMetric", message)
 			if n == 1 {
 				c.update(hpa)

@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -35,7 +36,7 @@ func servingDown(model inventory.Reader, p *Incident) bool {
 			continue
 		}
 		ready, ok := ReadinessOf(model, id)
-		if !ok || ready.Desired == 0 || ready.Ready > 0 {
+		if !ok || !judge.NoneReady(ready.Ready, ready.Desired) {
 			continue
 		}
 		if userFacing(model, id) {

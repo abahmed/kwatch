@@ -27,7 +27,7 @@ func spreadUpdate(sinceSent bool) string {
 	p.Revision = 2
 	p.Timeline = []incident.Event{
 		{At: at(2, 20), Text: "Container is crash looping " +
-			"(container shop/payments-7d9f/app)"},
+			"(container shop/service-b-7d9f/app)"},
 		{At: at(7, 0), Text: cart.Summary + " (service shop/cart)",
 			Entity: aboutEntity(inventory.CoreID(kube.KindService, "shop", "cart"))},
 		{At: at(8, 0), Text: search.Summary + " (service shop/search)",
@@ -50,7 +50,7 @@ func TestUpdateNamesEverythingSinceLastMessage(t *testing.T) {
 		}
 	}
 	if !strings.Contains(note,
-		"payments in shop is now also affecting services") {
+		"service-b in shop is now also affecting services") {
 		t.Fatalf("affected objects stay grouped: %s", note)
 	}
 }
@@ -67,7 +67,7 @@ func TestUpdateRecoveredMemberNamesTheSubject(t *testing.T) {
 	p.Revision = 2
 	p.Timeline = []incident.Event{
 		{At: at(2, 20), Text: "Container is crash looping " +
-			"(container shop/payments-7d9f/app)"},
+			"(container shop/service-b-7d9f/app)"},
 		{At: at(9, 0), Text: incident.RecoveredPrefix +
 			"Service has no ready backends (service shop/cart)",
 			Entity: aboutEntity(inventory.CoreID(
@@ -79,7 +79,7 @@ func TestUpdateRecoveredMemberNamesTheSubject(t *testing.T) {
 
 	short := Writer{}.Write(d, at(9, 0)).Short
 
-	want := "🔴 Service cart has recovered; payments in shop still has " +
+	want := "🔴 Service cart has recovered; service-b in shop still has " +
 		"one open failure."
 	if short != want {
 		t.Fatalf("short = %q, want %q", short, want)
@@ -92,8 +92,8 @@ func TestCauseRevisedAfterChangeLeadsWithSubject(t *testing.T) {
 
 	short := Writer{}.Write(d, at(9, 0)).Short
 
-	want := "🔴 Cause now known: payments is down in shop after the " +
-		"14:02 UTC release of payments:2.3."
+	want := "🔴 Cause now known: service-b is down in shop after the " +
+		"14:02 UTC release of service-b:2.3."
 	if short != want {
 		t.Fatalf("short = %q, want %q", short, want)
 	}
@@ -122,7 +122,7 @@ func TestReplicaCountsReadPlainly(t *testing.T) {
 func TestUpdateNamesTheSubjectOnce(t *testing.T) {
 	p := badRollout()
 	down := detection.Finding{
-		Entity: payments, Reason: "DeploymentUnavailable",
+		Entity: serviceB, Reason: "DeploymentUnavailable",
 		Severity: detection.Critical, Since: at(7, 0),
 		Summary: "0 of 1 replicas are ready",
 	}
@@ -132,9 +132,9 @@ func TestUpdateNamesTheSubjectOnce(t *testing.T) {
 	p.Revision = 2
 	p.Timeline = []incident.Event{
 		{At: at(2, 20), Text: "Container is crash looping " +
-			"(container shop/payments-7d9f/app)"},
-		{At: at(7, 0), Text: down.Summary + " (deployment shop/payments)",
-			Entity: aboutEntity(payments)},
+			"(container shop/service-b-7d9f/app)"},
+		{At: at(7, 0), Text: down.Summary + " (deployment shop/service-b)",
+			Entity: aboutEntity(serviceB)},
 		{At: at(7, 0), Text: cart.Summary + " (service shop/cart)",
 			Entity: aboutEntity(inventory.CoreID(kube.KindService, "shop", "cart"))},
 	}
@@ -144,7 +144,7 @@ func TestUpdateNamesTheSubjectOnce(t *testing.T) {
 
 	note := Writer{}.Write(d, at(8, 0)).Note
 
-	if strings.Count(note, "payments in shop") != 1 ||
+	if strings.Count(note, "service-b in shop") != 1 ||
 		!strings.Contains(note, "It is now also affecting service cart") {
 		t.Fatalf("the subject must be named once: %s", note)
 	}

@@ -173,7 +173,7 @@ func (a autoscalerCeiling) hpa(c *cluster, current, desired, cpu int32,
 	return hpa
 }
 
-// hpaAtMax: a traffic spike drives the web Deployment's CPU to
+// hpaAtMax: a traffic spike drives the service-a Deployment's CPU to
 // 185% of its target. The HPA scales to its maximum of 6 and reports
 // ScalingLimited (TooManyReplicas); the replicas are saturated and
 // start failing readiness on timeouts. The HPA's ceiling is the root:
@@ -188,10 +188,10 @@ func hpaAtMax() scenario {
 			Description: "An HPA reaches maxReplicas under load and " +
 				"reports ScalingLimited; the saturated replicas fail " +
 				"readiness on timeouts.",
-			Root: "horizontalpodautoscaler/shop/web", Tier: "notify",
+			Root: "horizontalpodautoscaler/shop/service-a", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2",
-				"deployment/shop/web"},
+				"deployment/shop/service-a"},
 		},
 		build: buildHPAAtMax,
 	}
@@ -200,7 +200,7 @@ func hpaAtMax() scenario {
 func buildHPAAtMax(c *cluster) {
 	nodes := []string{"n1", "n2"}
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	w := c.deployment("shop", "web", "registry.example.com/web:9", 3)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 3)
 	c.list(w.objects())
 	for i := range 3 {
 		c.list(w.pod(i, nodes[i%2]))
@@ -234,11 +234,11 @@ func buildHPAAtMax(c *cluster) {
 	}
 }
 
-// hpaAtMaxAutoscaler is the web HPA (2 to 6 replicas, 70% CPU target)
+// hpaAtMaxAutoscaler is the service-a HPA (2 to 6 replicas, 70% CPU target)
 // with the observed CPU utilization; limited sets ScalingLimited.
 func hpaAtMaxAutoscaler(c *cluster, current, desired, cpu int32,
 	limited bool) *autoscalingv2.HorizontalPodAutoscaler {
-	return autoscalerAtMax(c, "shop", "web", 6, current, desired, cpu,
+	return autoscalerAtMax(c, "shop", "service-a", 6, current, desired, cpu,
 		limited)
 }
 

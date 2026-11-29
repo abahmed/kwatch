@@ -13,8 +13,8 @@
     "deployment/shop/cart",
     "deployment/shop/orders",
     "deployment/shop/search",
-    "deployment/billing/ledger",
-    "deployment/billing/invoicer",
+    "deployment/service-c/ledger",
+    "deployment/service-c/invoicer",
     "deployment/media/thumbs"
   ],
   "tail": "10m0s"

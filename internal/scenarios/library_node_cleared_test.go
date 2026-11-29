@@ -26,7 +26,7 @@ func nodeStallClearsPodsStillUnready() scenario {
 				"replicas stay unready.",
 			Root: "node//n1", RevisesRoot: true,
 			OtherRoots: []string{"deployment/shop/api",
-				"deployment/shop/web", "deployment/shop/worker"},
+				"deployment/shop/service-a", "deployment/shop/worker"},
 			Tier: "notify", MaxMessages: 6,
 		},
 		build: buildNodeStallClears,
@@ -35,8 +35,8 @@ func nodeStallClearsPodsStillUnready() scenario {
 
 func buildNodeStallClears(c *cluster) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	names := []string{"api", "web", "worker"}
-	fleet := nodeFleet(c, "shop", names, []string{"n1", "n2"})
+	names := []string{"api", "service-a", "worker"}
+	pool := nodePool(c, "shop", names, []string{"n1", "n2"})
 	c.after(2 * time.Minute)
 	began := c.now
 	for minute := range 40 {
@@ -46,7 +46,7 @@ func buildNodeStallClears(c *cluster) {
 			nodePSI(c, "n1", 0)
 		}
 		if minute >= 1 {
-			for _, w := range fleet {
+			for _, w := range pool {
 				if minute >= 12 {
 					unreadyOn(c, w, 1, "n2", began.Add(12*time.Minute),
 						int32(minute))

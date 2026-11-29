@@ -31,17 +31,17 @@ func poolBootQuiet() scenario {
 			Quiet: true, Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, api := bootWorkloads(c)
-			bootPending(c, web, api)
+			serviceA, api := bootWorkloads(c)
+			bootPending(c, serviceA, api)
 			c.after(time.Minute)
 			bootNodes(c)
-			bootCreating(c, web, api)
+			bootCreating(c, serviceA, api)
 			c.after(2 * time.Minute)
-			c.warn(c.warningEvent(web.pod(0, "n1"), "Pod",
+			c.warn(c.warningEvent(serviceA.pod(0, "n1"), "Pod",
 				"FailedCreatePodSandBox", "network plugin is not ready: "+
 					"cni config uninitialized", "kubelet", 1))
 			c.after(3 * time.Minute)
-			bootReady(c, web, api, -1)
+			bootReady(c, serviceA, api, -1)
 		},
 	}
 }
@@ -64,36 +64,37 @@ func poolBootBroken() scenario {
 			Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, api := bootWorkloads(c)
-			bootPending(c, web, api)
+			serviceA, api := bootWorkloads(c)
+			bootPending(c, serviceA, api)
 			c.after(time.Minute)
 			bootNodes(c)
-			bootCreating(c, web, api)
+			bootCreating(c, serviceA, api)
 			c.after(4 * time.Minute)
-			bootReady(c, web, api, -1)
+			bootReady(c, serviceA, api, -1)
 			c.after(3 * time.Minute)
 			bootLoseReadiness(c, api)
 		},
 	}
 }
 
-// bootWorkloads lists a web Deployment of three replicas and an API of
+// bootWorkloads lists a service-a Deployment of three replicas and an API of
 // two, with no pod yet: their nodes do not exist.
-func bootWorkloads(c *cluster) (web, api *workload) {
-	web = c.deployment("shop", "web", "registry.example.com/web:1.0", 3)
+func bootWorkloads(c *cluster) (serviceA, api *workload) {
+	serviceA = c.deployment("shop", "service-a",
+		"registry.example.com/service-a:1.0", 3)
 	api = c.deployment("shop", "api", "registry.example.com/api:1.0", 2)
-	web.setReady(0)
+	serviceA.setReady(0)
 	api.setReady(0)
-	c.list(web.objects())
+	c.list(serviceA.objects())
 	c.list(api.objects())
-	return web, api
+	return serviceA, api
 }
 
 // bootPending creates every pod unscheduled: the pool has no node.
-func bootPending(c *cluster, web, api *workload) {
+func bootPending(c *cluster, serviceA, api *workload) {
 	pending := pendingUnscheduled("0/0 nodes are available")
 	for i := range 3 {
-		c.create(web.pod(i, "", pending))
+		c.create(serviceA.pod(i, "", pending))
 	}
 	for i := range 2 {
 		c.create(api.pod(i, "", pending))
@@ -113,10 +114,10 @@ func bootNodes(c *cluster) {
 }
 
 // bootCreating binds the pods to the new nodes, still creating.
-func bootCreating(c *cluster, web, api *workload) {
+func bootCreating(c *cluster, serviceA, api *workload) {
 	nodes := []string{"n1", "n2", "n3"}
 	for i := range 3 {
-		c.update(web.pod(i, nodes[i], creating))
+		c.update(serviceA.pod(i, nodes[i], creating))
 	}
 	for i := range 2 {
 		c.update(api.pod(i, nodes[i], creating))
@@ -132,13 +133,13 @@ func bootLoseReadiness(c *cluster, api *workload) {
 
 // bootReady starts every pod. A stuck replica of the API, when stuck is
 // not negative, stays running but not ready.
-func bootReady(c *cluster, web, api *workload, stuck int) {
+func bootReady(c *cluster, serviceA, api *workload, stuck int) {
 	nodes := []string{"n1", "n2", "n3"}
 	started := func(c *cluster, pod *corev1.Pod) {
 		startedNow(c, pod)
 	}
 	for i := range 3 {
-		c.update(web.pod(i, nodes[i], started))
+		c.update(serviceA.pod(i, nodes[i], started))
 	}
 	for i := range 2 {
 		if i == stuck {
@@ -147,12 +148,12 @@ func bootReady(c *cluster, web, api *workload, stuck int) {
 		}
 		c.update(api.pod(i, nodes[i], started))
 	}
-	web.setReady(3)
+	serviceA.setReady(3)
 	api.setReady(2)
 	if stuck >= 0 {
 		api.setReady(1)
 	}
-	c.update(web.objects())
+	c.update(serviceA.objects())
 	c.update(api.objects())
 }
 

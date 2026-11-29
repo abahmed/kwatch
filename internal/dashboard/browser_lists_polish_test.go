@@ -19,14 +19,16 @@ func TestBrowserSettledRowsShowTheirLevelGreyed(t *testing.T) {
 		"namespace": "shop"}
 	told := map[string]any{"id": "inc-004", "at": listAgo(time.Hour),
 		"kind": "resolved", "severity": "page",
-		"title": "web in shop is not ready", "workload": "web",
+		"title": "service-a in shop is not ready", "workload": "service-a",
 		"namespace": "shop"}
 	srv := listsServer(t, map[string]any{
 		"/api/incidents": listAnswer(true),
 		"/api/activity": map[string]any{"events": []any{ev, told},
 			"total": 2, "kinds": map[string]int{"resolved": 2},
 			"untold": 0}})
-	probe := `(() => { const c = document.querySelector(".c-settled");
+	// On Issues rows the level is the row's label (.i-sev), greyed.
+	probe := `(() => { const c = document.querySelector(
+	  ".c-settled, .i-sev-settled");
 	  const r = c.getBoundingClientRect();
 	  const lh = parseFloat(getComputedStyle(c).lineHeight) || 20;
 	  const was = [...document.querySelectorAll(".chip")].
@@ -35,12 +37,13 @@ func TestBrowserSettledRowsShowTheirLevelGreyed(t *testing.T) {
 	    (r.height < 2 * lh) + "|" + was.join(",") + "|" +
 	    !!document.querySelector(".m-untold"); })()`
 	for path, want := range map[string]string{
-		"/issues?status=resolved": "Needs attention|chip c-acked " +
-			"c-settled|true||true",
+		"/issues?status=resolved": "Needs attention|i-sev " +
+			"i-sev-settled|true||true",
 		"/activity": "Urgent|chip c-acked c-settled|true|Was Urgent|" +
 			"false"} {
 		for _, w := range []int64{1280, 390} {
-			text, done := polishPage(t, srv.URL, path, ".c-settled", w)
+			text, done := polishPage(t, srv.URL, path,
+				".c-settled, .i-sev-settled", w)
 			if got := text(probe); got != want {
 				t.Errorf("%s at %d: %q, want %q", path, w, got, want)
 			}
@@ -78,8 +81,8 @@ func TestBrowserIssuesKeepNamespaceAtMidWidth(t *testing.T) {
 	}
 }
 
-// Activity's time column keeps a stamp on one line, even for an older
-// day ("1 Oct, 15:00"), with how long ago under it.
+// Activity's time column keeps the time on one line, even for an older
+// day (its heading carries the date).
 func TestBrowserActivityTimeStaysOnOneLine(t *testing.T) {
 	var evs []any
 	for i := 0; i < 3; i++ {
@@ -96,10 +99,9 @@ func TestBrowserActivityTimeStaysOnOneLine(t *testing.T) {
 			".act-at", w)
 		got := text(`(() => {
 		  const a = document.querySelector(".act-at time");
-		  const ago = document.querySelector(".act-ago");
 		  return Math.round(a.getBoundingClientRect().height /
 		    parseFloat(getComputedStyle(a).lineHeight)) + "|" +
-		    /^\d+ days ago$/.test(ago.textContent) + "|" + a.textContent;
+		    /^\d\d:\d\d$/.test(a.textContent) + "|" + a.textContent;
 		})()`)
 		if got[:7] != "1|true|" {
 			t.Errorf("%dpx: time wraps: %q", w, got)

@@ -1,6 +1,6 @@
 /* kwatch dashboard: the quick views above the Issues table ("New
-   today", ...), this browser's saved views beside them, and the "3 new
-   since your last visit" line. A quick view only sets filters, so it
+   today", ...), this browser's saved views (chips beside the search
+   box) and the "3 new since your last visit" line. A quick view only sets filters, so it
    shows in the address like any other filter; a second click on the
    one shown clears it ("Clear all" under the filters does too).
    issues.js builds it with quickViews(box, onPick). */
@@ -15,6 +15,21 @@
     b.title = title;
     b.setAttribute("aria-pressed", "false");
     return b;
+  }
+
+  /* savedBox makes the box for the saved view chips, beside the search
+     box in the toolbar (it stays in view; the quick views are in the
+     filters panel). */
+  function savedBox(box) {
+    var saved = KW.el("div", "qv-saved");
+    saved.setAttribute("role", "group");
+    saved.setAttribute("aria-label", "Saved views");
+    saved.hidden = true;
+    var bar = box.closest("[data-filterbox]");
+    var search = bar && KW.$(".tbar .filters", bar);
+    if (search) search.after(saved);
+    else box.appendChild(saved);
+    return saved;
   }
 
   /* quickViews fills box. onPick(view) shows a view. It returns
@@ -37,8 +52,7 @@
       row.appendChild(b);
       return b;
     });
-    var saved = KW.el("span", "qv-saved");
-    row.appendChild(saved);
+    var saved = savedBox(box);
     box.appendChild(row);
 
     function clearOf(f) {
@@ -58,10 +72,12 @@
     /* views draws the saved views as chips, the default one marked. */
     function views(f) {
       saved.textContent = "";
+      saved.hidden = !KW.prefs.views().length;
       var here = key(f);
       KW.prefs.views().forEach(function (v) {
         var b = chip(v.name + (v.isDefault ? " · default" : ""),
-          "Your saved view" + (v.isDefault ? ", opened by default" : "") + ".", "qv-mine");
+          "Your saved view: its filters and columns" +
+          (v.isDefault ? ", opened by default" : "") + ".", "qv-mine");
         var view = LQ().parse(v.query);
         b.setAttribute("aria-pressed", key(view) === here && !plain(view) ? "true" : "false");
         b.addEventListener("click", function () {

@@ -8,21 +8,21 @@ import (
 )
 
 // twoWorkloadsFixture is a Deployment api, which sorts first, whose
-// revision 2 before its newest 3 served, and a Deployment web, whose
+// revision 2 before its newest 3 served, and a Deployment service-a, whose
 // revision 5 before its newest 7 never became ready.
 func twoWorkloadsFixture(t *testing.T) (*fixture, inventory.EntityID,
 	inventory.EntityID) {
 	f := newFixture(t)
 	api := inventory.CoreID(kube.KindDeployment, "shop", "api")
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	f.add(api, web)
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	f.add(api, serviceA)
 	for _, rs := range []struct {
 		owner          inventory.EntityID
 		name, revision string
 		ready          float64
 	}{
 		{api, "api-3", "3", 0}, {api, "api-2", "2", 2},
-		{web, "web-7", "7", 0}, {web, "web-5", "5", 0},
+		{serviceA, "service-a-7", "7", 0}, {serviceA, "service-a-5", "5", 0},
 	} {
 		id := inventory.CoreID(kube.KindReplicaSet, "shop", rs.name)
 		f.apply(inventory.Observation{Kind: inventory.Observed,
@@ -31,7 +31,7 @@ func twoWorkloadsFixture(t *testing.T) (*fixture, inventory.EntityID,
 				kube.AttrReadyReplicas: inventory.Number(rs.ready)}})
 		f.relate(id, inventory.OwnedBy, rs.owner)
 	}
-	return f, api, web
+	return f, api, serviceA
 }
 
 // A cause that covers two workloads blames the change of one: the
@@ -39,14 +39,14 @@ func twoWorkloadsFixture(t *testing.T) (*fixture, inventory.EntityID,
 // workload's, the one the undo names, never those of another covered
 // workload that sorts first. A change of no covered workload has none.
 func TestRecordReadsTheBlamedWorkloadsRollback(t *testing.T) {
-	f, api, web := twoWorkloadsFixture(t)
-	covers := []inventory.EntityID{api, web}
+	f, api, serviceA := twoWorkloadsFixture(t)
+	covers := []inventory.EntityID{api, serviceA}
 	s := f.snapshot()
 
-	got := s.Record(Cause{Root: web, Covers: covers,
-		Changes: []inventory.Change{{Entity: web, At: t0}}})
+	got := s.Record(Cause{Root: serviceA, Covers: covers,
+		Changes: []inventory.Change{{Entity: serviceA, At: t0}}})
 	if got.RollbackRevision != "5" || got.PreviousServed {
-		t.Fatalf("web blamed: revision %q, served %v; want 5, false",
+		t.Fatalf("service-a blamed: revision %q, served %v; want 5, false",
 			got.RollbackRevision, got.PreviousServed)
 	}
 
@@ -58,7 +58,7 @@ func TestRecordReadsTheBlamedWorkloadsRollback(t *testing.T) {
 	}
 
 	secret := inventory.CoreID(kube.KindSecret, "shop", "keys")
-	got = s.Record(Cause{Root: web, Covers: covers,
+	got = s.Record(Cause{Root: serviceA, Covers: covers,
 		Changes: []inventory.Change{{Entity: secret, At: t0}}})
 	if got.RollbackRevision != "" || got.PreviousServed {
 		t.Fatalf("secret blamed: revision %q, served %v; want none",

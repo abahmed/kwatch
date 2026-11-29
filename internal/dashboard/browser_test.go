@@ -37,7 +37,7 @@ func browserIssues() []incident.Incident {
 	var out []incident.Incident
 	for i := 0; i < 40; i++ {
 		it := testIncident(fmt.Sprintf("inc-%03d", i),
-			[]string{"shop", "pay", "web"}[i%3],
+			[]string{"shop", "service-i", "service-a"}[i%3],
 			-time.Duration(i)*time.Minute)
 		if i%4 == 0 {
 			it.Tier = incident.Page
@@ -45,7 +45,7 @@ func browserIssues() []incident.Incident {
 		if i == 1 {
 			// The Deployment of browserMapModel: its Impact tab draws
 			// "How it connects".
-			it.Root = inventory.CoreID(kube.KindDeployment, "shop", "web")
+			it.Root = inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 		}
 		if i == 2 {
 			it.Cause = browserRoundCause()
