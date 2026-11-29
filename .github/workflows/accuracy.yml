@@ -1,0 +1,100 @@
+name: Accuracy
+
+# Attaches accuracy.json and sample-alerts.json to a stable release.
+# Method: internal/scenarios/PUBLISHING.md. Separate from release.yml,
+# which it never touches.
+on:
+  # Releases are created inside release.yml, so follow that workflow.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing stable tag, e.g. v0.11.0'
+        required: true
+        type: string
+
+concurrency:
+  group: accuracy-${{ inputs.tag || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Attach accuracy and sample alerts
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      # A Release run's head is a branch, not its tag, so the tag is the
+      # newest stable release created since that run started. Candidate
+      # and dry runs create none and stop here.
+      - name: Resolve tag
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          STARTED: ${{ github.event.workflow_run.run_started_at }}
+        run: |
+          set -euo pipefail
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then
+            TAG="$(gh release list --repo "$GITHUB_REPOSITORY" \
+              --exclude-pre-releases --limit 1 \
+              --json tagName,createdAt \
+              --jq ".[] | select(.createdAt >= \"$STARTED\") | .tagName")"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "No stable release from this run; nothing to attach."
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::$TAG is not a stable tag"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tag
+        if: steps.rel.outputs.tag != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.rel.outputs.tag }}
+          persist-credentials: false
+
+      - name: Install Go
+        if: steps.rel.outputs.tag != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Generate
+        if: steps.rel.outputs.tag != ''
+        env:
+          KWATCH_PUBLISH_DIR: ${{ runner.temp }}/publish
+          KWATCH_VERSION: ${{ steps.rel.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$KWATCH_PUBLISH_DIR"
+          KWATCH_COMMIT="$(git rev-parse HEAD)"
+          KWATCH_GENERATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export KWATCH_COMMIT KWATCH_GENERATED_AT
+          go test ./internal/scenarios -run '^TestPublishArtifacts$' -count=1
+          test -s "$KWATCH_PUBLISH_DIR/accuracy.json"
+          test -s "$KWATCH_PUBLISH_DIR/sample-alerts.json"
+
+      - name: Attach to the release
+        if: steps.rel.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rel.outputs.tag }}
+          DIR: ${{ runner.temp }}/publish
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" \
+            "$DIR/accuracy.json" "$DIR/sample-alerts.json"
