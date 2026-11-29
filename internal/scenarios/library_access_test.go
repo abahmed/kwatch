@@ -27,7 +27,7 @@ func rbacBindingRemoved() scenario {
 				"node//n2"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
+			api, _ := accessPool(c)
 			binding := accessRoleBinding(c, "api-config-reader", "api")
 			c.list(binding)
 			c.after(time.Minute)
@@ -56,7 +56,7 @@ func rbacChangeUnrelatedCrash() scenario {
 			MustNotBlame: []string{"role/shop/metrics-reader"},
 		},
 		build: func(c *cluster) {
-			api, _ := accessFleet(c)
+			api, _ := accessPool(c)
 			c.after(time.Minute)
 			c.create(accessRole(c, "metrics-reader"))
 			c.after(20 * time.Second)
@@ -66,16 +66,17 @@ func rbacChangeUnrelatedCrash() scenario {
 	}
 }
 
-// accessFleet lists two nodes and two healthy workloads in shop.
-func accessFleet(c *cluster) (*workload, *workload) {
+// accessPool lists two nodes and two healthy workloads in shop.
+func accessPool(c *cluster) (*workload, *workload) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	api := c.deployment("shop", "api", "registry.example.com/api:4.2", 2)
-	web := c.deployment("shop", "web", "registry.example.com/web:1.9", 2)
-	for _, w := range []*workload{api, web} {
+	serviceA := c.deployment("shop", "service-a",
+		"registry.example.com/service-a:1.9", 2)
+	for _, w := range []*workload{api, serviceA} {
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 	}
-	return api, web
+	return api, serviceA
 }
 
 // accessCrash crash-loops both replicas of w with message.

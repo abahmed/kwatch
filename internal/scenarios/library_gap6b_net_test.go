@@ -46,16 +46,16 @@ func gap6bAttacherDown() scenario {
 				"external-attacher\".",
 			"deployment/kube-system/ebs-csi-controller", "notify",
 			"node//n1", "node//n2", "deployment/shop/db",
-			"deployment/billing/ledger").budget(3).tail(10 * time.Minute),
+			"deployment/service-c/ledger").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			ctl := csiController(c)
 			c.list(ctl.objects())
 			c.list(ctl.pod(0, "n1"), ctl.pod(1, "n2"))
-			fleet := gap2Spread(c, []string{"shop/db", "billing/ledger"},
+			pool := gap2Spread(c, []string{"shop/db", "service-c/ledger"},
 				[]string{"n1"})
 			c.after(10 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 2
 				w.setReady(1)
 				c.update(w.objects())
@@ -67,7 +67,7 @@ func gap6bAttacherDown() scenario {
 					"attacher: failed to run: leader election lost", round)))
 				ctl.setReady(0)
 				c.update(ctl.objects())
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n2", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)
@@ -191,24 +191,25 @@ func gap6bSelectorlessNoEndpoints() scenario {
 			"A Service without a selector has no endpoints because its "+
 				"Endpoints object carries another name; callers are "+
 				"refused.", "service/shop/external-db", "notify",
-			"deployment/shop/web", "node//n1").tail(10 * time.Minute),
+			"deployment/shop/service-a", "node//n1").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			svc := clusterService(c, "shop", "external-db", 5432)
 			svc.Spec.Selector = nil
 			svc.Spec.ClusterIP = "10.96.40.9"
 			c.list(svc)
-			web := c.deployment("shop", "web", "registry.example.com/web:3", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:3", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 			c.after(2 * time.Minute)
 			message := "dial tcp 10.96.40.9:5432: connect: connection refused"
 			for restarts := int32(1); restarts <= 6; restarts++ {
-				c.update(web.pod(0, "n1", crashLoop(1, "Error", message,
-					restarts)), web.pod(1, "n2", crashLoop(1, "Error",
+				c.update(serviceA.pod(0, "n1", crashLoop(1, "Error", message,
+					restarts)), serviceA.pod(1, "n2", crashLoop(1, "Error",
 					message, restarts)))
-				web.setReady(0)
-				c.update(web.objects())
+				serviceA.setReady(0)
+				c.update(serviceA.objects())
 				c.after(time.Minute)
 			}
 		},
@@ -225,7 +226,7 @@ func gap6bEndpointSliceQuota() scenario {
 				"controller warns FailedToUpdateEndpointSlices and the "+
 				"Service keeps listing a pod that is gone.",
 			"resourcequota/shop/object-counts", "notify",
-			"service/shop/web", "node//n1").budget(3).
+			"service/shop/service-a", "node//n1").budget(3).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
@@ -233,11 +234,11 @@ func gap6bEndpointSliceQuota() scenario {
 				"count/endpointslices.discovery.k8s.io")
 			count := corev1.ResourceList{slices: resource.MustParse("20")}
 			c.list(gap3Quota(c, "shop", "object-counts", count, count))
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
-			svc := clusterService(c, "shop", "web", 8080)
-			c.list(svc, clusterSlice(c, "shop", "web", w.pod(0, "n1"),
+			svc := clusterService(c, "shop", "service-a", 8080)
+			c.list(svc, clusterSlice(c, "shop", "service-a", w.pod(0, "n1"),
 				w.pod(1, "n2")))
 			c.after(10 * time.Minute)
 			c.remove(w.pod(1, "n2"))
@@ -245,10 +246,10 @@ func gap6bEndpointSliceQuota() scenario {
 			for m := int32(1); m <= 6; m++ {
 				c.after(time.Minute)
 				g2Event(c, svc, "Service", "FailedToUpdateEndpointSlices",
-					"Error updating Endpoint Slices for Service shop/web: "+
+					"Error updating Endpoint Slices for Service shop/service-a: "+
 						"failed to create EndpointSlice for Service "+
-						"shop/web: endpointslices.discovery.k8s.io "+
-						"\"web-x2\" is forbidden: exceeded quota: "+
+						"shop/service-a: endpointslices.discovery.k8s.io "+
+						"\"service-a-x2\" is forbidden: exceeded quota: "+
 						"object-counts", "endpoint-slice-controller", m)
 			}
 		},
@@ -279,18 +280,19 @@ func gap6bDualStackMismatch() scenario {
 			slice := clusterSlice(c, "shop", "api")
 			slice.AddressType = discoveryv1.AddressTypeIPv6
 			c.list(svc, slice)
-			web := c.deployment("shop", "web", "registry.example.com/web:3", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:3", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 			c.after(2 * time.Minute)
 			message := "dial tcp [fd00:10:96::2a]:8080: connect: " +
 				"connection refused"
 			for restarts := int32(1); restarts <= 6; restarts++ {
-				c.update(web.pod(0, "n1", crashLoop(1, "Error", message,
-					restarts)), web.pod(1, "n2", crashLoop(1, "Error",
+				c.update(serviceA.pod(0, "n1", crashLoop(1, "Error", message,
+					restarts)), serviceA.pod(1, "n2", crashLoop(1, "Error",
 					message, restarts)))
-				web.setReady(0)
-				c.update(web.objects())
+				serviceA.setReady(0)
+				c.update(serviceA.objects())
 				c.after(time.Minute)
 			}
 		},

@@ -1,10 +1,10 @@
-PUT /_matrix/client/v3/rooms/%21room:example/send/m.room.message/kwatch-fca78dcc5e46a21af846ae515a654674
+PUT /_matrix/client/v3/rooms/%21room:example/send/m.room.message/kwatch-818ee7b83de3195a12047196876dadb3
 Content-Type: application/json
 Authorization: Bearer <redacted>
 
 {
-  "body": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\npanic: out of memory",
+  "body": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\npanic: out of memory",
   "format": "org.matrix.custom.html",
-  "formatted_body": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.<pre><code>panic: out of memory</code></pre>",
+  "formatted_body": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.<pre><code>panic: out of memory</code></pre>",
   "msgtype": "m.text"
 }

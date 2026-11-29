@@ -18,7 +18,7 @@ func ingressWaiting(
 ) (*inventory.Model, inventory.EntityID) {
 	t.Helper()
 	m := newTestModel()
-	id := newID(kube.KindIngress, "ns", "web")
+	id := newID(kube.KindIngress, "ns", "service-a")
 	attrs[kube.AttrLoadBalancer] = inventory.Bool(addressed)
 	put(m, id, t0, attrs)
 	return m, id

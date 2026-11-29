@@ -16,7 +16,7 @@ import (
 // A container that never restarted has no previous run: --previous
 // would fail with "previous terminated container not found".
 func TestStepsReadCurrentLogsForContainersThatNeverRestarted(t *testing.T) {
-	id := inventory.CoreID(kube.KindContainer, "shop", "web-7d9f-a/app")
+	id := inventory.CoreID(kube.KindContainer, "shop", "service-a-7d9f-a/app")
 	for _, finding := range []detection.Finding{
 		{Entity: id, Reason: reasons.ReadinessProbeFailed},
 		{Entity: id, Reason: reasons.ContainerCPUThrottled},
@@ -25,15 +25,15 @@ func TestStepsReadCurrentLogsForContainersThatNeverRestarted(t *testing.T) {
 		got := stepsFor(id, finding)
 
 		assert.NotContains(t, got, "--previous", finding.Reason)
-		assert.Contains(t, got, "kubectl describe pod web-7d9f-a -n shop",
+		assert.Contains(t, got, "kubectl describe pod service-a-7d9f-a -n shop",
 			finding.Reason)
 		assert.Contains(t, got,
-			"kubectl logs web-7d9f-a -c app -n shop", finding.Reason)
+			"kubectl logs service-a-7d9f-a -c app -n shop", finding.Reason)
 	}
 }
 
 func TestStepsReadPreviousLogsWhenTheContainerRestarted(t *testing.T) {
-	id := inventory.CoreID(kube.KindContainer, "shop", "web-7d9f-a/app")
+	id := inventory.CoreID(kube.KindContainer, "shop", "service-a-7d9f-a/app")
 	for _, finding := range []detection.Finding{
 		{Entity: id, Reason: reasons.CrashLoopBackOff},
 		{Entity: id, Reason: reasons.LivenessKilled},

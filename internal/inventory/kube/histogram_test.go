@@ -45,11 +45,11 @@ func TestHistogramSinceKeepsOnlyTheNewCalls(t *testing.T) {
 	before := hist(50, 50, 50)
 	now := hist(150, 150, 150)
 
-	delta, ok := now.since(before)
+	theta, ok := now.since(before)
 
 	require.True(t, ok)
-	assert.Equal(t, 100.0, delta.count)
-	assert.Equal(t, []float64{100, 100, 100}, delta.counts)
+	assert.Equal(t, 100.0, theta.count)
+	assert.Equal(t, []float64{100, 100, 100}, theta.counts)
 }
 
 func TestHistogramSinceRefusesACounterThatWentBack(t *testing.T) {

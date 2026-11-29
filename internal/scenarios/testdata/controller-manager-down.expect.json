@@ -7,6 +7,6 @@
   "mustNotBlame": [
     "deployment/shop/cart",
     "deployment/shop/search",
-    "deployment/billing/invoices"
+    "deployment/service-c/invoices"
   ]
 }

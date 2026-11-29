@@ -50,7 +50,7 @@ func TestCordonedNodeNamedOnlyWhenPodWouldFit(t *testing.T) {
 			f := newFixture(t)
 			node := f.nodes("zone-a", "n3")[0]
 			cordonWithRoom(f, node, 2)
-			pod := f.workload("shop", "web", 1)[0]
+			pod := f.workload("shop", "service-a", 1)[0]
 			f.attrs(containerOf(pod), map[string]inventory.Value{
 				kube.AttrCPUReq: inventory.Number(0.5)})
 			tc.build(f, node, pod)

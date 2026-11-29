@@ -56,16 +56,16 @@ func gap10EventTTL() scenario {
 			"A typo in an image tag, 75 minutes old; kwatch starts after "+
 				"the one-hour event TTL erased the events and sees only "+
 				"ImagePullBackOff and the image string.",
-			"deployment/billing/worker", "notify", "node//n1").budget(1).
+			"deployment/service-c/worker", "notify", "node//n1").budget(1).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			since := c.now.Add(-75 * time.Minute)
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			ledger := c.deployment("billing", "ledger",
+			ledger := c.deployment("service-c", "ledger",
 				"registry.example/ledger:3.0", 2)
 			c.list(ledger.objects())
 			c.list(ledger.pod(0, "n1"), ledger.pod(1, "n2"))
-			w := c.deployment("billing", "worker",
+			w := c.deployment("service-c", "worker",
 				"registry.example/worker:v2.0", 2)
 			image := "registry.example/worker:v2.1O"
 			old := w.replicaSet

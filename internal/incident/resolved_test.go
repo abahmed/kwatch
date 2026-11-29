@@ -19,7 +19,7 @@ func TestManagerBlipStormStaysBounded(t *testing.T) {
 	for blip := 0; blip < blips; blip++ {
 		var sigs []detection.Finding
 		for i := 0; i < roots; i++ {
-			sigs = append(sigs, podSig(fmt.Sprintf("web-%d", i)))
+			sigs = append(sigs, podSig(fmt.Sprintf("service-a-%d", i)))
 		}
 		r.raise(at(now), sigs...)
 		r.tick(at(now))
@@ -31,7 +31,7 @@ func TestManagerBlipStormStaysBounded(t *testing.T) {
 	if got := len(r.m.Export()); got > roots {
 		t.Fatalf("kept %d incidents for %d roots", got, roots)
 	}
-	last := r.of(entity(kube.KindPod, "web-0"))
+	last := r.of(entity(kube.KindPod, "service-a-0"))
 	if len(last.Occurrences) != blips || len(last.History) == 0 {
 		t.Fatalf("recurrence lost its history: %+v", last)
 	}
@@ -48,7 +48,7 @@ func resolvedIncident(m *Manager, id, root string, at time.Time) {
 func TestManagerBoundsResolvedIncidentsPerRootAndInTotal(t *testing.T) {
 	m := NewManager(Config{}, &stubExplainer{})
 	for i := 0; i < 5; i++ {
-		resolvedIncident(m, fmt.Sprintf("same-%d", i), "web", at(0))
+		resolvedIncident(m, fmt.Sprintf("same-%d", i), "service-a", at(0))
 	}
 	if got := len(m.incidents); got != maxResolvedPerRoot {
 		t.Fatalf("kept %d for one root, want %d", got, maxResolvedPerRoot)
@@ -60,7 +60,7 @@ func TestManagerBoundsResolvedIncidentsPerRootAndInTotal(t *testing.T) {
 	m = NewManager(Config{}, &stubExplainer{})
 	for i := 0; i < maxResolved+5; i++ {
 		resolvedIncident(m, fmt.Sprintf("inc-%05d", i),
-			fmt.Sprintf("web-%d", i), at(time.Duration(i)*time.Second))
+			fmt.Sprintf("service-a-%d", i), at(time.Duration(i)*time.Second))
 	}
 	if got := len(m.incidents); got != maxResolved {
 		t.Fatalf("kept %d, want %d", got, maxResolved)
@@ -72,8 +72,8 @@ func TestManagerBoundsResolvedIncidentsPerRootAndInTotal(t *testing.T) {
 
 func TestManagerTickExpiresResolvedInOrder(t *testing.T) {
 	m := NewManager(Config{Remember: time.Hour}, &stubExplainer{})
-	resolvedIncident(m, "a", "web-a", at(0))
-	resolvedIncident(m, "b", "web-b", at(30*time.Minute))
+	resolvedIncident(m, "a", "service-a-a", at(0))
+	resolvedIncident(m, "b", "service-a-b", at(30*time.Minute))
 	_, next := m.Tick(at(time.Hour))
 	if next != time.Nanosecond {
 		t.Fatalf("next wake = %v, want the first expiry", next)
@@ -90,19 +90,19 @@ func TestManagerTickExpiresResolvedInOrder(t *testing.T) {
 func TestManagerLongFlappingRunKeepsResolvedOrderBounded(t *testing.T) {
 	r := newRig(t, Config{})
 	resolvedIncident(r.m, "old", "other", at(0))
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	now := time.Second
 	for cycle := 0; cycle < 2000; cycle++ {
-		r.raise(at(now), web)
+		r.raise(at(now), serviceA)
 		r.tick(at(now))
 		now += time.Second
-		r.clear(at(now), web)
+		r.clear(at(now), serviceA)
 		r.tick(at(now))
 		now += time.Second
 	}
 	count := r.m.resolvedCount()
 	if count != 2 {
-		t.Fatalf("resolved count = %d, want the old one and web", count)
+		t.Fatalf("resolved count = %d, want the old one and service-a", count)
 	}
 	if got := len(r.m.resolved.order); got > minCompactOrder {
 		t.Fatalf("order holds %d IDs for %d resolved", got, count)

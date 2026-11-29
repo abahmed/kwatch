@@ -11,7 +11,7 @@ import (
 // An application writes event messages, so the timeline must not keep a
 // secret it put there.
 func TestEventEntryRedactsMessage(t *testing.T) {
-	id := inventory.EntityID{Kind: "Pod", Namespace: "prod", Name: "web"}
+	id := inventory.EntityID{Kind: "Pod", Namespace: "prod", Name: "service-a"}
 	note := inventory.Note{
 		Reason: "Failed",
 		Message: "auth Authorization: Bearer abcdef0123456789abcdef01 " +

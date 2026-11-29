@@ -60,6 +60,7 @@ func recordOf(p Incident) Record {
 		Facts: p.Facts, Headline: p.Headline, DocsLink: p.DocsLink,
 		Problem: p.Problem, ProblemFull: p.ProblemFull,
 		Steps: p.Steps, Reasons: savedReasons(&p),
+		Attempt: p.Attempt, AttemptLate: p.attemptLate,
 		Members: savedMembers(&p), Breaks: p.Journal.Breaks,
 		LinkedChanges: p.Journal.Changes,
 		Transitions:   p.Journal.Transitions,

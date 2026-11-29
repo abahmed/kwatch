@@ -14,7 +14,7 @@ func certificateScenarios() []scenario {
 		certificateExpiredUnused(), certificateExpiredIngress()}
 }
 
-// certificateExpired: the client certificate the payments pods present
+// certificateExpired: the client certificate the service-b pods present
 // to their bank expired an hour ago; open connections kept working
 // until the pods reconnect, and every new handshake is refused. The
 // Secret holding the certificate is the root.
@@ -27,11 +27,11 @@ func certificateExpired() scenario {
 				"handshakes when they reconnect.",
 			Root: "secret/shop/bank-client-tls", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"deployment/shop/payments",
+			MustNotBlame: []string{"deployment/shop/service-b",
 				"node//n1"},
 		},
 		build: func(c *cluster) {
-			w := certificateFleet(c, c.start.Add(-time.Hour))
+			w := certificatePool(c, c.start.Add(-time.Hour))
 			c.after(time.Minute)
 			message := "Error: POST https://api.bank.example/v2/charge: " +
 				"remote error: tls: expired certificate"
@@ -48,7 +48,7 @@ func certificateExpired() scenario {
 }
 
 // certificateExpiringAppCrash: the same certificate has ten days left,
-// which is no finding at all, while the payments pods crash on a nil map.
+// which is no finding at all, while the service-b pods crash on a nil map.
 // The application is the root; the certificate must not be blamed.
 func certificateExpiringAppCrash() scenario {
 	return scenario{
@@ -56,12 +56,12 @@ func certificateExpiringAppCrash() scenario {
 			Name: "certificate-expiring-app-crash",
 			Description: "A mounted TLS certificate expires in ten days " +
 				"while its pods crash for an unrelated reason.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages:  2,
 			MustNotBlame: []string{"secret/shop/bank-client-tls"},
 		},
 		build: func(c *cluster) {
-			w := certificateFleet(c, c.start.Add(10*24*time.Hour))
+			w := certificatePool(c, c.start.Add(10*24*time.Hour))
 			c.after(time.Minute)
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				c.update(w.pod(0, "n1", crashLoop(2, "Error",
@@ -76,9 +76,9 @@ func certificateExpiringAppCrash() scenario {
 	}
 }
 
-// certificateFleet lists payments with two replicas that mount the
+// certificatePool lists service-b with two replicas that mount the
 // bank-client-tls Secret, whose certificate expires at notAfter.
-func certificateFleet(c *cluster, notAfter time.Time) *workload {
+func certificatePool(c *cluster, notAfter time.Time) *workload {
 	c.list(c.node("n1", "zone-a"))
 	secret := &corev1.Secret{
 		ObjectMeta: c.meta("shop", "bank-client-tls"),
@@ -94,7 +94,7 @@ func certificateFleet(c *cluster, notAfter time.Time) *workload {
 		"kwatch.dev/tls-not-after": notAfter.UTC().Format(time.RFC3339),
 	}
 	c.list(secret)
-	w := c.deployment("shop", "payments", "registry.example.com/pay:7", 2)
+	w := c.deployment("shop", "service-b", "registry.example.com/service-i:7", 2)
 	configTemplate(w, func(spec *corev1.PodSpec) {
 		spec.Volumes = []corev1.Volume{{Name: "bank-tls",
 			VolumeSource: corev1.VolumeSource{

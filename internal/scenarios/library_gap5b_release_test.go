@@ -78,7 +78,7 @@ func gap5bExternalNameIP() scenario {
 			"A Service of type ExternalName whose target is an IP "+
 				"address does not resolve; its callers fail with \"no "+
 				"such host\".",
-			"service/shop/db", "notify", "deployment/shop/web",
+			"service/shop/db", "notify", "deployment/shop/service-a",
 			"cluster-dns//cluster-dns", "node//n1").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
@@ -88,18 +88,19 @@ func gap5bExternalNameIP() scenario {
 			svc.Spec.Selector = nil
 			c.list(svc)
 			c.probe(kube.ClusterDNS, "")
-			web := c.deployment("shop", "web", "registry.example.com/web:3", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:3", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 			c.after(2 * time.Minute)
 			message := "dial tcp: lookup db.shop.svc.cluster.local on " +
 				"10.96.0.10:53: no such host"
 			for restarts := int32(1); restarts <= 6; restarts++ {
-				c.update(web.pod(0, "n1", crashLoop(1, "Error", message,
-					restarts)), web.pod(1, "n2", crashLoop(1, "Error",
+				c.update(serviceA.pod(0, "n1", crashLoop(1, "Error", message,
+					restarts)), serviceA.pod(1, "n2", crashLoop(1, "Error",
 					message, restarts)))
-				web.setReady(0)
-				c.update(web.objects())
+				serviceA.setReady(0)
+				c.update(serviceA.objects())
 				c.probe(kube.ClusterDNS, "")
 				c.after(time.Minute)
 			}
@@ -117,24 +118,24 @@ func gap5bImageTagsRemoved() scenario {
 				"workloads in three namespaces; their running pods are "+
 				"fine and every new pod fails with \"manifest unknown\".",
 			"registry//registry.example.com", "notify",
-			"deployment/shop/web", "deployment/billing/invoices",
+			"deployment/shop/service-a", "deployment/service-c/invoices",
 			"deployment/media/transcode", "node//n1").budget(3).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, []string{"n1"})
 			c.after(10 * time.Minute)
 			message := "Failed to pull image \"registry.example.com/" +
 				"vendor/base:1.2\": rpc error: code = NotFound desc = " +
 				"failed to pull and unpack image: manifest unknown"
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 2
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 6; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					reason := "ErrImagePull"
 					if round%2 == 0 {
 						reason = "ImagePullBackOff"

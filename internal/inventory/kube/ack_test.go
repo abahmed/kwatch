@@ -69,11 +69,11 @@ func TestOwnerComesFromTheLabelThenTheAnnotation(t *testing.T) {
 	translator := kube.NewTranslator(kube.PodSchema{})
 	byLabel := maintenancePod(map[string]string{
 		kube.OwnerKey: "from-annotation"})
-	byLabel.Labels = map[string]string{kube.OwnerKey: "payments"}
+	byLabel.Labels = map[string]string{kube.OwnerKey: "service-b"}
 	byAnnotation := maintenancePod(map[string]string{
 		kube.OwnerKey: "search"})
 
-	assert.Equal(t, "payments", podAttributes(
+	assert.Equal(t, "service-b", podAttributes(
 		translator.Added(byLabel, true, ackAt))[kube.AttrOwner].AsText())
 	assert.Equal(t, "search", podAttributes(
 		translator.Added(byAnnotation, true, ackAt))[kube.AttrOwner].AsText())
@@ -82,7 +82,7 @@ func TestOwnerComesFromTheLabelThenTheAnnotation(t *testing.T) {
 func TestOwnerIgnoresOtherKeysAndEmptyValues(t *testing.T) {
 	translator := kube.NewTranslator(kube.PodSchema{})
 	other := maintenancePod(nil)
-	other.Labels = map[string]string{"team": "payments"}
+	other.Labels = map[string]string{"team": "service-b"}
 	blank := maintenancePod(nil)
 	blank.Labels = map[string]string{kube.OwnerKey: " "}
 

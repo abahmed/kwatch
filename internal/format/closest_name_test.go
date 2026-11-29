@@ -8,11 +8,11 @@ func TestClosestNameAllowsFewEdits(t *testing.T) {
 		names   []string
 		want    string
 	}{
-		{"paymnts", []string{"payments", "orders"}, "payments"},
-		{"openroute-eg-svc", []string{"openroute-svc", "web"}, ""},
-		{"openroute-svc", []string{"openroute-svcs"}, "openroute-svcs"},
-		{"pay", []string{"paw"}, ""},
-		{"payment", []string{"payments", "paymens"}, ""},
+		{"servce-b", []string{"service-b", "orders"}, "service-b"},
+		{"api-service-eg", []string{"api-service", "service-a"}, ""},
+		{"api-service", []string{"api-services"}, "api-services"},
+		{"api", []string{"apx"}, ""},
+		{"service-b", []string{"service-bs", "servise-b"}, ""},
 	}
 	for _, c := range cases {
 		if got := ClosestName(c.missing, c.names); got != c.want {

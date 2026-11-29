@@ -52,7 +52,7 @@ func TestRestartGapMessageCountsTheUnchanged(t *testing.T) {
 // message a page. The gap goes into the same message.
 func TestRestartNamesOnlyNewsAtItsOwnTier(t *testing.T) {
 	r := &restartRig{t: t, gap: gapText,
-		unheard: map[string]bool{"web": true},
+		unheard: map[string]bool{"service-a": true},
 		tiers:   map[string]incident.Tier{"api": incident.Page}}
 
 	sent := r.start(foldNow, apiLost)
@@ -64,7 +64,7 @@ func TestRestartNamesOnlyNewsAtItsOwnTier(t *testing.T) {
 	assert.NotEqual(t, "critical", msg.Route.Severity)
 	require.NotNil(t, msg.Listed)
 	require.Len(t, msg.Listed.Items, 2)
-	assert.True(t, strings.HasPrefix(msg.Listed.Items[0], "inc-web"))
+	assert.True(t, strings.HasPrefix(msg.Listed.Items[0], "inc-service-a"))
 	assert.Contains(t, msg.Listed.Items[1], "inc-api")
 	assert.Contains(t, msg.Listed.Items[1], "counted")
 	assert.Contains(t, msg.Note, "1 ongoing issue unchanged.")

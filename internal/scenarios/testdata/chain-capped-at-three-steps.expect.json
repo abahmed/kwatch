@@ -3,13 +3,13 @@
   "description": "Five workloads that call each other in a row fail one after another, from a database.",
   "root": "deployment/shop/postgres",
   "otherRoots": [
-    "service/shop/web"
+    "service/shop/service-a"
   ],
   "tier": "notify",
   "maxMessages": 6,
   "mustNotBlame": [
     "deployment/shop/api",
     "deployment/shop/gateway",
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ]
 }

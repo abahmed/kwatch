@@ -13,7 +13,7 @@ import (
 const beforeRecoveryLead = "Changed just before it recovered: "
 
 // changedBeforeRecoverySentences say what changed shortly before the
-// incident recovered: "Changed just before it recovered: payments:
+// incident recovered: "Changed just before it recovered: service-b:
 // image v41 → v42 at 10:02 UTC." Changes made before its failures began
 // belong to how it broke, and the fixing change is said already.
 func changedBeforeRecoverySentences(f caseFacts) []sentence {

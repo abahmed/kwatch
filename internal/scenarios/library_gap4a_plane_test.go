@@ -74,16 +74,16 @@ func gap4aAllNodesDisrupted() scenario {
 				"evicted or replaced because the controller halts "+
 				"evictions when all zones are disrupted.",
 			"node//n1", "page", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(15 * time.Minute),
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(2 * time.Minute)
 			nodeLose(c, n1)
 			nodeLose(c, c.node("n2", "zone-a"))
 			nodeLose(c, c.node("n3", "zone-a"))
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady), w.pod(1, "n2", notReady))
 				w.setReady(0)
 				c.update(w.objects())
@@ -103,10 +103,10 @@ func gap4aLingeringEvicted() scenario {
 				"healthy nodes."),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/orders", "billing/ledger"},
+			pool := gap2Spread(c, []string{"shop/orders", "service-c/ledger"},
 				[]string{"n1", "n2"})
 			for i := range 40 {
-				w := fleet[i%2]
+				w := pool[i%2]
 				pod := w.pod(10+i, "n1", evictedSince(
 					c.now.Add(-3*time.Hour-30*time.Minute),
 					"The node was low on resource: ephemeral-storage."))
@@ -127,10 +127,10 @@ func gap4aLeaderLost() scenario {
 				"new pods stay Pending without events until it is "+
 				"leader again.",
 			"etcd//etcd", "page", "deployment/shop/cart", "deployment/shop/search",
-			"deployment/billing/invoices", "node//n1", "node//n2")),
+			"deployment/service-c/invoices", "node//n1", "node//n2")),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := controlPlaneFleet(c)
+			pool := controlPlanePool(c)
 			c.probe(kube.Etcd, "")
 			c.probe(kube.Scheduler, "")
 			c.after(time.Minute)
@@ -140,7 +140,7 @@ func gap4aLeaderLost() scenario {
 				c.probe(kube.Scheduler, fmt.Sprintf("leader lease not "+
 					"renewed for %dm5s", round+1))
 				if round == 1 {
-					for _, w := range fleet {
+					for _, w := range pool {
 						setReplicas(w, 3)
 						w.setReady(2)
 						c.update(w.objects())

@@ -84,13 +84,13 @@ func gap6bClassBadParameter() scenario {
 				"rejects; the claims of three namespaces are Pending "+
 				"with the same ProvisioningFailed message.",
 			"storageclass//fast-bad", "notify", "node//n1",
-			"deployment/shop/db", "deployment/billing/ledger",
+			"deployment/shop/db", "deployment/service-c/ledger",
 			"deployment/media/store").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.list(scheduleClass(c, "fast-bad", "Immediate"))
 			var claims []*corev1.PersistentVolumeClaim
-			for _, app := range []string{"shop/db", "billing/ledger",
+			for _, app := range []string{"shop/db", "service-c/ledger",
 				"media/store"} {
 				ns, name, _ := strings.Cut(app, "/")
 				claim := scheduleClaim(c, ns, "data-"+name, "fast-bad")

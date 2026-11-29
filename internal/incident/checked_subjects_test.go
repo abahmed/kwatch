@@ -41,10 +41,10 @@ func replicaCheck(workload, text string) explain.Comparison {
 func TestCheckedChecksNameTheirWorkloadWhenSeveralFail(t *testing.T) {
 	got := checkedOf(t,
 		replicaCheck("api", "all 6 replicas fail, on 3 nodes"),
-		replicaCheck("web", "all 5 replicas fail, on 3 nodes"))
+		replicaCheck("service-a", "all 5 replicas fail, on 3 nodes"))
 
 	assert.Equal(t, []string{"all 6 replicas fail, on 3 nodes (api)",
-		"all 5 replicas fail, on 3 nodes (web)"}, got)
+		"all 5 replicas fail, on 3 nodes (service-a)"}, got)
 }
 
 // One workload keeps its check as it was: the message names it already.

@@ -11,18 +11,18 @@
 | kubectl logs deploy/reports -c app -n shop --previous
 | ```
 10:17:15 settled
-🟠 Service cache in data (prod-eu-1) was removed at 10:15 UTC; 18 workloads that use it are not ready. svc-01 calls cache, but there is no Service cache in data. From its log: "Error: Redis connection to cache.data:6379 failed - getaddrinfo ENOTFOUND cache.data". Affected: svc-01, svc-04 and svc-10 in billing; and 15 others. To see the pod's state and events, run kubectl describe pods svc-01- -n billing
+🟠 Service cache in data (prod-eu-1) was removed at 10:15 UTC; 18 workloads that use it are not ready. svc-02 calls cache, but there is no Service cache in data. From its log: "level=error msg="cache ping failed" err="dial tcp: lookup cache.data.svc.cluster.local on 10.96.0.10:53: no such host"". Affected: svc-02, svc-05 and svc-11 in dev; and 15 others. To see the pod's state and events, run kubectl describe pods svc-02- -n dev
 🟠 Service cache in data (prod-eu-1) was removed at 10:15 UTC; 18 workloads that use it are not ready.
 | 🟠 Service **cache** in **data** (**prod-eu-1**) was removed at 10:15 UTC; 18 workloads that use it are not ready.
-| **svc-01** calls **cache**, but there is no Service **cache** in **data**.
+| **svc-02** calls **cache**, but there is no Service **cache** in **data**.
 | From its log:
 | ```
-| Error: Redis connection to cache.data:6379 failed - getaddrinfo ENOTFOUND cache.data
+| level=error msg="cache ping failed" err="dial tcp: lookup cache.data.svc.cluster.local on 10.96.0.10:53: no such host"
 | ```
-| Affected: **svc-01**, **svc-04** and **svc-10** in **billing**; and 15 others.
+| Affected: **svc-02**, **svc-05** and **svc-11** in **dev**; and 15 others.
 | To see the pod's state and events, run
 | ```
-| kubectl describe pods svc-01- -n billing
+| kubectl describe pods svc-02- -n dev
 | ```
 20:33:00 healthy for 3m0s
 ✅ Service cache in data (prod-eu-1) is healthy again. Someone changed service cache at 20:30 UTC; it was failing for ten hours. 27 pods were affected.

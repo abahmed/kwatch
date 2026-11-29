@@ -53,14 +53,14 @@ func volumeInodesFull() scenario {
 			claim := storageBoundClaim(c, "mail", "spool", "standard",
 				"100Gi", "pv-spool")
 			c.list(scheduleClass(c, "standard", "Immediate"), claim)
-			w := c.deployment("mail", "relay",
-				"registry.example.com/relay:2.4", 1)
+			w := c.deployment("mail", "service-d",
+				"registry.example.com/service-d:2.4", 1)
 			storageMount(w, claim.Name)
 			c.list(w.objects())
 			c.list(w.pod(0, "w1"))
 			c.after(3 * time.Minute)
 			c.emit(volumeStats(c, "mail", "spool", 12*gib, 100*gib, 99))
-			message := "queue: cannot create /var/spool/relay/new/" +
+			message := "queue: cannot create /var/spool/service-d/new/" +
 				"1760000000.M1P7: No space left on device"
 			storageCrashLoop(c, w, "w1", message, 4)
 		},

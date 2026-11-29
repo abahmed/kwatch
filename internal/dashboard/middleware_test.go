@@ -3,6 +3,7 @@ package dashboard
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -115,4 +116,38 @@ func TestSourcesCanChangeWhileRequestsAreServed(t *testing.T) {
 		}
 	}()
 	wg.Wait()
+}
+
+// A routine poll (POST /api/push/status, every 30 s per open browser)
+// that succeeds is not logged at the default level; its failures are,
+// and so is a successful POST to any other path.
+func TestAccessLogLeavesOutRoutinePolls(t *testing.T) {
+	out := captureLog(t)
+	for _, c := range []struct {
+		path   string
+		status int
+	}{
+		{"/api/push/status", http.StatusOK},
+		{"/api/push/status", http.StatusServiceUnavailable},
+		{"/api/push/status", http.StatusBadRequest},
+		{"/api/push", http.StatusCreated},
+	} {
+		h := accessLog(http.HandlerFunc(
+			func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(c.status)
+			}))
+		req := httptest.NewRequest(http.MethodPost, c.path, nil)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+	}
+	klog.Flush()
+	logged := out.String()
+	if strings.Contains(logged, "status=200") {
+		t.Errorf("a successful push status poll is logged: %s", logged)
+	}
+	for _, want := range []string{"status=503", "status=400",
+		`path="/api/push" status=201`} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("log missing %s: %s", want, logged)
+		}
+	}
 }

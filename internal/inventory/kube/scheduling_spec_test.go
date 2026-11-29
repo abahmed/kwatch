@@ -52,7 +52,7 @@ func TestSchedulingSpecRoundTrip(t *testing.T) {
 				PodAntiAffinity: &corev1.PodAntiAffinity{
 					RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{
 						LabelSelector: &metav1.LabelSelector{
-							MatchLabels: map[string]string{"app": "web"}},
+							MatchLabels: map[string]string{"app": "service-a"}},
 						TopologyKey: "kubernetes.io/hostname"}}},
 			},
 			TopologySpreadConstraints: []corev1.TopologySpreadConstraint{
@@ -71,7 +71,7 @@ func TestSchedulingSpecRoundTrip(t *testing.T) {
 	require.Len(t, spec.Anti, 1)
 	assert.Equal(t, "kubernetes.io/hostname", spec.Anti[0].TopologyKey)
 	assert.Equal(t, []Requirement{{Key: "app", Op: "In",
-		Values: []string{"web"}}}, spec.Anti[0].Selector)
+		Values: []string{"service-a"}}}, spec.Anti[0].Selector)
 	assert.Equal(t, []Spread{{TopologyKey: "zone", MaxSkew: 1,
 		MinDomains: 2}}, spec.Spread)
 }

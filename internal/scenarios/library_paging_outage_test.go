@@ -25,8 +25,8 @@ func namespaceOutageWithServices() scenario {
 			Tail:         duration(10 * time.Minute),
 		},
 		build: func(c *cluster) {
-			fleet, nodes := pagingFleet(c, 8, corev1.ServiceTypeClusterIP)
-			crashServiced(c, fleet, nodes, 6, outageServicesWords)
+			pool, nodes := pagingPool(c, 8, corev1.ServiceTypeClusterIP)
+			crashServiced(c, pool, nodes, 6, outageServicesWords)
 		},
 	}
 }
@@ -49,9 +49,9 @@ func namespaceOutagePagesOnce() scenario {
 			Tail:         duration(7 * time.Hour),
 		},
 		build: func(c *cluster) {
-			fleet, nodes := pagingFleet(c, 8,
+			pool, nodes := pagingPool(c, 8,
 				corev1.ServiceTypeLoadBalancer)
-			crashServiced(c, fleet, nodes, 6, outagePagesOnceWords)
+			crashServiced(c, pool, nodes, 6, outagePagesOnceWords)
 		},
 	}
 }
@@ -62,10 +62,10 @@ func twoTeamsTwoPages() scenario {
 	return scenario{
 		expect: expectation{
 			Name: "two-teams-two-pages",
-			Description: "A user-facing outage in billing and another " +
+			Description: "A user-facing outage in service-c and another " +
 				"in shop begin together: each team is paged, because " +
 				"one page does not stand for another team's outage.",
-			Root:       "deployment/billing/api",
+			Root:       "deployment/service-c/api",
 			OtherRoots: []string{"deployment/shop/api"},
 			Tier:       "page", MaxPages: 2, MaxMessages: 4,
 			Tail: duration(10 * time.Minute),
@@ -77,7 +77,7 @@ func twoTeamsTwoPages() scenario {
 				dependency string
 			}
 			var apps []app
-			for i, ns := range []string{"billing", "shop"} {
+			for i, ns := range []string{"service-c", "shop"} {
 				node := "n" + string(rune('0'+i))
 				c.list(c.node(node, "zone-a"))
 				w := c.deployment(ns, "api",

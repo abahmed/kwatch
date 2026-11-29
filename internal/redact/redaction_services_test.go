@@ -45,7 +45,7 @@ func TestRedactServiceShapesKeepOrdinaryLines(t *testing.T) {
 	for _, line := range []string{
 		"started at 12:34:56 in 1234567890:ok",
 		"ratio 20240101:abc took 5s",
-		"pod web-1 SK123 restarted",
+		"pod service-a-1 SK123 restarted",
 		"pip install pypi-mirror",
 		"opening https://outlook.office.com/mail/inbox",
 		"zapier hooks are disabled",

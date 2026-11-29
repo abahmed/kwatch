@@ -27,9 +27,9 @@ func similarFixture() *Server {
 	q.Tier = incident.Silent
 	i := pull("i", 3*time.Minute)
 	i.Cause = &rootcause.CauseRecord{Rule: "registry-down"}
-	c := testIncident("c", "web", 0)
+	c := testIncident("c", "service-a", 0)
 	c.Mode = detection.ModeCrashLoop
-	n := testIncident("n", "web", 0)
+	n := testIncident("n", "service-a", 0)
 	return newTestServer(a, b, r, q, i, c, n)
 }
 

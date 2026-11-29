@@ -97,7 +97,7 @@ func TestConfigMapTransformKeepsNoRawValue(t *testing.T) {
 func TestConfigJoinGivesReadersAnEdgeInAnyOrder(t *testing.T) {
 	h := newJoinHarness(t)
 	reader := readerPod("api-1", keyRef("api-config", "DB_HOST"))
-	other := readerPod("web-1", keyRef("api-config", "LOG_LEVEL"))
+	other := readerPod("service-a-1", keyRef("api-config", "LOG_LEVEL"))
 	h.apply(h.pods.Added(reader, true, joinAt))
 	h.apply(h.pods.Added(other, true, joinAt))
 	assert.Empty(t, h.calls("api-1"))
@@ -105,7 +105,7 @@ func TestConfigJoinGivesReadersAnEdgeInAnyOrder(t *testing.T) {
 	h.addMap(sharedConfigMap())
 
 	assert.Equal(t, []string{"db.example.com:5432"}, h.calls("api-1"))
-	assert.Empty(t, h.calls("web-1"), "reads another key")
+	assert.Empty(t, h.calls("service-a-1"), "reads another key")
 	endpoint := inventory.CoreID(KindExternalEndpoint, "",
 		"db.example.com:5432")
 	e, ok := h.model.Entity(endpoint)

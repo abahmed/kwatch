@@ -14,7 +14,7 @@ func helmOldScenarios() []scenario {
 // of the release failed: past the 30-day old-problem horizon.
 const helmFailedLongAgo = 60 * 24 * time.Hour
 
-// helmOldFailureHealthy: revision 12 of release payments failed two
+// helmOldFailureHealthy: revision 12 of release service-b failed two
 // months ago (a hook that was never retried); its Deployment serves.
 // The release is an old problem: listed, not announced.
 func helmOldFailureHealthy() scenario {
@@ -27,9 +27,9 @@ func helmOldFailureHealthy() scenario {
 			Quiet: true, Tail: duration(time.Hour),
 		},
 		build: func(c *cluster) {
-			helmWorkload(c, "payments")
+			helmWorkload(c, "service-b")
 			failed := c.now.Add(-helmFailedLongAgo)
-			helmRevisionsAt(c, "shop", "payments", failed, failed,
+			helmRevisionsAt(c, "shop", "service-b", failed, failed,
 				upgradeTo("failed")...)
 			c.after(time.Minute)
 		},
@@ -47,18 +47,18 @@ func helmOldFailureWorkloadDown() scenario {
 			Description: "A Helm release failed two months ago; now " +
 				"its workload crash-loops after a rollout: the release " +
 				"is not blamed for the new crash, nor hidden.",
-			Root: "deployment/shop/payments", Tier: "notify",
-			OtherRoots:  []string{"helmrelease/shop/payments"},
+			Root: "deployment/shop/service-b", Tier: "notify",
+			OtherRoots:  []string{"helmrelease/shop/service-b"},
 			MaxMessages: 4, MustNotBlame: []string{"node//n1"},
 			Tail: duration(time.Hour),
 		},
 		build: func(c *cluster) {
-			w := helmWorkload(c, "payments")
+			w := helmWorkload(c, "service-b")
 			failed := c.now.Add(-helmFailedLongAgo)
-			helmRevisionsAt(c, "shop", "payments", failed, failed,
+			helmRevisionsAt(c, "shop", "service-b", failed, failed,
 				upgradeTo("failed")...)
 			c.after(time.Minute)
-			rolloutCrash(c, w, "payments")
+			rolloutCrash(c, w, "service-b")
 		},
 	}
 }

@@ -12,7 +12,7 @@ import (
 
 func readinessMember(message string, restarted bool) detection.Finding {
 	f := detection.Finding{
-		Entity: kube.ContainerID("web", "api-1", "app"),
+		Entity: kube.ContainerID("service-a", "api-1", "app"),
 		Reason: reasons.ReadinessProbeFailed,
 		Mode:   detection.ModeProbeReadiness,
 		Evidence: []detection.Evidence{{Label: "probe",
@@ -38,7 +38,7 @@ func TestNotServingStateSaysWhatUsersSee(t *testing.T) {
 			"HTTP probe failed with statuscode: 503", false)},
 			"is not serving: its readiness check fails (HTTP 503)"},
 		{[]detection.Finding{{Entity: inventory.CoreID(kube.KindService,
-			"web", "api"), Mode: detection.ModeNoEndpoints}},
+			"service-a", "api"), Mode: detection.ModeNoEndpoints}},
 			"is not serving: its Service has no ready endpoint"},
 	}
 	for _, tc := range cases {

@@ -58,12 +58,19 @@ func blamesAnother(f caseFacts) bool {
 const createdFailureWindow = 3 * time.Minute
 
 // createdLead says that a workload which failed from the start never
-// worked: the blamed change is its own creation, and nothing is read into
-// "its dependents failed after it changed". It covers Deployments,
-// StatefulSets and DaemonSets, whether their pods are unready or crash.
+// worked: it was created shortly before it failed, and nothing is read
+// into "its dependents failed after it changed". Its creation is a fact
+// about it, never its cause: the cause, if any, is said apart. It
+// covers Deployments, StatefulSets and DaemonSets, whether their pods
+// are unready or crash.
 func createdLead(f caseFacts) (string, bool) {
 	change := blamedChange(f)
-	if change == nil || !ownCreation(f, *change) {
+	if (change == nil || !ownCreation(f, *change)) && startFails(f) {
+		change = creationOf(f)
+	} else if change != nil && !ownCreation(f, *change) {
+		change = nil
+	}
+	if change == nil || blamesAnother(f) {
 		return "", false
 	}
 	onset := f.p.Onset()
@@ -73,6 +80,38 @@ func createdLead(f caseFacts) (string, bool) {
 	workload := affectedWorkload(f)
 	return f.leadName(workload) + " has never worked since it was " +
 		"created at " + clock(change.At), true
+}
+
+// startModes are lead modes of a workload whose pods start and fail,
+// or cannot start: a new one with them has never worked. A pod that
+// waits (Pending, gated) keeps the lead that says what it waits for.
+var startModes = []detection.Mode{detection.ModeCrashLoop,
+	detection.ModeError, detection.ModeRestarting, detection.ModeExit,
+	detection.ModeCreateError, detection.ModeImagePull}
+
+// startFails reports a lead in one of startModes.
+func startFails(f caseFacts) bool {
+	if !f.ok {
+		return false
+	}
+	mode := findingMode(f.lead)
+	for _, m := range startModes {
+		if mode.Within(m) {
+			return true
+		}
+	}
+	return false
+}
+
+// creationOf is the creation of the workload the message is about
+// among the recent changes, or nil.
+func creationOf(f caseFacts) *inventory.Change {
+	for i := range f.changes {
+		if ownCreation(f, f.changes[i]) {
+			return &f.changes[i]
+		}
+	}
+	return nil
 }
 
 // ownCreation reports that change is the creation of the workload the

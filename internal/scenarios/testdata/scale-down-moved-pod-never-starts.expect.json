@@ -7,7 +7,7 @@
   "maxMessages": 2,
   "alone": true,
   "mustNotBlame": [
-    "deployment/shop/web"
+    "deployment/shop/service-a"
   ],
   "ambiguous": true,
   "tail": "30m0s"

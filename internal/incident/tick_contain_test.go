@@ -26,13 +26,13 @@ func TestPanickingIncidentDoesNotCostTheOthersTheirDecisions(t *testing.T) {
 	// the tick asks whether its kind can be observed, and panics.
 	r.raise(at(0), lostNode("n9"))
 	r.clear(at(1), lostNode("n9"))
-	r.raise(at(2), podSig("web"))
+	r.raise(at(2), podSig("service-a"))
 	panics := metrics.DefaultRegistry().PanicCount("incident")
 
 	ds := r.tick(at(DefaultSettle + 2))
 
 	wantAction(t, ds, Announce, ReasonSettled)
-	assert.Equal(t, "web", ds[0].Incident.Root.Name)
+	assert.Equal(t, "service-a", ds[0].Incident.Root.Name)
 	assert.Equal(t, panics+1,
 		metrics.DefaultRegistry().PanicCount("incident"), "counted")
 	require.NotPanics(t, func() { r.tick(at(DefaultSettle + 12)) },

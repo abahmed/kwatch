@@ -42,7 +42,7 @@ func heldoutNodeDiskPressure() scenario {
 func buildHeldoutDiskPressure(c *cluster) {
 	n2 := c.node("n2", "zone-b")
 	c.list(c.node("n1", "zone-b"), n2, c.node("n3", "zone-b"))
-	fleet := nodeFleet(c, "media", []string{"transcoder", "thumbnailer"},
+	pool := nodePool(c, "media", []string{"transcoder", "thumbnailer"},
 		[]string{"n1", "n2"})
 	c.after(2 * time.Minute)
 	pressured := last(c, n2)
@@ -60,7 +60,7 @@ func buildHeldoutDiskPressure(c *cluster) {
 		"Threshold quantity: 10%, available: 4%. Container app was " +
 		"using 14Gi, request is 0, has larger consumption of " +
 		"ephemeral-storage."
-	for _, w := range fleet {
+	for _, w := range pool {
 		pod := w.pod(1, "n2", evicted(message))
 		nodeDisruption(c, pod, "TerminationByKubelet",
 			"The node was low on resource: ephemeral-storage.")
@@ -71,7 +71,7 @@ func buildHeldoutDiskPressure(c *cluster) {
 		c.update(w.objects())
 	}
 	c.after(20 * time.Second)
-	for _, w := range fleet {
+	for _, w := range pool {
 		c.create(w.pod(2, "n3", startedNow))
 		w.setReady(2)
 		c.update(w.objects())
@@ -106,7 +106,8 @@ func buildHeldoutNamespaceDNS(c *cluster) {
 		"registry.k8s.io/coredns/coredns:v1.11.1", 2)
 	checkout := c.deployment("orders", "checkout",
 		"registry.example.com/checkout:3.0", 2)
-	shop := c.deployment("shop", "web", "registry.example.com/web:5", 2)
+	shop := c.deployment("shop", "service-a", "registry.example.com/service-a:5",
+		2)
 	for _, w := range []*workload{dns, checkout, shop} {
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
@@ -139,7 +140,7 @@ func buildHeldoutNamespaceDNS(c *cluster) {
 
 // heldoutQuotaOneNamespace: the ml team's namespace has a memory quota
 // of 32Gi. A training Deployment scales from 3 to 6 replicas of 8Gi
-// each; the fourth is forbidden. At the same time a web Deployment in
+// each; the fourth is forbidden. At the same time a service-a Deployment in
 // another namespace scales out fine on the same nodes. The quota is the
 // root.
 func heldoutQuotaOneNamespace() scenario {
@@ -152,7 +153,7 @@ func heldoutQuotaOneNamespace() scenario {
 			Root: "resourcequota/ml/team-quota", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2",
-				"deployment/web/site"},
+				"deployment/service-a/site"},
 		},
 		build: buildHeldoutQuota,
 	}
@@ -161,7 +162,7 @@ func heldoutQuotaOneNamespace() scenario {
 func buildHeldoutQuota(c *cluster) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	train := c.deployment("ml", "trainer", "registry.example.com/train:2", 3)
-	site := c.deployment("web", "site", "registry.example.com/site:11", 2)
+	site := c.deployment("service-a", "site", "registry.example.com/site:11", 2)
 	c.list(train.objects())
 	c.list(train.pod(0, "n1"), train.pod(1, "n2"), train.pod(2, "n1"))
 	c.list(site.objects())

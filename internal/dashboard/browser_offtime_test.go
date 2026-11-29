@@ -42,7 +42,7 @@ func TestBrowserWeekChartMarksDaysKwatchWasOff(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": offOverview()})
 	for _, w := range []int64{390, 1440} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			tab := pagingTab(t, srv, w, 900, "/", ".ip-chart svg")
+			tab := pagingTab(t, srv, w, 900, "/activity", ".ip-chart svg")
 			got := strings.Split(evalString(t, tab, offChartProbe), "|")
 			if got[0] != "1" || got[1] != "1" {
 				t.Errorf("marked days: all %s, part %s", got[0], got[1])
@@ -89,8 +89,9 @@ func TestBrowserActivityMarksTimeKwatchWasOff(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/activity": act})
 	tab := pagingTab(t, srv, 390, 900, "/activity?since=24h", ".act-list")
 	got := evalString(t, tab, `[...document.querySelectorAll(
-  ".act-list > li")].map((li) => li.classList.contains("off-mark") ?
-  "OFF:" + li.textContent : "row").join("|")`)
+  ".act-list > li:not(.act-day)")].map((li) =>
+  li.classList.contains("off-mark") ? "OFF:" + li.textContent : "row").
+  join("|")`)
 	parts := strings.Split(got, "|")
 	if len(parts) != 3 || parts[0] != "row" || parts[2] != "row" ||
 		!strings.Contains(parts[1], "kwatch was not running from") ||

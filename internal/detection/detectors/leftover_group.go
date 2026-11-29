@@ -16,11 +16,11 @@ var webhookKinds = []inventory.Kind{
 
 // leftoverOf is the absent backend that member was left behind by: of
 // the Services an admission webhook calls in namespace that do
-// not exist or have nothing ready behind them, the first by name that
-// member belongs with (see leftBehindBy), named by the controller
-// workload whose pods it selects when there is one (see
-// backendController). An operator that was removed or scaled to zero
-// leaves its webhooks calling such a Service, and its expired
+// not exist or have nothing ready behind them, the one member is tied
+// to most strongly (see leftBehindBy), then the first by name, named
+// by the controller workload whose pods it selects when there is one
+// (see backendController). An operator that was removed or scaled to
+// zero leaves its webhooks calling such a Service, and its expired
 // certificates, parked Deployments and objects stuck on its finalizers
 // in the same namespace. Naming one backend for all of them makes them
 // one incident (incident/leftover.go) instead of one per object. Sharing
@@ -34,13 +34,16 @@ func leftoverOf(
 		!ctx.SyncedFor(kube.KindService) {
 		return inventory.EntityID{}
 	}
+	var found inventory.EntityID
+	best := tieNone
 	for _, call := range webhookCalls(ctx, namespace) {
-		if controller, ok := absentOwner(ctx, member, call.config,
-			call.service); ok {
-			return controller
+		controller, tie := absentOwner(ctx, member, call.config,
+			call.service)
+		if tie > best {
+			found, best = controller, tie
 		}
 	}
-	return inventory.EntityID{}
+	return found
 }
 
 // webhookCall is one admission webhook configuration calling one
@@ -70,12 +73,13 @@ func webhookCalls(
 }
 
 // absentOwner is the controller of service, the absent backend config
-// calls, when member was left behind by it.
+// calls, and how strongly member is tied to it; tieNone when service
+// is not absent or member is not its.
 func absentOwner(
 	ctx detection.Context, member, config, service inventory.EntityID,
-) (inventory.EntityID, bool) {
+) (inventory.EntityID, int) {
 	if !backendAbsent(ctx, service) {
-		return inventory.EntityID{}, false
+		return inventory.EntityID{}, tieNone
 	}
 	controller := backendController(ctx, service)
 	return controller, leftBehindBy(ctx, member, config, service,

@@ -100,7 +100,7 @@ func TestIdleWebhookPageThatWasEarnedStays(t *testing.T) {
 // Findings of other failures keep an incident from being idle.
 func TestIdleWebhookNeedsOnlyWebhookFindings(t *testing.T) {
 	hook := deadBackend(detection.Warning)
-	other := sig(entity(kube.KindPod, "web"), reasons.CrashLoopBackOff,
+	other := sig(entity(kube.KindPod, "service-a"), reasons.CrashLoopBackOff,
 		detection.Warning)
 	cases := map[string]struct {
 		members []detection.Finding

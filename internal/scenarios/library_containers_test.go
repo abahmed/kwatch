@@ -51,7 +51,7 @@ func initContainerFails() scenario {
 	}
 }
 
-// sidecarCrashLoops: the mesh proxy sidecar of the payments pod crashes
+// sidecarCrashLoops: the mesh proxy sidecar of the service-b pod crashes
 // on a bad bootstrap file; the application container runs fine but the
 // pod is never ready. The proxy is the cause.
 func sidecarCrashLoops() scenario {
@@ -60,13 +60,13 @@ func sidecarCrashLoops() scenario {
 			Name: "sidecar-crash-loops",
 			Description: "A native sidecar proxy crash-loops; the app " +
 				"container runs but the pod stays unready.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "payments",
-				"registry.example.com/payments:5", 1)
+			w := c.deployment("shop", "service-b",
+				"registry.example.com/service-b:5", 1)
 			always := corev1.ContainerRestartPolicyAlways
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.InitContainers = []corev1.Container{{

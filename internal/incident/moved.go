@@ -15,7 +15,26 @@ type Moved struct {
 	// From lists the IDs of the earlier incidents moved into this one,
 	// oldest first, at most maxMovedFrom.
 	From []string
+	// IntoReach is where people find the incident of Into, so the
+	// closing "Moved" message of a chat thread can point there. Not
+	// persisted: that message is written at once.
+	IntoReach MovedReach
 }
+
+// MovedReach is where people find the incident a closed one moved
+// into.
+type MovedReach uint8
+
+const (
+	// ReachChat is an incident the chat has a message of, or will have
+	// one at its tier. The zero value, so an unknown target reads as
+	// before.
+	ReachChat MovedReach = iota
+	// ReachSummary is one only the daily summary lists: no alert.
+	ReachSummary
+	// ReachNone is one nothing lists.
+	ReachNone
+)
 
 func (v Moved) clone() Moved {
 	v.From = append([]string(nil), v.From...)
@@ -33,7 +52,27 @@ func (m *Manager) recordMove(p *Incident) {
 	if target == nil {
 		return
 	}
+	if reachOf(p) == ReachChat {
+		// Only a thread in the chat needs telling where the other
+		// incident is; a digest line closes in the digest.
+		p.Moved.IntoReach = reachOf(target)
+	}
 	target.Moved.From = appendMovedFrom(target.Moved.From, p.ID)
+}
+
+// reachOf is where people find target. Its tier says it, unless a
+// message of its own already reached the chat: a thread that fell to
+// the digest (Demoted) or a listing that carried its announcement
+// (RolledUp) is still there to point at.
+func reachOf(target *Incident) MovedReach {
+	switch {
+	case target.Tier >= Notify || target.Delivery.Demoted() ||
+		target.Delivery.RolledUp():
+		return ReachChat
+	case target.Tier == Digest:
+		return ReachSummary
+	}
+	return ReachNone
 }
 
 // appendMovedFrom adds id once, keeping the latest maxMovedFrom.

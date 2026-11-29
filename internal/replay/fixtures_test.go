@@ -63,25 +63,25 @@ func recordRollout(t *testing.T, recoverAfter time.Duration) []byte {
 		}
 	}
 	add(kube.NodeSchema{}, node("n1"))
-	old, oldRS := deployment("payments")
+	old, oldRS := deployment("service-b")
 	old.Spec.Template = podTemplate("app:2.2")
 	add(kube.DeploymentSchema(), old)
 	add(kube.ReplicaSetSchema(), oldRS)
-	add(kube.PodSchema{}, pod("payments-old", oldRS.Name, true, now))
+	add(kube.PodSchema{}, pod("service-b-old", oldRS.Name, true, now))
 
 	now = now.Add(70 * time.Second)
 	updated := old.DeepCopy()
 	updated.Spec.Template = podTemplate("app:2.3")
 	rec.Submit(context.Background(), kube.NewTranslator(
 		kube.DeploymentSchema()).Updated(old, updated, now)...)
-	newRS := replicaSet("payments-9c", "payments")
+	newRS := replicaSet("service-b-9c", "service-b")
 	add(kube.ReplicaSetSchema(), newRS)
-	crashing := crashingPod("payments-new", newRS.Name,
+	crashing := crashingPod("service-b-new", newRS.Name,
 		now.Add(40*time.Second))
 	add(kube.PodSchema{}, crashing)
 	if recoverAfter > 0 {
 		now = now.Add(recoverAfter)
-		healthy := pod("payments-new", newRS.Name, true, now)
+		healthy := pod("service-b-new", newRS.Name, true, now)
 		rec.Submit(context.Background(), kube.NewTranslator(
 			kube.PodSchema{}).Updated(crashing, healthy, now)...)
 		ready := updated.DeepCopy()
@@ -148,7 +148,7 @@ func pod(name, owner string, ready bool, since time.Time) *corev1.Pod {
 	return &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: name, Namespace: "shop", UID: types.UID(name),
-			Labels: map[string]string{"app": "payments"},
+			Labels: map[string]string{"app": "service-b"},
 			OwnerReferences: []metav1.OwnerReference{{
 				Kind: "ReplicaSet", Name: owner, Controller: &yes,
 			}},

@@ -3,11 +3,10 @@
 
 /* Search shortcuts: a closed line under the search box. */
 .shint { margin-top: 6px; font-size: var(--t-micro); color: var(--text-muted); }
-.shint > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; list-style: none; }
-.shint > summary::-webkit-details-marker { display: none; }
-.shint > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 2px; }
-.shint[open] > summary::before { transform: rotate(45deg); }
-.shint > summary:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.shint-b { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+.shint-b::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 2px; }
+.shint-b[aria-expanded="true"]::before { transform: rotate(45deg); }
+.shint-b:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .shint ul { margin: 4px 0 4px; padding: 0 0 0 18px; display: grid; gap: 4px; }
 .shint code { font-size: var(--t-micro); padding: 0 5px; border: 1px solid var(--line); border-radius: var(--radius-chip); background: var(--surface); color: var(--text); white-space: nowrap; }
 

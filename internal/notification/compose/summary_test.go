@@ -167,17 +167,17 @@ func TestDigestHidesConfigurationAdviceAndNamesUnreadyWorkloads(
 			Reason: reason,
 			Entity: inventory.CoreID(kube.KindDeployment, ns, name)})
 	}
-	for _, name := range []string{"orders", "payments", "cart", "a", "b"} {
+	for _, name := range []string{"orders", "service-b", "cart", "a", "b"} {
 		add(reasons.RiskNoReadinessProbe, "shop", name)
 	}
 	add(reasons.RiskSingleReplica, "shop", "api")
-	add(reasons.WorkloadNeverReady, "shop", "web")
+	add(reasons.WorkloadNeverReady, "shop", "service-a")
 
 	msg := Writer{}.Digest([]incident.Decision{
 		podDecision("a", incident.Digest)}, nil, risks, now)
 
 	want := "Running but not ready: 1 workload has pods that run but " +
-		"never become ready (web)."
+		"never become ready (service-a)."
 	if !strings.Contains(msg.Note, want) {
 		t.Fatalf("note = %q, want %q", msg.Note, want)
 	}

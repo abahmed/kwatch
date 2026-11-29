@@ -97,9 +97,8 @@
 
   function times(body, list, label) {
     if (!label) return;
-    var det = body.appendChild(KW.el("details", "tl-times"));
-    det.appendChild(KW.el("summary", "", label));
-    det.appendChild(KW.el("p", "mono", list.map(function (x) { return KW.stamp(x.at); }).join(" · ")));
+    body.appendChild(KW.reveal("tl-times", label, [KW.el("p", "mono",
+      list.map(function (x) { return KW.stamp(x.at); }).join(" · "))]));
   }
 
   /* toldRow: "18:51  Slack · first alert sent", with "3 more updates". */
@@ -134,9 +133,10 @@
     if (meta.length) body.appendChild(KW.el("small", "cx-meta", meta.join(" · ")));
     if (d.error) body.appendChild(KW.el("p", "ch-msg", d.error));
     if (g.all.length > 1) {
-      var more = g.all.length - 1, det = body.appendChild(KW.el("details", "tl-times"));
-      det.appendChild(KW.el("summary", "", KW.plural(more, "more " + kindWord(d), "more " + kindWord(d) + "s")));
-      det.appendChild(KW.el("p", "mono", g.all.slice(1).map(function (x) { return KW.stamp(x.at); }).join(" · ")));
+      var more = g.all.length - 1;
+      body.appendChild(KW.reveal("tl-times", KW.plural(more, "more " +
+        kindWord(d), "more " + kindWord(d) + "s"), [KW.el("p", "mono",
+        g.all.slice(1).map(function (x) { return KW.stamp(x.at); }).join(" · "))]));
     }
     li.appendChild(body);
     return li;

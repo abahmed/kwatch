@@ -8,13 +8,13 @@ Api-Key: <redacted>
     "cluster": "dev",
     "eventType": "KwatchAlert",
     "incidentKey": "kwatch-dev-p-big",
-    "message": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[4085 runes sha256:fa6efc30131e8eecf8cf386d]…xxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nLast output:…",
+    "message": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[4086 runes sha256:8f04cb3aae8be32977bc6273]…xxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nLast output:…",
     "namespace": "shop",
     "reason": "OOMKilled",
     "revision": 1,
     "severity": "critical",
     "state": "firing",
     "status": "critical",
-    "title": "🔴 payments in shop is crash-looping."
+    "title": "🔴 service-b in shop is crash-looping."
   }
 ]

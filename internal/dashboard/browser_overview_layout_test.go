@@ -25,7 +25,7 @@ func overviewFull() map[string]any {
 		map[string]any{"label": "Crash loop", "mode": "CrashLoop",
 			"count": 2, "active": 0}}
 	var tiles []any
-	for i, ns := range []string{"shop", "pay", "web"} {
+	for i, ns := range []string{"shop", "service-i", "service-a"} {
 		tiles = append(tiles, map[string]any{"namespace": ns,
 			"severity": "notify", "count": 3 - i, "urgent": 1,
 			"attention": 2 - i, "week": 6 - 2*i})
@@ -42,8 +42,8 @@ func overviewFull() map[string]any {
 		map[string]any{"id": "inc-004", "title": "api in shop keeps " +
 			"restarting", "namespace": "shop", "workload": "api",
 			"kind": "Deployment", "opened": 5, "state": "flapping"},
-		map[string]any{"id": "inc-005", "title": "worker in pay is " +
-			"not ready", "namespace": "pay", "workload": "worker",
+		map[string]any{"id": "inc-005", "title": "worker in service-i is " +
+			"not ready", "namespace": "service-i", "workload": "worker",
 			"kind": "Deployment", "opened": 3, "state": "open"}}
 	return ov
 }
@@ -83,7 +83,7 @@ func TestBrowserOverviewCardsShareTheirRow(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": overviewFull()})
 	for _, w := range []int64{1440, 2000, 390} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			tab := pagingTab(t, srv, w, 900, "/", ".ov-week .pcard")
+			tab := pagingTab(t, srv, w, 900, "/activity", ".ov-week .pcard")
 			time.Sleep(300 * time.Millisecond)
 			got := strings.Split(evalString(t, tab, rowsProbe), "|")
 			if w == 1440 && got[0] != "" {

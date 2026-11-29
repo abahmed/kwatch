@@ -9,30 +9,30 @@ import (
 // affected line and the command.
 func sample() Message {
 	return Message{
-		Note: "🔴 payments is down in shop.",
+		Note: "🔴 service-b is down in shop.",
 		Doc: []Block{
 			{Kind: Para, Spans: []Span{{Text: "🔴 "},
-				{Text: "payments", Style: Bold},
+				{Text: "service-b", Style: Bold},
 				{Text: " is down in "},
 				{Text: "shop", Style: Bold}, {Text: "."}}},
 			{Kind: Para, Spans: []Span{{Text: "It logged "},
 				{Text: "panic: key <!channel> `x` *y* _z_ @here",
 					Style: Code}, {Text: "."}}},
 			{Kind: Para, Spans: []Span{{Text: "Service "},
-				{Text: "web", Style: Bold},
+				{Text: "service-a", Style: Bold},
 				{Text: " can't serve traffic."}}},
 			{Kind: CodeBlock, Spans: []Span{{
-				Text: "kubectl logs payments -n shop"}}},
+				Text: "kubectl logs service-b -n shop"}}},
 		},
 	}
 }
 
 func TestRenderSlack(t *testing.T) {
 	got := sample().Render(SlackDialect())
-	want := "🔴 *payments* is down in *shop*.\n" +
+	want := "🔴 *service-b* is down in *shop*.\n" +
 		"It logged `panic: key &lt;​!channel&gt; ˋxˋ *y* _z_ @​here`.\n" +
-		"Service *web* can't serve traffic.\n" +
-		"```\nkubectl logs payments -n shop\n```"
+		"Service *service-a* can't serve traffic.\n" +
+		"```\nkubectl logs service-b -n shop\n```"
 	if got != want {
 		t.Fatalf("got:\n%q\nwant:\n%q", got, want)
 	}
@@ -40,9 +40,9 @@ func TestRenderSlack(t *testing.T) {
 
 func TestRenderMarkdownFamily(t *testing.T) {
 	got := sample().Render(MarkdownDialect(nil, "\n\n"))
-	if !strings.Contains(got, "**payments**") ||
+	if !strings.Contains(got, "**service-b**") ||
 		!strings.Contains(got, "``panic: key <​!channel> `x` *y* _z_ @​here``") ||
-		!strings.HasSuffix(got, "```\nkubectl logs payments -n shop\n```") {
+		!strings.HasSuffix(got, "```\nkubectl logs service-b -n shop\n```") {
 		t.Fatalf("markdown:\n%s", got)
 	}
 }
@@ -50,9 +50,9 @@ func TestRenderMarkdownFamily(t *testing.T) {
 func TestRenderTelegramHTMLEscapes(t *testing.T) {
 	got := sample().Render(HTMLDialect(nil, false))
 	for _, want := range []string{
-		"<b>payments</b>",
+		"<b>service-b</b>",
 		"<code>panic: key &lt;​!channel&gt; `x` *y* _z_ @​here</code>",
-		"<pre>kubectl logs payments -n shop</pre>",
+		"<pre>kubectl logs service-b -n shop</pre>",
 		"can&#39;t",
 	} {
 		if !strings.Contains(got, want) {
@@ -65,7 +65,7 @@ func TestRenderJiraWiki(t *testing.T) {
 	m := sample()
 	m.Doc[1].Spans[1].Text = "bad {code} [~admin] *x*"
 	got := m.Render(JiraDialect())
-	for _, want := range []string{"*payments*",
+	for _, want := range []string{"*service-b*",
 		"{noformat}\nbad {code} [~admin] *x*\n{noformat}",
 		"{noformat}\nkubectl"} {
 		if !strings.Contains(got, want) {
@@ -87,7 +87,7 @@ func TestRenderPlainStripsMarkup(t *testing.T) {
 		strings.Contains(got, "```") {
 		t.Fatalf("markup left in plain text: %q", got)
 	}
-	if !strings.HasPrefix(got, "🔴 payments is down in shop.\n") {
+	if !strings.HasPrefix(got, "🔴 service-b is down in shop.\n") {
 		t.Fatalf("plain text: %q", got)
 	}
 }
@@ -97,7 +97,7 @@ func TestNoteTextIsPlainLinesWhenBlocksExist(t *testing.T) {
 	if m.NoteText() != m.Plain() {
 		t.Fatal("NoteText should be the plain lines")
 	}
-	if m.NoteParagraph() != "🔴 payments is down in shop." {
+	if m.NoteParagraph() != "🔴 service-b is down in shop." {
 		t.Fatalf("the paragraph is the legacy Note: %q", m.NoteParagraph())
 	}
 	m.Doc = nil
@@ -156,7 +156,7 @@ func TestRenderWithinCutsWholeBlocks(t *testing.T) {
 func TestWithMarkerSwapsBlocksAndNote(t *testing.T) {
 	m := sample()
 	swapped := m.WithMarker(MarkerResolved)
-	if !strings.HasPrefix(swapped.Plain(), MarkerResolved+" payments") ||
+	if !strings.HasPrefix(swapped.Plain(), MarkerResolved+" service-b") ||
 		!strings.HasPrefix(swapped.Note, MarkerResolved) {
 		t.Fatalf("marker not swapped: %q", swapped.Plain())
 	}

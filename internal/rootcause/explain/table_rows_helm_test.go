@@ -15,24 +15,24 @@ var helmRowCases = []rowCase{
 	{row: RuleHelmReleaseFailed, build: func(f *fixture) inventory.EntityID {
 		pods := helmCase(f, detection.ModeHelmReleaseFailed, 2, 3)
 		return containerOf(pods[0])
-	}, want: "helmrelease/shop/payments"},
+	}, want: "helmrelease/shop/service-b"},
 }
 
-// helmCase deploys release payments in shop with Deployment payments,
+// helmCase deploys release service-b in shop with Deployment service-b,
 // whose revision began minutes after t0 and is in mode; both pods of
 // the Deployment crash from failMinutes after t0.
 func helmCase(
 	f *fixture, mode detection.Mode, minutes, failMinutes int,
 ) []inventory.EntityID {
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	began := t0.Add(time.Duration(minutes) * time.Minute)
 	f.apply(inventory.Observation{Kind: inventory.Observed,
 		Entity: release, Attributes: map[string]inventory.Value{
 			kube.AttrHelmRevisionCreated: inventory.Time(began),
 			kube.AttrHelmStatusSince:     inventory.Time(began)}})
 	f.fail(release, mode, failingH, minutes, "")
-	pods := f.workload("shop", "payments", 2)
-	f.relate(inventory.CoreID(kube.KindDeployment, "shop", "payments"),
+	pods := f.workload("shop", "service-b", 2)
+	f.relate(inventory.CoreID(kube.KindDeployment, "shop", "service-b"),
 		inventory.DeployedBy, release)
 	for _, pod := range pods {
 		f.fail(containerOf(pod), detection.ModeCrashLoop, failingH,
@@ -48,7 +48,7 @@ func TestHelmReleaseIsPossibleUnlessTheChangeNamesIt(t *testing.T) {
 	f := newFixture(t)
 	pods := helmCase(f, detection.ModeHelmReleaseFailed, 2, 3)
 	c := requireCause(t, f.explain(), containerOf(pods[0]),
-		"helmrelease/shop/payments")
+		"helmrelease/shop/service-b")
 	if c.Confidence >= ConfidenceLikely {
 		t.Fatalf("unclaimed release scored %.2f, want possible",
 			c.Confidence)
@@ -56,14 +56,14 @@ func TestHelmReleaseIsPossibleUnlessTheChangeNamesIt(t *testing.T) {
 
 	f = newFixture(t)
 	pods = helmCase(f, detection.ModeHelmReleaseFailed, 2, 3)
-	deployment := inventory.CoreID(kube.KindDeployment, "shop", "payments")
+	deployment := inventory.CoreID(kube.KindDeployment, "shop", "service-b")
 	f.changes[deployment] = append(f.changes[deployment], inventory.Change{
 		Entity: deployment, At: t0.Add(2 * time.Minute),
-		App: "helm/payments", Fields: []inventory.FieldChange{
+		App: "helm/service-b", Fields: []inventory.FieldChange{
 			{Path: "spec.template.spec.containers[app].image",
 				After: "x"}}})
 	c = requireCause(t, f.explain(), containerOf(pods[0]),
-		"helmrelease/shop/payments")
+		"helmrelease/shop/service-b")
 	if rootcause.LevelOf(c.Confidence) == rootcause.LevelPossible {
 		t.Fatalf("claimed release scored %.2f, want at least likely",
 			c.Confidence)
@@ -87,7 +87,7 @@ func TestHelmReleaseDoesNotExplainEarlierFailures(t *testing.T) {
 func TestHealthyHelmReleaseIsNotWalked(t *testing.T) {
 	f := newFixture(t)
 	pods := helmCase(f, detection.ModeHelmReleaseFailed, 2, 3)
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	delete(f.findings, release)
 	e := f.explain()
 	effect := containerOf(pods[0])

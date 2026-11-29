@@ -12,13 +12,13 @@ import (
 )
 
 func TestIncidentDetailCarriesRelations(t *testing.T) {
-	payments := inventory.CoreID("deployment", "shop", "payments")
-	p := incident.Incident{ID: "b", Root: payments, State: incident.Open,
+	serviceB := inventory.CoreID("deployment", "shop", "service-b")
+	p := incident.Incident{ID: "b", Root: serviceB, State: incident.Open,
 		Tier: incident.Notify,
 		CausedBy: []incident.Related{{ID: "a", Title: "Node n1 is down.",
 			Tier: incident.Page, State: incident.Open, Told: true}},
 		Radius: incident.Radius{Services: 2, Ingresses: 1, Pods: 3,
-			Of: payments, Replicas: 4}}
+			Of: serviceB, Replicas: 4}}
 
 	d := toDetail(p)
 
@@ -26,7 +26,7 @@ func TestIncidentDetailCarriesRelations(t *testing.T) {
 		Severity: "page", State: "open"}}, d.CausedBy)
 	assert.Empty(t, d.Causing)
 	assert.Equal(t,
-		"Affects 2 services, 1 ingress and 3 of 4 pods of payments",
+		"Affects 2 services, 1 ingress and 3 of 4 pods of service-b",
 		d.BlastRadius)
 
 	body, err := json.Marshal(d)

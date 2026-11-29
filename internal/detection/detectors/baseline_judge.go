@@ -33,9 +33,9 @@ func (j judgement) apply(f *detection.Finding) {
 		Label: detection.EvidenceBaseline, Value: j.phrase})
 }
 
-// judge turns a comparison into a judgement. A figure that is neither
+// weigh turns a comparison into a judgement. A figure that is neither
 // inside the normal range nor far above it is quoted and left alone.
-func judge(cmp inventory.Comparison, phrase string) judgement {
+func weigh(cmp inventory.Comparison, phrase string) judgement {
 	switch {
 	case !cmp.Known:
 		return judgement{}
@@ -93,7 +93,7 @@ func restartJudgement(
 		return judgement{}
 	}
 	cmp := b.Compare(workload, inventory.MetricRestartsPerHour, rate)
-	return judge(cmp, "restarts "+vsUsualRate(rate, cmp.Typical))
+	return weigh(cmp, "restarts "+vsUsualRate(rate, cmp.Typical))
 }
 
 // memoryJudgement compares bytes, a container's memory, with the usual
@@ -107,7 +107,7 @@ func memoryJudgement(
 		return judgement{}
 	}
 	cmp := b.Compare(workload, inventory.MetricMemoryPeak, bytes)
-	return judge(cmp, "memory "+quantity(bytes)+" vs a usual "+
+	return weigh(cmp, "memory "+quantity(bytes)+" vs a usual "+
 		quantity(cmp.Typical)+" peak")
 }
 
@@ -128,7 +128,7 @@ func readyJudgement(
 	workload := inventory.TopOwner(ctx.Model, pod.ID)
 	cmp := b.Compare(workload, inventory.MetricReadySeconds,
 		waited.Seconds())
-	return judge(cmp, "readiness taking "+format.Duration(waited)+
+	return weigh(cmp, "readiness taking "+format.Duration(waited)+
 		" vs a usual "+usualDuration(cmp.Typical))
 }
 

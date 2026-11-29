@@ -36,7 +36,7 @@ func labelledPod(
 
 func TestBudgetReportsSelectingNothing(t *testing.T) {
 	m := newTestModel()
-	labelledPod(m, "web-1", "app=web")
+	labelledPod(m, "service-a-1", "app=service-a")
 	id := budget(m, "api", "app=api", 0)
 
 	// Without the controller's condition the wait counts from when
@@ -53,8 +53,8 @@ func TestBudgetReportsSelectingNothing(t *testing.T) {
 
 func TestBudgetSelectingPodsIsFine(t *testing.T) {
 	m := newTestModel()
-	labelledPod(m, "web-1", "app=web")
-	id := budget(m, "web", "app=web", 1)
+	labelledPod(m, "service-a-1", "app=service-a")
+	id := budget(m, "service-a", "app=service-a", 1)
 
 	eval := evaluate(Budget{}, m, t0.Add(time.Hour), id, nil)
 	assert.Empty(t, eval.Findings)
@@ -69,8 +69,8 @@ func TestBudgetSelectingPodsIsFine(t *testing.T) {
 
 func TestBudgetReportsOverlap(t *testing.T) {
 	m := newTestModel()
-	pod := labelledPod(m, "web-1", "app=web,tier=front")
-	id := budget(m, "web", "app=web", 1)
+	pod := labelledPod(m, "service-a-1", "app=service-a,tier=front")
+	id := budget(m, "service-a", "app=service-a", 1)
 	budget(m, "front", "tier=front", 1)
 	budget(m, "other", "app=other", 0)
 	warn(m, pod, t0, "MultiplePodDisruptionBudgets",
@@ -85,14 +85,14 @@ func TestBudgetReportsOverlap(t *testing.T) {
 	assert.Equal(t, detection.Failing, f.Health)
 	assert.Contains(t, f.Summary, "also front")
 	assert.Contains(t, f.Evidence, detection.Evidence{
-		Label: "web-1",
+		Label: "service-a-1",
 		Value: "Pod belongs to multiple PodDisruptionBudgets"})
 }
 
 func TestBudgetOverlapWithoutAttemptIsAdvisory(t *testing.T) {
 	m := newTestModel()
-	labelledPod(m, "web-1", "app=web,tier=front")
-	id := budget(m, "web", "app=web", 1)
+	labelledPod(m, "service-a-1", "app=service-a,tier=front")
+	id := budget(m, "service-a", "app=service-a", 1)
 	budget(m, "front", "tier=front", 1)
 
 	eval := evaluate(Budget{}, m, t0.Add(time.Minute), id, nil)
@@ -103,8 +103,8 @@ func TestBudgetOverlapWithoutAttemptIsAdvisory(t *testing.T) {
 
 func TestBudgetReportsSyncFailed(t *testing.T) {
 	m := newTestModel()
-	labelledPod(m, "web-1", "app=web")
-	id := budget(m, "web", "app=web", 1)
+	labelledPod(m, "service-a-1", "app=service-a")
+	id := budget(m, "service-a", "app=service-a", 1)
 	setCondition(m, id, "DisruptionAllowed", "False", "SyncFailed",
 		"found no controllers for pod", t0)
 

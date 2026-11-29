@@ -149,16 +149,12 @@
     return data && marks;
   }
 
-  /* diff: the changed fields, before → after, folded under "Show what
-     changed". Never "(none) → (none)": an empty side says "not set",
+  /* diff: the changed fields, before → after, under the "Show what
+     changed" button. Never "(none) → (none)": an empty side says "not set",
      and Secret or ConfigMap data says only that its value changed. */
   function diff(c) {
     var fields = c.fields;
-    var det = KW.el("details", "cx-diff");
-    det.dataset.keep = "";
-    det.appendChild(KW.el("summary", "", "Show what changed (" +
-      KW.plural(fields.length, "field", "fields") + ")"));
-    var dl = det.appendChild(KW.el("dl", "cx-fields"));
+    var dl = KW.el("dl", "cx-fields");
     fields.forEach(function (f) {
       dl.appendChild(KW.el("dt", "mono", f.path));
       var dd = dl.appendChild(KW.el("dd"));
@@ -176,7 +172,8 @@
       dd.appendChild(document.createTextNode(" → "));
       dd.appendChild(f.after ? KW.el("ins", "mono cx-new", f.after) : KW.el("span", "cx-key", "not set"));
     });
-    return det;
+    return KW.reveal("cx-diff", "Show what changed (" +
+      KW.plural(fields.length, "field", "fields") + ")", [dl]);
   }
 
   /* fixedLine: "Likely fixed by …" when kwatch judged a fix. */

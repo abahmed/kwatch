@@ -4,7 +4,7 @@ import "time"
 
 // PinnedRetention is how long a pinned change stays in memory: as long
 // as the state file keeps changes on disk. Pinned changes are the older
-// history a restart reloads for the entities of open incidents, so an
+// history a restart restores for the entities of open incidents, so an
 // incident open for days keeps the change it blamed and can tell when
 // that change is reverted.
 const PinnedRetention = 7 * 24 * time.Hour

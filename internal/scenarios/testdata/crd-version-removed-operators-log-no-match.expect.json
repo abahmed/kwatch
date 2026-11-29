@@ -6,7 +6,7 @@
   "maxMessages": 1,
   "mustNotBlame": [
     "deployment/shop/widget-op",
-    "deployment/billing/widget-op",
+    "deployment/service-c/widget-op",
     "deployment/reports/widget-op"
   ],
   "tail": "10m0s"

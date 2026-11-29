@@ -90,10 +90,16 @@ func leadFailure(
 			return m
 		}
 	}
+	// A member that only sits beside its incident's root as a
+	// leftover is not what the cause explains, and a leftover of
+	// something else even less: it never leads.
 	for _, m := range failures {
-		// A member that only sits beside its incident's root as a
-		// leftover is not what the cause explains.
-		if m.Leftover != root {
+		if zeroID(m.Leftover) {
+			return m
+		}
+	}
+	for _, m := range failures {
+		if m.Leftover == root {
 			return m
 		}
 	}

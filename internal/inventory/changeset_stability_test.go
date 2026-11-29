@@ -31,15 +31,15 @@ func TestChangeSetIDSurvivesFirstChangeEviction(t *testing.T) {
 
 func TestChangeSetMergeKeepsOldestID(t *testing.T) {
 	h := newHistoryModel(t)
-	web := CoreID("deployment", "shop", "web")
-	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: web})
+	serviceA := CoreID("deployment", "shop", "service-a")
+	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: serviceA})
 	h.change(t, h.deployment, 0, imageChange("api:v1", "api:v2"))
-	h.change(t, web, 90*time.Second, Change{App: "argocd/shop",
+	h.change(t, serviceA, 90*time.Second, Change{App: "argocd/shop",
 		Fields: []FieldChange{{Path: "spec.template"}}})
 	before := h.RecentChangeSets(time.Time{})
 	require.Len(t, before, 2)
 
-	// The ConfigMap edit is used by api and shares web's application, so
+	// The ConfigMap edit is used by api and shares service-a's application, so
 	// it bridges both sets.
 	bridge := configEdit()
 	bridge.App = "argocd/shop"
@@ -53,10 +53,10 @@ func TestChangeSetMergeKeepsOldestID(t *testing.T) {
 
 func TestChangeSetMergeResolvesTheAbsorbedID(t *testing.T) {
 	h := newHistoryModel(t)
-	web := CoreID("deployment", "shop", "web")
-	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: web})
+	serviceA := CoreID("deployment", "shop", "service-a")
+	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: serviceA})
 	h.change(t, h.deployment, 0, imageChange("api:v1", "api:v2"))
-	h.change(t, web, 90*time.Second, Change{App: "argocd/shop",
+	h.change(t, serviceA, 90*time.Second, Change{App: "argocd/shop",
 		Fields: []FieldChange{{Path: "spec.template"}}})
 	before := h.RecentChangeSets(time.Time{})
 	require.Len(t, before, 2)

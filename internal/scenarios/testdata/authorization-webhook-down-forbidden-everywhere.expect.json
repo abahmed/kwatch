@@ -7,7 +7,7 @@
   "mustNotBlame": [
     "node//n1",
     "deployment/shop/operator",
-    "deployment/billing/operator",
+    "deployment/service-c/operator",
     "deployment/media/operator"
   ],
   "tail": "10m0s"

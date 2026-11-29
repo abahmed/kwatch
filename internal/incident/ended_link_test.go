@@ -28,7 +28,7 @@ func endedRouting(to inventory.EntityID) inventory.Change {
 func TestRecentChangesNameTheEndedLinkOfTheRoot(t *testing.T) {
 	r := newRig(t, Config{})
 	root := entity(kube.KindDeployment, "api")
-	svc := entity(kube.KindService, "payments")
+	svc := entity(kube.KindService, "service-b")
 	cm := entity(kube.KindConfigMap, "other")
 	for _, id := range []inventory.EntityID{root, svc, cm} {
 		r.observe(id)
@@ -51,7 +51,7 @@ func TestRecentChangesNameTheEndedLinkOfTheRoot(t *testing.T) {
 // and the ended link it brought about is not repeated.
 func TestRecentChangesFoldTheEndedLinkIntoItsEdit(t *testing.T) {
 	r := newRig(t, Config{})
-	svc := entity(kube.KindService, "payments")
+	svc := entity(kube.KindService, "service-b")
 	api := entity(kube.KindDeployment, "api")
 	r.observe(svc)
 	r.observe(api)
@@ -73,7 +73,7 @@ func TestRecentChangesFoldTheEndedLinkIntoItsEdit(t *testing.T) {
 func TestRecentChangesNameADroppedCall(t *testing.T) {
 	r := newRig(t, Config{})
 	root := entity(kube.KindDeployment, "api")
-	svc := entity(kube.KindService, "payments")
+	svc := entity(kube.KindService, "service-b")
 	r.observe(root)
 	r.observe(svc)
 	r.change(root, 2*time.Minute, inventory.Change{Actor: "bob",

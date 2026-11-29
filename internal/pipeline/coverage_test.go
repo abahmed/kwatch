@@ -22,13 +22,13 @@ func crashingHarness(t *testing.T) (*harness, inventory.EntityID) {
 	start := time.Date(2026, 9, 29, 14, 0, 0, 0, time.UTC)
 	h := newHarness(t, start)
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("payments")
+	d, rs := deployment("service-b")
 	d.Status.ReadyReplicas, d.Status.AvailableReplicas = 0, 0
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	h.add(kube.PodSchema{}, crashingPod("payments-1", rs.Name, "n1", start))
+	h.add(kube.PodSchema{}, crashingPod("service-b-1", rs.Name, "n1", start))
 	h.run(start.Add(10*time.Minute), 10*time.Second)
-	id := inventory.CoreID(kube.KindDeployment, "shop", "payments")
+	id := inventory.CoreID(kube.KindDeployment, "shop", "service-b")
 	require.True(t, h.engine.deps.Incidents.CoveredWorkloads(h.now)[id],
 		"the crash loop is announced")
 	return h, id

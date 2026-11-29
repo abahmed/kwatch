@@ -26,8 +26,8 @@ const outageLine = "Npgsql.NpgsqlException (0x80004005): Failed to " +
 
 // outageCallers are the workloads that call the database: the first
 // five stay up and fail readiness, the last two crash on start.
-var outageCallers = []string{"accounts", "billing", "fleet", "pricing",
-	"tracking", "payments", "reports"}
+var outageCallers = []string{"app-h", "service-c", "frontend", "queue",
+	"svc-1", "service-b", "reports"}
 
 // readinessOutageSharedDatabase: seven single-replica services that
 // all run on n1 call one database outside the cluster. It stops
@@ -97,14 +97,14 @@ func readinessOutageMemberLeaves() scenario {
 	s.expect.Description = "Seven services lose their database; two " +
 		"of them then crash on a setting of their own and leave the " +
 		"database's incident."
-	s.expect.OtherRoots = []string{"deployment/shop/payments",
+	s.expect.OtherRoots = []string{"deployment/shop/service-b",
 		"deployment/shop/reports"}
 	s.expect.MustNotBlame = []string{"node//n1", "node//n2"}
 	s.expect.MaxMessages = 6
 	s.build = func(c *cluster) {
-		fleet := buildReadinessOutageFleet(c)
+		pool := buildReadinessOutagePool(c)
 		for restarts := int32(4); restarts <= 9; restarts++ {
-			for _, w := range fleet[5:] {
+			for _, w := range pool[5:] {
 				c.update(w.pod(0, "n1", crashLoop(1, "Error",
 					"fatal: unknown setting \"cache.mode\" in "+
 						"/etc/"+w.deployment.Name+".yaml", restarts)))
@@ -117,11 +117,11 @@ func readinessOutageMemberLeaves() scenario {
 }
 
 func buildReadinessOutage(c *cluster) {
-	buildReadinessOutageFleet(c)
+	buildReadinessOutagePool(c)
 }
 
-// buildReadinessOutageFleet runs the outage and returns the callers.
-func buildReadinessOutageFleet(c *cluster) []*workload {
+// buildReadinessOutagePool runs the outage and returns the callers.
+func buildReadinessOutagePool(c *cluster) []*workload {
 	return buildOutageWith(c, nil)
 }
 
@@ -129,14 +129,14 @@ func buildReadinessOutageFleet(c *cluster) []*workload {
 // callers have begun to fail, as a prober that reacts to them would.
 func buildOutageWith(c *cluster, failing func(*cluster)) []*workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	var fleet []*workload
+	var pool []*workload
 	for _, app := range outageCallers {
 		w := c.deployment("shop", app, "registry.example.com/"+app+":4", 1)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"))
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
-	for _, app := range []string{"search", "web", "docs"} {
+	for _, app := range []string{"search", "service-a", "docs"} {
 		w := c.deployment("shop", app, "registry.example.com/"+app+":2", 1)
 		c.list(w.objects())
 		c.list(w.pod(0, "n2"))
@@ -144,7 +144,7 @@ func buildOutageWith(c *cluster, failing func(*cluster)) []*workload {
 	c.after(5 * time.Minute)
 	began := c.now
 	for count := int32(3); count <= 9; count += 3 {
-		for i, w := range fleet {
+		for i, w := range pool {
 			if i >= 5 {
 				c.update(w.pod(0, "n1", crashLoop(1, "Error", outageLine,
 					count/3)))
@@ -160,7 +160,7 @@ func buildOutageWith(c *cluster, failing func(*cluster)) []*workload {
 		c.after(time.Minute)
 	}
 	c.after(5 * time.Minute)
-	return fleet
+	return pool
 }
 
 // readinessFailing marks w's pod on n1 running but not ready since

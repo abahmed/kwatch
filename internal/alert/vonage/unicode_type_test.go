@@ -35,7 +35,7 @@ func sentForm(t *testing.T, text string) url.Values {
 // The status emoji is not GSM-7: without type=unicode the handset shows
 // replacement characters.
 func TestEmojiTextIsSentAsUnicode(t *testing.T) {
-	form := sentForm(t, "🔴 payments is crash-looping")
+	form := sentForm(t, "🔴 service-b is crash-looping")
 	assert.Equal(t, "unicode", form.Get("type"))
 }
 

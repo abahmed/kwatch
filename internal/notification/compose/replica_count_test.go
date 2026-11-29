@@ -11,9 +11,9 @@ import (
 
 func TestWithReplicaCount(t *testing.T) {
 	root := inventory.EntityID{Kind: kube.KindDeployment,
-		Namespace: "billing", Name: "api"}
+		Namespace: "service-c", Name: "api"}
 	pod := inventory.EntityID{Kind: kube.KindPod,
-		Namespace: "billing", Name: "api-1"}
+		Namespace: "service-c", Name: "api-1"}
 	state := "has not been ready for three minutes"
 	cases := []struct {
 		name  string

@@ -7,11 +7,11 @@ Authorization: Bearer <redacted>
   "cluster": "dev",
   "key": "p-link",
   "lines": [
-    "payments ran out of memory 3 times."
+    "service-b ran out of memory 3 times."
   ],
-  "markdown": "🔴 payments in shop is crash-looping.\n\nCaused by: Node n1 is not ready.\n\n[Cause in dashboard](https://kwatch.example/issues/p-cause)\n\n[Earlier times](https://kwatch.example/issues?status=all&like=p-link)\n\n[Open in dashboard](https://kwatch.example/issues/p-link)",
+  "markdown": "🔴 service-b in shop is crash-looping.\n\nCaused by: Node n1 is not ready.\n\n[Cause in dashboard](https://kwatch.example/issues/p-cause)\n\n[Earlier times](https://kwatch.example/issues?status=all&like=p-link)\n\n[Open in dashboard](https://kwatch.example/issues/p-link)",
   "marker": "🔴",
-  "note": "🔴 payments in shop is crash-looping.\nCaused by: Node n1 is not ready.",
+  "note": "🔴 service-b in shop is crash-looping.\nCaused by: Node n1 is not ready.",
   "output": [
     "panic: out of memory"
   ],
@@ -26,7 +26,7 @@ Authorization: Bearer <redacted>
     ],
     "Severity": "critical"
   },
-  "short": "🔴 payments in shop is crash-looping.",
+  "short": "🔴 service-b in shop is crash-looping.",
   "status": "critical",
-  "title": "payments crashed in shop"
+  "title": "service-b crashed in shop"
 }

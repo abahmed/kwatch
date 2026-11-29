@@ -29,8 +29,8 @@ func workload(name string) inventory.EntityID {
 // A workload whose own Service is listed as unable to serve is
 // affected by definition: its name is not said twice.
 func TestImpactDoesNotListAWorkloadBesideItsOwnService(t *testing.T) {
-	f := impactFacts(service("fleet"), service("storage"),
-		workload("fleet"), workload("storage"), workload("batch"))
+	f := impactFacts(service("frontend"), service("storage"),
+		workload("frontend"), workload("storage"), workload("batch"))
 
 	got := impactSentences(f)
 
@@ -39,16 +39,16 @@ func TestImpactDoesNotListAWorkloadBesideItsOwnService(t *testing.T) {
 		texts = append(texts, s.text)
 	}
 	assert.Equal(t, []string{
-		"Services fleet and storage in shop can't serve traffic.",
+		"Services frontend and storage in shop can't serve traffic.",
 		"Affected: batch in shop."}, texts)
 }
 
 func TestImpactKeepsAWorkloadNameAsWritten(t *testing.T) {
-	f := impactFacts(workload("storage"), workload("support"))
+	f := impactFacts(workload("storage"), workload("service-h"))
 
 	got := arrange(impactSentences(f))
 
-	assert.Equal(t, "Affected: storage and support in shop.",
+	assert.Equal(t, "Affected: storage and service-h in shop.",
 		got[0].text)
 }
 

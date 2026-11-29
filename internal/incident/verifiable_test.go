@@ -19,7 +19,7 @@ func TestManagerRestoredIncidentIsNotResolvedWhileUnverifiable(
 	t *testing.T,
 ) {
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 
 	sight := &kindSight{hidden: map[inventory.Kind]bool{kube.KindPod: true}}
 	fresh := newRig(t, Config{Verifiable: sight.verifiable})
@@ -45,9 +45,9 @@ func TestManagerRecoveringIncidentHoldsWhenRootGoesOutOfSight(
 ) {
 	sight := &kindSight{hidden: map[inventory.Kind]bool{}}
 	r := newRig(t, Config{Verifiable: sight.verifiable})
-	web := podSig("web")
-	announced(t, r, web)
-	r.clear(at(5*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	r.clear(at(5*time.Minute), serviceA)
 	wantNone(t, r.tick(at(5*time.Minute)))
 	if r.only().State != Recovering {
 		t.Fatal("cleared incident should be recovering")
@@ -67,7 +67,7 @@ func TestManagerRecoveringIncidentHoldsWhenRootGoesOutOfSight(
 
 func TestManagerSettlingIncidentWaitsWhileUnverifiable(t *testing.T) {
 	old := newRig(t, Config{})
-	old.raise(at(0), podSig("web"))
+	old.raise(at(0), podSig("service-a"))
 
 	sight := &kindSight{hidden: map[inventory.Kind]bool{kube.KindPod: true}}
 	fresh := newRig(t, Config{Verifiable: sight.verifiable})

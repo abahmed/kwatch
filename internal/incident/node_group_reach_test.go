@@ -16,12 +16,12 @@ import (
 func TestGroupedOutageReachesThePodsOnItsMergedNodes(t *testing.T) {
 	r := newRig(t, Config{})
 	n2 := inventory.CoreID(kube.KindNode, "", "n2")
-	pod := entity(kube.KindPod, "billing-0")
-	deploy := entity(kube.KindDeployment, "billing")
+	pod := entity(kube.KindPod, "service-c-0")
+	deploy := entity(kube.KindDeployment, "service-c")
 	r.relate(pod, inventory.RunsOn, n2)
 	r.relate(pod, inventory.OwnedBy, deploy)
 	r.setAttrs(deploy, map[string]inventory.Value{
-		kube.AttrOwner: inventory.Text("team-billing")})
+		kube.AttrOwner: inventory.Text("team-service-c")})
 	r.raise(at(0), lostNode("n1"), lostNode("n2"))
 	wantAction(t, r.tick(at(DefaultPageSettle)), Announce, ReasonSettled)
 	r.clear(at(time.Minute), lostNode("n2"))
@@ -32,7 +32,7 @@ func TestGroupedOutageReachesThePodsOnItsMergedNodes(t *testing.T) {
 	owners, spaces := r.m.reachOf(p)
 	r.m.mu.Unlock()
 
-	assert.Equal(t, []string{"team-billing"}, owners)
+	assert.Equal(t, []string{"team-service-c"}, owners)
 	assert.Equal(t, []string{"shop"}, spaces)
 }
 

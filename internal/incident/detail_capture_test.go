@@ -7,7 +7,7 @@ import (
 
 func TestStoreDetailKeepsTheStartOfTheTrouble(t *testing.T) {
 	r := newRig(t, Config{})
-	announced(t, r, podSig("web"))
+	announced(t, r, podSig("service-a"))
 	id := r.only().ID
 	first := "panic: assignment to entry in nil map"
 	r.m.StoreDetail(id, Detail{Facts: []string{first}})

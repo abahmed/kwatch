@@ -53,7 +53,7 @@ func shapeFixture(t *testing.T) (*testModel, incident.Incident) {
 	tm.observe(svc, nil)
 	tm.relate(svc, inventory.Selects, bad...)
 	tm.slice(svc, "api-x", 4, 2)
-	tm.observe(inventory.CoreID(kube.KindIngress, "shop", "web"),
+	tm.observe(inventory.CoreID(kube.KindIngress, "shop", "service-a"),
 		map[string]inventory.Value{kube.AttrPublicAddresses: inventory.Text(
 			"https\tshop.example.com\t/\tapi\t80")})
 	p := failingAt("t", deploy, testEpoch.Add(-time.Hour))

@@ -6,6 +6,6 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n1",
-    "deployment/mailing/relay"
+    "deployment/mailing/service-d"
   ]
 }

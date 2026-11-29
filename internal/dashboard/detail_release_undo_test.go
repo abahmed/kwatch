@@ -30,7 +30,7 @@ func TestUndoNeedsABlamingCauseAtLikely(t *testing.T) {
 	r := apiRelease("")
 	none, _ := undoFor(r, nil)
 	assert.Equal(t, release.Undo{}, none)
-	other, _ := undoFor(r, servedCause("web", "shop", "3", 0.9))
+	other, _ := undoFor(r, servedCause("service-a", "shop", "3", 0.9))
 	assert.Equal(t, release.Undo{}, other, "another workload's change")
 	possible, _ := undoFor(r, servedCause("api", "shop", "3", 0.3))
 	assert.Equal(t, release.Undo{}, possible)
@@ -86,17 +86,18 @@ func TestUndoWithEvidenceFollowsTheDeployMethod(t *testing.T) {
 	assert.Empty(t, u.Command, "never a bare undo without a revision")
 }
 
-// A cause covering api and web that blames web's release offers web's
-// revision on web's release only, as the message offers a rollback
+// A cause covering api and service-a that blames service-a's release offers
+// service-a's
+// revision on service-a's release only, as the message offers a rollback
 // only of the blamed workload: never on api's, whose name sorts first.
 func TestUndoOnlyOnTheBlamedWorkloadsRelease(t *testing.T) {
-	c := servedCause("web", "shop", "5", 0.9)
+	c := servedCause("service-a", "shop", "5", 0.9)
 	api, _ := undoFor(apiRelease(""), c)
 	assert.Equal(t, release.Undo{}, api)
-	web := release.Record{Kind: "deployment", Namespace: "shop",
-		Name: "web"}
-	u, rev := undoFor(web, c)
-	assert.Equal(t, "kubectl rollout undo deployment/web -n shop "+
+	serviceA := release.Record{Kind: "deployment", Namespace: "shop",
+		Name: "service-a"}
+	u, rev := undoFor(serviceA, c)
+	assert.Equal(t, "kubectl rollout undo deployment/service-a -n shop "+
 		"--to-revision=5", u.Command)
 	assert.Equal(t, "5", rev)
 }

@@ -70,7 +70,7 @@ func commonCause(d *IncidentDetail, p incident.Incident) string {
 		return ownFinding(p, root)
 	}
 	name := strings.ToLower(kindDisplay(root)) + " " + root.Name
-	if n := len(p.Members); n > 1 {
+	if n := failingObjects(p); n > 1 {
 		return fmt.Sprintf("The %s is the common cause of %d failing "+
 			"objects.", name, n)
 	}
@@ -148,4 +148,16 @@ func repoOf(ref string) string {
 		return ref[:i]
 	}
 	return ref
+}
+
+// failingObjects counts p's failing members. A configuration risk (an
+// advisory member) is no failure.
+func failingObjects(p incident.Incident) int {
+	n := 0
+	for _, f := range p.Members {
+		if !f.Advisory {
+			n++
+		}
+	}
+	return n
 }

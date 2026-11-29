@@ -14,7 +14,7 @@ import (
 
 func TestServiceReportsLoadBalancerSyncFailure(t *testing.T) {
 	m := newTestModel()
-	svc := newID(kube.KindService, "ns", "web")
+	svc := newID(kube.KindService, "ns", "service-a")
 	put(m, svc, t0, map[string]inventory.Value{
 		kube.AttrServiceType:  inventory.Text("LoadBalancer"),
 		kube.AttrLoadBalancer: inventory.Bool(false),
@@ -38,7 +38,7 @@ func TestServiceReportsLoadBalancerSyncFailure(t *testing.T) {
 
 func TestServiceIgnoresNormalAndStaleLoadBalancerEvents(t *testing.T) {
 	m := newTestModel()
-	svc := newID(kube.KindService, "ns", "web")
+	svc := newID(kube.KindService, "ns", "service-a")
 	put(m, svc, t0, map[string]inventory.Value{
 		kube.AttrServiceType: inventory.Text("ClusterIP"),
 	})
@@ -56,7 +56,7 @@ func TestServiceIgnoresNormalAndStaleLoadBalancerEvents(t *testing.T) {
 // than the address no longer matters; a newer one still does.
 func TestServiceIgnoresLoadBalancerFailureOnceAddressed(t *testing.T) {
 	m := newTestModel()
-	svc := newID(kube.KindService, "ns", "web")
+	svc := newID(kube.KindService, "ns", "service-a")
 	put(m, svc, t0, map[string]inventory.Value{
 		kube.AttrServiceType:  inventory.Text("LoadBalancer"),
 		kube.AttrLoadBalancer: inventory.Bool(false),

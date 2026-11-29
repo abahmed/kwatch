@@ -72,7 +72,7 @@ var schedulerNamesRowCases = []rowCase{
 		build: func(f *fixture) inventory.EntityID {
 			node := f.nodes("zone-a", "n3")[0]
 			cordonWithRoom(f, node, 2)
-			pod := f.workload("shop", "web", 1)[0]
+			pod := f.workload("shop", "service-a", 1)[0]
 			pendingWith(f, pod, "0/3 nodes are available: 1 node(s) were "+
 				"unschedulable, 2 Insufficient cpu.")
 			return pod

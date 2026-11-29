@@ -2,5 +2,5 @@ POST /hooks/<secret>
 Content-Type: application/json
 
 {
-  "text": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3014 runes sha256:21503a9ec1ea6a0b9ce6d23c]…xxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n> panic: out of memory"
+  "text": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3015 runes sha256:5217cba0c8273770f09d6998]…xxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n> panic: out of memory"
 }

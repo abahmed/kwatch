@@ -28,7 +28,7 @@ func pendingJudgement(
 	workload := inventory.TopOwner(ctx.Model, pod.ID)
 	cmp := b.Compare(workload, inventory.MetricPendingSeconds,
 		waited.Seconds())
-	return judge(cmp, "pending for "+format.Duration(waited)+
+	return weigh(cmp, "pending for "+format.Duration(waited)+
 		" vs a usual "+usualDuration(cmp.Typical))
 }
 
@@ -60,6 +60,6 @@ func jobJudgement(
 	ran := ctx.Now.Sub(started)
 	workload := inventory.TopOwner(ctx.Model, job.ID)
 	cmp := b.Compare(workload, inventory.MetricJobSeconds, ran.Seconds())
-	return judge(cmp, "running "+format.Duration(ran)+" vs a usual "+
+	return weigh(cmp, "running "+format.Duration(ran)+" vs a usual "+
 		usualDuration(cmp.Typical))
 }

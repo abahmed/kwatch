@@ -32,7 +32,7 @@ func TestLinkReleaseIssuesFindsResolvedAndUnlinkedIssues(t *testing.T) {
 		{Kind: "deployment", Namespace: "shop", Name: "api", At: at},
 		{Kind: "deployment", Namespace: "shop", Name: "api", At: at,
 			Incident: "linked"},
-		{Kind: "deployment", Namespace: "shop", Name: "web", At: at},
+		{Kind: "deployment", Namespace: "shop", Name: "service-a", At: at},
 	}}
 	linkReleaseIssues(sum, items, nil)
 	got := func(i int) string {

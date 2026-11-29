@@ -20,13 +20,13 @@ import (
 func selectedWarehouse(r *rig, svc inventory.EntityID) (
 	deploy, pod inventory.EntityID,
 ) {
-	deploy = entity(kube.KindDeployment, "warehouse")
-	pod = entity(kube.KindPod, "warehouse-1")
+	deploy = entity(kube.KindDeployment, "frontend")
+	pod = entity(kube.KindPod, "frontend-1")
 	r.setAttrs(svc, map[string]inventory.Value{
-		kube.AttrSelector: inventory.Text("app=warehouse"),
+		kube.AttrSelector: inventory.Text("app=frontend"),
 	})
 	r.setAttrs(pod, map[string]inventory.Value{
-		kube.AttrLabels: inventory.Text("app=warehouse"),
+		kube.AttrLabels: inventory.Text("app=frontend"),
 		kube.AttrReady:  inventory.Bool(false),
 	})
 	r.relate(pod, inventory.OwnedBy, deploy)
@@ -72,16 +72,16 @@ func TestWorkloadsOfServiceWithoutSelectorIsEmpty(t *testing.T) {
 	r.setAttrs(svc, map[string]inventory.Value{
 		kube.AttrSelector: inventory.Text("<none>"),
 	})
-	pod := entity(kube.KindPod, "web-1")
+	pod := entity(kube.KindPod, "service-a-1")
 	r.setAttrs(pod, map[string]inventory.Value{
-		kube.AttrLabels: inventory.Text("app=web"),
+		kube.AttrLabels: inventory.Text("app=service-a"),
 	})
 	assert.Empty(t, workloadsOf(r.model, svc))
 }
 
 // With no incident holding them, failing pods that a restored Service's
 // selector names still keep it from resolving as healthy: its workload
-// is broken, so the resolve says tracking stopped, never "healthy".
+// is broken, so the resolve says watching stopped, never "healthy".
 func TestRestoredServiceIncidentWithBrokenSelectedPodsIsNotHealthy(
 	t *testing.T,
 ) {

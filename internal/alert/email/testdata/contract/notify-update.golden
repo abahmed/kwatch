@@ -2,12 +2,12 @@ SMTP /
 Content-Type: text/plain; charset=UTF-8
 From: kwatch@example.com
 To: ops@example.com, oncall@example.com
-Subject: 🔴 payments in shop is still crash-looping.
+Subject: 🔴 service-b in shop is still crash-looping.
 Mime-Version: 1.0
 Content-Transfer-Encoding: quoted-printable
 X-Kwatch-Cluster: dev
 X-Kwatch-Alert-Key: <redacted>
 
-🔴 payments in shop is still crash-looping. It restarted 5 times now.
+🔴 service-b in shop is still crash-looping. It restarted 5 times now.
 
 > panic: out of memory

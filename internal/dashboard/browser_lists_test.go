@@ -221,7 +221,7 @@ func TestBrowserOverviewWeekSaysTheNoise(t *testing.T) {
 	tab, _ := browserTab(t, actx)
 	signInBrowser(t, tab, srv.URL)
 	err := chromedp.Do(tab, chromedp.EmulateViewport(1280, 800),
-		chromedp.Navigate(srv.URL+"/"),
+		chromedp.Navigate(srv.URL+"/activity"),
 		chromedp.WaitVisible(chromedp.CSS(".ov-settled")))
 	if err != nil {
 		t.Fatal(err)
@@ -298,8 +298,10 @@ func TestBrowserIssuesToolbarIsOneRow(t *testing.T) {
   const rows = new Set([top(".stsw"), top(".f-search"), top("[data-ftoggle]")]);
   const panel = getComputedStyle(
     document.querySelector("[data-fmore]")).display;
+  // The alerts prompt, when shown, is a bar above the page: not counted.
+  const ask = document.querySelector("[data-ntf-ask]");
   const table = Math.round(document.querySelector("#issues-table").
-    getBoundingClientRect().top);
+    getBoundingClientRect().top - (ask ? ask.offsetHeight + 12 : 0));
   return [rows.size, panel, table,
     document.querySelectorAll("th.c-status").length,
     document.querySelector("[data-ftoggle]").textContent,

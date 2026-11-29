@@ -14,7 +14,7 @@ func itemRev(item IncidentListItem) string {
 		item.Severity, item.State, item.Namespace, item.Workload,
 		item.WorkloadKind, stamp(item.FirstSeen), stamp(item.LastSeen),
 		stamp(item.ResolvedAt), strconv.Itoa(item.RepeatCount),
-		item.AckedBy, item.RootCause,
+		item.AckedBy, item.RootCause, item.Why,
 		strconv.FormatBool(item.StoppedTracking),
 		strconv.FormatBool(item.Untold),
 		strconv.Itoa(item.LeftoverObjects)}, "\x00"))

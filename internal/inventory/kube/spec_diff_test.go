@@ -168,7 +168,8 @@ func TestIngressDiffReportsHostsAndBackends(t *testing.T) {
 									Name: svc, Port: networkingv1.
 										ServiceBackendPort{Number: 80}}}}}}}}}}}
 	}
-	before, after := rule("a.example.com", "web"), rule("b.example.com", "web")
+	before, after := rule("a.example.com", "service-a"), rule("b.example.com",
+		"service-a")
 
 	got := fieldsByPath(kube.IngressSchema{}.Diff(&before, &after))
 
@@ -187,7 +188,8 @@ func TestRouteDiffReportsHostnamesAndBackends(t *testing.T) {
 					map[string]any{"name": svc, "port": int64(80)}}}},
 			}}}
 	}
-	before, after := route("a.example.com", "web"), route("a.example.com", "web2")
+	before := route("a.example.com", "service-a")
+	after := route("a.example.com", "service-a2")
 	before.SetGeneration(1)
 	after.SetGeneration(2)
 	schema := kube.NewUnstructuredSchema("gateway.networking.k8s.io",
@@ -195,8 +197,8 @@ func TestRouteDiffReportsHostnamesAndBackends(t *testing.T) {
 
 	got := fieldsByPath(schema.Diff(before, after))
 
-	assert.Equal(t, "web:80", got["spec.backends"].Before)
-	assert.Equal(t, "web2:80", got["spec.backends"].After)
+	assert.Equal(t, "service-a:80", got["spec.backends"].Before)
+	assert.Equal(t, "service-a2:80", got["spec.backends"].After)
 	assert.NotContains(t, got, "spec.hostnames")
 }
 

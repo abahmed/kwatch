@@ -25,11 +25,11 @@ func (r *rig) remove(id inventory.EntityID, when time.Duration) {
 // cleared.
 func TestResolveCountsFailureTimeUpToTheRecovery(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	failOnce(r, web, 0, 4*time.Minute)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	failOnce(r, serviceA, 0, 4*time.Minute)
 
-	got := r.of(web.Entity)
+	got := r.of(serviceA.Entity)
 
 	assert.Equal(t, at(4*time.Minute), got.RecoveringSince)
 	assert.Equal(t, 4*time.Minute, got.FailedFor())
@@ -46,26 +46,26 @@ func TestResolveRecordsWhatWasDeleted(t *testing.T) {
 		wantNamespace bool
 	}{
 		{"recovered", nil, false, false},
-		{"root deleted", []inventory.EntityID{entity(kube.KindPod, "web")},
+		{"root deleted", []inventory.EntityID{entity(kube.KindPod, "service-a")},
 			true, false},
 		{"namespace deleted", []inventory.EntityID{ns,
-			entity(kube.KindPod, "web")}, true, true},
+			entity(kube.KindPod, "service-a")}, true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t, Config{})
-			web := podSig("web")
+			serviceA := podSig("service-a")
 			r.observe(ns)
-			r.observe(web.Entity)
-			r.raise(at(0), web)
+			r.observe(serviceA.Entity)
+			r.raise(at(0), serviceA)
 			r.tick(at(0))
 			r.tick(at(2 * time.Minute))
 			for _, id := range tt.remove {
 				r.remove(id, 3*time.Minute)
 			}
-			failOnceFrom(r, web, 4*time.Minute)
+			failOnceFrom(r, serviceA, 4*time.Minute)
 
-			got := r.of(web.Entity)
+			got := r.of(serviceA.Entity)
 
 			assert.Equal(t, tt.wantRemoved, len(got.Removed) > 0)
 			assert.Equal(t, tt.wantNamespace, got.NamespaceRemoved)
@@ -87,16 +87,16 @@ func failOnceFrom(r *rig, s detection.Finding, from time.Duration) {
 
 func TestRecordSubjectKeepsTheFirstOneAfterAnnouncement(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
-	id := r.idOf(web.Entity)
-	first := entity(kube.KindDeployment, "web")
+	id := r.idOf(serviceA.Entity)
+	first := entity(kube.KindDeployment, "service-a")
 
 	r.m.RecordSubject(id, first)
 	r.m.RecordSubject(id, entity(kube.KindDeployment, "other"))
 
-	assert.Equal(t, first, r.of(web.Entity).Subject)
+	assert.Equal(t, first, r.of(serviceA.Entity).Subject)
 	assert.Equal(t, first, r.m.Export()[0].Subject, "it is persisted")
 }

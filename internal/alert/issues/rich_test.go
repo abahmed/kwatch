@@ -10,9 +10,9 @@ import (
 
 func TestBodyIsCommonMark(t *testing.T) {
 	got := Body(providertest.Rich())
-	for _, want := range []string{"🔴 **payments** in **shop**",
+	for _, want := range []string{"🔴 **service-b** in **shop**",
 		"`boom *x* @​channel`",
-		"```\nkubectl logs payments -n shop\n```"} {
+		"```\nkubectl logs service-b -n shop\n```"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
@@ -22,9 +22,9 @@ func TestBodyIsCommonMark(t *testing.T) {
 func TestRichBodyJiraWiki(t *testing.T) {
 	got := RichBody(providertest.Rich(), notification.JiraDialect(),
 		"{noformat}")
-	for _, want := range []string{"🔴 *payments* in *shop*",
+	for _, want := range []string{"🔴 *service-b* in *shop*",
 		`{{boom \*x\* @​channel}}`,
-		"{noformat}\nkubectl logs payments -n shop\n{noformat}"} {
+		"{noformat}\nkubectl logs service-b -n shop\n{noformat}"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}

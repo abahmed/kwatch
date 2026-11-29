@@ -75,7 +75,7 @@ func TestInvestigateNodeReadsConditionsAndTopPods(t *testing.T) {
 	}))
 	usage := map[string][2]float64{
 		"etl-0": {3 << 30, 200}, "api-1": {512 << 20, 1500},
-		"idle": {0, 0}, "web-1": {1 << 30, 50}, "cache-0": {2 << 30, 10},
+		"idle": {0, 0}, "service-a-1": {1 << 30, 50}, "cache-0": {2 << 30, 10},
 	}
 	for name, u := range usage {
 		pod := inventory.CoreID(kube.KindPod, "shop", name)
@@ -93,9 +93,9 @@ func TestInvestigateNodeReadsConditionsAndTopPods(t *testing.T) {
 	want := map[string]string{
 		incident.FactNode: "Ready=False (KubeletNotReady), MemoryPressure",
 		incident.FactTopMemory: "etl-0 (3.0 GiB), cache-0 (2.0 GiB), " +
-			"web-1 (1.0 GiB)",
+			"service-a-1 (1.0 GiB)",
 		incident.FactTopCPU: "api-1 (1.5 cores), etl-0 (200m CPU), " +
-			"web-1 (50m CPU)",
+			"service-a-1 (50m CPU)",
 	}
 	for fact, text := range want {
 		got := evidenceOf(r, fact)

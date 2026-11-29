@@ -83,7 +83,7 @@ func TestOfferQueuedJobRejectsResolveWhenOnlyResolvesQueued(t *testing.T) {
 func TestPendingQueueCoalescesByConversation(t *testing.T) {
 	am := managerWithEntries([]providerEntry{{provider: &fakeProvider{}}})
 	for revision := 1; revision <= 3; revision++ {
-		m := *incidentJob("pod/web", "ns").incident
+		m := *incidentJob("pod/service-a", "ns").incident
 		m.Revision = revision
 		am.NotifyIncident(m)
 	}
@@ -101,7 +101,7 @@ func TestPendingQueueOverflowDeadLettersOnce(t *testing.T) {
 	deadBefore := registry.DeliveryDeadLetters.Load()
 	droppedBefore := registry.DeliveryPendingDropped.Load()
 
-	am.NotifyIncident(*resolveJob("pod/web").incident)
+	am.NotifyIncident(*resolveJob("pod/service-a").incident)
 	am.Notify("one too many")
 
 	assert.Equal(t, int64(2), registry.DeliveryDeadLetters.Load()-deadBefore)

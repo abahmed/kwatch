@@ -61,7 +61,7 @@ func metricsAPIHPAs() scenario {
 				"read CPU metrics.",
 			Root: "deployment/kube-system/metrics-server",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"horizontalpodautoscaler/shop/web"},
+			MustNotBlame: []string{"horizontalpodautoscaler/shop/service-a"},
 		},
 		build: buildMetricsAPIHPAs,
 	}
@@ -75,12 +75,12 @@ func buildMetricsAPIHPAs(c *cluster) {
 	c.list(clusterService(c, "kube-system", "metrics-server", 10250))
 	c.list(metricsSlice(c, server, true))
 	c.list(clusterAPIService(c, "True", "Passed", "all checks passed"))
-	namespaces := []string{"shop", "billing", "search", "orders"}
+	namespaces := []string{"shop", "service-c", "search", "orders"}
 	for _, ns := range namespaces {
-		w := c.deployment(ns, "web", "registry.example.com/web:7", 2)
+		w := c.deployment(ns, "service-a", "registry.example.com/service-a:7", 2)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-		c.list(clusterHPA(c, ns, "web", "True", "ValidMetricFound", ""))
+		c.list(clusterHPA(c, ns, "service-a", "True", "ValidMetricFound", ""))
 	}
 	c.after(time.Minute)
 	crash := "Error: tls: failed to load serving certificate"
@@ -89,7 +89,7 @@ func buildMetricsAPIHPAs(c *cluster) {
 			server.pod(1, "n1", crashLoop(1, "Error", crash, restarts)))
 		c.update(metricsSlice(c, server, false))
 		for _, ns := range namespaces {
-			hpa := clusterHPA(c, ns, "web", "False",
+			hpa := clusterHPA(c, ns, "service-a", "False",
 				"FailedGetResourceMetric", metricsServerFailure)
 			c.update(hpa)
 			c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",
@@ -109,7 +109,7 @@ func oneHPABadTarget() scenario {
 			Name: "one-hpa-bad-target",
 			Description: "One HPA reads a custom metric nobody serves; " +
 				"the metrics API and the other HPAs are healthy.",
-			Root: "horizontalpodautoscaler/shop/web", Tier: "digest",
+			Root: "horizontalpodautoscaler/shop/service-a", Tier: "digest",
 			MaxMessages: 2,
 			MustNotBlame: []string{"apiservice//v1beta1.metrics.k8s.io",
 				"deployment/kube-system/metrics-server"},
@@ -126,12 +126,12 @@ func buildOneHPABadTarget(c *cluster) {
 	c.list(clusterService(c, "kube-system", "metrics-server", 10250))
 	c.list(metricsSlice(c, server, true))
 	c.list(clusterAPIService(c, "True", "Passed", "all checks passed"))
-	namespaces := []string{"shop", "billing", "search", "orders"}
+	namespaces := []string{"shop", "service-c", "search", "orders"}
 	for _, ns := range namespaces {
-		w := c.deployment(ns, "web", "registry.example.com/web:7", 2)
+		w := c.deployment(ns, "service-a", "registry.example.com/service-a:7", 2)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-		c.list(clusterHPA(c, ns, "web", "True", "ValidMetricFound", ""))
+		c.list(clusterHPA(c, ns, "service-a", "True", "ValidMetricFound", ""))
 	}
 	c.after(time.Minute)
 	message := "the HPA was unable to compute the replica count: " +
@@ -139,7 +139,7 @@ func buildOneHPABadTarget(c *cluster) {
 		"requests_per_second: no matching metrics found for " +
 		"requests_per_second"
 	for n := int32(1); n <= 6; n++ {
-		hpa := clusterHPA(c, "shop", "web", "False",
+		hpa := clusterHPA(c, "shop", "service-a", "False",
 			"FailedGetPodsMetric", message)
 		c.update(hpa)
 		c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",

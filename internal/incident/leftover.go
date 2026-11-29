@@ -26,7 +26,7 @@ import (
 func (m *Manager) joinLeftover(
 	s detection.Finding, where placement,
 ) placement {
-	if s.Leftover.IsZero() || !lowAlone(s) || where.root == s.Leftover ||
+	if s.Leftover.IsZero() || !m.groupable(s) || where.root == s.Leftover ||
 		(m.leftovers[s.Leftover] < minLeftovers && !m.inLiveGroup(s)) {
 		return where
 	}
@@ -41,6 +41,22 @@ func (m *Manager) inLiveGroup(s detection.Finding) bool {
 	return p != nil && p.State != Resolved && p.Root == s.Leftover
 }
 
+// lapsedOutsideGroup is explanationLapsed for a finding that does not
+// move to the group of leftovers it was marked for. A leftover that
+// joins its group moves on evidence, the mark, not because a cause
+// lapsed: an announced incident rooted at a parked workload gives it
+// up to the group of its namespace like any other incident would, and
+// so does a restored one.
+func (m *Manager) lapsedOutsideGroup(
+	previous string, s detection.Finding, where placement,
+) bool {
+	if where.cause == nil && !s.Leftover.IsZero() &&
+		where.root == s.Leftover && m.groupable(s) {
+		return false
+	}
+	return m.explanationLapsed(previous, where)
+}
+
 // minLeftovers is how many objects make the leftovers of one backend a
 // group of their own.
 const minLeftovers = 2
@@ -52,7 +68,7 @@ func (m *Manager) noteLeftovers(s explain.Snapshot) {
 	for _, findings := range s.Findings {
 		var counted []inventory.EntityID
 		for _, f := range findings {
-			if f.Leftover.IsZero() || !lowAlone(f) ||
+			if f.Leftover.IsZero() || !m.groupable(f) ||
 				slices.Contains(counted, f.Leftover) {
 				continue
 			}
@@ -73,7 +89,7 @@ func (m *Manager) noteLeftovers(s explain.Snapshot) {
 func (m *Manager) regroupLeftovers(s explain.Snapshot) {
 	for _, findings := range s.Findings {
 		for _, f := range findings {
-			if f.Leftover.IsZero() || !lowAlone(f) ||
+			if f.Leftover.IsZero() || !m.groupable(f) ||
 				m.leftovers[f.Leftover] < minLeftovers {
 				continue
 			}

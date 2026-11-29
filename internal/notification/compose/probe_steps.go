@@ -17,7 +17,7 @@ var probeLines = map[string]string{
 }
 
 // probeCheckStep shows a failing probe as it is set: the controller's
-// pod template ("kubectl describe deploy/web", which outlives the pod),
+// pod template ("kubectl describe deploy/service-a", which outlives the pod),
 // or the pod itself when it has no controller that replaces it.
 func probeCheckStep(ref podRef, s detection.Finding) []notification.Step {
 	line, ok := probeLines[s.Reason]

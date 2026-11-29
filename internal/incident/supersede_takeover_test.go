@@ -18,7 +18,7 @@ func fourAnnouncedThenSharedCause(t *testing.T) (*rig, time.Time) {
 	t.Helper()
 	r := newRig(t, Config{})
 	var sigs []detection.Finding
-	for _, name := range []string{"cart", "search", "billing", "media"} {
+	for _, name := range []string{"cart", "search", "service-c", "media"} {
 		pod, _ := workload(r, name)
 		sigs = append(sigs,
 			sig(pod, reasons.CrashLoopBackOff, detection.Warning))

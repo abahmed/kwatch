@@ -28,15 +28,15 @@ func bootEndpointsQuiet() scenario {
 			Quiet: true, Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, api := bootWorkloads(c)
-			bootEndpointObjects(c, web, api)
-			bootPending(c, web, api)
+			serviceA, api := bootWorkloads(c)
+			bootEndpointObjects(c, serviceA, api)
+			bootPending(c, serviceA, api)
 			c.after(time.Minute)
 			bootNodes(c)
-			bootCreating(c, web, api)
+			bootCreating(c, serviceA, api)
 			c.after(3 * time.Minute)
-			bootReady(c, web, api, -1)
-			c.update(bootService(c, "web", web, true)...)
+			bootReady(c, serviceA, api, -1)
+			c.update(bootService(c, "service-a", serviceA, true)...)
 			c.update(bootService(c, "api", api, true)...)
 		},
 	}
@@ -58,27 +58,27 @@ func bootEndpointsStillDown() scenario {
 			Tail:         duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web, api := bootWorkloads(c)
-			bootEndpointObjects(c, web, api)
-			bootPending(c, web, api)
+			serviceA, api := bootWorkloads(c)
+			bootEndpointObjects(c, serviceA, api)
+			bootPending(c, serviceA, api)
 			c.after(time.Minute)
 			bootNodes(c)
-			bootCreating(c, web, api)
+			bootCreating(c, serviceA, api)
 			c.after(3 * time.Minute)
-			bootReady(c, web, api, 0)
+			bootReady(c, serviceA, api, 0)
 			c.update(api.pod(1, "n2", startedNow, notReady))
 			api.setReady(0)
 			c.update(api.objects())
-			c.update(bootService(c, "web", web, true)...)
+			c.update(bootService(c, "service-a", serviceA, true)...)
 		},
 	}
 }
 
 // bootEndpointObjects lists the Services of both workloads, their
 // endpoint slices and the webhook served by the API, none ready yet.
-func bootEndpointObjects(c *cluster, web, api *workload) {
+func bootEndpointObjects(c *cluster, serviceA, api *workload) {
 	var objects []runtime.Object
-	objects = append(objects, bootService(c, "web", web, false)...)
+	objects = append(objects, bootService(c, "service-a", serviceA, false)...)
 	objects = append(objects, bootService(c, "api", api, false)...)
 	hook := admissionMutatingHook(c, "policy", "policy", "shop", "api", 10)
 	c.list(append(objects, hook)...)

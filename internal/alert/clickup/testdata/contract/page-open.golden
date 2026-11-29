@@ -11,7 +11,7 @@ Content-Type: application/json
 Authorization: <redacted>
 
 {
-  "markdown_content": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\n```\npanic: out of memory\n```\n\nRef: kwatchkeyd0603fe338e68c0e",
-  "name": "🔴 payments in shop is crash-looping.",
+  "markdown_content": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\n```\npanic: out of memory\n```\n\nRef: kwatchkeyd0603fe338e68c0e",
+  "name": "🔴 service-b in shop is crash-looping.",
   "priority": 2
 }

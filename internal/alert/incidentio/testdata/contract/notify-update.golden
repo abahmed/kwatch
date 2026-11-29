@@ -4,7 +4,7 @@ Authorization: Bearer <redacted>
 
 {
   "deduplication_key": "kwatch-dev-p-42",
-  "description": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
+  "description": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
   "metadata": {
     "cluster": "dev",
     "namespaces": [
@@ -16,5 +16,5 @@ Authorization: Bearer <redacted>
     "severity": "critical"
   },
   "status": "firing",
-  "title": "🔴 payments in shop is still crash-looping."
+  "title": "🔴 service-b in shop is still crash-looping."
 }

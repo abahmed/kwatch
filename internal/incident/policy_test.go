@@ -33,10 +33,10 @@ func lostTraffic(p *Incident) *Incident {
 
 func TestTierDerivation(t *testing.T) {
 	node := entity(kube.KindNode, "n1")
-	deploy := entity(kube.KindDeployment, "web")
-	ingress := entity(kube.KindIngress, "web")
+	deploy := entity(kube.KindDeployment, "service-a")
+	ingress := entity(kube.KindIngress, "service-a")
 	webhook := entity(kube.KindValidatingHook, "policy")
-	route := entity("httproute", "web")
+	route := entity("httproute", "service-a")
 	crash := reasons.CrashLoopBackOff
 	cases := map[string]struct {
 		p    *Incident
@@ -252,7 +252,7 @@ func TestRoutineNeedsThreeDaysAtTheSameTime(t *testing.T) {
 }
 
 func TestTierRoutineIncidentGoesToDigest(t *testing.T) {
-	deploy := entity(kube.KindDeployment, "web")
+	deploy := entity(kube.KindDeployment, "service-a")
 	p := incidentOf(deploy, nil,
 		sig(deploy, reasons.CrashLoopBackOff, detection.Critical))
 	p.Occurrences = dailyOccurrences(3, 3, 3)
@@ -263,10 +263,10 @@ func TestTierRoutineIncidentGoesToDigest(t *testing.T) {
 
 func TestManagerRoutineRecurrenceIsDemotedToDigest(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	for day := 0; day < 3; day++ {
 		start := at(time.Duration(day) * 24 * time.Hour)
-		r.raise(start, web)
+		r.raise(start, serviceA)
 		ds := r.tick(start.Add(DefaultSettle))
 		wantAction(t, ds, Announce, "settled")
 		want := Notify
@@ -277,11 +277,11 @@ func TestManagerRoutineRecurrenceIsDemotedToDigest(t *testing.T) {
 			t.Fatalf("day %d tier = %v, want %v",
 				day, ds[0].Incident.Tier, want)
 		}
-		r.clear(start.Add(2*time.Minute), web)
+		r.clear(start.Add(2*time.Minute), serviceA)
 		r.tick(start.Add(2 * time.Minute))
 		r.tick(start.Add(2*time.Minute + DefaultHold))
 	}
-	if got := r.of(web.Entity).Tier; got != Digest {
+	if got := r.of(serviceA.Entity).Tier; got != Digest {
 		t.Fatalf("tier = %v, want Digest", got)
 	}
 }
@@ -290,7 +290,7 @@ func TestManagerSeverityOverrideAppliesToTier(t *testing.T) {
 	r := newRig(t, Config{
 		SeverityByReason: map[string]string{"crashloopbackoff": "low"},
 	})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	if got := r.only().Tier; got != Digest {
 		t.Fatalf("tier = %v, want Digest", got)
 	}
@@ -299,7 +299,7 @@ func TestManagerSeverityOverrideAppliesToTier(t *testing.T) {
 // A reopened page is held at notify but it paged: a rhythm or an old
 // age must not drop it to the digest, which would leave its alert open.
 func TestTierKeepsAHeldPageOutOfTheDigest(t *testing.T) {
-	deploy := entity(kube.KindDeployment, "web")
+	deploy := entity(kube.KindDeployment, "service-a")
 	p := incidentOf(deploy, nil,
 		sig(deploy, reasons.CrashLoopBackOff, detection.Critical))
 	p.Opened = at(3 * 24 * time.Hour)

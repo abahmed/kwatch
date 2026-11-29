@@ -24,7 +24,7 @@ func (s *watchSight) watching(id inventory.EntityID) bool {
 func restoredQuiet(t *testing.T, cfg Config) *rig {
 	t.Helper()
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 	fresh := newRig(t, cfg)
 	fresh.m.Restore(old.m.Export(), at(10*time.Minute))
 	return fresh
@@ -69,15 +69,15 @@ func TestRestoredIncidentWaitsForItsUnsyncedKind(t *testing.T) {
 // sustain counted from when kwatch first saw it) keeps the incident in
 // the grace: its finding is on its way back.
 func TestRestoredIncidentWaitsWhileFormerMemberIsWatched(t *testing.T) {
-	web := podSig("web").Entity
-	sight := &watchSight{watched: map[inventory.EntityID]bool{web: true}}
+	serviceA := podSig("service-a").Entity
+	sight := &watchSight{watched: map[inventory.EntityID]bool{serviceA: true}}
 	r := restoredQuiet(t, Config{Watching: sight.watching})
 	r.m.SettleGrace(at(2 * time.Minute))
 
 	wantNone(t, r.tick(at(5*time.Minute)))
 	assert.Equal(t, Open, r.only().State, "its finding is coming back")
 
-	r.raise(at(6*time.Minute), podSig("web"))
+	r.raise(at(6*time.Minute), podSig("service-a"))
 	wantNone(t, r.tick(at(6*time.Minute)))
 	got := r.only()
 	assert.Equal(t, Open, got.State)
@@ -87,8 +87,8 @@ func TestRestoredIncidentWaitsWhileFormerMemberIsWatched(t *testing.T) {
 // The upper bound still holds: a wait that never ends, or a kind that
 // never syncs, ends the grace at restoreGrace.
 func TestRestoredIncidentGraceKeepsItsUpperBound(t *testing.T) {
-	web := podSig("web").Entity
-	sight := &watchSight{watched: map[inventory.EntityID]bool{web: true}}
+	serviceA := podSig("service-a").Entity
+	sight := &watchSight{watched: map[inventory.EntityID]bool{serviceA: true}}
 	r := restoredQuiet(t, Config{Watching: sight.watching})
 	r.m.SettleGrace(at(2 * time.Minute))
 
@@ -117,11 +117,11 @@ func TestSettleGraceNeedsRestoredIncidentsAndCountsOnce(t *testing.T) {
 // An incident whose member is back is not held by its own finding's
 // onset: the wait counted on a member is that finding's.
 func TestRebuiltIgnoresWaitsOnCurrentMembers(t *testing.T) {
-	web := podSig("web").Entity
-	sight := &watchSight{watched: map[inventory.EntityID]bool{web: true}}
+	serviceA := podSig("service-a").Entity
+	sight := &watchSight{watched: map[inventory.EntityID]bool{serviceA: true}}
 	r := restoredQuiet(t, Config{Watching: sight.watching})
 	r.m.SettleGrace(at(2 * time.Minute))
-	r.raise(at(time.Minute), podSig("web"))
+	r.raise(at(time.Minute), podSig("service-a"))
 	r.tick(at(time.Minute))
 
 	p := r.m.incidents[r.only().ID]

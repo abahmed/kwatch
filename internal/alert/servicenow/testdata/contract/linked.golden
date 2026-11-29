@@ -14,8 +14,8 @@ Accept: application/json
 {
   "correlation_display": "kwatch",
   "correlation_id": "kwatchkey3789c0f3c9b01dc5",
-  "description": "🔴 payments in shop is crash-looping.\nCaused by: Node n1 is not ready.\nCause in dashboard: https://kwatch.example/issues/p-cause\nEarlier times: https://kwatch.example/issues?status=all&like=p-link\nOpen in dashboard: https://kwatch.example/issues/p-link\n\n----\npanic: out of memory\n----\n\nRef: kwatchkey3789c0f3c9b01dc5",
+  "description": "🔴 service-b in shop is crash-looping.\nCaused by: Node n1 is not ready.\nCause in dashboard: https://kwatch.example/issues/p-cause\nEarlier times: https://kwatch.example/issues?status=all&like=p-link\nOpen in dashboard: https://kwatch.example/issues/p-link\n\n----\npanic: out of memory\n----\n\nRef: kwatchkey3789c0f3c9b01dc5",
   "impact": "1",
-  "short_description": "🔴 payments in shop is crash-looping.",
+  "short_description": "🔴 service-b in shop is crash-looping.",
   "urgency": "1"
 }

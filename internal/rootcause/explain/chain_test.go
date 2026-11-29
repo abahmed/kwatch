@@ -135,7 +135,7 @@ func TestChainStopsAtThreeSteps(t *testing.T) {
 	chainNode(f, 1)
 	callee := "postgres"
 	var last tier
-	for i, name := range []string{"api", "gateway", "web", "edge"} {
+	for i, name := range []string{"api", "gateway", "service-a", "edge"} {
 		last = chainTier(f, name, callee, false, f.nodes("z", "x"+name)[0])
 		failTier(f, last, 3+i)
 		callee = name
@@ -200,15 +200,15 @@ func TestChainNeverPassesThroughAHealthyStep(t *testing.T) {
 	f := newFixture(t)
 	chainNode(f, 1)
 	healthy := chainTier(f, "api", "postgres", true, f.nodes("z", "n3")[0])
-	web := chainTier(f, "web", "api", false, f.nodes("z", "n4")[0])
-	failTier(f, web, 4)
+	serviceA := chainTier(f, "service-a", "api", false, f.nodes("z", "n4")[0])
+	failTier(f, serviceA, 4)
 	_ = healthy
 
 	e := f.explain()
 
-	if c, ok := e.CauseOf(containerOf(web.pods[0])); ok &&
+	if c, ok := e.CauseOf(containerOf(serviceA.pods[0])); ok &&
 		c.Root.String() == "node//n1" {
-		t.Fatal("the API is healthy: the node cannot reach the web tier")
+		t.Fatal("the API is healthy: the node cannot reach the service-a tier")
 	}
 }
 

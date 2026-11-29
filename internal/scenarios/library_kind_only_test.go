@@ -34,8 +34,8 @@ func kindOnlyJoinsAddress() scenario {
 				"reached: one incident named by the address.",
 			Root: "external-endpoint//10.0.7.20:6379", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"node//n1", "deployment/shop/pricing",
-				"deployment/shop/tracking"},
+			MustNotBlame: []string{"node//n1", "deployment/shop/queue",
+				"deployment/shop/svc-1"},
 		},
 		build: func(c *cluster) {
 			buildKindStorm(c, cacheKindLine)
@@ -54,8 +54,8 @@ func kindOnlyOtherKind() scenario {
 				"cannot reach; two others cannot reach their database " +
 				"and are not attached to the cache.",
 			Root: "external-endpoint//10.0.7.20:6379", Tier: "notify",
-			OtherRoots: []string{"deployment/shop/pricing",
-				"deployment/shop/tracking"},
+			OtherRoots: []string{"deployment/shop/queue",
+				"deployment/shop/svc-1"},
 			MaxMessages:  4,
 			MustNotBlame: []string{"node//n1"},
 		},
@@ -65,24 +65,24 @@ func kindOnlyOtherKind() scenario {
 	}
 }
 
-// buildKindStorm crashes accounts, billing and fleet with the cache's
-// address, and pricing and tracking with other, at the same time.
+// buildKindStorm crashes app-h, service-c and frontend with the cache's
+// address, and queue and svc-1 with other, at the same time.
 func buildKindStorm(c *cluster, other string) {
 	c.list(c.node("n1", "zone-a"))
-	lines := map[string]string{"accounts": cacheAddressLine,
-		"billing": cacheAddressLine, "fleet": cacheAddressLine,
-		"pricing": other, "tracking": other}
-	var fleet []*workload
-	for _, app := range []string{"accounts", "billing", "fleet",
-		"pricing", "tracking"} {
+	lines := map[string]string{"app-h": cacheAddressLine,
+		"service-c": cacheAddressLine, "frontend": cacheAddressLine,
+		"queue": other, "svc-1": other}
+	var pool []*workload
+	for _, app := range []string{"app-h", "service-c", "frontend",
+		"queue", "svc-1"} {
 		w := c.deployment("shop", app, "registry.example.com/"+app+":3", 1)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"))
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
 	c.after(5 * time.Minute)
 	for restarts := int32(1); restarts <= 5; restarts++ {
-		for _, w := range fleet {
+		for _, w := range pool {
 			c.update(w.pod(0, "n1", crashLoop(1, "Error",
 				lines[w.deployment.Name], restarts)))
 			w.setReady(0)

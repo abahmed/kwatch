@@ -1,7 +1,7 @@
 {
   "name": "hpa-flapping-scale-up-down",
   "description": "An HPA scales a Deployment from three to six replicas and back every few minutes for half an hour.",
-  "root": "horizontalpodautoscaler/shop/web",
+  "root": "horizontalpodautoscaler/shop/service-a",
   "tier": "digest",
   "maxMessages": 2,
   "mustNotBlame": [

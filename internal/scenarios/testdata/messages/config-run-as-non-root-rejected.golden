@@ -1,15 +1,13 @@
 10:02:15 settled
-🟠 ledger in billing (prod-eu-1) has never worked since it was created at 10:01 UTC. It fails with "container has runAsNonRoot and image will run as root (pod: "ledger_billing", container: app)". Every app that uses it is failing. To see why the container cannot start, run kubectl describe pods ledger- -n billing
-Proof: both replicas fail, on 2 nodes.
-🟠 ledger in billing (prod-eu-1) has never worked since it was created at 10:01 UTC.
-| 🟠 **ledger** in **billing** (**prod-eu-1**) has never worked since it was created at 10:01 UTC.
+🟠 ledger in service-c (prod-eu-1) has never worked since it was created at 10:01 UTC. Cause not found yet: its node and registry are healthy and unchanged. It fails with "container has runAsNonRoot and image will run as root (pod: "ledger_service-c", container: app)". To see why the container cannot start, run kubectl describe pods ledger- -n service-c
+🟠 ledger in service-c (prod-eu-1) has never worked since it was created at 10:01 UTC.
+| 🟠 **ledger** in **service-c** (**prod-eu-1**) has never worked since it was created at 10:01 UTC.
+| Cause not found yet: its node and registry are healthy and unchanged.
 | It fails with
 | ```
-| container has runAsNonRoot and image will run as root (pod: "ledger_billing", container: app)
+| container has runAsNonRoot and image will run as root (pod: "ledger_service-c", container: app)
 | ```
-| Every app that uses it is failing.
 | To see why the container cannot start, run
 | ```
-| kubectl describe pods ledger- -n billing
+| kubectl describe pods ledger- -n service-c
 | ```
-| *Proof: both replicas fail, on 2 nodes.*

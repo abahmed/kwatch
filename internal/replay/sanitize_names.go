@@ -7,11 +7,11 @@ import (
 
 // Names inside kept text. The text is split into tokens of letters,
 // digits, dots and hyphens; everything else (spaces, quotes, "_", ":",
-// "/") separates them, so "volume_billing-api" and "pvc/data-0" still
+// "/") separates them, so "volume_service-c-api" and "pvc/data-0" still
 // show their names. Names match whatever their case.
 //
 //   - A name the log hid gets its pseudonym.
-//   - A name right after a Kubernetes kind ("configmap \"billing\"",
+//   - A name right after a Kubernetes kind ("configmap \"service-c\"",
 //     "pvc/data-0", "Secret db-creds") is hidden even when the log never
 //     saw the object: a message about a missing object names it.
 //   - A dotted name is kept when it is a number, an address, a version,
@@ -228,7 +228,7 @@ func allNumbery(lowers []string) bool {
 // codeIdentifier reports a dotted code name: its last label is written
 // like a type ("app.ConfigError", "java.lang.Error"), or a lower-case
 // method follows one ("Main.run"). A capitalized label elsewhere is not
-// enough: "db.Prod.acme.xyz" and "Billing.Example.Fr" are hosts. Hosts
+// enough: "db.Prod.acme.xyz" and "Service-c.Example.Fr" are hosts. Hosts
 // ending in a top-level domain are ruled out by the caller.
 func codeIdentifier(labels []string) bool {
 	last := labels[len(labels)-1]

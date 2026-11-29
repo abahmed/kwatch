@@ -26,22 +26,22 @@ func activityLine(r ActivityResponse) string {
 func TestActivityDerivesNewUrgentReopenedAndResolved(t *testing.T) {
 	fresh := testIncident("f", "shop", -10*time.Minute)
 	fresh.Occurrences = []time.Time{fresh.Opened}
-	paged := testIncident("p", "pay", -3*time.Hour)
+	paged := testIncident("p", "service-i", -3*time.Hour)
 	paged.Tier = incident.Page
 	paged.Timeline = []incident.Event{
 		{At: before(2 * time.Hour), Text: "still failing: paging again"},
 		{At: before(5 * time.Minute), Text: "still failing: paging again"},
 		{At: before(4 * time.Minute), Text: "acknowledged on x"}}
-	back := testIncident("b", "web", -20*time.Minute)
+	back := testIncident("b", "service-a", -20*time.Minute)
 	back.Occurrences = []time.Time{before(5 * time.Hour), back.Opened}
 	back.History = []incident.Occurrence{{Opened: before(5 * time.Hour),
 		Resolved: before(30 * time.Minute)}}
-	done := testIncident("d", "web", -2*time.Hour)
+	done := testIncident("d", "service-a", -2*time.Hour)
 	done.State, done.Resolved = incident.Resolved, before(time.Minute)
-	moved := testIncident("m", "web", -2*time.Hour)
+	moved := testIncident("m", "service-a", -2*time.Hour)
 	moved.State, moved.Resolved = incident.Resolved, before(time.Minute)
 	moved.SupersededBy = "f"
-	quiet := testIncident("q", "web", -time.Minute)
+	quiet := testIncident("q", "service-a", -time.Minute)
 	quiet.Tier = incident.Silent
 	items := []incident.Incident{fresh, paged, back, done, moved, quiet}
 
@@ -57,8 +57,8 @@ func TestActivityDerivesNewUrgentReopenedAndResolved(t *testing.T) {
 	if got := activityLine(day); got != want {
 		t.Errorf("24h = %q, want %q", got, want)
 	}
-	if e := hour.Events[1]; e.Title != "Deployment app-p in pay" ||
-		e.Severity != "page" || e.Namespace != "pay" ||
+	if e := hour.Events[1]; e.Title != "Deployment app-p in service-i" ||
+		e.Severity != "page" || e.Namespace != "service-i" ||
 		e.Workload != "app-p" || e.WorkloadKind != "Deployment" ||
 		e.State != "open" {
 		t.Errorf("event = %+v", e)
@@ -182,7 +182,7 @@ func TestActivityLeavesOutChangesNobodyWasToldAbout(t *testing.T) {
 	blip.Announced = time.Time{}
 	blip.Occurrences = []time.Time{blip.Opened}
 	blip.State, blip.Resolved = incident.Resolved, before(19*time.Minute)
-	back := testIncident("b", "web", -5*time.Minute)
+	back := testIncident("b", "service-a", -5*time.Minute)
 	back.Occurrences = []time.Time{before(50 * time.Minute),
 		before(40 * time.Minute), back.Opened}
 	back.History = []incident.Occurrence{

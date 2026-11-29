@@ -15,19 +15,19 @@ import (
 func keptMember(t *testing.T, swing bool) (detection.Mode, stage) {
 	t.Helper()
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	first := entity(kube.KindConfigMap, "cfg-a")
 	second := entity(kube.KindConfigMap, "cfg-b")
-	r.cause(web.Entity, first, "cfg-a changed")
-	r.raise(at(0), web)
+	r.cause(serviceA.Entity, first, "cfg-a changed")
+	r.raise(at(0), serviceA)
 	r.tick(at(DefaultSettle))
-	r.cause(web.Entity, second, "cfg-b changed")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, second, "cfg-b changed")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	r.tick(at(2*time.Minute + time.Second))
 	if swing {
-		r.cause(web.Entity, first, "cfg-a changed")
+		r.cause(serviceA.Entity, first, "cfg-a changed")
 	}
-	worse := web
+	worse := serviceA
 	worse.Severity = detection.Critical
 	worse.Mode = detection.ModeCrashLoop
 	r.apply(at(2*time.Minute+20*time.Second), detection.Changed, worse)
@@ -56,7 +56,7 @@ func TestDetachedMemberRefreshesTheTier(t *testing.T) {
 	node := entity(kube.KindNode, "n1")
 	node.Namespace = ""
 	crit := sig(node, reasons.NodeNotReady, detection.Critical)
-	warn := sig(entity(kube.KindPod, "web"), reasons.CrashLoopBackOff,
+	warn := sig(entity(kube.KindPod, "service-a"), reasons.CrashLoopBackOff,
 		detection.Warning)
 	r.cause(warn.Entity, node, "node n1")
 	r.raise(at(0), crit, warn)
@@ -80,10 +80,10 @@ func TestSteadyFlapperReturnsToOpen(t *testing.T) {
 	if r.only().State != Flapping {
 		t.Fatalf("not flapping: %v", r.only().State)
 	}
-	web := podSig("web")
-	r.cause(web.Entity, entity(kube.KindNode, "n1"),
+	serviceA := podSig("service-a")
+	r.cause(serviceA.Entity, entity(kube.KindNode, "n1"),
 		"node n1 is out of memory")
-	worse := web
+	worse := serviceA
 	worse.Mode = detection.ModeCrashLoop
 	r.apply(at(19*time.Minute+10*time.Second), detection.Changed, worse)
 	var ds []Decision

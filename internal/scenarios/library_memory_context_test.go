@@ -141,7 +141,7 @@ func oomHistory(
 }
 
 // readinessTimeoutAtCPULimit: the liveness probe times out while each
-// web container uses 198m of its 200m CPU limit; the kernel throttles
+// service-a container uses 198m of its 200m CPU limit; the kernel throttles
 // it only lightly, so the throttled share alone says little.
 func readinessTimeoutAtCPULimit() scenario {
 	return scenario{
@@ -149,7 +149,7 @@ func readinessTimeoutAtCPULimit() scenario {
 			Name: "liveness-timeout-at-cpu-limit",
 			Description: "Liveness probes time out while the containers " +
 				"run at their 200m CPU limit with little throttling.",
-			Root: "deployment/shop/web", Tier: "notify", MaxMessages: 2,
+			Root: "deployment/shop/service-a", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) { buildCPURounds(c, 198, 20) },
@@ -164,14 +164,14 @@ func livenessTimeoutUnderCPULimit() scenario {
 			Name: "liveness-timeout-under-cpu-limit",
 			Description: "Liveness probes time out while the containers " +
 				"use a quarter of their CPU limit; CPU is not mentioned.",
-			Root: "deployment/shop/web", Tier: "notify", MaxMessages: 2,
+			Root: "deployment/shop/service-a", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) { buildCPURounds(c, 50, 2) },
 	}
 }
 
-// buildCPURounds runs liveness kill rounds of shop/web with the given
+// buildCPURounds runs liveness kill rounds of shop/service-a with the given
 // CPU use (millicores) and throttled share read each round.
 func buildCPURounds(c *cluster, milli, throttled float64) {
 	w := throttledWorkload(c)

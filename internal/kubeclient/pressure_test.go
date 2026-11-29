@@ -100,7 +100,7 @@ func TestPressureTripperNotesThrottledAndSlowRequests(t *testing.T) {
 	call("https://api/api/v1/namespaces/a/pods/b/log?follow=true")
 	assert.False(t, p.High(), "streams are long by design")
 	call("https://api/api/v1/namespaces/a/pods/b")
-	call("https://api/apis/apps/v1/namespaces/a/deployments/web")
+	call("https://api/apis/apps/v1/namespaces/a/deployments/service-a")
 	assert.True(t, p.High(), "a 429 and two slow GETs by name")
 }
 
@@ -138,7 +138,7 @@ func TestTimedRequestIsAGetOfOneObject(t *testing.T) {
 		"/api/v1/namespaces/a/pods/b":                         true,
 		"/api/v1/nodes/n1":                                    true,
 		"/api/v1/namespaces/kube-system":                      true,
-		"/apis/apps/v1/namespaces/a/deployments/web":          true,
+		"/apis/apps/v1/namespaces/a/deployments/service-a":    true,
 		"/apis/storage.k8s.io/v1/storageclasses/fast":         true,
 		"/api/v1/pods":                                        false,
 		"/api/v1/namespaces":                                  false,

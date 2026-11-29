@@ -145,6 +145,7 @@ type Server struct {
 	assets      *assets
 	sources     sources
 	texts       textCache
+	whys        whyCache
 	schemes     schemeLog
 	live        *liveHub
 	started     bool

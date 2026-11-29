@@ -124,7 +124,7 @@ func TestControlPlaneMetricsCompareTheSameProcess(t *testing.T) {
 	_, ok := next(planeBody{process: 1, writeFast: 1000})
 	assert.False(t, ok, "first sample of server A")
 	_, ok = next(planeBody{process: 2, writeFast: 900000})
-	assert.False(t, ok, "first sample of server B is no delta against A")
+	assert.False(t, ok, "first sample of server B is no difference against A")
 	_, ok = next(planeBody{process: 1, writeFast: 1100, writeSlow: 1})
 	assert.True(t, ok, "A against its own earlier sample")
 	_, ok = next(planeBody{process: 2, writeFast: 900100})

@@ -5,7 +5,7 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "rolebinding/shop/web-config-reader",
+    "rolebinding/shop/service-a-config-reader",
     "node//n1",
     "node//n2"
   ]

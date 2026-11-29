@@ -14,12 +14,12 @@ import (
 // plural rewrites only touch the sentences kwatch built.
 func TestRewritesLeaveQuotedPodTextAlone(t *testing.T) {
 	names := map[inventory.Kind]string{"certificate": "Certificate"}
-	in := []sentence{{part: partProof, text: `certificate web fails with ` +
+	in := []sentence{{part: partProof, text: `certificate service-a fails with ` +
 		`"x509: certificate signed by unknown authority"`}}
 
 	got := respell(in, names)[0].text
 
-	want := `Certificate web fails with ` +
+	want := `Certificate service-a fails with ` +
 		`"x509: certificate signed by unknown authority"`
 	if got != want {
 		t.Errorf("respell = %q, want %q", got, want)
@@ -43,7 +43,7 @@ func TestRewritesLeaveQuotedPodTextAlone(t *testing.T) {
 }
 
 func TestPredicateAndContainerPhraseNeverEndEmpty(t *testing.T) {
-	id := inventory.CoreID("container", "shop", "web-1/migrate")
+	id := inventory.CoreID("container", "shop", "service-a-1/migrate")
 	if got := predicate(id, ""); got != "is failing" {
 		t.Errorf("predicate of nothing = %q", got)
 	}
@@ -104,7 +104,7 @@ func TestResolveAtStillBrokenCapDoesNotClaimHealth(t *testing.T) {
 	msg := Writer{}.Write(d, writerNow)
 
 	if strings.Contains(msg.Note, "healthy again") ||
-		!strings.Contains(msg.Note, "stopped tracking") ||
+		!strings.Contains(msg.Note, "stopped watching") ||
 		!strings.Contains(msg.Note, "still") {
 		t.Errorf("note = %q", msg.Note)
 	}
@@ -115,7 +115,7 @@ func TestResolveAtStillBrokenCapDoesNotClaimHealth(t *testing.T) {
 func TestSummariesCarryTheRoutesOfTheirMembers(t *testing.T) {
 	d := announce(podCrash(incident.Notify))
 	other := announce(podCrash(incident.Page))
-	other.Incident.Root = inventory.CoreID("pod", "billing", "b-1")
+	other.Incident.Root = inventory.CoreID("pod", "service-c", "b-1")
 	for key, f := range other.Incident.Members {
 		f.Entity = other.Incident.Root
 		f.Reason = "OOMKilled"
@@ -140,7 +140,7 @@ func TestSummariesCarryTheRoutesOfTheirMembers(t *testing.T) {
 		found := false
 		for _, alt := range r.AnyOf {
 			found = found || (alt.Reasons[0] == "OOMKilled" &&
-				alt.Namespaces[0] == "billing")
+				alt.Namespaces[0] == "service-c")
 		}
 		if !found {
 			t.Errorf("%s alternatives = %+v", name, r.AnyOf)

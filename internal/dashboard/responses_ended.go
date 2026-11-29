@@ -48,7 +48,7 @@ type DeliveryDetail struct {
 
 // IncidentEnd is how the incident ended and what the page cannot show.
 //
-// StillCrashing marks a stopped-tracking resolve (the list item's
+// StillCrashing marks a stopped-watching resolve (the list item's
 // StoppedTracking) that held because a container kept crashing. Moved
 // links the incidents it was moved into or that were moved into it,
 // those kwatch still keeps. ChangedBeforeRecovery are the changes made

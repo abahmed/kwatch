@@ -1,0 +1,11 @@
+{
+  "name": "job-failed-then-deleted-with-pods",
+  "description": "A Job that failed is deleted with its pod by its owner five minutes later; it never completed, so the resolve must not call it healthy.",
+  "root": "job/batch/migrate-schema",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "20m0s"
+}

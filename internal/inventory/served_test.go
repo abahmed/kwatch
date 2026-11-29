@@ -20,17 +20,18 @@ func servedNames(served []ServedRevision) []string {
 // recently served; the oldest sighting goes first.
 func TestMarkServedKeepsTheMostRecentRevisions(t *testing.T) {
 	m := NewModel(Options{})
-	w := CoreID("deployment", "shop", "web")
+	w := CoreID("deployment", "shop", "service-a")
 	for i := range MaxServedRevisions + 2 {
 		at := servedBase.Add(time.Duration(i) * 2 * time.Hour)
-		if !m.MarkServed(w, fmt.Sprintf("web-%d", i), at) {
+		if !m.MarkServed(w, fmt.Sprintf("service-a-%d", i), at) {
 			t.Fatalf("revision %d: want a change", i)
 		}
 	}
 
 	got := servedNames(m.ServedRevisions(w, time.Time{}))
 
-	want := []string{"web-2", "web-3", "web-4", "web-5", "web-6"}
+	want := []string{"service-a-2", "service-a-3", "service-a-4", "service-a-5",
+		"service-a-6"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("served = %v, want %v", got, want)
 	}
@@ -60,13 +61,13 @@ func TestMarkServedRefreshesHourly(t *testing.T) {
 // forgotten, by a later sighting and by the prune.
 func TestServedRevisionsExpire(t *testing.T) {
 	m := NewModel(Options{})
-	w := CoreID("deployment", "shop", "web")
-	m.MarkServed(w, "web-old", servedBase)
+	w := CoreID("deployment", "shop", "service-a")
+	m.MarkServed(w, "service-a-old", servedBase)
 	later := servedBase.Add(ServedRetention + time.Hour)
-	m.MarkServed(w, "web-new", later)
+	m.MarkServed(w, "service-a-new", later)
 	if got := servedNames(m.ServedRevisions(w, time.Time{})); fmt.Sprint(
-		got) != "[web-new]" {
-		t.Fatalf("served = %v, want only web-new", got)
+		got) != "[service-a-new]" {
+		t.Fatalf("served = %v, want only service-a-new", got)
 	}
 
 	gone := CoreID("daemonset", "ops", "agent")
@@ -86,12 +87,12 @@ func TestServedRevisionsExpire(t *testing.T) {
 // deletion or reconstructed it after a restart.
 func TestServedRevisionsGoWithTheWorkload(t *testing.T) {
 	m := NewModel(Options{})
-	w := CoreID("deployment", "shop", "web")
+	w := CoreID("deployment", "shop", "service-a")
 	if _, err := m.Apply(Observation{Kind: Observed, Source: "test",
 		Entity: w, At: servedBase}); err != nil {
 		t.Fatal(err)
 	}
-	m.MarkServed(w, "web-1", servedBase)
+	m.MarkServed(w, "service-a-1", servedBase)
 	if _, err := m.Apply(Observation{Kind: Gone, Source: "test",
 		Entity: w, At: servedBase.Add(time.Minute)}); err != nil {
 		t.Fatal(err)
@@ -100,7 +101,7 @@ func TestServedRevisionsGoWithTheWorkload(t *testing.T) {
 		t.Fatalf("after deletion served = %v, want none", got)
 	}
 
-	m.MarkServed(w, "web-2", servedBase.Add(time.Hour))
+	m.MarkServed(w, "service-a-2", servedBase.Add(time.Hour))
 	m.ForgetServed(w)
 	if got := m.ServedRevisions(w, time.Time{}); len(got) != 0 {
 		t.Fatalf("after forget served = %v, want none", got)
@@ -111,19 +112,20 @@ func TestServedRevisionsGoWithTheWorkload(t *testing.T) {
 // is already remembered.
 func TestRestoreServedIsBounded(t *testing.T) {
 	m := NewModel(Options{})
-	w := CoreID("deployment", "shop", "web")
+	w := CoreID("deployment", "shop", "service-a")
 	var saved []ServedRevision
 	for i := range 8 {
-		saved = append(saved, ServedRevision{Name: fmt.Sprintf("web-%d", i),
+		saved = append(saved, ServedRevision{Name: fmt.Sprintf("service-a-%d", i),
 			At: servedBase.Add(time.Duration(i) * time.Hour)})
 	}
-	saved = append(saved, ServedRevision{Name: "web-7",
+	saved = append(saved, ServedRevision{Name: "service-a-7",
 		At: servedBase.Add(time.Hour)}, ServedRevision{})
 
 	m.RestoreServed(w, saved, servedBase.Add(2*time.Hour))
 
 	got := servedNames(m.ServedRevisions(w, time.Time{}))
-	want := []string{"web-3", "web-4", "web-5", "web-6", "web-7"}
+	want := []string{"service-a-3", "service-a-4", "service-a-5", "service-a-6",
+		"service-a-7"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("served = %v, want %v", got, want)
 	}

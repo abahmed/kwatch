@@ -17,7 +17,7 @@ func addressIngress(
 	tls []networkingv1.IngressTLS, rules ...networkingv1.IngressRule,
 ) *networkingv1.Ingress {
 	return &networkingv1.Ingress{
-		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "kwatch"},
+		ObjectMeta: metav1.ObjectMeta{Name: "service-a", Namespace: "kwatch"},
 		Spec:       networkingv1.IngressSpec{TLS: tls, Rules: rules},
 	}
 }
@@ -68,7 +68,7 @@ func TestPublicAddressesOfIngressFollowTLS(t *testing.T) {
 	)
 	got := describedAddresses(t, ing)
 	require.Len(t, got, 2)
-	id := inventory.CoreID(kube.KindIngress, "kwatch", "web")
+	id := inventory.CoreID(kube.KindIngress, "kwatch", "service-a")
 	assert.ElementsMatch(t, []kube.PublicAddress{
 		{Scheme: "https", Host: "kwatch.example.com", Path: "/",
 			Service: "kwatch-dashboard", Port: "dashboard", Source: id},

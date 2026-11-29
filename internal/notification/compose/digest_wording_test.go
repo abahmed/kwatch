@@ -23,8 +23,8 @@ func TestItemLineKeepsASentenceWhoseVerbComesFirst(t *testing.T) {
 		"Dec 4, 2025: their finalizer a.io/cleanup is never removed."
 	assert.Equal(t, strings.TrimSuffix(title, "."),
 		itemLine(title, "arc-system"))
-	assert.Equal(t, "Service web (shop) — failing",
-		itemLine("Service web in shop is failing.", "shop"))
+	assert.Equal(t, "Service service-a (shop) — failing",
+		itemLine("Service service-a in shop is failing.", "shop"))
 }
 
 func TestProseNameShortensGeneratedNames(t *testing.T) {

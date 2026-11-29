@@ -16,7 +16,7 @@ import (
 func announceWith(t *testing.T, nonce string) Decision {
 	t.Helper()
 	r := newRig(t, Config{IDNonce: nonce})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	for _, d := range r.tick(at(10 * time.Minute)) {
 		if d.Action == Announce {
 			return d
@@ -47,7 +47,7 @@ func TestAlertKeySurvivesStoreReset(t *testing.T) {
 
 func TestAlertKeyIsPersistedAndDerivedForOldRecords(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.tick(at(10 * time.Minute))
 	records := r.m.Export()
 	want := records[0].AlertKey
@@ -67,13 +67,13 @@ func TestAlertKeyIsPersistedAndDerivedForOldRecords(t *testing.T) {
 // same one, or the old alert would never be resolved.
 func TestAlertKeyStaysWhenCauseIsRevised(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	key := r.of(web.Entity).AlertKey
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	key := r.of(serviceA.Entity).AlertKey
 	node := entity(kube.KindNode, "n1")
 
-	r.cause(web.Entity, node, "node n1 is out of memory")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	ds := r.tick(at(2*time.Minute + DefaultReviseSettle))
 
 	wantAction(t, ds, Update, ReasonCauseRevised)
@@ -88,18 +88,18 @@ func TestAlertKeyStaysWhenCauseIsRevised(t *testing.T) {
 // or the two would update and resolve each other's alert.
 func TestAlertKeyIsNotSharedAfterAReroot(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	oldKey := r.of(web.Entity).AlertKey
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	oldKey := r.of(serviceA.Entity).AlertKey
 	node := entity(kube.KindNode, "n1")
-	r.cause(web.Entity, node, "node n1 is out of memory")
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 	wantAction(t, r.tick(at(2*time.Minute+DefaultReviseSettle)),
 		Update, ReasonCauseRevised)
 
 	// Another workload now fails because of the old root.
 	api := podSig("api")
-	r.cause(api.Entity, web.Entity, "web is failing")
+	r.cause(api.Entity, serviceA.Entity, "service-a is failing")
 	r.raise(at(5*time.Minute), api)
 	wantAction(t, r.tick(at(5*time.Minute+DefaultSettle)), Announce,
 		"settled")
@@ -123,7 +123,7 @@ func TestAlertKeyIsNotSharedAfterAReroot(t *testing.T) {
 
 func TestFreeAlertKeyNumbersACollision(t *testing.T) {
 	m := NewManager(Config{IDNonce: testNonce}, nil)
-	root := entity(kube.KindDeployment, "web")
+	root := entity(kube.KindDeployment, "service-a")
 	first := &Incident{ID: "a", Root: root, State: Open}
 	first.AlertKey = alertKey(root, "")
 	m.incidents = map[string]*Incident{"a": first}

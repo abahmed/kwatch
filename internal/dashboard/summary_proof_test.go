@@ -135,13 +135,13 @@ func TestSummaryProofReadsTheLatestBreakWithoutLiveContainers(t *testing.T) {
 	code := 1
 	at := testEpoch.Add(-time.Minute)
 	d := IncidentDetail{Snapshot: &BreakSnapshot{Containers: []ContainerRow{
-		{Container: "web", Restarts: 3, LastReason: "Error",
+		{Container: "service-a", Restarts: 3, LastReason: "Error",
 			LastExitCode: &code, LastFinished: at}}}}
 
 	got := proofOf(&d)
 
 	require.Len(t, got, 1)
-	assert.Equal(t, "Container web stopped: Error (exit code 1)",
+	assert.Equal(t, "Container service-a stopped: Error (exit code 1)",
 		got[0].Text)
 	assert.True(t, at.Equal(got[0].At))
 }

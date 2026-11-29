@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -46,11 +47,7 @@ func crashed(e inventory.Entity, now time.Time, hold time.Duration) bool {
 		a.Value.AsText() == reasons.CrashLoopBackOff {
 		return true
 	}
-	code, ok := e.Attribute(kube.AttrLastExitCode)
-	if !ok {
-		return false
-	}
-	if n, isNumber := code.Value.AsNumber(); !isNumber || n == 0 {
+	if !judge.ErrorExit(e) {
 		return false
 	}
 	a, ok := e.Attribute(kube.AttrLastFinished)

@@ -3,7 +3,7 @@ Content-Type: application/json
 Authorization: AccessKey <redacted>
 
 {
-  "body": "🔴 payments in shop is crash-looping.",
+  "body": "🔴 service-b in shop is crash-looping.",
   "originator": "kwatch",
   "recipients": [
     "+12025550100"

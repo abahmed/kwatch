@@ -39,7 +39,7 @@ func newIntroRig(t *testing.T) *introRig {
 			Root: inventory.EntityID{Kind: kube.KindDeployment,
 				Namespace: "shop", Name: name}, PagedKnown: true}
 	}
-	r.e.deps.Incidents.Restore([]incident.Record{mk("a", "web"),
+	r.e.deps.Incidents.Restore([]incident.Record{mk("a", "service-a"),
 		mk("b", "api")}, time.Time{})
 	return r
 }

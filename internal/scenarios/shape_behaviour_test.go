@@ -30,7 +30,7 @@ func TestShapeSaysWhyMembersAreOneIssue(t *testing.T) {
 		"readiness-outage-shared-database": "Grouped because all 7 " +
 			"workloads call 10.0.9.40:5432.",
 		"shared-panic-storm": "Grouped because 4 workloads log the " +
-			"same error: panic: license check failed for tenant 23.",
+			"same error: panic: license check failed for tenant 108.",
 		"change-blast-overlap": "Grouped because both workloads read " +
 			"ConfigMap app-defaults.",
 	} {
@@ -80,11 +80,11 @@ func TestShapeComparesHealthyAndFailingReplicas(t *testing.T) {
 func TestShapeSaysWhetherUsersAreAffected(t *testing.T) {
 	for name, want := range map[string]string{
 		"user-endpoints-named": "Users are affected: route " +
-			"shop.example.com/pay/refunds → payments has 0 of 2 ready " +
+			"shop.example.com/service-i/refunds → service-b has 0 of 2 ready " +
 			"endpoints.",
 		"loadbalancer-subnets-not-found": "Users are still served: " +
-			"route shop.example.com → web has 2 of 2 ready endpoints.",
-		"service-backends-crash": "Service payments has 0 of 2 ready " +
+			"route shop.example.com → service-a has 2 of 2 ready endpoints.",
+		"service-backends-crash": "Service service-b has 0 of 2 ready " +
 			"endpoints; kwatch does not see a route to it from outside " +
 			"the cluster or another workload that calls it.",
 		"replicas-fail-only-on-arm64": "kwatch does not see a Service " +

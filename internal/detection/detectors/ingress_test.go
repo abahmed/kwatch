@@ -13,10 +13,10 @@ import (
 
 func TestIngressReportsMissingTLSSecret(t *testing.T) {
 	m := newTestModel()
-	ing := newID(kube.KindIngress, "ns", "web")
+	ing := newID(kube.KindIngress, "ns", "service-a")
 	put(m, ing, t0, nil)
 	link(m, ing, inventory.References,
-		inventory.CoreID(kube.KindSecret, "ns", "web-tls"))
+		inventory.CoreID(kube.KindSecret, "ns", "service-a-tls"))
 
 	// A certificate controller creates the Secret after the Ingress.
 	early := evaluate(Ingress{}, m, t0.Add(DefaultTLSSecretGrace-time.Second),
@@ -28,16 +28,16 @@ func TestIngressReportsMissingTLSSecret(t *testing.T) {
 
 	require.Len(t, eval.Findings, 1)
 	assert.Equal(t, "Ingress.TLSSecretMissing", string(eval.Findings[0].Mode))
-	assert.Contains(t, eval.Findings[0].Summary, "web-tls")
+	assert.Contains(t, eval.Findings[0].Summary, "service-a-tls")
 
-	put(m, inventory.CoreID(kube.KindSecret, "ns", "web-tls"), t0, nil)
+	put(m, inventory.CoreID(kube.KindSecret, "ns", "service-a-tls"), t0, nil)
 	assert.Empty(t, evaluate(Ingress{}, m, t0.Add(time.Hour), ing,
 		nil).Findings)
 }
 
 func TestIngressReportsMissingClass(t *testing.T) {
 	m := newTestModel()
-	ing := newID(kube.KindIngress, "ns", "web")
+	ing := newID(kube.KindIngress, "ns", "service-a")
 	put(m, ing, t0, map[string]inventory.Value{
 		kube.AttrIngressClass: inventory.Text("nginx"),
 	})
@@ -61,7 +61,7 @@ func TestIngressReportsMissingClass(t *testing.T) {
 
 func TestIngressWithoutClassNameIsNotJudged(t *testing.T) {
 	m := newTestModel()
-	ing := newID(kube.KindIngress, "ns", "web")
+	ing := newID(kube.KindIngress, "ns", "service-a")
 	put(m, ing, t0, nil)
 
 	assert.Empty(t, evaluate(Ingress{}, m, t0, ing, nil).Findings)

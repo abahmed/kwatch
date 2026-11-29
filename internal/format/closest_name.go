@@ -1,7 +1,7 @@
 package format
 
 // ClosestName is the one of names a very small number of edits away
-// from missing: "payments" for "paymnts". Short names allow no edit, a
+// from missing: "service-b" for "servce-b". Short names allow no edit, a
 // name of ten letters or more two. It is "" when none is that close or
 // two are equally close: a guess between them would be a guess.
 func ClosestName(missing string, names []string) string {

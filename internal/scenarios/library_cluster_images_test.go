@@ -28,7 +28,7 @@ func clusterRegistryAuth() scenario {
 			Root: "registry//" + clusterRegistry, Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n3", "deployment/shop/api",
-				"deployment/shop/worker", "deployment/billing/ledger"},
+				"deployment/shop/worker", "deployment/service-c/ledger"},
 		},
 		build: buildClusterRegistryAuth,
 	}
@@ -40,8 +40,8 @@ func buildClusterRegistryAuth(c *cluster) {
 		c.deployment("shop", "api", clusterRegistry+"/shop/api:4.2", 2),
 		c.deployment("shop", "worker", clusterRegistry+"/shop/worker:4.2",
 			2),
-		c.deployment("billing", "ledger",
-			clusterRegistry+"/billing/ledger:1.7", 2),
+		c.deployment("service-c", "ledger",
+			clusterRegistry+"/service-c/ledger:1.7", 2),
 	}
 	for _, w := range apps {
 		c.list(w.objects())
@@ -146,7 +146,7 @@ func clusterNetworkPolicyChange() scenario {
 			Description: "A NetworkPolicy restricting egress to DNS is " +
 				"created for the api pods; they time out connecting to " +
 				"their database while unselected pods stay healthy.",
-			Root: "networkpolicy/payments/restrict-egress", Tier: "notify",
+			Root: "networkpolicy/service-b/restrict-egress", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2",
 				"cluster-dns//cluster-dns"},
@@ -157,9 +157,9 @@ func clusterNetworkPolicyChange() scenario {
 
 func buildClusterNetworkPolicy(c *cluster) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-	api := c.deployment("payments", "api", "registry.example.com/pay:6", 2)
-	worker := c.deployment("payments", "worker",
-		"registry.example.com/pay-worker:6", 2)
+	api := c.deployment("service-b", "api", "registry.example.com/service-i:6", 2)
+	worker := c.deployment("service-b", "worker",
+		"registry.example.com/service-i-worker:6", 2)
 	for _, w := range []*workload{api, worker} {
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
@@ -167,8 +167,8 @@ func buildClusterNetworkPolicy(c *cluster) {
 	c.after(time.Minute)
 	c.create(clusterEgressPolicy(c, api))
 	c.after(20 * time.Second)
-	message := "FATAL: failed to connect to `host=10.0.3.4 user=payments " +
-		"database=payments`: dial error (dial tcp 10.0.3.4:5432: i/o " +
+	message := "FATAL: failed to connect to `host=10.0.3.4 user=service-b " +
+		"database=service-b`: dial error (dial tcp 10.0.3.4:5432: i/o " +
 		"timeout)"
 	for restarts := int32(1); restarts <= 5; restarts++ {
 		c.update(api.pod(0, "n1", crashLoop(1, "Error", message, restarts)),
@@ -185,7 +185,7 @@ func clusterEgressPolicy(
 	udp, tcp := corev1.ProtocolUDP, corev1.ProtocolTCP
 	dns := intstr.FromInt32(53)
 	return &networkingv1.NetworkPolicy{
-		ObjectMeta: clusterMeta(c, "payments", "restrict-egress", "netpol"),
+		ObjectMeta: clusterMeta(c, "service-b", "restrict-egress", "netpol"),
 		Spec: networkingv1.NetworkPolicySpec{
 			PodSelector: metav1.LabelSelector{
 				MatchLabels: w.deployment.Spec.Template.Labels,

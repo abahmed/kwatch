@@ -29,7 +29,7 @@ func crashStorm(root inventory.EntityID, rule string, mode detection.Mode,
 ) incident.Incident {
 	var findings []detection.Finding
 	var impact []inventory.EntityID
-	for i, name := range []string{"api", "cart", "search", "auth", "web"} {
+	for i, name := range []string{"api", "cart", "search", "auth", "service-a"} {
 		impact = append(impact,
 			inventory.CoreID(kube.KindDeployment, "shop", name))
 		findings = append(findings, detection.Finding{

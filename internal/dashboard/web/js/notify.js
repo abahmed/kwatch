@@ -11,7 +11,10 @@
   var KEY = "kwatch.notify";
   /* Over BATCH changes in one check, one summary instead. */
   var BATCH = 3;
-  var DEFAULTS = { enabled: false, min: "notify", resolved: false,
+  /* Until the reader chooses, alerts are wanted for Urgent and Needs
+     attention: on at once where the browser already allows them, else
+     one prompt asks (notifyask.js). An off chosen is kept. */
+  var DEFAULTS = { enabled: true, min: "notify", resolved: false,
     whenOpen: false };
 
   /* ---- what changed: pure functions, no browser state ---- */
@@ -106,9 +109,14 @@
   KW.notifyLogic = { snapshot: snapshot, changes: changes, plan: plan };
 
   /* ---- preferences: this browser only ---- */
+  var chosen = false;
   function load() {
-    var p = {};
-    try { p = JSON.parse(window.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { p = {}; }
+    var p = null;
+    try {
+      p = JSON.parse(window.localStorage.getItem(KEY) || "null");
+    } catch (e) { p = null; }
+    chosen = !!p && typeof p === "object";
+    if (!chosen) p = {};
     var out = {};
     Object.keys(DEFAULTS).forEach(function (k) {
       out[k] = typeof p[k] === typeof DEFAULTS[k] ? p[k] : DEFAULTS[k];
@@ -117,39 +125,15 @@
     return out;
   }
   function save(p) {
+    chosen = true;
     try { window.localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
   }
 
-  /* ---- the browser ---- */
-  /* blocked says why notifications can't be shown, or "". */
-  function blocked() {
-    if (!("Notification" in window)) {
-      return KW.iosBrowserTab() ? KW.IOS_HOME : "This browser can't show notifications.";
-    }
-    if (window.isSecureContext === false) {
-      return "Browser alerts need a secure (https) address.";
-    }
-    if (window.Notification.permission === "denied") {
-      return "Browser alerts are blocked for this site. Allow them in " +
-        "your browser's site settings, then try again.";
-    }
-    return "";
-  }
+  /* ---- the browser (notifyask.js) ---- */
+  var blocked = KW.notifyAsk.blocked, ask = KW.notifyAsk.ask;
 
   function allowed() {
     return !blocked() && window.Notification.permission === "granted";
-  }
-
-  function ask(done) {
-    var answered = false;
-    function reply(p) {
-      if (answered) return;
-      answered = true;
-      done(p === "granted");
-    }
-    // Older browsers take a callback instead of returning a promise.
-    var r = window.Notification.requestPermission(reply);
-    if (r && r.then) r.then(reply, function () { reply("denied"); });
   }
 
   /* ---- the watcher ---- */
@@ -277,6 +261,7 @@
   }
 
   function hint(text) {
+    KW.notifyAsk.say(text);
     var h = KW.$("[data-ntf-hint]", ui);
     h.textContent = text;
     h.hidden = !text;
@@ -293,6 +278,7 @@
   }
 
   function turnOn() {
+    KW.notifyAsk.close();
     set("enabled", true);
     connect();
     // The first read only takes the picture to compare with.
@@ -346,8 +332,12 @@
       set("whenOpen", e.target.checked);
     });
     KW.$("[data-ntf-test]", ui).addEventListener("click", test);
-    // Turned on earlier but no longer allowed: say so.
-    if (prefs.enabled && !allowed()) {
+    // Never chosen: ask once. Turned on but no longer allowed: say so.
+    if (prefs.enabled && !allowed() && !chosen) {
+      KW.notifyAsk.offer(shell, toggle, function () {
+        set("enabled", false);
+      });
+    } else if (prefs.enabled && !allowed()) {
       hint(blocked() || "Turn notifications on again to allow them.");
     }
     paint();
@@ -386,6 +376,7 @@
     signedOut: function () { KW.push.forget(); },
     stop: function () {
       window.clearInterval(timer);
+      KW.notifyAsk.close();
       timer = 0;
       prev = null;
       ui = null;

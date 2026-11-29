@@ -1,7 +1,7 @@
 10:03:05 settled
-🟠 payments in shop (prod-eu-1) keeps crashing. Most likely cause: a recent rollout.
+🟠 service-b in shop (prod-eu-1) keeps crashing. Most likely cause: a recent rollout.
 Pro shows which one and how to fix it, free during early access: kwatch.dev/pro
-🟠 payments in shop (prod-eu-1) keeps crashing.
-| 🟠 **payments** in **shop** (**prod-eu-1**) keeps crashing.
+🟠 service-b in shop (prod-eu-1) keeps crashing.
+| 🟠 **service-b** in **shop** (**prod-eu-1**) keeps crashing.
 | Most likely cause: a recent rollout.
 | *Pro shows which one and how to fix it, free during early access: kwatch.dev/pro*

@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/redact"
@@ -204,7 +205,7 @@ func subjectOf(p incident.Incident) string {
 // notServing words a Service with endpoints and none ready.
 func notServing(d *IncidentDetail, past bool) (string, bool) {
 	for _, r := range d.Traffic {
-		if r.Kind != "Service" || r.Total == 0 || r.Ready > 0 {
+		if r.Kind != "Service" || !judge.NoneReady(r.Ready, r.Total) {
 			continue
 		}
 		verb := "is"

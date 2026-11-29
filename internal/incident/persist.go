@@ -195,6 +195,12 @@ type Record struct {
 	ToldCauses     []string `json:",omitempty"`
 	ToldCause      string   `json:",omitempty"`
 	ToldCauseKnown bool     `json:",omitempty"`
+	// Attempt and AttemptLate are the fix attempt told and whether its
+	// "still failing" update was decided (fix_attempt.go), so a restart
+	// inside FixWatch still sends it. Older records restore without
+	// them, as before: no attempt is watched.
+	Attempt     *inventory.Change `json:",omitempty"`
+	AttemptLate bool              `json:",omitempty"`
 	// SequenceMark is the ID sequence's high-water mark (id_sequence.go).
 	SequenceMark
 	Marks
@@ -223,7 +229,10 @@ func (m *Manager) Restore(records []Record, graceUntil time.Time) {
 		m.restoreFormer(p)
 		m.churn.knowNode(p.Root)
 		m.restoreGroup(p)
+		m.indexFormer(p)
+		m.indexRejoin(p)
 		if wasAnnounced(p) && !r.HeldUpdate {
+			m.rememberTold(p)
 			m.refingerprint = append(m.refingerprint, p.ID)
 		}
 	}
@@ -302,6 +311,7 @@ func restored(r Record) *Incident {
 		rejectionSeen: !r.RejectionSeenAt.IsZero(), Merged: r.Merged,
 		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink,
 		Problem: r.Problem, ProblemFull: r.ProblemFull, Steps: r.Steps,
+		Attempt: r.Attempt, attemptLate: r.AttemptLate,
 		Delivery: Delivery{
 			paged: r.Paged, rolledUp: r.RolledUp,
 			podPeak: r.PodPeak, pageHeld: r.PageHeld,

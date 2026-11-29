@@ -202,7 +202,7 @@ func TestEndpointSliceChangeTouchesWhatDependsOnItsService(t *testing.T) {
 	service := CoreID("service", "mesh", "hook")
 	slice := CoreID("endpointslice", "mesh", "hook-abc")
 	webhook := CoreID("mutatingwebhookconfiguration", "", "injector")
-	ingress := CoreID("ingress", "mesh", "web")
+	ingress := CoreID("ingress", "mesh", "service-a")
 	for _, id := range []EntityID{service, slice, webhook, ingress} {
 		_, err := m.Apply(Observation{Kind: Observed, Source: "k",
 			At: testTime, Entity: id})

@@ -5,7 +5,7 @@ Authorization: Key <redacted>
 {
   "attributes": {
     "reason": "OOMKilled",
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   },
   "environment": "Staging",
   "event": "incident",
@@ -14,6 +14,6 @@ Authorization: Key <redacted>
     "kwatch"
   ],
   "severity": "critical",
-  "text": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\nLast output:\npanic: out of memory",
-  "value": "🔴 payments in shop is crash-looping."
+  "text": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\nLast output:\npanic: out of memory",
+  "value": "🔴 service-b in shop is crash-looping."
 }

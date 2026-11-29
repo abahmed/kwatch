@@ -35,17 +35,17 @@ func portModel(specs, podPorts string, extra map[string]inventory.Value,
 }
 
 func TestServiceNamedTargetPortMissingIsDefinitive(t *testing.T) {
-	m, id := portModel("80:web:web", "http=80", nil)
+	m, id := portModel("80:service-a:service-a", "http=80", nil)
 	now := t0.Add(2 * time.Minute)
 	got := evaluate(Service{}, m, now, id, nil).Findings
 	require.Len(t, got, 1)
 	assert.Equal(t, reasons.ServicePortMismatch, got[0].Reason)
-	assert.Contains(t, got[0].Summary, "port named web")
+	assert.Contains(t, got[0].Summary, "port named service-a")
 	assert.Contains(t, got[0].Summary, "80 (http)")
 }
 
 func TestServiceNamedTargetPortWaitsForGrace(t *testing.T) {
-	m, id := portModel("80:web:web", "http=80", nil)
+	m, id := portModel("80:service-a:service-a", "http=80", nil)
 	early := evaluate(Service{}, m, t0.Add(10*time.Second), id, nil)
 	assert.Empty(t, early.Findings)
 }

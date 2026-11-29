@@ -14,17 +14,17 @@ func ownerRoute(owners ...string) config.AlertRoute {
 }
 
 func TestOwnerRouteMatchesTheOwnerIgnoringCase(t *testing.T) {
-	subject := routeSubject{owners: []string{"Payments"}}
+	subject := routeSubject{owners: []string{"Service-b"}}
 
-	assert.True(t, matchesRoute(ownerRoute("payments"), subject))
+	assert.True(t, matchesRoute(ownerRoute("service-b"), subject))
 	assert.False(t, matchesRoute(ownerRoute("search"), subject))
-	assert.True(t, matchesRoute(ownerRoute("search", "payments"), subject))
+	assert.True(t, matchesRoute(ownerRoute("search", "service-b"), subject))
 }
 
 func TestOwnerlessIncidentTakesTheRoutesWithoutOwners(t *testing.T) {
 	subject := routeSubject{namespaces: []string{"shop"}}
 
-	assert.False(t, matchesRoute(ownerRoute("payments"), subject),
+	assert.False(t, matchesRoute(ownerRoute("service-b"), subject),
 		"an owner route wants an owner")
 	assert.True(t, matchesRoute(config.AlertRoute{}, subject),
 		"the default route takes whatever has no owner route")
@@ -32,43 +32,43 @@ func TestOwnerlessIncidentTakesTheRoutesWithoutOwners(t *testing.T) {
 
 func TestOwnerAndNamespaceMustBothMatch(t *testing.T) {
 	route := config.AlertRoute{Namespaces: []string{"shop"},
-		Owners: []string{"payments"}}
+		Owners: []string{"service-b"}}
 
 	assert.True(t, matchesRoute(route, routeSubject{
-		namespaces: []string{"shop"}, owners: []string{"payments"}}))
+		namespaces: []string{"shop"}, owners: []string{"service-b"}}))
 	assert.False(t, matchesRoute(route, routeSubject{
-		namespaces: []string{"ops"}, owners: []string{"payments"}}))
+		namespaces: []string{"ops"}, owners: []string{"service-b"}}))
 }
 
 func TestOwnerOfASummaryMatchesWhenOneProblemDoes(t *testing.T) {
 	subject := routeSubject{anyOf: []routeSubject{
-		{owners: []string{"search"}}, {owners: []string{"payments"}}}}
+		{owners: []string{"search"}}, {owners: []string{"service-b"}}}}
 
-	assert.True(t, matchesRoute(ownerRoute("payments"), subject))
-	assert.False(t, matchesRoute(ownerRoute("billing"), subject))
+	assert.True(t, matchesRoute(ownerRoute("service-b"), subject))
+	assert.False(t, matchesRoute(ownerRoute("service-c"), subject))
 }
 
 func TestUnknownOwnerOfAPartialSubjectMatches(t *testing.T) {
 	subject := routeSubject{partial: true}
 
-	assert.True(t, matchesRoute(ownerRoute("payments"), subject),
+	assert.True(t, matchesRoute(ownerRoute("service-b"), subject),
 		"a resolve that carries no owner is unknown, not ownerless")
 }
 
 func TestIncidentSubjectCarriesTheMessageOwners(t *testing.T) {
 	msg := notification.Message{Route: notification.Route{
-		Owners: []string{"payments"},
+		Owners: []string{"service-b"},
 		AnyOf:  []notification.Route{{Owners: []string{"search"}}},
 	}}
 
 	subject := incidentSubject(&msg)
 
-	assert.Equal(t, []string{"payments"}, subject.owners)
+	assert.Equal(t, []string{"service-b"}, subject.owners)
 	assert.Equal(t, []string{"search"}, subject.anyOf[0].owners)
 }
 
 func TestOwnerRoutesSendEachIncidentToItsOwnersProvider(t *testing.T) {
-	s := newRoutedSetup(t, []config.AlertRoute{ownerRoute("payments")},
+	s := newRoutedSetup(t, []config.AlertRoute{ownerRoute("service-b")},
 		nil)
 
 	s.manager.NotifyIncident(routeMsg("other", 1,
@@ -76,7 +76,7 @@ func TestOwnerRoutesSendEachIncidentToItsOwnersProvider(t *testing.T) {
 			Owners: []string{"search"}, Severity: "warning"}))
 	s.manager.NotifyIncident(routeMsg("mine", 1,
 		notification.StatusWarning, notification.Route{
-			Owners: []string{"payments"}, Severity: "warning"}))
+			Owners: []string{"service-b"}, Severity: "warning"}))
 
 	got := s.chat.receive(t)
 	assert.Equal(t, "mine", got.Key)

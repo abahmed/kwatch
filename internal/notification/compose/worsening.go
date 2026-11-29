@@ -9,8 +9,8 @@ import (
 )
 
 // worseningSentences tell that members of an announced incident began to
-// crash-loop since the last message: "pay in shop is getting worse: pod
-// pay-x now crash-loops." It is the update an incident gets when its
+// crash-loop since the last message: "service-i in shop is getting worse: pod
+// service-i-x now crash-loops." It is the update an incident gets when its
 // failure changes in kind, for example from not ready to crash-looping,
 // and it leads the update so a pod that stopped being merely not ready
 // is not read as a recovery.
@@ -27,7 +27,7 @@ func worseningSentences(f caseFacts) []sentence {
 		}
 		_, subject := splitSubject(e.Text)
 		s, ok := current[subject]
-		if ok && crashLoops(s) && !named[s.Entity] {
+		if ok && s.Mode.CrashLoops() && !named[s.Entity] {
 			named[s.Entity] = true
 			ids = append(ids, s.Entity)
 		}
@@ -45,10 +45,4 @@ func worseningSentences(f caseFacts) []sentence {
 		f.leadName(home)+" is getting worse: "+nameList(home, ids)+
 			verb+".")}
 	return append([]sentence{lead}, strongestProof(f)...)
-}
-
-// crashLoops reports a finding of a container that keeps crashing.
-func crashLoops(s detection.Finding) bool {
-	return s.Mode == detection.ModeCrashLoop ||
-		s.Mode.Within(detection.ModeOOMKilled)
 }

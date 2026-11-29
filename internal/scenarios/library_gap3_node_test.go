@@ -22,23 +22,23 @@ func gap3NodeScenarios() []scenario {
 func gap3Fleet(c *cluster) []*workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 		c.node("n3", "zone-a"))
-	return nodeFleet(c, "shop", []string{"orders", "payments", "cart"},
+	return nodePool(c, "shop", []string{"orders", "service-b", "cart"},
 		[]string{"n1", "n2", "n3"})
 }
 
 // gap3Stall makes replica idx of each workload, on node, fail its
 // readiness probe for rounds rounds with message.
 func gap3Stall(
-	c *cluster, fleet []*workload, node string, idx int, message string,
+	c *cluster, pool []*workload, node string, idx int, message string,
 	rounds int32,
 ) {
 	// The pod turned unready once: it keeps that time while it stays so.
-	pods := make([]*corev1.Pod, len(fleet))
-	for i, w := range fleet {
+	pods := make([]*corev1.Pod, len(pool))
+	for i, w := range pool {
 		pods[i] = w.pod(idx, node, notReady)
 	}
 	for round := int32(1); round <= rounds; round++ {
-		for i, w := range fleet {
+		for i, w := range pool {
 			c.update(pods[i])
 			gapKubelet(c, pods[i], "Unhealthy", message, round)
 			w.setReady(2)
@@ -60,17 +60,17 @@ func gap3TaskHung() scenario {
 				"on it time out their probes, their replicas on other "+
 				"nodes work.",
 			"node//n2", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			fleet := gap3Fleet(c)
+			pool := gap3Fleet(c)
 			c.after(2 * time.Minute)
 			node := g2NodeCondition(c, "n2", "KernelDeadlock",
 				corev1.ConditionTrue, "DockerHung", "task docker:7421 "+
 					"blocked for more than 120 seconds.")
 			g2Event(c, node, "Node", "TaskHung", "task docker:7421 "+
 				"blocked for more than 120 seconds.", "kernel-monitor", 3)
-			gap3Stall(c, fleet, "n2", 1, "Readiness probe failed: Get "+
+			gap3Stall(c, pool, "n2", 1, "Readiness probe failed: Get "+
 				"\"http://10.244.2.9:8080/ready\": context deadline "+
 				"exceeded (Client.Timeout exceeded while awaiting "+
 				"headers)", 6)
@@ -89,10 +89,10 @@ func gap3XfsShutdown() scenario {
 				"crash with \"input/output error\", their replicas on "+
 				"other nodes work.",
 			"node//n3", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
-			fleet := gap3Fleet(c)
+			pool := gap3Fleet(c)
 			c.after(2 * time.Minute)
 			node := g2NodeCondition(c, "n3", "XfsShutdown",
 				corev1.ConditionTrue, "XfsHasShutdown",
@@ -102,7 +102,7 @@ func gap3XfsShutdown() scenario {
 				"kernel-monitor", 5)
 			message := "write /var/lib/app/state.db: input/output error"
 			for round := int32(1); round <= 6; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(2, "n3", crashLoop(1, "Error", message,
 						round)))
 					w.setReady(2)
@@ -122,10 +122,10 @@ func gap3HardwareError() scenario {
 			"A node reports a fatal hardware error and a kernel oops, "+
 				"then stops posting status; its pods go unready.",
 			"node//n1", "page", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(2 * time.Minute)
 			node := g2NodeCondition(c, "n1", "CperHardwareErrorFatal",
 				corev1.ConditionTrue, "CperHardwareErrorFatal",
@@ -136,7 +136,7 @@ func gap3HardwareError() scenario {
 			c.after(3 * time.Minute)
 			nodeLose(c, node)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(1)
 				c.update(w.objects())
@@ -157,22 +157,22 @@ func gap3KubeletRestarts() scenario {
 				"workloads on it blip unready while the node stays "+
 				"Ready.",
 			"node//n1", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			_, fleet := gapNodeFleet(c)
+			_, pool := gapNodePool(c)
 			c.after(time.Minute)
 			g2NodeCondition(c, "n1", "FrequentKubeletRestart",
 				corev1.ConditionTrue, "FrequentKubeletRestart",
 				"kubelet.service restarted 6 times in the last 20 minutes")
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(0, "n1", gap2Restarted(round), notReady))
 					w.setReady(1)
 					c.update(w.objects())
 				}
 				c.after(20 * time.Second)
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(0, "n1", gap2Restarted(round)))
 					w.setReady(2)
 					c.update(w.objects())
@@ -191,7 +191,7 @@ func gap3KubeletSingleRestart() scenario {
 			"A node's kubelet restarts once for a configuration "+
 				"change; the node stays Ready and its pods stay ready."),
 		build: func(c *cluster) {
-			gapNodeFleet(c)
+			gapNodePool(c)
 			c.after(5 * time.Minute)
 			g2NodeCondition(c, "n1", "FrequentKubeletRestart",
 				corev1.ConditionFalse, "NoFrequentKubeletRestart",
@@ -212,12 +212,12 @@ func gap3UnregisterNetdevice() scenario {
 				"stay Terminating and new pods fail to create a "+
 				"sandbox.",
 			"node//n3", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, []string{"n1", "n3"})
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, []string{"n1", "n3"})
 			c.after(2 * time.Minute)
 			g2NodeCondition(c, "n3", "FrequentUnregisterNetDevice",
 				corev1.ConditionTrue, "UnregisterNetDevice",
@@ -228,7 +228,7 @@ func gap3UnregisterNetdevice() scenario {
 				"plugin type=\"cilium-cni\" failed (add): unable to " +
 				"create endpoint: veth already exists"
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					old := w.pod(1, "n3", notReady)
 					deleting(&old.ObjectMeta, c.now.Add(-time.Minute))
 					c.update(old)

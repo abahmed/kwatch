@@ -1,9 +1,9 @@
 10:02:15 settled
-🟠 redis in shop (prod-eu-1) keeps crashing. api fails calling service redis with "dial tcp redis:6379: connect: connection refused", and the service has had no ready endpoints since 10:01 UTC. It fails with "FATAL: cannot open the append only file: No space left on device". Every error mentions it. Service redis can't serve traffic. It runs a single replica. Affected: api. To read the output of the last crash, run kubectl logs deploy/redis -c app -n shop --previous
-🟠 redis in shop (prod-eu-1) keeps crashing.
-| 🟠 **redis** in **shop** (**prod-eu-1**) keeps crashing.
+🟠 redis in shop (prod-eu-1) keeps crashing: it stops at start with "FATAL: cannot open the append only file: No space left on device". api fails calling service redis with "dial tcp redis:6379: connect: connection refused", and the service has had no ready endpoints since 10:01 UTC. Both failing apps use it. Service redis can't serve traffic. It runs a single replica. Affected: api. To read the output of the last crash, run kubectl logs deploy/redis -c app -n shop --previous
+🟠 redis in shop (prod-eu-1) keeps crashing: it stops at start with "FATAL: cannot open the append only file: No space left on device".
+| 🟠 **redis** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `FATAL: cannot open the append only file: No space left on device`.
 | **api** fails calling service **redis** with `dial tcp redis:6379: connect: connection refused`, and the service has had no ready endpoints since 10:01 UTC.
-| It fails with `FATAL: cannot open the append only file: No space left on device`. Every error mentions it.
+| Both failing apps use it.
 | Service **redis** can't serve traffic.
 | It runs a single replica.
 | Affected: **api**.

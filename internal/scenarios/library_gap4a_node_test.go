@@ -187,10 +187,10 @@ func gap4aInvalidDiskCapacity() scenario {
 				"system, so image garbage collection and disk eviction "+
 				"cannot work; pods still run.",
 			"node//n1", "digest", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			n1, _ := gapNodeFleet(c)
+			n1, _ := gapNodePool(c)
 			for m := int32(1); m <= 4; m++ {
 				c.after(5 * time.Minute)
 				g2Event(c, n1, "Node", "InvalidDiskCapacity", "invalid "+
@@ -208,10 +208,10 @@ func gap4aAllocatableEnforcement() scenario {
 			"A kubelet warns FailedNodeAllocatableEnforcement because "+
 				"its reserved cgroup cannot be set; pods run.",
 			"node//n1", "digest", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			n1, _ := gapNodeFleet(c)
+			n1, _ := gapNodePool(c)
 			for m := int32(1); m <= 6; m++ {
 				c.after(10 * time.Minute)
 				g2Event(c, n1, "Node", "FailedNodeAllocatableEnforcement",

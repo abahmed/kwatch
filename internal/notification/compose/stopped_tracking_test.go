@@ -31,7 +31,7 @@ func TestStoppedTrackingLeadFollowsTheCondition(t *testing.T) {
 		if !strings.Contains(note, want) {
 			t.Errorf("tail %q: want %q in %q", tail, want, note)
 		}
-		if !strings.Contains(note, "kwatch stopped tracking this after "+
+		if !strings.Contains(note, "kwatch stopped watching this after "+
 			"2h; it is still not healthy, so check it yourself.") {
 			t.Errorf("tail %q: note = %q", tail, note)
 		}
@@ -46,7 +46,7 @@ func TestStoppedTrackingLeadFollowsTheCondition(t *testing.T) {
 // A workload subject held by its replicas is said to be short of them.
 func TestStoppedTrackingWorkloadIsShortOfReplicas(t *testing.T) {
 	d := stoppedAtCap("")
-	d.Incident.Root = workload("payments")
+	d.Incident.Root = workload("service-b")
 	note := Writer{}.Write(d, writerNow).Note
 	if !strings.Contains(note, "is still short of replicas.") {
 		t.Errorf("note = %q", note)
@@ -56,7 +56,7 @@ func TestStoppedTrackingWorkloadIsShortOfReplicas(t *testing.T) {
 // Both editions warn that a resolve at the cap is still not healthy,
 // under the resolved marker, so Community never reads as fixed.
 func TestStoppedTrackingWarnsOnBothEditions(t *testing.T) {
-	want := "kwatch stopped tracking this after 2h; it is still not " +
+	want := "kwatch stopped watching this after 2h; it is still not " +
 		"healthy, so check it yourself."
 	for name, e := range map[string]feature.Entitlements{
 		"community": feature.CommunityEntitlements(),

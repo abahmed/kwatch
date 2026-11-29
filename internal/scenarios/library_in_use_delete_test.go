@@ -34,14 +34,14 @@ func loadBalancerDeleteInUse() scenario {
 			Name: "lb-delete-resource-in-use",
 			Description: "A load balancer controller keeps failing to " +
 				"delete a balancer that another service still uses.",
-			Root: "service/shop/web", Tier: "digest", MaxMessages: 2,
+			Root: "service/shop/service-a", Tier: "digest", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1"},
 			Tail:         duration(10 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web := inUseService(c)
+			serviceA := inUseService(c)
 			for count := int32(1); count <= 4; count++ {
-				c.warn(c.warningEvent(web, "Service", "FailedDeployModel",
+				c.warn(c.warningEvent(serviceA, "Service", "FailedDeployModel",
 					lbInUseMessage, "service", count))
 				c.after(2 * time.Minute)
 			}
@@ -61,8 +61,8 @@ func loadBalancerDeleteRetried() scenario {
 			Quiet: true, Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
-			web := inUseService(c)
-			c.warn(c.warningEvent(web, "Service", "FailedDeployModel",
+			serviceA := inUseService(c)
+			c.warn(c.warningEvent(serviceA, "Service", "FailedDeployModel",
 				"Failed deploy model due to operation error: "+
 					"DeleteLoadBalancer, api error Throttling: rate "+
 					"exceeded", "service", 1))
@@ -71,17 +71,17 @@ func loadBalancerDeleteRetried() scenario {
 	}
 }
 
-// inUseService is shop/web, a LoadBalancer Service with an address and
+// inUseService is shop/service-a, a LoadBalancer Service with an address and
 // ready pods, after ten quiet minutes.
 func inUseService(c *cluster) *corev1.Service {
 	c.list(c.node("n1", "zone-a"))
-	w := c.deployment("shop", "web", "registry.example.com/web:9", 1)
-	web := clusterService(c, "shop", "web", 8080)
-	web.Spec.Type = corev1.ServiceTypeLoadBalancer
-	web.Status.LoadBalancer.Ingress =
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 1)
+	serviceA := clusterService(c, "shop", "service-a", 8080)
+	serviceA.Spec.Type = corev1.ServiceTypeLoadBalancer
+	serviceA.Status.LoadBalancer.Ingress =
 		[]corev1.LoadBalancerIngress{{IP: "203.0.113.20"}}
 	c.list(w.objects())
-	c.list(w.pod(0, "n1"), web, trafficSlice(c, "web", w.pod(0, "n1")))
+	c.list(w.pod(0, "n1"), serviceA, trafficSlice(c, "service-a", w.pod(0, "n1")))
 	c.after(10 * time.Minute)
-	return web
+	return serviceA
 }

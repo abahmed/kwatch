@@ -7,7 +7,7 @@ Content-Type: application/json
   "payload": {
     "custom_details": {
       "cluster": "dev",
-      "details": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[19970 runes sha256:019cff79b20d984b3b18e39e]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "details": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[19971 runes sha256:7da6ae3a48d82a9a3f6fea47]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "namespaces": [
         "shop"
       ],
@@ -20,7 +20,7 @@ Content-Type: application/json
     },
     "severity": "critical",
     "source": "dev",
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   },
   "routing_key": "<secret>"
 }

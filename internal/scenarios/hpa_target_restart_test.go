@@ -24,8 +24,8 @@ func agedMissingTargetHPA(
 	c *cluster,
 ) *autoscalingv2.HorizontalPodAutoscaler {
 	message := "the HPA controller was unable to get the target's " +
-		"current scale: deployments.apps \"thirdparty\" not found"
-	hpa := clusterHPA(c, "staging", "thirdparty", "True",
+		"current scale: deployments.apps \"backend\" not found"
+	hpa := clusterHPA(c, "staging", "backend", "True",
 		"ValidMetricFound", "")
 	hpa.Status.Conditions[0] = autoscalingv2.
 		HorizontalPodAutoscalerCondition{
@@ -40,7 +40,7 @@ func agedMissingTargetHPA(
 // holds, or nil when no incident has it as its root.
 func hpaTargetMembers(result replay.Result) map[string]bool {
 	for _, p := range result.Incidents {
-		if p.Root.Kind != kube.KindHPA || p.Root.Name != "thirdparty" {
+		if p.Root.Kind != kube.KindHPA || p.Root.Name != "backend" {
 			continue
 		}
 		reasons := map[string]bool{}
@@ -139,7 +139,7 @@ func TestRestartMovesOldScaleFailureToMissingTarget(t *testing.T) {
 			describeDecisions(second))
 	}
 	for _, p := range second.Incidents {
-		if p.Root.Name == "thirdparty" && p.Tier != incident.Digest {
+		if p.Root.Name == "backend" && p.Tier != incident.Digest {
 			t.Errorf("tier = %v, want digest", p.Tier)
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -192,7 +193,7 @@ func confirmOOM(
 	model inventory.Reader, p incident.Incident, _ []incident.Section,
 	_ signature,
 ) string {
-	if !hasMode(p, []string{"OOMKilled"}) {
+	if !hasMode(p, []detection.Mode{detection.ModeOOMKilled}) {
 		return ""
 	}
 	for _, pod := range incidentPods(model, p) {

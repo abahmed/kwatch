@@ -52,7 +52,7 @@ func fitPending(
 	}
 	observeEntity(m, id, podNodeNow, map[string]inventory.Value{
 		kube.AttrSchedulingSpec: inventory.Text(string(data)),
-		kube.AttrLabels:         inventory.Text("app=web"),
+		kube.AttrLabels:         inventory.Text("app=service-a"),
 	})
 	return id
 }

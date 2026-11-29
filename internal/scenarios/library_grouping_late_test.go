@@ -27,19 +27,19 @@ func nodePressureEvictedLinger() scenario {
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			var fleet []*workload
+			var pool []*workload
 			for _, ns := range groupNamespaces {
 				var names []string
 				for i := range 3 {
 					names = append(names, fmt.Sprintf("%s-app%d", ns, i))
 				}
-				fleet = append(fleet,
-					nodeFleet(c, ns, names, []string{"n1", "n2"})...)
+				pool = append(pool,
+					nodePool(c, ns, names, []string{"n1", "n2"})...)
 			}
 			c.after(time.Minute)
 			c.update(lifecycleMemoryPressure(c, n1))
 			c.after(20 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				pod := w.pod(0, "n1", nodeEvictedForMemory)
 				c.update(pod)
 				c.warn(c.warningEvent(pod, "Pod", "Evicted",
@@ -48,7 +48,7 @@ func nodePressureEvictedLinger() scenario {
 				c.update(w.deployment, w.replicaSet)
 			}
 			c.after(20 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.create(w.pod(2, "n3", startedNow))
 				w.setReady(2)
 				c.update(w.deployment, w.replicaSet)
@@ -84,10 +84,10 @@ func nodeLateCauseAfterCrashes() scenario {
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			var fleet []*workload
+			var pool []*workload
 			for _, ns := range groupNamespaces {
-				fleet = append(fleet,
-					nodeFleet(c, ns, []string{ns + "-a"},
+				pool = append(pool,
+					nodePool(c, ns, []string{ns + "-a"},
 						[]string{"n1", "n2"})...)
 			}
 			c.after(time.Minute)
@@ -97,7 +97,7 @@ func nodeLateCauseAfterCrashes() scenario {
 				"fatal: disk I/O error", "Error: ETIMEDOUT",
 			}
 			for r := int32(1); r <= 5; r++ {
-				for i, w := range fleet {
+				for i, w := range pool {
 					c.update(w.pod(0, "n1", crashLoop(1, "Error", errs[i], r)))
 					w.setReady(1)
 					c.update(w.deployment, w.replicaSet)
@@ -108,7 +108,7 @@ func nodeLateCauseAfterCrashes() scenario {
 			c.after(10 * time.Minute)
 			nodeRecover(c, n1)
 			c.after(30 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1"))
 				w.setReady(2)
 				c.update(w.deployment, w.replicaSet)

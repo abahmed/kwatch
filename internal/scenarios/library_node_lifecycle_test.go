@@ -42,17 +42,17 @@ func spotNodeRemoved() scenario {
 		build: func(c *cluster) {
 			n3 := c.node("n3", "zone-a")
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"), n3)
-			fleet := nodeFleet(c, "shop", []string{"cart", "search"},
+			pool := nodePool(c, "shop", []string{"cart", "search"},
 				[]string{"n1", "n3"})
 			c.after(time.Minute)
 			c.remove(n3)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.remove(w.pod(1, "n3"))
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			c.after(5 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.create(w.pod(2, "", pendingUnscheduled(insufficientCPU)))
 				scheduleFailedEvents(c, w, insufficientCPU, 1)
 			}
@@ -131,7 +131,7 @@ func budgetBlocksDrain() scenario {
 }
 
 // singleReplicaNodeLoss: n1 stops reporting; the only replica of the
-// billing worker ran there, so the whole workload is down while every
+// service-c worker ran there, so the whole workload is down while every
 // other workload keeps a replica elsewhere. The node is the root; the
 // single replica is why it hurt, not the cause. After the eviction
 // timeout the node is deleted and every pod is replaced on n2.
@@ -144,21 +144,21 @@ func singleReplicaNodeLoss() scenario {
 				"workloads keep serving.",
 			// Announced, spreading, then resolved with the node gone.
 			Root: "node//n1", Tier: "page", MaxMessages: 3,
-			MustNotBlame: []string{"deployment/billing/worker"},
+			MustNotBlame: []string{"deployment/service-c/worker"},
 		},
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"cart", "search"},
+			pool := nodePool(c, "shop", []string{"cart", "search"},
 				[]string{"n1", "n2"})
-			worker := c.deployment("billing", "worker",
+			worker := c.deployment("service-c", "worker",
 				"registry.example.com/worker:3", 1)
 			c.list(worker.objects())
 			c.list(worker.pod(0, "n1"))
 			c.after(time.Minute)
 			nodeLose(c, n1)
 			c.after(40 * time.Second)
-			all := append(fleet, worker)
+			all := append(pool, worker)
 			for _, w := range all {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(*w.deployment.Spec.Replicas - 1)

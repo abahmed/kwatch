@@ -19,7 +19,7 @@
 …
 
 Raise the memory limit to 384Mi, half again above the observed peak of 255Mi (changes the cluster):
-<pre>kubectl set resources deployment/payments -n shop -c app --limits=memory=384Mi</pre>
+<pre>kubectl set resources deployment/service-b -n shop -c app --limits=memory=384Mi</pre>
 
 <pre>cache warm: 41,882 entries
 cache warm: 96,310 entries</pre>

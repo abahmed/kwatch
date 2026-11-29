@@ -4,6 +4,6 @@ Content-Type: application/x-www-form-urlencoded
 api_key=<redacted>
 api_secret=<redacted>
 from=kwatch
-text=🔴 payments in shop is crash-looping.
+text=🔴 service-b in shop is crash-looping.
 to=+12025550100
 type=unicode

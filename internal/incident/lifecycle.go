@@ -6,11 +6,11 @@ import (
 	"time"
 )
 
-// adoptFingerprints stores the current fingerprint of each restored
-// announced incident whose members are back, before Tick compares
-// fingerprints. The stored one may come from an older kwatch whose
-// formula or fields differed; comparing it would send an update about
-// nothing after every upgrade. Members keep re-attaching during the
+// adoptFingerprints stores the told fingerprint (restore_told.go) of
+// each restored announced incident whose members are back, before Tick
+// compares fingerprints. The stored one may come from an older kwatch
+// whose formula or fields differed; comparing it would send an update
+// about nothing after every upgrade. Members keep re-attaching during the
 // restore grace, so the fingerprint is adopted on every tick until the
 // grace is over, and then
 // once more when the incident has members. Resolved and forgotten
@@ -29,7 +29,7 @@ func (m *Manager) adoptFingerprints(now time.Time) {
 			kept = append(kept, id)
 			continue
 		}
-		p.Digest = adoptedFingerprint(p)
+		p.Digest = m.toldDigest(p)
 		if !p.causes.known {
 			p.causes.record(p.causePart())
 		}
@@ -302,7 +302,7 @@ func (m *Manager) resolve(p *Incident, now time.Time, why Reason) Decision {
 	p.Fix = fixOf(m.model, p, recovered)
 	if why != ReasonSuperseded {
 		p.FixedBy = fixingChange(m.model, p, recovered)
-		m.noteRemoved(p)
+		why = m.noteRemoved(p, why)
 	}
 	p.note(now, "resolved: "+string(why))
 	m.keepLevel(p)

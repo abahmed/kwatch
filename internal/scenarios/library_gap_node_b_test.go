@@ -31,7 +31,7 @@ func gapNoExecuteTaint() scenario {
 			Quiet: true,
 		},
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(time.Minute)
 			tainted := last(c, n1)
 			tainted.Spec.Taints = []corev1.Taint{{
@@ -40,19 +40,19 @@ func gapNoExecuteTaint() scenario {
 			}}
 			c.update(tainted)
 			c.after(10 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				pod := w.pod(0, "n1", nodeTaintEvicted)
 				c.update(pod)
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			c.after(20 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.remove(w.pod(0, "n1"))
 				c.create(w.pod(2, "n3", startedNow, notReady))
 			}
 			c.after(30 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(2, "n3", startedNow))
 				w.setReady(2)
 				c.update(w.objects())
@@ -73,7 +73,7 @@ func gapNoExecuteTolerated() scenario {
 			Quiet: true,
 		},
 		build: func(c *cluster) {
-			n1, _ := gapNodeFleet(c)
+			n1, _ := gapNodePool(c)
 			c.after(time.Minute)
 			tainted := last(c, n1)
 			tainted.Spec.Taints = []corev1.Taint{{
@@ -104,7 +104,7 @@ func gapSandboxIPConflict() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"orders", "cart"},
+			pool := nodePool(c, "shop", []string{"orders", "cart"},
 				[]string{"n1", "n3"})
 			c.after(time.Minute)
 			message := "Failed to create pod sandbox: rpc error: code = " +
@@ -113,7 +113,7 @@ func gapSandboxIPConflict() scenario {
 				"side routes for interface: cali4f2a1b, error: route " +
 				"(Ifindex: 12, Dst: 10.244.2.17/32, Scope: 253) already " +
 				"exists for an interface other than 'cali4f2a1b'"
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 3
 				w.setReady(2)
 				c.update(w.objects())
@@ -142,14 +142,14 @@ func gapClockSkew() scenario {
 				"validity error while other nodes are healthy.",
 			Root: "node//n3", Tier: "page", MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/orders",
-				"deployment/shop/payments", "deployment/shop/cart"},
+				"deployment/shop/service-b", "deployment/shop/cart"},
 			Tail: duration(10 * time.Minute),
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, []string{"n1", "n3"})
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, []string{"n1", "n3"})
 			c.after(2 * time.Minute)
 			node := last(c, c.node("n3", "zone-a"))
 			setNodeCondition(node, corev1.NodeReady, corev1.ConditionFalse,
@@ -161,7 +161,7 @@ func gapClockSkew() scenario {
 					"2026-11-19T10:02:07Z", c.now)
 			c.update(node)
 			c.after(30 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(1, "n3", notReady))
 				w.setReady(1)
 				c.update(w.objects())

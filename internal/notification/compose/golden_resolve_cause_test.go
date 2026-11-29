@@ -27,9 +27,9 @@ func resolveCauseCases() []goldenCase {
 func resolveWith(state incident.CauseState) notification.Message {
 	root := inventory.CoreID(explain.KindExternalEndpoint, "",
 		"db.example.com:5432")
-	ct := inventory.CoreID(kube.KindContainer, "shop", "payments-6d4f-0/app")
+	ct := inventory.CoreID(kube.KindContainer, "shop", "service-b-6d4f-0/app")
 	p := incident.Incident{
-		ID: "inc-14", Root: payments, Tier: incident.Notify,
+		ID: "inc-14", Root: serviceB, Tier: incident.Notify,
 		State: incident.Resolved, Opened: at(0, 0), Resolved: at(38, 0),
 		Revision: 2,
 		Members: members(detection.Finding{Entity: ct,
@@ -38,7 +38,7 @@ func resolveWith(state incident.CauseState) notification.Message {
 		Cause: &rootcause.CauseRecord{
 			Rule: "external-endpoint-failing", Root: root,
 			Mode:  explain.ModeEndpointFailing + ".Refused",
-			Score: 0.9, Chain: []inventory.EntityID{root, payments},
+			Score: 0.9, Chain: []inventory.EntityID{root, serviceB},
 		},
 	}
 	d := incident.Decision{Action: incident.Resolve, Incident: p,

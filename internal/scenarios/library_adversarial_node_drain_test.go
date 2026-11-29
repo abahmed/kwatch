@@ -21,7 +21,7 @@ func advOOMTwoVictims() scenario {
 			Name: "adv-oom-two-victims",
 			Description: "Two containers are OOM-killed on one node under " +
 				"memory pressure: one at its own limit, one far below.",
-			Root: "deployment/billing/ledger", Tier: "notify",
+			Root: "deployment/service-c/ledger", Tier: "notify",
 			OtherRoots:  []string{"node//n1"},
 			MaxMessages: 5, Tail: duration(15 * time.Minute),
 			MustNotBlame: []string{"deployment/shop/cart"},
@@ -36,7 +36,7 @@ func buildAdvTwoVictims(c *cluster) {
 		"KubeletHasInsufficientMemory", "memory is short",
 		c.start.Add(-time.Minute))
 	c.list(n1, c.node("n2", "zone-a"))
-	ledger := c.deployment("billing", "ledger",
+	ledger := c.deployment("service-c", "ledger",
 		"registry.example.com/ledger:2.0", 1)
 	cart := c.deployment("shop", "cart", "registry.example.com/cart:5", 1)
 	importer := c.deployment("batch", "importer",
@@ -90,7 +90,7 @@ func advCleanDrainQuiet() scenario {
 		build: func(c *cluster) {
 			n2 := c.node("n2", "zone-a")
 			c.list(c.node("n1", "zone-a"), n2, c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"cart", "search"},
+			pool := nodePool(c, "shop", []string{"cart", "search"},
 				[]string{"n1", "n2", "n3"})
 			c.after(5 * time.Minute)
 			cordoned := last(c, n2)
@@ -99,7 +99,7 @@ func advCleanDrainQuiet() scenario {
 				Key: "node.kubernetes.io/unschedulable", Effect: "NoSchedule",
 			}}
 			c.update(cordoned)
-			for i, w := range fleet {
+			for i, w := range pool {
 				c.after(30 * time.Second)
 				victim := w.pod(1, "n2")
 				c.remove(victim)

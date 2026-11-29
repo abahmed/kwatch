@@ -12,13 +12,13 @@ Authorization: Basic <redacted>
 
 {
   "fields": {
-    "description": "🔴 *payments* in *shop* is crash-looping.\nIt said {{boom \\*x\\* @​channel}}.\nService *web* can't serve traffic. Run\n{noformat}\nkubectl logs payments -n shop\n{noformat}\n\nRef: kwatchkey7497924e83b66aac",
+    "description": "🔴 *service-b* in *shop* is crash-looping.\nIt said {{boom \\*x\\* @​channel}}.\nService *service-a* can't serve traffic. Run\n{noformat}\nkubectl logs service-b -n shop\n{noformat}\n\nRef: kwatchkey7497924e83b66aac",
     "issuetype": {
       "name": "Task"
     },
     "project": {
       "key": "OPS"
     },
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   }
 }

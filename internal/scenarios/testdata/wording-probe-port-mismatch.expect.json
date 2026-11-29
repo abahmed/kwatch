@@ -1,7 +1,7 @@
 {
   "name": "wording-probe-port-mismatch",
   "description": "A release points the readiness probe at port 80 while the container serves 8080; no new pod becomes ready. The message names both ports.",
-  "root": "deployment/shop/web",
+  "root": "deployment/shop/service-a",
   "tier": "notify",
   "maxMessages": 1,
   "mustNotBlame": [

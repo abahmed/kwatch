@@ -46,7 +46,7 @@ func TestNodeLeadNeverTakesAContainersSentence(t *testing.T) {
 // pod, never as the Service's own state.
 func TestServiceLeadNamesThePodWhoseFindingItIs(t *testing.T) {
 	svc := inventory.CoreID(kube.KindService, "shop", "lookup")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-7d9f-a")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-7d9f-a")
 	p := incident.Incident{ID: "svc-1", Root: svc, Tier: incident.Notify,
 		State: incident.Open, Opened: writerNow,
 		Members: members(detection.Finding{Entity: pod,
@@ -56,7 +56,7 @@ func TestServiceLeadNamesThePodWhoseFindingItIs(t *testing.T) {
 	title := NewWriter("", nil).ProblemTitle(p, nil, writerNow)
 
 	assert.True(t, strings.HasPrefix(title, "Service lookup in shop is "+
-		"failing; pod web-7d9f-a "), title)
+		"failing; pod service-a-7d9f-a "), title)
 	assert.NotContains(t, title, "lookup in shop exits")
 }
 
@@ -64,42 +64,43 @@ func TestServiceLeadNamesThePodWhoseFindingItIs(t *testing.T) {
 // controller creates and names after itself: a name never makes an
 // object of another kind the workload's.
 func TestOwnsByNameKeepsCreatedObjectsOnly(t *testing.T) {
-	deploy := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	deploy := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	cron := inventory.CoreID(kube.KindCronJob, "shop", "backup")
 	f := caseFacts{}
 	assert.True(t, f.owns(deploy, inventory.CoreID(kube.KindPod, "shop",
-		"web-7d9f-a")))
+		"service-a-7d9f-a")))
 	assert.True(t, f.owns(deploy, inventory.EntityID{
-		Kind: kube.KindContainer, Namespace: "shop", Name: "web-7d9f-a/c"}))
+		Kind: kube.KindContainer, Namespace: "shop", Name: "service-a-7d9f-a/c"}))
 	assert.True(t, f.owns(cron, inventory.CoreID(kube.KindJob, "shop",
 		"backup-2989")))
 	assert.False(t, f.owns(deploy, inventory.CoreID(kube.KindService,
-		"shop", "web")))
+		"shop", "service-a")))
 	assert.False(t, f.owns(deploy, inventory.CoreID(kube.KindHPA, "shop",
-		"web")))
+		"service-a")))
 	assert.False(t, f.owns(deploy, inventory.CoreID(kube.KindConfigMap,
-		"shop", "web-settings")))
+		"shop", "service-a-settings")))
 	assert.False(t, f.owns(deploy, inventory.CoreID(kube.KindPod, "other",
-		"web-7d9f-a")))
-	assert.False(t, f.owns(inventory.CoreID(kube.KindNode, "", "web"),
-		inventory.CoreID(kube.KindPod, "shop", "web-1")))
-	assert.False(t, f.owns(inventory.CoreID(kube.KindSecret, "shop", "web"),
-		inventory.CoreID(kube.KindPod, "shop", "web-1")))
+		"service-a-7d9f-a")))
+	assert.False(t, f.owns(inventory.CoreID(kube.KindNode, "", "service-a"),
+		inventory.CoreID(kube.KindPod, "shop", "service-a-1")))
+	assert.False(t, f.owns(inventory.CoreID(kube.KindSecret, "shop", "service-a"),
+		inventory.CoreID(kube.KindPod, "shop", "service-a-1")))
 }
 
 // With relations, ownership follows them: the workload's own
 // autoscaler and the Service selecting its pods are its own, whatever
 // their names; a same-named object of another workload is not.
 func TestOwnsFollowsRelations(t *testing.T) {
-	deploy := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	other := inventory.CoreID(kube.KindDeployment, "shop", "web-admin")
+	deploy := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	other := inventory.CoreID(kube.KindDeployment, "shop", "service-a-admin")
 	hpa := inventory.CoreID(kube.KindHPA, "shop", "frontend")
-	svc := inventory.CoreID(kube.KindService, "shop", "web")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-admin-5c-x")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-a")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-admin-5c-x")
 	f := caseFacts{p: incident.Incident{Belongs: incident.Belongs{
 		hpa: deploy, svc: other, pod: other}}}
 	assert.True(t, f.owns(deploy, hpa))
 	assert.False(t, f.owns(deploy, svc))
-	assert.False(t, f.owns(deploy, pod), "named like web, owned by web-admin")
+	assert.False(t, f.owns(deploy, pod),
+		"named like service-a, owned by service-a-admin")
 	assert.True(t, f.owns(other, pod))
 }

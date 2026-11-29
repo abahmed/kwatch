@@ -256,10 +256,10 @@ func gap10CountJump() scenario {
 		expect: g2Exp("aggregated-event-count-jump",
 			"One aggregated readiness event on a pod: first seen 08:00, "+
 				"count 600 at 08:50. kwatch sees one add and updates, not "+
-				"600 events.", "deployment/shop/web", "notify").
+				"600 events.", "deployment/shop/service-a", "notify").
 			budget(1).tail(10 * time.Minute),
 		build: func(c *cluster) {
-			w := g10Fleet(c, "shop", "web", 3, gap10Nodes, nil)
+			w := g10Fleet(c, "shop", "service-a", 3, gap10Nodes, nil)
 			first := c.now
 			bad := w.pod(2, "n3", notReady)
 			c.update(bad)

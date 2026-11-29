@@ -35,8 +35,11 @@
 
   /* key: a name for a fold or a part that survives a redraw. */
   function key(el) {
-    var fold = el.closest("[data-fold]"), sum = el.querySelector(":scope > summary");
-    return (fold ? fold.dataset.fold : "") + "|" + (sum ? sum.textContent.trim() : "");
+    var fold = el.closest("[data-fold]");
+    // A reveal button (KW.reveal) is named by its own words.
+    var sum = el.matches(".rv-b") ? el : el.querySelector(":scope > summary");
+    return (fold ? fold.dataset.fold : "") + "|" +
+      (sum ? sum.textContent.trim() : "");
   }
   function partKey(el, i) {
     return el.dataset.fold || el.dataset.dsRow || el.dataset.tab || el.className + i;
@@ -54,7 +57,8 @@
      function that, after a redraw, puts it back and marks what
      changed. */
   KW.keepPlace = function (root) {
-    var open = KW.$$("details[open]", root).map(key);
+    var open = KW.$$('details[open], .rv-b[aria-expanded="true"]', root)
+      .map(key);
     var texts = {}, anchor = null, top = 0;
     var edge = scroller(root) ? scroller(root).getBoundingClientRect().top : 0;
     KW.$$(PARTS, root).forEach(function (el, i) {
@@ -66,6 +70,9 @@
     return function () {
       KW.$$("details:not([open])", root).forEach(function (d) {
         if (open.indexOf(key(d)) >= 0) d.open = true;
+      });
+      KW.$$('.rv-b[aria-expanded="false"]', root).forEach(function (b) {
+        if (open.indexOf(key(b)) >= 0) b.click();
       });
       if (anchor && anchor.isConnected && shown(anchor)) {
         var dy = anchor.getBoundingClientRect().top - top, box = scroller(root);

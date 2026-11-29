@@ -3,7 +3,7 @@ Content-Type: application/json
 X-Gotify-Key: <redacted>
 
 {
-  "message": "✅ payments in shop is healthy again.",
+  "message": "✅ service-b in shop is healthy again.",
   "priority": 5,
   "title": "kwatch"
 }

@@ -5,7 +5,7 @@ Authorization: Key <redacted>
 {
   "attributes": {
     "reason": "OOMKilled",
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   },
   "environment": "Staging",
   "event": "incident",
@@ -14,6 +14,6 @@ Authorization: Key <redacted>
     "kwatch"
   ],
   "severity": "critical",
-  "text": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3025 runes sha256:3e75606c5354f1855de2209c]…xxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nLast output:\npanic: out of memory",
-  "value": "🔴 payments in shop is crash-looping."
+  "text": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3026 runes sha256:ad1f17d1e229f2325fdb1472]…xxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nLast output:\npanic: out of memory",
+  "value": "🔴 service-b in shop is crash-looping."
 }

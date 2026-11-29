@@ -157,7 +157,7 @@ func TestContainerExitWordsUnhandledException(t *testing.T) {
 // after it, with the mode the code names.
 func TestContainerCrashLoopExit139WordsException(t *testing.T) {
 	model := newTestModel()
-	id := kube.ContainerID("web", "api", "app")
+	id := kube.ContainerID("service-a", "api", "app")
 	observeEntity(model, id, podNodeNow, map[string]inventory.Value{
 		kube.AttrState: inventory.Text("waiting"),
 		kube.AttrStateReason: inventory.Text(

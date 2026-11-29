@@ -16,11 +16,11 @@ func worseningUpdate(crash detection.Finding) string {
 	p.Revision = 2
 	p.Timeline = []incident.Event{
 		{At: at(2, 20), Text: "Pod has not been ready for 3m " +
-			"(pod shop/payments-7d9f)"},
+			"(pod shop/service-b-7d9f)"},
 		{At: at(7, 0), Text: "recovered: Pod has not been ready for 3m " +
-			"(pod shop/payments-7d9f)"},
+			"(pod shop/service-b-7d9f)"},
 		{At: at(7, 0), Text: crash.Summary + " (container shop/" +
-			"payments-7d9f/app)"},
+			"service-b-7d9f/app)"},
 	}
 	p.Reported, p.ReportedKnown = 1, true
 	d := incident.Decision{Action: incident.Update, Incident: p,
@@ -31,7 +31,7 @@ func worseningUpdate(crash detection.Finding) string {
 func crashFinding(mode detection.Mode) detection.Finding {
 	return detection.Finding{
 		Entity: inventory.CoreID(kube.KindContainer, "shop",
-			"payments-7d9f/app"),
+			"service-b-7d9f/app"),
 		Reason: "CrashLoopBackOff", Severity: detection.Critical,
 		Since: at(7, 0), Mode: mode,
 		Summary: "Container is crash looping",

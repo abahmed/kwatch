@@ -52,7 +52,7 @@ func TestEventUnknownWarningNeedsRepeatsAndSkipsKnownState(t *testing.T) {
 // the count of the Event object keeps growing and its last time moves.
 func TestEventUnusualRecurringEventIsReportedAgainAfterItCleared(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindService, "shop", "web")
+	id := newID(kube.KindService, "shop", "service-a")
 	put(m, id, t0, nil)
 	detect := func(at time.Time) []detection.Finding {
 		return Event{}.Detect(testDetectorContext(m, at), entityOf(m, id))
@@ -76,7 +76,7 @@ func TestEventUnusualRecurringEventIsReportedAgainAfterItCleared(t *testing.T) {
 // without inventing a count.
 func TestEventUnusualFreshEventsThatKeepComingBackAreReported(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindService, "shop", "web")
+	id := newID(kube.KindService, "shop", "service-a")
 	put(m, id, t0, nil)
 	noteEntity(m, id, "FailedDeployModel", "first", 1, t0)
 	assert.Empty(t, Event{}.Detect(
@@ -96,7 +96,7 @@ func TestEventUnusualFreshEventsThatKeepComingBackAreReported(t *testing.T) {
 // the finding clears then and not at the next event.
 func TestEventUnusualRecheckFallsAfterTheWindowEdge(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindService, "shop", "web")
+	id := newID(kube.KindService, "shop", "service-a")
 	put(m, id, t0, nil)
 	noteEntity(m, id, "FailedDeployModel", "Failed deploy model", 4, t0)
 	registry := detection.NewRegistry(nil, Event{})
@@ -116,7 +116,7 @@ func TestEventUnusualRecheckFallsAfterTheWindowEdge(t *testing.T) {
 func TestEventUnusualStateReasonOfAnotherKindIsReported(t *testing.T) {
 	for _, reason := range []string{"Failed", "BackOff", "Unhealthy"} {
 		m := newTestModel()
-		id := newID("order", "infra", "web-tls")
+		id := newID("order", "infra", "service-a-tls")
 		put(m, id, t0, nil)
 		noteEntity(m, id, reason, "Failed to finalize Order: 429", 5,
 			t0.Add(time.Minute))
@@ -137,7 +137,7 @@ func TestEventUnusualEndpointFailuresOnServiceAreReported(t *testing.T) {
 	for _, reason := range []string{"FailedToUpdateEndpointSlices",
 		"FailedToUpdateEndpoint", "FailedToCreateEndpoint"} {
 		m := newTestModel()
-		id := newID(kube.KindService, "shop", "web")
+		id := newID(kube.KindService, "shop", "service-a")
 		put(m, id, t0, nil)
 		noteEntity(m, id, reason, "Error updating endpoints", 4,
 			t0.Add(time.Minute))

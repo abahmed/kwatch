@@ -3,5 +3,5 @@ Content-Type: application/json
 Authorization: <redacted>
 
 {
-  "comment_text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```"
+  "comment_text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```"
 }

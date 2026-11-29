@@ -12,14 +12,33 @@
       /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName));
   }
 
+  /* The help beside the logo and the search tips are plain popovers:
+     a button [data-pop] (aria-controls names the panel) that shows or
+     hides its panel. Esc or a click outside closes it and the focus
+     returns to the button. */
+  function panel(b) { return document.getElementById(b.getAttribute("aria-controls")); }
+  function isOpen(b) { return b.getAttribute("aria-expanded") === "true"; }
+  function setPop(b, on) {
+    b.setAttribute("aria-expanded", on ? "true" : "false");
+    panel(b).hidden = !on;
+  }
+  function openPop() {
+    return Array.prototype.filter.call(
+      document.querySelectorAll("[data-pop]"), isOpen)[0] || null;
+  }
+
   /* closeHelp shuts the help without moving the focus. */
   function closeHelp() {
-    var help = document.querySelector(".legend");
-    if (help) help.open = false;
+    var help = document.querySelector(".legend-b");
+    if (help) setPop(help, false);
   }
   document.addEventListener("click", function (e) {
-    var help = document.querySelector(".legend");
-    if (help && help.open && !help.contains(e.target)) closeHelp();
+    var b = e.target.closest ? e.target.closest("[data-pop]") : null;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pop]"),
+      function (o) {
+        if (o !== b && isOpen(o) && !o.parentNode.contains(e.target)) setPop(o, false);
+      });
+    if (b) setPop(b, !isOpen(b));
   });
   window.addEventListener("popstate", closeHelp);
   window.addEventListener("hashchange", closeHelp);
@@ -41,20 +60,19 @@
   });
 
   document.addEventListener("keydown", function (e) {
-    var help = document.querySelector(".legend");
-    if (!help) return;
-    var summary = help.querySelector("summary");
-    if (e.key === "Escape" && help.open) {
-      help.open = false;
-      summary.focus();
+    var on = openPop();
+    if (e.key === "Escape" && on) {
+      setPop(on, false);
+      on.focus();
       return;
     }
-    if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey ||
+    var help = document.querySelector(".legend-b");
+    if (!help || e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey ||
         typing(e.target)) {
       return;
     }
     e.preventDefault();
-    help.open = !help.open;
-    if (help.open) summary.focus();
+    setPop(help, !isOpen(help));
+    if (isOpen(help)) help.focus();
   });
 })();

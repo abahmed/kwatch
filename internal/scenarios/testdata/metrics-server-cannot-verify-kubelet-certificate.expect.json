@@ -6,7 +6,7 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "apiservice//v1beta1.metrics.k8s.io",
-    "deployment/shop/web",
+    "deployment/shop/service-a",
     "node//n1"
   ],
   "tail": "20m0s"

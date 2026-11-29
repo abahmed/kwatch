@@ -47,7 +47,8 @@ func sameTimeOf(
 		switch {
 		case sharesUpstream(p, q):
 			rel = relationUpstream
-		case i < maxSameTimeNodeOf && shareNode(mine, nodeSet(model, q)):
+		case i < maxSameTimeNodeOf && shareFailingNode(model, mine,
+			nodeSet(model, q), p.Opened, q.Opened):
 			rel = relationNode
 		case p.Root.Namespace != "" &&
 			q.Root.Namespace == p.Root.Namespace:
@@ -128,7 +129,8 @@ func sameTimeItem(q incident.Incident, rel string) SameTimeItem {
 }
 
 // nodeSet is the nodes p involves: its root and merged roots when they
-// are nodes, and the nodes its pods run on. Empty without a model.
+// are nodes, and the nodes its pods run on, or ran on when they were
+// deleted (a node's pods go with it). Empty without a model.
 func nodeSet(
 	model inventory.Reader, p incident.Incident,
 ) map[inventory.EntityID]bool {
@@ -142,21 +144,11 @@ func nodeSet(
 		return out
 	}
 	for _, pod := range podsOf(model, p) {
-		for _, node := range model.Related(pod, inventory.RunsOn,
-			inventory.Outgoing) {
+		for _, node := range runsOn(model, pod) {
 			if node.Kind == kube.KindNode {
 				out[node] = true
 			}
 		}
 	}
 	return out
-}
-
-func shareNode(a, b map[inventory.EntityID]bool) bool {
-	for id := range a {
-		if b[id] {
-			return true
-		}
-	}
-	return false
 }

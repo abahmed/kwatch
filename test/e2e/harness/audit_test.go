@@ -127,7 +127,7 @@ func TestToldAgainAcceptsAReopenOrANewIncident(t *testing.T) {
 		Root: "configmap/shop/settings", Reason: reason,
 		DecisionReason: FailingAgain,
 	})
-	recur := toldAgainRun("deployment/shop/web", AuditEntry{
+	recur := toldAgainRun("deployment/shop/service-a", AuditEntry{
 		Action: "create", Incident: "inc-2", Namespace: "shop",
 		Root: "configmap/shop/settings", Reason: reason,
 	})

@@ -81,7 +81,7 @@ func TestSlackTextFallbackNeutralizesMentions(t *testing.T) {
 	s := NewSlack(map[string]interface{}{"webhook": rec.URL()}, "dev",
 		rec.Dependencies())
 	m := providertest.Announce()
-	m.Short = "🔴 @channel pay <b>&</b>"
+	m.Short = "🔴 @channel service-i <b>&</b>"
 
 	require.NoError(t, s.SendIncident(context.Background(), m))
 

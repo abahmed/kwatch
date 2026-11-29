@@ -10,7 +10,7 @@
 
   var RELATION = {
     "same upstream": ["Same upstream", "Both depend on the same external address or service, so one failure explains both."],
-    "same node": ["Same node", "Runs on the same node as this issue."],
+    "same node": ["Same node", "Runs on the same failing node as this issue."],
     "same namespace": ["Same namespace", "In the same namespace as this issue."],
     cluster: ["Elsewhere", "Elsewhere in the cluster, at the same moment."]
   };

@@ -47,14 +47,14 @@ func TestRestartWithLateDeploymentsKeepsMissingTargetQuiet(t *testing.T) {
 		SyncAt: restartAt.Add(3 * time.Second), Tail: 30 * time.Minute})
 
 	for _, d := range second.Decisions {
-		if d.Incident.Root.Name == "thirdparty" &&
+		if d.Incident.Root.Name == "backend" &&
 			d.Action != incident.Announce {
 			t.Errorf("the restart told the incident: %s",
 				describeDecisions(second))
 		}
 	}
 	for _, p := range second.Incidents {
-		if p.Root.Name == "thirdparty" && p.Tier != incident.Digest {
+		if p.Root.Name == "backend" && p.Tier != incident.Digest {
 			t.Errorf("tier = %v, want digest", p.Tier)
 		}
 	}

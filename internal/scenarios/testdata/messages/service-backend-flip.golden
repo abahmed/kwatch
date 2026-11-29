@@ -1,9 +1,9 @@
 10:02:15 settled
-🟠 cart in shop (prod-eu-1) keeps crashing. It fails with "panic: cart cache is full". Every app that uses it is failing. Service cart can't serve traffic. To read the output of the last crash, run kubectl logs deploy/cart -c app -n shop --previous
-🟠 cart in shop (prod-eu-1) keeps crashing.
-| 🟠 **cart** in **shop** (**prod-eu-1**) keeps crashing.
-| It fails with `panic: cart cache is full`.
+🟠 cart in shop (prod-eu-1) keeps crashing: it stops at start with "panic: cart cache is full". Every app that uses it is failing. Nothing it depends on is failing. Service cart can't serve traffic. To read the output of the last crash, run kubectl logs deploy/cart -c app -n shop --previous
+🟠 cart in shop (prod-eu-1) keeps crashing: it stops at start with "panic: cart cache is full".
+| 🟠 **cart** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: cart cache is full`.
 | Every app that uses it is failing.
+| Nothing it depends on is failing.
 | Service **cart** can't serve traffic.
 | To read the output of the last crash, run
 | ```

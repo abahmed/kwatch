@@ -1,6 +1,6 @@
 /* kwatch dashboard: the filter bar of the Issues table. The status
    switch (Active, Resolved, All), the search box, the multi-select
-   pickers (namespace, kind, state, acknowledged, stopped tracking: dropdown.js), the
+   pickers (namespace, kind, state, acknowledged, stopped watching: dropdown.js), the
    start time and "resolved within" pickers and the severity chips with
    their counts; all but the status and the search sit behind one
    "Filters (2)" button. It puts a view (listquery.js)
@@ -25,7 +25,7 @@
     state: { name: "State", all: "Any state" },
     acked: { name: "Acknowledged", all: "Acknowledged or not",
       noun: "value" },
-    stopped: { name: "Stopped tracking", all: "Stopped tracking or not",
+    stopped: { name: "Stopped watching", all: "Stopped watching or not",
       noun: "value" }
   };
 
@@ -37,7 +37,6 @@
     var age = $('[data-f="age"]'), sortSel = $('[data-f="sort"]');
     var dirBtn = $("[data-f-dir]");
     var statusBtns = KW.$$("[data-status]", box);
-    var tabs = $("[data-buckets]"), bucketBtns = KW.$$("[data-bucket]", box);
     var chips = KW.$$(".fchip", box);
     var f = LQ().blank();
     var debounce = 0, facets = {}, modes = {};
@@ -62,7 +61,8 @@
        the list (the search box shows its own text). */
     function countUsed(v) {
       var c = (v.like ? 1 : 0) + (v.release ? 1 : 0) + (v.age ? 1 : 0) +
-        (v.since && v.status !== "active" ? 1 : 0);
+        (v.since && v.status !== "active" ? 1 : 0) +
+        (v.bucket && v.status === "active" ? 1 : 0);
       LQ().MULTI.forEach(function (k) { c += v[k].length; });
       return c;
     }
@@ -142,11 +142,6 @@
       var desc = v.dir ? v.dir === "desc" : !!KW.issueTable.DESCENDS[v.sort];
       dirBtn.textContent = desc ? "↓ High to low" : "↑ Low to high";
       pressed(statusBtns, "status", v.status);
-      tabs.hidden = v.status !== "active";
-      bucketBtns.forEach(function (b) {
-        b.setAttribute("aria-selected", b.dataset.bucket === v.bucket ? "true" : "false");
-        b.tabIndex = b.dataset.bucket === v.bucket ? 0 : -1;
-      });
       chips.forEach(function (b) {
         b.setAttribute("aria-pressed", v.severity.indexOf(b.dataset.sev) >= 0 ? "true" : "false");
       });
@@ -171,6 +166,8 @@
       var next = LQ().copy(f, patch);
       if (!("page" in patch)) next.page = 1;
       if (next.status === "resolved") next.state = [];
+      // Ongoing and Cleanup are parts of the active list only.
+      if (next.status !== "active") next.bucket = "";
       if (next.status === "active") {
         next.state = next.state.filter(function (s) { return s !== "resolved"; });
       }
@@ -201,24 +198,7 @@
     });
     statusBtns.forEach(function (b) {
       b.addEventListener("click", function () {
-        var next = { status: b.dataset.status };
-        // Back to Active from another list: its usual first tab.
-        if (next.status === "active" && f.status !== "active") {
-          next.bucket = LQ().implicit(LQ().copy(f, next));
-        }
-        change(next);
-      });
-    });
-    bucketBtns.forEach(function (b, i) {
-      b.addEventListener("click", function () { change({ bucket: b.dataset.bucket }); });
-      // Tabs: arrows move between them.
-      b.addEventListener("keydown", function (e) {
-        var step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-        if (!step) return;
-        e.preventDefault();
-        var to = bucketBtns[(i + step + bucketBtns.length) % bucketBtns.length];
-        to.focus();
-        to.click();
+        change({ status: b.dataset.status });
       });
     });
     chips.forEach(function (b) {
@@ -248,14 +228,6 @@
         KW.$("[data-n]", b).textContent = n(counts[k]);
         if (narrowed) b.setAttribute("aria-label", STATUS_WORDS[k]);
         else b.setAttribute("aria-label", STATUS_WORDS[k] + ", " + KW.plural(counts[k], "issue", "issues"));
-      });
-      var bk = facets.bucket || {}, every = 0;
-      ["attention", "ongoing", "cleanup"].forEach(function (k) { every += bk[k] || 0; });
-      bucketBtns.forEach(function (b) {
-        var k = b.dataset.bucket, c = k === "all" ? every : bk[k] || 0;
-        KW.$("[data-n]", b).textContent = n(c);
-        KW.$("[data-n]", b).hidden = !facets.bucket;
-        b.setAttribute("aria-label", b.firstChild.textContent + ", " + KW.plural(c, "issue", "issues"));
       });
       chips.forEach(function (b) {
         var c = (facets.severity || {})[b.dataset.sev] || 0;

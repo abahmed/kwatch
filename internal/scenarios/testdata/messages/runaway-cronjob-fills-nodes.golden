@@ -7,16 +7,16 @@
 | kubectl describe cronjob fanout -n batch
 | ```
 10:14:15 settled
-🟠 invoices in billing (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (Too many pods). The scheduler says "0/3 nodes are available: 3 Too many pods. preemption: 0/3 nodes are available: 3 No preemption victims found for…". Replicas that do not depend on it are healthy. Affected: transcode in media; web in shop. To see the pods' state and events, run kubectl describe pods invoices- -n billing
-🟠 invoices in billing (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (Too many pods).
-| 🟠 **invoices** in **billing** (**prod-eu-1**) has waited two minutes for a node because the scheduler rejects every node (**Too many pods**).
+🟠 transcode in media (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (Too many pods). The scheduler says "0/3 nodes are available: 3 Too many pods. preemption: 0/3 nodes are available: 3 No preemption victims found for…". Replicas that do not depend on it are healthy. Affected: invoices in service-c; service-a in shop. To see the pods' state and events, run kubectl describe pods transcode- -n media
+🟠 transcode in media (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (Too many pods).
+| 🟠 **transcode** in **media** (**prod-eu-1**) has waited two minutes for a node because the scheduler rejects every node (**Too many pods**).
 | The scheduler says
 | ```
 | 0/3 nodes are available: 3 Too many pods. preemption: 0/3 nodes are available: 3 No preemption victims found for…
 | ```
 | Replicas that do not depend on it are healthy.
-| Affected: **transcode** in **media**; **web** in **shop**.
+| Affected: **invoices** in **service-c**; **service-a** in **shop**.
 | To see the pods' state and events, run
 | ```
-| kubectl describe pods invoices- -n billing
+| kubectl describe pods transcode- -n media
 | ```

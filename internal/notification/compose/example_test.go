@@ -18,9 +18,9 @@ import (
 // read. The writer reads the incident only; it does no I/O.
 func ExampleWriter_Write() {
 	start := time.Date(2026, 9, 29, 14, 0, 0, 0, time.UTC)
-	deploy := inventory.CoreID(kube.KindDeployment, "shop", "payments")
+	deploy := inventory.CoreID(kube.KindDeployment, "shop", "service-b")
 	container := inventory.CoreID(kube.KindContainer, "shop",
-		"payments-7d9f/app")
+		"service-b-7d9f/app")
 	crash := detection.Finding{
 		Entity: container, Reason: reasons.CrashLoopBackOff,
 		Severity: detection.Critical, Since: start,
@@ -43,10 +43,10 @@ func ExampleWriter_Write() {
 	lines := strings.NewReplacer(". ", ".\n", ", ", ",\n")
 	fmt.Println(lines.Replace(message.Note))
 	// Output:
-	// 🔴 payments in shop is crash looping.
+	// 🔴 service-b in shop is crash looping.
 	// Cause not found yet: nothing outside it points to one,
 	// so look at the app itself.
 	// It fails with "panic: STRIPE_KEY is not set".
 	// To read the output of the last crash,
-	// run kubectl logs deploy/payments -c app -n shop --previous
+	// run kubectl logs deploy/service-b -c app -n shop --previous
 }

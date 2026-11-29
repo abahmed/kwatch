@@ -20,7 +20,7 @@ func agentCase(f *fixture) inventory.EntityID {
 	f.relate(agent, inventory.RunsOn, nodes[0])
 	f.fail(agent, detection.ModeCrashLoop, failingH, 1, "")
 	var first inventory.EntityID
-	for _, name := range []string{"api", "web"} {
+	for _, name := range []string{"api", "service-a"} {
 		pods := f.workload("shop", name, 2, nodes...)
 		f.fail(pods[0], detection.ModeProbe, failingH, 2, "")
 		if first.Name == "" {
@@ -36,7 +36,7 @@ var agentRowCases = []rowCase{
 	{row: "node-agent-named-by-error", want: "pod/kube-system/cni-n1",
 		build: func(f *fixture) inventory.EntityID {
 			_, nodes := agentOnN1(f)
-			f.workload("shop", "web", 1, nodes[0])
+			f.workload("shop", "service-a", 1, nodes[0])
 			pods := f.workload("shop", "api", 1, nodes[0])
 			f.fail(pods[0], detection.ModeCreating, failingH, 2,
 				"failed to setup network for sandbox")
@@ -67,7 +67,7 @@ func TestNodeAgentNeedsFailingAgentAndTwoWorkloads(t *testing.T) {
 	f.relate(agent, inventory.RunsOn, nodes[0])
 	f.fail(agent, detection.ModeCrashLoop, failingH, 1, "")
 	pods := f.workload("shop", "api", 2, nodes...)
-	f.workload("shop", "web", 1, nodes[0])
+	f.workload("shop", "service-a", 1, nodes[0])
 	f.fail(pods[0], detection.ModeProbe, failingH, 2, "")
 
 	if c, ok := f.explain().CauseOf(pods[0]); ok && c.Root == agent {
@@ -94,7 +94,7 @@ func everyNodeAgentCase(f *fixture, onEveryNode bool) (
 		f.relate(other, inventory.OwnedBy, ds)
 		f.relate(other, inventory.RunsOn, nodes[1])
 	}
-	for _, name := range []string{"api", "web"} {
+	for _, name := range []string{"api", "service-a"} {
 		pods := f.workload("shop", name, 2, nodes...)
 		f.fail(pods[0], detection.ModeProbe, failingH, 2, "")
 		if effect.Name == "" {

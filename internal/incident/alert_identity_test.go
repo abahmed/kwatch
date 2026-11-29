@@ -11,7 +11,7 @@ import (
 // alert key for the same failure: one would silence and resolve the
 // other's alert.
 func TestAlertIdentityKeepsUnnamedClustersApart(t *testing.T) {
-	root := entity(kube.KindDeployment, "web")
+	root := entity(kube.KindDeployment, "service-a")
 	key := func(identity string) string {
 		m := NewManager(Config{IDNonce: testNonce}, nil)
 		m.SetAlertIdentity(identity)
@@ -37,7 +37,7 @@ func TestAlertIdentityKeepsUnnamedClustersApart(t *testing.T) {
 // An incident announced before the identity was known keeps its key, so
 // its open alert is still updated and resolved after the upgrade.
 func TestAlertIdentityLeavesAnnouncedKeysAlone(t *testing.T) {
-	root := entity(kube.KindDeployment, "web")
+	root := entity(kube.KindDeployment, "service-a")
 	old := alertKey(root, "")
 	record := Record{ID: "inc-1", Root: root, State: Open, AlertKey: old}
 	record.Announced = at(0)

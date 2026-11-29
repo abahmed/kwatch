@@ -22,17 +22,17 @@ func TestServingRevisionNamesTheCurrentRevisionWhileReady(t *testing.T) {
 		{"newest set ready", func(t *testing.T) (*fixture,
 			inventory.EntityID) {
 			f, _ := servedFixture(t, 0, "")
-			rs := inventory.CoreID(kube.KindReplicaSet, "shop", "web-7")
+			rs := inventory.CoreID(kube.KindReplicaSet, "shop", "service-a-7")
 			f.apply(inventory.Observation{Kind: inventory.Observed,
 				Entity: rs, Attributes: map[string]inventory.Value{
 					kube.AttrRevision:      inventory.Text("7"),
 					kube.AttrReadyReplicas: inventory.Number(1)}})
 			return f, rs
-		}, "web-7"},
+		}, "service-a-7"},
 		{"only the older set ready", func(t *testing.T) (*fixture,
 			inventory.EntityID) {
 			f, _ := servedFixture(t, 2, "ready")
-			return f, inventory.CoreID(kube.KindPod, "shop", "web-5-x")
+			return f, inventory.CoreID(kube.KindPod, "shop", "service-a-5-x")
 		}, ""},
 		{"statefulset pod of the newest revision", func(t *testing.T) (
 			*fixture, inventory.EntityID) {
@@ -71,9 +71,9 @@ func TestPreviousServedRemembersACompletedRollout(t *testing.T) {
 		at   time.Duration
 		want bool
 	}{
-		{"web-5", -time.Hour, true},
-		{"web-7", -time.Hour, false},
-		{"web-5", -inventory.ServedRetention - time.Hour, false},
+		{"service-a-5", -time.Hour, true},
+		{"service-a-7", -time.Hour, false},
+		{"service-a-5", -inventory.ServedRetention - time.Hour, false},
 	} {
 		f, dep := servedFixture(t, 0, "")
 		s := f.snapshot()

@@ -8,7 +8,7 @@ import (
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 )
 
-// easedPage pages for a crashing web, then lets the previous version
+// easedPage pages for a crashing service-a, then lets the previous version
 // serve again and re-raises the same failure, so the incident is
 // re-evaluated (easePage) with nothing else new.
 func easedPage(t *testing.T) *impactRig {

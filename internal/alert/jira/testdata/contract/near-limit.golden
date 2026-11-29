@@ -12,13 +12,13 @@ Authorization: Basic <redacted>
 
 {
   "fields": {
-    "description": "🔴 payments in shop is crash-looping. Last output:\n\n{noformat}\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3088 runes sha256:731d29c8acc71f8c01d49bca]…xxxxxxxxxxxxx\n{noformat}\n\n{noformat}\npanic: out of memory\n{noformat}\n\nRef: kwatchkey8b2cb844620fe5dc",
+    "description": "🔴 service-b in shop is crash-looping. Last output:\n\n{noformat}\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3089 runes sha256:c5e4761e10a8ba4fb0c1b6e8]…xxxxxxxxxxxxx\n{noformat}\n\n{noformat}\npanic: out of memory\n{noformat}\n\nRef: kwatchkey8b2cb844620fe5dc",
     "issuetype": {
       "name": "Task"
     },
     "project": {
       "key": "OPS"
     },
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   }
 }

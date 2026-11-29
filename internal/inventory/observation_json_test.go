@@ -21,7 +21,7 @@ func roundTrip(t *testing.T, in Observation) Observation {
 
 func TestObservationJSONRoundTripsEveryKind(t *testing.T) {
 	at := time.Date(2026, 9, 29, 14, 0, 0, 123456789, time.UTC)
-	pod := CoreID("pod", "shop", "payments-1")
+	pod := CoreID("pod", "shop", "service-b-1")
 	node := CoreID("node", "", "n1")
 	cases := map[string]Observation{
 		"observed": {

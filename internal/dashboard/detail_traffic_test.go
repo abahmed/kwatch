@@ -25,28 +25,28 @@ func (tm *testModel) slice(svc inventory.EntityID, name string,
 func TestDetailTrafficCountsReadyEndpoints(t *testing.T) {
 	tm := newTestModel(t)
 	root, pod := tm.deployment()
-	payments := inventory.CoreID(kube.KindService, "shop", "payments")
-	healthy := inventory.CoreID(kube.KindService, "shop", "web")
+	serviceB := inventory.CoreID(kube.KindService, "shop", "service-b")
+	healthy := inventory.CoreID(kube.KindService, "shop", "service-a")
 	empty := inventory.CoreID(kube.KindService, "shop", "empty")
 	ing := inventory.CoreID(kube.KindIngress, "shop", "front")
-	for _, id := range []inventory.EntityID{payments, healthy, empty, ing} {
+	for _, id := range []inventory.EntityID{serviceB, healthy, empty, ing} {
 		tm.observe(id, nil)
 	}
-	tm.relate(payments, inventory.Selects, pod)
-	tm.slice(payments, "payments-a", 1, 0)
-	tm.slice(payments, "payments-b", 1, 0)
-	tm.slice(healthy, "web-a", 3, 3)
-	tm.relate(ing, inventory.RoutesTo, payments)
+	tm.relate(serviceB, inventory.Selects, pod)
+	tm.slice(serviceB, "service-b-a", 1, 0)
+	tm.slice(serviceB, "service-b-b", 1, 0)
+	tm.slice(healthy, "service-a-a", 3, 3)
+	tm.relate(ing, inventory.RoutesTo, serviceB)
 	p := failingAt("t", root, testEpoch.Add(-time.Hour))
 	p.Impact = []inventory.EntityID{healthy, empty}
 
 	d := detailOf(t, contextServer(tm.m, false, p), "t")
 	want := []TrafficRow{
 		{Kind: "service", Namespace: "shop", Name: "empty"},
-		{Kind: "service", Namespace: "shop", Name: "payments", Total: 2},
+		{Kind: "service", Namespace: "shop", Name: "service-b", Total: 2},
 		{Kind: "ingress", Namespace: "shop", Name: "front", Total: 2,
-			Backends: []string{"payments"}},
-		{Kind: "service", Namespace: "shop", Name: "web", Ready: 3,
+			Backends: []string{"service-b"}},
+		{Kind: "service", Namespace: "shop", Name: "service-a", Ready: 3,
 			Total: 3},
 	}
 	if fmt.Sprint(d.Traffic) != fmt.Sprint(want) {
@@ -78,7 +78,7 @@ func TestDetailTrafficIsBoundedAndHiddenWithoutServices(t *testing.T) {
 func TestDetailTrafficSkipsServicesWithoutKnownSlices(t *testing.T) {
 	tm := newTestModel(t)
 	root, pod := tm.deployment()
-	svc := inventory.CoreID(kube.KindService, "shop", "payments")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-b")
 	tm.observe(svc, nil)
 	tm.relate(svc, inventory.Selects, pod)
 	d := detailOf(t, contextServer(tm.m, false,

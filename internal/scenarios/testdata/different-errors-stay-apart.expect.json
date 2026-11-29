@@ -4,7 +4,7 @@
   "root": "deployment/shop/cart",
   "otherRoots": [
     "deployment/shop/search",
-    "deployment/billing/ledger"
+    "deployment/service-c/ledger"
   ],
   "tier": "notify",
   "maxMessages": 6,

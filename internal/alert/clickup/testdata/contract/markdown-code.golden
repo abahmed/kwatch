@@ -11,7 +11,7 @@ Content-Type: application/json
 Authorization: <redacted>
 
 {
-  "markdown_content": "🔴 **payments** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **web** can't serve traffic. Run\n\n```\nkubectl logs payments -n shop\n```\n\nRef: kwatchkey7497924e83b66aac",
-  "name": "🔴 payments in shop is crash-looping.",
+  "markdown_content": "🔴 **service-b** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **service-a** can't serve traffic. Run\n\n```\nkubectl logs service-b -n shop\n```\n\nRef: kwatchkey7497924e83b66aac",
+  "name": "🔴 service-b in shop is crash-looping.",
   "priority": 2
 }

@@ -10,8 +10,8 @@ import (
 )
 
 // spreadSentences say what newly fails, one sentence per condition,
-// led by the incident's subject: "payments in shop is now also
-// affecting payments-api and cart: they have not been ready for three
+// led by the incident's subject: "service-b in shop is now also
+// affecting service-b-api and cart: they have not been ready for three
 // minutes." A cause that now shows its own condition is not spreading:
 // "API service m now reports …".
 func spreadSentences(f caseFacts, spread []detection.Finding) []sentence {
@@ -81,7 +81,7 @@ func spreadGroups(
 }
 
 // spreadGroupSentences say what each group of workloads is spreading
-// to, led by the incident's subject: "payments in shop is now also
+// to, led by the incident's subject: "service-b in shop is now also
 // affecting cart and search: they have not been ready for three minutes."
 func spreadGroupSentences(
 	f caseFacts, home inventory.EntityID, named bool, groups []spreadGroup,

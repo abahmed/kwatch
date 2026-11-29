@@ -41,7 +41,7 @@ func buildWebhookDenies(c *cluster) {
 		pods...))
 	c.list(clusterValidatingHook(c, "image-policy",
 		"image-policy.example.com", "policy-system", "image-policy"))
-	bad := c.deployment("payments", "checkout",
+	bad := c.deployment("service-b", "checkout",
 		"registry.example.com/checkout:unsigned", 2)
 	good := c.deployment("search", "api", "registry.example.com/api:4", 2)
 	for _, w := range []*workload{bad, good} {

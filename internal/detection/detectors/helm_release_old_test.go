@@ -12,7 +12,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// deployedWorkload adds a Deployment of release payments in shop that
+// deployedWorkload adds a Deployment of release service-b in shop that
 // wants two replicas and has ready of them ready.
 func deployedWorkload(m *inventory.Model, name string, ready float64) {
 	id := newID(kube.KindDeployment, "shop", name)
@@ -23,10 +23,10 @@ func deployedWorkload(m *inventory.Model, name string, ready float64) {
 	m.Apply(inventory.Observation{Kind: inventory.Related, Source: "test",
 		At: t0, Entity: id, Relation: inventory.DeployedBy,
 		Targets: []inventory.EntityID{
-			kube.HelmReleaseID("shop", "payments")}})
+			kube.HelmReleaseID("shop", "service-b")}})
 }
 
-// failedSeverity is the severity of release payments, failed age ago.
+// failedSeverity is the severity of release service-b, failed age ago.
 func failedSeverity(
 	t *testing.T, age time.Duration, workloads func(*inventory.Model),
 ) detection.Severity {

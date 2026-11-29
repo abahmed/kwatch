@@ -3,7 +3,7 @@
    whole title when the heading had to shorten it, and the copy
    buttons. Under it, tabs (incpanel.js) hold everything else: Summary
    (the API's `summary` as plain questions, What's wrong?, Why? and
-   What should I do? (incsum.js), and What kwatch found), then one
+   What should I do? (incsum.js); What kwatch found opens Proof), one
    section each in the other tabs; Who was alerted? opens the Alerts
    tab. The drawer keeps the questions in the card. The template's
    folded sections are turned into those sections once, by layout; the
@@ -123,10 +123,10 @@
     });
   }
 
-  /* stopped: the banner of an issue kwatch stopped tracking: it is
+  /* stopped: the banner of an issue kwatch stopped watching: it is
      not fixed. A workload also says what was still wrong. */
   function stopped(inc) {
-    var text = "kwatch stopped tracking this after " +
+    var text = "kwatch stopped watching this after " +
       KW.lasted(inc.firstSeen, inc.resolvedAt) + "; it is still not healthy, so check it yourself.";
     if (inc.workloadKind && inc.workload) {
       text += inc.stillCrashing ? " A container still keeps crashing." : " It is still short of replicas.";
@@ -191,8 +191,13 @@
     var h1 = KW.$("[data-title]", root);
     h1.textContent = KW.issueHeading(inc);
     h1.title = heading(inc);
-    var ul = KW.$("[data-ds-where]", root), o = KW.obj(inc.workloadKind, inc.namespace, inc.workload);
+    // The object only when the heading does not name it already.
+    var ul = KW.$("[data-ds-where]", root), o = KW.listNotes.namesObject(
+      { title: h1.textContent, workload: inc.workload,
+        workloadKind: inc.workloadKind, namespace: inc.namespace }) ? "" :
+      KW.obj(inc.workloadKind, inc.namespace, inc.workload);
     ul.textContent = "";
+    ul.title = KW.whereText(inc);
     item(ul, KW.wrapName(inc.namespace || "whole cluster"), "ds-ns");
     if (o) item(ul, KW.wrapName(o), "ds-obj");
     var when = since(inc);
@@ -285,6 +290,7 @@
     KW.issueStatus(root, inc);
     what(root, inc);
     KW.summaryRows(root, inc);
+    // What kwatch found is the first section of Proof (round.js).
     if (KW.roundBlock) KW.roundBlock(root, inc);
     KW.summaryNotes(root, inc);
   }
@@ -302,7 +308,7 @@
     banner.hidden = !stop;
     if (stop) {
       banner.className = "notice d-banner n-degraded";
-      KW.$("b", banner).textContent = "Stopped tracking: not fixed";
+      KW.$("b", banner).textContent = "Stopped watching: not fixed";
       KW.$("p", banner).textContent = stopped(inc);
     }
     summaryTop(root, inc);

@@ -24,7 +24,7 @@ func cappedNode(busyMilli float64) (*inventory.Model, inventory.EntityID,
 		kube.AttrCPUAllocatable: inventory.Number(4000),
 	})
 	capped := addCPUContainer(m, node, "report", 249, 250)
-	addCPUContainer(m, node, "web", busyMilli, 0)
+	addCPUContainer(m, node, "service-a", busyMilli, 0)
 	return m, node, capped
 }
 
@@ -81,7 +81,7 @@ func TestCPUStallWithoutCappedContainerIsNodePressure(t *testing.T) {
 		kube.AttrCPUPSI:         inventory.Number(54),
 		kube.AttrCPUAllocatable: inventory.Number(4000),
 	})
-	addCPUContainer(m, node, "web", 150, 0)
+	addCPUContainer(m, node, "service-a", 150, 0)
 	registry := detection.NewRegistry(nil, NodeUsage{})
 	registry.Evaluate(m, t0, node)
 	got := registry.Evaluate(m, t0.Add(psiSustain), node).Findings

@@ -108,7 +108,7 @@ func flapJudgement(
 	}
 	cmp := b.Compare(e.ID, inventory.WarningMetric(unhealthyEvent),
 		float64(failures))
-	return judge(cmp, "readiness probe failures "+
+	return weigh(cmp, "readiness probe failures "+
 		vsUsualRate(float64(failures), cmp.Typical))
 }
 

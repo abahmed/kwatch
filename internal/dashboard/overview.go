@@ -72,6 +72,8 @@ type OverviewIssue struct {
 	State     string    `json:"state"`
 	Since     time.Time `json:"since"`
 	Acked     bool      `json:"acked,omitempty"`
+	// Why is the short why a list row shows (IncidentListItem.Why).
+	Why string `json:"why,omitempty"`
 }
 
 // overviewHandler serves GET /api/overview.
@@ -96,6 +98,7 @@ func (s *Server) overviewHandler(w http.ResponseWriter, r *http.Request) {
 		items = items[:maxInsightScan]
 	}
 	out := buildOverview(items, s.texts.redact)
+	s.addLookWhys(v, out.LookFirst)
 	insights := s.insights(items, zone)
 	trends := buildTrends(all, s.now.Now(), zone, incident.DefaultRemember)
 	out.Insights, out.Trends = &insights, &trends

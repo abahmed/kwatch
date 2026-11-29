@@ -6,7 +6,7 @@ Authorization: Splunk <redacted>
   "event": {
     "cluster": "dev",
     "incidentKey": "kwatch-dev-p-md",
-    "message": "🔴 payments in shop is crash-looping.\nIt said boom *x* @channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop",
+    "message": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
     "namespaces": [
       "shop"
     ],
@@ -18,7 +18,7 @@ Authorization: Splunk <redacted>
     "source": "kwatch",
     "state": "firing",
     "status": "critical",
-    "title": "🔴 payments in shop is crash-looping."
+    "title": "🔴 service-b in shop is crash-looping."
   },
   "index": "k8s",
   "sourcetype": "kwatch:incident"

@@ -25,7 +25,7 @@ func TestCordonCountBelowCordonedNodesNamesNone(t *testing.T) {
 			for _, node := range f.nodes("zone-a", "n3", "n4") {
 				cordonWithRoom(f, node, 2)
 			}
-			pod := f.workload("shop", "web", 1)[0]
+			pod := f.workload("shop", "service-a", 1)[0]
 			pendingWith(f, pod, tc.verdict)
 			c, ok := f.explain().CauseOf(pod)
 			got := ""

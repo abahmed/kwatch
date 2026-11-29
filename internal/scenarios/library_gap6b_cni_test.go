@@ -13,12 +13,12 @@ func gap6bCNIDeleteFails() scenario {
 				"Terminating with FailedKillPod \"failed to destroy "+
 				"network for sandbox\"; rollouts stall.",
 			"node//n2", "notify", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := nodeFleet(c, "shop",
-				[]string{"orders", "payments", "cart"}, []string{"n1", "n2"})
+			pool := nodePool(c, "shop",
+				[]string{"orders", "service-b", "cart"}, []string{"n1", "n2"})
 			c.after(10 * time.Minute)
 			message := "failed to \"KillPodSandbox\" for \"6a1c\" with " +
 				"KillPodSandboxError: \"rpc error: code = Unknown desc " +
@@ -26,7 +26,7 @@ func gap6bCNIDeleteFails() scenario {
 				"type=\\\"calico\\\" failed (delete): error getting " +
 				"ClusterInformation: connection is unauthorized\""
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n2", notReady)
 					deleting(&pod.ObjectMeta, c.now.Add(-time.Minute))
 					c.update(pod)
@@ -77,21 +77,21 @@ func gap6bCNIPluginMissing() scenario {
 			"Pods of three namespaces placed on a node with a new image "+
 				"fail sandbox creation: the portmap plugin binary is "+
 				"missing; other nodes are fine.",
-			"node//n4", "notify", "deployment/shop/web",
-			"deployment/billing/invoices", "deployment/media/transcode").
+			"node//n4", "notify", "deployment/shop/service-a",
+			"deployment/service-c/invoices", "deployment/media/transcode").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n4", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, []string{"n1"})
 			c.after(10 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 2
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n4", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)

@@ -8,7 +8,7 @@ Content-Type: application/json
     },
     "elements": [
       {
-        "content": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```",
+        "content": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```",
         "tag": "markdown"
       }
     ],

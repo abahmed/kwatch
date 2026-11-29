@@ -67,7 +67,7 @@ func TestEngineKeepsAFindingWhileItsDetectorWaitsForSync(t *testing.T) {
 		deps.Detectors = detection.NewRegistry(
 			func(inventory.Kind) bool { return synced }, finder)
 	})
-	id := inventory.CoreID(kube.KindPod, "shop", "web-0")
+	id := inventory.CoreID(kube.KindPod, "shop", "service-a-0")
 	now := time.Now()
 	checks := newRechecks()
 	dirty := e.apply([]inventory.Observation{seen(id, now, nil)})

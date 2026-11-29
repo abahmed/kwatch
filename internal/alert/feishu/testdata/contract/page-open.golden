@@ -8,7 +8,7 @@ Content-Type: application/json
     },
     "elements": [
       {
-        "content": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\n```\npanic: out of memory\n```",
+        "content": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\n```\npanic: out of memory\n```",
         "tag": "markdown"
       }
     ],

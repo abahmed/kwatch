@@ -16,7 +16,7 @@ import (
 // window, so the finding clears then and not at the next event.
 func TestEventRecheckFallsAfterTheWindowEdge(t *testing.T) {
 	m := newTestModel()
-	id := newID(kube.KindPod, "shop", "web-1")
+	id := newID(kube.KindPod, "shop", "service-a-1")
 	put(m, id, t0.Add(-time.Hour), map[string]inventory.Value{})
 	warn(m, id, t0, "FailedMount", "mount failed")
 	registry := detection.NewRegistry(nil, Event{})
@@ -34,7 +34,7 @@ func TestEventRecheckFallsAfterTheWindowEdge(t *testing.T) {
 // nanosecond past it.
 func TestLoadBalancerRecheckFallsAfterTheWindowEdge(t *testing.T) {
 	m := newTestModel()
-	svc := newID(kube.KindService, "ns", "web")
+	svc := newID(kube.KindService, "ns", "service-a")
 	put(m, svc, t0.Add(-time.Hour), map[string]inventory.Value{
 		kube.AttrServiceType:  inventory.Text("LoadBalancer"),
 		kube.AttrLoadBalancer: inventory.Bool(false),

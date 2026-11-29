@@ -6,7 +6,7 @@ Authorization: Bearer <redacted>
   "content": [
     {
       "type": "text/plain",
-      "value": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[9974 runes sha256:e3228c66b478bde1c6cf34b3]…xxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n> panic: out of memory"
+      "value": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[9975 runes sha256:82a34717831aede1d249ccea]…xxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n> panic: out of memory"
     }
   ],
   "from": {
@@ -24,5 +24,5 @@ Authorization: Bearer <redacted>
       ]
     }
   ],
-  "subject": "🔴 payments in shop is crash-looping."
+  "subject": "🔴 service-b in shop is crash-looping."
 }

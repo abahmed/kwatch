@@ -52,25 +52,25 @@ func TestClosedIsTrueWhenTheSuccessorResolvedToo(t *testing.T) {
 // recurrence still fails.
 func TestClosedFollowsTheRecurrenceOfAForgottenIncident(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
-	oldID := r.idOf(web.Entity)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	oldID := r.idOf(serviceA.Entity)
 	now := at(DefaultSettle + 10*time.Second)
-	r.clear(now, web)
+	r.clear(now, serviceA)
 	r.tick(now)
 	now = now.Add(DefaultHold + time.Second)
 	require.Equal(t, Resolve, r.tick(now)[0].Action)
 	require.True(t, r.m.Closed([]string{oldID}), "setup: it is over")
 
 	now = now.Add(RepageWindow + time.Hour)
-	r.raise(now, web)
-	require.NotEqual(t, oldID, r.idOf(web.Entity), "setup: a recurrence")
-	require.Equal(t, oldID, r.of(web.Entity).Previous)
+	r.raise(now, serviceA)
+	require.NotEqual(t, oldID, r.idOf(serviceA.Entity), "setup: a recurrence")
+	require.Equal(t, oldID, r.of(serviceA.Entity).Previous)
 
 	assert.False(t, r.m.Closed([]string{oldID}),
 		"the recurrence of a forgotten incident is still failing")
 
-	r.clear(now.Add(time.Second), web)
+	r.clear(now.Add(time.Second), serviceA)
 	r.tick(now.Add(time.Second))
 	r.tick(now.Add(2*time.Second + DefaultHold))
 	assert.True(t, r.m.Closed([]string{oldID}), "and over when it is")

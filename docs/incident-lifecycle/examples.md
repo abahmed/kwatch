@@ -48,7 +48,7 @@ Ten workloads crash with the same line, `license key rejected for tenant
    it next to the probe result; a Community message never does. When
    nothing else explains the incident, that answer is the lead
    (`compose/probe_lead.go`), with what the probe asks from its spec
-   (`probe check` evidence): "web in shop is not ready: its readiness
+   (`probe check` evidence): "service-a in shop is not ready: its readiness
    check (/readyz on port 8081) answers HTTP 503", and the Pro proof
    then adds only "From its log: ..."; a liveness check reads "is restarted: ...", a startup check "can't
    finish starting: ...", a check that timed out "does not answer

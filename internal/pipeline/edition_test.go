@@ -172,11 +172,11 @@ func TestCommunityStaysSilentAboutAFailureGoneInTheWindow(t *testing.T) {
 	h.run(start.Add(15*time.Minute), 10*time.Second)
 	assert.Empty(t, h.messages, "nothing about it: %v", messageKeys(h))
 
-	d2, rs2 := deployment("web")
+	d2, rs2 := deployment("service-a")
 	d2.Status.ReadyReplicas = *d2.Spec.Replicas
 	h.add(kube.DeploymentSchema(), d2)
 	h.add(kube.ReplicaSetSchema(), rs2)
-	h.add(kube.PodSchema{}, crashingPod("web-a", rs2.Name, "n1", h.now))
+	h.add(kube.PodSchema{}, crashingPod("service-a-a", rs2.Name, "n1", h.now))
 	h.run(h.now.Add(3*time.Minute), 10*time.Second)
 	require.NotEmpty(t, announcements(h), "a new failure alerts")
 }

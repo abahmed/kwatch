@@ -7,7 +7,7 @@ Content-Type: application/json
       "content": {
         "body": [
           {
-            "text": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
+            "text": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
             "type": "TextBlock",
             "wrap": true
           }

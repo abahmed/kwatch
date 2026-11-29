@@ -38,11 +38,15 @@ func (c *selfHealthClock) due(now time.Time) bool {
 // heapIdleUnreleasedMiB is free heap the runtime has not yet returned
 // to the system (HeapIdle minus HeapReleased); stackInuseMiB is the
 // goroutine stacks and gcSysMiB the collector's own metadata. Together
-// they explain most of the gap between the heap and goMemoryMiB.
-// goMemoryMiB is all the memory the Go runtime holds from the system
-// (heap, stacks, its own structures). The container's working set is
-// larger still: the state file is mapped into memory, and the pages of
-// it that were read count too (docs/production-operations.md, sizing).
+// they explain most of the gap between the heap and goHeldMiB.
+// goHeldMiB is the memory the Go runtime holds from the system and has
+// not given back (heap, stacks, its own structures): at most what it
+// adds to the container's memory. goReservedMiB is the address space
+// it ever reserved (runtime Sys), which includes the heap it already
+// returned to the system: it is not resident and never shrinks, so it
+// is no measure of how close the container is to its limit. The
+// container's working set adds the pages of the mapped state file that
+// were read (docs/production-operations.md, sizing).
 func RuntimeFields() []any {
 	var stats runtime.MemStats
 	runtime.ReadMemStats(&stats)
@@ -55,7 +59,8 @@ func RuntimeFields() []any {
 		"heapIdleUnreleasedMiB", (stats.HeapIdle - stats.HeapReleased) >> 20,
 		"stackInuseMiB", stats.StackInuse >> 20,
 		"gcSysMiB", stats.GCSys >> 20,
-		"goMemoryMiB", stats.Sys >> 20,
+		"goHeldMiB", (stats.Sys - stats.HeapReleased) >> 20,
+		"goReservedMiB", stats.Sys >> 20,
 		"goroutines", runtime.NumGoroutine(),
 	}
 }
@@ -120,7 +125,8 @@ func (p *StatsPoller) logSelfHealth(now time.Time) {
 // back-offs.
 func (r *CrashLogRound) selfHealthFields() []any {
 	return []any{"crashLogRuns", len(r.read),
-		"crashLogBackoffs", len(r.retryAt)}
+		"crashLogBackoffs", len(r.retryAt),
+		"crashLogKept", r.cfg.Keep.size()}
 }
 
 // logSelfHealth writes the crash-log sizes when the line is due.

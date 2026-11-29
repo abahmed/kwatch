@@ -155,7 +155,8 @@
         etag: !user && q === etagQuery ? etag : "" })];
       // The badge counts the whole active list: a filtered or other
       // list reads it on its own (an unchanged one costs a 304).
-      calls.push(f.status !== "active" || LQ.used(f) || f.bucket !== "all" ? KW.refreshBadge() : null);
+      var whole = f.status === "active" && !LQ.used(f);
+      calls.push(whole ? null : KW.refreshBadge());
       return Promise.all(calls).then(function (out) {
         if (mine === seq) busy = false;
         if (stopped || mine !== seq) return 0;
@@ -218,12 +219,12 @@
       data.facets = data.facets || {};
       data.total = data.total || 0;
       filters.paint(data);
-      if (f.status === "active" && !LQ.used(f) && f.bucket === "all" && data.facets.severity) {
+      var whole = f.status === "active" && !LQ.used(f);
+      if (whole && data.facets.severity) {
         KW.updateBadge(data.facets.severity);
       }
-      // No count in the title: the badge and the favicon say how many
-      // are active, and "(n)" in front means changes not seen yet
-      // (notify.js), so one more would read as that.
+      // No count in the title: the badge says it; "(n)" in front is
+      // changes not seen yet (notify.js).
       var label = { active: "Active issues", resolved: "Resolved issues" }[f.status] || "All issues";
       KW.setTitle(label + " - kwatch");
       sub.textContent = KW.listNotes.subtitle(f, data);
@@ -250,8 +251,10 @@
         return KW.searchQuery.keep(i, s, marks, now);
       }) });
       var o = KW.prefs.options();
-      var ids = table.draw(page, f, { cols: o.cols, density: o.density, marks: marks,
-        terms: KW.searchTerms(f.q) });
+      var cut = page.incidents.length < (data.incidents || []).length;
+      var ids = table.draw(page, f, { cols: o.cols, density: o.density,
+        marks: marks, terms: KW.searchTerms(f.q),
+        counts: cut ? null : (data.facets || {}).severity });
       drawer.nav();
       shown = KW.liveLogic.pageIds(data);
       KW.incNav.remember({ url: "/issues" + LQ.search(f), ids: ids, page: f.page,
@@ -291,10 +294,6 @@
         return empty.appendChild(p);
       }
       if (f.status === "resolved") return empty.appendChild(KW.resolvedEmpty());
-      var other = KW.listNotes.emptyTab(f, page, main, function () {
-        setView(LQ.copy(f, { bucket: "all", page: 1 }));
-      });
-      if (other) return empty.appendChild(other);
       var resolved = ((page.facets || {}).state || {}).resolved || 0;
       KW.api("/api/status").then(function (res) {
         if (stopped || !wrap.hidden) return;
@@ -335,14 +334,11 @@
       var k = KW.kindOf(res.status);
       alertBox.textContent = "";
       if (res.status === 0 && stopped) return 0;
-      // With rows shown, they stay: the banner at the top of the page
-      // (refresh.js) says they may be old.
+      // Rows shown stay: refresh.js's banner says they may be old.
       if (last) {
         tableEl.classList.add("stale");
         // The reader just changed the view: these rows are the old one.
-        if (tried !== etagQuery) {
-          alertBox.appendChild(KW.listNotes.stale());
-        }
+        if (tried !== etagQuery) alertBox.appendChild(KW.listNotes.stale());
       } else {
         wrap.hidden = true;
         empty.textContent = "";

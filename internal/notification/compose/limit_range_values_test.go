@@ -12,7 +12,7 @@ import (
 // A LimitRange change shows the bounds that changed, not the empty ones.
 func TestLimitRangeChangeShowsOnlyTheBoundsThatChanged(t *testing.T) {
 	change := inventory.Change{
-		Entity: inventory.CoreID(kube.KindLimitRange, "billing", "bounds"),
+		Entity: inventory.CoreID(kube.KindLimitRange, "service-c", "bounds"),
 		Fields: []inventory.FieldChange{{Path: "spec.limits",
 			Before: "Container min ; max cpu=4; default ; " +
 				"defaultRequest ; ratio ",

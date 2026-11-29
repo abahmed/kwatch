@@ -2,9 +2,9 @@ package investigate
 
 import (
 	"context"
-	"strings"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -132,13 +132,17 @@ func leadOf(
 // Failure modes by investigator kind. A mode matches its own name and
 // every finer mode: "CrashLoop" matches "CrashLoop.HighFrequency".
 var (
-	admissionModes = []string{"Webhook", "InvalidPolicy"}
-	registryModes  = []string{"ImagePull"}
-	configModes    = []string{"CreateError.Config", "Missing.Secret",
-		"Missing.ConfigMap"}
-	schedulingModes = []string{"Unschedulable", "Pending", "SchedulingGated"}
-	crashModes      = []string{"CrashLoop", "OOMKilled", "Restarting",
-		"Error", "InitError", "Failed", "JobFailed", "Probe.Startup"}
+	admissionModes = []detection.Mode{detection.ModeWebhook,
+		detection.ModeInvalidPolicy}
+	registryModes = []detection.Mode{detection.ModeImagePull}
+	configModes   = []detection.Mode{detection.ModeCreateErrorConfig,
+		detection.ModeMissingSecret, detection.ModeMissingConfigMap}
+	schedulingModes = []detection.Mode{detection.ModeUnschedulable,
+		detection.ModePending, detection.ModeSchedulingGated}
+	crashModes = []detection.Mode{detection.ModeCrashLoop,
+		detection.ModeOOMKilled, detection.ModeRestarting,
+		detection.ModeError, detection.ModeInitError, detection.ModeFailed,
+		detection.ModeJobFailed, detection.ModeProbeStartup}
 )
 
 func isAdmissionRoot(p incident.Incident) bool {
@@ -179,21 +183,21 @@ func isConfigKind(kind inventory.Kind) bool {
 
 // hasMode reports whether the incident or one of its members fails in
 // one of modes.
-func hasMode(p incident.Incident, modes []string) bool {
-	if modeIn(string(p.Mode), modes) {
+func hasMode(p incident.Incident, modes []detection.Mode) bool {
+	if modeIn(p.Mode, modes) {
 		return true
 	}
 	for _, m := range p.Members {
-		if modeIn(string(m.Mode), modes) {
+		if modeIn(m.Mode, modes) {
 			return true
 		}
 	}
 	return false
 }
 
-func modeIn(mode string, modes []string) bool {
+func modeIn(mode detection.Mode, modes []detection.Mode) bool {
 	for _, m := range modes {
-		if mode == m || strings.HasPrefix(mode, m+".") {
+		if mode.Within(m) {
 			return true
 		}
 	}

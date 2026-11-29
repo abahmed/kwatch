@@ -124,10 +124,10 @@ func TestReleaseRegressionSaysWhatTheRevisionChanged(t *testing.T) {
 // after the proof, each with what it edited.
 func TestNearbyChangesAreNamedNextToACause(t *testing.T) {
 	cm := inventory.CoreID(kube.KindConfigMap, "shop", "app-config")
-	svc := inventory.CoreID(kube.KindService, "shop", "payments")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-b")
 	d := announce(badRollout())
 	d.Facts.Changes = []inventory.Change{
-		{Entity: payments, Actor: "alice", At: at(1, 0),
+		{Entity: serviceB, Actor: "alice", At: at(1, 0),
 			Fields: []inventory.FieldChange{{
 				Path: "containers[app].env.DB_HOST", Before: "db-old",
 				After: "db-new"}}},
@@ -138,8 +138,8 @@ func TestNearbyChangesAreNamedNextToACause(t *testing.T) {
 
 	text := notification.Text(Writer{}.Write(d, at(6, 0)))
 
-	want := "Also changed before it broke: payments: env DB_HOST db-old " +
+	want := "Also changed before it broke: service-b: env DB_HOST db-old " +
 		"→ db-new at 14:01 UTC by alice; bob changed config map app-config " +
-		"at 14:01 UTC; service payments: selector app=a → app=b at 14:01 UTC."
+		"at 14:01 UTC; service service-b: selector app=a → app=b at 14:01 UTC."
 	assert.Contains(t, text, want)
 }

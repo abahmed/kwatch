@@ -7,16 +7,16 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// refusedPostgres is the crash log line of the payments-api repro.
+// refusedPostgres is the crash log line of the service-b-api repro.
 const refusedPostgres = "FATAL: connection refused: postgres://db:5432"
 
-// newDeploymentCase creates payments-api, whose only change is its
+// newDeploymentCase creates service-b-api, whose only change is its
 // creation, and crashes its container with a log that names the
 // database it could not reach.
 func newDeploymentCase(f *fixture) inventory.EntityID {
-	pods := f.workload("default", "payments-api", 1)
+	pods := f.workload("default", "service-b-api", 1)
 	f.change(inventory.CoreID(kube.KindDeployment, "default",
-		"payments-api"), 1)
+		"service-b-api"), 1)
 	effect := containerOf(pods[0])
 	f.failError(effect, "CrashLoop", "Error")
 	f.observe(effect, map[string]inventory.Value{
@@ -44,7 +44,7 @@ func TestRecreatedDeploymentIsNotBlamedForConnectionRefused(t *testing.T) {
 	f := newFixture(t)
 	effect := newDeploymentCase(f)
 	deployment := inventory.CoreID(kube.KindDeployment, "default",
-		"payments-api")
+		"service-b-api")
 	f.changes[deployment] = append([]inventory.Change{{
 		Entity: deployment, At: t0, Deleted: true}},
 		f.changes[deployment]...)
@@ -60,7 +60,7 @@ func TestChangedDeploymentStillBlamedForConnectionRefused(t *testing.T) {
 	f := newFixture(t)
 	effect := newDeploymentCase(f)
 	deployment := inventory.CoreID(kube.KindDeployment, "default",
-		"payments-api")
+		"service-b-api")
 	f.changes[deployment] = nil
 	f.change(deployment, 1, "spec.template.spec.containers.0.image")
 

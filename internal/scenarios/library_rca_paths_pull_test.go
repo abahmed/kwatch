@@ -21,21 +21,21 @@ func pullSecretRotatedHoursBefore() scenario {
 			Name: "pull-secret-rotated-hours-before-scale-out",
 			Description: "A pull Secret was rotated to a bad token " +
 				"three hours before a scale-out finds out with 401.",
-			Root: "secret/payments/pull-creds", Tier: "notify",
+			Root: "secret/service-b/pull-creds", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"deployment/payments/ledger",
+			MustNotBlame: []string{"deployment/service-b/ledger",
 				"node//p1", "node//p2", "node//p3"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("p1", "zone-a"), c.node("p2", "zone-b"))
-			ledger := heldoutPrivateApp(c, "payments", "ledger",
+			ledger := heldoutPrivateApp(c, "service-b", "ledger",
 				"pull-creds")
-			c.list(heldoutPullSecret(c, "payments", "pull-creds",
+			c.list(heldoutPullSecret(c, "service-b", "pull-creds",
 				"token-v7"))
 			c.list(ledger.objects())
 			c.list(ledger.pod(0, "p1"), ledger.pod(1, "p2"))
 			c.after(time.Minute)
-			c.update(heldoutPullSecret(c, "payments", "pull-creds",
+			c.update(heldoutPullSecret(c, "service-b", "pull-creds",
 				"token-v8"))
 			c.after(3 * time.Hour)
 			c.create(c.node("p3", "zone-a"))
@@ -55,7 +55,7 @@ func pullSecretRotatedHoursBefore() scenario {
 
 // pullWithoutSecretBesideLogins: two new workloads of "labs" pull from
 // the private registry and name no pull Secret, so the registry refuses
-// them with 401, while the payments workloads pull from it fine with
+// them with 401, while the service-b workloads pull from it fine with
 // theirs. The registry accepts logins; the new workloads send none.
 func pullWithoutSecretBesideLogins() scenario {
 	return scenario{
@@ -73,9 +73,9 @@ func pullWithoutSecretBesideLogins() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("p1", "zone-a"), c.node("p2", "zone-b"))
-			c.list(heldoutPullSecret(c, "payments", "pull-creds", "tok"))
+			c.list(heldoutPullSecret(c, "service-b", "pull-creds", "tok"))
 			for _, name := range []string{"ledger", "scorer"} {
-				w := heldoutPrivateApp(c, "payments", name, "pull-creds")
+				w := heldoutPrivateApp(c, "service-b", name, "pull-creds")
 				c.list(w.objects())
 				c.list(w.pod(0, "p1"), w.pod(1, "p2"))
 			}

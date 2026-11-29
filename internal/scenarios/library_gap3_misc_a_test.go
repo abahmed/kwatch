@@ -25,7 +25,7 @@ func gap3LoadBalancerNoNodes() scenario {
 			"A LoadBalancer Service has no node to register: every "+
 				"node is excluded from external load balancers; the "+
 				"Service controller reports UnAvailableLoadBalancer.",
-			"unknown", "digest", "deployment/shop/web").
+			"unknown", "digest", "deployment/shop/service-a").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			for _, name := range []string{"n1", "n2"} {
@@ -34,12 +34,12 @@ func gap3LoadBalancerNoNodes() scenario {
 					"load-balancers"] = ""
 				c.list(node)
 			}
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
-			svc := clusterService(c, "shop", "web", 443)
+			svc := clusterService(c, "shop", "service-a", 443)
 			svc.Spec.Type = corev1.ServiceTypeLoadBalancer
-			c.list(svc, clusterSlice(c, "shop", "web", w.pod(0, "n1"),
+			c.list(svc, clusterSlice(c, "shop", "service-a", w.pod(0, "n1"),
 				w.pod(1, "n2")))
 			for m := int32(1); m <= 4; m++ {
 				c.after(5 * time.Minute)
@@ -60,12 +60,12 @@ func gap3CIDRNotAvailable() scenario {
 				"up has no pod CIDR; the controller reports "+
 				"CIDRNotAvailable and pods placed on it stay in "+
 				"ContainerCreating.",
-			"node//n4", "notify", "deployment/shop/web",
-			"deployment/billing/invoices").budget(3).
+			"node//n4", "notify", "deployment/shop/service-a",
+			"deployment/service-c/invoices").budget(3).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n4", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices"},
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices"},
 				[]string{"n1"})
 			c.after(5 * time.Minute)
 			node := g2NodeCondition(c, "n4", corev1.NodeNetworkUnavailable,
@@ -78,13 +78,13 @@ func gap3CIDRNotAvailable() scenario {
 				"Unknown desc = failed to setup network for sandbox: " +
 				"plugin type=\"bridge\" failed (add): failed to " +
 				"allocate for range 0: no pod CIDR for the node"
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 2
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n4", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)
@@ -237,17 +237,17 @@ func gap3NodeLostMultiAttach() scenario {
 // kubelet's node shutdown handling and end Failed. With bare a pod that
 // no controller owns is among them.
 func gap3Shutdown(c *cluster, bare bool) {
-	n1, fleet := gapNodeFleet(c)
+	n1, pool := gapNodePool(c)
 	message := "Pod was terminated in response to imminent node shutdown."
 	var tools *corev1.Pod
 	if bare {
-		tools = fleet[0].pod(0, "n1")
+		tools = pool[0].pod(0, "n1")
 		tools.Name, tools.UID, tools.OwnerReferences = "tools-shell",
 			"tools-shell", nil
 		c.list(tools)
 	}
 	c.after(5 * time.Minute)
-	for _, w := range fleet {
+	for _, w := range pool {
 		pod := w.pod(0, "n1", g2Failed("Terminated", message))
 		nodeDisruption(c, pod, "TerminationByKubelet", message)
 		c.update(pod)
@@ -271,7 +271,7 @@ func gap3Shutdown(c *cluster, bare bool) {
 	setNodeCondition(ready, corev1.NodeReady, corev1.ConditionTrue,
 		"KubeletReady", "kubelet is posting ready status", c.now)
 	c.update(ready)
-	for i, w := range fleet {
+	for i, w := range pool {
 		c.remove(w.pod(0, "n1"))
 		c.create(w.pod(2+i, "n2", startedNow))
 		w.setReady(2)

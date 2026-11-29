@@ -16,7 +16,7 @@ func TestScopedServicesHidesServicesOutsideNamespaceScope(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	for _, id := range []inventory.EntityID{
-		inventory.CoreID(kube.KindService, "apps", "web"),
+		inventory.CoreID(kube.KindService, "apps", "service-a"),
 		inventory.CoreID(kube.KindService, "other", "api"),
 		inventory.CoreID(kube.KindService, "kube-system", "dns"),
 		inventory.CoreID(kube.KindNode, "", "node-a"),
@@ -38,7 +38,7 @@ func TestScopedServicesHidesServicesOutsideNamespaceScope(t *testing.T) {
 	scoped := scopedServices{Reader: model, scope: findingScope}
 
 	require.Equal(t, []inventory.EntityID{
-		inventory.CoreID(kube.KindService, "apps", "web"),
+		inventory.CoreID(kube.KindService, "apps", "service-a"),
 	}, scoped.Entities(kube.KindService))
 	require.Len(t, scoped.Entities(kube.KindNode), 1,
 		"only Services are filtered")
@@ -49,7 +49,7 @@ func TestScopedServicesWithoutScopeKeepsEveryService(t *testing.T) {
 	_, err := model.Apply(inventory.Observation{
 		Kind: inventory.Observed, Source: kube.ObservationSource,
 		At:     time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		Entity: inventory.CoreID(kube.KindService, "any", "web"),
+		Entity: inventory.CoreID(kube.KindService, "any", "service-a"),
 	})
 	require.NoError(t, err)
 

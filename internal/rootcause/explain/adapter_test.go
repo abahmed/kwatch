@@ -69,10 +69,10 @@ func TestRecordKeepsWhatMessagesNeed(t *testing.T) {
 
 func TestRecordCarriesRootFindingsAndRollbackRevision(t *testing.T) {
 	f := newFixture(t)
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	newRS := inventory.CoreID(kube.KindReplicaSet, "shop", "web-7")
-	oldRS := inventory.CoreID(kube.KindReplicaSet, "shop", "web-5")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-7-a")
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	newRS := inventory.CoreID(kube.KindReplicaSet, "shop", "service-a-7")
+	oldRS := inventory.CoreID(kube.KindReplicaSet, "shop", "service-a-5")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-7-a")
 	f.add(dep, pod)
 	for rs, revision := range map[inventory.EntityID]string{
 		newRS: "7", oldRS: "5",
@@ -100,16 +100,16 @@ func TestRecordCarriesRootFindingsAndRollbackRevision(t *testing.T) {
 
 func TestBlamedChangesDropScalesAndChangesAfterTheFailure(t *testing.T) {
 	f := newFixture(t)
-	pod := f.workload("shop", "web", 1)[0]
-	dep := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	pod := f.workload("shop", "service-a", 1)[0]
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	onset := t0.Add(time.Minute)
 	s := f.snapshot()
 	s.Findings = map[inventory.EntityID][]detection.Finding{pod: {{
 		Entity: pod, Mode: "CrashLoop", Health: failingH, Since: onset,
 	}}}
 	rollout := inventory.Change{Entity: dep, At: t0,
-		Fields: []inventory.FieldChange{{Path: "containers[web].image",
-			Before: "web:1", After: "web:2"}}}
+		Fields: []inventory.FieldChange{{Path: "containers[service-a].image",
+			Before: "service-a:1", After: "service-a:2"}}}
 	scaleUp := inventory.Change{Entity: dep, At: t0.Add(30 * time.Second),
 		Fields: []inventory.FieldChange{{Path: "replicas",
 			Before: "2", After: "6"}}}

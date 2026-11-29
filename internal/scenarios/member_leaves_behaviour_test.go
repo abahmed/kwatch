@@ -44,7 +44,7 @@ func TestGroupTitleAndStepsFollowItsMembers(t *testing.T) {
 		found = true
 		require.NotEmpty(t, p.FullTitle())
 		require.NotEmpty(t, p.Steps)
-		for _, gone := range []string{"payments", "reports"} {
+		for _, gone := range []string{"service-b", "reports"} {
 			if strings.Contains(p.FullTitle(), gone) {
 				t.Errorf("title names %s: %s", gone, p.FullTitle())
 			}

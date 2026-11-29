@@ -20,7 +20,7 @@ func TestUpdateNamesWorkloadsOnceWhenTheyFailInTwoWays(t *testing.T) {
 	var found []detection.Finding
 	var events []incident.Event
 	var impact []inventory.EntityID
-	for _, app := range []string{"fleet", "storage"} {
+	for _, app := range []string{"frontend", "storage"} {
 		dep := inventory.CoreID(kube.KindDeployment, "shop", app)
 		pod := inventory.CoreID(kube.KindPod, "shop", app+"-7d9f-a")
 		impact = append(impact, dep)
@@ -49,6 +49,6 @@ func TestUpdateNamesWorkloadsOnceWhenTheyFailInTwoWays(t *testing.T) {
 
 	note := Writer{}.Write(d, at(6, 0)).Note
 
-	assert.Equal(t, 1, strings.Count(note, "fleet"), note)
+	assert.Equal(t, 1, strings.Count(note, "frontend"), note)
 	assert.NotContains(t, note, "also spreading")
 }

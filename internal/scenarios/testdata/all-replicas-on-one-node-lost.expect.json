@@ -5,7 +5,7 @@
   "tier": "page",
   "maxMessages": 3,
   "mustNotBlame": [
-    "deployment/shop/web",
+    "deployment/shop/service-a",
     "deployment/shop/cache"
   ],
   "tail": "10m0s"

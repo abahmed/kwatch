@@ -42,10 +42,10 @@ func TestKindOnlyLeadKeepsOtherErrors(t *testing.T) {
 
 func TestNotStatedSentencesNameTheWorkloads(t *testing.T) {
 	f := proofFacts(rootcause.Proof{Code: rootcause.ProofAddressNotStated,
-		Count: 2, Fields: []string{"pricing", "tracking"}})
+		Count: 2, Fields: []string{"queue", "svc-1"}})
 	got := notStatedSentences(f)
 	if len(got) != 1 || !strings.HasPrefix(got[0].text,
-		"pricing and tracking fail the same way; their errors do not") {
+		"queue and svc-1 fail the same way; their errors do not") {
 		t.Fatalf("got %+v", got)
 	}
 	if notStatedSentences(proofFacts()) != nil {

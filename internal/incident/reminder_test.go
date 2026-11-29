@@ -10,7 +10,7 @@ import (
 func announcedRig(t *testing.T) (*rig, time.Time) {
 	t.Helper()
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	return r, r.only().Announced
 }

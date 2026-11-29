@@ -111,7 +111,7 @@ with the listing as `carrier`, not as `not routed`.
 
 ## What a resolve says
 
-`compose.resolveNote` leads with how the subject ended ("payments in shop
+`compose.resolveNote` leads with how the subject ended ("service-b in shop
 is healthy again."), then who fixed it when the fixing change is known,
 how long it was failing and what it was blamed on. Not every change can
 be the fix (`notAFix` in `history.go`): a scale is a reaction, a node's
@@ -131,7 +131,7 @@ survives the members leaving and a restart.
 A resolve at the `StillBrokenMax` cap does not say the incident is healthy.
 Its lead says what is still wrong: "X still has a container that keeps
 crashing.", "X is still short of replicas." or, for a subject without
-replicas, "X has not recovered.". Then it says "kwatch stopped tracking this
+replicas, "X has not recovered.". Then it says "kwatch stopped watching this
 after 2h; it is still not healthy, so check it yourself." (`stoppedTracking`
 in `compose/resolve.go`).
 

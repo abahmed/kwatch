@@ -12,26 +12,26 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// helmModel builds release "payments" in "shop" at revision 12 with
+// helmModel builds release "service-b" in "shop" at revision 12 with
 // status, which it got age ago, and a Deployment the release deploys.
 func helmModel(
 	status string, age time.Duration,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	put(m, release, t0, map[string]inventory.Value{
 		kube.AttrHelmStatus:       inventory.Text(status),
 		kube.AttrHelmRevision:     inventory.Number(12),
 		kube.AttrHelmStatusSince:  inventory.Time(t0.Add(-age)),
 		kube.AttrHelmGoodRevision: inventory.Number(11),
 	})
-	put(m, newID(kube.KindDeployment, "shop", "payments-api"), t0,
+	put(m, newID(kube.KindDeployment, "shop", "service-b-api"), t0,
 		map[string]inventory.Value{
-			kube.AttrRelease: inventory.Text("payments"),
+			kube.AttrRelease: inventory.Text("service-b"),
 		})
 	put(m, newID(kube.KindDeployment, "shop", "other"), t0,
 		map[string]inventory.Value{
-			kube.AttrRelease: inventory.Text("payments-old"),
+			kube.AttrRelease: inventory.Text("service-b-old"),
 		})
 	return m, release
 }
@@ -56,7 +56,7 @@ func TestHelmReleaseFailedRaises(t *testing.T) {
 		Label: detection.EvidenceHelmGoodRevision, Value: "11"})
 	assert.Contains(t, f.Evidence, detection.Evidence{
 		Label: detection.EvidenceHelmWorkload,
-		Value: "deployment/payments-api"})
+		Value: "deployment/service-b-api"})
 	assert.NotContains(t, f.Evidence, detection.Evidence{
 		Label: detection.EvidenceHelmWorkload, Value: "deployment/other"})
 }

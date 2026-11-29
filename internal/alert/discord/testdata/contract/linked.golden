@@ -15,7 +15,7 @@ Content-Type: application/json
         "text": "kwatch · dev"
       },
       "timestamp": "<time>",
-      "title": "🔴 payments in shop is crash-looping."
+      "title": "🔴 service-b in shop is crash-looping."
     }
   ]
 }

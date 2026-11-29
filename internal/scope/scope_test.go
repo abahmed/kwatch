@@ -44,7 +44,7 @@ func modelWithNamespace(name, labels string) *inventory.Model {
 
 func TestScopeNamespacesAndReasons(t *testing.T) {
 	scope := newScope(t, config.Config{
-		AllowedNamespaces: []string{"shop", "pay"},
+		AllowedNamespaces: []string{"shop", "service-i"},
 		ForbiddenReasons:  []string{"Evicted"},
 	})
 	model := inventory.NewModel(inventory.Options{})

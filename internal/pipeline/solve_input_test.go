@@ -34,7 +34,7 @@ func solveInputEngine(t *testing.T) *Engine {
 
 func TestEngineMovesOnlyOnStructureNotesAndChanges(t *testing.T) {
 	e := solveInputEngine(t)
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-0")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-0")
 	node := inventory.CoreID(kube.KindNode, "", "n1")
 	related := inventory.Observation{Kind: inventory.Related,
 		Source: "test", Entity: pod, Relation: inventory.RunsOn,
@@ -91,7 +91,7 @@ func TestEngineMarksWebhooksOfAFailingService(t *testing.T) {
 func TestEngineResolveSaysWhoFixedIt(t *testing.T) {
 	e := solveInputEngine(t)
 	d := incident.Decision{Action: incident.Resolve, Incident: incident.Incident{
-		ID: "inc-1", Root: inventory.CoreID(kube.KindDeployment, "shop", "web"),
+		ID: "inc-1", Root: inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
 		FixedBy: &inventory.Change{Actor: "alice", Revision: "13",
 			At: time.Date(2026, 9, 29, 14, 9, 0, 0, time.UTC)},
 	}}

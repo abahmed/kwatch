@@ -138,14 +138,14 @@ func TestLinksSelectPodsByLabels(t *testing.T) {
 		want     []string
 	}{
 		{"match_labels", map[string]any{
-			"matchLabels": map[string]any{"app": "web"},
-		}, []string{"web"}},
+			"matchLabels": map[string]any{"app": "service-a"},
+		}, []string{"service-a"}},
 		{"match_expressions", map[string]any{
 			"matchExpressions": []any{map[string]any{
 				"key": "app", "operator": "In", "values": []any{"db"},
 			}},
 		}, []string{"db"}},
-		{"plain_map", map[string]any{"app": "web"}, []string{"web"}},
+		{"plain_map", map[string]any{"app": "service-a"}, []string{"service-a"}},
 		{"string", "app=db", []string{"db"}},
 		{"no_match", map[string]any{"app": "cache"}, nil},
 		{"empty_selects_nothing", map[string]any{}, nil},
@@ -154,14 +154,14 @@ func TestLinksSelectPodsByLabels(t *testing.T) {
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
 			model := inventory.NewModel(inventory.Options{})
-			for _, app := range []string{"web", "db"} {
+			for _, app := range []string{"service-a", "db"} {
 				p := pod(app)
 				p.Labels = map[string]string{"app": app}
 				feed(t, model, kube.PodSchema{}, p)
 			}
 			other := pod("elsewhere")
 			other.Namespace = "other"
-			other.Labels = map[string]string{"app": "web"}
+			other.Labels = map[string]string{"app": "service-a"}
 			feed(t, model, kube.PodSchema{}, other)
 			feed(t, model, widgetSchema(),
 				widget(map[string]any{"selector": tc.selector}))
@@ -178,16 +178,16 @@ func TestLinksSelectPodsByLabels(t *testing.T) {
 
 func TestLinksSelectsWithPodSelector(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
-	p := pod("web")
-	p.Labels = map[string]string{"app": "web"}
+	p := pod("service-a")
+	p.Labels = map[string]string{"app": "service-a"}
 	feed(t, model, kube.PodSchema{}, p)
 	feed(t, model, widgetSchema(), widget(map[string]any{
 		"podSelector": map[string]any{
-			"matchLabels": map[string]any{"app": "web"},
+			"matchLabels": map[string]any{"app": "service-a"},
 		},
 	}))
 	assert.Equal(t, []inventory.EntityID{
-		inventory.CoreID(kube.KindPod, testNamespace, "web"),
+		inventory.CoreID(kube.KindPod, testNamespace, "service-a"),
 	}, linksOf(model, widgetID(), inventory.Selects))
 }
 

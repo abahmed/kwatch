@@ -21,10 +21,10 @@ const redisCrashLine = "Unhandled exception. StackExchange.Redis." +
 func crashedIncident(t *testing.T) (*inventory.Model, incident.Incident,
 	inventory.EntityID) {
 	t.Helper()
-	root := inventory.CoreID(kube.KindDeployment, "web", "api")
-	pod := inventory.CoreID(kube.KindPod, "web", "api-6d9f-x1")
-	app := kube.ContainerID("web", "api-6d9f-x1", "api")
-	svc := inventory.CoreID(kube.KindService, "web", "api")
+	root := inventory.CoreID(kube.KindDeployment, "service-a", "api")
+	pod := inventory.CoreID(kube.KindPod, "service-a", "api-6d9f-x1")
+	app := kube.ContainerID("service-a", "api-6d9f-x1", "api")
+	svc := inventory.CoreID(kube.KindService, "service-a", "api")
 	model := testModel(t,
 		observed(pod, nil),
 		observed(app, map[string]inventory.Value{
@@ -128,8 +128,8 @@ func TestInvestigateCrashLeadsForAnyErrorExit(t *testing.T) {
 // start of the run: the crash-log round's line is shown though the
 // tail read misses it (or the evicted pod's log is gone).
 func TestInvestigateCrashShowsTheRoundsStartLine(t *testing.T) {
-	root := inventory.CoreID(kube.KindDeployment, "web", "api")
-	app := kube.ContainerID("web", "api-6d9f-x1", "api")
+	root := inventory.CoreID(kube.KindDeployment, "service-a", "api")
+	app := kube.ContainerID("service-a", "api-6d9f-x1", "api")
 	model := testModel(t, observed(app, map[string]inventory.Value{
 		kube.AttrRestarts:      num(1),
 		kube.AttrLastExitCode:  num(137),

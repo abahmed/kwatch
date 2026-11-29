@@ -20,10 +20,10 @@ func announced(t *testing.T, r *rig, s detection.Finding) {
 
 func TestManagerFingerprintIgnoresCountersAndSummary(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
 
-	changed := web
+	changed := serviceA
 	changed.Summary = "restarted 9 times"
 	r.apply(at(2*time.Minute), detection.Changed, changed)
 
@@ -32,10 +32,10 @@ func TestManagerFingerprintIgnoresCountersAndSummary(t *testing.T) {
 
 func TestManagerFingerprintUpdatesOnNewRootReason(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
 
-	r.raise(at(2*time.Minute), sig(web.Entity,
+	r.raise(at(2*time.Minute), sig(serviceA.Entity,
 		reasons.OOMKilled, detection.Warning))
 	ds := r.tick(at(3 * time.Minute))
 	wantAction(t, ds, Update, "material change")
@@ -48,7 +48,7 @@ func TestManagerFingerprintUpdatesOnNewRootReason(t *testing.T) {
 func TestManagerFingerprintUpdatesWhenCauseChanges(t *testing.T) {
 	r := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	pod := podSig("web")
+	pod := podSig("service-a")
 	r.relate(pod.Entity, inventory.RunsOn, node)
 	r.cause(pod.Entity, node, "node is out of memory")
 	announced(t, r, pod)
@@ -65,7 +65,7 @@ func TestManagerFingerprintUpdatesWhenCauseChanges(t *testing.T) {
 func TestManagerFingerprintIgnoresLiveNumbersInCauseSummary(t *testing.T) {
 	r := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	pod := podSig("web")
+	pod := podSig("service-a")
 	r.relate(pod.Entity, inventory.RunsOn, node)
 	r.cause(pod.Entity, node, "node memory at 91%")
 	announced(t, r, pod)
@@ -90,7 +90,7 @@ func TestManagerFingerprintIgnoresLiveNumbersInCauseSummary(t *testing.T) {
 func TestManagerFingerprintUpdatesWhenImpactCrossesBucket(t *testing.T) {
 	r := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	first := podSig("web-1")
+	first := podSig("service-a-1")
 	r.cause(first.Entity, node, "node down")
 	announced(t, r, first)
 
@@ -142,7 +142,7 @@ func TestIncidentFingerprintIgnoresSymptomsOfOtherEntities(t *testing.T) {
 		Members: map[detection.Key]detection.Finding{},
 	}
 	before := fingerprint(base)
-	pod := podSig("web")
+	pod := podSig("service-a")
 	pod.Symptom = true
 	base.Members[pod.Key()] = pod
 	if fingerprint(base) != before {
@@ -157,7 +157,7 @@ func TestFingerprintIgnoresRootFindingsThatAgeOut(t *testing.T) {
 	cr := entity(kube.KindDeployment, "operator")
 	events := sig(cr, reasons.CrashLoopBackOff, detection.Warning)
 	ready := sig(cr, reasons.DeploymentUnavailable, detection.Warning)
-	p := incidentOf(entity(kube.KindDeployment, "web"), nil)
+	p := incidentOf(entity(kube.KindDeployment, "service-a"), nil)
 	p.Cause = &rootcause.CauseRecord{
 		Rule: "own-change", Root: cr,
 		Change:       &inventory.Change{Entity: cr, Revision: "7"},
@@ -213,7 +213,7 @@ func TestFingerprintIgnoresNeverReadyAfterNoEndpoints(t *testing.T) {
 // A gap that surfaces after the announcement (nodes kwatch may not
 // list) is not news of the failure.
 func TestFingerprintIgnoresLateUnverifiedGap(t *testing.T) {
-	p := incidentOf(entity(kube.KindDeployment, "web"), nil)
+	p := incidentOf(entity(kube.KindDeployment, "service-a"), nil)
 	before := fingerprint(p)
 	p.Unverified = []string{"nodes"}
 	if fingerprint(p) != before {
@@ -224,7 +224,7 @@ func TestFingerprintIgnoresLateUnverifiedGap(t *testing.T) {
 // A failing container counts its pod, so a roll-up that listed a crash
 // loop does not see the pod's own finding later as growth.
 func TestFailingPodsCountsThePodOfAFailingContainer(t *testing.T) {
-	pod := entity(kube.KindPod, "web-a")
+	pod := entity(kube.KindPod, "service-a-a")
 	box := inventory.EntityID{Kind: kube.KindContainer,
 		Namespace: pod.Namespace, Name: pod.Name + "/app"}
 	p := incidentOf(pod, nil)

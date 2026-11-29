@@ -25,7 +25,7 @@ func archReplacements(
 		f.add(replacement, container)
 		f.relate(container, inventory.PartOf, replacement)
 		f.relate(replacement, inventory.OwnedBy, inventory.CoreID(
-			kube.KindReplicaSet, "shop", []string{"api", "web"}[i]+"-1"))
+			kube.KindReplicaSet, "shop", []string{"api", "service-a"}[i]+"-1"))
 		f.relate(replacement, inventory.RunsOn,
 			inventory.CoreID(kube.KindNode, "", "n2"))
 		f.findings[container] = []detection.Finding{{

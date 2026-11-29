@@ -19,7 +19,7 @@ func replacementRig(
 ) (*inventory.Model, inventory.EntityID) {
 	model := newTestModel()
 	node := newID(kube.KindNode, "", "n2")
-	pod := newID(kube.KindPod, "shop", "web-1")
+	pod := newID(kube.KindPod, "shop", "service-a-1")
 	put(model, node, t0, map[string]inventory.Value{
 		kube.AttrCreated: inventory.Time(t0.Add(-nodeAge))})
 	put(model, pod, t0, map[string]inventory.Value{
@@ -70,7 +70,7 @@ func TestReplacementGraceEndsWhenThePodIsNoLongerYoung(t *testing.T) {
 
 func TestWorkloadAvailabilityGetsTheReplacementGrace(t *testing.T) {
 	model, pod := replacementRig(2 * time.Minute)
-	deploy := newID(kube.KindDeployment, "shop", "web")
+	deploy := newID(kube.KindDeployment, "shop", "service-a")
 	put(model, deploy, t0, map[string]inventory.Value{
 		kube.AttrReplicas:        inventory.Number(1),
 		kube.AttrReadyReplicas:   inventory.Number(0),

@@ -113,12 +113,12 @@ func TestWithClusterNameDetection(t *testing.T) {
 				"alpha.eksctl.io/cluster-name": "other"})}, "", ""},
 		{"nothing to read", "", nil, "", ""},
 		{"kubeadm name", "", []runtime.Object{nodeWith("n1", nil),
-			kubeadmMap("clusterName: delta-4\n")}, "delta-4",
+			kubeadmMap("clusterName: theta-4\n")}, "theta-4",
 			"from the kubeadm-config ConfigMap in kube-system"},
 		{"kubeadm default is no name", "", []runtime.Object{
 			kubeadmMap("clusterName: kubernetes\n")}, "", ""},
 		{"nodes beat kubeadm", "", []runtime.Object{
-			nodeWith("n1", eks), kubeadmMap("clusterName: delta-4\n")},
+			nodeWith("n1", eks), kubeadmMap("clusterName: theta-4\n")},
 			"alpha-1",
 			"from the node label alpha.eksctl.io/cluster-name"},
 	}

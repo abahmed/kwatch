@@ -10,7 +10,7 @@ Authorization: Key <redacted>
       "name": "kwatch-dev-p-42",
       "namespace": "default"
     },
-    "output": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\nLast output:\npanic: out of memory",
+    "output": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\nLast output:\npanic: out of memory",
     "status": 2
   },
   "entity": {

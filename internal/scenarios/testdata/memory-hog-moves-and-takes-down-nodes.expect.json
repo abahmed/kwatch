@@ -9,7 +9,7 @@
     "node//n2",
     "node//n3",
     "deployment/shop/orders",
-    "deployment/shop/payments",
+    "deployment/shop/service-b",
     "deployment/shop/cart"
   ],
   "tail": "10m0s"

@@ -10,15 +10,15 @@
 | kubectl logs deploy/orders -c app -n shop --previous
 | ```
 10:03:35 settled
-🟠 payments in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: payments worker lost its socket". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/payments -c app -n shop --previous
-🟠 payments in shop (prod-eu-1) keeps crashing.
-| 🟠 **payments** in **shop** (**prod-eu-1**) keeps crashing.
+🟠 service-b in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: service-b worker lost its socket". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/service-b -c app -n shop --previous
+🟠 service-b in shop (prod-eu-1) keeps crashing.
+| 🟠 **service-b** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
-| It fails with `fatal: payments worker lost its socket`.
+| It fails with `fatal: service-b worker lost its socket`.
 | Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
 | To read the output of the last crash, run
 | ```
-| kubectl logs deploy/payments -c app -n shop --previous
+| kubectl logs deploy/service-b -c app -n shop --previous
 | ```
 10:03:55 settled
 🟠 cart in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: cart worker lost its socket". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/cart -c app -n shop --previous

@@ -23,13 +23,13 @@ func gap6aScenarios() []scenario {
 	}
 }
 
-// gap6Rollouts rolls out every workload of fleet at once and plays the
+// gap6Rollouts rolls out every workload of pool at once and plays the
 // ReplicaSets' FailedCreate warnings with message once a minute, rounds
 // times.
 func gap6Rollouts(
-	c *cluster, fleet []*workload, message string, rounds int32,
+	c *cluster, pool []*workload, message string, rounds int32,
 ) {
-	for _, w := range fleet {
+	for _, w := range pool {
 		rs := w.rollout(func(spec *corev1.PodSpec) {
 			spec.Containers[0].Env = []corev1.EnvVar{{Name: "REV",
 				Value: "2"}}
@@ -44,7 +44,7 @@ func gap6Rollouts(
 		c.create(rs)
 	}
 	for m := int32(1); m <= rounds; m++ {
-		for _, w := range fleet {
+		for _, w := range pool {
 			g2Event(c, w.replicaSet, "ReplicaSet", "FailedCreate", message,
 				"replicaset-controller", m)
 		}
@@ -95,7 +95,7 @@ func gap6Webhook(c *cluster, name string) []*workload {
 		clusterSlice(c, "policy-system", "guard", guard.pod(0, "n1")))
 	c.list(clusterValidatingHook(c, name, name+".policy.example.com",
 		"policy-system", "guard"))
-	return gap2Spread(c, []string{"shop/orders", "billing/ledger"},
+	return gap2Spread(c, []string{"shop/orders", "service-c/ledger"},
 		[]string{"n1", "n2"})
 }
 
@@ -112,9 +112,9 @@ func gap6aWebhookDefaultsFail() scenario {
 			"node//n1", "deployment/policy-system/guard",
 			"deployment/shop/orders").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
-			fleet := gap6Webhook(c, "legacy-labels")
+			pool := gap6Webhook(c, "legacy-labels")
 			c.after(10 * time.Minute)
-			gap6Rollouts(c, fleet, "Internal error occurred: failed "+
+			gap6Rollouts(c, pool, "Internal error occurred: failed "+
 				"calling webhook \"legacy-labels.policy.example.com\": "+
 				"failed to call webhook: Post \"https://guard.policy-"+
 				"system.svc:443/validate?timeout=10s\": context deadline "+
@@ -135,9 +135,9 @@ func gap6aLegacyCommonName() scenario {
 			"node//n1", "deployment/policy-system/guard",
 			"deployment/shop/orders").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
-			fleet := gap6Webhook(c, "cert-policy")
+			pool := gap6Webhook(c, "cert-policy")
 			c.after(10 * time.Minute)
-			gap6Rollouts(c, fleet, "Internal error occurred: failed "+
+			gap6Rollouts(c, pool, "Internal error occurred: failed "+
 				"calling webhook \"cert-policy.policy.example.com\": "+
 				"failed to call webhook: Post \"https://guard.policy-"+
 				"system.svc:443/validate?timeout=10s\": x509: "+
@@ -204,13 +204,13 @@ func gap6aSpreadSkewUpgrade() scenario {
 			var pool []runtime.Object
 			for i, zone := range []string{"zone-a", "zone-b", "zone-c"} {
 				node := c.node("n"+itoa(i+1), zone)
-				node.Labels["pool"] = "web"
+				node.Labels["pool"] = "service-a"
 				pool = append(pool, node)
 			}
 			c.list(pool...)
 			w := c.deployment("shop", "api", "registry.example.com/api:3", 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
-				spec.NodeSelector = map[string]string{"pool": "web"}
+				spec.NodeSelector = map[string]string{"pool": "service-a"}
 				spec.TopologySpreadConstraints = []corev1.
 					TopologySpreadConstraint{{MaxSkew: 1,
 					TopologyKey:       corev1.LabelTopologyZone,
@@ -280,10 +280,10 @@ func gap6aSchedulerConfigPlugin() scenario {
 				"stay Pending with no scheduling events.",
 			"scheduler//kube-scheduler", "page", "node//n1", "node//n2",
 			"deployment/shop/cart", "deployment/shop/search",
-			"deployment/billing/invoices").budget(3).tail(5 * time.Minute),
+			"deployment/service-c/invoices").budget(3).tail(5 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := controlPlaneFleet(c)
+			pool := controlPlanePool(c)
 			sched := c.deployment("kube-system", "kube-scheduler",
 				"registry.k8s.io/kube-scheduler:v1.32.0", 1)
 			controlPlaneLabels(sched, "kube-scheduler")
@@ -300,7 +300,7 @@ func gap6aSchedulerConfigPlugin() scenario {
 				c.probe(kube.Scheduler, "leader lease not renewed for "+
 					itoa(int(round)+1)+"m5s")
 				if round == 2 {
-					for _, w := range fleet {
+					for _, w := range pool {
 						setReplicas(w, 3)
 						w.setReady(2)
 						c.update(w.objects())
@@ -324,9 +324,9 @@ func gap6aCloudProviderRemoved() scenario {
 				"uninitialized taint and the pods that need them stay "+
 				"Pending; the taint explains it, not the scheduling "+
 				"reason alone.",
-			"scheduling//had untolerated taint", "notify", "deployment/shop/web",
+			"scheduling//had untolerated taint", "notify", "deployment/shop/service-a",
 			"node//n1",
-			"service/shop/web").budget(3).tail(10 * time.Minute),
+			"service/shop/service-a").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			taint := corev1.Taint{
@@ -337,10 +337,10 @@ func gap6aCloudProviderRemoved() scenario {
 				node.Spec.Taints = []corev1.Taint{taint}
 				c.list(node)
 			}
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
-			svc := clusterService(c, "shop", "web", 443)
+			svc := clusterService(c, "shop", "service-a", 443)
 			svc.Spec.Type = corev1.ServiceTypeLoadBalancer
 			c.list(svc)
 			c.after(30 * time.Minute)

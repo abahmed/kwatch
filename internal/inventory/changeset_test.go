@@ -29,7 +29,7 @@ func TestChangeSetsGroupRelease(t *testing.T) {
 
 func TestChangeSetsPreferGitOpsApp(t *testing.T) {
 	h := newHistoryModel(t)
-	other := CoreID("configmap", "billing", "rates")
+	other := CoreID("configmap", "service-c", "rates")
 	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: other})
 	h.change(t, h.deployment, 0, Change{App: "argocd/shop",
 		Fields: []FieldChange{{Path: "spec.replicas",
@@ -47,7 +47,7 @@ func TestChangeSetsPreferGitOpsApp(t *testing.T) {
 
 func TestChangeSetsSplitByTimeAndRelation(t *testing.T) {
 	h := newHistoryModel(t)
-	unrelated := CoreID("deployment", "billing", "worker")
+	unrelated := CoreID("deployment", "service-c", "worker")
 	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: unrelated})
 	h.change(t, h.deployment, 0, imageChange("api:v1", "api:v2"))
 	h.change(t, unrelated, 10*time.Second, Change{Actor: "helm",
@@ -77,7 +77,7 @@ func TestChangeSetIDIsStableWhenChangesJoin(t *testing.T) {
 
 func TestChangeSetsSamePersonSameNamespace(t *testing.T) {
 	h := newHistoryModel(t)
-	other := CoreID("deployment", "shop", "web")
+	other := CoreID("deployment", "shop", "service-a")
 	h.apply(t, Observation{Kind: Observed, At: testTime, Entity: other})
 	h.change(t, h.deployment, 0, Change{Actor: "kubectl-edit",
 		Fields: []FieldChange{{Path: "spec.template"}}})

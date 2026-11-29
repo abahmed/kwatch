@@ -67,10 +67,10 @@ func TestUnstructuredSchemaLinksWellKnownKinds(t *testing.T) {
 			inventory.CoreID(kube.KindPVC, "ns", "data")},
 		{"route_backend", "HTTPRoute", map[string]any{
 			"rules": []any{map[string]any{"backendRefs": []any{
-				map[string]any{"name": "web"},
+				map[string]any{"name": "service-a"},
 			}}},
 		}, inventory.RoutesTo,
-			inventory.CoreID(kube.KindService, "ns", "web")},
+			inventory.CoreID(kube.KindService, "ns", "service-a")},
 		{"route_parent", "HTTPRoute", map[string]any{
 			"parentRefs": []any{map[string]any{
 				"name": "gw", "namespace": "infra", "kind": "Gateway",

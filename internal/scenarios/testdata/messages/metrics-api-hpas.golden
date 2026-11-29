@@ -12,6 +12,6 @@ Proof: node n1 is healthy for 8 other pods.
 | ```
 | *Proof: node n1 is healthy for 8 other pods.*
 10:13:30 material change
-🟠 metrics-server in kube-system (prod-eu-1) is now also affecting autoscaler web in billing; autoscaler web in orders; autoscaler web in search; and one other: they cannot read the metrics it scales on.
-🟠 metrics-server in kube-system (prod-eu-1) is now also affecting autoscaler web in billing; autoscaler web in orders; autoscaler web in search; and one other: they cannot read the metrics it scales on.
-| 🟠 **metrics-server** in **kube-system** (**prod-eu-1**) is now also affecting autoscaler **web** in **billing**; autoscaler **web** in **orders**; autoscaler **web** in **search**; and one other: they cannot read the metrics it scales on.
+🟠 metrics-server in kube-system (prod-eu-1) is now also affecting autoscaler service-a in orders; autoscaler service-a in search; autoscaler service-a in service-c; and one other: they cannot read the metrics it scales on.
+🟠 metrics-server in kube-system (prod-eu-1) is now also affecting autoscaler service-a in orders; autoscaler service-a in search; autoscaler service-a in service-c; and one other: they cannot read the metrics it scales on.
+| 🟠 **metrics-server** in **kube-system** (**prod-eu-1**) is now also affecting autoscaler **service-a** in **orders**; autoscaler **service-a** in **search**; autoscaler **service-a** in **service-c**; and one other: they cannot read the metrics it scales on.

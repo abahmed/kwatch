@@ -8,6 +8,6 @@
     "registry//registry.corp.example",
     "deployment/shop/api",
     "deployment/shop/worker",
-    "deployment/billing/ledger"
+    "deployment/service-c/ledger"
   ]
 }

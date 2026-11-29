@@ -4,7 +4,7 @@ Content-Type: application/json
 Authorization: <redacted>
 
 {
-  "comment_text": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart."
+  "comment_text": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart."
 }
 
 --- request 2 of 2

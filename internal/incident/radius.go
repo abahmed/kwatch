@@ -81,7 +81,7 @@ func (p *Incident) noteRadius(model inventory.Reader) {
 }
 
 // Summary says the radius in one line, such as "Affects 2 services, 1
-// ingress and 3 of 4 pods of payments", or "" when it counts nothing.
+// ingress and 3 of 4 pods of service-b", or "" when it counts nothing.
 func (r Radius) Summary() string {
 	var parts []string
 	add := func(n int, one string) {

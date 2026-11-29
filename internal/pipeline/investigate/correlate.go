@@ -74,7 +74,7 @@ func correlate(
 	add(incident.CorrelationChange, nearestChange(model, p))
 	add(incident.CorrelationSpread, spreadOf(model, p, report, sig))
 	add(incident.CorrelationDiff, rolloutDiff(report))
-	if p.Cause != nil || rootFails(p) {
+	if p.Cause != nil || rootFails(model, p) {
 		out.Confirmed = confirm(model, p, report, sig)
 	}
 	if len(out.Facts) == 0 && out.Confirmed == "" {
@@ -186,13 +186,41 @@ func describeTarget(model inventory.Reader, id inventory.EntityID) string {
 	return text + ", selects " + strconv.Itoa(len(selected)) + " pods"
 }
 
-// rootFails reports an incident whose root has a finding of its own:
-// what failed is the cause, with or without a cause record.
-func rootFails(p incident.Incident) bool {
+// rootFails reports an incident whose root has a finding of its own, or
+// whose root workload has a failing pod or container of its own (a
+// crash): what failed is the cause, with or without a cause record. The
+// incident keeps no cause record for a pod that only belongs to the
+// root's own workload, so its failure must speak for the root here.
+func rootFails(model inventory.Reader, p incident.Incident) bool {
 	for _, m := range p.Members {
-		if m.Entity == p.Root && !m.Advisory {
+		if m.Advisory {
+			continue
+		}
+		if m.Entity == p.Root {
+			return true
+		}
+		if pod, ok := podOfMember(model, m.Entity); ok &&
+			ownerBlamed(model, p, pod) {
 			return true
 		}
 	}
 	return false
+}
+
+// podOfMember is the pod of a pod or container member.
+func podOfMember(
+	model inventory.Reader, id inventory.EntityID,
+) (inventory.EntityID, bool) {
+	switch id.Kind {
+	case kube.KindPod:
+		return id, true
+	case kube.KindContainer:
+		for _, pod := range model.Related(id, inventory.PartOf,
+			inventory.Outgoing) {
+			if pod.Kind == kube.KindPod {
+				return pod, true
+			}
+		}
+	}
+	return inventory.EntityID{}, false
 }

@@ -48,11 +48,11 @@ func TestDetailNodesDescribeWhereThePodsRun(t *testing.T) {
 			cond + "DiskPressure":   inventory.Text("True"),
 		})
 	tm.relate(pod, inventory.RunsOn, n1)
-	other := inventory.CoreID(kube.KindPod, "web", "other")
+	other := inventory.CoreID(kube.KindPod, "service-a", "other")
 	tm.observe(other, map[string]inventory.Value{
 		kube.AttrPhase: inventory.Text("Running"),
 		kube.AttrReady: inventory.Bool(false)})
-	done := inventory.CoreID(kube.KindPod, "web", "done")
+	done := inventory.CoreID(kube.KindPod, "service-a", "done")
 	tm.observe(done, map[string]inventory.Value{
 		kube.AttrPhase: inventory.Text("Succeeded"),
 		kube.AttrReady: inventory.Bool(false)})
@@ -124,7 +124,7 @@ func TestCapacityTypeReadsTheWellKnownLabels(t *testing.T) {
 		"cloud.google.com/gke-preemptible=true":      "spot",
 		"kubernetes.azure.com/scalesetpriority=spot": "spot",
 		"cloud.google.com/gke-spot=false":            "",
-		"team=payments":                              "",
+		"team=service-b":                             "",
 	}
 	for labels, want := range cases {
 		if got := capacityType(kube.ParseLabels(labels)); got != want {

@@ -125,7 +125,12 @@ alerts are on. Rows per page is the one control under the Issues table.
 ## Browser alerts
 
 **Browser alerts**, on the Settings page, turns on
-browser notifications for this browser: kwatch sends each change at the
+browser notifications for this browser. They are on by default for
+Urgent and Needs attention issues: a browser that already allows
+notifications for the dashboard gets them at once, and otherwise one
+prompt, "Turn on alerts for Urgent and Needs attention issues", asks
+(the browser only allows them after a click); "No thanks" or turning
+them off is kept. kwatch sends each change at the
 level you pick through the browser's push service (Web Push, encrypted
 for that browser), so they arrive with every dashboard tab closed and
 stay on screen until closed. They are for confirmed issues only: an
@@ -154,15 +159,17 @@ there, then turn on alerts."
   before you set `oldProblemDays`, or kept from before a restart) moves
   to this list without a message.
 - **Issues** (`/issues`): every issue in one table, with search, filters
-  and saved views. Active, Resolved and All are tabs on it, and the
-  Active list has its own tabs, each with its count: **Needs attention**
-  (opens first), **Ongoing** (open for over a day and unchanged since:
-  it did not recover, come back or flap), **Cleanup** (leftovers that
-  are not urgent: groups of objects a removed controller left behind,
-  objects stuck while deleted, unused Services or claims, expired
-  certificates) and **All active**. A link with filters (from the
-  Overview, a saved view) opens on All active, as before; the tab is in
-  the address (`bucket=ongoing`). An issue that
+  and saved views. Active, Resolved and All are tabs on it; with no
+  filter, Active shows every active issue. The quick views
+  **Ongoing** (open for over a day and unchanged since: it did not
+  recover, come back or flap) and **Cleanup** (leftovers that are not
+  urgent: groups of objects a removed controller left behind, objects
+  stuck while deleted, unused Services or claims, expired certificates)
+  narrow it like any filter (`bucket=ongoing` in the address). Old
+  links with `bucket=attention` or `bucket=all` open every active
+  issue. A saved view keeps the filters, search, order and columns;
+  View options can update it with what is shown, rename it, make it
+  the default or delete it. An issue that
   groups the objects a removed controller left behind carries a small
   "12 objects" chip.
 - **Issue page** (`/issues/<id>`): one issue, as plain questions, with the
@@ -305,9 +312,9 @@ may say more than the address does.
 the last hour, or 7 days), newest first; the window you pick last is
 kept in this browser. Each row shows the clock time and how long ago
 ("14:02", "2 h ago"); the issue's title is its tooltip. Each row is a sentence: "api in shop: resolved after
-12 min", "warehouse in shop: became Urgent (alerted the on-call person)" (with
+12 min", "service-a in shop: became Urgent (alerted the on-call person)" (with
 no pager connected: "sent as urgent"),
-"tracking in staging: settled on its own". The line at the top counts
+"worker in staging: settled on its own". The line at the top counts
 the changes in words ("25 issues started, 4 got more urgent and 21
 resolved"). Four or more of the same change in one minute fold behind "8
 more resolved at 14:55". A resolve carries `lasted`, the seconds the issue

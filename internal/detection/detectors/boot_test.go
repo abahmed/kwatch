@@ -41,7 +41,7 @@ func TestBootingPoolHoldsBackNotReadyUntilTheBootIsOver(t *testing.T) {
 
 func TestBootGraceSkipsAPodThatCrashes(t *testing.T) {
 	model, pod := bootRig()
-	container := newID(kube.KindContainer, "shop", "web-1/app")
+	container := newID(kube.KindContainer, "shop", "service-a-1/app")
 	put(model, container, t0, map[string]inventory.Value{
 		kube.AttrState:       inventory.Text("waiting"),
 		kube.AttrStateReason: inventory.Text(reasons.CrashLoopBackOff)})

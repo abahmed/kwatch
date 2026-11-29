@@ -1,18 +1,18 @@
 10:11:15 settled
-🟠 ledger in billing (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-team-label denies the pods being created. It reports "Error creating: pods is forbidden: ValidatingAdmissionPolicy 'require-team-label' with binding…". Every error mentions it. All three failing apps use it. Affected: thumbs in media; orders in shop.
+🟠 thumbs in media (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-team-label denies the pods being created. It reports "Error creating: pods is forbidden: ValidatingAdmissionPolicy 'require-team-label' with binding…". Every error mentions it. All three failing apps use it. Affected: ledger in service-c; orders in shop.
 Related alerts: 3 failed pod creations
-To see the object's state and events, run kubectl describe deployment ledger -n billing
-🟠 ledger in billing (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-team-label denies the pods being created.
-| 🟠 **ledger** in **billing** (**prod-eu-1**) cannot create pods because ValidatingAdmissionPolicy **require-team-label** denies the pods being created.
+To see the object's state and events, run kubectl describe deployment thumbs -n media
+🟠 thumbs in media (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-team-label denies the pods being created.
+| 🟠 **thumbs** in **media** (**prod-eu-1**) cannot create pods because ValidatingAdmissionPolicy **require-team-label** denies the pods being created.
 | It reports
 | ```
 | Error creating: pods is forbidden: ValidatingAdmissionPolicy 'require-team-label' with binding…
 | ```
 | Every error mentions it.
 | All three failing apps use it.
-| Affected: **thumbs** in **media**; **orders** in **shop**.
+| Affected: **ledger** in **service-c**; **orders** in **shop**.
 | Related alerts: 3 failed pod creations
 | To see the object's state and events, run
 | ```
-| kubectl describe deployment ledger -n billing
+| kubectl describe deployment thumbs -n media
 | ```

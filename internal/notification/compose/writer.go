@@ -24,7 +24,7 @@ type Writer struct {
 	// Runbooks maps a lower-cased reason to a runbook URL.
 	Runbooks map[string]string
 	// Cluster is the configured cluster name. When set, every lead says
-	// it once: "payments is down in shop (prod-eu-1) after …".
+	// it once: "service-b is down in shop (prod-eu-1) after …".
 	Cluster string
 	// Community writes the Community message: what is failing and the
 	// category of its cause, without the cause's object, steps, proofs,
@@ -40,9 +40,11 @@ type Writer struct {
 	// https://kwatch.example.com, or "" when it has none. When it has
 	// one, messages link to it (see dashboard_link.go). Nil: no links.
 	Dashboard func() string
-	// GitOpsLinks maps a GitOps tool to the link template of its web
+	// GitOpsLinks maps a GitOps tool to the link template of its service-a
 	// page for one application (app.gitOpsLinks); see source_links.go.
 	GitOpsLinks map[string]string
+	// inList writes the line a list gives an incident (listWriter).
+	inList bool
 }
 
 // NewWriter builds a Writer for the cluster named cluster, which may be
@@ -89,7 +91,7 @@ func (w Writer) write(
 	}
 	f := gatherFacts(d, now, fix)
 	f.cluster = w.Cluster
-	f.community = w.Community
+	f.community, f.inList = w.Community, w.inList
 	f.changeSeen = note.changeSeen
 	p := f.p
 	msg := notification.Message{
@@ -307,14 +309,14 @@ func routeOfMessage(
 	if action == incident.Resolve {
 		return notification.Route{
 			Namespaces: append([]string(nil), told.Namespaces...),
-			Reasons:    append([]string(nil), told.Reasons...),
+			Reasons:    withoutRisks(told.Reasons),
 			Severity:   told.Severity,
 			Owners:     append([]string(nil), told.Owners...),
 		}
 	}
 	return notification.Route{
 		Namespaces: mergeSorted(told.Namespaces, live.Namespaces),
-		Reasons:    mergeSorted(told.Reasons, live.Reasons),
+		Reasons:    mergeSorted(withoutRisks(told.Reasons), live.Reasons),
 		Severity:   live.Severity,
 		Owners:     mergeSorted(told.Owners, live.Owners),
 	}
@@ -345,7 +347,9 @@ func route(
 		if s.Entity.Namespace != "" {
 			namespaces[s.Entity.Namespace] = true
 		}
-		reasons[s.Reason] = true
+		if !isRiskReason(s.Reason) {
+			reasons[s.Reason] = true
+		}
 	}
 	severity := "warning"
 	switch p.Tier {

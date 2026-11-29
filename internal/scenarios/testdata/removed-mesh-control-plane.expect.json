@@ -1,0 +1,8 @@
+{
+  "name": "removed-mesh-control-plane",
+  "description": "A removed mesh Deployment left its Service without pods, an autoscaler and a budget of it, an injector that ignores failure and two fail-closed validators: one incident at the validators' tier.",
+  "root": "deployment/mesh-ctl/meshd",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "1h0m0s"
+}

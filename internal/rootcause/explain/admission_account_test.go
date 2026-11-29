@@ -53,7 +53,7 @@ func TestAccountMissingAtCreateNeedsTheAccountToBeAbsent(t *testing.T) {
 func TestAccountMissingAtCreateNamesOnlyTheAccountInTheError(t *testing.T) {
 	f := newFixture(t)
 	rs, _ := accountCase(f)
-	other := inventory.CoreID(kube.KindAccount, "shop", "web")
+	other := inventory.CoreID(kube.KindAccount, "shop", "service-a")
 
 	if c, ok := f.explain().CauseOf(rs); ok && c.Root == other {
 		t.Fatalf("an account the error does not name blamed: %+v", c)

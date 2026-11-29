@@ -40,11 +40,14 @@ func (p Incident) RecoveredAt() time.Time {
 
 // noteRemoved records which of the incident's subjects were deleted
 // while it was open, so its resolve says so rather than claiming a
-// recovery.
-func (m *Manager) noteRemoved(p *Incident) {
+// recovery, and returns the resolve reason: why, or, for a recovery
+// that was a deletion of the failing object (deletedReason),
+// ReasonDeletedWhileFailing.
+func (m *Manager) noteRemoved(p *Incident, why Reason) Reason {
 	p.Removed, p.NamespaceRemoved = nil, false
+	why = deletedReason(m.model, p, why)
 	if m.model == nil {
-		return
+		return why
 	}
 	for _, id := range []inventory.EntityID{p.Root, p.Subject} {
 		if id != (inventory.EntityID{}) && !slices.Contains(p.Removed, id) &&
@@ -56,6 +59,7 @@ func (m *Manager) noteRemoved(p *Incident) {
 		p.NamespaceRemoved = removedSince(m.model,
 			inventory.CoreID(kube.KindNamespace, "", ns), p.Opened)
 	}
+	return why
 }
 
 // removedSince reports an entity that was deleted after since and is

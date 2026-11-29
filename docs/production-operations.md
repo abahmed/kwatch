@@ -316,8 +316,9 @@ the real cluster before trusting the table.
 
 **The working set is more than the Go heap.** `kubectl top` and the
 dashboard's Resources card show the container's working set, which adds
-to the Go runtime's memory (`goMemoryMiB` in the `self-health` line: the
-heap, goroutine stacks and the runtime's own structures) the pages of the
+to the Go runtime's memory (`goHeldMiB` in the `self-health` line: the
+heap, goroutine stacks and the runtime's own structures it holds and has
+not given back) the pages of the
 state file kwatch has read. bbolt maps the whole file into memory, and
 reading it (restoring incidents at start, the compactor's passes) brings
 those pages in; they count toward the container's memory although the
@@ -338,9 +339,14 @@ compaction pass` line, `fileBytes`) to the heap figure below.
 **The page cache is counted but reclaimable.** The kernel counts the state
 file's cached pages in the container's working set, and drops them under
 pressure before it kills anything. A working set near the limit is therefore
-not by itself a problem. Alert on Go memory (`goMemoryMiB` in the
+not by itself a problem. Alert on Go memory (`goHeldMiB` in the
 `self-health` line, or the Go heap series), not on the working set: the
-working set includes the cache and will sit high on a busy cluster.
+working set includes the cache and will sit high on a busy cluster. Do
+not alert on `goReservedMiB`: it is the address space the runtime ever
+reserved (Go's `Sys`), including heap already returned to the system.
+It is not resident, never shrinks, and often reads well above the
+working set (449 MiB beside a 229 MiB working set and a 70 to 86 MiB
+live heap on a cluster watching 234 kinds).
 
 **State file size.** Three sizes differ. The logical size is the key and
 value bytes the compactor measures (`logicalBytes`, with `<bucket>Bytes` for
@@ -392,7 +398,11 @@ number of goroutines and the sizes of its bounded in-memory maps, so slow
 growth shows in the logs before the limit does. Its `stackInuseMiB`
 (goroutine stacks), `heapIdleUnreleasedMiB` (free heap not yet returned
 to the system) and `gcSysMiB` (the collector's metadata) explain most of
-the gap between the heap and `goMemoryMiB`.
+the gap between the heap and `goHeldMiB`. The line's `goroutines` grows
+with the watched resource types: each one runs its own watch, about 9
+goroutines in client-go (reflector, its resync timer, the watch stream
+and its HTTP/2 stream, the event queue and one handler), so about 2,450
+goroutines for 234 kinds is normal and stays flat.
 
 The chart takes the container and probe port from `config.healthCheck.port`
 (default 8060) and refuses to render with `config.healthCheck.enabled: false`,
@@ -767,7 +777,7 @@ it, so a replay of the export sees the same evidence kwatch saw:
   (`volume_name`, `pvc/name`), so "dial tcp name-3f1c…:9000" still names
   that Service;
 - a name right after a Kubernetes kind is hidden even when kwatch never
-  saw the object (`configmap "billing-config" not found`, `Secret
+  saw the object (`configmap "service-c-config" not found`, `Secret
   db-creds`, `deployments.apps "api"`), with the pseudonym the object
   gets if it appears later; so are the object and namespace labels of a
   cluster DNS name;
@@ -785,7 +795,7 @@ as text: a setting may hold a secret no pattern recognises. Scrubbing is a
 pattern match, not a guarantee: a plain word that is also a name kwatch
 never saw as an object or after a kind word, a dotted name written like
 code (a type, `Db.Example.Error`, or a type and a method,
-`Billing.corp`), a host whose last label is also a file extension
+`Service-c.corp`), a host whose last label is also a file extension
 (`mycorp.sh`), and names shorter than 3 characters stay. A namespace
 or object named like a common word (`default`, `app`, `api`) stays a
 word in text unless a kind word names it. Read an export before sharing

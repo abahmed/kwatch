@@ -12,8 +12,8 @@ import (
 
 var guardService = inventory.CoreID(kube.KindService, "guard", "guard-svc")
 
-// reachModel holds a pod labelled app=api in namespace web (labelled
-// team=web), and a webhook configuration whose fail-closed rules are
+// reachModel holds a pod labelled app=api in namespace service-a (labelled
+// team=service-a), and a webhook configuration whose fail-closed rules are
 // lines.
 func reachModel(
 	t *testing.T, lines string,
@@ -22,9 +22,9 @@ func reachModel(
 	m := inventory.NewModel(inventory.Options{})
 	config := inventory.CoreID(kube.KindValidatingHook, "", "guard")
 	for id, attrs := range map[inventory.EntityID]map[string]inventory.Value{
-		inventory.CoreID(kube.KindNamespace, "", "web"): {
-			kube.AttrLabels: inventory.Text("team=web")},
-		inventory.CoreID(kube.KindPod, "web", "api-1"): {
+		inventory.CoreID(kube.KindNamespace, "", "service-a"): {
+			kube.AttrLabels: inventory.Text("team=service-a")},
+		inventory.CoreID(kube.KindPod, "service-a", "api-1"): {
 			kube.AttrLabels: inventory.Text("app=api")},
 		config: {kube.AttrWebhookClosedRules: inventory.Text(lines)},
 	} {
@@ -62,7 +62,7 @@ func TestClosedRuleReachAppliesScopeAndSelectors(t *testing.T) {
 		line string
 		want []string
 	}{
-		{"namespace selector matches", "||pods|*|1|team=web|",
+		{"namespace selector matches", "||pods|*|1|team=service-a|",
 			[]string{"pods"}},
 		{"namespace selector excludes", "||pods|*|1|team=db|", nil},
 		{"object selector matches", "||pods|*|1||app=api",
@@ -106,7 +106,7 @@ func TestClosedRuleReachSaysWhenItCannotTell(t *testing.T) {
 			_, err = m.Apply(inventory.Observation{
 				Kind: inventory.Observed, Source: kube.ObservationSource,
 				At: fixedTime(), Entity: inventory.CoreID(
-					kube.KindDeployment, "web", "api")})
+					kube.KindDeployment, "service-a", "api")})
 			require.NoError(t, err)
 
 			got := kube.ClosedRuleReach(m, allSynced, config, guardService)

@@ -2,9 +2,9 @@ POST /
 Content-Type: application/json
 
 {
-  "description": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[5991 runes sha256:b045391af4c74fe89264808d]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+  "description": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[5992 runes sha256:f256df1d75173beb67fb8d47]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
   "event_id": "kwatch-dev-p-big",
-  "message": "🔴 payments in shop is crash-looping.",
+  "message": "🔴 service-b in shop is crash-looping.",
   "severity": "critical",
   "status": "trigger"
 }

@@ -113,8 +113,12 @@ func scoreErrorClass(v *view, c *candidate) outcome {
 	if dnsConfigCause(c) {
 		return outcome{}
 	}
+	// A workload blamed for itself is read only when it is new: its
+	// creation is no cause (ownCreation), and errors its first version
+	// cannot explain veto it as they veto its rollout.
+	self := c.isSelf()
 	effects := c.others()
-	if len(effects) == 0 || c.isSelf() {
+	if len(effects) == 0 || self && !v.onlyCreated(c.id) {
 		return outcome{}
 	}
 	for _, class := range errorClasses {
@@ -127,7 +131,11 @@ func scoreErrorClass(v *view, c *candidate) outcome {
 		if named*2 < len(effects) {
 			continue
 		}
-		return v.classOutcome(class, c)
+		out := v.classOutcome(class, c)
+		if self && out.veto == "" {
+			return outcome{}
+		}
+		return out
 	}
 	return outcome{}
 }

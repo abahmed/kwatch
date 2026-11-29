@@ -9,6 +9,6 @@ DD-APPLICATION-KEY: <redacted>
   "tags": [
     "cluster:dev"
   ],
-  "text": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3985 runes sha256:571589efcb0b01b3dd46d393]…xxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nLast output:\npanic: out of memory",
-  "title": "🔴 payments in shop is crash-looping."
+  "text": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3986 runes sha256:d69d78437b43d62c73bbeb0b]…xxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nLast output:\npanic: out of memory",
+  "title": "🔴 service-b in shop is crash-looping."
 }

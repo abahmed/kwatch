@@ -25,12 +25,12 @@ var massMention = regexp.MustCompile(`(?i)@(channel|all|here|everyone|` +
 func Mentions() notification.Message {
 	m := withKey(Announce(), "p-mention")
 	quote := "It said \"" + MentionText + "\"."
-	m.Short = "🔴 payments in shop is crash-looping. " + quote
-	m.Note = m.Short + " Run kubectl logs payments -n shop"
+	m.Short = "🔴 service-b in shop is crash-looping. " + quote
+	m.Note = m.Short + " Run kubectl logs service-b -n shop"
 	m.Output = []string{"log: " + MentionText}
 	m.Doc = []notification.Block{
 		{Kind: notification.Para, Spans: []notification.Span{
-			{Text: "🔴 payments in shop is crash-looping. " + quote}}},
+			{Text: "🔴 service-b in shop is crash-looping. " + quote}}},
 		{Kind: notification.Para, Spans: []notification.Span{
 			{Text: "It said "},
 			{Text: MentionText, Style: notification.Code}}},

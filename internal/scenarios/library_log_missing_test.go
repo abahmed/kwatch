@@ -17,8 +17,8 @@ func logMissingScenarios() []scenario {
 		logMissingServiceExists()}
 }
 
-// logMissingService: reports looks up Service paymnts-api, which does
-// not exist (payments-api does), on every sampled window for forty
+// logMissingService: reports looks up Service servce-b-api, which does
+// not exist (service-b-api does), on every sampled window for forty
 // minutes. One low finding on reports, in the digest.
 func logMissingService() scenario {
 	return scenario{
@@ -33,7 +33,7 @@ func logMissingService() scenario {
 			Tail:         duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			buildLogMissing(c, "paymnts-api", 20, 20)
+			buildLogMissing(c, "servce-b-api", 20, 20)
 		},
 	}
 }
@@ -49,7 +49,7 @@ func logMissingAtStartOnly() scenario {
 			Quiet: true, Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			buildLogMissing(c, "paymnts-api", 20, 1)
+			buildLogMissing(c, "servce-b-api", 20, 1)
 		},
 	}
 }
@@ -65,7 +65,7 @@ func logMissingServiceExists() scenario {
 			Quiet: true, Tail: duration(30 * time.Minute),
 		},
 		build: func(c *cluster) {
-			buildLogMissing(c, "payments-api", 20, 20)
+			buildLogMissing(c, "service-b-api", 20, 20)
 		},
 	}
 }
@@ -75,7 +75,7 @@ func logMissingServiceExists() scenario {
 func buildLogMissing(c *cluster, name string, windows, failing int) {
 	c.list(c.node("n1", "zone-a"),
 		&corev1.Namespace{ObjectMeta: c.meta("", "shop")},
-		clusterService(c, "shop", "payments-api", 80))
+		clusterService(c, "shop", "service-b-api", 80))
 	app := c.deployment("shop", "reports", "registry.example.com/r:2", 2)
 	app.setReady(2)
 	c.list(app.objects())

@@ -24,14 +24,14 @@ func kinds(ts []Transition) []string {
 
 func TestJournalRecordsEachStateChange(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, ReasonSettled)
-	r.clear(at(2*time.Minute), web)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
-	r.raise(at(3*time.Minute), web)
+	r.raise(at(3*time.Minute), serviceA)
 	r.tick(at(3 * time.Minute))
-	r.clear(at(4*time.Minute), web)
+	r.clear(at(4*time.Minute), serviceA)
 	r.tick(at(4 * time.Minute))
 	r.tick(at(30 * time.Minute))
 
@@ -47,7 +47,7 @@ func TestJournalRecordsEachStateChange(t *testing.T) {
 func TestJournalRecordsTierRiseAndReopen(t *testing.T) {
 	r, start := announcedRig(t)
 	r.m.mu.Lock()
-	p := r.m.lookup(entity(kube.KindPod, "web"))
+	p := r.m.lookup(entity(kube.KindPod, "service-a"))
 	p.Tier = Page
 	r.m.mu.Unlock()
 	r.tick(start.Add(time.Minute))
@@ -101,9 +101,9 @@ func TestJournalTransitionKindNamesEveryMove(t *testing.T) {
 
 func TestJournalStoresErrorKeyWhenAnnounced(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	web.Mode = detection.ModeCrashLoop
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	serviceA.Mode = detection.ModeCrashLoop
+	r.raise(at(0), serviceA)
 	r.tick(at(time.Second))
 	assert.Empty(t, r.only().Journal.ErrorKey, "settling")
 	assert.NotEmpty(t, r.only().ErrorKey(), "computed while settling")
@@ -114,7 +114,7 @@ func TestJournalStoresErrorKeyWhenAnnounced(t *testing.T) {
 
 	// A cause found later does not move the stored key.
 	r.m.mu.Lock()
-	r.m.lookup(entity(kube.KindPod, "web")).Cause =
+	r.m.lookup(entity(kube.KindPod, "service-a")).Cause =
 		&rootcause.CauseRecord{Rule: "rollout"}
 	r.m.mu.Unlock()
 	assert.Equal(t, p.Journal.ErrorKey, r.only().ErrorKey())
@@ -140,7 +140,7 @@ func TestJournalSurvivesARestartWithoutATransition(t *testing.T) {
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(back, time.Time{})
-	fresh.raise(start.Add(time.Minute), podSig("web"))
+	fresh.raise(start.Add(time.Minute), podSig("service-a"))
 	fresh.tick(start.Add(time.Minute))
 	got := fresh.only().Journal
 	assert.Equal(t, kinds(records[0].Transitions), kinds(got.Transitions))
@@ -150,7 +150,7 @@ func TestJournalSurvivesARestartWithoutATransition(t *testing.T) {
 func TestJournalOfAnOlderRecordStartsEmpty(t *testing.T) {
 	r := newRig(t, Config{})
 	r.m.Restore([]Record{{ID: "inc-1-7f3a",
-		Root: entity(kube.KindPod, "web"), State: Open, Tier: Notify,
+		Root: entity(kube.KindPod, "service-a"), State: Open, Tier: Notify,
 		Opened: at(0), Announced: at(time.Minute)}}, time.Time{})
 	p := r.only()
 	assert.Empty(t, p.Journal.Transitions)

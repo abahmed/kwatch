@@ -47,8 +47,8 @@ func browserRoundCause() *rootcause.CauseRecord {
 }
 
 // The issue page tells where an address was read, the share of failing
-// pods, the chain of events and a folded help that remembers if it was
-// opened, at both sizes, without scrolling sideways.
+// pods, the chain of events and a plain help (no fold), at both sizes,
+// without scrolling sideways.
 func TestBrowserIssueRound(t *testing.T) {
 	ctx, srv := browserSetup(t)
 	for _, size := range browserSizes {
@@ -62,17 +62,16 @@ func TestBrowserIssueRound(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		helpOpen, err := chromedp.Run(tab, chromedp.Evaluate[bool](`(() => {
+		help, err := chromedp.Run(tab, chromedp.Evaluate[string](`(() => {
 		  const d = document.querySelector(".rd-help");
-		  const was = d.open;
-		  d.open = true;
-		  return was;
+		  return d.tagName + "|" + d.innerText;
 		})()`))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if helpOpen {
-			t.Errorf("%s: the help must start closed", name)
+		if !strings.HasPrefix(help, "DIV|What does this mean?") ||
+			!strings.Contains(help, "ConfigMap") {
+			t.Errorf("%s: help must be plain text: %q", name, help)
 		}
 		for _, want := range []string{"What kwatch found",
 			"(from ConfigMap api-config, DB_HOST)",
@@ -94,14 +93,6 @@ func TestBrowserIssueRound(t *testing.T) {
 				t.Errorf("%s: causes table lacks %q: %s", name, want,
 					causes)
 			}
-		}
-		stored, err := chromedp.Run(tab, chromedp.Evaluate[string](
-			`localStorage.getItem("kwatch.issueHelp") || ""`))
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		if stored != "open" {
-			t.Errorf("%s: help state not kept: %q", name, stored)
 		}
 	}
 }

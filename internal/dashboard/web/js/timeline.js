@@ -22,7 +22,7 @@
   };
 
   /* upperFirst starts a sentence with a capital, unless it starts with
-     an object's name ("payments-api-7d9f… was OOMKilled"): a name is
+     an object's name ("service-b-api-7d9f… was OOMKilled"): a name is
      never changed. */
   function upperFirst(s, ev) {
     if (!s) return s;
@@ -53,7 +53,8 @@
   var RESOLVED = {
     recovered: "It stayed healthy.",
     recovered_unheard: "It recovered before kwatch had to alert anyone.",
-    superseded: "Folded into another issue with the same cause."
+    superseded: "Folded into another issue with the same cause.",
+    removed: "It was deleted while it was still failing."
   };
 
   /* words: what a timeline event says, by its kind. Unknown text is
@@ -81,9 +82,13 @@
             "so the Overview lists it with the other old problems", "k-done"];
         }
         if (ev.reason === "stopped_tracking") {
-          return ["kwatch stopped tracking it: " + after(t, "resolved: stopped tracking after "), "k-done"];
+          return ["kwatch stopped watching it: " + after(t, "resolved: stopped tracking after "), "k-done"];
         }
-        return ["Resolved: " + (RESOLVED[ev.reason] || upperFirst(after(t, "resolved: "), ev)), "k-done"];
+        // Deleted while still failing is no recovery: a warning, not
+        // the green "done".
+        return ["Resolved: " + (RESOLVED[ev.reason] ||
+          upperFirst(after(t, "resolved: "), ev)),
+          ev.reason === "removed" ? "k-warn" : "k-done"];
       case "acknowledged":
       case "ack_removed":
         return null;
@@ -311,8 +316,6 @@
       if (entity) { sep(); meta.appendChild(KW.el("span", "mono", entity)); }
       if (meta.firstChild) tx.appendChild(meta);
       if (count > 1) {
-        var det = KW.el("details", "tl-times");
-        det.appendChild(KW.el("summary", "", row.group ? "Show every time" : "Show all times"));
         var times = KW.el("p", "mono");
         // Today's stamps are just the time; a stamp never breaks inside.
         row.all.forEach(function (at, i) {
@@ -320,8 +323,8 @@
           times.appendChild(KW.el("span", "tl-stamp", KW.when(at)));
         });
         if (row.folded) times.appendChild(document.createTextNode(" · and " + row.folded + " earlier"));
-        det.appendChild(times);
-        tx.appendChild(det);
+        tx.appendChild(KW.reveal("tl-times", row.group ?
+          "Show every time" : "Show all times", [times]));
       }
       li.appendChild(tx);
       ol.appendChild(li);
@@ -345,6 +348,33 @@
       timeline(ol, more, inc);
     };
   }
+
+  /* KW.reveal: a plain button that shows or hides what follows it
+     (aria-expanded; Escape closes it and gives the focus back). st:
+     open (start shown), onToggle(on). */
+  KW.reveal = function (cls, label, nodes, st) {
+    var box = KW.el("div", "rv " + cls), on = false;
+    var b = box.appendChild(KW.el("button", "rv-b", label));
+    var body = box.appendChild(KW.el("div", "rv-body"));
+    b.type = "button";
+    nodes.forEach(function (n) { body.appendChild(n); });
+    function set(v, quiet) {
+      on = v;
+      b.setAttribute("aria-expanded", v ? "true" : "false");
+      body.hidden = !v;
+      box.classList.toggle("is-open", v);
+      if (!quiet && st && st.onToggle) st.onToggle(v);
+    }
+    b.addEventListener("click", function () { set(!on); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !on) return;
+      set(false);
+      b.focus();
+      e.stopPropagation();
+    });
+    set(!!(st && st.open), true);
+    return box;
+  };
 
   KW.timeline = timeline;
 })();

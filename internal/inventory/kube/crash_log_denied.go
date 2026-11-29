@@ -60,7 +60,7 @@ func (r *CrashLogRound) pendingSignature(
 	h := fnv.New64a()
 	for _, id := range containers {
 		run, crashed := r.crashedRun(id)
-		if !crashed || r.read[id] == run {
+		if !crashed || r.read[id].same(run) {
 			continue
 		}
 		_, _ = h.Write([]byte(id.String()))

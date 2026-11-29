@@ -12,23 +12,23 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// servedSightedAt is when the saved run last saw payments-7f serve.
+// servedSightedAt is when the saved run last saw service-b-7f serve.
 var servedSightedAt = restartBase.Add(-2 * time.Hour)
 
-// saveServed stores the payments Deployment's memory of payments-7f,
+// saveServed stores the service-b Deployment's memory of service-b-7f,
 // the ReplicaSet name its template gives it, serving.
 func saveServed(t *testing.T, store IncidentStore) {
 	t.Helper()
 	require.NoError(t, store.(healthyStore).SaveHealthy(
 		map[string]healthyRecord{restartDeploy.String(): {
 			Served: []inventory.ServedRevision{{
-				Name: "payments-7f", At: servedSightedAt}}}}))
+				Name: "service-b-7f", At: servedSightedAt}}}}))
 }
 
-// relaunchServed restarts on store with the payments Deployment
+// relaunchServed restarts on store with the service-b Deployment
 // created at created, or absent (zero created), lists it in full when
 // listed, runs one step and flushes the writer. It returns the
-// revisions the model remembers payments serving.
+// revisions the model remembers service-b serving.
 func relaunchServed(
 	t *testing.T, store IncidentStore, created time.Time, listed bool,
 ) []inventory.ServedRevision {
@@ -41,7 +41,7 @@ func relaunchServed(
 	history.start()
 	t.Cleanup(func() { history.askStop() })
 	if !created.IsZero() {
-		d, rs := deployment("payments")
+		d, rs := deployment("service-b")
 		d.CreationTimestamp = metav1.NewTime(created)
 		h.add(kube.DeploymentSchema(), d)
 		h.add(kube.ReplicaSetSchema(), rs)
@@ -76,7 +76,7 @@ func TestRestoredServedOfAWorkloadRecreatedWhileDown(t *testing.T) {
 	kept := relaunchServed(t, store, servedSightedAt.Add(-time.Hour),
 		true)
 	require.Len(t, kept, 1, "created before the sighting: kept")
-	assert.Equal(t, "payments-7f", kept[0].Name)
+	assert.Equal(t, "service-b-7f", kept[0].Name)
 
 	assert.Empty(t, relaunchServed(t, store,
 		servedSightedAt.Add(time.Hour), true), "recreated after it")

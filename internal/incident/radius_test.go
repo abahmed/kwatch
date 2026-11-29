@@ -11,7 +11,7 @@ import (
 )
 
 func TestRadiusSummary(t *testing.T) {
-	payments := entity(kube.KindDeployment, "payments")
+	serviceB := entity(kube.KindDeployment, "service-b")
 	cases := []struct {
 		name string
 		r    Radius
@@ -19,16 +19,16 @@ func TestRadiusSummary(t *testing.T) {
 	}{
 		{"nothing", Radius{}, ""},
 		{"pods of one workload",
-			Radius{Services: 2, Ingresses: 1, Pods: 3, Of: payments,
+			Radius{Services: 2, Ingresses: 1, Pods: 3, Of: serviceB,
 				Replicas: 4},
-			"Affects 2 services, 1 ingress and 3 of 4 pods of payments"},
+			"Affects 2 services, 1 ingress and 3 of 4 pods of service-b"},
 		{"pods of several workloads",
 			Radius{Workloads: 2, Pods: 5}, "Affects 2 workloads and 5 pods"},
 		{"more pods than replicas",
-			Radius{Pods: 3, Of: payments, Replicas: 1}, "Affects 3 pods"},
+			Radius{Pods: 3, Of: serviceB, Replicas: 1}, "Affects 3 pods"},
 		{"one pod of one replica",
-			Radius{Pods: 1, Of: payments, Replicas: 1},
-			"Affects 1 of 1 pod of payments"},
+			Radius{Pods: 1, Of: serviceB, Replicas: 1},
+			"Affects 1 of 1 pod of service-b"},
 		{"one service", Radius{Services: 1}, "Affects 1 service"},
 	}
 	for _, c := range cases {

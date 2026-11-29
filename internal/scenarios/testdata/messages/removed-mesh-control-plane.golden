@@ -1,0 +1,12 @@
+10:01:15 settled
+🟠 Leftovers of a removed controller (5 objects): deployment meshd in mesh-ctl (prod-eu-1) does not exist. The most urgent of them is validating webhook mesh-validator-mesh-ctl (and 1 more like it): admission webhook backend meshd has no ready pods; no request has been rejected yet (failurePolicy Fail).
+Related alerts: 3 webhook alerts, 1 missing reference
+To see the object's state and events, run kubectl describe poddisruptionbudget meshd -n mesh-ctl
+🟠 Leftovers of a removed controller (5 objects): deployment meshd in mesh-ctl (prod-eu-1) does not exist.
+| 🟠 Leftovers of a removed controller (5 objects): deployment **meshd** in **mesh-ctl** (**prod-eu-1**) does not exist.
+| The most urgent of them is validating webhook **mesh-validator-mesh-ctl** (and 1 more like it): admission webhook backend **meshd** has no ready pods; no request has been rejected yet (failurePolicy Fail).
+| Related alerts: 3 webhook alerts, 1 missing reference
+| To see the object's state and events, run
+| ```
+| kubectl describe poddisruptionbudget meshd -n mesh-ctl
+| ```

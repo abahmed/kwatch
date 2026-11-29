@@ -126,7 +126,7 @@ func gap5aBootstrapTokenExpired() scenario {
 				"value kwatch cannot read, so only the Pending for "+
 				"lack of CPU is visible.",
 			"scheduling//Insufficient cpu", "notify",
-			"deployment/shop/web", "node//n1", "node//n2").
+			"deployment/shop/service-a", "node//n1", "node//n2").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
@@ -136,7 +136,7 @@ func gap5aBootstrapTokenExpired() scenario {
 			token.Data["expiration"] = []byte(c.start.Add(
 				-24 * time.Hour).UTC().Format(time.RFC3339))
 			c.list(token)
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 			c.after(10 * time.Minute)
@@ -163,7 +163,7 @@ func gap5aCordonedForDays() scenario {
 				"scaled-up pods are Pending because one node is "+
 				"unschedulable and the others are full. The cordon "+
 				"explains the Pending, not the scheduling reason alone.",
-			"node//n3", "notify", "deployment/shop/web").
+			"node//n3", "notify", "deployment/shop/service-a").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
@@ -173,7 +173,7 @@ func gap5aCordonedForDays() scenario {
 				Key: "node.kubernetes.io/unschedulable", Effect: "NoSchedule",
 				TimeAdded: &metav1.Time{Time: c.start.Add(-72 * time.Hour)}}}
 			c.list(cordoned)
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 			c.after(10 * time.Minute)
@@ -201,28 +201,29 @@ func gap5aBarePodEvicted() scenario {
 				"ephemeral storage; nothing recreates it and the "+
 				"service it backed fails.",
 			"pod/shop/cache-standalone", "notify", "node//n1",
-			"deployment/shop/web").budget(3).tail(10 * time.Minute),
+			"deployment/shop/service-a").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			pod := gap5aBarePod(c, "shop", "cache-standalone", "n1")
 			c.list(pod, clusterService(c, "shop", "cache-standalone", 6379),
 				clusterSlice(c, "shop", "cache-standalone", pod))
-			web := c.deployment("shop", "web", "registry.example.com/web:3", 2)
-			c.list(web.objects())
-			c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+			serviceA := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:3", 2)
+			c.list(serviceA.objects())
+			c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 			c.after(10 * time.Minute)
 			evicted("The node was low on resource: ephemeral-storage. "+
 				"Threshold quantity: 10%, available: 4%.")(c, pod)
 			c.update(pod)
 			c.update(clusterSlice(c, "shop", "cache-standalone"))
 			for restarts := int32(1); restarts <= 5; restarts++ {
-				c.update(web.pod(0, "n1", crashLoop(1, "Error", "dial tcp "+
+				c.update(serviceA.pod(0, "n1", crashLoop(1, "Error", "dial tcp "+
 					"10.96.30.8:6379: connect: connection refused",
-					restarts)), web.pod(1, "n2", crashLoop(1, "Error",
+					restarts)), serviceA.pod(1, "n2", crashLoop(1, "Error",
 					"dial tcp 10.96.30.8:6379: connect: connection "+
 						"refused", restarts)))
-				web.setReady(0)
-				c.update(web.objects())
+				serviceA.setReady(0)
+				c.update(serviceA.objects())
 				c.after(time.Minute)
 			}
 		},
@@ -269,11 +270,11 @@ func gap5aDrainBarePod() scenario {
 			"unknown", "digest", "pod/ops/debug-shell").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			pod := gap5aBarePod(c, "ops", "debug-shell", "n1")
 			c.list(pod)
 			advCordon(c, n1)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.remove(w.pod(0, "n1"))
 				c.create(w.pod(2, "n3"))
 				w.setReady(2)

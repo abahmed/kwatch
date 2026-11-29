@@ -9,7 +9,7 @@
     "node//n2",
     "deployment/kube-system/coredns",
     "deployment/shop/cart",
-    "deployment/billing/invoices"
+    "deployment/service-c/invoices"
   ],
   "tail": "10m0s"
 }

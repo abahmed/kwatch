@@ -13,6 +13,6 @@ Authorization: Bearer <redacted>
 Accept: application/vnd.github+json
 
 {
-  "body": "🔴 payments in shop is crash-looping. Last output:\n\n\n```\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3061 runes sha256:57b074c90bc54bbd13587d84]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\n```\npanic: out of memory\n```\n\nRef: kwatchkey8b2cb844620fe5dc",
-  "title": "🔴 payments in shop is crash-looping."
+  "body": "🔴 service-b in shop is crash-looping. Last output:\n\n\n```\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3062 runes sha256:a464dfa02b5c362c440a3c38]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\n```\npanic: out of memory\n```\n\nRef: kwatchkey8b2cb844620fe5dc",
+  "title": "🔴 service-b in shop is crash-looping."
 }

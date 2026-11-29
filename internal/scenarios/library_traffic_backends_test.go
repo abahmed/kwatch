@@ -36,7 +36,7 @@ func routeBackendRenamed() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("w2", "zone-b"))
-			routeBackendFleet(c, "search", "w2", 9090)
+			routeBackendPool(c, "search", "w2", 9090)
 			c.list(routeGateway(c, "edge"))
 			c.list(routeTo(c, "api", "edge", 3, []string{"search"}, ""))
 			c.after(3 * time.Minute)
@@ -66,7 +66,7 @@ func routeCanaryBackendMissing() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("w5", "zone-a"), c.node("w6", "zone-b"))
-			routeBackendFleet(c, "checkout", "w5", 8443)
+			routeBackendPool(c, "checkout", "w5", 8443)
 			c.list(routeGateway(c, "edge"))
 			c.list(routeTo(c, "checkout", "edge", 7,
 				[]string{"checkout"}, ""))
@@ -78,9 +78,9 @@ func routeCanaryBackendMissing() scenario {
 	}
 }
 
-// routeBackendFleet lists a healthy two-pod Deployment in storefront,
+// routeBackendPool lists a healthy two-pod Deployment in storefront,
 // running on node, with its Service and EndpointSlice on port.
-func routeBackendFleet(c *cluster, name, node string, port int32) {
+func routeBackendPool(c *cluster, name, node string, port int32) {
 	w := c.deployment("storefront", name,
 		"registry.example.com/"+name+":7", 2)
 	admissionServes(w, port)
@@ -170,7 +170,7 @@ func routeMissingBackend() scenario {
 			Root: "service/shop/checkout-v2", Tier: "page", MaxMessages: 2,
 			MustNotBlame: []string{
 				"gateway.gateway.networking.k8s.io/shop/public",
-				"service/shop/web", "deployment/shop/web"},
+				"service/shop/service-a", "deployment/shop/service-a"},
 		},
 		build: buildRouteMissingBackend,
 	}
@@ -178,12 +178,12 @@ func routeMissingBackend() scenario {
 
 func buildRouteMissingBackend(c *cluster) {
 	c.list(c.node("n1", "zone-a"))
-	w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+	w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 	c.list(w.objects())
 	pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 	c.list(pods[0], pods[1])
-	c.list(clusterService(c, "shop", "web", 8080),
-		trafficSlice(c, "web", pods...))
+	c.list(clusterService(c, "shop", "service-a", 8080),
+		trafficSlice(c, "service-a", pods...))
 	c.list(trafficGateway(c), trafficRoute(c, 1, "https", "True",
 		"Accepted", ""))
 	c.after(2 * time.Minute)

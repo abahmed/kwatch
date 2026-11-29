@@ -20,11 +20,11 @@ func preemptedPods(
 	model *inventory.Model, total int, ages ...time.Duration,
 ) inventory.EntityID {
 	owner := inventory.EntityID{Kind: "ReplicaSet", Namespace: "default",
-		Name: "web-5d9"}
+		Name: "service-a-5d9"}
 	var first inventory.EntityID
 	for i := 0; i < total; i++ {
 		id := inventory.EntityID{Kind: kube.KindPod, Namespace: "default",
-			Name: fmt.Sprintf("web-5d9-%d", i)}
+			Name: fmt.Sprintf("service-a-5d9-%d", i)}
 		attrs := map[string]inventory.Value{
 			kube.AttrPhase: inventory.Text("Running"),
 		}

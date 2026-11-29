@@ -17,14 +17,14 @@ import (
 func TestReopenedThenSupersededIncidentDoesNotResolveTwice(t *testing.T) {
 	r := newRig(t, Config{})
 	node, api := entity(kube.KindNode, "n1"), entity(kube.KindPod, "api")
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	r.cause(api, node, "node n1 is down")
-	r.raise(at(0), web, podSig("api"))
+	r.raise(at(0), serviceA, podSig("api"))
 	tickEvery(r, 0, 2*time.Minute)
-	id := r.idOf(web.Entity)
+	id := r.idOf(serviceA.Entity)
 	require.NotEqual(t, id, r.idOf(node))
 
-	r.clear(at(5*time.Minute), web)
+	r.clear(at(5*time.Minute), serviceA)
 	var actions []Action
 	collect := func(from, to time.Duration) {
 		for _, d := range tickEvery(r, from, to) {
@@ -37,12 +37,12 @@ func TestReopenedThenSupersededIncidentDoesNotResolveTwice(t *testing.T) {
 	require.Equal(t, []Action{Resolve}, actions)
 
 	back := 21 * time.Minute
-	r.raise(at(back), web)
+	r.raise(at(back), serviceA)
 	collect(back, back+10*time.Second)
-	r.cause(web.Entity, node, "node n1 is down")
-	r.raise(at(back+15*time.Second), web)
+	r.cause(serviceA.Entity, node, "node n1 is down")
+	r.raise(at(back+15*time.Second), serviceA)
 	collect(back+20*time.Second, back+10*time.Minute)
 
-	assert.Equal(t, r.idOf(node), r.ofMember(web).ID, "moved to the node")
+	assert.Equal(t, r.idOf(node), r.ofMember(serviceA).ID, "moved to the node")
 	assert.Equal(t, []Action{Resolve}, actions, "no second resolve")
 }

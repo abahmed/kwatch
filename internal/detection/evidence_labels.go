@@ -47,7 +47,7 @@ const (
 // Evidence labels of a workload scaled to zero while still routed to.
 const (
 	// EvidenceStillRouted is one way traffic still reaches the
-	// workload, written as a clause: "Ingress shop/web still routes
+	// workload, written as a clause: "Ingress shop/service-a still routes
 	// traffic to it via Service api".
 	EvidenceStillRouted = "still routed"
 	// EvidenceScaledBy is the field manager that set the replicas to

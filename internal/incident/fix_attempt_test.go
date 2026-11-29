@@ -16,12 +16,12 @@ import (
 // openedRollout announces an incident rooted at a Deployment.
 func openedRollout(t *testing.T) (*rig, inventory.EntityID, detection.Finding) {
 	r := newRig(t, Config{})
-	web := entity(kube.KindDeployment, "web")
-	r.observe(web)
-	failing := sig(web, reasons.ProgressDeadlineExceeded, detection.Warning)
+	serviceA := entity(kube.KindDeployment, "service-a")
+	r.observe(serviceA)
+	failing := sig(serviceA, reasons.ProgressDeadlineExceeded, detection.Warning)
 	r.raise(at(0), failing)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
-	return r, web, failing
+	return r, serviceA, failing
 }
 
 // touch tells the manager that id changed, as the engine does.
@@ -30,7 +30,7 @@ func (r *rig) touch(now time.Time, id inventory.EntityID) {
 }
 
 func rollout(revision string) inventory.Change {
-	change := image("web:v1", "web:v2")
+	change := image("service-a:v1", "service-a:v2")
 	change.Revision, change.Actor = revision, "alice"
 	return change
 }
@@ -39,22 +39,23 @@ func rollout(revision string) inventory.Change {
 // scaling is none; and if the incident still fails 10 minutes later the
 // thread says so once.
 func TestFixAttemptIsReportedOnceAndWatched(t *testing.T) {
-	r, web, _ := openedRollout(t)
+	r, serviceA, _ := openedRollout(t)
 
-	r.change(web, 2*time.Minute, inventory.Change{Fields: []inventory.FieldChange{
-		{Path: "spec.replicas", Before: "2", After: "4"}}})
-	r.touch(at(2*time.Minute), web)
+	r.change(serviceA, 2*time.Minute,
+		inventory.Change{Fields: []inventory.FieldChange{
+			{Path: "spec.replicas", Before: "2", After: "4"}}})
+	r.touch(at(2*time.Minute), serviceA)
 	wantNone(t, r.tick(at(2*time.Minute)))
 
-	r.change(web, 3*time.Minute, rollout("15"))
-	r.touch(at(3*time.Minute), web)
+	r.change(serviceA, 3*time.Minute, rollout("15"))
+	r.touch(at(3*time.Minute), serviceA)
 	ds := r.tick(at(3 * time.Minute))
 	wantAction(t, ds, Update, ReasonFixAttempt)
 	require.NotNil(t, ds[0].Incident.Attempt)
 	assert.Equal(t, "15", ds[0].Incident.Attempt.Revision)
 	wantNone(t, r.tick(at(4*time.Minute)))
 
-	r.touch(at(5*time.Minute), web)
+	r.touch(at(5*time.Minute), serviceA)
 	wantNone(t, r.tick(at(5*time.Minute)))
 
 	wantAction(t, r.tick(at(13*time.Minute)), Update,
@@ -66,20 +67,20 @@ func TestFixAttemptIsReportedOnceAndWatched(t *testing.T) {
 // announcement is the cause's business, not an attempt.
 func TestFixAttemptIgnoresChangesBeforeTheAnnouncement(t *testing.T) {
 	r := newRig(t, Config{})
-	web := entity(kube.KindDeployment, "web")
-	r.observe(web)
-	r.change(web, -time.Minute, rollout("14"))
-	r.raise(at(0), sig(web, reasons.ProgressDeadlineExceeded,
+	serviceA := entity(kube.KindDeployment, "service-a")
+	r.observe(serviceA)
+	r.change(serviceA, -time.Minute, rollout("14"))
+	r.raise(at(0), sig(serviceA, reasons.ProgressDeadlineExceeded,
 		detection.Warning))
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
-	r.touch(at(DefaultSettle), web)
+	r.touch(at(DefaultSettle), serviceA)
 	wantNone(t, r.tick(at(DefaultSettle+time.Second)))
 
-	r.change(web, 3*time.Minute, rollout("15"))
-	r.touch(at(3*time.Minute), web)
+	r.change(serviceA, 3*time.Minute, rollout("15"))
+	r.touch(at(3*time.Minute), serviceA)
 	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
-	r.change(web, 4*time.Minute, rollout("16"))
-	r.touch(at(4*time.Minute), web)
+	r.change(serviceA, 4*time.Minute, rollout("16"))
+	r.touch(at(4*time.Minute), serviceA)
 	ds := r.tick(at(4 * time.Minute))
 	wantAction(t, ds, Update, ReasonFixAttempt)
 	assert.Equal(t, "16", ds[0].Incident.Attempt.Revision)
@@ -87,9 +88,9 @@ func TestFixAttemptIgnoresChangesBeforeTheAnnouncement(t *testing.T) {
 
 // The resolve keeps the attempt, so it can say what fixed the incident.
 func TestResolveAfterFixAttemptNamesTheChange(t *testing.T) {
-	r, web, failing := openedRollout(t)
-	r.change(web, 3*time.Minute, rollout("15"))
-	r.touch(at(3*time.Minute), web)
+	r, serviceA, failing := openedRollout(t)
+	r.change(serviceA, 3*time.Minute, rollout("15"))
+	r.touch(at(3*time.Minute), serviceA)
 	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
 
 	r.clear(at(8*time.Minute), failing)
@@ -132,16 +133,46 @@ func TestFixAttemptSeenWhileMaterialChangeIsHeldIsToldLater(t *testing.T) {
 
 // The same holds for a cause revision that is still settling.
 func TestFixAttemptSeenWhileRevisionSettlesIsToldLater(t *testing.T) {
-	r, web, _ := openedRollout(t)
+	r, serviceA, _ := openedRollout(t)
 	p := r.only()
 	r.m.mu.Lock()
 	r.m.incidents[p.ID].Pending.MarkRevised(at(2 * time.Minute))
 	r.m.mu.Unlock()
-	r.change(web, 2*time.Minute, rollout("15"))
-	r.touch(at(2*time.Minute), web)
+	r.change(serviceA, 2*time.Minute, rollout("15"))
+	r.touch(at(2*time.Minute), serviceA)
 	wantNone(t, r.tick(at(2*time.Minute)))
 
 	wantAction(t, r.tick(at(2*time.Minute+DefaultReviseSettle)), Update,
 		ReasonCauseRevised)
 	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+}
+
+// restartedAfterAttempt tells a fix attempt at 3m, restarts kwatch at
+// restart with the incident still failing, and returns the reasons of
+// the updates from then until an hour later.
+func restartedAfterAttempt(t *testing.T, restart time.Duration) []Reason {
+	r, serviceA, failing := openedRollout(t)
+	r.change(serviceA, 3*time.Minute, rollout("15"))
+	r.touch(at(3*time.Minute), serviceA)
+	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+
+	fresh := newRig(t, Config{})
+	fresh.observe(serviceA)
+	fresh.m.Restore(r.m.Export(), at(restart+10*time.Minute))
+	fresh.raise(at(restart), failing)
+	var got []Reason
+	for now := restart; now <= restart+time.Hour; now += time.Minute {
+		for _, d := range fresh.tick(at(now)) {
+			got = append(got, d.Reason)
+		}
+	}
+	return got
+}
+
+// A restart inside the watch still says the attempt did not work; one
+// long after it was due drops the watch without any update.
+func TestRestoredFixAttemptStillFailingOnlyWhileRecent(t *testing.T) {
+	assert.Contains(t, restartedAfterAttempt(t, 8*time.Minute),
+		ReasonFixStillFailing)
+	assert.Empty(t, restartedAfterAttempt(t, 3*time.Hour))
 }

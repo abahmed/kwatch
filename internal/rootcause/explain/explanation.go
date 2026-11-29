@@ -42,7 +42,7 @@ type Area struct {
 	// Alternatives are other causes above the floor, best first.
 	Alternatives []Cause
 	// Unverified names, in plain words, what kwatch could not see where
-	// a cause might have been ("secrets in billing"), sorted.
+	// a cause might have been ("secrets in service-c"), sorted.
 	Unverified []string
 	// Inputs are every entity the solve walked through from the
 	// failures, sorted. A change to one of them can change the area.

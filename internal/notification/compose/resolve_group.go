@@ -31,7 +31,7 @@ func resolveSubject(f caseFacts) inventory.EntityID {
 	return subject
 }
 
-// resolveLead is the lead of a resolve: "payments in shop is healthy
+// resolveLead is the lead of a resolve: "service-b in shop is healthy
 // again.", and for a shared-error group with others, "cart in shop and
 // five other workloads are healthy again."
 func resolveLead(f caseFacts, subject inventory.EntityID) string {

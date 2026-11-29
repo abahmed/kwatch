@@ -115,6 +115,9 @@ func (h *historyRecorder) observed(o inventory.Observation) {
 		}
 		h.writer.add(changeEntry(change))
 		h.writer.addChange(change)
+	case inventory.Gone:
+		h.writer.addChange(inventory.Change{Entity: o.Entity, At: o.At,
+			Deleted: true, Actor: o.Change.Actor})
 	case inventory.Noted:
 		if o.Note.Warning {
 			h.writer.add(eventEntry(o.Entity, h.storedNote(o), o.At))

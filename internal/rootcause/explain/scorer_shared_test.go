@@ -9,7 +9,7 @@ func TestScoreSharedRewardsSeveralWorkloads(t *testing.T) {
 		want      float64
 	}{
 		{"three workloads meet on the node",
-			[]string{"api", "web", "cart"}, SharedWeight},
+			[]string{"api", "service-a", "cart"}, SharedWeight},
 		{"one workload on a shared node", []string{"api"},
 			-SharedPenalty},
 	} {

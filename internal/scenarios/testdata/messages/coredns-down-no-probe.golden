@@ -1,16 +1,16 @@
 10:02:45 settled
-🟠 billing-app0 in billing (prod-eu-1) keeps crashing because cluster DNS is not resolving names. It fails with "getaddrinfo EAI_AGAIN db.billing.svc.cluster.local: Temporary failure in name resolution". All eight failing apps use it. Affected: billing-app1 in billing; media-app0 and media-app1 in media; and four others. To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
-Proof: both replicas fail, on 2 nodes (billing-app0); both replicas fail, on 2 nodes (billing-app1); both replicas fail, on 2 nodes (media-app0).
-🟠 billing-app0 in billing (prod-eu-1) keeps crashing because cluster DNS is not resolving names.
-| 🟠 **billing-app0** in **billing** (**prod-eu-1**) keeps crashing because cluster DNS is not resolving names.
+🟠 media-app0 in media (prod-eu-1) keeps crashing because cluster DNS is not resolving names. It fails with "getaddrinfo EAI_AGAIN db.media.svc.cluster.local: Temporary failure in name resolution". All eight failing apps use it. Affected: media-app1 in media; search-app0 and search-app1 in search; and four others. To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
+Proof: both replicas fail, on 2 nodes (media-app0); both replicas fail, on 2 nodes (media-app1); both replicas fail, on 2 nodes (search-app0).
+🟠 media-app0 in media (prod-eu-1) keeps crashing because cluster DNS is not resolving names.
+| 🟠 **media-app0** in **media** (**prod-eu-1**) keeps crashing because cluster DNS is not resolving names.
 | It fails with
 | ```
-| getaddrinfo EAI_AGAIN db.billing.svc.cluster.local: Temporary failure in name resolution
+| getaddrinfo EAI_AGAIN db.media.svc.cluster.local: Temporary failure in name resolution
 | ```
 | All eight failing apps use it.
-| Affected: **billing-app1** in **billing**; **media-app0** and **media-app1** in **media**; and four others.
+| Affected: **media-app1** in **media**; **search-app0** and **search-app1** in **search**; and four others.
 | To see the cluster DNS pods, run
 | ```
 | kubectl -n kube-system get pods -l k8s-app=kube-dns
 | ```
-| *Proof: both replicas fail, on 2 nodes (billing-app0); both replicas fail, on 2 nodes (billing-app1); both replicas fail, on 2 nodes (media-app0).*
+| *Proof: both replicas fail, on 2 nodes (media-app0); both replicas fail, on 2 nodes (media-app1); both replicas fail, on 2 nodes (search-app0).*

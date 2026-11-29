@@ -29,6 +29,12 @@ type leftoverClue struct {
 	// domains are the API domains of the controller: of the webhooks
 	// calling its backend, or of the finalizers an object waits on.
 	domains []string
+	// releases are the installation names the object itself carries
+	// (kube.AttrRelease).
+	releases []string
+	// low is set for a finding that is low alone; removalClue reads the
+	// others.
+	low bool
 }
 
 // clueOf is the clue of finding f; ok is false for a finding that is
@@ -40,7 +46,9 @@ func clueOf(
 		return leftoverClue{}, false
 	}
 	c := leftoverClue{key: f.Key(), entity: f.Entity,
-		scope: f.Entity.Namespace}
+		scope: f.Entity.Namespace, low: true,
+		releases: splitMarks(textAttr(model, f.Entity,
+			kube.AttrRelease))}
 	switch {
 	case !f.Leftover.IsZero():
 		c.anchor, c.scope = f.Leftover, f.Leftover.Namespace

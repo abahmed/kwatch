@@ -82,7 +82,7 @@ func TestConfigJoinRechecksAnEndpointItLeftToAnother(t *testing.T) {
 
 	h.apply([]inventory.Observation{{Kind: inventory.Observed,
 		Source: dependencyProbeSource, At: joinAt, Entity: endpoint}})
-	h.apply(h.pods.Added(readerPod("web-1"), true, joinAt))
+	h.apply(h.pods.Added(readerPod("service-a-1"), true, joinAt))
 
 	assert.False(t, h.model.Exists(endpoint))
 	assert.Empty(t, h.pods.join.withdrawn)
@@ -106,7 +106,7 @@ func TestConfigJoinKeepsAWithdrawnEndpointNamedAgain(t *testing.T) {
 		keyRef("api-config", "DB_HOST")), true, joinAt))
 	h.apply([]inventory.Observation{{Kind: inventory.Observed,
 		Source: dependencyProbeSource, At: joinAt, Entity: endpoint}})
-	h.apply(h.pods.Added(readerPod("web-1"), true, joinAt))
+	h.apply(h.pods.Added(readerPod("service-a-1"), true, joinAt))
 
 	assert.True(t, h.model.Exists(endpoint))
 	assert.Empty(t, h.pods.join.withdrawn)

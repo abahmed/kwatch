@@ -26,10 +26,10 @@ func TestEngineDowntimeDeletionExplainsConfigError(t *testing.T) {
 
 	h := newHarness(t, start)
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("billing")
+	d, rs := deployment("service-c")
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	h.add(kube.PodSchema{}, podMissingConfigMap("billing-a", rs.Name, start))
+	h.add(kube.PodSchema{}, podMissingConfigMap("service-c-a", rs.Name, start))
 	h.engine.storage.saved = savedFingerprints(t, before, snapshot)
 	h.engine.reconcileDowntime()
 

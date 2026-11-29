@@ -328,13 +328,13 @@ func gap18LocalPolicy() scenario {
 			for _, name := range []string{"n1", "n2", "n3", "n4", "n5", "n6"} {
 				c.list(c.node(name, "zone-a"))
 			}
-			g18Deploy(c, "shop", "web", []string{"n1", "n2"}, nil)
+			g18Deploy(c, "shop", "service-a", []string{"n1", "n2"}, nil)
 			c.list(&corev1.Service{
-				ObjectMeta: c.meta("shop", "web"),
+				ObjectMeta: c.meta("shop", "service-a"),
 				Spec: corev1.ServiceSpec{Type: corev1.ServiceTypeLoadBalancer,
 					ExternalTrafficPolicy: corev1.
 						ServiceExternalTrafficPolicyLocal,
-					Selector: map[string]string{"app": c.n("web")}}})
+					Selector: map[string]string{"app": c.n("service-a")}}})
 			c.after(10 * time.Minute)
 		},
 	}

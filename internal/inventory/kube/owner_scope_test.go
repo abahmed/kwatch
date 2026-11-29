@@ -68,8 +68,8 @@ func TestOwnerNamespaceFollowsTheOwnerKind(t *testing.T) {
 // namespaces is two owners, not one shared across them.
 func TestNamespacedClusterOwnersDoNotMerge(t *testing.T) {
 	shop := ownerOf(t, "shop", "Cluster", "main")
-	pay := ownerOf(t, "pay", "Cluster", "main")
+	serviceI := ownerOf(t, "service-i", "Cluster", "main")
 	assert.Equal(t, "shop", shop.Namespace)
-	assert.Equal(t, "pay", pay.Namespace)
-	assert.NotEqual(t, shop, pay)
+	assert.Equal(t, "service-i", serviceI.Namespace)
+	assert.NotEqual(t, shop, serviceI)
 }

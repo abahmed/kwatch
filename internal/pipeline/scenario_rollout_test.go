@@ -22,11 +22,11 @@ func TestEngineBadRolloutNamesTheChange(t *testing.T) {
 	start := time.Date(2026, 9, 29, 14, 0, 0, 0, time.UTC)
 	h := newHarness(t, start)
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	old, oldRS := deployment("payments")
+	old, oldRS := deployment("service-b")
 	old.Spec.Template = podTemplate("app:2.2")
 	h.add(kube.DeploymentSchema(), old)
 	h.add(kube.ReplicaSetSchema(), oldRS)
-	h.add(kube.PodSchema{}, pod("payments-old", oldRS.Name, "n1", true,
+	h.add(kube.PodSchema{}, pod("service-b-old", oldRS.Name, "n1", true,
 		start))
 	h.run(start.Add(time.Minute), 10*time.Second)
 
@@ -34,9 +34,9 @@ func TestEngineBadRolloutNamesTheChange(t *testing.T) {
 	updated.Spec.Template = podTemplate("app:2.3")
 	h.engine.Submit(ctxBackground(), kube.NewTranslator(
 		kube.DeploymentSchema()).Updated(old, updated, h.now)...)
-	newRS := replicaSet("payments-9c", "payments")
+	newRS := replicaSet("service-b-9c", "service-b")
 	h.add(kube.ReplicaSetSchema(), newRS)
-	h.add(kube.PodSchema{}, crashingPod("payments-new", newRS.Name, "n1",
+	h.add(kube.PodSchema{}, crashingPod("service-b-new", newRS.Name, "n1",
 		h.now.Add(40*time.Second)))
 
 	h.run(start.Add(12*time.Minute), 10*time.Second)
@@ -52,7 +52,7 @@ func TestEngineBadRolloutNamesTheChange(t *testing.T) {
 	}
 	title := h.messages[0].Title
 	if !strings.Contains(title, "2.3") ||
-		!strings.Contains(title, "payments") {
+		!strings.Contains(title, "service-b") {
 		t.Fatalf("title %q should name the workload and the new image",
 			title)
 	}

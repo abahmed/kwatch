@@ -1,14 +1,14 @@
 10:06:15 settled
-🟠 ledger-batch in billing (prod-eu-1) was preempted by the scheduler for a pod of higher priority because trainer in ml is preempting lower-priority pods. 3 pods were preempted by ml/trainer-d1752e09-a (priority 1000 > 500) at 10:05 UTC. Replicas that do not depend on it are healthy. Affected: worker in shop. To see the pods' state and events, run kubectl describe pods ledger-batch- -n billing
+🟠 ledger-batch in service-c (prod-eu-1) was preempted by the scheduler for a pod of higher priority because trainer in ml is preempting lower-priority pods. 3 pods were preempted by ml/trainer-d1752e09-a (priority 1000 > 500) at 10:05 UTC. Replicas that do not depend on it are healthy. Affected: worker in shop. To see the pods' state and events, run kubectl describe pods ledger-batch- -n service-c
 Proof: 2 failing replicas share node n1 while 1 runs healthy on other nodes.
-🟠 ledger-batch in billing (prod-eu-1) was preempted by the scheduler for a pod of higher priority because trainer in ml is preempting lower-priority pods.
-| 🟠 **ledger-batch** in **billing** (**prod-eu-1**) was preempted by the scheduler for a pod of higher priority because **trainer** in ml is preempting lower-priority pods.
+🟠 ledger-batch in service-c (prod-eu-1) was preempted by the scheduler for a pod of higher priority because trainer in ml is preempting lower-priority pods.
+| 🟠 **ledger-batch** in **service-c** (**prod-eu-1**) was preempted by the scheduler for a pod of higher priority because **trainer** in ml is preempting lower-priority pods.
 | 3 pods were preempted by ml/trainer-d1752e09-a (priority 1000 \> 500) at 10:05 UTC.
 | Replicas that do not depend on it are healthy.
 | Affected: **worker** in **shop**.
 | To see the pods' state and events, run
 | ```
-| kubectl describe pods ledger-batch- -n billing
+| kubectl describe pods ledger-batch- -n service-c
 | ```
 | *Proof: 2 failing replicas share node n1 while 1 runs healthy on other nodes.*
 10:07:15 settled

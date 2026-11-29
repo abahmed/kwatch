@@ -2,7 +2,7 @@ POST /api/v1/messages
 Content-Type: application/x-www-form-urlencoded
 Authorization: Basic <redacted>
 
-content=🔴 payments in shop is still crash-looping. It restarted 5 times now.
+content=🔴 service-b in shop is still crash-looping. It restarted 5 times now.
 
 ```
 panic: out of memory

@@ -90,7 +90,7 @@ func TestFailureLongAfterAnOutageIsAnnouncedAlone(t *testing.T) {
 // Another namespace is not part of it.
 func TestFailureOfAnotherNamespaceDoesNotJoinTheOutage(t *testing.T) {
 	c, _ := sentOutage(t)
-	other := outageDecision("billing", 0, foldNow.Add(2*time.Minute))
+	other := outageDecision("service-c", 0, foldNow.Add(2*time.Minute))
 
 	rest, _ := c.CollectOutages(context.Background(),
 		foldNow.Add(2*time.Minute), []incident.Decision{other})

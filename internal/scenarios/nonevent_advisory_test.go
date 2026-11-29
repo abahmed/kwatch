@@ -24,7 +24,7 @@ import (
 // workload has its desired size and nothing has been refused.
 func calmQuotaFull(c *cluster) {
 	nodes := calmNodes(c)
-	calmFleet(c, "pool", 6, nodes)
+	calmPool(c, "pool", 6, nodes)
 	quota := &corev1.ResourceQuota{
 		ObjectMeta: clusterMeta(c, calmPrefix, "pod-cap", "quota"),
 	}
@@ -41,7 +41,8 @@ func calmQuotaFull(c *cluster) {
 // every pod is ready and nothing restarts.
 func calmThrottled(c *cluster) {
 	nodes := calmNodes(c)
-	w := c.deployment(calmPrefix, "web", "registry.example.com/web:9", 2)
+	w := c.deployment(calmPrefix, "service-a", "registry.example.com/service-a:9",
+		2)
 	configTemplate(w, func(spec *corev1.PodSpec) {
 		spec.Containers[0].LivenessProbe = &corev1.Probe{
 			ProbeHandler: corev1.ProbeHandler{
@@ -75,7 +76,7 @@ func calmThrottled(c *cluster) {
 // cordoned. Nothing is stuck.
 func calmBudgetFull(c *cluster) {
 	nodes := calmNodes(c)
-	w := calmFleet(c, "ledger", 1, nodes)
+	w := calmPool(c, "ledger", 1, nodes)
 	c.list(calmBudget(c, w))
 	c.after(time.Minute)
 	cordoned := last(c, c.node(nodes[2], "calm-zone"))

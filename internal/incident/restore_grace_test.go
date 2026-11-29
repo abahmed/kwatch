@@ -17,11 +17,11 @@ func TestManagerRestoreGraceSparesIncidentsOpenedAfterRestart(t *testing.T) {
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), at(10*time.Minute))
 
-	web := podSig("web")
-	fresh.raise(at(time.Minute), web)
+	serviceA := podSig("service-a")
+	fresh.raise(at(time.Minute), serviceA)
 	wantAction(t, fresh.tick(at(time.Minute+DefaultSettle)),
 		Announce, "settled")
-	fresh.clear(at(2*time.Minute), web)
+	fresh.clear(at(2*time.Minute), serviceA)
 	wantNone(t, fresh.tick(at(2*time.Minute+time.Second)))
 
 	ds := fresh.tick(
@@ -33,17 +33,17 @@ func TestManagerRestoreGraceSparesIncidentsOpenedAfterRestart(t *testing.T) {
 // grace is the same failure continuing, not a new flap: a restart must
 // not add a cycle to its flap count.
 func TestRestoredRecoveringReturnIsNotAFlapCycle(t *testing.T) {
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	old := newRig(t, Config{})
-	announced(t, old, web)
-	old.clear(at(2*time.Minute), web)
+	announced(t, old, serviceA)
+	old.clear(at(2*time.Minute), serviceA)
 	old.tick(at(2 * time.Minute))
 	require.Equal(t, Recovering, old.only().State)
 	before := len(old.only().Cycles)
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), at(12*time.Minute))
-	fresh.raise(at(3*time.Minute), web)
+	fresh.raise(at(3*time.Minute), serviceA)
 	fresh.tick(at(3*time.Minute + time.Second))
 
 	got := fresh.only()

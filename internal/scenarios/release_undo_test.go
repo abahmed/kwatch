@@ -89,7 +89,7 @@ func TestServedPreviousRevisionKeepsTheRollback(t *testing.T) {
 			"-n shop --to-revision=13",
 		"bad-config-value-change": "kubectl rollout undo " +
 			"deployment/checkout -n shop --to-revision=13",
-		"release-helm-managed": "helm rollback billing 1 -n shop",
+		"release-helm-managed": "helm rollback service-c 1 -n shop",
 	} {
 		t.Run(name, func(t *testing.T) {
 			result := replayNamed(t, name)

@@ -15,8 +15,8 @@ func TestUnverifiedScopeNamesTheKindAndNamespace(t *testing.T) {
 		want string
 	}{
 		"namespaced known kind": {
-			inventory.CoreID(kube.KindSecret, "billing", "db"),
-			"secrets in billing"},
+			inventory.CoreID(kube.KindSecret, "service-c", "db"),
+			"secrets in service-c"},
 		"known kind with a two-word plural": {
 			inventory.CoreID(kube.KindConfigMap, "shop", "cfg"),
 			"config maps in shop"},
@@ -26,7 +26,7 @@ func TestUnverifiedScopeNamesTheKindAndNamespace(t *testing.T) {
 			inventory.CoreID(kube.KindDeployment, "shop", "api"),
 			"deployments in shop"},
 		"kind ending in ss": {
-			inventory.CoreID(kube.KindIngress, "shop", "web"),
+			inventory.CoreID(kube.KindIngress, "shop", "service-a"),
 			"ingresses in shop"},
 		"class kinds": {
 			inventory.CoreID(kube.KindStorageClass, "", "fast"),

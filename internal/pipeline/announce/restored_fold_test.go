@@ -155,7 +155,7 @@ func TestDigestCountsOnlyIncidentsOpenedInTheWindow(t *testing.T) {
 // A restored incident keeps the time it opened, and the ongoing line says
 // it in the incident's own words: no reason code, the original start.
 func TestOngoingLineKeepsTheOriginalStartAndSaysNoReasonCode(t *testing.T) {
-	record := demotedRecord("web")
+	record := demotedRecord("service-a")
 	record.DigestedAt = foldNow.Add(-time.Hour)
 	c, _ := foldHarness(record)
 

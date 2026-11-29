@@ -15,7 +15,7 @@ import (
 func TestChangeWhyNamesAnEndedLinkToTheFailingWorkload(t *testing.T) {
 	tm, p, ids := reasonsFixture(t)
 	links := newChangeLinks(tm.m, p)
-	gone := inventory.CoreID(kube.KindService, "shop", "payments")
+	gone := inventory.CoreID(kube.KindService, "shop", "service-b")
 	ended := func(to inventory.EntityID) inventory.Change {
 		return inventory.Change{Entity: gone, At: testEpoch,
 			Fields: []inventory.FieldChange{
@@ -26,5 +26,5 @@ func TestChangeWhyNamesAnEndedLinkToTheFailingWorkload(t *testing.T) {
 	assert.Equal(t, "stopped routing to deployment api",
 		changeSummary(ended(ids["deployment"])))
 	assert.Empty(t, links.why(ended(
-		inventory.CoreID(kube.KindDeployment, "shop", "web"))))
+		inventory.CoreID(kube.KindDeployment, "shop", "service-a"))))
 }

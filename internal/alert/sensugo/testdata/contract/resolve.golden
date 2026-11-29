@@ -10,7 +10,7 @@ Authorization: Key <redacted>
       "name": "kwatch-dev-p-42",
       "namespace": "default"
     },
-    "output": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
+    "output": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
     "status": 0
   },
   "entity": {

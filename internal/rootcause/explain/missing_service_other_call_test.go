@@ -42,8 +42,8 @@ func TestMissingConfiguredServiceYieldsToTheCallTheErrorsName(t *testing.T) {
 // A missing name the errors do name is still the cause.
 func TestMissingConfiguredServiceStandsWhenTheErrorsNameIt(t *testing.T) {
 	f := newFixture(t)
-	api, missing := missingFixture(f, "shop/paymnts:8080,shop/redis:6379")
-	failAPI(f, api, "panic: paymnts unavailable")
+	api, missing := missingFixture(f, "shop/servce-b:8080,shop/redis:6379")
+	failAPI(f, api, "panic: servce-b unavailable")
 
 	requireRoot(t, f, containerOf(api[0]), missing.String())
 }

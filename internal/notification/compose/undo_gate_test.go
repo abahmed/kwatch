@@ -40,7 +40,7 @@ func possibleRollout(rival bool, app string) incident.Incident {
 	p.Cause.Change.App = app
 	if rival {
 		other := *p.Cause
-		other.Change, other.Root = nil, paymentsCt
+		other.Change, other.Root = nil, serviceBCt
 		p.Cause.Rival = &other
 		return p
 	}
@@ -61,7 +61,7 @@ func TestPossibleReleaseOffersNoUndo(t *testing.T) {
 		{"low score", false, ""},
 		{"near rival", true, ""},
 		{"gitops", false, "argocd/shop"},
-		{"helm", true, "helm/payments"},
+		{"helm", true, "helm/service-b"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := possibleRollout(tc.rival, tc.app)
@@ -73,7 +73,7 @@ func TestPossibleReleaseOffersNoUndo(t *testing.T) {
 			assert.NotContains(t, msg.Note, "helm rollback")
 			require.NotEmpty(t, msg.Steps)
 			assert.Equal(t, "kubectl rollout status "+
-				"deployment/payments -n shop", msg.Steps[0].Command)
+				"deployment/service-b -n shop", msg.Steps[0].Command)
 			assert.Contains(t, stepTexts(msg.Steps),
 				"confirms the release is the cause")
 		})
@@ -83,7 +83,7 @@ func TestPossibleReleaseOffersNoUndo(t *testing.T) {
 // A failed Helm release whose cause is not at least likely gets the
 // read-only steps, not the rollback.
 func TestHelmRollbackNeedsALikelyCause(t *testing.T) {
-	release := kube.HelmReleaseID("shop", "payments")
+	release := kube.HelmReleaseID("shop", "service-b")
 	failed := detection.Finding{Entity: release,
 		Reason: reasons.HelmReleaseFailed, Evidence: []detection.Evidence{
 			{Label: detection.EvidenceHelmGoodRevision, Value: "11"}}}
@@ -94,7 +94,7 @@ func TestHelmRollbackNeedsALikelyCause(t *testing.T) {
 	steps := helmSteps(release,
 		&rootcause.CauseRecord{Root: release, Score: 0.6}, members)
 	require.Len(t, steps, 3)
-	assert.Equal(t, "helm rollback payments 11 -n shop", steps[2].Command)
+	assert.Equal(t, "helm rollback service-b 11 -n shop", steps[2].Command)
 }
 
 func stepTexts(steps []notification.Step) string {
@@ -109,7 +109,7 @@ func stepTexts(steps []notification.Step) string {
 // no rollback: the steps and the message say why, and keep the
 // read-only checks. With the record, the rollback is offered.
 func TestRollbackNeedsARecordOfThePreviousRevisionServing(t *testing.T) {
-	for _, app := range []string{"", "argocd/shop", "helm/payments"} {
+	for _, app := range []string{"", "argocd/shop", "helm/service-b"} {
 		t.Run("app="+app, func(t *testing.T) {
 			p := badRollout()
 			p.Cause.Change.App = app
@@ -123,7 +123,7 @@ func TestRollbackNeedsARecordOfThePreviousRevisionServing(t *testing.T) {
 			assert.NotContains(t, msg.Note, "Revert the change in Git")
 			require.NotEmpty(t, msg.Steps)
 			assert.Equal(t, "kubectl rollout status "+
-				"deployment/payments -n shop", msg.Steps[0].Command)
+				"deployment/service-b -n shop", msg.Steps[0].Command)
 
 			p.Cause.PreviousServed = true
 			p.Cause.HelmRollbackRevision = "12"

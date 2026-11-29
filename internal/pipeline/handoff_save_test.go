@@ -38,11 +38,11 @@ func TestAnnouncementIsSavedBeforeItIsHandedOver(t *testing.T) {
 		}
 	})
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("payments")
+	d, rs := deployment("service-b")
 	d.Status.ReadyReplicas, d.Status.AvailableReplicas = 0, 0
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	h.add(kube.PodSchema{}, crashingPod("payments-1", rs.Name, "n1", start))
+	h.add(kube.PodSchema{}, crashingPod("service-b-1", rs.Name, "n1", start))
 	h.run(start.Add(10*time.Minute), 10*time.Second)
 	require.Equal(t, 1, handed, "announced once")
 

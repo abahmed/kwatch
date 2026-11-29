@@ -29,7 +29,7 @@ func reasonsFixture(
 		"node":     inventory.CoreID(kube.KindNode, "", "n1"),
 		"policy":   inventory.CoreID(kube.KindNetworkPolicy, "shop", "deny"),
 		"hpa":      inventory.CoreID(kube.KindHPA, "shop", "api"),
-		"ingress":  inventory.CoreID(kube.KindIngress, "shop", "web"),
+		"ingress":  inventory.CoreID(kube.KindIngress, "shop", "service-a"),
 		"cause":    inventory.CoreID(kube.KindSecret, "shop", "tls"),
 		"stranger": inventory.CoreID(kube.KindConfigMap, "shop", "x"),
 	}

@@ -12,7 +12,7 @@ import (
 const (
 	hostPortMessage = "Failed to create pod sandbox: rpc error: code = " +
 		"Unknown desc = failed to setup network for sandbox: cannot " +
-		"open hostport 80 for pod web-1: listen tcp4 :80: bind: " +
+		"open hostport 80 for pod service-a-1: listen tcp4 :80: bind: " +
 		"address already in use"
 	addressInUseMessage = "Failed to create pod sandbox: rpc error: " +
 		"failed to setup network for sandbox: plugin type=\"bridge\" " +

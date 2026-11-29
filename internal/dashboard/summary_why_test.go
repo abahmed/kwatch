@@ -48,6 +48,12 @@ func TestCauseSentenceFallsBackToTheCommonCause(t *testing.T) {
 	assert.Equal(t, "The service db is the common cause of 3 "+
 		"failing objects.", whyText(&d, p).Text)
 
+	// A configuration risk is no failing object.
+	risk := detection.Finding{Entity: p.Root, Reason: "Risk.SingleReplica",
+		Advisory: true}
+	p.Members[risk.Key()] = risk
+	assert.Contains(t, whyText(&d, p).Text, " of 3 failing objects.")
+
 	p.Members = nil
 	assert.Equal(t, "The service db is the cause.",
 		whyText(&d, p).Text)

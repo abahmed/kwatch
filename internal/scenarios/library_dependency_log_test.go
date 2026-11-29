@@ -49,15 +49,15 @@ func cacheUnreachableAtStart() scenario {
 			Description: "A single-replica Deployment exits 139 at start " +
 				"with an unhandled Redis connection exception in its " +
 				"previous log, fails readiness while down, and flaps.",
-			Root: "deployment/web/api", Tier: "notify",
+			Root: "deployment/service-a/api", Tier: "notify",
 			MaxMessages: 3, Tail: duration(10 * time.Minute),
-			MustNotBlame: []string{"node//n1", "service/web/api"},
+			MustNotBlame: []string{"node//n1", "service/service-a/api"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			w := apiWorkload(c)
 			pod := w.pod(0, "n1")
-			c.list(pod, clusterService(c, "web", "api", 80),
+			c.list(pod, clusterService(c, "service-a", "api", 80),
 				appSlice(c, pod, true))
 			c.after(3 * time.Minute)
 			appBouts(c, w, appRedisLog)
@@ -80,7 +80,7 @@ func cacheRetriesHealthy() scenario {
 			c.list(c.node("n1", "zone-a"))
 			w := apiWorkload(c)
 			pod := w.pod(0, "n1")
-			c.list(pod, clusterService(c, "web", "api", 80),
+			c.list(pod, clusterService(c, "service-a", "api", 80),
 				appSlice(c, pod, true))
 			c.after(3 * time.Minute)
 			id := kube.ContainerID(pod.Namespace, pod.Name, "app")
@@ -105,7 +105,7 @@ func appProbeEvent(
 // apiWorkload is the single-replica Deployment with HTTP readiness and
 // liveness probes on port 80.
 func apiWorkload(c *cluster) *workload {
-	w := c.deployment("web", "api", "registry.example.com/api:2.3",
+	w := c.deployment("service-a", "api", "registry.example.com/api:2.3",
 		1)
 	probe := func(path string) *corev1.Probe {
 		return &corev1.Probe{ProbeHandler: corev1.ProbeHandler{
@@ -128,7 +128,7 @@ func apiWorkload(c *cluster) *workload {
 func appSlice(
 	c *cluster, pod *corev1.Pod, ready bool,
 ) *discoveryv1.EndpointSlice {
-	slice := clusterSlice(c, "web", "api", pod)
+	slice := clusterSlice(c, "service-a", "api", pod)
 	port := int32(80)
 	slice.Ports = []discoveryv1.EndpointPort{{Port: &port}}
 	slice.Endpoints[0].Conditions.Ready = boolPtr(ready)

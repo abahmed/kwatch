@@ -40,18 +40,18 @@ func nodeLostOwnerRouted() scenario {
 			}
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			fleet := groupFleet(c, 2, []string{"n1", "n2"})
+			pool := groupPool(c, 2, []string{"n1", "n2"})
 			c.after(time.Minute)
 			nodeLose(c, n1)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(1)
 				c.update(w.deployment, w.replicaSet)
 			}
 			c.after(10 * time.Minute)
 			nodeRecover(c, n1)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1"))
 				w.setReady(2)
 				c.update(w.deployment, w.replicaSet)
@@ -76,7 +76,7 @@ func cniAgentCrashQuoted() scenario {
 			n1, n2 := c.node("n1", "zone-a"), c.node("n2", "zone-a")
 			ds := nodeAgent(c, 2, 2)
 			c.list(n1, n2, ds, agentPod(c, ds, "n1"), agentPod(c, ds, "n2"))
-			fleet := groupFleet(c, 2, []string{"n1", "n2"})
+			pool := groupPool(c, 2, []string{"n1", "n2"})
 			c.after(5 * time.Minute)
 			setAgentCounts(ds, 2, 1)
 			c.update(ds)
@@ -84,7 +84,7 @@ func cniAgentCrashQuoted() scenario {
 				"failed to initialize ipamd: no IP addresses available",
 				4)))
 			c.after(30 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				pod := w.pod(5, "n1", waiting("ContainerCreating", ""))
 				pod.CreationTimestamp = metav1.NewTime(c.now)
 				c.create(pod)
@@ -126,14 +126,14 @@ func corednsDownNoProbe() scenario {
 				"registry.k8s.io/coredns/coredns:v1.11.1", 2)
 			c.list(dns.objects())
 			c.list(dns.pod(0, "n1"), dns.pod(1, "n2"))
-			fleet := groupFleet(c, 2, []string{"n1", "n2"})
+			pool := groupPool(c, 2, []string{"n1", "n2"})
 			c.after(time.Minute)
 			dns.setReady(0)
 			c.update(dns.objects())
 			c.update(dns.pod(0, "n1", notReady), dns.pod(1, "n2", notReady))
 			c.after(30 * time.Second)
 			for r := int32(1); r <= 5; r++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					clusterDNSVictims(c, w,
 						"db."+w.deployment.Namespace+".svc.cluster.local", r)
 				}
@@ -168,7 +168,7 @@ func dependencyClusterIPDial() scenario {
 			svc.Spec.ClusterIP = "10.96.4.7"
 			svc.Spec.ClusterIPs = []string{"10.96.4.7"}
 			c.list(svc, clusterSlice(c, "data", "postgres", dbp))
-			fleet := groupFleet(c, 2, []string{"n1", "n2"})
+			pool := groupPool(c, 2, []string{"n1", "n2"})
 			c.after(time.Minute)
 			db.setReady(0)
 			c.update(db.objects())
@@ -179,7 +179,7 @@ func dependencyClusterIPDial() scenario {
 				"postgres.data.svc.cluster.local:5432 (dial tcp " +
 				"10.96.4.7:5432: connect: connection refused)"
 			for r := int32(1); r <= 5; r++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(
 						w.pod(0, "n1", crashLoop(1, "Error", msg, r)),
 						w.pod(1, "n2", crashLoop(1, "Error", msg, r)))

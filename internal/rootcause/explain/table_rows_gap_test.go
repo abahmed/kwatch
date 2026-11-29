@@ -59,11 +59,11 @@ var gapRowCases = []rowCase{
 			return pod
 		}},
 	{row: "autoscaler-flaps-replicas",
-		want: "horizontalpodautoscaler/shop/web",
+		want: "horizontalpodautoscaler/shop/service-a",
 		build: func(f *fixture) inventory.EntityID {
-			f.workload("shop", "web", 1)
-			deploy := inventory.CoreID(kube.KindDeployment, "shop", "web")
-			hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+			f.workload("shop", "service-a", 1)
+			deploy := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+			hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 			f.add(hpa)
 			f.relate(hpa, inventory.Scales, deploy)
 			f.fail(hpa, detection.ModeReplicasFlapping, failingH, 1,

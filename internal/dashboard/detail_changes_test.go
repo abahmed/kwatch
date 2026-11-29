@@ -143,9 +143,9 @@ func TestChangeSummaryWording(t *testing.T) {
 			{Path: "spec.replicas", Before: "3", After: "1"},
 			{Path: "spec.paused"}}}, "replicas 3 → 1 (and 1 more)"},
 		{inventory.Change{Fields: []inventory.FieldChange{
-			{Path: "spec.containers[web].image", After: "web@sha256:" +
+			{Path: "spec.containers[service-a].image", After: "service-a@sha256:" +
 				"0123456789abcdef0123"}}},
-			"image set to web@sha256:0123456789ab"},
+			"image set to service-a@sha256:0123456789ab"},
 		{inventory.Change{Fields: []inventory.FieldChange{
 			{Path: "spec.selector"}}}, "spec.selector changed"},
 	}

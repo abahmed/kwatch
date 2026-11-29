@@ -1,0 +1,17 @@
+10:01:15 settled
+🟠 debug in tools (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "boot failed". Its last run lasted ten seconds; six restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/debug -c app -n tools --previous
+🟠 debug in tools (prod-eu-1) keeps crashing.
+| 🟠 **debug** in **tools** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with `boot failed`.
+| Its last run lasted ten seconds; six restarts since its pod was created one hour ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/debug -c app -n tools --previous
+| ```
+10:08:00 deleted while failing
+✅ debug in tools (prod-eu-1) was deleted while failing. It was failing for five minutes.
+✅ debug in tools (prod-eu-1) was deleted while failing.
+| ✅ **debug** in **tools** (**prod-eu-1**) was deleted while failing.
+| It was failing for five minutes.

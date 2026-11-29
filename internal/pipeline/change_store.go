@@ -20,14 +20,14 @@ const (
 	changeStream = "cluster"
 	// recordVersion is the format of changeRecord and healthyRecord.
 	recordVersion = 1
-	// maxRestoredChanges bounds how many records a restart reloads: the
+	// maxRestoredChanges bounds how many records a restart restores: the
 	// newest ones, no more than the change ring holds.
 	maxRestoredChanges = inventory.DefaultMaxRecentChanges
 	// maxPendingChanges bounds changes waiting for the writer. When the
 	// store is slow, the oldest are dropped first.
 	maxPendingChanges = 2048
 	// maxRestoredHealthy bounds how many last-healthy marks a restart
-	// reloads.
+	// restores.
 	maxRestoredHealthy = 2048
 	// healthyRetention is how long a last-healthy record stays on disk.
 	healthyRetention = 7 * 24 * time.Hour
@@ -40,6 +40,10 @@ type changeRecord struct {
 	V         int
 	Change    inventory.Change
 	ChangeSet string `json:",omitempty"`
+	// Gone are the attributes handed over with a deletion, such as who
+	// a deleted binding bound (inventory.Model.GoneAttribute). Older
+	// records have none.
+	Gone map[string]inventory.Value `json:",omitempty"`
 }
 
 // healthyRecord is the last time a workload was healthy, and the
@@ -76,11 +80,31 @@ var (
 )
 
 // persistedKinds are the kinds whose changes are kept across restarts:
-// workloads, config, services, policy and nodes. Pods, replica sets and
-// other controller bookkeeping are left out; they change in bulk and a
-// restart rebuilds them from the cluster.
+// workloads, config, services, policy, access and nodes. Pods, replica
+// sets and other controller bookkeeping are left out; they change in
+// bulk and a restart rebuilds them from the cluster.
 var persistedKinds = map[inventory.Kind]bool{
 	kube.KindJob: true, kube.KindHPA: true, kube.KindIngress: true,
+	// What grants pods their permissions: an edit of a role's rules
+	// is a cause the access rules name, and the list after a restart
+	// shows only the rules as they are now.
+	kube.KindRole: true, kube.KindClusterRole: true,
+	kube.KindRoleBinding: true, kube.KindClusterRoleBinding: true,
+}
+
+// deletionKinds are the built-in kinds, besides persistedKinds, whose
+// deletion can be the cause or the root of a failure: storage, API
+// extensions, scheduling and admission. Their other changes stay
+// unsaved. Controller bookkeeping (pods, replica sets, controller
+// revisions, endpoint slices, leases, volume attachments, events) and
+// kwatch's own derived kinds come and go in bulk and are left out.
+var deletionKinds = map[inventory.Kind]bool{
+	kube.KindPVC: true, kube.KindPV: true, kube.KindCRD: true,
+	kube.KindAPIService: true, kube.KindPriorityClass: true,
+	kube.KindRuntimeClass: true, kube.KindIngressClass: true,
+	kube.KindQuota: true, kube.KindPDB: true, kube.KindHelmRelease: true,
+	"csidriver": true, "validatingadmissionpolicy": true,
+	"validatingadmissionpolicybinding": true,
 }
 
 func init() {
@@ -90,13 +114,29 @@ func init() {
 }
 
 // persistsChange reports whether a change is kept across restarts: a
-// real edit, creation or deletion of a persisted kind. A change without
-// field edits is a status write.
+// real edit, creation or deletion of a persisted kind, or the deletion
+// of an object that can be a cause or a root (persistsDeletion). A
+// deleted binding, role or secret is often the cause a failure is
+// explained by, and nothing lists it again after a restart. A change
+// without field edits is a status write.
 func persistsChange(change inventory.Change) bool {
+	if change.Deleted && persistsDeletion(change.Entity) {
+		return true
+	}
 	if !persistedKinds[change.Entity.Kind] {
 		return false
 	}
 	return len(change.Fields) > 0 || change.Created || change.Deleted
+}
+
+// persistsDeletion reports a deletion worth keeping across a restart:
+// of a persisted kind, of a deletionKinds kind, or of a custom resource
+// (an operator's object, a Gateway route), which may be what its
+// workloads fail without. Bookkeeping kinds are left out, so their
+// churn never crowds real edits out of the restored history.
+func persistsDeletion(id inventory.EntityID) bool {
+	return persistedKinds[id.Kind] || deletionKinds[id.Kind] ||
+		id.Group != ""
 }
 
 // AppendChanges implements changeStore in one transaction.

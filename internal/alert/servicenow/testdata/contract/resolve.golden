@@ -5,7 +5,7 @@ Authorization: Basic <redacted>
 Accept: application/json
 
 {
-  "work_notes": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart."
+  "work_notes": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart."
 }
 
 --- request 2 of 2

@@ -96,7 +96,7 @@ func TestControllerGrantsLinkAGatewayRouteToItsController(t *testing.T) {
 	f := newFixture(t)
 	const group = "gateway.networking.k8s.io"
 	controller, _ := controllerCase(f, group)
-	route := inventory.NewEntityID(group, "httproute", "shop", "web")
+	route := inventory.NewEntityID(group, "httproute", "shop", "service-a")
 	f.add(route)
 	f.fail(route, detection.ModeCondition, degradedH, 3, "")
 

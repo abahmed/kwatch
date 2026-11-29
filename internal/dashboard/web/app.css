@@ -255,7 +255,9 @@ input:hover, select:hover { border-color: var(--text); }
 .chips .m-untold { margin-left: 0; font-size: var(--t-micro); padding: 2px 9px; align-self: center; }
 .step + .step { margin-top: 14px; }
 .runbook { margin-top: 14px; }
-.cmd { margin-top: 12px; background: var(--ink); color: var(--ink-text); border: 1px solid var(--ink-edge); border-radius: var(--radius-card); display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 10px 16px; }
+/* A command is a quiet block on the page tokens (so dark mode
+   follows), under the louder answer. */
+.cmd { margin-top: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-card); display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 10px 16px; }
 /* Which cluster a command is for (api.js KW.cmdCluster), on the line
    above it; a list of steps says it once, above its first command. */
 .cmd-wrap { margin-top: 12px; }
@@ -265,8 +267,8 @@ input:hover, select:hover { border-color: var(--text); }
 .cmd-ctx .mono { font-size: var(--t-micro); }
 li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ctx { display: none; }
 .cmd code { flex: 1; min-width: 0; font-size: var(--t-micro); line-height: 1.6; white-space: pre; overflow-x: auto; padding: 2px 0 6px; }
-.cmd .btn { color: var(--ink-text); border-color: var(--ink-muted); min-height: 36px; padding: 0 12px; font-size: var(--t-micro); flex: none; }
-.cmd .btn:hover { background: var(--ink-line); border-color: var(--ink-text); }
+.cmd .btn { color: var(--text); border-color: var(--line); background: var(--bg); min-height: 36px; padding: 0 12px; font-size: var(--t-micro); flex: none; }
+.cmd .btn:hover { background: var(--bg); border-color: var(--text); }
 /* The copy icon of a command or code box (KW.copyButton): 32px (44px
    on a touch screen), at the box's top right beside the text, never
    over it; a check for a moment after a copy. */
@@ -276,10 +278,8 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 .copy-ico.is-copied .copy-ok { display: inline; color: var(--success); }
 .copy-ico:hover { color: var(--text); background: var(--surface); border-color: var(--line); }
 .copy-ico:focus-visible { outline: var(--focus-width) solid var(--text); outline-offset: 1px; }
-.cmd .copy-ico { color: var(--ink-text); margin: -4px -2px 0 0; }
-.cmd .copy-ico:hover { color: var(--ink-text); background: var(--ink-line); border-color: var(--ink-muted); }
-.cmd .copy-ico:focus-visible { outline-color: var(--ink-text); }
-.cmd .copy-ico.is-copied .copy-ok { color: var(--ink-text); }
+.cmd .copy-ico { color: var(--text-soft); margin: -4px -2px 0 0; }
+.cmd .copy-ico:hover { color: var(--text); background: var(--bg); border-color: var(--line); }
 .logs { margin-top: 8px; background: var(--ink); color: var(--ink-text); border: 1px solid var(--ink-edge); border-radius: var(--radius-card); max-height: 320px; overflow: auto; padding: 14px 16px; font-family: var(--font-mono); font-size: var(--t-micro); line-height: 1.7; }
 .logs div { white-space: pre; }
 .logs.wrap div { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -311,8 +311,7 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 .tl .tx { line-height: 1.4; overflow-wrap: anywhere; }
 .tl-count { display: inline-block; margin-left: 8px; font-size: var(--t-micro); font-weight: 700; padding: 0 8px; border-radius: var(--radius-chip); background: var(--degraded-bg); color: var(--degraded); vertical-align: 1px; }
 .tl-times { margin-top: 4px; font-size: var(--t-micro); }
-.tl-times summary { cursor: pointer; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; width: fit-content; }
-.tl-times summary:hover { text-decoration-thickness: 2px; }
+.tl-times .rv-b { color: var(--text-muted); }
 .tl-times p { margin-top: 6px; font-size: var(--t-micro); color: var(--text-muted); line-height: 1.7; max-width: var(--measure); }
 .tl .tx small { display: block; margin-top: 3px; font-size: var(--t-micro); color: var(--text-muted); }
 .tl .tx small .mono { font-size: var(--t-micro); }
@@ -355,21 +354,14 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 
 @media (max-width: 700px) {
   .shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 18px; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px;
-    position: static; height: auto; overflow: visible; }
+  /* One row: the logo, the help and the Menu button (navmenu.css). */
+  .side { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 16px;
+    position: relative; height: auto; overflow: visible; }
   .brand { margin: 0 6px 0 0; }
-  .side-cluster { order: 2; flex-basis: 100%; margin: 0; }
-  /* Every link shows, under the same names as on a wide screen: they
-     wrap to a second row rather than scroll out of sight. */
-  .nav { flex-direction: row; flex-wrap: wrap; gap: 4px 2px; min-width: 0; max-width: 100%; flex: 1 1 100%; order: 3; }
-  .nav a { flex: none; white-space: nowrap; }
   /* Live is its dot; "updated …" stays for screen readers. */
   .page-head > .updated { padding: 0 4px 0 10px; border-color: transparent; gap: 2px; }
   .updated:not(.stale) > span:not(.live) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .upd-refresh { width: var(--hit); padding: 0; justify-content: center; border-color: transparent; }
-  .nav a { min-height: var(--hit); margin: 0; padding: 0 8px; }
-  .nav a[aria-current="page"]::before { left: 8px; right: 8px; top: auto; bottom: 6px; width: auto; height: 3px; }
-  .who { margin: 0; flex-basis: 100%; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
   .filters .f-sort { margin-left: 0; }
   .content { padding: var(--space-5) var(--space-4); }
   .filterbox { position: static; padding: 0; }

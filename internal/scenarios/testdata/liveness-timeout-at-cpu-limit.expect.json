@@ -1,7 +1,7 @@
 {
   "name": "liveness-timeout-at-cpu-limit",
   "description": "Liveness probes time out while the containers run at their 200m CPU limit with little throttling.",
-  "root": "deployment/shop/web",
+  "root": "deployment/shop/service-a",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [

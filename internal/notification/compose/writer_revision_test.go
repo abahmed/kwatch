@@ -14,8 +14,8 @@ import (
 var revisionNow = time.Date(2024, 1, 15, 10, 0, 0, 0, time.UTC)
 
 func crashIncident() incident.Incident {
-	root := inventory.CoreID("deployment", "shop", "web")
-	pod := inventory.CoreID("pod", "shop", "web-a")
+	root := inventory.CoreID("deployment", "shop", "service-a")
+	pod := inventory.CoreID("pod", "shop", "service-a-a")
 	s := detection.Finding{
 		Entity: pod, Reason: "CrashLoopBackOff",
 		Severity: detection.Warning, Since: revisionNow.Add(-time.Hour),
@@ -112,14 +112,14 @@ func TestWriteSupersededResolveNamesTheIncidentItMovedTo(t *testing.T) {
 	p.Members = nil
 	p.State, p.Resolved = incident.Resolved, revisionNow
 	p.SupersededBy = "inc-20240115-0002"
-	p.SupersededRoot = inventory.CoreID("deployment", "shop", "warehouse")
+	p.SupersededRoot = inventory.CoreID("deployment", "shop", "frontend")
 	d := incident.Decision{Action: incident.Resolve, Incident: p,
 		Reason: incident.ReasonSuperseded, Handover: true}
 
 	msg := Writer{}.Write(d, revisionNow)
 
 	if !strings.Contains(msg.Note, "Moved: this is now part of the "+
-		"warehouse failure in shop.") ||
+		"frontend failure in shop.") ||
 		strings.Contains(msg.Note, "inc-") ||
 		strings.Contains(msg.Note, "healthy") ||
 		msg.Marker == notification.MarkerResolved {

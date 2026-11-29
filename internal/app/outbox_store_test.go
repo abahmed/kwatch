@@ -19,7 +19,7 @@ func TestOutboxStoreRoundTripsInOrder(t *testing.T) {
 		{Version: 1, ID: "00000000000000000002", Provider: "slack",
 			Message: "second", Queued: queued},
 		{Version: 1, ID: "00000000000000000001", Provider: "pagerduty",
-			Incident: &notification.Message{Key: "pod/web", Revision: 3},
+			Incident: &notification.Message{Key: "pod/service-a", Revision: 3},
 			Queued:   queued},
 	}
 	require.NoError(t, store.WriteOutbox(records, nil))

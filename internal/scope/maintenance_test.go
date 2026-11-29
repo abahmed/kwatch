@@ -50,7 +50,7 @@ func both(value string, at time.Time) map[string]inventory.Value {
 }
 
 func TestScopeMaintenanceHolds(t *testing.T) {
-	podID := inventory.CoreID(kube.KindPod, "app", "web")
+	podID := inventory.CoreID(kube.KindPod, "app", "service-a")
 	nsID := inventory.CoreID(kube.KindNamespace, "", "app")
 	cases := []struct {
 		name    string
@@ -85,7 +85,7 @@ func TestScopeMaintenanceHolds(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			model := inventory.NewModel(inventory.Options{})
 			observe(model, tc.id, tc.attrs)
-			sig := containerFinding("app", "web", "c", "CrashLoopBackOff")
+			sig := containerFinding("app", "service-a", "c", "CrashLoopBackOff")
 			sig.Entity = podID
 			got := maintenanceScope(t, tc.enabled).Allows(model, sig)
 			assert.Equal(t, tc.want, got)
@@ -95,9 +95,9 @@ func TestScopeMaintenanceHolds(t *testing.T) {
 
 func TestScopeMaintenanceOwningPodBlocksContainer(t *testing.T) {
 	model := inventory.NewModel(inventory.Options{})
-	observe(model, inventory.CoreID(kube.KindPod, "app", "web"),
+	observe(model, inventory.CoreID(kube.KindPod, "app", "service-a"),
 		held("true"))
-	sig := containerFinding("app", "web", "c", "CrashLoopBackOff")
+	sig := containerFinding("app", "service-a", "c", "CrashLoopBackOff")
 	assert.False(t, maintenanceScope(t, true).Allows(model, sig))
 	other := containerFinding("app", "api", "c", "CrashLoopBackOff")
 	assert.True(t, maintenanceScope(t, true).Allows(model, other))

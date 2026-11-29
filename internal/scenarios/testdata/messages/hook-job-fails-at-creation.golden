@@ -1,0 +1,15 @@
+10:11:35 settled
+🟠 Job migrate-7f3a9c2e1b in batch (prod-eu-1) is failing: failed after 3 pod failures. Its pods exited with code 1. Cause not found yet: its registry is healthy and unchanged. In the last 30 minutes in batch: job migrate-7f3a9c2e1b was created at 10:10 UTC. It reports "Job has reached the specified backoff limit".
+Related alerts: 3 error alerts, 3 failed pods
+To see the pod's state and events, run kubectl describe pods migrate-7f3a9c2e1b- -n batch
+🟠 Job migrate-7f3a9c2e1b in batch (prod-eu-1) is failing: failed after 3 pod failures.
+| 🟠 Job **migrate-7f3a9c2e1b** in **batch** (**prod-eu-1**) is failing: failed after 3 pod failures.
+| Its pods exited with code 1.
+| Cause not found yet: its registry is healthy and unchanged.
+| In the last 30 minutes in batch: job **migrate-7f3a9c2e1b** was created at 10:10 UTC.
+| It reports `Job has reached the specified backoff limit`.
+| Related alerts: 3 error alerts, 3 failed pods
+| To see the pod's state and events, run
+| ```
+| kubectl describe pods migrate-7f3a9c2e1b- -n batch
+| ```

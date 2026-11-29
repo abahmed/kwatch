@@ -259,7 +259,7 @@ func activityAnswer() map[string]any {
 	events := []map[string]any{
 		ev(time.Now().Add(-5*time.Minute), "new", "n1", "api",
 			map[string]any{"severity": "notify", "state": "open"}),
-		ev(time.Now().Add(-10*time.Minute), "resolved", "r0", "web",
+		ev(time.Now().Add(-10*time.Minute), "resolved", "r0", "service-a",
 			map[string]any{"lasted": 12 * 60})}
 	for i, name := range []string{"a", "b", "c", "d", "e", "f"} {
 		events = append(events, ev(minute.Add(time.Duration(i*5)*time.Second),
@@ -273,7 +273,7 @@ const activityScript = `(() => JSON.stringify({
   sum: document.querySelector(".act-sum").textContent,
   rows: Array.from(document.querySelectorAll(".act-list > li > .act-row")).
     map((a) => a.querySelector(".act-line").textContent),
-  folds: Array.from(document.querySelectorAll(".act-fold > summary")).
+  folds: Array.from(document.querySelectorAll(".act-fold > .rv-b")).
     map((s) => s.textContent),
   folded: document.querySelectorAll(".act-sub .act-row").length
 }))()`
@@ -310,7 +310,7 @@ func TestBrowserActivityRowsAreSentencesAndBurstsFold(t *testing.T) {
 	}
 	joined := strings.Join(seen.Rows, "\n")
 	for _, want := range []string{"api in shop: started failing",
-		"web in shop: resolved after 12 min"} {
+		"service-a in shop: resolved after 12 min"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("rows lack %q:\n%s", want, joined)
 		}

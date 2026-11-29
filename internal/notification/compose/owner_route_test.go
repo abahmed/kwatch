@@ -19,11 +19,11 @@ func ownedPod(owner string) incident.Incident {
 
 func TestAnnouncementRouteCarriesTheOwner(t *testing.T) {
 	d := incident.Decision{Action: incident.Announce,
-		Incident: ownedPod("payments"), Reason: incident.ReasonSettled}
+		Incident: ownedPod("service-b"), Reason: incident.ReasonSettled}
 
 	msg := Writer{}.Write(d, writerNow)
 
-	assert.Equal(t, []string{"payments"}, msg.Route.Owners)
+	assert.Equal(t, []string{"service-b"}, msg.Route.Owners)
 }
 
 func TestIncidentWithoutAnOwnerRoutesWithNone(t *testing.T) {
@@ -40,13 +40,13 @@ func TestResolveRouteKeepsTheAnnouncedOwners(t *testing.T) {
 	p.Members = nil
 	p.AnnouncedRoute = &incident.AnnouncedRoute{
 		Namespaces: []string{"default"}, Severity: "warning",
-		Owners: []string{"payments"},
+		Owners: []string{"service-b"},
 	}
 
 	msg := Writer{}.Write(incident.Decision{Action: incident.Resolve,
 		Incident: p, Reason: "healthy for 5m0s"}, writerNow)
 
-	assert.Equal(t, []string{"payments"}, msg.Route.Owners,
+	assert.Equal(t, []string{"service-b"}, msg.Route.Owners,
 		"the resolve goes where the announcement went")
 }
 
@@ -54,17 +54,17 @@ func TestUpdateRouteAddsTheLiveOwner(t *testing.T) {
 	p := ownedPod("search")
 	p.AnnouncedRoute = &incident.AnnouncedRoute{
 		Namespaces: []string{"default"}, Severity: "warning",
-		Owners: []string{"payments"},
+		Owners: []string{"service-b"},
 	}
 
 	msg := Writer{}.Write(incident.Decision{Action: incident.Update,
 		Incident: p, Reason: incident.ReasonMaterialChange}, writerNow)
 
-	assert.Equal(t, []string{"payments", "search"}, msg.Route.Owners)
+	assert.Equal(t, []string{"search", "service-b"}, msg.Route.Owners)
 }
 
 func TestSummaryRouteListsTheOwnersOfItsProblems(t *testing.T) {
-	a := incident.Decision{Incident: ownedPod("payments")}
+	a := incident.Decision{Incident: ownedPod("service-b")}
 	b := incident.Decision{Incident: ownedPod("search")}
 	c := incident.Decision{Incident: ownedPod("")}
 
@@ -75,5 +75,5 @@ func TestSummaryRouteListsTheOwnersOfItsProblems(t *testing.T) {
 		owners = append(owners, alternative.Owners)
 	}
 	assert.ElementsMatch(t,
-		[][]string{{"payments"}, {"search"}, nil}, owners)
+		[][]string{{"service-b"}, {"search"}, nil}, owners)
 }

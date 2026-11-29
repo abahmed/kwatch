@@ -23,7 +23,7 @@ func TestAPIServerLoadExplainsStalledControllers(t *testing.T) {
 			f := newFixture(t)
 			f.fail(kube.APIServer, apiMode, failingH, 1, "")
 			var hpa inventory.EntityID
-			for _, name := range []string{"api", "web"} {
+			for _, name := range []string{"api", "service-a"} {
 				hpa = inventory.CoreID(kube.KindHPA, "shop", name)
 				f.add(hpa)
 				f.fail(hpa, effectMode, failingH, 2, "")

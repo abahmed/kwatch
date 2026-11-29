@@ -74,7 +74,7 @@ func TestEvidenceRedactionPodContainerAndConditionMessages(t *testing.T) {
 				Reason: "Error", ExitCode: 1, Message: plantedText(),
 			}},
 	}, {
-		Name: "web",
+		Name: "service-a",
 		State: corev1.ContainerState{Waiting: &corev1.
 			ContainerStateWaiting{
 			Reason: "CrashLoopBackOff", Message: plantedText(),

@@ -8,7 +8,7 @@
     "deployment/kube-system/coredns",
     "cluster-dns//cluster-dns",
     "deployment/shop/checkout",
-    "deployment/billing/sync"
+    "deployment/service-c/sync"
   ],
   "tail": "10m0s"
 }

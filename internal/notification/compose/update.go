@@ -94,7 +94,7 @@ func raisedSentences(f caseFacts) []sentence {
 // revisedSentences restate the case under its new cause, led by what
 // the thread now learns: "Cause now known: Node n3 is low on memory."
 // A cause that replaces one already told says "Cause changed:" instead.
-// The Community message puts the label on its category: "payments
+// The Community message puts the label on its category: "service-b
 // keeps crashing. Cause changed: a config change."
 func revisedSentences(f caseFacts) []sentence {
 	lead := leadSentences(f)

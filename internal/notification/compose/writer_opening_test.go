@@ -32,7 +32,7 @@ func TestWriterMarksOpeningAndCarriesIt(t *testing.T) {
 				t.Fatalf("opening = %+v", o)
 			}
 			if o.Status == notification.StatusResolved ||
-				!strings.Contains(o.Note, "payments is down in shop") {
+				!strings.Contains(o.Note, "service-b is down in shop") {
 				t.Fatalf("opening must read as the announcement: %q",
 					o.Note)
 			}

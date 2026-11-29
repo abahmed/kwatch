@@ -19,9 +19,9 @@ func TestAuditStepsKindRedactionAndBounds(t *testing.T) {
 	secret := "Bearer " + strings.Repeat("abcd", 3) + "." +
 		strings.Repeat("wxyz", 4)
 	steps := []notification.Step{
-		{Text: "Read it", Command: "kubectl get pod web -n shop"},
+		{Text: "Read it", Command: "kubectl get pod service-a -n shop"},
 		{Text: "Roll back", Command: "kubectl rollout undo " +
-			"deployment/web", Mutating: true},
+			"deployment/service-a", Mutating: true},
 		{Text: "Revert the change in Git"},
 		{Text: "Call", Command: "curl -H 'Authorization: " + secret +
 			"' http://svc/x"},

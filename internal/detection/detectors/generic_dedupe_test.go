@@ -90,13 +90,13 @@ func TestGenericCustomResourceFixtures(t *testing.T) {
 func TestGenericNestedGatewayCondition(t *testing.T) {
 	obj := map[string]any{
 		"apiVersion": "gateway.networking.k8s.io/v1", "kind": "HTTPRoute",
-		"metadata": map[string]any{"name": "web", "namespace": "shop"},
+		"metadata": map[string]any{"name": "service-a", "namespace": "shop"},
 		"status": map[string]any{"parents": []any{map[string]any{
 			"parentRef": map[string]any{"name": "edge"},
 			"conditions": []any{map[string]any{
 				"type": "ResolvedRefs", "status": "False",
 				"reason":             "BackendNotFound",
-				"message":            "service web missing",
+				"message":            "service service-a missing",
 				"lastTransitionTime": t0.Format(time.RFC3339),
 			}},
 		}}},
@@ -107,7 +107,7 @@ func TestGenericNestedGatewayCondition(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Equal(t, "Condition.ResolvedRefs", string(got[0].Mode))
 	assert.Contains(t, got[0].Evidence, detection.Evidence{
-		Label: "message", Value: "parent edge: service web missing",
+		Label: "message", Value: "parent edge: service service-a missing",
 	})
 }
 

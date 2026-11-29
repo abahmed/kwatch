@@ -8,7 +8,7 @@
     "node//n1",
     "node//n2",
     "deployment/shop/db",
-    "deployment/billing/ledger"
+    "deployment/service-c/ledger"
   ],
   "tail": "10m0s"
 }

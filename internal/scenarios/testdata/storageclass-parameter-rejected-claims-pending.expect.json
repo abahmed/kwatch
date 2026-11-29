@@ -7,7 +7,7 @@
   "mustNotBlame": [
     "node//n1",
     "deployment/shop/db",
-    "deployment/billing/ledger",
+    "deployment/service-c/ledger",
     "deployment/media/store"
   ],
   "tail": "10m0s"

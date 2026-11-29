@@ -1,0 +1,39 @@
+/* kwatch dashboard: the Menu button and its popover on a phone. On a
+   wide screen the sidebar shows everything and the button is gone
+   (.menu is only a wrapper there). On a phone the header is one row,
+   and the Menu button opens the links, the Local / UTC switch, the
+   browser alerts switch and Sign out in a popover. Tokens come from
+   app.css. */
+
+.menu { display: contents; }
+/* A wide screen shows the links whether the phone menu is open or not
+   (KW.popover hides the closed menu; [hidden] wins elsewhere). */
+@media (min-width: 701px) {
+  .menu[hidden] { display: contents !important; }
+}
+.menu-btn, .menu-extra { display: none; }
+
+@media (max-width: 700px) {
+  .menu-btn { display: inline-flex; align-items: center; gap: 6px; position: relative; flex: none; }
+  .menu-btn .icon { width: 14px; height: 14px; }
+  .menu-btn[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .menu-btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .menu-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--degraded); box-shadow: 0 0 0 2px var(--bg); }
+  .side-top { flex: 0 0 auto; margin: 0; }
+  /* The cluster's name shortens to fit; the menu has it whole. */
+  .side-cluster { flex: 1 1 0; min-width: 0; margin: 0; flex-wrap: nowrap; justify-content: flex-end; text-align: right; }
+  .side-cluster .cl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; min-width: 0; }
+  .side-cluster .cl-env { display: none; }
+  .side-cluster[hidden] { display: none; }
+  .menu { display: block; position: absolute; z-index: var(--z-popover); top: calc(100% + 4px); right: 16px; width: min(18rem, calc(100vw - 32px)); padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-card); font-size: var(--t-small); }
+  .menu[hidden] { display: none; }
+  .nav { flex-direction: column; gap: 2px; }
+  .nav a { min-height: var(--hit); margin: 0; padding: 0 10px; white-space: nowrap; }
+  .menu-extra { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 6px 0 0; padding: 10px 10px 4px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: var(--t-micro); }
+  .menu-cl { margin: 0; overflow-wrap: anywhere; }
+  .menu-cl b { font-family: var(--font-mono); color: var(--text); font-weight: 600; }
+  .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--hit); }
+  .menu-row .tz-b { min-height: var(--hit); }
+  .menu-ntf[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .who { margin: 6px 0 0; padding: 10px 10px 4px; border-top: 1px solid var(--line); flex-direction: row; justify-content: space-between; align-items: center; gap: 8px; }
+}

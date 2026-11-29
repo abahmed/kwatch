@@ -64,11 +64,11 @@ func TestDetailTimingWithoutFindingsOrSends(t *testing.T) {
 func TestDetailSameTimeListsNearbyIssuesClosestFirst(t *testing.T) {
 	a := testIncident("a", "shop", 0)
 	shop := testIncident("b", "shop", 2*time.Minute)
-	other := testIncident("c", "web", -4*time.Minute)
+	other := testIncident("c", "service-a", -4*time.Minute)
 	far := testIncident("d", "shop", 10*time.Minute)
 	quiet := testIncident("e", "shop", time.Minute)
 	quiet.Tier = incident.Silent
-	gone := testIncident("f", "web", -time.Minute)
+	gone := testIncident("f", "service-a", -time.Minute)
 	gone.State, gone.Tier = incident.Resolved, incident.Silent
 	d := detailOf(t, newTestServer(a, shop, other, far, quiet, gone),
 		"a")
@@ -95,10 +95,15 @@ func TestDetailSameTimeAbsentWhenAlone(t *testing.T) {
 	}
 }
 
-func TestDetailSameTimeFindsTheSameNode(t *testing.T) {
+// sameNodePeers puts a, b and c on node n1 with attrs: a and b run
+// pods there, c in a's namespace does not, and returns a's detail.
+func sameNodePeers(
+	t *testing.T, attrs map[string]inventory.Value,
+) IncidentDetail {
+	t.Helper()
 	tm := newTestModel(t)
 	node := inventory.CoreID(kube.KindNode, "", "n1")
-	tm.observe(node, nil)
+	tm.observe(node, attrs)
 	root := func(ns string) inventory.EntityID {
 		dep := inventory.CoreID(kube.KindDeployment, ns, "api")
 		pod := inventory.CoreID(kube.KindPod, ns, "api-1")
@@ -109,21 +114,54 @@ func TestDetailSameTimeFindsTheSameNode(t *testing.T) {
 		return dep
 	}
 	a := failingAt("a", root("shop"), testEpoch)
-	b := failingAt("b", root("web"), testEpoch.Add(time.Minute))
+	b := failingAt("b", root("service-a"), testEpoch.Add(time.Minute))
 	c := failingAt("c", inventory.CoreID(kube.KindDeployment, "shop",
 		"db"), testEpoch.Add(30*time.Second))
-	d := detailOf(t, contextServer(tm.m, false, a, b, c), "a")
+	return detailOf(t, contextServer(tm.m, false, a, b, c), "a")
+}
+
+func TestDetailSameTimeFindsTheSameFailingNode(t *testing.T) {
+	d := sameNodePeers(t, map[string]inventory.Value{
+		kube.AttrReady: inventory.Bool(false)})
 	if len(d.SameTime) != 2 || d.SameTime[0].ID != "b" ||
 		d.SameTime[0].Relation != relationNode ||
 		d.SameTime[1].Relation != relationNamespace {
 		t.Errorf("sameTime = %+v", d.SameTime)
+	}
+	d = sameNodePeers(t, map[string]inventory.Value{
+		kube.AttrReady:                    inventory.Bool(true),
+		kube.ConditionKey("DiskPressure"): inventory.Text("True")})
+	if len(d.SameTime) != 2 || d.SameTime[0].ID != "b" ||
+		d.SameTime[0].Relation != relationNode {
+		t.Errorf("pressure: sameTime = %+v", d.SameTime)
+	}
+}
+
+// Pods that start on one healthy node at the same time, as all do when
+// the nodes start in the morning, are not linked by that node.
+func TestDetailSameTimeIgnoresASharedHealthyNode(t *testing.T) {
+	for _, attrs := range []map[string]inventory.Value{nil, {
+		kube.AttrReady:                      inventory.Bool(true),
+		kube.ConditionKey("MemoryPressure"): inventory.Text("False")}} {
+		d := sameNodePeers(t, attrs)
+		for _, s := range d.SameTime {
+			if s.Relation == relationNode {
+				t.Errorf("healthy node %v: sameTime = %+v", attrs,
+					d.SameTime)
+			}
+		}
+		if len(d.SameTime) != 2 ||
+			d.SameTime[0].Relation != relationNamespace ||
+			d.SameTime[1].Relation != relationCluster {
+			t.Errorf("sameTime = %+v", d.SameTime)
+		}
 	}
 }
 
 func TestDetailSameTimeIsBounded(t *testing.T) {
 	items := []incident.Incident{testIncident("a", "shop", 0)}
 	for i := range maxSameTime + 4 {
-		items = append(items, testIncident(fmt.Sprintf("p%02d", i), "web",
+		items = append(items, testIncident(fmt.Sprintf("p%02d", i), "service-a",
 			time.Duration(i)*time.Second))
 	}
 	d := detailOf(t, newTestServer(items...), "a")

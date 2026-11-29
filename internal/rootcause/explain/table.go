@@ -186,7 +186,9 @@ var summaryModes = []detection.Mode{
 	detection.ModeNeverReady,
 	detection.ModeStatefulSetRolloutStuck,
 	detection.ModeCondition, detection.ModeDisruptionBudget,
-	detection.ModeNoEndpoints, detection.ModeBackendsDegraded}
+	detection.ModeNoEndpoints, detection.ModeBackendsDegraded,
+	// A Job past its backoff limit gave up because its pods failed.
+	detection.ModeJobFailedBackoffLimit}
 
 // propagation is the propagation table: generic rows cover every
 // kind, specific rows cover the most common failures precisely. The

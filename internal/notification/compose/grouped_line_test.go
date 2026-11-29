@@ -134,7 +134,7 @@ func TestGroupedLabelsNameThingsInWords(t *testing.T) {
 func TestGroupedLineWithOneOtherFinding(t *testing.T) {
 	own := detection.Finding{Mode: detection.ModeNoEndpoints,
 		Symptom: true, Reason: "NoEndpoints", Summary: "no endpoints",
-		Entity: inventory.CoreID(kube.KindService, "shop", "payments")}
+		Entity: inventory.CoreID(kube.KindService, "shop", "service-b")}
 	p := badRollout()
 	p.Members[own.Key()] = own
 	assert.NotContains(t, groupedNote(p), groupedPrefix, "own symptom")
@@ -148,7 +148,7 @@ func TestGroupedLineWithOneOtherFinding(t *testing.T) {
 		groupedLine(groupedNote(p)))
 
 	other := own
-	other.Entity = inventory.CoreID(kube.KindService, "shop", "billing")
+	other.Entity = inventory.CoreID(kube.KindService, "shop", "service-c")
 	p = badRollout()
 	p.Members[other.Key()] = other
 	assert.Equal(t, "Related alerts: 1 service without endpoints",

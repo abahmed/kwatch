@@ -80,7 +80,7 @@ checkout-api is crash-looping because a ConfigMap changed 4 minutes ago.
 
 Why     DB_HOST points to a host that doesn't resolve
 Who     deploy-bot, via Argo CD
-Impact  payments, cart
+Impact  service-b, cart
 Next    Roll back checkout-config
 ```
 
@@ -194,14 +194,14 @@ probe is never listed:
 🟡 **kwatch summary** · prod-eu-1 — 1 problem
 
 **Problems**
-- Service **web** (**shop**) — failed to deploy its load balancer: FailedDeployModel ×5 in 15 min
+- Service **service-a** (**shop**) — failed to deploy its load balancer: FailedDeployModel ×5 in 15 min
 ```
 
 ```text
 🔴 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 
 **Problems**
-- **api** in **billing** keeps crashing
+- **api** in **service-c** keeps crashing
 - **api** in **shop** keeps crashing
 
 *Each gets its own message when it changes or resolves.*

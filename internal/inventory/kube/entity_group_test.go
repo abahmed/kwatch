@@ -40,7 +40,7 @@ func TestOwnerReferenceResolvesCollidingKindByGroup(t *testing.T) {
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{
 		Name: "p", Namespace: "ns",
 		OwnerReferences: []metav1.OwnerReference{{
-			APIVersion: knative + "/v1", Kind: "Service", Name: "web",
+			APIVersion: knative + "/v1", Kind: "Service", Name: "service-a",
 			Controller: &controller,
 		}},
 	}}
@@ -48,9 +48,9 @@ func TestOwnerReferenceResolvesCollidingKindByGroup(t *testing.T) {
 	require.True(t, ok)
 	owners := d.Relations[inventory.OwnedBy]
 	assert.Contains(t, owners,
-		inventory.NewEntityID(knative, kube.KindService, "ns", "web"))
+		inventory.NewEntityID(knative, kube.KindService, "ns", "service-a"))
 	assert.NotContains(t, owners,
-		inventory.CoreID(kube.KindService, "ns", "web"))
+		inventory.CoreID(kube.KindService, "ns", "service-a"))
 }
 
 func TestUnstructuredSchemaSeparatesGroupsOfOneKind(t *testing.T) {

@@ -46,7 +46,7 @@ func TestPagingRulesPageUnlessTurnedOff(t *testing.T) {
 func TestRemindersRepeatUnlessTurnedOff(t *testing.T) {
 	for _, off := range []bool{false, true} {
 		r := newRig(t, Config{NoReminders: off})
-		r.raise(at(0), podSig("web"))
+		r.raise(at(0), podSig("service-a"))
 		wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 		due := r.only().Announced.Add(RemindEvery)
 		if off {
@@ -62,7 +62,7 @@ func TestHandoverClosesARestoredIncidentUnlessTurnedOff(t *testing.T) {
 		grace := 10 * time.Minute
 		r, svc, down := restoredServiceRigWith(t,
 			Config{NoHandover: off}, grace)
-		r.cause(svc, entity(kube.KindDeployment, "warehouse"), "crashes")
+		r.cause(svc, entity(kube.KindDeployment, "frontend"), "crashes")
 		r.raise(at(time.Minute), down)
 		var superseded bool
 		for now := time.Minute; now <= grace+time.Minute; now +=

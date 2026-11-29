@@ -9,7 +9,7 @@ import (
 
 func TestRemovedLinkReadsBackWhatLinkRemovedWrote(t *testing.T) {
 	to := NewEntityID("gateway.networking.k8s.io", "httproute", "shop",
-		"web")
+		"service-a")
 	c := Change{Fields: []FieldChange{LinkRemoved(RoutesTo, to)}}
 	rel, target, ok := c.RemovedLink()
 	assert.True(t, ok)
@@ -31,13 +31,13 @@ func TestRemovedLinkReadsBackWhatLinkRemovedWrote(t *testing.T) {
 // the same object, are two changes.
 func TestSameChangeTellsAnEndedLinkFromItsEdit(t *testing.T) {
 	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
-	id := CoreID("service", "shop", "payments")
+	id := CoreID("service", "shop", "service-b")
 	edit := Change{Entity: id, At: at,
 		Fields: []FieldChange{{Path: "spec.selector"}}}
 	ended := Change{Entity: id, At: at, Fields: []FieldChange{
 		LinkRemoved(RoutesTo, CoreID("deployment", "shop", "api"))}}
 	other := Change{Entity: id, At: at, Fields: []FieldChange{
-		LinkRemoved(RoutesTo, CoreID("deployment", "shop", "web"))}}
+		LinkRemoved(RoutesTo, CoreID("deployment", "shop", "service-a"))}}
 	assert.True(t, SameChange(edit, edit))
 	assert.True(t, SameChange(ended, ended))
 	assert.False(t, SameChange(edit, ended))

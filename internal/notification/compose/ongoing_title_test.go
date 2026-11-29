@@ -51,7 +51,7 @@ func reasonCodes(t *testing.T) []string {
 }
 
 func ongoingIncident(reason string, since time.Time) incident.Incident {
-	root := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	root := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	finding := detection.Finding{Entity: root, Reason: reason,
 		Severity: detection.Info, Since: since}
 	return incident.Incident{ID: "inc-1", Root: root, Tier: incident.Digest,
@@ -92,7 +92,7 @@ func TestStartedAtIsTheEarlierRealTime(t *testing.T) {
 // A node that was under pressure was never NotReady: its resolve names
 // what ended.
 func TestNodeResolveSaysTheFailureThatEnded(t *testing.T) {
-	node := inventory.CoreID(kube.KindNode, "", "ip-10-0-65-81")
+	node := inventory.CoreID(kube.KindNode, "", "node-b")
 	for _, c := range []struct {
 		finding detection.Finding
 		want    string

@@ -9,6 +9,6 @@ DD-APPLICATION-KEY: <redacted>
   "tags": [
     "cluster:dev"
   ],
-  "text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\nLast output:\npanic: out of memory",
-  "title": "🔴 payments in shop is still crash-looping."
+  "text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\nLast output:\npanic: out of memory",
+  "title": "🔴 service-b in shop is still crash-looping."
 }

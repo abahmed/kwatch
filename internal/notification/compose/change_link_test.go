@@ -12,7 +12,7 @@ import (
 // A change that records the end of a link says what ended, between the
 // two objects, instead of a field path.
 func TestNoCauseNamesAnEndedLinkInWords(t *testing.T) {
-	svc := inventory.CoreID(kube.KindService, "shop", "payments")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-b")
 	api := inventory.CoreID(kube.KindDeployment, "shop", "api")
 	cm := inventory.CoreID(kube.KindConfigMap, "shop", "app-config")
 	d := announce(unclearIncident(false))
@@ -26,7 +26,7 @@ func TestNoCauseNamesAnEndedLinkInWords(t *testing.T) {
 
 	text := notification.Text(Writer{}.Write(d, at(15, 0)))
 
-	want := "In the last 30 minutes in shop: service payments stopped " +
+	want := "In the last 30 minutes in shop: service service-b stopped " +
 		"routing to api at 14:12 UTC by bob; api no longer uses config " +
 		"map app-config at 14:10 UTC."
 	if !strings.Contains(text, want) {

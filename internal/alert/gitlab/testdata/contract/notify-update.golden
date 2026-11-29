@@ -3,5 +3,5 @@ Content-Type: application/json
 PRIVATE-TOKEN: <redacted>
 
 {
-  "body": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```"
+  "body": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```"
 }

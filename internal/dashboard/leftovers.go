@@ -88,22 +88,35 @@ func leftoverWhat(p incident.Incident) (string, bool) {
 		return fmt.Sprintf("%d workloads of namespace %s %s them "+
 			"traffic.", n, p.Root.Name, verb), true
 	}
+	return fmt.Sprintf("Leftovers of %s: %d objects it left behind "+
+		"while it %s.", rootWords(p.Root), n, leftoverRootState(p)), true
+}
+
+// leftoverRootState says what is wrong with a leftover group's root. A
+// root that does not exist (Incident.RootMissing) is never said to have
+// no ready pods: that is only for a root that exists and is stopped.
+func leftoverRootState(p incident.Incident) string {
 	now, was := "is gone or has nothing ready",
 		"was gone or had nothing ready"
+	switch {
+	case p.RootMissing:
+		now, was = "does not exist", "was removed"
+	case hasMemberReason(p, reasons.WebhookBackendNotFound):
+		now, was = "is gone", "was gone"
+	case hasMemberReason(p, reasons.WebhookNoEndpoints):
+		now, was = "has no ready pods", "had no ready pods"
+	}
+	if p.State == incident.Resolved {
+		return was
+	}
+	return now
+}
+
+func hasMemberReason(p incident.Incident, reason string) bool {
 	for _, m := range p.Members {
-		switch m.Reason {
-		case reasons.WebhookBackendNotFound:
-			now, was = "is gone", "was gone"
-		case reasons.WebhookNoEndpoints:
-			if now != "is gone" {
-				now, was = "has no ready pods", "had no ready pods"
-			}
+		if m.Reason == reason {
+			return true
 		}
 	}
-	state := now
-	if p.State == incident.Resolved {
-		state = was
-	}
-	return fmt.Sprintf("Leftovers of %s: %d objects it left behind "+
-		"while it %s.", rootWords(p.Root), n, state), true
+	return false
 }

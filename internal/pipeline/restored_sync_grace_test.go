@@ -28,12 +28,12 @@ func TestRestoreGraceRunsFromTheSourceSync(t *testing.T) {
 
 	// The caches sync late, 9 minutes in; the workload looks healthy.
 	h.run(start.Add(9*time.Minute), 10*time.Second)
-	d, rs := deployment("payments")
+	d, rs := deployment("service-b")
 	d.Status.ReadyReplicas, d.Status.AvailableReplicas = 2, 2
 	h.add(kube.NodeSchema{}, node("n1", time.Time{}))
 	h.add(kube.DeploymentSchema(), d)
 	h.add(kube.ReplicaSetSchema(), rs)
-	h.add(kube.PodSchema{}, pod("payments-1", rs.Name, "n1", true, h.now))
+	h.add(kube.PodSchema{}, pod("service-b-1", rs.Name, "n1", true, h.now))
 	synced := h.now
 	h.engine.reconcileDowntime()
 

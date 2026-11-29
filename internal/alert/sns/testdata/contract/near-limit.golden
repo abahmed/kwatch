@@ -2,9 +2,9 @@ POST /
 Content-Type: application/x-www-form-urlencoded
 
 Action=Publish
-Message=🔴 payments in shop is crash-looping. Last output:
+Message=🔴 service-b in shop is crash-looping. Last output:
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3025 runes sha256:3e75606c5354f1855de2209c]…xxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3026 runes sha256:ad1f17d1e229f2325fdb1472]…xxxxx
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 Last output:
@@ -15,6 +15,6 @@ MessageAttributes.entry.1.Value.StringValue=kwatch-dev-p-big
 MessageAttributes.entry.2.Name=kwatch.status
 MessageAttributes.entry.2.Value.DataType=String
 MessageAttributes.entry.2.Value.StringValue=critical
-Subject=payments in shop is crash-looping.
+Subject=service-b in shop is crash-looping.
 TopicArn=arn:aws:sns:us-east-1:123456789012:kwatch
 Version=2010-03-31

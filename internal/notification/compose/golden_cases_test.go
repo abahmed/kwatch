@@ -71,39 +71,39 @@ func announce(p incident.Incident) incident.Decision {
 }
 
 var (
-	payments   = inventory.CoreID(kube.KindDeployment, "shop", "payments")
-	paymentsCt = inventory.CoreID(kube.KindContainer, "shop",
-		"payments-7d9f/app")
+	serviceB   = inventory.CoreID(kube.KindDeployment, "shop", "service-b")
+	serviceBCt = inventory.CoreID(kube.KindContainer, "shop",
+		"service-b-7d9f/app")
 )
 
 func badRollout() incident.Incident {
 	crash := detection.Finding{
-		Entity: paymentsCt, Reason: reasons.CrashLoopBackOff,
+		Entity: serviceBCt, Reason: reasons.CrashLoopBackOff,
 		Severity: detection.Critical, Since: at(2, 20),
 		Summary: "Container is crash looping",
 		Evidence: []detection.Evidence{{Label: "error",
 			Value: "panic: STRIPE_KEY is not set"}},
 	}
 	return incident.Incident{
-		ID: "inc-1", Root: payments, Tier: incident.Page,
+		ID: "inc-1", Root: serviceB, Tier: incident.Page,
 		State: incident.Open, Opened: at(2, 20), Announced: at(5, 0),
 		Revision: 1, Members: members(crash),
-		Impact: []inventory.EntityID{payments,
-			inventory.CoreID(kube.KindService, "shop", "payments"),
+		Impact: []inventory.EntityID{serviceB,
+			inventory.CoreID(kube.KindService, "shop", "service-b"),
 			inventory.CoreID(kube.KindIngress, "shop", "storefront"),
 			inventory.CoreID(kube.KindDeployment, "shop", "checkout"),
 		},
 		Cause: &rootcause.CauseRecord{
-			Root: payments, Score: 0.95, RollbackRevision: "13",
+			Root: serviceB, Score: 0.95, RollbackRevision: "13",
 			PreviousServed: true,
-			Chain:          []inventory.EntityID{payments, paymentsCt},
-			Change: &inventory.Change{Entity: payments, At: at(2, 0),
+			Chain:          []inventory.EntityID{serviceB, serviceBCt},
+			Change: &inventory.Change{Entity: serviceB, At: at(2, 0),
 				Actor: "alice", Revision: "14",
 				Fields: []inventory.FieldChange{{
 					Path:   "spec.template.spec.containers[0].image",
-					Before: "payments:2.2", After: "payments:2.3"}}},
-			Summary: "the rollout that changed image payments:2.2 → " +
-				"payments:2.3",
+					Before: "service-b:2.2", After: "service-b:2.3"}}},
+			Summary: "the rollout that changed image service-b:2.2 → " +
+				"service-b:2.3",
 			Proof: []rootcause.Proof{
 				{Text: "only pods of the new revision fail", Weight: 0.3,
 					Supports: true},
@@ -134,19 +134,19 @@ func writeNodeMemoryHog() notification.Message {
 		),
 		Impact: []inventory.EntityID{node,
 			inventory.CoreID(kube.KindDeployment, "shop", "api"),
-			inventory.CoreID(kube.KindDeployment, "shop", "web")},
+			inventory.CoreID(kube.KindDeployment, "shop", "service-a")},
 	}
 	return Writer{}.Write(announce(p), at(6, 0))
 }
 
 func writeUnknownUnverified() notification.Message {
-	invoices := inventory.CoreID(kube.KindDeployment, "billing", "invoices")
-	ct := inventory.CoreID(kube.KindContainer, "billing",
+	invoices := inventory.CoreID(kube.KindDeployment, "service-c", "invoices")
+	ct := inventory.CoreID(kube.KindContainer, "service-c",
 		"invoices-5c8/app")
 	p := incident.Incident{
 		ID: "inc-3", Root: invoices, Tier: incident.Notify,
 		State: incident.Open, Opened: at(0, 0), Revision: 1,
-		Unverified: []string{"secrets in billing"},
+		Unverified: []string{"secrets in service-c"},
 		Members: members(detection.Finding{Entity: ct,
 			Reason: reasons.CrashLoopBackOff, Severity: detection.Critical,
 			Since: at(0, 0), Summary: "Container is crash looping",
@@ -194,7 +194,7 @@ func writeSpreading() notification.Message {
 	p.Revision = 2
 	p.Timeline = []incident.Event{
 		{At: at(2, 20), Text: "Container is crash looping " +
-			"(container shop/payments-7d9f/app)"},
+			"(container shop/service-b-7d9f/app)"},
 		{At: at(7, 0), Text: backends.Summary + " (service shop/cart)",
 			Entity: aboutEntity(cart)},
 	}
@@ -238,7 +238,7 @@ func writeResolvedByRollback() notification.Message {
 	d := incident.Decision{Action: incident.Resolve, Incident: p,
 		Reason: "healthy for 2m"}
 	return Writer{}.WriteResolvedBy(d, at(11, 30), inventory.Change{
-		Entity: payments, At: at(9, 0), Actor: "alice", Revision: "13"})
+		Entity: serviceB, At: at(9, 0), Actor: "alice", Revision: "13"})
 }
 
 func writeResolvedWithoutFix() notification.Message {
@@ -318,6 +318,6 @@ func writeNodeMemoryHogIncident() incident.Incident {
 // why it was made.
 func writeChangeCause() notification.Message {
 	p := badRollout()
-	p.Cause.Change.Cause = "bump payments to 2.3 for the refund fix"
+	p.Cause.Change.Cause = "bump service-b to 2.3 for the refund fix"
 	return Writer{}.Write(announce(p), at(5, 0))
 }

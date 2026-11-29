@@ -13,7 +13,7 @@ import (
 // (never carried) is not.
 func TestManagerIntroducesOnlyListedOpenIncidents(t *testing.T) {
 	r := newRig(t, Config{})
-	root := inventory.CoreID(kube.KindPod, "shop", "web")
+	root := inventory.CoreID(kube.KindPod, "shop", "service-a")
 	r.m.Restore([]Record{{ID: "a", Tier: Notify, State: Open, Root: root,
 		Opened: t0, Announced: t0, PagedKnown: true}}, time.Time{})
 
@@ -34,8 +34,8 @@ func TestManagerIntroducesOnlyListedOpenIncidents(t *testing.T) {
 // a resolved or quiet one awaits nothing.
 func TestAwaitsListing(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
 	id := r.only().ID
 	if !r.m.AwaitsListing(id) {
 		t.Fatal("an open incident not rolled up awaits its listing")

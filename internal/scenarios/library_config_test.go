@@ -74,7 +74,7 @@ func missingSecret() scenario {
 			Name: "missing-secret",
 			Description: "A new Deployment's pods reference a Secret that " +
 				"does not exist and fail with CreateContainerConfigError.",
-			Root: "secret/billing/stripe-api", Tier: "notify",
+			Root: "secret/service-c/stripe-api", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2", "zone//zone-a",
 				"registry//registry.example.com"},
@@ -82,7 +82,7 @@ func missingSecret() scenario {
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.after(time.Minute)
-			w := c.deployment("billing", "invoicer",
+			w := c.deployment("service-c", "invoicer",
 				"registry.example.com/invoicer:1.0", 2)
 			name := c.n("stripe-api")
 			configTemplate(w, func(spec *corev1.PodSpec) {
@@ -116,17 +116,17 @@ func configMapChange() scenario {
 		expect: expectation{
 			Name: "configmap-change",
 			Description: "A ConfigMap edit breaks the mounted app.yaml; " +
-				"every pod reloads, exits and crash-loops with an " +
+				"every pod restarts, exits and crash-loops with an " +
 				"error naming the key.",
-			Root: "configmap/web/frontend-config", Tier: "notify",
+			Root: "configmap/service-a/frontend-config", Tier: "notify",
 			MaxMessages: 2,
-			MustNotBlame: []string{"deployment/web/frontend", "node//n1",
+			MustNotBlame: []string{"deployment/service-a/frontend", "node//n1",
 				"node//n2", "zone//zone-a"},
 		},
 		build: func(c *cluster) {
-			cm := configMap(c, "web", "frontend-config",
+			cm := configMap(c, "service-a", "frontend-config",
 				map[string]string{"app.yaml": "max_connections: 100"})
-			w := c.deployment("web", "frontend",
+			w := c.deployment("service-a", "frontend",
 				"registry.example.com/frontend:7.2", 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.Volumes = []corev1.Volume{{
@@ -218,14 +218,14 @@ func runAsNonRootRejected() scenario {
 			Name: "config-run-as-non-root-rejected",
 			Description: "New pods fail with CreateContainerConfigError " +
 				"because the image runs as root under runAsNonRoot.",
-			Root: "deployment/billing/ledger", Tier: "notify",
+			Root: "deployment/service-c/ledger", Tier: "notify",
 			MaxMessages:  2,
 			MustNotBlame: []string{"node//n1", "node//n2", "zone//zone-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.after(time.Minute)
-			w := c.deployment("billing", "ledger",
+			w := c.deployment("service-c", "ledger",
 				"registry.example.com/ledger:2.0", 2)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.Containers[0].SecurityContext = &corev1.SecurityContext{
@@ -235,7 +235,7 @@ func runAsNonRootRejected() scenario {
 			w.setReady(0)
 			c.create(w.objects())
 			message := "container has runAsNonRoot and image will run " +
-				"as root (pod: \"ledger_billing\", container: app)"
+				"as root (pod: \"ledger_service-c\", container: app)"
 			for i := range 2 {
 				c.create(w.pod(i, "n"+itoa(i+1), startedNow,
 					waiting("CreateContainerConfigError", message)))

@@ -30,13 +30,13 @@ func nodeMemoryPressureEviction() scenario {
 				"nodes stay healthy.",
 			Root: "node//n1", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/orders",
-				"deployment/shop/payments", "deployment/shop/cart",
+				"deployment/shop/service-b", "deployment/shop/cart",
 				"zone//zone-a"},
 		},
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"orders", "payments",
+			pool := nodePool(c, "shop", []string{"orders", "service-b",
 				"cart"}, []string{"n1", "n2"})
 			c.after(time.Minute)
 			pressured := last(c, n1)
@@ -50,7 +50,7 @@ func nodeMemoryPressureEviction() scenario {
 			c.warn(c.warningEvent(pressured, "Node", "EvictionThresholdMet",
 				"Attempting to reclaim memory", "kubelet", 1))
 			c.after(20 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				pod := w.pod(0, "n1", nodeEvictedForMemory)
 				c.update(pod)
 				c.warn(c.warningEvent(pod, "Pod", "Evicted",
@@ -59,7 +59,7 @@ func nodeMemoryPressureEviction() scenario {
 				c.update(w.deployment, w.replicaSet)
 			}
 			c.after(15 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.create(w.pod(2, "n3", startedNow))
 				w.setReady(2)
 				c.update(w.deployment, w.replicaSet)
@@ -96,17 +96,17 @@ func nodeLostNotReady() scenario {
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")
 			c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-			fleet := nodeFleet(c, "apps", names, []string{"n1", "n2"})
+			pool := nodePool(c, "apps", names, []string{"n1", "n2"})
 			c.after(time.Minute)
 			nodeLose(c, n1)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(1)
 				c.update(w.deployment, w.replicaSet)
 			}
 			c.after(5 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady, nodeTaintEvicted))
 				c.create(w.pod(2, "n3", startedNow))
 				w.setReady(2)
@@ -133,8 +133,8 @@ func nodeHealthyAppCrash() scenario {
 			c.list(n1, c.node("n2", "zone-a"))
 			w := c.deployment("shop", "api", "registry.example.com/api:3.4",
 				2)
-			healthy := c.deployment("shop", "web",
-				"registry.example.com/web:1.9", 1)
+			healthy := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:1.9", 1)
 			c.list(w.objects())
 			c.list(healthy.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"), healthy.pod(0, "n1"))
@@ -167,8 +167,8 @@ func nodeCordonedAppCrash() scenario {
 			c.list(n1, c.node("n2", "zone-a"))
 			w := c.deployment("shop", "worker",
 				"registry.example.com/worker:5.0", 1)
-			other := c.deployment("shop", "web",
-				"registry.example.com/web:1.9", 1)
+			other := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:1.9", 1)
 			c.list(w.objects())
 			c.list(other.objects())
 			c.list(w.pod(0, "n1"), other.pod(0, "n1"))
@@ -211,14 +211,14 @@ func nodeZoneFailure() scenario {
 				}
 			}
 			names := []string{"cart", "search", "catalog", "auth"}
-			fleet := nodeFleet(c, "shop", names,
+			pool := nodePool(c, "shop", names,
 				[]string{"a1", "b1", "c1", "b2"})
 			c.after(time.Minute)
 			for _, node := range lost {
 				nodeLose(c, node)
 			}
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(1, "b1", notReady), w.pod(3, "b2", notReady))
 				w.setReady(2)
 				c.update(w.deployment, w.replicaSet)
@@ -254,7 +254,7 @@ func nodeZoneOutageHealthyNodeCrash() scenario {
 				}
 			}
 			c.list(c.node("n4", "zone-b"))
-			fleet := nodeFleet(c, "shop", []string{"web"},
+			pool := nodePool(c, "shop", []string{"service-a"},
 				[]string{"n1", "n2", "n4"})
 			api := c.deployment("shop", "api",
 				"registry.example.com/api:3.4", 2)
@@ -265,10 +265,10 @@ func nodeZoneOutageHealthyNodeCrash() scenario {
 				nodeLose(c, node)
 			}
 			c.after(40 * time.Second)
-			c.update(fleet[0].pod(0, "n1", notReady),
-				fleet[0].pod(1, "n2", notReady))
-			fleet[0].setReady(1)
-			c.update(fleet[0].deployment, fleet[0].replicaSet)
+			c.update(pool[0].pod(0, "n1", notReady),
+				pool[0].pod(1, "n2", notReady))
+			pool[0].setReady(1)
+			c.update(pool[0].deployment, pool[0].replicaSet)
 			c.after(time.Minute)
 			nodeCrashWorkload(c, api, []string{"n3", "n3"},
 				"panic: assignment to entry in nil map")
@@ -276,11 +276,11 @@ func nodeZoneOutageHealthyNodeCrash() scenario {
 	}
 }
 
-// nodeFleet lists healthy Deployments with one replica on each node.
-func nodeFleet(
+// nodePool lists healthy Deployments with one replica on each node.
+func nodePool(
 	c *cluster, namespace string, names, nodes []string,
 ) []*workload {
-	fleet := make([]*workload, 0, len(names))
+	pool := make([]*workload, 0, len(names))
 	for _, name := range names {
 		w := c.deployment(namespace, name,
 			"registry.example.com/"+name+":1.0", int32(len(nodes)))
@@ -288,9 +288,9 @@ func nodeFleet(
 		for i, node := range nodes {
 			c.list(w.pod(i, node))
 		}
-		fleet = append(fleet, w)
+		pool = append(pool, w)
 	}
-	return fleet
+	return pool
 }
 
 // nodeLose marks a node unreachable, as the node lifecycle controller

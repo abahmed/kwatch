@@ -5,7 +5,7 @@ Authorization: Key <redacted>
 {
   "attributes": {
     "reason": "OOMKilled",
-    "summary": "🔴 payments in shop is still crash-looping."
+    "summary": "🔴 service-b in shop is still crash-looping."
   },
   "environment": "Staging",
   "event": "incident",
@@ -14,6 +14,6 @@ Authorization: Key <redacted>
     "kwatch"
   ],
   "severity": "critical",
-  "text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\nLast output:\npanic: out of memory",
-  "value": "🔴 payments in shop is still crash-looping."
+  "text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\nLast output:\npanic: out of memory",
+  "value": "🔴 service-b in shop is still crash-looping."
 }

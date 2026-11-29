@@ -9,14 +9,14 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// impactRig is the shop Deployment "web" with one crashing pod, a
+// impactRig is the shop Deployment "service-a" with one crashing pod, a
 // Service selecting it, and the Service's EndpointSlice.
 type impactRig struct {
 	*rig
 	pod, deploy, service, slice inventory.EntityID
 }
 
-// newImpactRig builds web with desired and ready replicas and a Service
+// newImpactRig builds service-a with desired and ready replicas and a Service
 // of serviceType whose slice reports readyEndpoints of total (no slice
 // when total is negative). The
 // Ingress that routes to it exists only when ingress is true.
@@ -25,16 +25,16 @@ func newImpactRig(
 	desired, ready, total, readyEndpoints float64,
 ) *impactRig {
 	r := &impactRig{rig: newRig(t, Config{})}
-	r.pod, r.deploy = workload(r.rig, "web")
-	r.service = entity(kube.KindService, "web")
-	r.slice = entity(kube.KindEndpointSlice, "web-x")
+	r.pod, r.deploy = workload(r.rig, "service-a")
+	r.service = entity(kube.KindService, "service-a")
+	r.slice = entity(kube.KindEndpointSlice, "service-a-x")
 	r.observeWith(r.deploy, map[string]inventory.Value{
 		kube.AttrReplicas:       inventory.Number(desired),
 		kube.AttrReadyReplicas:  inventory.Number(ready),
-		kube.AttrTemplateLabels: inventory.Text("app=web"),
+		kube.AttrTemplateLabels: inventory.Text("app=service-a"),
 	})
 	r.observeWith(r.service, map[string]inventory.Value{
-		kube.AttrSelector:    inventory.Text("app=web"),
+		kube.AttrSelector:    inventory.Text("app=service-a"),
 		kube.AttrServiceType: inventory.Text(serviceType),
 	})
 	if total >= 0 {
@@ -46,7 +46,7 @@ func newImpactRig(
 		r.relate(r.slice, inventory.Backs, r.service)
 	}
 	if ingress {
-		r.relate(entity(kube.KindIngress, "web"), inventory.RoutesTo,
+		r.relate(entity(kube.KindIngress, "service-a"), inventory.RoutesTo,
 			r.service)
 	}
 	return r

@@ -25,7 +25,7 @@ type layoutCheck struct {
 
 // layoutChecks are the layout promises the dashboard makes: a compact
 // Issues toolbar with a screenful of rows, a kwatch verdict that never
-// says "working" beside a "still loading" notice, one row of links on a
+// says "working" beside a "still loading" notice, one compact header row on a
 // phone, settings advice only for a refused channel, and the
 // notifications switch in the side bar.
 var layoutChecks = []layoutCheck{
@@ -48,20 +48,17 @@ var layoutChecks = []layoutCheck{
   return "";
 })()`},
 	{name: "phone nav", path: "/", w: 390, h: 844,
-		ready: ".nav a", script: `(() => {
-  // Every link shows whole, under its one name; they may wrap to a
-  // second row, never scroll out of sight.
-  const nav = document.querySelector(".nav");
-  const tops = new Set([...nav.querySelectorAll("a")].
-    map((a) => Math.round(a.getBoundingClientRect().top)));
-  if (tops.size > 2) return "the links take " + tops.size + " rows";
-  for (const a of nav.querySelectorAll("a")) {
-    const cut = a.getBoundingClientRect().right -
-      nav.getBoundingClientRect().right;
-    if (cut > 0.5) return "'" + a.textContent.trim() + "' is cut off by " +
-      Math.round(cut) + "px";
+		ready: "[data-menu-btn]", script: `(() => {
+  // One compact row: the logo and a Menu button; the links wait in the
+  // menu, which is closed.
+  const side = document.querySelector(".side").getBoundingClientRect();
+  if (side.height > 64) return "the header is " + Math.round(side.height) +
+    "px tall";
+  const b = document.querySelector("[data-menu-btn]");
+  if (!b.getClientRects().length) return "no Menu button";
+  if (document.querySelector(".nav").getClientRects().length) {
+    return "the links show with the menu closed";
   }
-  if (!/kwatch\shealth/.test(nav.textContent)) return "kwatch health renamed";
   const wide = document.documentElement.scrollWidth - innerWidth;
   return wide > 0 ? "the page scrolls sideways by " + wide + "px" : "";
 })()`},
@@ -202,7 +199,7 @@ var fitPages = []struct{ name, path, ready string }{
 func TestBrowserNoEmptyScroll(t *testing.T) {
 	items := []incident.Incident{
 		testIncident("fit-1", "shop", -10*time.Minute),
-		testIncident("fit-2", "pay", -20*time.Minute),
+		testIncident("fit-2", "service-i", -20*time.Minute),
 	}
 	// Real scrollbars, as a desktop with a mouse draws them.
 	ctx, srv := browserSetupWith(t, items,

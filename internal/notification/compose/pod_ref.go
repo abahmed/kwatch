@@ -9,7 +9,7 @@ import (
 )
 
 // replacedOwners are the controllers whose pods get new names when
-// they are replaced, by the short name kubectl takes ("deploy/web").
+// they are replaced, by the short name kubectl takes ("deploy/service-a").
 // A StatefulSet is not one: its pods keep their names ("db-0"). A
 // CronJob is not one either: kubectl cannot read its logs, and each
 // run is a pod of its own Job.
@@ -56,7 +56,7 @@ func (r podRef) owned() bool {
 	return r.owner.Name != ""
 }
 
-// logs is the "kubectl logs" target: "deploy/web -c app", or the pod
+// logs is the "kubectl logs" target: "deploy/service-a -c app", or the pod
 // and container by name.
 func (r podRef) logs() string {
 	target := quote(r.pod)
@@ -70,7 +70,7 @@ func (r podRef) logs() string {
 }
 
 // describe is the "kubectl describe" target: every pod named after the
-// controller ("pods web-", kubectl matches the name prefix), so the
+// controller ("pods service-a-", kubectl matches the name prefix), so the
 // replacement pod is described too, or the one pod by name.
 func (r podRef) describe() string {
 	if r.owned() {

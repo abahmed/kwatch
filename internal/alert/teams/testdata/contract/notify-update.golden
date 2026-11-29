@@ -8,13 +8,13 @@ Content-Type: application/json
         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
         "body": [
           {
-            "text": "payments crashed in shop",
+            "text": "service-b crashed in shop",
             "type": "TextBlock",
             "weight": "Bolder",
             "wrap": true
           },
           {
-            "text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```",
+            "text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```",
             "type": "TextBlock",
             "wrap": true
           }
@@ -25,6 +25,6 @@ Content-Type: application/json
       "contentType": "application/vnd.microsoft.card.adaptive"
     }
   ],
-  "text": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```",
-  "title": "payments crashed in shop"
+  "text": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\n```\npanic: out of memory\n```",
+  "title": "service-b crashed in shop"
 }

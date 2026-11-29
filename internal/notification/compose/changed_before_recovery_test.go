@@ -24,7 +24,7 @@ func recoveredWith(minutesBefore ...int) incident.Decision {
 	d.Incident.Members = nil
 	for _, m := range minutesBefore {
 		d.Incident.Journal.Changes = append(d.Incident.Journal.Changes,
-			inventory.Change{Entity: workload("payments"),
+			inventory.Change{Entity: workload("service-b"),
 				At: end.Add(-time.Duration(m) * time.Minute),
 				Fields: []inventory.FieldChange{{Path: "image",
 					Before: "v" + strconv.Itoa(m),
@@ -63,7 +63,7 @@ func TestResolveSkipsChangesOutsideTheWindow(t *testing.T) {
 	d := recoveredWith(1, 25)
 	d.Incident.Opened = d.Incident.Resolved.Add(-10 * time.Minute)
 	d.Incident.Journal.Changes = append(d.Incident.Journal.Changes,
-		inventory.Change{Entity: workload("payments"),
+		inventory.Change{Entity: workload("service-b"),
 			At: d.Incident.Resolved.Add(-12 * time.Minute)})
 
 	note := Writer{}.Write(d, d.Incident.Resolved).Note

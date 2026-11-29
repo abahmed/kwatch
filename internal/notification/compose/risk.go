@@ -115,3 +115,23 @@ func memoryEviction(f caseFacts) bool {
 	}
 	return false
 }
+
+// isRiskReason reports a configuration risk's reason. A risk is never
+// why an incident alerts: the reasons an incident's route names (which
+// providers show and route by, and the decision log records) are its
+// failures only. A digest's list of risks routes by them on its own.
+func isRiskReason(reason string) bool {
+	return strings.HasPrefix(reason, reasons.RiskPrefix)
+}
+
+// withoutRisks drops risk reasons from a route an earlier version
+// persisted with them.
+func withoutRisks(list []string) []string {
+	var out []string
+	for _, r := range list {
+		if !isRiskReason(r) {
+			out = append(out, r)
+		}
+	}
+	return out
+}

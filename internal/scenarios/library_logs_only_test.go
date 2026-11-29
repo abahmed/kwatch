@@ -43,7 +43,7 @@ func redisStormLogsLate() scenario {
 
 func redisStormLogs(lag time.Duration) scenario {
 	apps := []string{"shop/cart", "shop/session", "shop/search",
-		"billing/ledger", "billing/invoicer", "billing/exporter"}
+		"service-c/ledger", "service-c/invoicer", "service-c/exporter"}
 	notBlamed := []string{"node//s1", "node//s2"}
 	for _, app := range apps {
 		notBlamed = append(notBlamed, "deployment/"+app)
@@ -61,12 +61,12 @@ func redisStormLogs(lag time.Duration) scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("s1", "zone-a"), c.node("s2", "zone-b"))
-			var fleet []*workload
+			var pool []*workload
 			for _, app := range apps {
-				fleet = append(fleet, sharedErrorApp(c, app))
+				pool = append(pool, sharedErrorApp(c, app))
 			}
 			c.after(3 * time.Minute)
-			logsOnlyCrash(c, fleet, lag)
+			logsOnlyCrash(c, pool, lag)
 		},
 	}
 }
@@ -75,14 +75,14 @@ func redisStormLogs(lag time.Duration) scenario {
 // and no termination message, then records the first error line of the
 // previous log the crash-log round would have read, lag after the
 // restart.
-func logsOnlyCrash(c *cluster, fleet []*workload, lag time.Duration) {
+func logsOnlyCrash(c *cluster, pool []*workload, lag time.Duration) {
 	emitLog := func(id inventory.EntityID) {
 		c.emit(kube.CrashLogObservation(id, c.now,
 			[]string{"info: starting", redisConnectionLine}))
 	}
 	for restarts := int32(1); restarts <= 5; restarts++ {
 		var late []inventory.EntityID
-		for _, w := range fleet {
+		for _, w := range pool {
 			for replica, node := range []string{"s1", "s2"} {
 				pod := w.pod(replica, node, crashLoop(143, "Error", "",
 					restarts))

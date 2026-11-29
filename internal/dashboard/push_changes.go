@@ -62,7 +62,7 @@ func (s pushSnapshot) urgent() int {
 }
 
 // pushWhere is the issue's place, as the dashboard writes it:
-// "payments · deployment/api", or "whole cluster".
+// "service-b · deployment/api", or "whole cluster".
 func pushWhere(it IncidentListItem) string {
 	where := it.Namespace
 	if where == "" {

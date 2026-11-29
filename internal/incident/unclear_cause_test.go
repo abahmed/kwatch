@@ -16,12 +16,12 @@ import (
 // workload was considered and dropped has an unclear cause.
 func TestManagerMarksCauseUnclearAfterOutsideRejection(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, _ := workload(r, "web")
+	pod, _ := workload(r, "service-a")
 	r.rule.rejected[pod] = []explain.Rejection{{
 		Root:   entity(kube.KindSecret, "db"),
 		Reason: "confidence below the floor"}}
 
-	r.raise(at(0), podSig("web-0"))
+	r.raise(at(0), podSig("service-a-0"))
 
 	p := r.only()
 	assert.Nil(t, p.Cause)
@@ -33,13 +33,13 @@ func TestManagerMarksCauseUnclearAfterOutsideRejection(t *testing.T) {
 // has no unclear cause, it has none.
 func TestManagerOwnWorkloadRejectionIsNotUnclear(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	r.rule.rejected[pod] = []explain.Rejection{
 		{Root: pod, Reason: "confidence below the floor"},
 		{Root: deploy, Reason: "confidence below the floor"},
 	}
 
-	r.raise(at(0), podSig("web-0"))
+	r.raise(at(0), podSig("service-a-0"))
 
 	p := r.only()
 	assert.Nil(t, p.Cause)
@@ -50,17 +50,17 @@ func TestManagerOwnWorkloadRejectionIsNotUnclear(t *testing.T) {
 // does not revive it while the cause stands.
 func TestManagerFoundCauseClearsUnclear(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, _ := workload(r, "web")
+	pod, _ := workload(r, "service-a")
 	node := entity(kube.KindNode, "n1")
 	r.rule.rejected[pod] = []explain.Rejection{{
 		Root: node, Reason: "confidence below the floor"}}
-	web := podSig("web-0")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a-0")
+	r.raise(at(0), serviceA)
 	require.True(t, r.only().CauseUnclear)
 
 	delete(r.rule.rejected, pod)
 	r.cause(pod, node, "node ran out of memory")
-	r.raise(at(1), web)
+	r.raise(at(1), serviceA)
 
 	p := r.of(node)
 	assert.NotNil(t, p.Cause)
@@ -69,10 +69,10 @@ func TestManagerFoundCauseClearsUnclear(t *testing.T) {
 
 func TestRecordCauseUnclearRoundTrip(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, _ := workload(r, "web")
+	pod, _ := workload(r, "service-a")
 	r.rule.rejected[pod] = []explain.Rejection{{
 		Root: entity(kube.KindConfigMap, "cfg"), Reason: "vetoed"}}
-	announced(t, r, podSig("web-0"))
+	announced(t, r, podSig("service-a-0"))
 
 	raw, err := json.Marshal(r.m.Export())
 	require.NoError(t, err)
@@ -93,16 +93,16 @@ func TestRecordCauseUnclearRoundTrip(t *testing.T) {
 // not news worth an update.
 func TestManagerCauseUnclearDoesNotChangeDigest(t *testing.T) {
 	r := newRig(t, Config{})
-	pod, _ := workload(r, "web")
-	web := podSig("web-0")
-	announced(t, r, web)
+	pod, _ := workload(r, "service-a")
+	serviceA := podSig("service-a-0")
+	announced(t, r, serviceA)
 	before := r.only()
 	require.False(t, before.CauseUnclear)
 
 	r.rule.rejected[pod] = []explain.Rejection{{
 		Root:   inventory.CoreID(kube.KindSecret, "shop", "db"),
 		Reason: "confidence below the floor"}}
-	r.raise(at(DefaultSettle+1), web)
+	r.raise(at(DefaultSettle+1), serviceA)
 
 	after := r.only()
 	assert.True(t, after.CauseUnclear)

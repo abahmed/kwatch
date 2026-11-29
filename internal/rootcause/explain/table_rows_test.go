@@ -28,7 +28,7 @@ func nodeCase(
 		nodes := f.nodes("zone-a", "n1", "n2")
 		f.fail(nodes[0], nodeMode, failingH, 1, "")
 		a := f.workload("shop", "api", 2, nodes...)
-		b := f.workload("shop", "web", 2, nodes...)
+		b := f.workload("shop", "service-a", 2, nodes...)
 		f.fail(a[0], effectMode, failingH, 2, "")
 		f.fail(b[0], effectMode, failingH, 2, "")
 		return a[0]
@@ -107,10 +107,10 @@ var genericRowCases = []rowCase{
 			f.fail(svc, "NoEndpoints", failingH, 2, "")
 			return svc
 		}},
-	{row: "own-change", want: "httproute.gateway.networking.k8s.io/shop/web",
+	{row: "own-change", want: "httproute.gateway.networking.k8s.io/shop/service-a",
 		build: func(f *fixture) inventory.EntityID {
 			route := inventory.NewEntityID("gateway.networking.k8s.io",
-				"httproute", "shop", "web")
+				"httproute", "shop", "service-a")
 			f.add(route)
 			f.change(route, 1, "spec")
 			f.fail(route, "Condition.Accepted", degradedH, 2, "")

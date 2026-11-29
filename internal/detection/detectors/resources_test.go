@@ -16,7 +16,7 @@ import (
 func containerWith(attrs map[string]inventory.Value,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	id := newID(kube.KindContainer, "default", "web/app")
+	id := newID(kube.KindContainer, "default", "service-a/app")
 	put(m, id, t0, attrs)
 	return m, id
 }
@@ -165,13 +165,13 @@ func TestContainerResourcesThrottledPendingRecheck(t *testing.T) {
 func podWithContainers(limits ...float64,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	pod := newID(kube.KindPod, "default", "web")
+	pod := newID(kube.KindPod, "default", "service-a")
 	put(m, pod, t0, map[string]inventory.Value{
 		kube.AttrEphemeralUsed: inventory.Number(90),
 	})
 	for i, limit := range limits {
 		c := newID(kube.KindContainer, "default",
-			"web/c"+string(rune('a'+i)))
+			"service-a/c"+string(rune('a'+i)))
 		put(m, c, t0, map[string]inventory.Value{
 			kube.AttrEphemeralLimit: inventory.Number(limit),
 		})
@@ -254,10 +254,10 @@ func overcommittedNode(cpuLimit, memLimit float64,
 		kube.AttrCPUAllocatable:    inventory.Number(1000),
 		kube.AttrMemoryAllocatable: inventory.Number(1000),
 	})
-	pod := newID(kube.KindPod, "default", "web")
+	pod := newID(kube.KindPod, "default", "service-a")
 	put(m, pod, t0, nil)
 	link(m, pod, inventory.RunsOn, node)
-	c := newID(kube.KindContainer, "default", "web/app")
+	c := newID(kube.KindContainer, "default", "service-a/app")
 	put(m, c, t0, map[string]inventory.Value{
 		kube.AttrCPULimit:    inventory.Number(cpuLimit),
 		kube.AttrMemoryLimit: inventory.Number(memLimit),
@@ -281,7 +281,7 @@ func TestNodeHealthIgnoresLimitsAboveCapacity(t *testing.T) {
 // ephemeral limit makes the summed limit meaningless for pod-wide use.
 func TestPodStorageNeedsEveryContainerLimited(t *testing.T) {
 	m, pod := podWithContainers(100)
-	free := newID(kube.KindContainer, "default", "web/free")
+	free := newID(kube.KindContainer, "default", "service-a/free")
 	put(m, free, t0, nil)
 	link(m, free, inventory.PartOf, pod)
 

@@ -8,7 +8,7 @@ Content-Type: application/json
     },
     "elements": [
       {
-        "content": "✅ payments in shop is healthy again. It ran for 10 minutes without a restart.",
+        "content": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
         "tag": "markdown"
       }
     ],

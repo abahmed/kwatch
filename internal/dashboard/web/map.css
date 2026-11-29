@@ -20,7 +20,7 @@
 .map-node:focus { outline: none; }
 .map-node:focus-visible rect { stroke: var(--text); stroke-width: 3.5; }
 .map-more { margin-top: 10px; }
-.map-more > summary { cursor: pointer; width: fit-content; color: var(--text-muted); font-size: var(--t-small); }
+.map-more-h { margin: 0; width: fit-content; color: var(--text-muted); font-size: var(--t-small); }
 .map-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); }
 .map-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .map-li { font-weight: 600; }
@@ -31,5 +31,5 @@
 @media (max-width: 700px) {
   .map-canvas { display: none; }
   .map-more { margin-top: 0; }
-  .map-more > summary { display: none; }
+  .map-more-h { display: none; }
 }

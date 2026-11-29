@@ -38,9 +38,9 @@ func provisionerScaledToZero() scenario {
 }
 
 // provisionerLookAlike: a scaled-to-zero Deployment shares only the
-// first word of the provisioner's name ("ebs-billing-controller" for
+// first word of the provisioner's name ("ebs-service-c-controller" for
 // "ebs.csi.example.com"). It is not what serves the class, so the claim
-// stays the root and the billing Deployment is not blamed.
+// stays the root and the service-c Deployment is not blamed.
 func provisionerLookAlike() scenario {
 	return scenario{
 		expect: expectation{
@@ -50,18 +50,18 @@ func provisionerLookAlike() scenario {
 			Root: "persistentvolumeclaim/data/orders-db",
 			Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{
-				"deployment/kube-system/ebs-billing-controller"},
+				"deployment/kube-system/ebs-service-c-controller"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			class := scheduleClass(c, "gp", storagev1.VolumeBindingImmediate)
 			class.Provisioner = "ebs.csi.example.com"
 			c.list(class)
-			billing := c.deployment("kube-system", "ebs-billing-controller",
-				"registry.example.com/billing:2", 1)
-			billing.deployment.Spec.Replicas = new(int32)
-			billing.setReady(0)
-			c.list(billing.objects())
+			serviceC := c.deployment("kube-system", "ebs-service-c-controller",
+				"registry.example.com/service-c:2", 1)
+			serviceC.deployment.Spec.Replicas = new(int32)
+			serviceC.setReady(0)
+			c.list(serviceC.objects())
 			c.after(time.Hour)
 			claim := scheduleClaim(c, "data", "orders-db", "gp")
 			c.create(claim)

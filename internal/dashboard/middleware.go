@@ -79,8 +79,9 @@ func (r *statusRecorder) Write(b []byte) (int, error) {
 
 // accessLog logs one line per request: remote host, method, path and
 // status. It never logs headers, so the token never reaches the log.
-// An open page polls every few seconds, so a successful read is logged
-// only at verbosity 2. A 401 or 404 is something anyone can cause at
+// An open page polls every few seconds, so a successful read, and a
+// successful routine POST poll (routinePolls), is logged only at
+// verbosity 2. A 401 or 404 is something anyone can cause at
 // will, so it is logged at verbosity 1; sign-in, sign-out and the other
 // failures (403, 429, 5xx) stay at the default level.
 func accessLog(next http.Handler) http.Handler {
@@ -91,7 +92,8 @@ func accessLog(next http.Handler) http.Handler {
 			rec.status = http.StatusOK
 		}
 		verbosity := klog.Level(0)
-		if r.Method == http.MethodGet && rec.status < http.StatusBadRequest {
+		if rec.status < http.StatusBadRequest &&
+			(r.Method == http.MethodGet || routinePoll(r, rec.status)) {
 			verbosity = 2
 		}
 		if rec.status == http.StatusUnauthorized ||
@@ -103,6 +105,19 @@ func accessLog(next http.Handler) http.Handler {
 			"remote", remoteHost(r), "method", r.Method,
 			"path", r.URL.Path, "status", rec.status)
 	})
+}
+
+// routinePolls are the paths an open page calls on a timer with POST
+// (the push status, about every 30 s per browser). A success there says
+// nothing new, so it is logged at verbosity 2 like a read.
+var routinePolls = map[string]bool{
+	"/api/push/status": true,
+}
+
+// routinePoll reports a successful (2xx) call to one of routinePolls.
+func routinePoll(r *http.Request, status int) bool {
+	return routinePolls[r.URL.Path] &&
+		status >= http.StatusOK && status < http.StatusMultipleChoices
 }
 
 // remoteHost is the client address without its port, so limits and logs

@@ -18,6 +18,14 @@ func (m Mode) Within(parent Mode) bool {
 	return m == parent || strings.HasPrefix(string(m), string(parent)+".")
 }
 
+// CrashLoops reports a mode of a container that keeps failing: a crash
+// loop, or a memory kill of any kind, which the kubelet restarts over
+// and over. A mode that only waits, such as Pending or NotReady, is not
+// one.
+func (m Mode) CrashLoops() bool {
+	return m == ModeCrashLoop || m.Within(ModeOOMKilled)
+}
+
 // Family is the first segment of a mode: "CrashLoop.Panic" is a
 // "CrashLoop".
 func (m Mode) Family() Mode {

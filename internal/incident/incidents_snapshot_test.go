@@ -7,7 +7,7 @@ import (
 
 func TestManagerIncidentsAreDetachedAndSorted(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	r.raise(at(0), podSig("api"))
 
 	got := r.m.Incidents()
@@ -41,7 +41,7 @@ func TestManagerIncidentsAreSafeDuringApply(t *testing.T) {
 		}
 	}()
 	for i := 0; i < 50; i++ {
-		r.raise(at(0), podSig("web"))
+		r.raise(at(0), podSig("service-a"))
 		r.tick(at(0))
 	}
 	close(done)

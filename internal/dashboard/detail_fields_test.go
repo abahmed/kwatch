@@ -83,6 +83,8 @@ func TestEventKindsCoverEveryTimelineNote(t *testing.T) {
 		"resolved: " + incident.StoppedTrackingPrefix + "1h": {
 			"resolved", "stopped_tracking"},
 		"resolved: something else": {"resolved", "other"},
+		"resolved: " + string(incident.ReasonDeletedWhileFailing): {
+			"resolved", "removed"},
 	}
 	for text, want := range cases {
 		kind, reason := classifyEvent(text)

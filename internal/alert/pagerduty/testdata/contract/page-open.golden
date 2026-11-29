@@ -7,7 +7,7 @@ Content-Type: application/json
   "payload": {
     "custom_details": {
       "cluster": "dev",
-      "details": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.",
+      "details": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.",
       "namespaces": [
         "shop"
       ],
@@ -20,7 +20,7 @@ Content-Type: application/json
     },
     "severity": "critical",
     "source": "dev",
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   },
   "routing_key": "<secret>"
 }

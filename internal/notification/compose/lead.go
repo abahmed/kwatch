@@ -124,7 +124,7 @@ func failingNodes(f caseFacts) (int, string) {
 
 // blamedChange is the change the lead blames, or nil. A change is not
 // blamed when the changed object's own condition says more: "service
-// payments has no endpoints" beats "service payments changed". Taints
+// service-b has no endpoints" beats "service service-b changed". Taints
 // the node controller sets are not anybody's change at all.
 func blamedChange(f caseFacts) *inventory.Change {
 	cause := f.p.Cause
@@ -156,8 +156,8 @@ func systemChange(change inventory.Change) bool {
 	return incident.SystemChange(change)
 }
 
-// changeLead blames a change: "payments is down in shop after the
-// 14:02 release of payments:2.3".
+// changeLead blames a change: "service-b is down in shop after the
+// 14:02 release of service-b:2.3".
 func changeLead(f caseFacts) string {
 	workload := affectedWorkload(f)
 	text := shortName(workload) + " " + stateWords(f.p)
@@ -179,7 +179,7 @@ func stateWords(p incident.Incident) string {
 }
 
 // changePhrase names a change the way people refer to it: "the 14:02
-// release of payments:2.3" or "the 14:02 change to config map cfg".
+// release of service-b:2.3" or "the 14:02 change to config map cfg".
 func changePhrase(change inventory.Change, workload inventory.EntityID,
 ) string {
 	at := "the " + clock(change.At)
@@ -245,10 +245,11 @@ func selfCause(cause *rootcause.CauseRecord) bool {
 		cause.Rule == explain.RuleCalledServiceBackendsFailing)
 }
 
-// selfLead is only the subject's state. "It is failing because it is
-// failing on its own" says nothing, so the lead stops before "because".
+// selfLead is the subject's state. "It is failing because it is
+// failing on its own" says nothing, so the lead stops before "because";
+// a fatal line at start says why, and follows it (selfStartClause).
 func selfLead(f caseFacts) string {
-	return symptomState(f, symptomSubject(f))
+	return symptomState(f, symptomSubject(f)) + selfStartClause(f)
 }
 
 // causedLead blames another entity: "api in shop is crash looping
@@ -264,7 +265,7 @@ func causedLead(f caseFacts) string {
 	why := causePhrase(f.p.Cause, subject)
 	if why == "it "+fallbackCauseWords || f.p.Cause.PreviousFails ||
 		leftoverOnly(f) {
-		// "web is failing because it is failing" says nothing, nor
+		// "service-a is failing because it is failing" says nothing, nor
 		// does a release whose previous version fails the same way
 		// (previousFailsSentences): the state alone is said.
 		return ownLead(f)
@@ -273,9 +274,15 @@ func causedLead(f caseFacts) string {
 }
 
 // leftoverOnly reports a lead that joined the incident only as a
-// leftover of its root, not through its cause: no "because" for it.
+// leftover, of its root or of anything but its cause's root, not
+// through its cause: no "because" for it. A leftover of one removed
+// install is not explained by another one's Service.
 func leftoverOnly(f caseFacts) bool {
-	return f.ok && !f.p.Root.IsZero() && f.lead.Leftover == f.p.Root
+	if !f.ok || zeroID(f.lead.Leftover) {
+		return false
+	}
+	return f.lead.Leftover == f.p.Root ||
+		f.p.Cause == nil || f.lead.Leftover != f.p.Cause.Root
 }
 
 // symptomState is the subject and what is wrong with it, short enough

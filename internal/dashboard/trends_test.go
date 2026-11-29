@@ -42,7 +42,7 @@ func TestTrendsBucketsDaysInUTCAndInTheGivenZone(t *testing.T) {
 	items := []incident.Incident{
 		opened("a", "shop", incident.Page, late),
 		opened("b", "shop", incident.Notify, ago(6*24*time.Hour)),
-		opened("c", "web", incident.Digest, ago(7*24*time.Hour)),
+		opened("c", "service-a", incident.Digest, ago(7*24*time.Hour)),
 	}
 	utc := buildTrends(items, trendNow, time.UTC, 0)
 	want := "10-22=1 10-23=0 10-24=0 10-25=0 10-26=0 10-27=1 10-28=0 "
@@ -180,7 +180,7 @@ func TestTrendsTimeToResolveMedianAndLongest(t *testing.T) {
 		// Resolved before the week: left out.
 		{Opened: ago(9 * 24 * time.Hour), Resolved: ago(8 * 24 * time.Hour)},
 	}
-	q := opened("b", "web", incident.Page, ago(3*time.Hour))
+	q := opened("b", "service-a", incident.Page, ago(3*time.Hour))
 	q.History = []incident.Occurrence{
 		{Opened: ago(3 * time.Hour), Resolved: ago(150 * time.Minute)},
 	}

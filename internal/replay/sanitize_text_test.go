@@ -134,16 +134,16 @@ func TestFreeTextIsDroppedWithoutScrubbing(t *testing.T) {
 func TestScrubbedTextHidesUnknownAndOddlyWrittenNames(t *testing.T) {
 	s, _, _, _ := scrubbing(t)
 	for _, c := range []struct{ text, gone string }{
-		{`configmap "billing-config" not found`, "billing-config"},
+		{`configmap "service-c-config" not found`, "service-c-config"},
 		{`secret 'db-creds' is missing`, "db-creds"},
 		{"persistentvolumeclaim/data-orders-0 is pending",
 			"data-orders-0"},
-		{"Secret billing-token not found in namespace shop-2",
-			"billing-token"},
-		{"Secret billing-token not found in namespace shop-2", "shop-2"},
-		{`deployments.apps "billing-api" not found`, "billing-api"},
+		{"Secret service-c-token not found in namespace shop-2",
+			"service-c-token"},
+		{"Secret service-c-token not found in namespace shop-2", "shop-2"},
+		{`deployments.apps "service-c-api" not found`, "service-c-api"},
 		{"pvc data-1 lost", "data-1"},
-		{"mounting volume_billing-api failed", "billing-api"},
+		{"mounting volume_service-c-api failed", "service-c-api"},
 		{"lookup DB01.Corp.Example.COM: no such host", "Corp"},
 		{"dial tcp db-1.corp-internal:5432: i/o timeout",
 			"corp-internal"},
@@ -216,7 +216,7 @@ func TestScrubbedTextCodeHostsFilesAndCommonWords(t *testing.T) {
 		Kind: "namespace", Name: "default"}})
 	for _, c := range []struct{ text, gone string }{
 		{"connect to db.Prod.acme.xyz failed", "acme"},
-		{"GET https://Billing.Example.Fr/api failed", "Billing"},
+		{"GET https://Service-c.Example.Fr/api failed", "Service-c"},
 		{"resolve ledger.Shop.Example failed", "ledger"},
 	} {
 		got := scrubbed(s, "message", c.text)

@@ -30,20 +30,20 @@ func gap5bCoreDNSPodRemoved() scenario {
 				"within two minutes.",
 			"deployment/kube-system/coredns", "notify", "node//n1",
 			"node//n2", "deployment/shop/cart",
-			"deployment/billing/invoices").tail(10 * time.Minute),
+			"deployment/service-c/invoices").tail(10 * time.Minute),
 		build: func(c *cluster) {
-			dns, fleet := gap5aDNS(c)
+			dns, pool := gap5aDNS(c)
 			c.after(10 * time.Minute)
 			c.remove(dns.pod(0, "n1"))
 			c.create(dns.pod(2, "n1", startedNow))
 			for restarts := int32(1); restarts <= 2; restarts++ {
-				gap2CrashPods(c, fleet, []string{"n1", "n2"}, []int{0},
+				gap2CrashPods(c, pool, []string{"n1", "n2"}, []int{0},
 					"dial tcp: lookup db.shop.svc.cluster.local on "+
 						"10.96.0.10:53: read udp 10.244.1.5:48762->"+
 						"10.96.0.10:53: i/o timeout", restarts)
 				c.after(time.Minute)
 			}
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1"))
 				w.setReady(2)
 				c.update(w.objects())
@@ -96,16 +96,16 @@ func gap5bMemoryOvercommit() scenario {
 				"node of memory; it reports MemoryPressure, several "+
 				"workloads are OOMKilled and it goes NotReady.",
 			"node//n1", "page", "deployment/shop/orders",
-			"deployment/shop/payments", "deployment/shop/cart").
+			"deployment/shop/service-b", "deployment/shop/cart").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
-			n1, fleet := gapNodeFleet(c)
+			n1, pool := gapNodePool(c)
 			c.after(5 * time.Minute)
 			g2NodeCondition(c, "n1", corev1.NodeMemoryPressure,
 				corev1.ConditionTrue, "KubeletHasInsufficientMemory",
 				"kubelet has insufficient memory available")
 			for restarts := int32(1); restarts <= 2; restarts++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(0, "n1", crashLoop(137, "OOMKilled", "",
 						restarts)))
 					w.setReady(1)
@@ -115,7 +115,7 @@ func gap5bMemoryOvercommit() scenario {
 			}
 			nodeLose(c, n1)
 			c.after(40 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 			}
 			c.after(6 * time.Minute)
@@ -162,13 +162,13 @@ func gap5bPodsOnMissingNode() scenario {
 				"a node whose object was deleted; their controllers do "+
 				"not replace them.",
 			"node//n9", "notify", "deployment/shop/orders",
-			"deployment/shop/payments").tail(15 * time.Minute),
+			"deployment/shop/service-b").tail(15 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			fleet := nodeFleet(c, "shop", []string{"orders", "payments"},
+			pool := nodePool(c, "shop", []string{"orders", "service-b"},
 				[]string{"n9", "n9"})
 			c.after(5 * time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				pod := w.pod(0, "n9", notReady)
 				deleting(&pod.ObjectMeta, c.now.Add(-30*time.Minute))
 				c.update(pod)
@@ -222,11 +222,11 @@ func gap5bControlPlaneFailover() scenario {
 		"Every node reads Ready=Unknown for six minutes after a "+
 			"control-plane failover and all return together; no drain "+
 			"or reboot is involved.", "unknown", "page",
-		"deployment/shop/orders", "deployment/shop/payments",
+		"deployment/shop/orders", "deployment/shop/service-b",
 		"deployment/shop/cart").budget(3).tail(10 * time.Minute)
 	e.Ambiguous = true
 	return scenario{expect: e, build: func(c *cluster) {
-		n1, fleet := gapNodeFleet(c)
+		n1, pool := gapNodePool(c)
 		c.probe(kube.APIServer, "")
 		c.after(5 * time.Minute)
 		nodes := []*corev1.Node{n1, c.node("n2", "zone-a"),
@@ -237,7 +237,7 @@ func gap5bControlPlaneFailover() scenario {
 		c.probe(kube.APIServer, "Get \"https://10.96.0.1:443/readyz\": "+
 			"dial tcp 10.96.0.1:443: i/o timeout")
 		c.after(40 * time.Second)
-		for _, w := range fleet {
+		for _, w := range pool {
 			c.update(w.pod(0, "n1", notReady), w.pod(1, "n2", notReady))
 			w.setReady(0)
 			c.update(w.objects())
@@ -249,7 +249,7 @@ func gap5bControlPlaneFailover() scenario {
 				"kubelet is posting ready status")
 		}
 		c.probe(kube.APIServer, "")
-		for _, w := range fleet {
+		for _, w := range pool {
 			c.update(w.pod(0, "n1"), w.pod(1, "n2"))
 			w.setReady(2)
 			c.update(w.objects())
@@ -311,7 +311,7 @@ func gap5bNFSProviderRestarts() scenario {
 				"in three namespaces stop responding and their "+
 				"replacements fail FailedMount.",
 			"unknown", "notify", "node//n1",
-			"deployment/shop/web", "deployment/billing/invoices",
+			"deployment/shop/service-a", "deployment/service-c/invoices",
 			"deployment/media/transcode").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
@@ -321,10 +321,10 @@ func gap5bNFSProviderRestarts() scenario {
 			c.list(nfs.pod(0, "n2"))
 			c.list(scheduleClass(c, "nfs", "Immediate"))
 			c.list(clusterService(c, "storage", "nfs-server", 2049))
-			var fleet []*workload
-			for _, app := range [][2]string{{"shop", "web"},
-				{"billing", "invoices"}, {"media", "transcode"}} {
-				fleet = append(fleet, gap5bNFSConsumer(c, app[0], app[1]))
+			var pool []*workload
+			for _, app := range [][2]string{{"shop", "service-a"},
+				{"service-c", "invoices"}, {"media", "transcode"}} {
+				pool = append(pool, gap5bNFSConsumer(c, app[0], app[1]))
 			}
 			c.after(10 * time.Minute)
 			c.remove(nfs.pod(0, "n2"))
@@ -332,13 +332,13 @@ func gap5bNFSProviderRestarts() scenario {
 			message := "MountVolume.SetUp failed for volume \"shared\" : " +
 				"mount failed: exit status 32 Output: mount.nfs: " +
 				"Stale file handle"
-			for _, w := range fleet {
+			for _, w := range pool {
 				c.update(w.pod(0, "n1", notReady))
 				w.setReady(0)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n1", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)

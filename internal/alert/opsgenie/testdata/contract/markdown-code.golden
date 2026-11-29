@@ -4,12 +4,12 @@ Authorization: GenieKey <redacted>
 
 {
   "alias": "kwatch-dev-p-md",
-  "description": "🔴 payments in shop is crash-looping.\nIt said boom *x* @channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop",
+  "description": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
   "details": {
     "Cluster": "dev",
     "Namespace": "shop",
     "Reason": "OOMKilled"
   },
-  "message": "🔴 payments in shop is crash-looping.",
+  "message": "🔴 service-b in shop is crash-looping.",
   "priority": "P1"
 }

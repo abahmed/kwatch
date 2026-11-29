@@ -152,6 +152,12 @@ type Pending struct {
 	// for (stepsKey). Both in memory only.
 	reshaped bool
 	stepsFor string
+	// titledFor is the member set and roots the problem title was
+	// written for (problem_members.go). goneFailing is the object whose
+	// deletion took the last failing member, until the incident fails
+	// again (deleted_failing.go). Both in memory only.
+	titledFor   *titleSet
+	goneFailing inventory.EntityID
 }
 
 // ScheduleReopenUpdate owes a "failing again" update, due after the

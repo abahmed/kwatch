@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
@@ -48,11 +49,12 @@ var checkedWords = map[inventory.Kind]string{
 // points to a cause, not that nothing explains the failure: the checks
 // cover the upstream kinds the solver reached, and a candidate it weighed
 // and dropped (CauseUnclear) or could not see (Unverified) is not ruled
-// out.
+// out. A group of leftovers has its cause in its lead: what was removed.
 func checkedSentences(f caseFacts) []sentence {
 	p := f.p
 	if p.Cause != nil || f.possible != nil ||
-		rootFinding(p, f.members) != nil || onlyAdvisory(f.members) {
+		rootFinding(p, f.members) != nil && !gaveUpOnly(f) ||
+		onlyAdvisory(f.members) || p.LeftoverObjects() >= 2 {
 		return nil
 	}
 	recent := recentChangeSentence(f)
@@ -75,7 +77,12 @@ func checkedSentences(f caseFacts) []sentence {
 		text = "Cause not found yet: its " + joinWords(words) + " " +
 			verb(len(words), "is", "are") + " healthy and unchanged" + next
 	}
-	return append([]sentence{{part: partCause, text: text}}, recent...)
+	out := []sentence{{part: partCause, text: text}}
+	if exit, ok := podsExit(f); ok {
+		out = append(out, sentence{part: partCause, weight: 1,
+			text: "Its pods " + exit + "."})
+	}
+	return append(out, recent...)
 }
 
 // checkedSaysMore reports a message the "Cause not found yet" sentence
@@ -153,4 +160,45 @@ func checkedWordsFor(kinds []string) []string {
 		out = append(out, word)
 	}
 	return out
+}
+
+// gaveUpOnly reports a root whose only findings of its own say it gave
+// up after its pods failed (a Job past its backoff limit). That is the
+// outcome of the pods' failures, not a cause of them: the cause is
+// still not found, and the message says what was checked.
+func gaveUpOnly(f caseFacts) bool {
+	own, other := false, false
+	for _, m := range failing(f.members) {
+		if m.Entity != f.p.Root {
+			other = true
+			continue
+		}
+		if m.Reason != reasons.JobBackoffLimitExceeded &&
+			m.Reason != reasons.JobFailed {
+			return false
+		}
+		own = true
+	}
+	return own && other
+}
+
+// podsExit is how the pods of a root that gave up ended, when they all
+// ended the same way: "exited with code 1". Without it the message of a
+// Job past its backoff limit would not say how its pods failed.
+func podsExit(f caseFacts) (string, bool) {
+	if !gaveUpOnly(f) {
+		return "", false
+	}
+	exit := ""
+	for _, m := range failing(f.members) {
+		rest, ok := strings.CutPrefix(m.Summary, "Container ")
+		if m.Entity.Kind != kube.KindContainer || !ok {
+			continue
+		}
+		if exit != "" && rest != exit {
+			return "", false
+		}
+		exit = rest
+	}
+	return exit, exit != ""
 }

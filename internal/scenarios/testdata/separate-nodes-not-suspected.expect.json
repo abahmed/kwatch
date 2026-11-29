@@ -3,7 +3,7 @@
   "description": "Three Deployments crash-loop at the same time, each on a different node; nothing is shared.",
   "root": "deployment/shop/orders",
   "otherRoots": [
-    "deployment/shop/payments",
+    "deployment/shop/service-b",
     "deployment/shop/cart"
   ],
   "tier": "notify",

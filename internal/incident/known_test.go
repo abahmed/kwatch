@@ -131,10 +131,10 @@ func knownIncident(
 	return p
 }
 
-var web = entity(kube.KindDeployment, "web")
+var serviceA = entity(kube.KindDeployment, "service-a")
 
 func TestTierKnownNotifyGoesToDigest(t *testing.T) {
-	p := knownIncident(web, Notify, reasons.CrashLoopBackOff,
+	p := knownIncident(serviceA, Notify, reasons.CrashLoopBackOff,
 		detection.Warning)
 	if got := tier(p); got != Digest {
 		t.Fatalf("tier = %v, want Digest", got)
@@ -143,7 +143,7 @@ func TestTierKnownNotifyGoesToDigest(t *testing.T) {
 
 func TestTierRhythmicNotifyGoesToDigest(t *testing.T) {
 	m := time.Minute
-	p := knownIncident(web, Notify, reasons.CrashLoopBackOff,
+	p := knownIncident(serviceA, Notify, reasons.CrashLoopBackOff,
 		detection.Warning)
 	p.History = nil
 	p.Occurrences = every(40*m, 40*m)
@@ -163,8 +163,8 @@ func TestTierKnownPageStaysPage(t *testing.T) {
 }
 
 func TestIncidentModeIgnoresConfigurationRisks(t *testing.T) {
-	root := inventory.EntityID{Kind: kube.KindDeployment, Name: "web"}
-	pod := inventory.EntityID{Kind: kube.KindPod, Name: "web-1"}
+	root := inventory.EntityID{Kind: kube.KindDeployment, Name: "service-a"}
+	pod := inventory.EntityID{Kind: kube.KindPod, Name: "service-a-1"}
 	risk := detection.Finding{Entity: root,
 		Reason: reasons.RiskNoMemoryLimit,
 		Mode:   detection.ModeRiskNoMemoryLimit, Advisory: true}

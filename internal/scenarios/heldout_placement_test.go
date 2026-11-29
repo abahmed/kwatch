@@ -159,7 +159,7 @@ func heldoutZonalVolume(c *cluster, claim *corev1.PersistentVolumeClaim,
 // a ResourceQuota. The build runners scale from 18 to 24 for a release;
 // two new runners start, and every further create is forbidden with
 // "exceeded quota: object-counts, requested: pods=1, used: pods=20". In
-// the web namespace a Deployment scales out on the same nodes without
+// the service-a namespace a Deployment scales out on the same nodes without
 // trouble. The quota is the root.
 func heldoutQuotaPodCount() scenario {
 	return scenario{
@@ -171,7 +171,7 @@ func heldoutQuotaPodCount() scenario {
 			Root: "resourcequota/ci/object-counts", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//r1", "node//r2",
-				"deployment/ci/runner", "deployment/web/portal"},
+				"deployment/ci/runner", "deployment/service-a/portal"},
 		},
 		build: buildHeldoutQuotaPodCount,
 	}
@@ -182,7 +182,7 @@ func buildHeldoutQuotaPodCount(c *cluster) {
 	c.list(c.node("r1", "zone-a"), c.node("r2", "zone-b"))
 	runner := c.deployment("ci", "runner",
 		"registry.example.com/ci-runner:9", 18)
-	portal := c.deployment("web", "portal",
+	portal := c.deployment("service-a", "portal",
 		"registry.example.com/portal:2", 2)
 	c.list(runner.objects())
 	for i := range 18 {

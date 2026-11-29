@@ -203,6 +203,16 @@
     }
   }
 
+  /* menuDot shows the same dot on a phone's Menu button, which hides
+     the "kwatch health" link it belongs to. */
+  function menuDot(n, words, spoken) {
+    var dot = document.querySelector("[data-menu-dot]");
+    if (!dot) return;
+    dot.hidden = !n;
+    dot.title = words;
+    document.querySelector("[data-menu-dot-sr]").textContent = spoken || "";
+  }
+
   KW.selfDot = function (status, kw) {
     providerBanner(status);
     if (status) seen.status = status;
@@ -218,6 +228,7 @@
     dot.title = words;
     var sr = document.querySelector("[data-kw-dot-sr]");
     if (sr) sr.textContent = list.length ? " (" + KW.plural(list.length, "thing needs", "things need") + " a look)" : "";
+    menuDot(list.length, words, sr && sr.textContent);
     var a = dot.closest("a");
     if (a) a.title = words || "kwatch itself: is it working and are alerts getting out";
   };

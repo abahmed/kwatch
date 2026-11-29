@@ -3,6 +3,7 @@ package explain
 import (
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -42,14 +43,7 @@ func (v *view) configuredMayExplain(
 func (v *view) crashedWithError(pod inventory.EntityID) bool {
 	for _, id := range v.s.Model.Related(pod, inventory.PartOf,
 		inventory.Incoming) {
-		e, ok := v.s.Model.Entity(id)
-		if !ok {
-			continue
-		}
-		if _, known := e.Attribute(kube.AttrLastExitCode); !known {
-			continue
-		}
-		if code, _ := attrNumber(e, kube.AttrLastExitCode); code != 0 {
+		if e, ok := v.s.Model.Entity(id); ok && judge.ErrorExit(e) {
 			return true
 		}
 	}

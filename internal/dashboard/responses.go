@@ -25,7 +25,7 @@ type IncidentListItem struct {
 	// Acked says someone acknowledged the incident; the detail's Ack
 	// says more.
 	Acked bool `json:"acked,omitempty"`
-	// StoppedTracking marks a resolved incident kwatch stopped tracking
+	// StoppedTracking marks a resolved incident kwatch stopped watching
 	// at its still-broken cap rather than one that recovered.
 	StoppedTracking bool `json:"stoppedTracking,omitempty"`
 	// Untold marks an incident no message reached: it settled,
@@ -35,6 +35,10 @@ type IncidentListItem struct {
 	// RootCause is the one-line cause, so a list row can say why
 	// without opening the issue. Empty while kwatch has none.
 	RootCause string `json:"rootCause"`
+	// Why is the issue page's Why? answer cut to one line
+	// (maxListWhy), for a list row's muted second line; lists only, and
+	// absent while kwatch knows no cause.
+	Why string `json:"why,omitempty"`
 	// LeftoverObjects is how many objects a removed or stopped
 	// controller left behind, for an issue that groups them (see
 	// leftovers.go); absent for any other issue.

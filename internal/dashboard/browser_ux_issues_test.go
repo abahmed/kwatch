@@ -3,6 +3,7 @@
 package dashboard
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -35,8 +36,9 @@ func TestBrowserCommandsNameTheCluster(t *testing.T) {
 	}
 }
 
-// The Issues table shows the gist of why under each title and who
-// acknowledged it, and has a "Not acknowledged" quick view.
+// The Issues table shows the gist of why under each title (the list's
+// why, else the rest of the title; never the internal rootCause) and
+// who acknowledged it, and has a "Not acknowledged" quick view.
 func TestBrowserIssuesGistAckAndQuickView(t *testing.T) {
 	ans := listAnswer(false)
 	items := ans["incidents"].([]any)
@@ -45,13 +47,18 @@ func TestBrowserIssuesGistAckAndQuickView(t *testing.T) {
 		"refuses connections"
 	first["ackedBy"] = "Deployment/external-secrets/api"
 	second := items[1].(map[string]any)
-	second["rootCause"] = "ConfigMap api-config changed 2 minutes before"
+	second["why"] = "ConfigMap api-config changed 2 minutes before"
+	third := items[2].(map[string]any)
+	third["rootCause"] = "service kyverno-svc (Missing) explains 4 failures"
+	delete(third, "why")
 	srv := listsServer(t, map[string]any{"/api/incidents": ans})
 	for _, w := range []int64{1280, 390} {
 		text, done := polishPage(t, srv.URL, "/issues", ".it-gist", w)
 		got := text(`(() => {
-		  const rows = [...document.querySelectorAll("#issues-table tbody tr")];
+		  const rows = [...document.querySelectorAll(
+		    "#issues-table tbody tr[data-id]")];
 		  const g = (r) => (r.querySelector(".it-gist") || {}).textContent;
+		  if (rows[2].textContent.includes("explains")) return "internal";
 		  const ack = rows[0].querySelector(".i-acked");
 		  const qv = document.querySelector('[data-qv="unacked"]');
 		  return g(rows[0]) + "|" + g(rows[1]) + "|" +
@@ -77,58 +84,76 @@ func TestBrowserNotAcknowledgedQuickView(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := evalString(t, tab, `location.search + "|" +
-	  document.querySelector('[data-bucket][aria-selected="true"]').
-	    dataset.bucket`)
+	got := evalString(t, tab, `location.search`)
 	for _, want := range []string{"severity=page", "severity=notify",
-		"acked=false", "|all"} {
+		"acked=false"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("quick view: %q lacks %q", got, want)
 		}
 	}
+	if strings.Contains(got, "bucket") {
+		t.Errorf("quick view: %q narrows to a part of the list", got)
+	}
 }
 
-// The active list is split into tabs with counts; Needs attention
-// opens first, a tab is in the address, and a link with filters opens
-// on all active issues as before.
-func TestBrowserIssuesBucketTabs(t *testing.T) {
+// The active list has no tabs: with no filter it shows every active
+// issue. Ongoing and Cleanup are quick views (a chip "Only: ..."), and
+// old links with ?bucket= open as the matching filter, or every active
+// issue for the old Needs attention and All active tabs.
+func TestBrowserIssuesHaveNoBucketTabs(t *testing.T) {
 	srv := listsServer(t, nil)
+	rows := `document.querySelectorAll("#issues-table tbody tr[data-id]")
+	  .length`
 	for _, w := range []int64{1280, 390} {
 		tab := pagingTab(t, srv, w, 800, "/issues", "#issues-table tbody tr")
-		state := `[...document.querySelectorAll("[data-bucket]")].map((b) =>
-		  b.dataset.bucket + ":" + b.getAttribute("aria-selected") + ":" +
-		  b.querySelector("[data-n]").textContent).join(",")`
-		got := evalString(t, tab, state)
-		want := "attention:true:40,ongoing:false:0,cleanup:false:0," +
-			"all:false:40"
-		if got != want {
-			t.Errorf("%dpx tabs: %q, want %q", w, got, want)
+		all := evalString(t, tab, `String(`+rows+`) + "|" +
+		  !!document.querySelector("[data-bucket], .bktabs") + "|" +
+		  [...document.querySelectorAll("[data-qv]")]
+		    .map((b) => b.dataset.qv).join(",")`)
+		if !strings.HasPrefix(all, "40|false|") ||
+			!strings.Contains(all, "ongoing,cleanup") {
+			t.Errorf("%dpx plain list: %q", w, all)
 		}
-		err := chromedp.Do(tab, chromedp.Click(`[data-bucket="ongoing"]`),
-			chromedp.WaitVisible(chromedp.CSS("[data-empty] .nomatch")))
+		for _, old := range []string{"attention", "all", "bogus"} {
+			got := bucketLink(t, tab, srv.URL, old, "#issues-table tbody tr",
+				`String(`+rows+`) + "|" + location.search`)
+			if got != "40|?status=active" {
+				t.Errorf("%dpx bucket=%s: %q", w, old, got)
+			}
+		}
+		got := bucketLink(t, tab, srv.URL, "ongoing", "[data-empty] .nomatch",
+			`location.search + "|" + document.querySelector(
+			  '[data-qv="ongoing"]').getAttribute("aria-pressed") + "|" +
+			  document.querySelector("[data-factive]").textContent`)
+		if !strings.HasPrefix(got, "?status=active&bucket=ongoing|true|") ||
+			!strings.Contains(got, "Only:Ongoing (over a day, unchanged)") {
+			t.Errorf("%dpx bucket=ongoing: %q", w, got)
+		}
+		err := chromedp.Do(tab, chromedp.Click(".fpill"),
+			chromedp.WaitVisible(chromedp.CSS("#issues-table tbody tr")))
 		if err != nil {
 			t.Fatal(err)
 		}
-		got = evalString(t, tab, `location.search + "|" +
-		  document.querySelector("[data-empty]").textContent`)
-		if !strings.Contains(got, "bucket=ongoing") ||
-			!strings.Contains(got, "Nothing in Ongoing right now.") {
-			t.Errorf("%dpx ongoing: %q", w, got)
-		}
-		err = chromedp.Do(tab,
-			chromedp.Navigate(srv.URL+"/issues?status=active&severity=page"),
-			chromedp.WaitVisible(chromedp.CSS("#issues-table tbody tr")),
-			chromedp.Sleep(300*time.Millisecond))
-		if err != nil {
-			t.Fatal(err)
-		}
-		got = evalString(t, tab, `document.querySelector(
-		  '[data-bucket][aria-selected="true"]').dataset.bucket + "|" +
-		  document.querySelectorAll("#issues-table tbody tr").length`)
-		if got != "all|10" {
-			t.Errorf("%dpx deep link: %q, want all|10", w, got)
+		if got := evalString(t, tab, `location.search`); got !=
+			"?status=active" {
+			t.Errorf("%dpx chip removed: %q", w, got)
 		}
 	}
+}
+
+// bucketLink opens /issues with an old ?bucket= value, waits for ready
+// and returns what script says.
+func bucketLink(t *testing.T, tab context.Context, base, bucket, ready,
+	script string) string {
+	t.Helper()
+	err := chromedp.Do(tab,
+		chromedp.Navigate(base+"/issues?status=active&bucket="+bucket),
+		chromedp.WaitVisible(chromedp.CSS(ready)),
+		chromedp.Sleep(300*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return evalString(t, tab, script)
 }
 
 // Why? states what kwatch's own check between two causes decided.

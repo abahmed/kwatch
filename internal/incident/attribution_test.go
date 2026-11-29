@@ -22,23 +22,23 @@ func scale(before, after string) inventory.Change {
 // blamed change, nor the digest, nor is it named as the fix.
 func TestManagerAutoscalerAfterBadRolloutIsNotNews(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	web.Health = detection.Failing
-	deploy := entity(kube.KindDeployment, "web")
-	rollout := image("web:v1", "web:v2")
+	serviceA := podSig("service-a")
+	serviceA.Health = detection.Failing
+	deploy := entity(kube.KindDeployment, "service-a")
+	rollout := image("service-a:v1", "service-a:v2")
 	rollout.Entity, rollout.At = deploy, at(-30*time.Second)
-	c := r.cause(web.Entity, deploy, "rollout of web:v2 crashes")
+	c := r.cause(serviceA.Entity, deploy, "rollout of service-a:v2 crashes")
 	c.Changes = []inventory.Change{rollout}
-	r.rule.causes[web.Entity] = c
-	announced(t, r, web)
+	r.rule.causes[serviceA.Entity] = c
+	announced(t, r, serviceA)
 	before := r.only()
 	require.NotNil(t, before.Cause.Change)
 
 	autoscale := scale("2", "6")
 	autoscale.Entity, autoscale.At = deploy, at(2*time.Minute)
 	c.Changes = []inventory.Change{rollout, autoscale}
-	r.rule.causes[web.Entity] = c
-	r.apply(at(2*time.Minute), detection.Changed, web)
+	r.rule.causes[serviceA.Entity] = c
+	r.apply(at(2*time.Minute), detection.Changed, serviceA)
 
 	wantNone(t, r.tick(at(3*time.Minute)))
 	after := r.of(deploy)
@@ -48,13 +48,14 @@ func TestManagerAutoscalerAfterBadRolloutIsNotNews(t *testing.T) {
 
 func TestResolveDoesNotNameAnAutoscalerAsTheFix(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	r.change(web.Entity, -30*time.Second, image("web:v1", "web:v2"))
-	r.change(web.Entity, 2*time.Minute, scale("2", "6"))
-	failOnce(r, web, 0, 4*time.Minute)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	r.change(serviceA.Entity, -30*time.Second, image("service-a:v1",
+		"service-a:v2"))
+	r.change(serviceA.Entity, 2*time.Minute, scale("2", "6"))
+	failOnce(r, serviceA, 0, 4*time.Minute)
 
-	got := r.of(web.Entity)
+	got := r.of(serviceA.Entity)
 	assert.Nil(t, got.FixedBy, "a scale is not a fix")
 	assert.Equal(t, FixNone, got.Fix)
 }
@@ -82,21 +83,22 @@ func TestManagerCauseNamingTheAnnouncedRootIsNotNews(t *testing.T) {
 // fix. One made while it was failing is.
 func TestResolveNamesOnlyAChangeMadeBeforeTheRecovery(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	r.change(web.Entity, 5*time.Minute, image("web:v2", "web:v3"))
-	failOnce(r, web, 0, 4*time.Minute)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	r.change(serviceA.Entity, 5*time.Minute, image("service-a:v2", "service-a:v3"))
+	failOnce(r, serviceA, 0, 4*time.Minute)
 
-	got := r.of(web.Entity)
+	got := r.of(serviceA.Entity)
 	require.Equal(t, Resolved, got.State)
 	assert.Nil(t, got.FixedBy, "a deploy after the recovery is no fix")
 	assert.Equal(t, FixNone, got.Fix)
 
 	fixed := newRig(t, Config{})
-	fixed.observe(web.Entity)
-	fixed.change(web.Entity, 2*time.Minute, image("web:v2", "web:v3"))
-	failOnce(fixed, web, 0, 4*time.Minute)
+	fixed.observe(serviceA.Entity)
+	fixed.change(serviceA.Entity, 2*time.Minute, image("service-a:v2",
+		"service-a:v3"))
+	failOnce(fixed, serviceA, 0, 4*time.Minute)
 
-	require.NotNil(t, fixed.of(web.Entity).FixedBy,
+	require.NotNil(t, fixed.of(serviceA.Entity).FixedBy,
 		"a deploy while it failed is named")
 }

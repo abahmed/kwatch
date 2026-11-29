@@ -14,7 +14,7 @@ func whyIncident(state State, members int) Incident {
 	p := Incident{State: state, Tier: Notify, Opened: at(0),
 		Members: map[detection.Key]detection.Finding{}}
 	for i := 0; i < members; i++ {
-		s := podSig("web")
+		s := podSig("service-a")
 		p.Members[s.Key()] = s
 	}
 	return p
@@ -98,17 +98,17 @@ func TestWhyOfReportsTheHold(t *testing.T) {
 
 func TestManagerNotesTimersOnEachTick(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.raise(at(0), web)
+	serviceA := podSig("service-a")
+	r.raise(at(0), serviceA)
 	r.tick(at(time.Second))
 	timers := r.only().Journal.Timers
 	assert.Equal(t, DefaultSettle, timers.Settle)
 	assert.Equal(t, at(DefaultSettle), timers.Next)
 
 	r.tick(at(DefaultSettle))
-	r.clear(at(2*time.Minute), web)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
-	p := r.of(entity(kube.KindPod, "web"))
+	p := r.of(entity(kube.KindPod, "service-a"))
 	assert.Equal(t, Recovering, p.State)
 	assert.Equal(t, DefaultHold, p.Journal.Timers.Hold)
 	assert.Equal(t, at(2*time.Minute).Add(DefaultHold), p.Journal.Timers.Next)

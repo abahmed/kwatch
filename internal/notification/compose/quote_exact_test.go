@@ -92,7 +92,7 @@ func TestQuotedInlineSpanIsExactOrPlainText(t *testing.T) {
 func TestQuoteMarksNeverReachTheNote(t *testing.T) {
 	msg := notification.Message{}
 	fill(&msg, "🟠", []sentence{
-		{part: partLead, text: "web is failing in shop."},
+		{part: partLead, text: "service-a is failing in shop."},
 		{part: partProof, text: "It fails with " +
 			quoted(`dial tcp: lookup "db" failed.`) + "."},
 	})
@@ -137,12 +137,13 @@ func TestFailureSignatureNameQuotesNothing(t *testing.T) {
 func TestSentenceDoesNotRepeatTheStopOfAQuotation(t *testing.T) {
 	var msg notification.Message
 	fill(&msg, "🟠", []sentence{
-		{part: partLead, text: "web is failing."},
+		{part: partLead, text: "service-a is failing."},
 		{part: partProof, text: "It fails with " + quoted("boom.") + "."},
 		{part: partConsequence, text: "It says " + quoted("slow") + "."},
 	})
-	if want := `🟠 web is failing. It fails with "boom." It says "slow".`; msg.
-		Note != want {
+	want := `🟠 service-a is failing. It fails with "boom." ` +
+		`It says "slow".`
+	if msg.Note != want {
 		t.Fatalf("note = %q, want %q", msg.Note, want)
 	}
 	if got := quotePayloads(msg.Doc); len(got) != 2 || got[0] != "boom." {

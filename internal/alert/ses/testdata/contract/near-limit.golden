@@ -5,13 +5,13 @@ Action=SendEmail
 Destination.ToAddresses.member.1=ops@example.com
 Destination.ToAddresses.member.2=oncall@example.com
 Message.Body.Text.Charset=UTF-8
-Message.Body.Text.Data=🔴 payments in shop is crash-looping. Last output:
+Message.Body.Text.Data=🔴 service-b in shop is crash-looping. Last output:
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[9974 runes sha256:e3228c66b478bde1c6cf34b3]…xxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[9975 runes sha256:82a34717831aede1d249ccea]…xxxxxxxxxxxxxxxx
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 > panic: out of memory
 Message.Subject.Charset=UTF-8
-Message.Subject.Data=🔴 payments in shop is crash-looping.
+Message.Subject.Data=🔴 service-b in shop is crash-looping.
 Source=kwatch@example.com
 Version=2010-12-01

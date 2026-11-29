@@ -12,13 +12,13 @@ Authorization: Basic <redacted>
 
 {
   "fields": {
-    "description": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\n{noformat}\npanic: out of memory\n{noformat}\n\nRef: kwatchkeyd0603fe338e68c0e",
+    "description": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\n{noformat}\npanic: out of memory\n{noformat}\n\nRef: kwatchkeyd0603fe338e68c0e",
     "issuetype": {
       "name": "Task"
     },
     "project": {
       "key": "OPS"
     },
-    "summary": "🔴 payments in shop is crash-looping."
+    "summary": "🔴 service-b in shop is crash-looping."
   }
 }

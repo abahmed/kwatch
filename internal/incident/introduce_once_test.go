@@ -48,8 +48,8 @@ func TestNoIntroductionOfWhatWasAlreadySaid(t *testing.T) {
 // joining is not written on the timeline again. A new finding is.
 func TestRestoredMemberRejoiningWritesNoNote(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, r, web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
 	records := r.m.Export()
 	joined := func(p Incident, name string) int {
 		n := 0
@@ -60,14 +60,14 @@ func TestRestoredMemberRejoiningWritesNoNote(t *testing.T) {
 		}
 		return n
 	}
-	before := joined(r.only(), "web")
+	before := joined(r.only(), "service-a")
 	require.Equal(t, 1, before)
 
 	again := newRig(t, Config{})
 	restart := at(2 * time.Hour)
 	again.m.Restore(records, restart.Add(10*time.Minute))
-	again.raise(restart, web)
-	assert.Equal(t, before, joined(again.only(), "web"),
+	again.raise(restart, serviceA)
+	assert.Equal(t, before, joined(again.only(), "service-a"),
 		"the restart wrote the join note again")
 
 	api := podSig("api")

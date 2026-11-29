@@ -29,17 +29,17 @@ func schedulerDown() scenario {
 			Root: "scheduler//kube-scheduler", Tier: "page",
 			MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/cart",
-				"deployment/shop/search", "deployment/billing/invoices",
+				"deployment/shop/search", "deployment/service-c/invoices",
 				"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := controlPlaneFleet(c)
+			pool := controlPlanePool(c)
 			c.probe(kube.Scheduler, "")
 			c.after(time.Minute)
 			c.probe(kube.Scheduler, "leader lease not renewed for 1m35s")
 			c.after(30 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				setReplicas(w, 3)
 				w.setReady(2)
 				c.update(w.objects())
@@ -66,17 +66,17 @@ func controllerManagerDown() scenario {
 			Root: "controller-manager//kube-controller-manager",
 			Tier: "page", MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/cart",
-				"deployment/shop/search", "deployment/billing/invoices"},
+				"deployment/shop/search", "deployment/service-c/invoices"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := controlPlaneFleet(c)
+			pool := controlPlanePool(c)
 			c.probe(kube.ControllerManager, "")
 			c.after(time.Minute)
 			c.probe(kube.ControllerManager,
 				"leader lease not renewed for 1m40s")
 			c.after(30 * time.Second)
-			for _, w := range fleet {
+			for _, w := range pool {
 				edited := w.deployment.DeepCopy()
 				edited.Generation++
 				edited.Spec.Template.Annotations = map[string]string{
@@ -109,7 +109,7 @@ func etcdDown() scenario {
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			controlPlaneFleet(c)
+			controlPlanePool(c)
 			c.probe(kube.Etcd, "")
 			c.probe(kube.APIServer, "")
 			c.after(time.Minute)
@@ -129,19 +129,19 @@ func etcdDown() scenario {
 	}
 }
 
-// controlPlaneFleet lists three healthy two-replica Deployments.
-func controlPlaneFleet(c *cluster) []*workload {
-	fleet := []*workload{
+// controlPlanePool lists three healthy two-replica Deployments.
+func controlPlanePool(c *cluster) []*workload {
+	pool := []*workload{
 		c.deployment("shop", "cart", "registry.example.com/cart:3.1", 2),
 		c.deployment("shop", "search", "registry.example.com/search:2", 2),
-		c.deployment("billing", "invoices",
+		c.deployment("service-c", "invoices",
 			"registry.example.com/invoices:1.8", 2),
 	}
-	for _, w := range fleet {
+	for _, w := range pool {
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 	}
-	return fleet
+	return pool
 }
 
 // notScheduled is a new pod no scheduler has looked at: no node, no

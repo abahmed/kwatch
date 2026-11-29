@@ -14,13 +14,13 @@ To read the output of the last crash, run kubectl logs deploy/postgres -c app -n
 | kubectl logs deploy/postgres -c app -n shop --previous
 | ```
 10:12:25 settled
-🟠 Service web in shop (prod-eu-1) has no ready backends. Cause not found yet: its node and registry are healthy and unchanged. To see the object's state and events, run kubectl describe service web -n shop
-🟠 Service web in shop (prod-eu-1) has no ready backends.
-| 🟠 Service **web** in **shop** (**prod-eu-1**) has no ready backends.
+🟠 Service service-a in shop (prod-eu-1) has no ready backends. Cause not found yet: its node and registry are healthy and unchanged. To see the object's state and events, run kubectl describe service service-a -n shop
+🟠 Service service-a in shop (prod-eu-1) has no ready backends.
+| 🟠 Service **service-a** in **shop** (**prod-eu-1**) has no ready backends.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | To see the object's state and events, run
 | ```
-| kubectl describe service web -n shop
+| kubectl describe service service-a -n shop
 | ```
 10:12:30 settled
 🟠 Service edge in shop (prod-eu-1) has no ready backends. Cause not found yet: its node and registry are healthy and unchanged. To see the object's state and events, run kubectl describe service edge -n shop
@@ -36,6 +36,6 @@ To read the output of the last crash, run kubectl logs deploy/postgres -c app -n
 🟠 postgres in shop (prod-eu-1) is now also affecting api: it has not been ready for three minutes.
 | 🟠 **postgres** in **shop** (**prod-eu-1**) is now also affecting api: it has not been ready for three minutes.
 10:13:15 material change
-🟠 Service web in shop (prod-eu-1) is now also affecting edge: it has not been ready for three minutes.
-🟠 Service web in shop (prod-eu-1) is now also affecting edge: it has not been ready for three minutes.
-| 🟠 Service **web** in **shop** (**prod-eu-1**) is now also affecting edge: it has not been ready for three minutes.
+🟠 Service service-a in shop (prod-eu-1) is now also affecting edge: it has not been ready for three minutes.
+🟠 Service service-a in shop (prod-eu-1) is now also affecting edge: it has not been ready for three minutes.
+| 🟠 Service **service-a** in **shop** (**prod-eu-1**) is now also affecting edge: it has not been ready for three minutes.

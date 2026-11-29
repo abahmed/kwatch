@@ -12,8 +12,8 @@ import (
 // the cause of such a lookup.
 func TestMissingServiceNeedsMoreThanATemporaryLookupFailure(t *testing.T) {
 	f := newFixture(t)
-	api, missing := missingFixture(f, "shop/paymnts:8080")
-	failAPI(f, api, "getaddrinfo EAI_AGAIN paymnts.shop.svc.cluster.local")
+	api, missing := missingFixture(f, "shop/servce-b:8080")
+	failAPI(f, api, "getaddrinfo EAI_AGAIN servce-b.shop.svc.cluster.local")
 
 	for _, root := range causes(f.explain()) {
 		if root == missing.String() {
@@ -27,8 +27,8 @@ func TestMissingServiceNeedsMoreThanATemporaryLookupFailure(t *testing.T) {
 // exists or not: a name in the configuration is not proof it is missing.
 func TestMissingServiceYieldsToFailingClusterDNS(t *testing.T) {
 	f := newFixture(t)
-	api, missing := missingFixture(f, "shop/paymnts:8080")
-	failAPI(f, api, "getaddrinfo ENOTFOUND paymnts.shop.svc.cluster.local")
+	api, missing := missingFixture(f, "shop/servce-b:8080")
+	failAPI(f, api, "getaddrinfo ENOTFOUND servce-b.shop.svc.cluster.local")
 	f.fail(kube.ClusterDNS, detection.ModeDNSServfail, failingH, 2, "")
 
 	for _, root := range causes(f.explain()) {

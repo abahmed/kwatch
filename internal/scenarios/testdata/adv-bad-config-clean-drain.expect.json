@@ -1,12 +1,12 @@
 {
   "name": "adv-bad-config-clean-drain",
   "description": "A bad ConfigMap value breaks a restarted Deployment while a drain of another node completes within its budget.",
-  "root": "configmap/billing/invoicer-config",
+  "root": "configmap/service-c/invoicer-config",
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n2",
-    "deployment/billing/invoicer",
+    "deployment/service-c/invoicer",
     "deployment/shop/ledger",
     "node//n1"
   ],

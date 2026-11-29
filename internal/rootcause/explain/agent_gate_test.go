@@ -75,7 +75,7 @@ func TestAgentGateNeedsAHealthyReplicaElsewhere(t *testing.T) {
 	driverPod(f, ds, "cni-n2", nodes[1], "")
 	f.fail(agent, detection.ModeCrashLoop, failingH, 1, "")
 	var effect inventory.EntityID
-	for _, name := range []string{"api", "web"} {
+	for _, name := range []string{"api", "service-a"} {
 		pods := f.workload("shop", name, 1, nodes[0])
 		f.fail(pods[0], detection.ModeProbe, failingH, 2, "")
 		effect = pods[0]
@@ -97,7 +97,7 @@ func TestAgentGateFailuresMustBeginTogether(t *testing.T) {
 	driverPod(f, ds, "cni-n2", nodes[1], "")
 	f.fail(agent, detection.ModeCrashLoop, failingH, 1, "")
 	var effect inventory.EntityID
-	for i, name := range []string{"api", "web"} {
+	for i, name := range []string{"api", "service-a"} {
 		pods := f.workload("shop", name, 2, nodes...)
 		f.fail(pods[0], detection.ModeProbe, failingH, 2+i*30, "")
 		effect = pods[0]

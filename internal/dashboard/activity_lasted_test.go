@@ -11,7 +11,7 @@ import (
 // A resolve says how long the issue went on, so a row can read
 // "resolved after 12 min"; other events say nothing.
 func TestActivityResolveCarriesHowLongItWent(t *testing.T) {
-	done := testIncident("d", "web", -30*time.Minute)
+	done := testIncident("d", "service-a", -30*time.Minute)
 	done.State, done.Resolved = incident.Resolved, before(18*time.Minute)
 	got := buildActivity([]incident.Incident{done}, testEpoch, time.Hour,
 		redact.Evidence, true)

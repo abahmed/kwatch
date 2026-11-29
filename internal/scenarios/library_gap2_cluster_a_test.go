@@ -36,13 +36,13 @@ func gap2Spread(c *cluster, apps, nodes []string) []*workload {
 	return out
 }
 
-// gap2CrashPods restarts the replicas of fleet listed in affected, which
+// gap2CrashPods restarts the replicas of pool listed in affected, which
 // run on nodes[i], with message; the rest of each workload stays ready.
 func gap2CrashPods(
-	c *cluster, fleet []*workload, nodes []string, affected []int,
+	c *cluster, pool []*workload, nodes []string, affected []int,
 	message string, restarts int32,
 ) {
-	for _, w := range fleet {
+	for _, w := range pool {
 		for _, i := range affected {
 			c.update(w.pod(i, nodes[i], crashLoop(1, "Error", message,
 				restarts)))
@@ -98,12 +98,12 @@ func gap2PauseImage() scenario {
 			"Pods of three namespaces placed on one node never get a "+
 				"sandbox: FailedCreatePodSandBox says the sandbox image "+
 				"cannot be pulled; pods on other nodes run.",
-			"node//n4", "notify", "deployment/shop/web",
-			"deployment/billing/invoices", "deployment/media/transcode").
+			"node//n4", "notify", "deployment/shop/service-a",
+			"deployment/service-c/invoices", "deployment/media/transcode").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n4", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, []string{"n1"})
 			c.after(5 * time.Minute)
 			message := "Failed to create pod sandbox: rpc error: code = " +
@@ -115,13 +115,13 @@ func gap2PauseImage() scenario {
 				"failed to do request: Head \"https://registry.k8s.io/" +
 				"v2/pause/manifests/3.9\": dial tcp 34.96.108.209:443: " +
 				"i/o timeout"
-			for _, w := range fleet {
+			for _, w := range pool {
 				*w.deployment.Spec.Replicas = 2
 				w.setReady(1)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 5; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n4", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)
@@ -144,11 +144,11 @@ func gap2NFSDown() scenario {
 				"stay in ContainerCreating with FailedMount \"Connection "+
 				"timed out\".",
 			"unknown", "notify", "node//n1", "node//n2",
-			"deployment/shop/web", "deployment/billing/invoices",
+			"deployment/shop/service-a", "deployment/service-c/invoices",
 			"deployment/media/transcode").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, []string{"n1"})
 			c.after(5 * time.Minute)
 			message := "MountVolume.SetUp failed for volume \"shared\" : " +
@@ -157,14 +157,14 @@ func gap2NFSDown() scenario {
 				"/export/shared /var/lib/kubelet/pods/6a1c/volumes/" +
 				"kubernetes.io~nfs/shared Output: mount.nfs: Connection " +
 				"timed out"
-			for _, w := range fleet {
+			for _, w := range pool {
 				old := w.pod(0, "n1")
 				c.remove(old)
 				w.setReady(0)
 				c.update(w.objects())
 			}
 			for round := int32(1); round <= 6; round++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					pod := w.pod(1, "n2", startedNow,
 						gapPending(waiting("ContainerCreating", "")))
 					c.update(pod)
@@ -187,7 +187,7 @@ func gap2CorefileEdit() scenario {
 				"several namespaces and the DNS probe fails.",
 			"configmap/kube-system/coredns", "page", "node//n1",
 			"node//n2", "deployment/shop/cart",
-			"deployment/billing/invoices"),
+			"deployment/service-c/invoices"),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 			cm := configMap(c, "kube-system", "coredns", map[string]string{
@@ -202,7 +202,7 @@ func gap2CorefileEdit() scenario {
 			})
 			cart := c.deployment("shop", "cart",
 				"registry.example.com/cart:3.1", 2)
-			invoices := c.deployment("billing", "invoices",
+			invoices := c.deployment("service-c", "invoices",
 				"registry.example.com/invoices:1.8", 2)
 			c.list(cm)
 			for _, w := range []*workload{dns, cart, invoices} {
@@ -233,7 +233,7 @@ func gap2CorefileEdit() scenario {
 					clusterDNSVictims(c, cart, "db.shop.svc.cluster.local",
 						restarts-1)
 					clusterDNSVictims(c, invoices,
-						"payments-api.billing.svc.cluster.local",
+						"service-b-api.service-c.svc.cluster.local",
 						restarts-1)
 				}
 				c.after(30 * time.Second)
@@ -254,14 +254,14 @@ func gap2NodeLocalDNS() scenario {
 				"work.",
 			"daemonset/kube-system/node-local-dns", "notify",
 			"node//n1", "node//n2", "cluster-dns//cluster-dns",
-			"deployment/shop/web", "deployment/billing/invoices",
+			"deployment/shop/service-a", "deployment/service-c/invoices",
 			"deployment/media/transcode").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			nodes := []string{"n1", "n2", "n3"}
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))
 			ds := g2Daemon(c, "kube-system", "node-local-dns", nodes...)
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, nodes)
 			c.probe(kube.ClusterDNS, "")
 			c.after(2 * time.Minute)
@@ -275,7 +275,7 @@ func gap2NodeLocalDNS() scenario {
 					agent, restarts)), agentPod(c, ds, "n2",
 					crashLoop(1, "Error", agent, restarts)))
 				if restarts >= 2 {
-					gap2CrashPods(c, fleet, nodes, []int{0, 1}, lookup,
+					gap2CrashPods(c, pool, nodes, []int{0, 1}, lookup,
 						restarts-1)
 				}
 				c.probe(kube.ClusterDNS, "")
@@ -295,7 +295,7 @@ func gap2DNSStorm() scenario {
 			"CoreDNS is OOM-killed and lookups of other namespaces time "+
 			"out. Query rates are not visible, so the crawler is only "+
 			"the first to fail.", "deployment/kube-system/coredns",
-		"page", "deployment/shop/web", "deployment/billing/invoices").
+		"page", "deployment/shop/service-a", "deployment/service-c/invoices").
 		budget(4).
 		tail(10 * time.Minute)
 	e.Ambiguous = true
@@ -314,8 +314,8 @@ func gap2DNSStorm() scenario {
 			c.list(crawler.objects())
 			c.list(crawler.pod(0, "n1"), crawler.pod(1, "n2"),
 				crawler.pod(2, "n1"))
-			victims := gap2Spread(c, []string{"shop/web",
-				"billing/invoices"}, []string{"n1", "n2"})
+			victims := gap2Spread(c, []string{"shop/service-a",
+				"service-c/invoices"}, []string{"n1", "n2"})
 			c.probe(kube.ClusterDNS, "")
 			c.after(time.Minute)
 			loop := "Get \"https://feed.partner.example/v1/items\": dial " +

@@ -15,9 +15,9 @@ import (
 func TestIncidentResolveIsLogged(t *testing.T) {
 	out := captureKlog(t)
 	r := newRig(t, Config{})
-	web := podSig("web")
-	r.observe(web.Entity)
-	failOnce(r, web, 0, 4*time.Minute)
+	serviceA := podSig("service-a")
+	r.observe(serviceA.Entity)
+	failOnce(r, serviceA, 0, 4*time.Minute)
 	klog.Flush()
 
 	var line string
@@ -28,8 +28,8 @@ func TestIncidentResolveIsLogged(t *testing.T) {
 	}
 	assert.NotEmpty(t, line, "no resolve line")
 	assert.Contains(t, line, `operation="resolve"`)
-	assert.Contains(t, line, `incident="`+r.idOf(web.Entity)+`"`)
-	assert.Contains(t, line, `name="web"`)
+	assert.Contains(t, line, `incident="`+r.idOf(serviceA.Entity)+`"`)
+	assert.Contains(t, line, `name="service-a"`)
 	assert.Contains(t, line, `reason=`)
 	assert.Contains(t, line, `lasted=`)
 	assert.Contains(t, line, `quiet=false`)

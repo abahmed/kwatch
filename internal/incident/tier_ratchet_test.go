@@ -34,7 +34,7 @@ func TestManagerAnnouncedTierNeverDrops(t *testing.T) {
 // that calms down during its settle is announced as a notify.
 func TestManagerSettlingTierFollowsMembers(t *testing.T) {
 	r := newRig(t, Config{})
-	pod := entity(kube.KindPod, "web")
+	pod := entity(kube.KindPod, "service-a")
 	critical := sig(pod, "OOMKilled", detection.Critical)
 	warning := sig(pod, "HighRestartCount", detection.Warning)
 	r.raise(at(0), critical, warning)

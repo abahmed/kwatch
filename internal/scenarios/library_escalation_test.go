@@ -30,28 +30,28 @@ func causeFlipStable() scenario {
 			Description: "The pods behind a Service crash and recover " +
 				"five times in half an hour, the Service losing its " +
 				"endpoints each time; no round re-posts.",
-			Root: "deployment/shop/draftor", Tier: "notify",
+			Root: "deployment/shop/worker", Tier: "notify",
 			MaxMessages:  3,
-			MustNotBlame: []string{"service/shop/draftor", "node//n1"},
+			MustNotBlame: []string{"service/shop/worker", "node//n1"},
 			Tail:         duration(15 * time.Minute),
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "draftor",
-				"registry.example.com/draftor:9", 2)
+			w := c.deployment("shop", "worker",
+				"registry.example.com/worker:9", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "draftor", 8080),
-				trafficSlice(c, "draftor", pods...))
+			c.list(clusterService(c, "shop", "worker", 8080),
+				trafficSlice(c, "worker", pods...))
 			c.after(time.Minute)
 			for round := int32(1); round <= 5; round++ {
-				crashBehind(c, w, pods, "draftor",
-					"panic: draftor: template cache is corrupt", round)
+				crashBehind(c, w, pods, "worker",
+					"panic: worker: template cache is corrupt", round)
 				c.update(w.pod(0, "n1"), w.pod(1, "n1"))
 				w.setReady(2)
 				c.update(w.objects())
-				c.update(trafficSlice(c, "draftor", pods...))
+				c.update(trafficSlice(c, "worker", pods...))
 				c.after(time.Minute)
 			}
 		},
@@ -86,14 +86,14 @@ func crashloopAfterAnnounce() scenario {
 			Name: "crashloop-after-announce",
 			Description: "A pod that was announced as not ready begins " +
 				"to crash-loop; the incident says so once.",
-			Root: "deployment/shop/pay", Tier: "notify", MaxMessages: 2,
+			Root: "deployment/shop/service-i", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"node//n1"},
 			Tail:         duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			w := c.deployment("shop", "pay",
-				"registry.example.com/pay:5", 2)
+			w := c.deployment("shop", "service-i",
+				"registry.example.com/service-i:5", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 			c.after(time.Minute)
@@ -103,7 +103,7 @@ func crashloopAfterAnnounce() scenario {
 			c.after(8 * time.Minute)
 			for restarts := int32(4); restarts <= 9; restarts += 5 {
 				c.update(w.pod(0, "n1", crashLoop(1, "Error",
-					"panic: pay: ledger schema is older than the code",
+					"panic: service-i: ledger schema is older than the code",
 					restarts)))
 				c.after(7 * time.Minute)
 			}
@@ -232,39 +232,39 @@ func hpaResolveWhileWorkloadBroken() scenario {
 			Description: "An HPA at its maximum stops being limited " +
 				"while the Deployment it scales crash-loops with no " +
 				"ready replica; only the Deployment is announced.",
-			Root: "deployment/shop/warehouse", Tier: "notify",
+			Root: "deployment/shop/service-a", Tier: "notify",
 			MaxMessages:  2,
 			MustNotBlame: []string{"node//n1"},
 			Tail:         duration(time.Hour),
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "warehouse",
-				"registry.example.com/warehouse:8", 2)
+			w := c.deployment("shop", "service-a",
+				"registry.example.com/service-a:8", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-			c.list(warehouseHPA(c, 2, 2, 400, true))
+			c.list(serviceAHPA(c, 2, 2, 400, true))
 			c.after(4 * time.Minute)
 			for i := range 2 {
 				c.update(w.pod(i, "n1", crashLoop(1, "Error",
-					"panic: warehouse: stock service answered 503", 6)))
+					"panic: service-a: stock service answered 503", 6)))
 			}
 			w.setReady(0)
 			c.update(w.objects())
 			c.after(3 * time.Minute)
-			c.update(warehouseHPA(c, 2, 2, 90, false))
+			c.update(serviceAHPA(c, 2, 2, 90, false))
 			c.after(40 * time.Minute)
 		},
 	}
 }
 
-// warehouseHPA is the autoscaler of the warehouse Deployment: one to two
+// service-aHPA is the autoscaler of the service-a Deployment: one to two
 // replicas, limited or not. It is not pinned (min equal to max), which
 // could never be maxed out.
-func warehouseHPA(
+func serviceAHPA(
 	c *cluster, current, desired, cpu int32, limited bool,
 ) *autoscalingv2.HorizontalPodAutoscaler {
-	hpa := autoscalerAtMax(c, "shop", "warehouse", 2, current, desired,
+	hpa := autoscalerAtMax(c, "shop", "service-a", 2, current, desired,
 		cpu, limited)
 	floor := int32(1)
 	hpa.Spec.MinReplicas = &floor

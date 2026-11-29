@@ -80,7 +80,7 @@ func TestTeamsCardTitleIsEscaped(t *testing.T) {
 	c := NewTeams(map[string]interface{}{"webhook": rec.URL()}, "dev",
 		rec.Dependencies())
 	m := providertest.Announce()
-	m.Title = "[pay](https://evil.example) **now** @channel <b>x</b>"
+	m.Title = "[service-i](https://evil.example) **now** @channel <b>x</b>"
 	if err := c.SendIncident(context.Background(), m); err != nil {
 		t.Fatalf("SendIncident: %v", err)
 	}
@@ -90,12 +90,12 @@ func TestTeamsCardTitleIsEscaped(t *testing.T) {
 	}
 	content := payload.Attachment[0]["content"].(map[string]any)
 	title := content["body"].([]any)[0].(map[string]any)["text"].(string)
-	for _, bad := range []string{"[pay](", "**now**", "@channel", "<b>"} {
+	for _, bad := range []string{"[service-i](", "**now**", "@channel", "<b>"} {
 		if strings.Contains(title, bad) {
 			t.Errorf("title block holds markup %q: %q", bad, title)
 		}
 	}
-	if !strings.Contains(title, `\[pay\]`) {
+	if !strings.Contains(title, `\[service-i\]`) {
 		t.Errorf("title block was not escaped: %q", title)
 	}
 }

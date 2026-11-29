@@ -8,7 +8,7 @@ import (
 )
 
 func TestMemberNoteRecordsProbeCountAndMessage(t *testing.T) {
-	id := inventory.CoreID("container", "web", "api-1/app")
+	id := inventory.CoreID("container", "service-a", "api-1/app")
 	probe := detection.Finding{Entity: id,
 		Summary: "Container keeps failing its readiness probe",
 		Evidence: []detection.Evidence{
@@ -17,14 +17,14 @@ func TestMemberNoteRecordsProbeCountAndMessage(t *testing.T) {
 			{Label: "failures", Value: "23"}}}
 	want := "Container keeps failing its readiness probe: 23 failures, " +
 		"last: Readiness probe failed: Get \"http://10.0.0.5:80/ready\": " +
-		"connect: connection refused (container web/api-1/app)"
+		"connect: connection refused (container service-a/api-1/app)"
 	if got := memberNote(probe); got != want {
 		t.Fatalf("note = %q\nwant %q", got, want)
 	}
 	plain := detection.Finding{Entity: id, Summary: "Container keeps " +
 		"restarting"}
 	if got := memberNote(plain); got != "Container keeps restarting "+
-		"(container web/api-1/app)" {
+		"(container service-a/api-1/app)" {
 		t.Fatalf("note = %q", got)
 	}
 }
@@ -33,8 +33,8 @@ func TestMemberNoteRecordsProbeCountAndMessage(t *testing.T) {
 // with OOMKilled. Pod a coming back with OOMKilled is a new member, not
 // one it had: the object and reason are compared as one pair.
 func TestRejoinedComparesObjectAndReasonTogether(t *testing.T) {
-	a := inventory.CoreID("pod", "web", "a")
-	b := inventory.CoreID("pod", "web", "b")
+	a := inventory.CoreID("pod", "service-a", "a")
+	b := inventory.CoreID("pod", "service-a", "b")
 	p := &Incident{Members: map[detection.Key]detection.Finding{
 		{Entity: a, Reason: "CrashLoopBackOff"}: {},
 		{Entity: b, Reason: "OOMKilled"}:        {},

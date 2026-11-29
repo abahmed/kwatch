@@ -46,7 +46,7 @@ func TestMissingKeyBlamesOnlyTheObjectNamed(t *testing.T) {
 		"another secret": "couldn't find key db-password in Secret " +
 			"shop/other-creds",
 		"same name in another namespace": "couldn't find key " +
-			"db-password in Secret billing/db-creds",
+			"db-password in Secret service-c/db-creds",
 		"a config map of that name": "couldn't find key db-password " +
 			"in ConfigMap shop/db-creds",
 		"no object named": "container has runAsNonRoot and image " +

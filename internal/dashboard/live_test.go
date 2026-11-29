@@ -120,7 +120,7 @@ func TestLiveStreamsChangesAndHeartbeats(t *testing.T) {
 	require.NotEmpty(t, ready.Version)
 
 	b.Tier = incident.Page
-	g.change(a, b, testIncident("c", "web", 0))
+	g.change(a, b, testIncident("c", "service-a", 0))
 	g.poll <- testEpoch
 	name, ev := c.next(t)
 	require.Equal(t, "changed", name)

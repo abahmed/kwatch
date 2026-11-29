@@ -13,5 +13,5 @@ Content-Type: application/json
       ]
     }
   ],
-  "text": "🔴 **payments** in **shop** is crash-looping.\nIt said `boom *x* @​channel`.\nService **web** can't serve traffic. Run\n```\nkubectl logs payments -n shop\n```"
+  "text": "🔴 **service-b** in **shop** is crash-looping.\nIt said `boom *x* @​channel`.\nService **service-a** can't serve traffic. Run\n```\nkubectl logs service-b -n shop\n```"
 }

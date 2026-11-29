@@ -116,7 +116,9 @@ func mergedNodes(p Incident) string {
 
 // causeGrouping is the sentence for a grouping that rests on p's
 // stated cause.
-func causeGrouping(p Incident, u memberUnits) (string, string) {
+func causeGrouping(
+	model inventory.Reader, p Incident, u memberUnits,
+) (string, string) {
 	c := p.Cause
 	if line := sharedLine(c.SharedError); line != "" {
 		return GroupedError, endStop("Grouped because " + u.noun() +
@@ -135,7 +137,8 @@ func causeGrouping(p Incident, u memberUnits) (string, string) {
 		return GroupedRelease, "Grouped because " + all +
 			" are deployed by release " + c.Root.Name + "."
 	}
-	if verb, ok := dependencyVerbs[c.Root.Kind]; ok {
+	if verb, ok := dependencyVerbs[c.Root.Kind]; ok &&
+		callsOnly(model, p, c.Root) {
 		return GroupedDependency, "Grouped because " + all + " " + verb +
 			" " + objectWords(c.Root) + "."
 	}

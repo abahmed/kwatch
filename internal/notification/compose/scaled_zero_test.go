@@ -22,7 +22,7 @@ func scaledToZero(evidence ...detection.Evidence) incident.Incident {
 		Members: members(detection.Finding{Entity: id,
 			Reason: reasons.ScaledToZeroRouted, Severity: detection.Warning,
 			Since: writerNow.Add(-time.Hour),
-			Summary: "Is scaled to 0 but Ingress shop/web still routes " +
+			Summary: "Is scaled to 0 but Ingress shop/service-a still routes " +
 				"traffic to it via Service api",
 			Evidence: evidence}),
 	}
@@ -39,7 +39,7 @@ func TestWriteScaledToZeroNamesTheRouteWhoAndWhen(t *testing.T) {
 	msg := Writer{}.Write(announce(p), writerNow)
 
 	assert.Contains(t, msg.Note, "api in shop is scaled to 0 "+
-		"but Ingress shop/web still routes traffic to it via Service api.")
+		"but Ingress shop/service-a still routes traffic to it via Service api.")
 	assert.Contains(t, msg.Note,
 		"It was scaled to 0 by kubectl-scale at 09:10 UTC.")
 }
@@ -66,7 +66,7 @@ func TestWriteScaledToZeroBlamesNoRelease(t *testing.T) {
 	msg := Writer{}.Write(announce(p), writerNow)
 
 	assert.Contains(t, msg.Note, "api in shop is scaled to 0 "+
-		"but Ingress shop/web still routes traffic to it via Service api.")
+		"but Ingress shop/service-a still routes traffic to it via Service api.")
 	assert.NotContains(t, msg.Note, "release of")
 	assert.NotContains(t, msg.Note, "is failing")
 }

@@ -29,6 +29,8 @@ func (v *view) changeModes(
 			continue
 		}
 		if cutoff.ok && change.At.After(cutoff.t) ||
+			change.Created && v.ownCreation(id, effect) ||
+			v.repeatsEarlierFailure(id, change) ||
 			v.tooOldFor(id, effect, change) ||
 			link == LinkOwns && v.notRollout(id, effect, change) {
 			continue

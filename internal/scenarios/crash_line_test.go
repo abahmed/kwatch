@@ -19,8 +19,8 @@ const dotnetLine = "System.IO.FileNotFoundException: Could not load file " +
 func TestSingleReplicaCrashQuotesTheFirstLogLine(t *testing.T) {
 	c := newCluster(scenarioStart, "")
 	c.list(c.node("n1", "zone-a"))
-	w := c.deployment("staging", "warehouse",
-		"registry.example.com/warehouse:1.178", 1)
+	w := c.deployment("staging", "service-a",
+		"registry.example.com/service-a:2.3", 1)
 	c.list(w.objects())
 	c.list(w.pod(0, "n1"))
 	c.after(time.Minute)

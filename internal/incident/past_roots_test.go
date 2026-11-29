@@ -21,14 +21,14 @@ func movedRig(t *testing.T, openFor time.Duration) (
 ) {
 	t.Helper()
 	r := newRig(t, Config{})
-	pod, deploy := workload(r, "web")
+	pod, deploy := workload(r, "service-a")
 	crash := sig(pod, "CrashLoopBackOff", detection.Warning)
-	config := cm("web-config")
-	r.cause(pod, config, "configmap web-config changed")
+	config := cm("service-a-config")
+	r.cause(pod, config, "configmap service-a-config changed")
 	announced(t, r, crash)
 	id := r.idOf(config)
 
-	r.cause(pod, deploy, "deployment web changed")
+	r.cause(pod, deploy, "deployment service-a changed")
 	r.apply(at(2*time.Minute), detection.Changed, crash)
 	r.tick(at(2*time.Minute + DefaultReviseSettle))
 	require.Equal(t, deploy, r.only().Root, "the cause moved")
@@ -39,7 +39,7 @@ func movedRig(t *testing.T, openFor time.Duration) (
 	ds := r.tick(at(resolved))
 	require.Len(t, ds, 1)
 	require.Equal(t, Resolve, ds[0].Action)
-	r.cause(pod, config, "configmap web-config changed")
+	r.cause(pod, config, "configmap service-a-config changed")
 	return r, crash, config, id, at(resolved)
 }
 
@@ -60,7 +60,7 @@ func TestReturnAtFormerRootReopensAfterLongMove(t *testing.T) {
 	assert.Equal(t, config, got.Root, "back where the reasoning puts it")
 	assert.Zero(t, r.m.resolved.count, "no longer filed as resolved")
 	p := r.m.incidents[id]
-	assert.Contains(t, p.pastRoots, entity(kube.KindDeployment, "web"))
+	assert.Contains(t, p.pastRoots, entity(kube.KindDeployment, "service-a"))
 }
 
 // After RepageWindow the return is news, an incident of its own at the
@@ -95,9 +95,9 @@ func TestPastRootsSurviveRestore(t *testing.T) {
 	r, crash, config, id, resolved := movedRig(t, 3*time.Hour)
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(r.m.Export(), time.Time{})
-	pod, _ := workload(fresh, "web")
+	pod, _ := workload(fresh, "service-a")
 	require.Equal(t, crash.Entity, pod)
-	fresh.cause(pod, config, "configmap web-config changed")
+	fresh.cause(pod, config, "configmap service-a-config changed")
 
 	back := resolved.Add(RepageWindow + time.Hour)
 	fresh.raise(back, crash)
@@ -109,9 +109,9 @@ func TestPastRootsSurviveRestore(t *testing.T) {
 // later return at either root still finds the history.
 func TestRecurrenceCarriesPastRoots(t *testing.T) {
 	p := &Incident{Root: cm("a")}
-	previous := &Incident{Root: entity(kube.KindDeployment, "web"),
+	previous := &Incident{Root: entity(kube.KindDeployment, "service-a"),
 		pastRoots: []inventory.EntityID{cm("a"), cm("b")}}
 	carryRoots(p, previous)
 	assert.ElementsMatch(t, []inventory.EntityID{
-		entity(kube.KindDeployment, "web"), cm("b")}, p.pastRoots)
+		entity(kube.KindDeployment, "service-a"), cm("b")}, p.pastRoots)
 }

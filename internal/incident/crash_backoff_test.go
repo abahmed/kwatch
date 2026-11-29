@@ -115,10 +115,10 @@ func TestNodeIncidentIgnoresCrashLoopsOffTheNode(t *testing.T) {
 // workloads its timeline names.
 func TestOwnPodsDecideOverTimelineWorkloads(t *testing.T) {
 	r, p := nodeTimelineRig(t, true)
-	web, webPod := entity(kube.KindDeployment, "web"),
-		entity(kube.KindPod, "web-1")
-	r.relate(webPod, inventory.OwnedBy, web)
-	p.Root = web
+	serviceA, serviceAPod := entity(kube.KindDeployment, "service-a"),
+		entity(kube.KindPod, "service-a-1")
+	r.relate(serviceAPod, inventory.OwnedBy, serviceA)
+	p.Root = serviceA
 	assert.False(t, r.m.crashing(p, at(time.Hour)))
 }
 

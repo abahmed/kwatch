@@ -1,7 +1,7 @@
 {
   "name": "wording-image-typo",
   "description": "A rollout names an image tag with a letter O for a zero; the registry answers manifest unknown. The message quotes the exact image.",
-  "root": "deployment/billing/worker",
+  "root": "deployment/service-c/worker",
   "tier": "notify",
   "maxMessages": 1,
   "mustNotBlame": [

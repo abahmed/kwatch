@@ -9,6 +9,6 @@ DD-APPLICATION-KEY: <redacted>
   "tags": [
     "cluster:dev"
   ],
-  "text": "🔴 payments in shop is crash-looping.\nIt said boom *x* @channel.\nService web can't serve traffic. Run\nkubectl logs payments -n shop",
-  "title": "🔴 payments in shop is crash-looping."
+  "text": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
+  "title": "🔴 service-b in shop is crash-looping."
 }

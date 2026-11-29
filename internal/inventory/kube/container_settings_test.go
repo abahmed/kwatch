@@ -90,7 +90,7 @@ func TestBudgetKeepsItsOwnSetting(t *testing.T) {
 	min := intstr.FromInt32(2)
 	pdb := &policyv1.PodDisruptionBudget{Spec: policyv1.
 		PodDisruptionBudgetSpec{MinAvailable: &min}}
-	pdb.Name, pdb.Namespace = "web", "shop"
+	pdb.Name, pdb.Namespace = "service-a", "shop"
 	d, _ := kube.PDBSchema{}.Describe(pdb)
 
 	assert.Equal(t, "2", d.Attributes[kube.AttrMinAvailable].AsText())

@@ -69,7 +69,7 @@ func TestSnsSendIncidentLifecycle(t *testing.T) {
 }
 
 func TestSnsSubjectIsASCIIAndBounded(t *testing.T) {
-	assert.Equal(t, "pay is down", asciiSubject("🔴 pay is down\n"))
+	assert.Equal(t, "service-i is down", asciiSubject("🔴 service-i is down\n"))
 	long := asciiSubject("🔴 " + strings.Repeat("x", 300))
 	assert.Len(t, long, maxSubjectBytes)
 

@@ -71,7 +71,7 @@ func TestBrowserOverviewWeekCountsAlerted(t *testing.T) {
 	tr["resolveAlerted"] = map[string]any{"count": 4, "medianSeconds": 600}
 	tr["previousWeek"], tr["previousWeekAlerted"] = 60, 20
 	srv := listsServer(t, map[string]any{"/api/overview": ov})
-	tab := pagingTab(t, srv, 1280, 800, "/", ".ov-stat")
+	tab := pagingTab(t, srv, 1280, 800, "/activity", ".ov-stat")
 	got := evalString(t, tab, `[...document.querySelectorAll(".ov-stat")].
   map((d) => d.textContent).join("|")`)
 	// The test server's only channel is Slack: no pager, no on-call.
@@ -102,7 +102,7 @@ func TestBrowserOverviewSaysOnCallWithAPager(t *testing.T) {
 		"lastSuccess": isoAgo(time.Minute)}}
 	srv := listsServer(t, map[string]any{"/api/overview": ov,
 		"/api/status": st})
-	tab := pagingTab(t, srv, 1280, 800, "/", ".ov-stat")
+	tab := pagingTab(t, srv, 1280, 800, "/activity", ".ov-stat")
 	got := evalString(t, tab, `[...document.querySelectorAll(".ov-stat")].
   map((d) => d.textContent).join("|") + "#" +
   document.querySelector("[data-legend-urgent]").textContent`)

@@ -16,7 +16,7 @@ import (
 func unhealthyProbe(duration float64, probeErr string,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	id := newID(kube.KindService, "ns", "web")
+	id := newID(kube.KindService, "ns", "service-a")
 	attrs := map[string]inventory.Value{
 		kube.AttrHealthy:         inventory.Bool(false),
 		kube.AttrFailureDuration: inventory.Number(duration),

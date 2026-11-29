@@ -35,7 +35,7 @@ func TestOwnChangeDoesNotExplainAnUnprocessedChange(t *testing.T) {
 // route-not-accepted and borderline-operator-upgrade-and-edit).
 func TestOwnChangeExplainsAResourceItsControllerRejected(t *testing.T) {
 	f := newFixture(t)
-	route := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	route := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	f.add(route)
 	f.change(route, 0, "spec.parentRefs")
 	f.fail(route, detection.ModeNotReconciling, failingH, 1, "")

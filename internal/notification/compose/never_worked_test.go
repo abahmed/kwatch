@@ -10,6 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/notification"
 )
 
 const refusedRedisLog = "FATAL: dial tcp 10.96.0.42:6379: connect: " +
@@ -85,4 +86,46 @@ func TestWithoutOwnPredecessorKeepsOtherDeletions(t *testing.T) {
 	}
 
 	assert.Equal(t, changes, withoutOwnPredecessor(f, changes))
+}
+
+// pendingNewDecision is the new Deployment api whose pod waits for a
+// node, with its creation among the recent changes.
+func pendingNewDecision(now time.Time) incident.Decision {
+	root := inventory.CoreID("deployment", "shop", "api")
+	pod := inventory.CoreID("pod", "shop", "api-1")
+	f := detection.Finding{Entity: pod, Reason: "Unschedulable",
+		Mode: detection.ModeUnschedulable, Severity: detection.Warning,
+		Since: now.Add(-2 * time.Minute), Summary: "Pod is unschedulable"}
+	return incident.Decision{Action: incident.Announce,
+		Incident: incident.Incident{
+			ID: "inc-2", Root: root, Tier: incident.Notify,
+			State: incident.Open, Opened: now.Add(-2 * time.Minute),
+			Checked: []string{"registry"},
+			Members: map[detection.Key]detection.Finding{f.Key(): f},
+		},
+		Facts: incident.Facts{Changes: []inventory.Change{
+			{Entity: root, At: now.Add(-3 * time.Minute), Created: true},
+		}},
+	}
+}
+
+// A new workload whose lead does not say when it was created keeps its
+// creation as a fact among the recent changes, never as its cause.
+func TestOwnCreationStaysAFactWhenTheLeadOmitsIt(t *testing.T) {
+	now := time.Date(2026, 10, 27, 23, 14, 0, 0, time.UTC)
+	text := notification.Text(Writer{}.Write(pendingNewDecision(now), now))
+
+	assert.Contains(t, text, "api was created at 23:11")
+	assert.NotContains(t, text, "after the 23:11")
+}
+
+// A lead that already says when the workload was created is not
+// repeated among the recent changes.
+func TestOwnCreationIsNotRepeatedAfterTheLead(t *testing.T) {
+	now := time.Date(2026, 10, 27, 23, 14, 0, 0, time.UTC)
+	text := notification.Text(Writer{}.Write(
+		recreatedDecision(now, "exit status 1"), now))
+
+	assert.Contains(t, text, "never worked since it was created")
+	assert.Equal(t, 1, strings.Count(text, "created at"), text)
 }

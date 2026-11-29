@@ -29,9 +29,9 @@ func TestAlertLevelTextCoversEveryCode(t *testing.T) {
 }
 
 func TestTierWhyMatchesTier(t *testing.T) {
-	notify := sig(entity(kube.KindPod, "web"), reasons.CrashLoopBackOff,
+	notify := sig(entity(kube.KindPod, "service-a"), reasons.CrashLoopBackOff,
 		detection.Warning)
-	info := sig(entity(kube.KindPod, "web"), reasons.CrashLoopBackOff,
+	info := sig(entity(kube.KindPod, "service-a"), reasons.CrashLoopBackOff,
 		detection.Info)
 	tests := []struct {
 		name     string

@@ -191,6 +191,6 @@ func TestReportedIncidentsKeepTheRootOfAResolvedDigestMember(t *testing.T) {
 
 	for _, r := range reportedIncidents(result) {
 		assert.NotEmpty(t, r.ID)
-		assert.Equal(t, "service/shop/web", r.Root)
+		assert.Equal(t, "service/shop/service-a", r.Root)
 	}
 }

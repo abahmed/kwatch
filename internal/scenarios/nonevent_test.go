@@ -120,8 +120,8 @@ func calmNodes(c *cluster) []string {
 	return names
 }
 
-// calmFleet lists a healthy Deployment of replicas spread over nodes.
-func calmFleet(c *cluster, name string, replicas int,
+// calmPool lists a healthy Deployment of replicas spread over nodes.
+func calmPool(c *cluster, name string, replicas int,
 	nodes []string) *workload {
 	w := c.deployment(calmPrefix, name,
 		"registry.example.com/"+name+":1", int32(replicas))
@@ -136,7 +136,7 @@ func calmFleet(c *cluster, name string, replicas int,
 // seconds to become ready, then the old ones go.
 func calmRollout(c *cluster) {
 	nodes := calmNodes(c)
-	w := calmFleet(c, "api", 3, nodes)
+	w := calmPool(c, "api", 3, nodes)
 	c.after(time.Minute)
 	successfulRollout(c, w, nodes)
 	c.after(10 * time.Minute)
@@ -146,7 +146,7 @@ func calmRollout(c *cluster) {
 // twenty minutes later, back.
 func calmScale(c *cluster) {
 	nodes := calmNodes(c)
-	w := calmFleet(c, "worker", 3, nodes)
+	w := calmPool(c, "worker", 3, nodes)
 	c.after(time.Minute)
 	scaleOut(c, w, nodes)
 	c.after(scaleHold)
@@ -160,8 +160,8 @@ func calmScale(c *cluster) {
 // minute, and the empty node is deleted.
 func calmDrain(c *cluster) {
 	nodes := calmNodes(c)
-	fleet := []*workload{calmFleet(c, "web", 3, nodes),
-		calmFleet(c, "cache", 3, nodes)}
+	pool := []*workload{calmPool(c, "service-a", 3, nodes),
+		calmPool(c, "cache", 3, nodes)}
 	c.after(time.Minute)
 	cordoned := last(c, c.node("calm-n3", "calm-zone"))
 	cordoned.Spec.Unschedulable = true
@@ -169,7 +169,7 @@ func calmDrain(c *cluster) {
 		Key: "node.kubernetes.io/unschedulable", Effect: "NoSchedule",
 	}}
 	c.update(cordoned)
-	for _, w := range fleet {
+	for _, w := range pool {
 		pod := w.pod(2, "calm-n3")
 		now := metav1.NewTime(c.now)
 		pod.DeletionTimestamp = &now

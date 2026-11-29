@@ -10,12 +10,12 @@ Content-Type: application/json
   "embeds": [
     {
       "color": 11805464,
-      "description": "🔴 payments in shop is still crash-looping. It restarted 5 times now.\n```\npanic: out of memory\n```",
+      "description": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n```\npanic: out of memory\n```",
       "footer": {
         "text": "kwatch · dev"
       },
       "timestamp": "<time>",
-      "title": "🔴 payments in shop is still crash-looping."
+      "title": "🔴 service-b in shop is still crash-looping."
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "helm-upgrade-fails-beside-other-crash",
   "description": "A Helm release fails while a workload of another release in its namespace crash-loops: two separate incidents.",
-  "root": "helmrelease/shop/payments",
+  "root": "helmrelease/shop/service-b",
   "otherRoots": [
     "deployment/shop/orders"
   ],

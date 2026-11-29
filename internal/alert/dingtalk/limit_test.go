@@ -20,7 +20,7 @@ func newRecorded(t *testing.T) (*DingTalk, *providertest.Recorder) {
 // characters that JSON escaping makes longer.
 func hugeIncident() notification.Message {
 	m := providertest.Announce()
-	m.Note = strings.Repeat("payments <b> keeps crashing. ", 2000)
+	m.Note = strings.Repeat("service-b <b> keeps crashing. ", 2000)
 	m.Doc = nil
 	m.Output = []string{strings.Repeat("panic: <oom> \"x\"\n", 4000)}
 	return m

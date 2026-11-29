@@ -6,7 +6,7 @@
   "maxMessages": 3,
   "mustNotBlame": [
     "deployment/shop/orders",
-    "deployment/billing/payments"
+    "deployment/service-c/service-b"
   ],
   "ambiguous": true,
   "tail": "10m0s"

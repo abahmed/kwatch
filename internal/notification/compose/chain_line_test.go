@@ -20,7 +20,7 @@ func chainCause() *rootcause.CauseRecord {
 	p.Cause.Hops = []rootcause.Hop{
 		chainHop(kube.KindDeployment, "postgres", 0),
 		chainHop(kube.KindDeployment, "api", 1),
-		chainHop(kube.KindDeployment, "web", 2),
+		chainHop(kube.KindDeployment, "service-a", 2),
 	}
 	return p.Cause
 }
@@ -32,7 +32,7 @@ func TestChainLineShowsWhatFailedAfterWhat(t *testing.T) {
 	msg := Writer{}.Write(announce(p), writerNow)
 
 	want := "Timeline: 10:00 postgres failing → 10:01 api failing → " +
-		"10:02 web failing."
+		"10:02 service-a failing."
 	if !strings.Contains(msg.Note, want) {
 		t.Fatalf("Note should hold %q:\n%s", want, msg.Note)
 	}
@@ -74,9 +74,9 @@ func TestNoChainLineWithoutAChain(t *testing.T) {
 func TestNoChainLineForAWorkloadAndItsOwnService(t *testing.T) {
 	p := secretCause(0.8)
 	p.Cause.Hops = []rootcause.Hop{
-		chainHop(kube.KindDeployment, "payments", 0),
-		chainHop(kube.KindService, "payments", 0),
-		chainHop(kube.KindDeployment, "web", 0),
+		chainHop(kube.KindDeployment, "service-b", 0),
+		chainHop(kube.KindService, "service-b", 0),
+		chainHop(kube.KindDeployment, "service-a", 0),
 	}
 
 	msg := Writer{}.Write(announce(p), writerNow)
@@ -106,11 +106,11 @@ func TestChainLineDoesNotNameTheLastWorkloadAgainBeyondIt(t *testing.T) {
 	p := secretCause(0.8)
 	p.Cause = chainCause()
 	p.Cause.Beyond = []rootcause.Hop{
-		chainHop(kube.KindDeployment, "web", 3)}
+		chainHop(kube.KindDeployment, "service-a", 3)}
 
 	msg := Writer{}.Write(announce(p), writerNow)
 
 	if strings.Contains(msg.Note, "Beyond that") {
-		t.Fatalf("web is already in the chain:\n%s", msg.Note)
+		t.Fatalf("service-a is already in the chain:\n%s", msg.Note)
 	}
 }

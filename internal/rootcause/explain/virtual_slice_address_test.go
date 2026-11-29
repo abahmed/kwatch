@@ -14,7 +14,7 @@ const sliceAddressLine = "dial tcp 10.244.0.10:8080: connect: no route to host"
 func TestSliceAddressIsNotAnExternalEndpoint(t *testing.T) {
 	for _, listed := range []bool{false, true} {
 		f := newFixture(t)
-		slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "pay-x")
+		slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "service-i-x")
 		attrs := map[string]inventory.Value{}
 		if listed {
 			attrs[kube.AttrEndpointAddresses] = inventory.Text(
@@ -22,7 +22,7 @@ func TestSliceAddressIsNotAnExternalEndpoint(t *testing.T) {
 		}
 		f.observe(slice, attrs)
 		effect := crashOn(f, "shop", "api", sliceAddressLine)
-		crashOn(f, "billing", "web", sliceAddressLine)
+		crashOn(f, "service-c", "service-a", sliceAddressLine)
 		c, ok := f.explain().CauseOf(effect)
 		external := ok && c.Root.Kind == KindExternalEndpoint
 		if external == listed {

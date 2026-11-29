@@ -4,12 +4,12 @@ Authorization: GenieKey <redacted>
 
 {
   "alias": "kwatch-dev-p-big",
-  "description": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[14991 runes sha256:1bd8bff3a781b23145607ca6]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+  "description": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[14992 runes sha256:ca6dc3d692cd4acd29ac7e99]…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
   "details": {
     "Cluster": "dev",
     "Namespace": "shop",
     "Reason": "OOMKilled"
   },
-  "message": "🔴 payments in shop is crash-looping.",
+  "message": "🔴 service-b in shop is crash-looping.",
   "priority": "P1"
 }

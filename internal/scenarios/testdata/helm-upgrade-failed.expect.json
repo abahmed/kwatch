@@ -1,7 +1,7 @@
 {
   "name": "helm-upgrade-failed",
   "description": "The latest revision of a Helm release is failed; the release is reported once.",
-  "root": "helmrelease/shop/payments",
+  "root": "helmrelease/shop/service-b",
   "tier": "notify",
   "maxMessages": 2,
   "tail": "20m0s"

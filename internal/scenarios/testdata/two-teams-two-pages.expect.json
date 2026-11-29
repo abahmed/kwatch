@@ -1,7 +1,7 @@
 {
   "name": "two-teams-two-pages",
-  "description": "A user-facing outage in billing and another in shop begin together: each team is paged, because one page does not stand for another team's outage.",
-  "root": "deployment/billing/api",
+  "description": "A user-facing outage in service-c and another in shop begin together: each team is paged, because one page does not stand for another team's outage.",
+  "root": "deployment/service-c/api",
   "otherRoots": [
     "deployment/shop/api"
   ],

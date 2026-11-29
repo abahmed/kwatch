@@ -82,7 +82,7 @@ func TestCoveredWorkloadsQuietIncidentSkipsItsImpact(t *testing.T) {
 // A routine incident (same time of day on three days) that outlasts the
 // boot window with a crash loop is not routine boot noise.
 func TestTierRoutineIncidentThatPersistsIsNotDigest(t *testing.T) {
-	deploy := entity(kube.KindDeployment, "web")
+	deploy := entity(kube.KindDeployment, "service-a")
 	p := incidentOf(deploy, nil,
 		sig(deploy, reasons.CrashLoopBackOff, detection.Critical))
 	p.Occurrences = dailyOccurrences(3, 3, 3)

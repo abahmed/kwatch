@@ -35,7 +35,7 @@ func buildIPExhausted(c *cluster) {
 		c.list(c.node(name, "zone-a"))
 	}
 	var works []*workload
-	for _, name := range []string{"api", "web", "worker"} {
+	for _, name := range []string{"api", "service-a", "worker"} {
 		w := c.deployment("shop", name, "registry.example.com/"+name+":1", 5)
 		w.setReady(0)
 		c.list(w.objects())

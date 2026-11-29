@@ -31,9 +31,9 @@ func advNetPolUnrelatedCrash() scenario {
 				"node//n1", "node//n2"},
 		},
 		build: func(c *cluster) {
-			api, web := accessFleet(c)
+			api, serviceA := accessPool(c)
 			c.after(time.Minute)
-			policy := clusterEgressPolicy(c, web)
+			policy := clusterEgressPolicy(c, serviceA)
 			policy.ObjectMeta = clusterMeta(c, "shop", "batch-egress",
 				"netpol")
 			policy.Spec.PodSelector = metav1.LabelSelector{

@@ -40,7 +40,7 @@ func TestEngineKeepsFindingsWhenADetectorPanics(t *testing.T) {
 	}, func(deps *Dependencies) {
 		deps.Detectors = detection.NewRegistry(nil, flaky)
 	})
-	id := inventory.CoreID(kube.KindPod, "shop", "web-0")
+	id := inventory.CoreID(kube.KindPod, "shop", "service-a-0")
 	now := time.Now()
 	checks := newRechecks()
 	dirty := e.apply([]inventory.Observation{seen(id, now, nil)})

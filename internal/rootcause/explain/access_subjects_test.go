@@ -50,10 +50,10 @@ func TestRBACBindingNeedsTheRefusedAccountAsASubject(t *testing.T) {
 		blamed         bool
 	}{
 		{"changed, binds the account", "shop/api", false, true},
-		{"changed, binds another account", "shop/web", false, false},
-		{"changed, binds several", "shop/api shop/web", false, true},
+		{"changed, binds another account", "shop/service-a", false, false},
+		{"changed, binds several", "shop/api shop/service-a", false, true},
 		{"deleted, binds the account", "shop/api", true, true},
-		{"deleted, binds another account", "shop/web", true, false},
+		{"deleted, binds another account", "shop/service-a", true, false},
 		{"deleted, subjects unknown", "", true, true},
 		{"changed, subjects unknown", "", false, true},
 		{"changed, binds every account", "*", false, true},
@@ -62,9 +62,9 @@ func TestRBACBindingNeedsTheRefusedAccountAsASubject(t *testing.T) {
 		{"changed, binds another namespace's accounts", "lab/*", false,
 			false},
 		{"changed, list cut short beside another account",
-			"shop/web " + kube.RBACAccountsMore, false, true},
+			"shop/service-a " + kube.RBACAccountsMore, false, true},
 		{"deleted, list cut short beside another account",
-			"shop/web " + kube.RBACAccountsMore, true, true},
+			"shop/service-a " + kube.RBACAccountsMore, true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -80,7 +80,7 @@ func TestRBACBindingNeedsTheRefusedAccountAsASubject(t *testing.T) {
 // quoted, the pod's own account decides.
 func TestRBACBindingUsesThePodsAccountWhenTheErrorNamesNone(t *testing.T) {
 	f := newFixture(t)
-	binding := bindingFixture(f, "shop/web", false, "api")
+	binding := bindingFixture(f, "shop/service-a", false, "api")
 	for _, pod := range f.model.Entities(kube.KindPod) {
 		f.findings[containerOf(pod)] = nil
 		f.fail(containerOf(pod), "CrashLoop", failingH, 2,

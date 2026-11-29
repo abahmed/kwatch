@@ -22,18 +22,19 @@ func startFlapping(r *rig) {
 
 func TestFlappingIncidentSaysSoWhenTheFailureGrows(t *testing.T) {
 	r := newRig(t, Config{})
-	deploy := entity(kube.KindDeployment, "web")
-	first := podOf(r, deploy, "web-a")
+	deploy := entity(kube.KindDeployment, "service-a")
+	first := podOf(r, deploy, "service-a-a")
 	r.raise(at(0), first)
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	startFlapping(r)
 
-	one := []detection.Finding{podOf(r, deploy, "web-b")}
+	one := []detection.Finding{podOf(r, deploy, "service-a-b")}
 	r.raise(at(time.Minute), one...)
 	wantNone(t, r.tick(at(time.Minute)))
 
 	var more []detection.Finding
-	for _, name := range []string{"web-c", "web-d", "web-e", "web-f"} {
+	for _, name := range []string{"service-a-c", "service-a-d", "service-a-e",
+		"service-a-f"} {
 		more = append(more, podOf(r, deploy, name))
 	}
 	r.raise(at(2*time.Minute), more...)

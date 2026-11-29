@@ -36,7 +36,7 @@ func TestAckAlreadyPresentIsMentionedInTheAnnouncement(t *testing.T) {
 
 	require.Len(t, result.Messages, 1)
 	assert.Contains(t, result.Messages[0].Note,
-		"It is already acknowledged (annotation on deployment/payments)")
+		"It is already acknowledged (annotation on deployment/service-b)")
 	assert.Empty(t, decisionsOf(result, incident.Update,
 		incident.ReasonAcknowledged))
 }
@@ -75,7 +75,7 @@ func TestOwnerOfTheNamespaceRoutesTheIncident(t *testing.T) {
 
 	require.NotEmpty(t, result.Messages)
 	for i, m := range result.Messages {
-		assert.Equal(t, []string{"payments"}, m.Route.Owners, "message %d", i)
+		assert.Equal(t, []string{"service-b"}, m.Route.Owners, "message %d", i)
 	}
 }
 

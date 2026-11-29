@@ -42,10 +42,10 @@
     box.appendChild(KW.el("p", "sh-why", g.text));
     var groups = g.groups || [];
     if (!groups.length) return;
-    var det = box.appendChild(KW.el("details", "sh-groups"));
     var n = groups.length + (g.more || 0);
-    det.appendChild(KW.el("summary", "", "Members by group (" + KW.num(n) + ")"));
-    var ul = det.appendChild(KW.el("ul", "sh-list"));
+    var ul = KW.el("ul", "sh-list");
+    box.appendChild(KW.reveal("sh-groups", "Members by group (" +
+      KW.num(n) + ")", [ul]));
     groups.forEach(function (one) { groupItem(ul, one); });
     if (g.more) ul.appendChild(KW.el("li", "sh-more", "+" + KW.plural(g.more, "more group", "more groups") + " not shown"));
   };

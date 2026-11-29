@@ -47,7 +47,10 @@ const (
 	reasonSuperseded       = "superseded"
 	reasonStoppedTracking  = "stopped_tracking"
 	reasonOldProblem       = "old_problem"
-	reasonOther            = "other"
+	// reasonRemoved is an object deleted while it still failed: the
+	// issue ended, but nothing recovered.
+	reasonRemoved = "removed"
+	reasonOther   = "other"
 )
 
 var resolveReasons = []struct{ prefix, reason string }{
@@ -59,6 +62,7 @@ var resolveReasons = []struct{ prefix, reason string }{
 	{string(incident.ReasonSuperseded), reasonSuperseded},
 	{incident.StoppedTrackingPrefix, reasonStoppedTracking},
 	{string(incident.ReasonOldProblem), reasonOldProblem},
+	{string(incident.ReasonDeletedWhileFailing), reasonRemoved},
 }
 
 // classifyEvent returns the kind of a timeline note and, for a resolve,

@@ -12,7 +12,7 @@
   var P = KW.TERMS.paging;
   var FIRST = 10;
 
-  /* place: "Secret · shop/web-tls", the kind in words. */
+  /* place: "Secret · shop/service-a-tls", the kind in words. */
   function place(o) {
     return (o.kind ? o.kind + " · " : "") + (o.namespace ? o.namespace + "/" : "") + o.name;
   }

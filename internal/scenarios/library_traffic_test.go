@@ -20,8 +20,8 @@ func trafficScenarios() []scenario {
 	}
 }
 
-// serviceSelectorChange: the payments Service's selector is edited to a
-// typo; it selects no pod any more while every payments pod is healthy.
+// serviceSelectorChange: the service-b Service's selector is edited to a
+// typo; it selects no pod any more while every service-b pod is healthy.
 // The Service is the root, not the pods or their Deployment.
 func serviceSelectorChange() scenario {
 	return scenario{
@@ -29,31 +29,31 @@ func serviceSelectorChange() scenario {
 			Name: "service-selector-change",
 			Description: "A Service's selector is edited to a typo; it " +
 				"has no endpoints while its pods stay healthy.",
-			Root: "service/shop/payments", Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"deployment/shop/payments"},
+			Root: "service/shop/service-b", Tier: "notify", MaxMessages: 2,
+			MustNotBlame: []string{"deployment/shop/service-b"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "payments",
-				"registry.example.com/payments:3", 2)
+			w := c.deployment("shop", "service-b",
+				"registry.example.com/service-b:3", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			svc := clusterService(c, "shop", "payments", 8080)
-			c.list(svc, trafficSlice(c, "payments", pods...))
+			svc := clusterService(c, "shop", "service-b", 8080)
+			c.list(svc, trafficSlice(c, "service-b", pods...))
 			c.after(time.Minute)
 			edited := last(c, svc)
 			edited.Spec.Selector = map[string]string{
-				"app": c.n("payment"),
+				"app": c.n("servise-b"),
 			}
 			c.update(edited)
-			c.update(trafficSlice(c, "payments"))
+			c.update(trafficSlice(c, "service-b"))
 			c.after(5 * time.Minute)
 		},
 	}
 }
 
-// serviceBackendsCrash: a bad release makes every payments pod crash;
+// serviceBackendsCrash: a bad release makes every service-b pod crash;
 // the Service loses its ready endpoints as a consequence. The release is
 // the root; the Service only restates its pods and must not be blamed.
 func serviceBackendsCrash() scenario {
@@ -62,21 +62,21 @@ func serviceBackendsCrash() scenario {
 			Name: "service-backends-crash",
 			Description: "A release crash-loops every pod behind a " +
 				"Service; the Service has no ready endpoints.",
-			Root: "deployment/shop/payments", Tier: "notify",
-			MaxMessages: 2, MustNotBlame: []string{"service/shop/payments"},
+			Root: "deployment/shop/service-b", Tier: "notify",
+			MaxMessages: 2, MustNotBlame: []string{"service/shop/service-b"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "payments",
-				"registry.example.com/payments:3", 2)
+			w := c.deployment("shop", "service-b",
+				"registry.example.com/service-b:3", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "payments", 8080),
-				trafficSlice(c, "payments", pods...))
+			c.list(clusterService(c, "shop", "service-b", 8080),
+				trafficSlice(c, "service-b", pods...))
 			c.after(time.Minute)
 			rs := w.rollout(func(spec *corev1.PodSpec) {
-				spec.Containers[0].Image = "registry.example.com/payments:4"
+				spec.Containers[0].Image = "registry.example.com/service-b:4"
 			})
 			c.update(w.deployment)
 			c.create(rs)
@@ -85,7 +85,7 @@ func serviceBackendsCrash() scenario {
 				w.pod(1, "n1", startedNow)}
 			c.create(fresh[0], fresh[1])
 			c.after(20 * time.Second)
-			unready := trafficUnreadySlice(c, "payments", fresh...)
+			unready := trafficUnreadySlice(c, "service-b", fresh...)
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				c.update(w.pod(0, "n1", crashLoop(1, "Error",
 					"panic: runtime error: invalid memory address", restarts)),
@@ -102,7 +102,7 @@ func serviceBackendsCrash() scenario {
 }
 
 // ingressBackendMissing: the shop Ingress is edited to send traffic to
-// Service web-v2, which was never created. The missing Service is the
+// Service service-a-v2, which was never created. The missing Service is the
 // root, as a missing Secret is for the pods that name it.
 func ingressBackendMissing() scenario {
 	return scenario{
@@ -110,22 +110,22 @@ func ingressBackendMissing() scenario {
 			Name: "ingress-backend-missing",
 			Description: "An Ingress is edited to route to a Service " +
 				"that does not exist.",
-			Root: "service/shop/web-v2", Tier: "page", MaxMessages: 2,
-			MustNotBlame: []string{"service/shop/web",
-				"deployment/shop/web"},
+			Root: "service/shop/service-a-v2", Tier: "page", MaxMessages: 2,
+			MustNotBlame: []string{"service/shop/service-a",
+				"deployment/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
-			ingress := trafficIngress(c, "web", "")
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
+			ingress := trafficIngress(c, "service-a", "")
 			c.list(ingress)
 			c.after(time.Minute)
-			c.update(trafficIngress(c, "web-v2", ""))
+			c.update(trafficIngress(c, "service-a-v2", ""))
 			c.after(5 * time.Minute)
 		},
 	}
@@ -139,20 +139,20 @@ func ingressTLSSecretMissing() scenario {
 			Name: "ingress-tls-secret-missing",
 			Description: "An Ingress terminates TLS with a Secret that " +
 				"does not exist.",
-			Root: "secret/shop/web-tls", Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"service/shop/web"},
+			Root: "secret/shop/service-a-tls", Tier: "notify", MaxMessages: 2,
+			MustNotBlame: []string{"service/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
-			c.list(trafficIngress(c, "web", ""))
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
+			c.list(trafficIngress(c, "service-a", ""))
 			c.after(time.Minute)
-			c.update(trafficIngress(c, "web", "web-tls"))
+			c.update(trafficIngress(c, "service-a", "service-a-tls"))
 			c.after(5 * time.Minute)
 		},
 	}
@@ -167,21 +167,21 @@ func routeNotAccepted() scenario {
 			Name: "route-not-accepted",
 			Description: "An HTTPRoute edit names a listener the Gateway " +
 				"does not have; the route is no longer accepted.",
-			Root:        "httproute.gateway.networking.k8s.io/shop/web",
+			Root:        "httproute.gateway.networking.k8s.io/shop/service-a",
 			Tier:        "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{
 				"gateway.gateway.networking.k8s.io/shop/public",
-				"service/shop/web"},
+				"service/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:2", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:2", 2)
 			c.list(w.objects())
 			pods := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n1")}
 			c.list(pods[0], pods[1])
-			c.list(clusterService(c, "shop", "web", 8080),
-				trafficSlice(c, "web", pods...))
+			c.list(clusterService(c, "shop", "service-a", 8080),
+				trafficSlice(c, "service-a", pods...))
 			c.list(trafficGateway(c), trafficRoute(c, 1, "https", "True",
 				"Accepted", ""))
 			c.after(time.Minute)
@@ -262,20 +262,20 @@ func trafficGateway(c *cluster) *unstructured.Unstructured {
 	return u
 }
 
-// trafficRoute is the web HTTPRoute at generation, attached to listener
+// trafficRoute is the service-a HTTPRoute at generation, attached to listener
 // of the public Gateway, with its Accepted condition from that Gateway.
 func trafficRoute(
 	c *cluster, generation int64, listener, accepted, reason,
 	message string,
 ) *unstructured.Unstructured {
-	meta := clusterMeta(c, "shop", "web", "route")
+	meta := clusterMeta(c, "shop", "service-a", "route")
 	parent := map[string]any{"name": c.n("public"), "sectionName": listener}
 	u := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "gateway.networking.k8s.io/v1", "kind": "HTTPRoute",
 		"spec": map[string]any{
 			"parentRefs": []any{parent},
 			"rules": []any{map[string]any{"backendRefs": []any{
-				map[string]any{"name": c.n("web"), "port": int64(8080)}}}},
+				map[string]any{"name": c.n("service-a"), "port": int64(8080)}}}},
 		},
 		"status": map[string]any{"parents": []any{map[string]any{
 			"parentRef": parent, "controllerName": "envoy",

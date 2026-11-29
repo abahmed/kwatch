@@ -1,0 +1,11 @@
+{
+  "name": "job-failed-then-recreated-and-completed",
+  "description": "A hook Job fails, is deleted and recreated under its name by its deploy tool, and the new run completes.",
+  "root": "job/batch/migrate-schema",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "20m0s"
+}

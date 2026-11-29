@@ -14,8 +14,8 @@ Accept: application/json
 {
   "correlation_display": "kwatch",
   "correlation_id": "kwatchkey8b2cb844620fe5dc",
-  "description": "🔴 payments in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3963 runes sha256:0ca064983377851de7377f62]…xxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n\nRef: kwatchkey8b2cb844620fe5dc",
+  "description": "🔴 service-b in shop is crash-looping. Last output:\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[3963 runes sha256:4b95779c83354a49eb23f839]…xxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n\nRef: kwatchkey8b2cb844620fe5dc",
   "impact": "1",
-  "short_description": "🔴 payments in shop is crash-looping.",
+  "short_description": "🔴 service-b in shop is crash-looping.",
   "urgency": "1"
 }

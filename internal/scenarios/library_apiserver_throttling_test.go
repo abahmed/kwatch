@@ -28,15 +28,15 @@ func apiServerThrottlingStallsControllers() scenario {
 			Root: "apiserver//kube-apiserver", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"deployment/shop/cart",
-				"deployment/shop/search", "deployment/billing/invoices",
+				"deployment/shop/search", "deployment/service-c/invoices",
 				"controller-manager//kube-controller-manager"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := controlPlaneFleet(c)
+			pool := controlPlanePool(c)
 			c.probe(kube.ControllerManager, "")
 			c.after(time.Minute)
-			for _, w := range fleet {
+			for _, w := range pool {
 				edited := w.deployment.DeepCopy()
 				edited.Generation++
 				edited.Spec.Template.Annotations = map[string]string{

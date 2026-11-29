@@ -65,7 +65,7 @@ func TestJobFailedCreateOvercome(t *testing.T) {
 // its finding while it is short, whatever pods it has.
 func TestFailedCreateOnOtherKindsIsKept(t *testing.T) {
 	m := newTestModel()
-	rs := newID(kube.KindReplicaSet, "shop", "web-1")
+	rs := newID(kube.KindReplicaSet, "shop", "service-a-1")
 	put(m, rs, t0, nil)
 	warn(m, rs, t0, "FailedCreate", "Error creating: pods is forbidden")
 	jobPod(m, rs, t0.Add(10*time.Second))

@@ -8,13 +8,13 @@ Content-Type: application/json
         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
         "body": [
           {
-            "text": "payments crashed in shop",
+            "text": "service-b crashed in shop",
             "type": "TextBlock",
             "weight": "Bolder",
             "wrap": true
           },
           {
-            "text": "🔴 **payments** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **web** can't serve traffic. Run\n\n```\nkubectl logs payments -n shop\n```",
+            "text": "🔴 **service-b** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **service-a** can't serve traffic. Run\n\n```\nkubectl logs service-b -n shop\n```",
             "type": "TextBlock",
             "wrap": true
           }
@@ -25,6 +25,6 @@ Content-Type: application/json
       "contentType": "application/vnd.microsoft.card.adaptive"
     }
   ],
-  "text": "🔴 **payments** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **web** can't serve traffic. Run\n\n```\nkubectl logs payments -n shop\n```",
-  "title": "payments crashed in shop"
+  "text": "🔴 **service-b** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **service-a** can't serve traffic. Run\n\n```\nkubectl logs service-b -n shop\n```",
+  "title": "service-b crashed in shop"
 }

@@ -27,7 +27,7 @@ func errorSentences(f caseFacts) []sentence {
 		}
 	case said != "" && (quotedByMissingService(f, said) ||
 		quotedByStartLead(f, said) || quotedByCustomDetail(f, said) ||
-		quotedByProbeLead(f, said)):
+		quotedByProbeLead(f, said) || quotedBySelfLead(f, said)):
 		return nil
 	case said != "" && !restartNoise.MatchString(said):
 		return []sentence{{part: partProof, weight: weightError,

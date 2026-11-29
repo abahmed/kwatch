@@ -69,7 +69,7 @@ func kindOnlySteps(
 }
 
 // notStatedSentences name the workloads an endpoint explains whose
-// errors do not state its address: "billing and ledger fail the same
+// errors do not state its address: "service-c and ledger fail the same
 // way; their errors do not state the address."
 func notStatedSentences(f caseFacts) []sentence {
 	if f.p.Cause == nil {

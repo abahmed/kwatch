@@ -70,7 +70,7 @@ func TestNodeAgentSignalIgnoresKwatchSummary(t *testing.T) {
 	f := newFixture(t)
 	agent, nodes := agentOnN1(f)
 	pods := f.workload("shop", "api", 1, nodes[0])
-	f.workload("shop", "web", 1, nodes[0])
+	f.workload("shop", "service-a", 1, nodes[0])
 	f.fail(pods[0], detection.ModeCreating, failingH, 2, "")
 	f.findings[pods[0]][0].Summary = "network plugin is not ready"
 

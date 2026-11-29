@@ -17,7 +17,7 @@ import (
 // digest state the startup marker keeps remembers it.
 func TestDigestRiskIsNotNamedAgainAfterRestart(t *testing.T) {
 	risk := detection.Finding{
-		Entity: inventory.CoreID(kube.KindDeployment, "shop", "web"),
+		Entity: inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
 		Reason: reasons.WorkloadNeverReady, Advisory: true}
 	risks := func() []detection.Finding {
 		return []detection.Finding{risk}

@@ -22,18 +22,18 @@ func gap7bScenarios() []scenario {
 	}
 }
 
-// gap7bConfigError plays new pods of fleet in ContainerConfigError with
+// gap7bConfigError plays new pods of pool in ContainerConfigError with
 // message for rounds minutes.
 func gap7bConfigError(
-	c *cluster, fleet []*workload, message string, rounds int32,
+	c *cluster, pool []*workload, message string, rounds int32,
 ) {
-	for _, w := range fleet {
+	for _, w := range pool {
 		*w.deployment.Spec.Replicas = 2
 		w.setReady(1)
 		c.update(w.objects())
 	}
 	for round := int32(1); round <= rounds; round++ {
-		for _, w := range fleet {
+		for _, w := range pool {
 			pod := w.pod(1, "n2", startedNow, gapPending(waiting(
 				"CreateContainerConfigError", message)))
 			c.update(pod)
@@ -52,15 +52,15 @@ func gap7bKMSDown() scenario {
 			"The encryption provider stops answering; new pods that "+
 				"reference a Secret cannot start in three namespaces "+
 				"because every Secret read fails.",
-			"unknown", "notify", "node//n1", "deployment/shop/web",
-			"deployment/billing/invoices", "deployment/media/transcode").
+			"unknown", "notify", "node//n1", "deployment/shop/service-a",
+			"deployment/service-c/invoices", "deployment/media/transcode").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/web", "billing/invoices",
+			pool := gap2Spread(c, []string{"shop/service-a", "service-c/invoices",
 				"media/transcode"}, []string{"n1"})
 			c.after(10 * time.Minute)
-			gap7bConfigError(c, fleet, "couldn't get secret creds: Internal "+
+			gap7bConfigError(c, pool, "couldn't get secret creds: Internal "+
 				"error occurred: failed to decrypt data: rpc error: code "+
 				"= DeadlineExceeded desc = context deadline exceeded", 6)
 		},
@@ -77,16 +77,16 @@ func gap7bOldKeyDropped() scenario {
 				"pods that reference a Secret written before it cannot "+
 				"start while pods with newer Secrets do.",
 			"unknown", "notify", "node//n1", "deployment/shop/orders",
-			"deployment/shop/payments").tail(10 * time.Minute),
+			"deployment/shop/service-b").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/orders", "shop/payments"},
+			pool := gap2Spread(c, []string{"shop/orders", "shop/service-b"},
 				[]string{"n1"})
 			c.after(10 * time.Minute)
-			gap7bConfigError(c, fleet[:1], "couldn't get secret orders-db: "+
+			gap7bConfigError(c, pool[:1], "couldn't get secret orders-db: "+
 				"Internal error occurred: failed to decrypt data: no "+
 				"matching key found for the stored data", 6)
-			fleet[1].setReady(1)
+			pool[1].setReady(1)
 		},
 	}
 }
@@ -101,15 +101,15 @@ func gap7bAuthorizerDown() scenario {
 				"\"forbidden\" in the same minute while no Role or "+
 				"binding changed.",
 			"unknown", "notify", "node//n1", "deployment/shop/operator",
-			"deployment/billing/operator", "deployment/media/operator").
+			"deployment/service-c/operator", "deployment/media/operator").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			fleet := gap2Spread(c, []string{"shop/operator",
-				"billing/operator", "media/operator"}, []string{"n1"})
+			pool := gap2Spread(c, []string{"shop/operator",
+				"service-c/operator", "media/operator"}, []string{"n1"})
 			c.after(10 * time.Minute)
 			for restarts := int32(1); restarts <= 5; restarts++ {
-				for _, w := range fleet {
+				for _, w := range pool {
 					c.update(w.pod(0, "n1", crashLoop(1, "Error", "pods "+
 						"is forbidden: User \"system:serviceaccount:"+
 						"operator\" cannot list resource \"pods\" in API "+
@@ -278,11 +278,11 @@ func gap7bPolicyBlocksWebhook() scenario {
 			"deployment/policy-system/guard", "node//n1").
 			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
-			fleet := gap6Webhook(c, "image-guard")
+			pool := gap6Webhook(c, "image-guard")
 			c.after(10 * time.Minute)
 			c.create(gap7bDenyAll(c))
 			c.after(2 * time.Minute)
-			gap6Rollouts(c, fleet, "Internal error occurred: failed "+
+			gap6Rollouts(c, pool, "Internal error occurred: failed "+
 				"calling webhook \"image-guard.policy.example.com\": "+
 				"failed to call webhook: Post \"https://guard.policy-"+
 				"system.svc:443/validate?timeout=10s\": context "+
@@ -301,7 +301,7 @@ func gap7bPolicyBlocksMetrics() scenario {
 				"timeout and the HPA cannot read metrics.",
 			"networkpolicy/kube-system/isolate-metrics", "notify",
 			"deployment/kube-system/metrics-server",
-			"apiservice//v1beta1.metrics.k8s.io", "deployment/shop/web").
+			"apiservice//v1beta1.metrics.k8s.io", "deployment/shop/service-a").
 			tail(20 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -312,10 +312,10 @@ func gap7bPolicyBlocksMetrics() scenario {
 			c.list(metricsSlice(c, server, true))
 			c.list(clusterAPIService(c, "True", "Passed",
 				"all checks passed"))
-			w := c.deployment("shop", "web", "registry.example.com/web:7", 2)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:7", 2)
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-			c.list(clusterHPA(c, "shop", "web", "True", "ValidMetricFound",
+			c.list(clusterHPA(c, "shop", "service-a", "True", "ValidMetricFound",
 				""))
 			c.after(5 * time.Minute)
 			c.create(&networkingv1.NetworkPolicy{
@@ -335,7 +335,7 @@ func gap7bPolicyBlocksMetrics() scenario {
 			message := "unable to fetch metrics from resource metrics API: " +
 				"the server is currently unable to handle the request"
 			for m := int32(1); m <= 6; m++ {
-				hpa := clusterHPA(c, "shop", "web", "False",
+				hpa := clusterHPA(c, "shop", "service-a", "False",
 					"FailedGetResourceMetric", message)
 				c.update(hpa)
 				g2Event(c, hpa, "HorizontalPodAutoscaler",

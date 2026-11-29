@@ -13,9 +13,9 @@ import (
 func TestContradictedEffectsAreNotExplained(t *testing.T) {
 	metrics := inventory.CoreID(kube.KindAPIService, "",
 		"v1beta1.metrics.k8s.io")
-	hpa := inventory.CoreID(kube.KindHPA, "shop", "web")
+	hpa := inventory.CoreID(kube.KindHPA, "shop", "service-a")
 	node := inventory.CoreID(kube.KindNode, "", "n1")
-	pod := inventory.CoreID(kube.KindPod, "shop", "web-1")
+	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-1")
 	for _, tt := range []struct {
 		name         string
 		cause        state

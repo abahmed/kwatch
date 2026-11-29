@@ -11,6 +11,6 @@ Content-Type: application/json
 PRIVATE-TOKEN: <redacted>
 
 {
-  "description": "🔴 payments in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod payments-1.\n\n```\npanic: out of memory\n```\n\nRef: kwatchkeyd0603fe338e68c0e",
-  "title": "🔴 payments in shop is crash-looping."
+  "description": "🔴 service-b in shop is crash-looping. It ran out of memory 3 times in 10 minutes. Try kubectl -n shop describe pod service-b-1.\n\n```\npanic: out of memory\n```\n\nRef: kwatchkeyd0603fe338e68c0e",
+  "title": "🔴 service-b in shop is crash-looping."
 }

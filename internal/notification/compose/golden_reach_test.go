@@ -21,7 +21,7 @@ func reachCases() []goldenCase {
 				reach("shop.example.com", "/checkout", 0, 3),
 				reach("shop.example.com", "", 0, 3),
 				reach("*.shop.example.com", "", 0, 3),
-				reach("pay.example.com", "", 0, 3))
+				reach("service-i.example.com", "", 0, 3))
 		}},
 		{"user_endpoints_partial", func() notification.Message {
 			return writeReach(

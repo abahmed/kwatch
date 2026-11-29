@@ -206,7 +206,7 @@ func webhookTimeout() scenario {
 				"in two namespaces.",
 			Root: "validatingwebhookconfiguration//image-policy",
 			Tier: "page", MaxMessages: 2,
-			MustNotBlame: []string{"deployment/payments/gateway",
+			MustNotBlame: []string{"deployment/service-b/gateway",
 				"deployment/search/api", "node//n1", "node//n2"},
 		},
 		build: buildWebhookTimeout,
@@ -229,7 +229,7 @@ func buildWebhookTimeout(c *cluster) {
 	config.Webhooks[0].TimeoutSeconds = &timeout
 	c.list(config)
 	apps := []*workload{
-		c.deployment("payments", "gateway", "registry.example.com/gw:8", 2),
+		c.deployment("service-b", "gateway", "registry.example.com/gw:8", 2),
 		c.deployment("search", "api", "registry.example.com/search:4", 2),
 	}
 	for _, w := range apps {

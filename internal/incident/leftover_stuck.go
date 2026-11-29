@@ -130,7 +130,7 @@ func (m *Manager) keepOwnRoot(
 		return where
 	}
 	own := m.lookup(s.Entity)
-	if own == nil || own.State == Resolved || !keepsOther(own, s) {
+	if own == nil || own.State == Resolved || !m.keepsOther(own, s) {
 		return where
 	}
 	return placement{root: s.Entity}
@@ -138,12 +138,12 @@ func (m *Manager) keepOwnRoot(
 
 // keepsOther reports a failing member of p, a finding of s's object
 // other than s, that no group of stuck peers or leftovers would take.
-func keepsOther(p *Incident, s detection.Finding) bool {
+func (m *Manager) keepsOther(p *Incident, s detection.Finding) bool {
 	for key, member := range p.Members {
 		if key.Entity != s.Entity || key == s.Key() || member.Advisory {
 			continue
 		}
-		grouped := lowAlone(member) && (isStuckDeletion(member) ||
+		grouped := m.groupable(member) && (isStuckDeletion(member) ||
 			!member.Leftover.IsZero())
 		if !grouped {
 			return true

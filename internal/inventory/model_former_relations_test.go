@@ -9,9 +9,9 @@ import (
 
 func TestFormerRelatedKeepsWhatADeletedEntityWasJoinedTo(t *testing.T) {
 	m := NewModel(Options{})
-	pod := CoreID("pod", "shop", "web-0")
+	pod := CoreID("pod", "shop", "service-a-0")
 	node := CoreID("node", "", "n1")
-	rs := CoreID("replicaset", "shop", "web-1")
+	rs := CoreID("replicaset", "shop", "service-a-1")
 	now := time.Date(2025, 6, 15, 10, 0, 0, 0, time.UTC)
 	_, _ = m.Apply(Observation{Kind: Observed, Source: "k8s", At: now,
 		Entity: pod})

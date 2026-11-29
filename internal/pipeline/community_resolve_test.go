@@ -82,14 +82,14 @@ func announcedBeforeRestart(t *testing.T) ([]incident.Record, time.Time) {
 	start := time.Date(2026, 9, 29, 9, 0, 0, 0, time.UTC)
 	first := communityHarness(t, start, &memStore{})
 	first.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("web")
+	d, rs := deployment("service-a")
 	d.Status.ReadyReplicas = *d.Spec.Replicas
 	first.add(kube.DeploymentSchema(), d)
 	first.add(kube.ReplicaSetSchema(), rs)
 	first.engine.reconcileDowntime()
 	first.run(start.Add(5*time.Minute), 10*time.Second)
 	require.Empty(t, first.messages, "nothing fails yet")
-	first.add(kube.PodSchema{}, crashingPod("web-a", rs.Name, "n1",
+	first.add(kube.PodSchema{}, crashingPod("service-a-a", rs.Name, "n1",
 		first.now))
 	first.run(first.now.Add(3*time.Minute), 10*time.Second)
 	require.NotEmpty(t, first.messages, "the new failure is announced")
@@ -111,7 +111,7 @@ func resolvesAfterRestart(
 	require.Len(t, second.engine.deps.Incidents.Incidents(), 1,
 		"the announced incident comes back")
 	second.add(kube.NodeSchema{}, node("n1", time.Time{}))
-	d, rs := deployment("web")
+	d, rs := deployment("service-a")
 	d.Status.ReadyReplicas = *d.Spec.Replicas
 	second.add(kube.DeploymentSchema(), d)
 	second.add(kube.ReplicaSetSchema(), rs)

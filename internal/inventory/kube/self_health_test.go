@@ -34,7 +34,8 @@ func TestSelfHealthFieldsNameTheRuntimeAndTheBoundedMaps(t *testing.T) {
 	assert.Contains(t, values, "heapIdleUnreleasedMiB")
 	assert.Contains(t, values, "stackInuseMiB")
 	assert.Contains(t, values, "gcSysMiB")
-	assert.Greater(t, values["goMemoryMiB"], uint64(0))
+	assert.Greater(t, values["goHeldMiB"], uint64(0))
+	assert.GreaterOrEqual(t, values["goReservedMiB"], values["goHeldMiB"])
 	assert.Greater(t, values["goroutines"], 0)
 	assert.Equal(t, 1, values["reachLogNodes"])
 	assert.Equal(t, 0, values["memoryLogContainers"])
@@ -44,6 +45,6 @@ func TestCrashLogSelfHealthCountsItsState(t *testing.T) {
 	round := NewCrashLogRound(CrashLogConfig{})
 	round.read[inventory.CoreID(KindContainer, "a", "p/c")] = crashRun{}
 
-	assert.Equal(t, []any{"crashLogRuns", 1, "crashLogBackoffs", 0},
-		round.selfHealthFields())
+	assert.Equal(t, []any{"crashLogRuns", 1, "crashLogBackoffs", 0,
+		"crashLogKept", 0}, round.selfHealthFields())
 }

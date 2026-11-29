@@ -71,8 +71,8 @@ func TestTitleForNamesTheRootInWords(t *testing.T) {
 	p := opened("t", "staging", incident.Notify, ago(time.Hour))
 	p.Problem, p.Headline = "", ""
 	p.Root = inventory.EntityID{Kind: "service", Namespace: "staging",
-		Name: "surface"}
-	assert.Equal(t, "Service surface in staging", toListItem(p).Title)
+		Name: "frontend"}
+	assert.Equal(t, "Service frontend in staging", toListItem(p).Title)
 
 	p.Root = inventory.EntityID{Kind: "mutatingwebhookconfiguration",
 		Name: "vpa-webhook-config"}

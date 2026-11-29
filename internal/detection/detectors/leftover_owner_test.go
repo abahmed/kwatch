@@ -12,19 +12,19 @@ import (
 )
 
 // twoOperators puts the gone webhook backends of two operators,
-// tracing-operator-webhook and policy-svc, in namespace default, and
+// service-f-operator-webhook and policy-svc, in namespace default, and
 // returns the model and its context.
 func twoOperators() (*inventory.Model, detection.Context) {
 	m := newTestModel()
-	for _, name := range []string{"tracing", "policy"} {
+	for _, name := range []string{"service-f", "policy"} {
 		hook := newID(kube.KindValidatingHook, "", name+"-validation")
 		put(m, hook, t0, map[string]inventory.Value{
 			kube.AttrFailurePolicy: inventory.Text("Ignore"),
 			kube.AttrRelease:       inventory.Text(name + "-release"),
 		})
 		svc := newID(kube.KindService, "default", name+"-svc")
-		if name == "tracing" {
-			svc.Name = "tracing-operator-webhook"
+		if name == "service-f" {
+			svc.Name = "service-f-operator-webhook"
 		}
 		link(m, hook, inventory.Serves, svc)
 	}
@@ -49,12 +49,12 @@ func expiredSecret(
 // object that shares nothing with either names none.
 func TestLeftoversOfTwoOperatorsInOneNamespaceStayApart(t *testing.T) {
 	m, ctx := twoOperators()
-	tracing := newID(kube.KindService, "default",
-		"tracing-operator-webhook")
+	serviceF := newID(kube.KindService, "default",
+		"service-f-operator-webhook")
 	policy := newID(kube.KindService, "default", "policy-svc")
 	cases := map[inventory.EntityID]inventory.EntityID{
 		// named after the operator, without its role word
-		expiredSecret(m, "tracing-operator-controller-cert", nil): tracing,
+		expiredSecret(m, "service-f-operator-controller-cert", nil): serviceF,
 		// the same installation name as the webhook
 		expiredSecret(m, "cleanup-tls", map[string]inventory.Value{
 			kube.AttrRelease: inventory.Text("x,policy-release")}): policy,
@@ -86,4 +86,30 @@ func TestWebhookCASecretIsItsLeftover(t *testing.T) {
 
 	assert.Equal(t, policy, leftoverOf(ctx, byCert, "default"))
 	assert.True(t, leftoverOf(ctx, other, "default").IsZero())
+}
+
+// One installation that ran two webhook backends: each of its webhooks
+// is a leftover of the Service it calls, not of the first one by name
+// that a webhook sharing its installation calls.
+func TestWebhookOfOneReleaseNamesTheServiceItCalls(t *testing.T) {
+	m := newTestModel()
+	calls := map[string]string{
+		"engine-cleanup-validating": "engine-cleanup",
+		"engine-policy-validating":  "engine-svc",
+	}
+	for hook, svc := range calls {
+		id := newID(kube.KindValidatingHook, "", hook)
+		put(m, id, t0, map[string]inventory.Value{
+			kube.AttrFailurePolicy: inventory.Text("Ignore"),
+			kube.AttrRelease:       inventory.Text("engine"),
+		})
+		link(m, id, inventory.Serves,
+			newID(kube.KindService, "engine-system", svc))
+	}
+	ctx := testDetectorContext(m, t0)
+	for hook, svc := range calls {
+		got := leftoverOf(ctx, newID(kube.KindValidatingHook, "", hook),
+			"engine-system")
+		assert.Equal(t, svc, got.Name, hook)
+	}
 }

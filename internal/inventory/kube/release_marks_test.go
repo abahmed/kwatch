@@ -32,7 +32,7 @@ func TestReleaseMarksAreAbsentWithoutTheirKeys(t *testing.T) {
 	translator := kube.NewTranslator(kube.PodSchema{})
 	pod := maintenancePod(map[string]string{
 		"cert-manager.io/inject-ca-from-secret": "ops/ca"})
-	pod.Labels = map[string]string{"app": "web"}
+	pod.Labels = map[string]string{"app": "service-a"}
 
 	attrs := podAttributes(translator.Added(pod, true, ackAt))
 

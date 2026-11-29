@@ -52,7 +52,7 @@ var lifecycleRowCases = []rowCase{
 				f.add(replacement)
 				f.relate(replacement, inventory.OwnedBy,
 					inventory.CoreID(kube.KindReplicaSet, "shop",
-						[]string{"api", "web"}[i]+"-1"))
+						[]string{"api", "service-a"}[i]+"-1"))
 				f.findings[replacement] = []detection.Finding{{
 					Entity: replacement, Mode: "Unschedulable",
 					Health: degradedH, Since: t0.Add(3 * time.Minute),
@@ -76,14 +76,14 @@ var nodeRemovedArchCase = rowCase{row: RuleNodeRemovedArch,
 		return archReplacements(f, removedNodeCase(f, true))[0]
 	}}
 
-// removedNodeCase runs one pod of api and web on n1, then deletes n1 a
+// removedNodeCase runs one pod of api and service-a on n1, then deletes n1 a
 // minute after t0, and its pods too when they were replaced. It returns
 // the pods that ran there.
 func removedNodeCase(f *fixture, replaced bool) []inventory.EntityID {
 	nodes := f.nodes("zone-a", "n1", "n2")
 	pods := []inventory.EntityID{
 		f.workload("shop", "api", 1, nodes[0])[0],
-		f.workload("shop", "web", 1, nodes[0])[0],
+		f.workload("shop", "service-a", 1, nodes[0])[0],
 	}
 	f.model.Apply(inventory.Observation{Kind: inventory.Gone,
 		Entity: nodes[0], Source: "test", At: t0.Add(time.Minute)})

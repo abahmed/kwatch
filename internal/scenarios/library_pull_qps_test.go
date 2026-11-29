@@ -27,7 +27,7 @@ func kubeletPullQPSExceeded() scenario {
 			Root: "node//n3", Tier: "notify", MaxMessages: 2,
 			MustNotBlame: []string{"registry//" + clusterRegistry,
 				"deployment/shop/api", "deployment/shop/worker",
-				"deployment/billing/ledger"},
+				"deployment/service-c/ledger"},
 		},
 		build: buildKubeletPullQPS,
 	}
@@ -39,8 +39,8 @@ func buildKubeletPullQPS(c *cluster) {
 		c.deployment("shop", "api", clusterRegistry+"/shop/api:4.2", 2),
 		c.deployment("shop", "worker", clusterRegistry+"/shop/worker:4.2",
 			2),
-		c.deployment("billing", "ledger",
-			clusterRegistry+"/billing/ledger:1.7", 2),
+		c.deployment("service-c", "ledger",
+			clusterRegistry+"/service-c/ledger:1.7", 2),
 	}
 	for _, w := range apps {
 		c.list(w.objects())

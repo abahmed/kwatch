@@ -31,14 +31,14 @@ func TestOngoingLineOfAStandingConditionDoesNotSayFailing(t *testing.T) {
 
 func TestUnchangedLineOfStandingConditionsSaysStillOpen(t *testing.T) {
 	failing := Ongoing{Root: inventory.CoreID(kube.KindDeployment, "shop",
-		"web")}
+		"service-a")}
 
 	assert.Equal(t, "Still open and unchanged: pod-cap",
 		unchangedLine([]Ongoing{standingOngoing("pod-cap")}))
-	assert.Equal(t, "Still open and unchanged (2): web, pod-cap",
+	assert.Equal(t, "Still open and unchanged (2): service-a, pod-cap",
 		unchangedLine([]Ongoing{failing, standingOngoing("pod-cap")}),
 		"a list with a condition in it is not all failures")
-	assert.Equal(t, "Still failing and unchanged: web",
+	assert.Equal(t, "Still failing and unchanged: service-a",
 		unchangedLine([]Ongoing{failing}))
 }
 
@@ -69,28 +69,28 @@ func TestMoreOngoingConditionsAreStillOpenNotFailing(t *testing.T) {
 // as advice, is standing; a failure is not.
 func TestIsStandingTellsConditionsFromFailures(t *testing.T) {
 	quota := inventory.CoreID(kube.KindQuota, "batch", "pod-cap")
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	with := func(root inventory.EntityID, m ...detection.Finding,
 	) incident.Incident {
 		return incident.Incident{ID: "i", Root: root, Members: members(m...)}
 	}
 	cond := detection.Finding{Entity: quota, Reason: "ResourceQuotaExhausted",
 		Health: detection.Degraded}
-	fail := detection.Finding{Entity: web, Reason: "CrashLoopBackOff",
+	fail := detection.Finding{Entity: serviceA, Reason: "CrashLoopBackOff",
 		Health: detection.Failing}
-	risk := detection.Finding{Entity: web, Advisory: true,
+	risk := detection.Finding{Entity: serviceA, Advisory: true,
 		Reason: reasons.RiskSingleReplica}
 
 	assert.True(t, IsStanding(with(quota, cond)))
-	assert.True(t, IsStanding(with(web, risk)))
-	assert.False(t, IsStanding(with(web, fail)))
-	assert.False(t, IsStanding(with(web, fail, risk)))
-	assert.False(t, IsStanding(with(web)), "nothing known: not a condition")
+	assert.True(t, IsStanding(with(serviceA, risk)))
+	assert.False(t, IsStanding(with(serviceA, fail)))
+	assert.False(t, IsStanding(with(serviceA, fail, risk)))
+	assert.False(t, IsStanding(with(serviceA)), "nothing known: not a condition")
 }
 
 func TestReminderOfAnAdvisoryOnlyIncidentDoesNotSayFailing(t *testing.T) {
-	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
-	p := advisoryIncident(web, riskFinding(web))
+	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
+	p := advisoryIncident(serviceA, riskFinding(serviceA))
 	p.Tier = incident.Digest
 
 	title := Writer{}.OngoingTitle(p, nil,

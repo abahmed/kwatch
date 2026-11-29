@@ -1,10 +1,10 @@
 10:03:45 settled
-🔴 HTTP route web in shop (prod-eu-1) is failing because service checkout-v2 does not exist. Also changed before it broke: HTTP route web: backends web:8080 → checkout-v2:8080 at 10:02 UTC. Fix: point httproute/web at a service that exists (now checkout-v2). To see the object's state and events, run kubectl describe httproute web -n shop
-🔴 HTTP route web in shop (prod-eu-1) is failing because service checkout-v2 does not exist.
-| 🔴 HTTP route **web** in **shop** (**prod-eu-1**) is failing because service **checkout-v2** does not exist.
-| Also changed before it broke: HTTP route web: backends web:8080 → checkout-v2:8080 at 10:02 UTC.
-| Fix: point httproute/web at a service that exists (now **checkout-v2**).
+🔴 HTTP route service-a in shop (prod-eu-1) is failing because service checkout-v2 does not exist. Also changed before it broke: HTTP route service-a: backends service-a:8080 → checkout-v2:8080 at 10:02 UTC. Fix: point httproute/service-a at a service that exists (now checkout-v2). To see the object's state and events, run kubectl describe httproute service-a -n shop
+🔴 HTTP route service-a in shop (prod-eu-1) is failing because service checkout-v2 does not exist.
+| 🔴 HTTP route **service-a** in **shop** (**prod-eu-1**) is failing because service **checkout-v2** does not exist.
+| Also changed before it broke: HTTP route service-a: backends service-a:8080 → checkout-v2:8080 at 10:02 UTC.
+| Fix: point httproute/service-a at a service that exists (now **checkout-v2**).
 | To see the object's state and events, run
 | ```
-| kubectl describe httproute web -n shop
+| kubectl describe httproute service-a -n shop
 | ```

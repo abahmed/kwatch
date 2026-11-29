@@ -81,7 +81,7 @@ func TestRootMatchesGroupAwareAndPrefix(t *testing.T) {
 	}{
 		{"Registry//reg.example", "registry//reg.example", true},
 		{"Pod/ns/api-7d9-x", "pod/ns/api-*", true},
-		{"Pod/ns/web-1", "pod/ns/api-*", false},
+		{"Pod/ns/service-a-1", "pod/ns/api-*", false},
 		{"Pod/ns/api", "pod/other/api", false},
 		{"bad", "pod/ns/api", false},
 	}

@@ -27,7 +27,7 @@ func browserReleases() *releaseBook {
 		{ID: "b", Kind: "statefulset", Namespace: "data", Name: "db",
 			At: at.Add(-time.Hour), Verdict: release.Down,
 			App: "argocd/data", Changed: []string{"environment"}},
-		{ID: "d", Kind: "deployment", Namespace: "shop", Name: "web",
+		{ID: "d", Kind: "deployment", Namespace: "shop", Name: "service-a",
 			At: at.Add(-30 * time.Minute), Verdict: release.Regressed},
 		{ID: "c", Kind: "daemonset", Namespace: "ops", Name: "agent",
 			At: at.Add(-2 * time.Hour), Verdict: release.Healthy,

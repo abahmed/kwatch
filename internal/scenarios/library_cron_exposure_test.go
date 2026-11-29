@@ -12,8 +12,8 @@ import (
 // quietFor the run fails. With a run in between that succeeded, the
 // Secret was read after the edit and worked.
 func cronReadsEditedSecret(c *cluster, succeededBetween bool) {
-	secret := configSecret(c, "billing", "sync-key", "token")
-	cron := scheduleCronJob(c, "billing", "invoice-sync", "0 2 * * *")
+	secret := configSecret(c, "service-c", "sync-key", "token")
+	cron := scheduleCronJob(c, "service-c", "invoice-sync", "0 2 * * *")
 	spec := &cron.Spec.JobTemplate.Spec.Template.Spec
 	spec.Containers[0].Env = []corev1.EnvVar{configSecretEnv("SYNC_TOKEN",
 		"sync-key", "token")}
@@ -49,7 +49,7 @@ func cronSecretEditedHoursBefore() scenario {
 			Name: "cron-secret-edited-hours-before",
 			Description: "A CronJob run fails hours after the Secret " +
 				"it reads was rotated and no run read it in between.",
-			Root: "secret/billing/sync-key", Tier: "notify",
+			Root: "secret/service-c/sync-key", Tier: "notify",
 			MaxMessages: 2, Tail: duration(10 * time.Minute),
 		},
 		build: func(c *cluster) { cronReadsEditedSecret(c, false) },
@@ -64,9 +64,9 @@ func cronSecretEditedThenSucceeded() scenario {
 			Name: "cron-secret-edited-then-succeeded",
 			Description: "A CronJob run fails after a run that read " +
 				"the rotated Secret succeeded.",
-			Root: "cronjob/billing/invoice-sync", Tier: "notify",
+			Root: "cronjob/service-c/invoice-sync", Tier: "notify",
 			MaxMessages: 2, Tail: duration(10 * time.Minute),
-			MustNotBlame: []string{"secret/billing/sync-key"},
+			MustNotBlame: []string{"secret/service-c/sync-key"},
 		},
 		build: func(c *cluster) { cronReadsEditedSecret(c, true) },
 	}

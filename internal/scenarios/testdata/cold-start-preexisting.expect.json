@@ -1,7 +1,7 @@
 {
   "name": "cold-start-preexisting",
   "description": "kwatch starts while one Deployment already crash-loops and another cannot start because a Secret it needs does not exist; both belong in one startup summary.",
-  "root": "secret/billing/invoicer-creds",
+  "root": "secret/service-c/invoicer-creds",
   "otherRoots": [
     "deployment/shop/api"
   ],

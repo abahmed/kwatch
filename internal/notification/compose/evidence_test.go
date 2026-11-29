@@ -60,7 +60,7 @@ func TestWriteRendersEachInvestigatedFact(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := crashIncident()
-			p.Root = inventory.CoreID("pod", "shop", "web-a")
+			p.Root = inventory.CoreID("pod", "shop", "service-a-a")
 			d := incident.Decision{Action: incident.Announce, Incident: p,
 				Facts: incident.Facts{
 					Evidence: []incident.Fact{tt.fact}}}

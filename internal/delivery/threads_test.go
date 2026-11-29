@@ -58,11 +58,11 @@ func TestReconfigurationCarriesThreadsToNewProviders(t *testing.T) {
 	require.NoError(t, manager.InitRuntime(runtime, factory))
 	require.NoError(t, manager.Start(context.Background()))
 	t.Cleanup(func() { shutdownManager(manager) })
-	built[0].RestoreThreads(map[string]string{"pod/web": "1700.01"})
+	built[0].RestoreThreads(map[string]string{"pod/service-a": "1700.01"})
 
 	require.NoError(t, manager.InitRuntime(runtime, factory))
 
 	require.Len(t, built, 2)
-	assert.Equal(t, map[string]string{"pod/web": "1700.01"},
+	assert.Equal(t, map[string]string{"pod/service-a": "1700.01"},
 		built[1].SnapshotThreads())
 }

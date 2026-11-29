@@ -11,13 +11,13 @@ import (
 
 func TestManagerRestoreDoesNotReannounce(t *testing.T) {
 	old := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, old, web)
+	serviceA := podSig("service-a")
+	announced(t, old, serviceA)
 	records := old.m.Export()
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(records, at(10*time.Minute))
-	fresh.raise(at(5*time.Minute), web)
+	fresh.raise(at(5*time.Minute), serviceA)
 
 	wantNone(t, fresh.tick(at(6*time.Minute)))
 	got := fresh.only()
@@ -28,7 +28,7 @@ func TestManagerRestoreDoesNotReannounce(t *testing.T) {
 
 func TestManagerRestoreGraceDelaysRecovery(t *testing.T) {
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
+	announced(t, old, podSig("service-a"))
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), at(10*time.Minute))
@@ -47,7 +47,7 @@ func TestManagerRestoreGraceDelaysRecovery(t *testing.T) {
 
 func TestManagerRestoreGraceHoldsSettlingIncidents(t *testing.T) {
 	old := newRig(t, Config{})
-	old.raise(at(0), podSig("web"))
+	old.raise(at(0), podSig("service-a"))
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), at(10*time.Minute))
@@ -64,7 +64,7 @@ func TestManagerRestoreGraceHoldsSettlingIncidents(t *testing.T) {
 func TestManagerExportRestoreRoundTrip(t *testing.T) {
 	src := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	pod := podSig("web")
+	pod := podSig("service-a")
 	src.cause(pod.Entity, node, "node down")
 	src.raise(at(0), pod)
 	src.tick(at(DefaultPageSettle + DefaultSettle))
@@ -97,7 +97,7 @@ func TestManagerExportIsSortedAndDetached(t *testing.T) {
 func TestIncidentSnapshotIsDetached(t *testing.T) {
 	r := newRig(t, Config{})
 	node := entity(kube.KindNode, "n1")
-	pod := podSig("web")
+	pod := podSig("service-a")
 	r.cause(pod.Entity, node, "node down")
 	r.raise(at(0), pod)
 	r.m.mu.Lock()
@@ -123,7 +123,7 @@ func TestIncidentSnapshotIsDetached(t *testing.T) {
 
 func TestDecisionIncidentIsDetachedFromManager(t *testing.T) {
 	r := newRig(t, Config{})
-	r.raise(at(0), podSig("web"))
+	r.raise(at(0), podSig("service-a"))
 	ds := r.tick(at(DefaultSettle))
 	ds[0].Incident.Members[detection.Key{}] = detection.Finding{}
 	if len(r.only().Members) != 1 {
@@ -136,9 +136,9 @@ func TestDecisionIncidentIsDetachedFromManager(t *testing.T) {
 // hold has already passed.
 func TestManagerRestoreGraceHoldsRecoveringIncidents(t *testing.T) {
 	old := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, old, web)
-	old.clear(at(DefaultSettle+time.Second), web)
+	serviceA := podSig("service-a")
+	announced(t, old, serviceA)
+	old.clear(at(DefaultSettle+time.Second), serviceA)
 	wantNone(t, old.tick(at(DefaultSettle+time.Second)))
 	if old.only().State != Recovering {
 		t.Fatal("setup: incident should be recovering")
@@ -159,8 +159,8 @@ func TestManagerRestoreGraceHoldsRecoveringIncidents(t *testing.T) {
 
 func TestManagerRestoreGraceHoldsFlappingIncidents(t *testing.T) {
 	old := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, old, web)
+	serviceA := podSig("service-a")
+	announced(t, old, serviceA)
 	records := old.m.Export()
 	records[0].State = Flapping
 	records[0].RecoveringSince = at(DefaultSettle)
@@ -180,8 +180,8 @@ func TestManagerRestoreGraceHoldsFlappingIncidents(t *testing.T) {
 // restored incident neither re-reports impact nor drops the update.
 func TestManagerRestoreKeepsImpactPeakAndPendingRevision(t *testing.T) {
 	old := newRig(t, Config{})
-	announced(t, old, podSig("web"))
-	p := old.m.incidents[old.idOf(entity(kube.KindPod, "web"))]
+	announced(t, old, podSig("service-a"))
+	p := old.m.incidents[old.idOf(entity(kube.KindPod, "service-a"))]
 	p.impactPeak = 5
 	p.Pending.MarkRevised(at(time.Minute))
 
@@ -205,8 +205,8 @@ func TestManagerRestoreAdoptsCurrentDigestBeforeFirstTick(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			old := newRig(t, Config{})
-			web := podSig("web")
-			announced(t, old, web)
+			serviceA := podSig("service-a")
+			announced(t, old, serviceA)
 			records := old.m.Export()
 			records[0].Digest = "digest-of-an-older-formula"
 
@@ -216,11 +216,11 @@ func TestManagerRestoreAdoptsCurrentDigestBeforeFirstTick(t *testing.T) {
 				graceUntil = at(grace)
 			}
 			fresh.m.Restore(records, graceUntil)
-			fresh.raise(at(time.Minute), web)
+			fresh.raise(at(time.Minute), serviceA)
 			wantNone(t, fresh.tick(at(2*time.Minute)))
 			wantNone(t, fresh.tick(at(grace+3*time.Minute)))
 
-			fresh.raise(at(grace+4*time.Minute), sig(web.Entity,
+			fresh.raise(at(grace+4*time.Minute), sig(serviceA.Entity,
 				reasons.OOMKilled, detection.Warning))
 			wantAction(t, fresh.tick(at(grace+5*time.Minute)),
 				Update, "material change")
@@ -233,9 +233,9 @@ func TestManagerRestoreAdoptsCurrentDigestBeforeFirstTick(t *testing.T) {
 func TestManagerRestoreWithoutLiveRecordsHasNoGrace(t *testing.T) {
 	r := newRig(t, Config{})
 	r.m.Restore(nil, at(10*time.Minute))
-	web := podSig("web")
-	announced(t, r, web)
-	r.clear(at(2*time.Minute), web)
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	r.clear(at(2*time.Minute), serviceA)
 	r.tick(at(2 * time.Minute))
 
 	ds := r.tick(at(2*time.Minute + DefaultHold))
@@ -244,9 +244,9 @@ func TestManagerRestoreWithoutLiveRecordsHasNoGrace(t *testing.T) {
 
 func TestManagerRestoreRecoveringReturnAfterGraceIsSilent(t *testing.T) {
 	old := newRig(t, Config{})
-	web := podSig("web")
-	announced(t, old, web)
-	old.clear(at(DefaultSettle+time.Second), web)
+	serviceA := podSig("service-a")
+	announced(t, old, serviceA)
+	old.clear(at(DefaultSettle+time.Second), serviceA)
 	wantNone(t, old.tick(at(DefaultSettle+time.Second)))
 	if old.only().State != Recovering {
 		t.Fatal("setup: incident should be recovering")
@@ -257,7 +257,7 @@ func TestManagerRestoreRecoveringReturnAfterGraceIsSilent(t *testing.T) {
 	fresh.m.Restore(old.m.Export(), grace)
 	wantNone(t, fresh.tick(at(5*time.Minute)))
 
-	fresh.raise(grace, web)
+	fresh.raise(grace, serviceA)
 	wantNone(t, fresh.tick(grace))
 	if fresh.only().State != Open {
 		t.Fatal("returning members should reopen the incident")

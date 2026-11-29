@@ -53,7 +53,7 @@ func withoutRecoveredParts(
 }
 
 // recoveredSentence says a member recovered and what is still open,
-// naming the subject: "Service cart has recovered; payments in shop
+// naming the subject: "Service cart has recovered; service-b in shop
 // still has one open failure."
 func recoveredSentence(f caseFacts, id inventory.EntityID) sentence {
 	home := leadSubject(f)

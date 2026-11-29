@@ -226,7 +226,7 @@ func helmEvidence(
 }
 
 // helmWorkloads are the workloads of the release's namespace whose
-// release marks name it, as "deployment/payments".
+// release marks name it, as "deployment/service-b".
 func helmWorkloads(
 	model inventory.Reader, release inventory.EntityID,
 ) []string {

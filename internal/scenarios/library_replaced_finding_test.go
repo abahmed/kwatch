@@ -24,7 +24,7 @@ func scaleFailureReplaced() scenario {
 			Name: "scale-failure-replaced",
 			Description: "An HPA first fails with the controller's " +
 				"FailedGetScale, then names a Deployment that is gone.",
-			Root: "horizontalpodautoscaler/staging/thirdparty",
+			Root: "horizontalpodautoscaler/staging/backend",
 			Tier: "notify", MaxMessages: 3, Tail: duration(30 * time.Minute),
 		},
 		build: buildScaleFailureReplaced,
@@ -35,8 +35,8 @@ func buildScaleFailureReplaced(c *cluster) {
 	c.list(c.node("n1", "zone-a"))
 	c.after(2 * time.Minute)
 	message := "the HPA controller was unable to get the target's " +
-		"current scale: deployments.apps \"thirdparty\" not found"
-	hpa := clusterHPA(c, "staging", "thirdparty", "True",
+		"current scale: deployments.apps \"backend\" not found"
+	hpa := clusterHPA(c, "staging", "backend", "True",
 		"ValidMetricFound", "")
 	hpa.Spec.ScaleTargetRef.Kind = "Rollout"
 	hpa.Status.Conditions[0] = autoscalingv2.

@@ -96,11 +96,11 @@ func TestAlertaClassifiesErrors(t *testing.T) {
 func TestAlertaUsesStableDedupKeyAsResource(t *testing.T) {
 	c, rec := newTestAlerta(t)
 	msg := providertest.Lifecycle()[0].Message
-	msg.DedupKey = "deployment-shop-payments-crashloop"
+	msg.DedupKey = "deployment-shop-service-b-crashloop"
 
 	require.NoError(t, c.SendIncident(context.Background(), msg))
 
-	assert.Equal(t, "dev/kwatch-deployment-shop-payments-crashloop",
+	assert.Equal(t, "dev/kwatch-deployment-shop-service-b-crashloop",
 		rec.Last(t).JSON(t)["resource"])
 }
 

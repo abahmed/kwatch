@@ -20,10 +20,10 @@ func cronWithRuns(
 	took []time.Duration, ran time.Duration, extra map[string]inventory.Value,
 ) (*inventory.Model, inventory.EntityID) {
 	m := newTestModel()
-	cron := newID(kube.KindCronJob, "billing", "invoice-export")
+	cron := newID(kube.KindCronJob, "service-c", "invoice-export")
 	put(m, cron, t0.Add(-48*time.Hour), nil)
 	for i, d := range took {
-		done := newID(kube.KindJob, "billing", fmt.Sprintf("invoice-export-%d", i))
+		done := newID(kube.KindJob, "service-c", fmt.Sprintf("invoice-export-%d", i))
 		started := t0.Add(-time.Duration(len(took)-i) * 24 * time.Hour)
 		put(m, done, started, map[string]inventory.Value{
 			kube.AttrStartTime:      inventory.Time(started),
@@ -32,7 +32,7 @@ func cronWithRuns(
 		setCondition(m, done, "Complete", "True", "", "", started.Add(d))
 		link(m, done, inventory.OwnedBy, cron)
 	}
-	running := newID(kube.KindJob, "billing", "invoice-export-123")
+	running := newID(kube.KindJob, "service-c", "invoice-export-123")
 	attrs := map[string]inventory.Value{
 		kube.AttrStartTime: inventory.Time(t0.Add(-ran)),
 		kube.AttrActive:    inventory.Number(1),
@@ -123,7 +123,7 @@ func TestJobIgnoresARunThatAlreadyCompleted(t *testing.T) {
 
 func TestJobWithoutACronJobHasNoUsualRun(t *testing.T) {
 	m := newTestModel()
-	job := newID(kube.KindJob, "billing", "one-off")
+	job := newID(kube.KindJob, "service-c", "one-off")
 	put(m, job, t0.Add(-5*time.Hour), map[string]inventory.Value{
 		kube.AttrStartTime: inventory.Time(t0.Add(-5 * time.Hour)),
 		kube.AttrActive:    inventory.Number(1),

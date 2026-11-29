@@ -19,7 +19,7 @@ func TestSubjectTransliteratesAndCollapsesGaps(t *testing.T) {
 		{"a\tb\r\nc   d", "a b c d"},
 		{"it’s “fine” – ok…", `it's "fine" - ok...`},
 		{"日本語", ""},
-		{"  \u200b🔴 日本 pay", "pay"},
+		{"  \u200b🔴 日本 service-i", "service-i"},
 	}
 	for _, c := range cases {
 		assert.Equal(t, c[1], asciiSubject(c[0]), c[0])

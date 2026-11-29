@@ -60,7 +60,7 @@ func runWeek(t *testing.T, w, h int64, causes, trouble bool,
 	tab, _ := browserTab(t, ctx)
 	signInBrowser(t, tab, srv.URL)
 	if err := chromedp.Do(tab, chromedp.EmulateViewport(w, h),
-		chromedp.Navigate(srv.URL+"/"),
+		chromedp.Navigate(srv.URL+"/activity"),
 		chromedp.WaitVisible(chromedp.CSS("h1"))); err != nil {
 		t.Fatal(err)
 	}

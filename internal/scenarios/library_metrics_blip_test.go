@@ -41,17 +41,17 @@ func buildMetricsBlip(c *cluster, length time.Duration) {
 	c.list(clusterService(c, "kube-system", "metrics-server", 10250))
 	c.list(metricsSlice(c, server, true))
 	c.list(clusterAPIService(c, "True", "Passed", "all checks passed"))
-	namespaces := []string{"shop", "billing", "search", "orders", "users",
+	namespaces := []string{"shop", "service-c", "search", "orders", "users",
 		"media", "ledger", "mail", "auth", "jobs"}
 	for _, ns := range namespaces {
-		w := c.deployment(ns, "web", "registry.example.com/web:7", 2)
+		w := c.deployment(ns, "service-a", "registry.example.com/service-a:7", 2)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n1"))
-		c.list(clusterHPA(c, ns, "web", "True", "ValidMetricFound", ""))
+		c.list(clusterHPA(c, ns, "service-a", "True", "ValidMetricFound", ""))
 	}
 	c.after(time.Minute)
 	for _, ns := range namespaces {
-		hpa := clusterHPA(c, ns, "web", "False",
+		hpa := clusterHPA(c, ns, "service-a", "False",
 			"FailedGetResourceMetric", metricsServerFailure)
 		c.update(hpa)
 		c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",
@@ -61,7 +61,7 @@ func buildMetricsBlip(c *cluster, length time.Duration) {
 	for n := int32(2); time.Duration(n)*30*time.Second <= length; n++ {
 		c.after(30 * time.Second)
 		for _, ns := range namespaces {
-			hpa := clusterHPA(c, ns, "web", "False",
+			hpa := clusterHPA(c, ns, "service-a", "False",
 				"FailedGetResourceMetric", metricsServerFailure)
 			c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",
 				"FailedGetResourceMetric", metricsServerFailure,
@@ -69,6 +69,6 @@ func buildMetricsBlip(c *cluster, length time.Duration) {
 		}
 	}
 	for _, ns := range namespaces {
-		c.update(clusterHPA(c, ns, "web", "True", "ValidMetricFound", ""))
+		c.update(clusterHPA(c, ns, "service-a", "True", "ValidMetricFound", ""))
 	}
 }

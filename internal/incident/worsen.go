@@ -24,12 +24,6 @@ const (
 	stageCrashLoop
 )
 
-// crashLooping reports a finding of a container that keeps failing.
-func crashLooping(s detection.Finding) bool {
-	return s.Mode == detection.ModeCrashLoop ||
-		s.Mode.Within(detection.ModeOOMKilled)
-}
-
 // memberStage is the worst stage among the failing members of p.
 func memberStage(p *Incident) stage {
 	worst := stage(0)
@@ -38,7 +32,7 @@ func memberStage(p *Incident) stage {
 			continue
 		}
 		worst = max(worst, stageFailing)
-		if crashLooping(s) {
+		if s.Mode.CrashLoops() {
 			return stageCrashLoop
 		}
 	}
@@ -54,7 +48,7 @@ func (p *Incident) noteStage() {
 func lastingCrash(p *Incident) bool {
 	for _, s := range p.Members {
 		if !s.Advisory && s.Severity == detection.Critical &&
-			crashLooping(s) {
+			s.Mode.CrashLoops() {
 			return true
 		}
 	}

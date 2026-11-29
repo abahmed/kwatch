@@ -74,21 +74,25 @@ func (m *Manager) revise(
 	if len(old.Members) > 0 || !wasAnnounced(old) {
 		return false
 	}
-	return m.moveEmpty(now, old, root)
+	return m.moveEmpty(now, old, root, s.Entity)
 }
 
 // moveEmpty decides what becomes of an announced incident that lost its
-// last member to root. It reports whether the incident moved to root.
+// last member, moving, to root. It reports whether the incident moved
+// to root.
+// A story that spoke for other workloads than root ends instead
+// (storyMoves).
 func (m *Manager) moveEmpty(
-	now time.Time, old *Incident, root inventory.EntityID,
+	now time.Time, old *Incident, root, moving inventory.EntityID,
 ) bool {
 	target := m.lookup(root)
 	told := target != nil && wasAnnounced(target)
-	if told && !leavesOutage(old, target) {
+	moves := m.storyMoves(old, root, moving)
+	if told && moves && !leavesOutage(old, target) {
 		old.SupersededBy, old.SupersededRoot = target.ID, target.Root
 		return false
 	}
-	if told || dispersed(old.movedTo) {
+	if told || !moves || dispersed(old.movedTo) {
 		if !m.splitOutage(old) {
 			old.note(now,
 				"its failures went their own ways; this ends here")

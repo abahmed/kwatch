@@ -10,7 +10,7 @@ import (
 
 // Ambiguous rollout scenarios and the job-failure helper.
 
-// ambiguousRollout rolls payments (three replicas on three nodes) to a
+// ambiguousRollout rolls service-b (three replicas on three nodes) to a
 // new image while n1 reports memory pressure. The new replica on n1
 // crashes; the others crash too when everyNode is set.
 func ambiguousRollout(c *cluster, everyNode bool) {
@@ -19,8 +19,8 @@ func ambiguousRollout(c *cluster, everyNode bool) {
 		"KubeletHasInsufficientMemory", "memory is short",
 		c.start.Add(5*time.Minute))
 	c.list(n1, c.node("n2", "zone-a"), c.node("n3", "zone-a"))
-	w := c.deployment("shop", "payments",
-		"registry.example.com/payments:5.1", 3)
+	w := c.deployment("shop", "service-b",
+		"registry.example.com/service-b:5.1", 3)
 	c.list(w.objects())
 	c.list(w.pod(0, "n1"), w.pod(1, "n2"), w.pod(2, "n3"))
 	c.after(5 * time.Minute)
@@ -31,7 +31,7 @@ func ambiguousRollout(c *cluster, everyNode bool) {
 	c.update(pressure)
 	c.after(time.Minute)
 	rs := w.rollout(func(spec *corev1.PodSpec) {
-		spec.Containers[0].Image = "registry.example.com/payments:5.2"
+		spec.Containers[0].Image = "registry.example.com/service-b:5.2"
 	})
 	c.update(w.deployment)
 	c.create(rs)
@@ -80,7 +80,7 @@ func ambiguousRolloutEveryNode() scenario {
 			Name: "ambiguous-rollout-every-node",
 			Description: "A rollout while one node is under memory " +
 				"pressure; the new replicas fail on every node.",
-			Root: "deployment/shop/payments", Tier: "notify",
+			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages:  3,
 			Unrelated:    []string{"node//n1"},
 			MustNotBlame: []string{"node//n1"},

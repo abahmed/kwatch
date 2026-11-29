@@ -34,10 +34,10 @@ func crashLoopDuringNodeReplacement() scenario {
 			Description: "Both replicas of a Deployment abort on start " +
 				"for an hour while Karpenter keeps replacing nodes and " +
 				"the HPA cannot read metrics.",
-			Root: "deployment/data/warehouse", Tier: "notify",
+			Root: "deployment/data/frontend", Tier: "notify",
 			MaxMessages: 6,
 			MustNotBlame: []string{"nodepool//" + bootPool,
-				"horizontalpodautoscaler/data/warehouse"},
+				"horizontalpodautoscaler/data/frontend"},
 			Tail: duration(10 * time.Minute),
 		},
 		build: buildCrashDuringReplacement,
@@ -67,8 +67,8 @@ func buildCrashDuringReplacement(c *cluster) {
 	old := c.start.Add(-2 * time.Minute)
 	nodes := []string{"n1", "n2"}
 	c.list(poolNode(c, "n1", old), poolNode(c, "n2", old))
-	w := c.deployment("data", "warehouse",
-		"registry.example.com/warehouse:3.1", 2)
+	w := c.deployment("data", "frontend",
+		"registry.example.com/frontend:3.1", 2)
 	configTemplate(w, func(spec *corev1.PodSpec) {
 		spec.InitContainers = []corev1.Container{{
 			Name: "datadog-init", Image: "registry.example.com/dd:1"}}
@@ -81,7 +81,7 @@ func buildCrashDuringReplacement(c *cluster) {
 			withMonitoringInit(c, p)
 		}))
 	}
-	c.list(clusterHPA(c, "data", "warehouse", "True", "ValidMetricFound", ""))
+	c.list(clusterHPA(c, "data", "frontend", "True", "ValidMetricFound", ""))
 	others := bystanders(c)
 	c.after(time.Minute)
 	for range 3 {
@@ -126,7 +126,7 @@ func crashStep(
 	}
 	w.setReady(0)
 	c.update(w.objects())
-	hpa := clusterHPA(c, "data", "warehouse", "False",
+	hpa := clusterHPA(c, "data", "frontend", "False",
 		"FailedGetResourceMetric", metricsServerFailure)
 	c.update(hpa)
 	c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",
@@ -136,13 +136,13 @@ func crashStep(
 
 // bystanders lists healthy Deployments, each with an HPA, on the pool.
 func bystanders(c *cluster) []string {
-	names := []string{"shop", "billing", "search", "orders", "users",
+	names := []string{"shop", "service-c", "search", "orders", "users",
 		"media"}
 	for _, ns := range names {
-		w := c.deployment(ns, "web", "registry.example.com/web:7", 2)
+		w := c.deployment(ns, "service-a", "registry.example.com/service-a:7", 2)
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
-		c.list(clusterHPA(c, ns, "web", "True", "ValidMetricFound", ""))
+		c.list(clusterHPA(c, ns, "service-a", "True", "ValidMetricFound", ""))
 	}
 	return names
 }
@@ -150,7 +150,7 @@ func bystanders(c *cluster) []string {
 // bystandersLoseMetrics makes every bystander HPA fail to read its metrics.
 func bystandersLoseMetrics(c *cluster, namespaces []string) {
 	for _, ns := range namespaces {
-		hpa := clusterHPA(c, ns, "web", "False",
+		hpa := clusterHPA(c, ns, "service-a", "False",
 			"FailedGetResourceMetric", metricsServerFailure)
 		c.update(hpa)
 		c.warn(c.warningEvent(hpa, "HorizontalPodAutoscaler",
@@ -173,7 +173,7 @@ func morningCrash(
 	}
 	w.setReady(2)
 	c.update(w.objects())
-	c.update(clusterHPA(c, "data", "warehouse", "True",
+	c.update(clusterHPA(c, "data", "frontend", "True",
 		"ValidMetricFound", ""))
 	c.after(23*time.Hour + 54*time.Minute)
 }

@@ -65,12 +65,12 @@ func TestHoldForChronicStacksWithRecoveriesButCaps(t *testing.T) {
 // never holds an incident open forever.
 func TestChronicFlapperStillResolvesAfterMaxHold(t *testing.T) {
 	r := newRig(t, Config{})
-	web := podSig("web")
+	serviceA := podSig("service-a")
 	runCycles(r, 2*time.Minute, 4*time.Minute, 30*time.Minute)
 	require.Equal(t, Flapping, r.only().State)
 
 	last := 30 * time.Minute
-	r.clear(at(last), web)
+	r.clear(at(last), serviceA)
 	r.tick(at(last))
 	wantNone(t, r.tick(at(last+DefaultMaxHold-time.Second)))
 	wantAction(t, r.tick(at(last+DefaultMaxHold)), Resolve,

@@ -33,7 +33,7 @@ func TestScopeWaitingCountsUntilTheScopeDecides(t *testing.T) {
 func TestScopeWaitingLeavesOutWhatNoLongerFails(t *testing.T) {
 	r, start := announcedRig(t)
 	r.m.RecordScopeWaiting(r.only().ID)
-	r.clear(start.Add(time.Minute), podSig("web"))
+	r.clear(start.Add(time.Minute), podSig("service-a"))
 	r.tick(start.Add(time.Minute))
 
 	assert.Zero(t, r.m.ScopeWaiting())

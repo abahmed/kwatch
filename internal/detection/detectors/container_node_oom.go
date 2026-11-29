@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/judge"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -51,8 +52,7 @@ func markNodeOOM(
 		return
 	}
 	used, usedKnown := usedBeforeKill(e)
-	limit, limited := number(e, kube.AttrMemoryLimit)
-	limited = limited && limit > 0
+	limit, limited := judge.MemoryLimit(e)
 	if limited && usedKnown && used >= ownLimitShare*limit {
 		f.Mode = detection.ModeOOMKilledLimit
 		return
@@ -207,7 +207,7 @@ func addUse(
 		byWorkload[owner] = user
 	}
 	user.bytes += bytes
-	if limit, ok := number(c, kube.AttrMemoryLimit); !ok || limit <= 0 {
+	if !judge.HasMemoryLimit(c) {
 		user.noLimit = true
 	}
 	if request, ok := number(c, kube.AttrMemoryReq); ok && request > 0 {

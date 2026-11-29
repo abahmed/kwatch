@@ -21,7 +21,7 @@ var tlsError = regexp.MustCompile(
 	`(x509: .*|tls: (?:bad|expired|unknown) certificate.*)`)
 
 // tlsLead blames the webhook and quotes what the API server said:
-// "gateway in payments cannot create pods because validating webhook
+// "gateway in service-b cannot create pods because validating webhook
 // image-policy rejects calls: "x509: certificate signed by unknown
 // authority"". It is false for any other cause.
 func tlsLead(f caseFacts) (string, bool) {

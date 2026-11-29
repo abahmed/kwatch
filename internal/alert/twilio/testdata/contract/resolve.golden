@@ -2,6 +2,6 @@ POST /
 Content-Type: application/x-www-form-urlencoded
 Authorization: Basic <redacted>
 
-Body=✅ payments in shop is healthy again.
+Body=✅ service-b in shop is healthy again.
 From=+12025550199
 To=+12025550100

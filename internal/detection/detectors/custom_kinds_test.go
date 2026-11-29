@@ -160,7 +160,7 @@ func TestCustomReportsEachFailingListener(t *testing.T) {
 func TestCustomReportsRouteBackendMissing(t *testing.T) {
 	for _, exists := range []bool{false, true} {
 		m := newTestModel()
-		route := customEntity(m, "httproute", "shop", "web", nil)
+		route := customEntity(m, "httproute", "shop", "service-a", nil)
 		service := newID(kube.KindService, "shop", "checkout-v2")
 		if exists {
 			put(m, service, t0, nil)
@@ -188,7 +188,7 @@ func TestRouteBackendsWaitForServices(t *testing.T) {
 	m := newTestModel()
 	route := customEntity(m, "grpcroute", "shop", "rpc", nil)
 	link(m, route, inventory.RoutesTo,
-		newID(kube.KindService, "shop", "pricing"))
+		newID(kube.KindService, "shop", "queue"))
 	notServices := func(kind inventory.Kind) bool {
 		return kind != kube.KindService
 	}
@@ -201,7 +201,7 @@ func TestRouteBackendsWaitForServices(t *testing.T) {
 // against the Services.
 func TestRouteBackendsIgnoreOtherKinds(t *testing.T) {
 	m := newTestModel()
-	route := customEntity(m, "httproute", "shop", "web", nil)
+	route := customEntity(m, "httproute", "shop", "service-a", nil)
 	link(m, route, inventory.RoutesTo,
 		newID("serviceimport", "shop", "remote"))
 

@@ -13,12 +13,12 @@ import (
 
 func TestDeploymentSchemaRecordsItsPodLabels(t *testing.T) {
 	d := deployment("api")
-	d.Spec.Template.Labels = map[string]string{"app": "api", "tier": "web"}
+	d.Spec.Template.Labels = map[string]string{"app": "api", "tier": "service-a"}
 
 	desc, ok := kube.DeploymentSchema().Describe(d)
 
 	require.True(t, ok)
-	assert.Equal(t, "app=api,tier=web",
+	assert.Equal(t, "app=api,tier=service-a",
 		desc.Attributes[kube.AttrTemplateLabels].AsText())
 }
 
@@ -48,7 +48,7 @@ func TestServicesSelectingFindsAServiceOfAWorkloadWithoutPods(t *testing.T) {
 	}
 	api := inventory.CoreID(kube.KindDeployment, "shop", "api")
 	apply(api, map[string]inventory.Value{
-		kube.AttrTemplateLabels: inventory.Text("app=api,tier=web")})
+		kube.AttrTemplateLabels: inventory.Text("app=api,tier=service-a")})
 	apply(inventory.CoreID(kube.KindService, "shop", "api"),
 		map[string]inventory.Value{
 			kube.AttrSelector: inventory.Text("app=api")})

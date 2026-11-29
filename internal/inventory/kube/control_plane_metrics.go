@@ -115,18 +115,18 @@ func classLatencies(
 	var worstWrite, worstRead rankedCall
 	keys := sortedNames(now.requests)
 	for _, key := range keys {
-		delta, ok := deltaOf(now.requests.get(key), before.requests.get(key))
+		theta, ok := deltaOf(now.requests.get(key), before.requests.get(key))
 		if !ok {
 			continue
 		}
 		verb, resource, _ := strings.Cut(key, " ")
 		call := rankedCall{label: verbNames[verb] + " " + resource}
 		if writeVerbs[verb] {
-			writeAll = writeAll.merge(delta)
-			worstWrite = worstWrite.consider(call, delta)
+			writeAll = writeAll.merge(theta)
+			worstWrite = worstWrite.consider(call, theta)
 		} else {
-			readAll = readAll.merge(delta)
-			worstRead = worstRead.consider(call, delta)
+			readAll = readAll.merge(theta)
+			worstRead = worstRead.consider(call, theta)
 		}
 	}
 	writes = summarize(writeAll, worstWrite)
@@ -149,11 +149,11 @@ type rankedCall struct {
 	p99   float64
 }
 
-func (r rankedCall) consider(c rankedCall, delta histogram) rankedCall {
-	if delta.count < minResourceCalls {
+func (r rankedCall) consider(c rankedCall, theta histogram) rankedCall {
+	if theta.count < minResourceCalls {
 		return r
 	}
-	p99, ok := delta.quantile(0.99)
+	p99, ok := theta.quantile(0.99)
 	if ok && p99 > r.p99 {
 		c.p99 = p99
 		return c
@@ -205,9 +205,9 @@ func addLatencyAttributes(
 		AttrWritesSlowest)
 	setLatency(attrs, reads, AttrReadsP99, AttrReadsCalls,
 		AttrReadsSlowest)
-	if delta, ok := deltaOf(now.etcd.get("etcd"), before.etcd.get("etcd")); ok {
-		if p99, ok := delta.quantile(0.99); ok &&
-			delta.count >= minClassCalls {
+	if theta, ok := deltaOf(now.etcd.get("etcd"), before.etcd.get("etcd")); ok {
+		if p99, ok := theta.quantile(0.99); ok &&
+			theta.count >= minClassCalls {
 			attrs[AttrEtcdP99] = inventory.Number(p99 * 1000)
 		}
 	}

@@ -36,15 +36,28 @@ details sit right under it, and the rest waits behind a click or a tab.
 - **Every page** has the same head: the page name as the heading (the
   sidebar's word), one muted line of what it answers, and on the
   live pages "Live · updated just now" (see "Live push").
-- **Phones** (under 700 px wide): the sidebar's notifications, times
-  and sign out fold behind one "Settings" button, and the Issues
-  filters (quick views, search, pickers, severity chips) behind one
-  "Filters (2)" button, so rows show on the first screen. No page
-  scrolls sideways at 390 px.
+- **Phones** (under 700 px wide): the header is ONE compact row (at
+  most 64 px): the logo, the help and a "Menu" button (`js/navmenu.js`,
+  `navmenu.css`). The button opens a popover (`KW.popover`, not a
+  fold) with the links (Issues with its count), the cluster name in
+  full, the Local / UTC switch, the browser alerts switch (both pass a
+  click to the real controls the Settings page keeps) and Sign out.
+  Focus moves to the first link on open, Tab stays inside, Escape or a
+  click outside closes it (Escape returns the focus to the button),
+  choosing a link closes it. KW.popover traps Tab and takes Escape
+  only while open: on a wide screen the closed menu is the sidebar,
+  which Tab leaves and Escape passes through. The menu's alerts switch
+  repaints when the real switch changes (the browser's permission or
+  push answer), not after a fixed wait. The cluster's short name shows in the row
+  when it fits. The red dot of "kwatch needs a look" shows on the Menu
+  button. The Issues filters (quick views, search, pickers, severity
+  chips) sit behind one "Filters (2)" button, so rows show on the first
+  screen; saved view chips take their own line under the search box. No
+  page scrolls sideways at 390 px. The wide screen keeps the sidebar.
 - **Formats** (`js/core.js`), the same on every page and in
   notifications: one number format (`KW.num`: "4,812"; numbers in
   tables are right-aligned, `.num`), one object format (`KW.obj`:
-  "deployment/payments-api", the namespace shown on its own, "whole
+  "deployment/service-b-api", the namespace shown on its own, "whole
   cluster" without one), one clock format (`KW.hm`: "14:02",
   "yesterday 14:02" or "12 Oct, 14:02", the exact time in both zones
   with seconds in the tooltip), one duration format (`KW.lasted`:
@@ -53,7 +66,7 @@ details sit right under it, and the rest waits behind a click or a tab.
   title in the tooltip; the issue page shows it whole).
 - **Chips**: severity is a filled chip (`KW.severityChip`), state an
   outlined one (`KW.stateChip`), "Acknowledged" an outlined muted one.
-  "Settled before alerting" and "Stopped tracking" are small muted
+  "Settled before alerting" and "Stopped watching" are small muted
   labels, never a severity color.
 - **Empty states** read plainly, in one muted sentence inside the card
   or box that would hold the data ("No node has an active issue.",
@@ -80,7 +93,7 @@ pager ("Sent as urgent"). Messages keep their own wording.
 | `severity: silent` | Quiet | Alert level: not sent |
 | `state` | Confirming, Happening now, Keeps coming back, Looks better, Resolved (`KW.STATE`, see "Issues table") | |
 | `untold` on a settled issue | Settled before alerting | It recovered while kwatch was still confirming it, so no alert went out |
-| `stoppedTracking` | Stopped tracking | kwatch stopped tracking this issue while it was still failing |
+| `stoppedTracking` | Stopped watching | kwatch stopped watching this issue while it was still failing |
 | `rootCause`, `summary.why` | Why (on the issue page), Likely cause | kwatch's best guess |
 | `ackedBy`, `acked` | Acknowledged | acknowledged with the annotation: the object that carries it (the detail's `ack.since` says since when kwatch saw it) |
 | correlation | What the checks agree on | |
@@ -128,12 +141,14 @@ bottom:
    and changes behind active issues** (right, 3:2, from 1100 px wide;
    the hours are `releases.windowHours`; one under the
    other below, and the issues take the whole row when there is no bad
-   release): up to eight issues (`lookFirst`: urgent and
-   not acknowledged first, then the newest), each with its severity and
-   state chips, the title (two lines at most), where, and how long it
-   has been going on ("for 40 min", with a bar against the longest of
-   the five), "Acknowledged" when someone did. "See all 37 issues →"
-   opens the Issues table, and a link opens Activity.
+   release): the top five issues (`lookFirst`, of up to eight sent:
+   urgent and not acknowledged first, then the newest), each with its
+   severity and state chips, the title, one muted line of why
+   (`lookFirst[].why`, the Issues rows' why), where (the object only
+   when the title does not name it), and how long it has been going
+   on, "Acknowledged" when someone did. "See all 37 issues →" opens
+   the Issues table. The urgent count is the tile's alone: there is no
+   "+N more urgent" line.
    Every release row links somewhere: to `wrong[].issue` (the issue it
    opened, resolved or not: the one the release watch linked, else the
    first issue on the same workload that opened from a minute before
@@ -141,10 +156,19 @@ bottom:
    workload's issues (`namespace`, `kind`, `q`) with "No issue on api
    opened in the 30 minutes after it." A resolved issue adds "Its
    issue is resolved."
-   The week's numbers are small cards of one size in a row (two per
-   row on a phone).
+5. **The week in one line** (`KW.weekLine`): "This week: 40 alerted ·
+   0 resolved · 10 sent as urgent · 3 settled on their own · Based on
+   5 of 7 days · The week in detail →", the link opening
+   `/activity#week`. "settled on their own" shows when some did, and
+   "Based on 5 of 7 days" only when kwatch was not running the whole
+   week. The whole "This week" part below (its
+   numbers, the settled and watching lines, Day by day, Top causes,
+   Where the trouble is, Kept coming back, Nodes) moved to the
+   **Activity** page, under the changes (`KW.activityWeek`, read from
+   `/api/overview` and read again as the Overview was: on live changes
+   and every 20 s, with its ETag); nothing of it was dropped.
 
-5. **This week**, below a line (`js/ovinsights.js`, `js/trends.js`,
+   **This week** (on Activity; `js/ovinsights.js`, `js/trends.js`,
    from `/api/insights` and `/api/trends`), kept short on purpose:
    - four numbers, all over the issues someone was alerted about:
      **Alerted** (opened minus settled on their own, with "4 more than
@@ -237,9 +261,10 @@ Activity.
 
 - **Reading order**, the same at every width: the verdict tile (is the
   cluster OK?), then what to act on (Look at these first beside Bad
-  releases), then the week (four numbers, the settled line, Day by
-  day), then "Patterns this week" (Top causes beside Where the trouble
-  is, Kept coming back beside Nodes with the most issues).
+  releases), then the week in one line. On Activity, under the
+  changes: the week (four numbers, the settled line, Day by day), then
+  "Patterns this week" (Top causes beside Where the trouble is, Kept
+  coming back beside Nodes with the most issues).
 - **One grid**: `.pgrid` is two equal columns with one 16px gap; the
   act pair is 3:2 from 1100px with the same gap. Cards in a row
   stretch to the same top and bottom (`align-items: stretch`); a lone
@@ -248,19 +273,12 @@ Activity.
   checks at 1440 that cards side by side share their bottom edge
   (within 1px), and at 1440, 2000 and 390 that nothing is folded
   (`details`) and nothing scrolls sideways.
-- **Look at these first fills its row** (`js/lookfit.js`): the server
-  sends up to eight issues; the card shows five and, when it sits beside
-  Bad releases from 1100px, adds rows one at a time while the row stays
-  as tall as it was (the neighbour sets the height). When every active
-  issue is shown and room is left, "That's everything happening now."
-  sits at the card's bottom (`.ov-end`). Stacked, on a phone, or with no
-  bad release it shows five. Refit on resize (one rAF-debounced
-  listener) and after each live update.
-  `TestBrowserOverviewLookFillsItsRow` checks it.
-- **`.ov-fill` and phone issue cards**: when every row is shown and the
-  neighbour card is taller, the rows of Look at these first share the
-  spare room (`.ov-fill`) instead of leaving a gap at the bottom. On a
-  phone the issue cards use tighter spacing so more fit on screen.
+- **Look at these first shows five** (`js/lookfit.js`): the server
+  sends up to eight issues; the card shows the first five at every
+  width, never more (the card no longer grows to the height of Bad
+  releases beside it). When those five are every active issue, "That's
+  everything happening now." sits at the card's bottom (`.ov-end`).
+  On a phone the issue cards use tighter spacing so more fit on screen.
 - **One card header** (`V.head`, `V.card(title, note, wide, action)`):
   the title (`h2.pcard-h`) with an optional action on its right ("See
   all →", or the Chart | Table switch), then one muted line saying
@@ -287,27 +305,31 @@ the header card on top, always shown, and everything else in six
 tabs right under it: Summary first, then Timeline, Proof, Impact,
 Alerts and Details. The card holds only the header (chips, short title,
 where and since when, the whole title when it was cut, Copy summary and
-Copy link); the questions, the stepper, the notes row and "What kwatch
-found" are the Summary tab, and "Who was alerted?" is the top of the
-Alerts tab. Times are hh:mm; the seconds are in the tooltips.
+Copy link); the questions, the stepper and the notes row are the
+Summary tab, "What kwatch found" is the first section of Proof (Why?
+already says the cause and the candidates' verdict, `KW.checkVerdict`,
+and its "See all proof →" opens it), and "Who was alerted?" is the top
+of the Alerts tab. Times are hh:mm; the seconds are in the tooltips.
 
 **The header** (`.ds-head`): one row of the severity chip ("Was Urgent"
 once resolved; an issue that settled on its own shows its level greyed,
 `KW.settledChip`, beside "Settled on its own") and the state chip ("Happening now", "Resolved",
-"Stopped tracking", `KW.issueStateChip`), the "Settled before alerting"
+"Stopped watching", `KW.issueStateChip`), the "Settled before alerting"
 label when it applies, and on the right Copy summary and Copy link;
 the short title (`KW.issueHeading`, the lists' rule) as the `h1`; one
-line: "shop · deployment/payments-api · for 40 min (since 03:28) ·
+line (the object left out when the heading names it already, as on
+the Issues rows; the whole place in the line's tooltip):
+"shop · deployment/service-b-api · for 40 min (since 03:28) ·
 failed again 2 times", or "lasted 12 min, resolved 14:02" on a resolved
 issue, then what the state means ("users are still served by the old
 version"); and, only when the heading had to shorten the title, one
 description line in body text: the whole title (`fullTitle`). A whole
 title that only adds "in <namespace>" counts as the same (both sides
-are compared without it), so "Deployment app in web" under the heading
+are compared without it), so "Deployment app in service-a" under the heading
 "Deployment app" shows no line. There is no "Full title" fold. Long
 names wrap anywhere (`overflow-wrap: anywhere`), so a node or pod name
-never runs off a phone. When kwatch stopped tracking an
-issue while it was still failing, a prominent "Stopped tracking: not
+never runs off a phone. When kwatch stopped watching an
+issue while it was still failing, a prominent "Stopped watching: not
 fixed" banner sits above the card and says whether a container still
 crashed or it was short of replicas.
 
@@ -334,7 +356,7 @@ most; "+N more objects not shown" past that).
 
 **The stepper** (`summary.stage`): Confirming → Happening now → Looks
 better → Resolved, the current step marked with "since 03:29"; it says
-"Keeps coming back" on a flapping issue and "Stopped tracking" in place
+"Keeps coming back" on a flapping issue and "Stopped watching" in place
 of Resolved. One line under it says what that means ("kwatch is
 checking it's real before it alerts anyone.", "It stopped failing 2 Nov,
 18:50.", "Settled before alerting — nobody was told."), and while a
@@ -361,7 +383,7 @@ shortened" (`truncated.texts`). The row hides when there is no note.
 
 What's wrong? starts with `summary.users` (bold; in the failing colour
 when users are affected) and, after the sentence, `summary.grouped`
-(its sentence, then "Members by group (N)" folded: one line per
+(its sentence, then "Members by group (N)" behind a plain button (`KW.reveal`): one line per
 workload, "deployment/api · pod/api-1, pod/api-2") and the
 `summary.replicas` sentences (`js/incshape.js`). None of them shows
 when the server sent none.
@@ -386,15 +408,18 @@ alerted? (Alerts tab) always answers, with the acknowledge command
 while the issue is open and not acknowledged, alerted or not.
 
 **Tabs** (`KW.ISSUE_TABS`): **Summary** (the questions above, the
-stepper and notes row, and "What kwatch found"; no count), **Timeline**
+stepper and notes row; no count), **Timeline**
 (what happened, step by step,
-with the states strip, and what changed just before), **Proof**
+with the states strip, and what changed just before; a resolve marks
+"done" in green, except "deleted while it was still failing", a
+warning), **Proof**
 (failing probe, why it's waiting to start, logs, containers, recent
 warnings, node), **Impact** (who it hits, affected objects, traffic,
 other issues), **Alerts** (Who was alerted?, alert status, who was
 told and what we sent)
 and **Details** (why kwatch thinks this, all steps to fix, same error
-elsewhere, seen before, more details). Each tab names its count, and an
+elsewhere, seen before, more details). A tab names its count only
+when it is above 1 ("Proof 1" says nothing), and an
 empty tab says so in one sentence. Keys: `s` `t` `p` `i` `a` `d` pick
 a tab from anywhere on the page, `←` `→` (and Home, End) move between
 tabs when one is focused (`tablist`/`tab`/`tabpanel` roles, each tab
@@ -527,7 +552,16 @@ separate Map page and no `/map` or `/api/map`.
 ## Activity
 
 `/activity` (`js/activity.js`, see "Activity API")
-lists what changed recently, newest first: one row per change with the
+lists what changed recently, newest first, grouped under plain day
+headings ("Today", "Yesterday", then "Mon 23 Nov", with the year only
+when it is not this year; each an `h3` in an `li.act-day`, drawn again
+with the list so "Show more" never duplicates one; days follow the
+Local/UTC switch, and "Yesterday" is the calendar day before today in
+that zone, not 24 hours back, so a clock change does not move it). A
+row shows its time ("14:02", "14:02 UTC" in UTC); a row of today adds
+how long ago under it ("3 h ago", `.act-ago`, ticking), an older day's
+heading says the day. The exact date and time with seconds is the
+time's tooltip. One row per change with the
 time, what happened (New, More urgent, Came back, Resolved), the
 severity, "Settled before alerting" on a resolve that reached nobody,
 the title (two lines at most) and where. "Last hour" / "Last 24 hours"
@@ -681,8 +715,8 @@ stitches it from twenty fields. Every text is redacted.
 | `next` | the first fix step, `{text, command, more}`, `more` counting the steps after it; absent without steps |
 | `told` | per channel the incident's messages reached, `{name, provider, kind, state, at}`: `kind` is `pager` (the send trail marks it, or a pager row exists), `chat`, `email` or `other`; `state` is the pager's own alert state for a pager (`open`, `closed`, `failed`, `pending`), else the latest send's (`sent`, `failed`, `pending` while it is retried); pagers first, then by name |
 | `stage` | for a stepper: `step` is `confirming` (settling), `happening` (open or flapping), `recovering` or `resolved`, `since` the latest transition into that state (else the opened, recovering-since or resolved time), `flapping` and `stoppedTracking` |
-| `users` | whether users reach what fails (`incident.UsersOf`, from the routes, Services and EndpointSlices the model holds now): `{text, state, route, service, ready, total, callers}`. `state` is `affected` (a route leads to a Service with no ready endpoint: "Users are affected: route shop.example.com → api has 0 of 3 ready endpoints."), `served` ("Users are still served: …"), `unknown` (the route's Service or its endpoints are not seen), `no-route` (Services but no route kwatch sees, with their endpoints and the other workloads whose pods call them: "Service api has 2 of 3 ready endpoints; kwatch does not see a route to it from outside the cluster; other workloads that call it: billing, orders.") or `no-service` ("kwatch does not see a Service or a route in front of it."). It never says "internal". Absent on a resolved issue. It changes no alert level |
-| `grouped` | why an issue that holds two or more workloads or objects besides its root is one issue (`incident.GroupingOf`): `{text, basis, groups, more}`. `text` is one sentence ("Grouped because all 12 pods run on node n1, which is not ready.", "Grouped because 7 workloads log the same error: …", "Grouped because both workloads were changed to image payments:1.5."); `basis` is `node`, `place`, `namespace`, `error`, `image`, `release`, `dependency`, `chain`, `cause` or `leftover`; `groups` the members by the workload or object they belong to, largest first, 10 groups of 5 members at most (`more` counts the rest). Absent for a single-object issue and when nothing names what they share |
+| `users` | whether users reach what fails (`incident.UsersOf`, from the routes, Services and EndpointSlices the model holds now): `{text, state, route, service, ready, total, callers}`. `state` is `affected` (a route leads to a Service with no ready endpoint: "Users are affected: route shop.example.com → api has 0 of 3 ready endpoints."), `served` ("Users are still served: …"), `unknown` (the route's Service or its endpoints are not seen), `no-route` (Services but no route kwatch sees, with their endpoints and the other workloads whose pods call them: "Service api has 2 of 3 ready endpoints; kwatch does not see a route to it from outside the cluster; other workloads that call it: orders, service-c.") or `no-service` ("kwatch does not see a Service or a route in front of it."). It never says "internal". Absent on a resolved issue. It changes no alert level |
+| `grouped` | why an issue that holds two or more workloads or objects besides its root is one issue (`incident.GroupingOf`): `{text, basis, groups, more}`. `text` is one sentence ("Grouped because all 12 pods run on node n1, which is not ready.", "Grouped because 7 workloads log the same error: …", "Grouped because both workloads were changed to image service-b:1.5."); `basis` is `node`, `place`, `namespace`, `error`, `image`, `release`, `dependency`, `chain`, `cause` or `leftover`; `groups` the members by the workload or object they belong to, largest first, 10 groups of 5 members at most (`more` counts the rest). Absent for a single-object issue and when nothing names what they share |
 | `replicas` | when only some pods of one workload fail: what every failing pod shares and no healthy (ready) pod has, at most two sentences, strongest first (digest of one tag, ReplicaSet or revision, node architecture, instance type, zone, node, QoS class): "Only the 3 pods on arm64 nodes fail; the 4 pods on amd64 nodes are healthy." Needs 2 failing and 1 healthy pod and a clean split (`explain.ReplicaSplit`, the counterfactual difference check's traits); a mixed split says nothing. An observation: the cause, when one is proven, still leads in `why`. Absent on a resolved issue |
 
 The summary is cut last when the detail is over the size limit: first
@@ -715,7 +749,7 @@ after `firstSeen`) until it resolved; `fixedBy` is the change kwatch judged fixe
 | `why` | Why this level, why still open | `alertLevelReason`: why the incident is at its alert level, in plain words (a page rule, a known or routine failure, a configured override, a level kept from earlier …); `stillOpenReason`, e.g. "Looks better; closes after 3m healthy, 1m20s so far", "Confirming: making sure it still fails before alerting, 40s left", "Flapping: waiting for 30m stable, 5m so far"; `holdTotal` and `holdElapsed` in seconds; `cannotSee`, true when kwatch can't see the object right now (the page says so and shows no countdown); `pagingHeldReason`, "Paging held: cluster is scaling" on a page that waits for the cluster's scaling to settle (absent otherwise), with `pagingHeldUntil`, when the hold ends if no node changes again; `unverifiedReason`, "kwatch can't verify this right now: …" when a finding has been held 10 minutes over a kind kwatch can no longer read (absent otherwise). An incident the non-production setting kept from paging has an `alertLevelReason` that starts "Not paged: non-production cluster". Timers come from kwatch's latest tick; a resolved incident has only `alertLevelReason` | |
 | `ack` | Acknowledged | `note` (the annotation's text, redacted), `since` (when kwatch saw it or its note change), `by` (the tool that wrote it: the field manager the object's managed fields name for the `kwatch.dev/ack` key, such as `kubectl-annotate`; absent when they name none) and `on` (the object that carries it) | |
 | `causedBy`, `causing` | Caused by, Other issues | the other open incidents this one is caused by and the ones it causes, as the reasoning ties them (a failure chain that goes on past its limit into the other's failures, or a cause rooted at the other's root): `id`, `title` (the headline of its last message, else its root), `severity`, `state` | 5 each |
-| `blastRadius` | Who it hits | one line from the impact and the failing pods, such as "Affects 2 services, 1 ingress and 3 of 4 pods of payments"; once nothing fails (or after the resolve), the widest it reached | |
+| `blastRadius` | Who it hits | one line from the impact and the failing pods, such as "Affects 2 services, 1 ingress and 3 of 4 pods of service-b"; once nothing fails (or after the resolve), the widest it reached | |
 | `phases` | the states strip | that history and the incident's open, recovering and resolve times | the last 24 hours |
 | `containers` | Containers | the live inventory: the containers of the root's and failing objects' pods, with requests, limits and kubelet usage | 10, most restarted first |
 | `affected` | Affected objects | root (`root`, shown as "this issue's object"), the object the likely cause blames when it is not the root (the object of its blamed change, `status: cause`, shown as "Likely cause"), merged roots, failing objects (a container counts as its pod) and impact, with `kubectl` commands | 20 |
@@ -725,7 +759,7 @@ after `firstSeen`) until it resolved; `fixedBy` is the change kwatch judged fixe
 | `nodes` | Node | the root node, or the nodes the incident's pods run on: zone, pool, instance type, spot / on-demand (`karpenter.sh/capacity-type`, `eks.amazonaws.com/capacityType`, `cloud.google.com/gke-spot`, `cloud.google.com/gke-preemptible`, `kubernetes.azure.com/scalesetpriority`), age, unhealthy conditions (redacted), the incident's pods on it and other pods on it not ready | 3 nodes, 6 conditions, 256 pods read per node |
 | `probes` | Failing probe | the containers of liveness / readiness / startup probe findings: check (`http /path :port`, `tcp :port`, `grpc :port`, `exec <program>`; exec arguments are never recorded), delay, timeout, period, failure threshold, and the latest `Unhealthy` event (redacted) | 4 |
 | `timing` | "Alert status" | `startedAt` (the earliest start of its failure findings, as Kubernetes reported it, never after it opened), `noticedAt` (when kwatch opened it), `toldAt` and `toldVia` (the first message a channel accepted since the issue first opened, a reopen included: shown as "First alert" and "alerted"), `lastToldAt` and `lastToldVia` (the latest one: shown as "Last update"), all from the delivery trail | |
-| `sameTime` | Other issues ("Started at the same time") | the other incidents that opened within 5 minutes of this one (`id`, `title`, `severity`, `state`, `namespace`, `startedAt`, `relation`): `same node` (a node they share: a root, merged root or the node their pods run on; checked for the 64 nearest), then `same namespace`, then `cluster`, nearest start first; active quiet issues are left out | 8 |
+| `sameTime` | Other issues ("Started at the same time") | the other incidents that opened within 5 minutes of this one (`id`, `title`, `severity`, `state`, `namespace`, `startedAt`, `relation`): `same node` (a node they share that was failing when they started, from what the inventory keeps rather than its state now: removed then, before, or within 30 minutes after the later start, or gone with no record of when; a failing health mark then; its Ready flips putting it not Ready then; or a memory, disk, PID or network pressure condition set by then. A node that has since recovered still counts, a healthy shared node never does; a root, merged root, or the node their pods run on or, once deleted, ran on; checked for the 64 nearest), then `same namespace`, then `cluster`, nearest start first; active quiet issues are left out | 8 |
 | `usageHours` | Containers ("Memory, last 24 hours", or CPU) | only as evidence: memory when a finding is about memory (OOMKilled, memory high) or a container was killed for it or uses 90 % or more of its limit; CPU only for a CPU throttling finding. Per container: `metric` (`memory` in bytes, `cpu` in millicores), `limit`, and `peaks` (`start`, `value`), the kubelet stats poller's hourly peaks, oldest first | 3 histories, 24 peaks each |
 | `pager` | Alert status | one row per pager that holds this incident: `provider`, `name`, `state` (`open`: paged and not resolved there, `closed`, `failed`: refused for good, `pending`: still retried), `pagedAt`, `closedAt` and the last failure's plain `reason`; drawn as lines such as "Paged PagerDuty at 12:31 · still open on the pager" | |
 | `sent` | What we sent | the latest message each channel accepted: `provider`, `name`, `at`, `kind` and `text`, the plain text kwatch composed before the channel's own formatting, at most 2 KiB (`cut` says it was shortened); sorted by provider | |
@@ -733,7 +767,7 @@ after `firstSeen`) until it resolved; `fixedBy` is the change kwatch judged fixe
 | `logsNotReadable` | "Crash output not shown" | true when the log section is empty because kwatch may not read pod logs | |
 | `changedBeforeRecovery` | Changed just before it recovered | on a resolved issue only: the changes made shortly before it stopped failing, newest first, same shape as `changes`. It never says they were the fix | 2 |
 | `title`, `untold` | the issue's title and its "Settled before alerting" mark | `title` (also on list items) is the incident's problem title: the lead of its announcement, written when it opens and when the problem changes, never an update's, a recovery's or a move's wording, at most 140 characters; the root's key only when there is none. `untold` (also on list items, and part of the row's `rev`) marks an issue no message reached: it settled, recovered or moved before alerting | |
-| `stoppedTracking`, `stillCrashing` | the "Stopped tracking" banner | `stoppedTracking` (also on list items, and part of the row's `rev`) is set on a resolved issue that kwatch stopped following while it was still failing; `stillCrashing` says a container still crashed (else it was short of replicas) | |
+| `stoppedTracking`, `stillCrashing` | the "Stopped watching" banner | `stoppedTracking` (also on list items, and part of the row's `rev`) is set on a resolved issue that kwatch stopped following while it was still failing; `stillCrashing` says a container still crashed (else it was short of replicas) | |
 | `waiting` | Why it's waiting to start | the incident's pods that are Pending with `PodScheduled=False`: the newest `FailedScheduling` event, else the condition message (redacted), parsed into plain-words reasons with node counts, plus the raw message | 1 message, 8 reasons |
 
 Fields another part of kwatch may add are drawn when present and
@@ -793,7 +827,7 @@ log line, a timeline entry or a sent text shows as a small "hidden" tag.
 When `logsNotReadable` is set, the Logs section says "Crash output not
 shown: kwatch isn't allowed to read pod logs." with a link to the
 coverage panel that says how to allow it. A resolved issue that kwatch
-gave up on shows a "Stopped tracking" banner that says it is not fixed
+gave up on shows a "Stopped watching" banner that says it is not fixed
 and whether a container still crashed or it was short of replicas. "What
 we sent" lists, folded, the text each channel accepted, with its time
 and "(shortened)" when it was cut.
@@ -856,6 +890,19 @@ routes-to) between the changed object and the failing members' pods
 in the namespace) has no sentence (`TestChangeWhyNamesTheLinkToTheFailingPods`,
 `TestBrowserChangesSayWhyEachIsShown`).
 
+**Browser alerts by default** (`notify.js`, `notifyask.js`). Until
+the reader chooses (nothing kept under `kwatch.notify`), alerts are
+wanted at "Urgent and needs attention". A browser whose permission is
+already granted subscribes at once; one that has not answered shows a
+slim bar at the top of the content (`[data-ntf-ask]`, in the page
+flow, so it never covers a row; one line on a desktop, wrapping on a
+phone; `TestBrowserAlertsPromptDoesNotCoverRows`): "Turn on
+alerts for Urgent and Needs attention issues", **Turn on alerts**
+(asks the browser; a refusal is said in the card) and **No thanks**
+(kept as off, so it never shows again). A browser that can't show
+them, or has blocked them, gets no card. Any off the reader chooses is
+kept. Pushed alerts keep `requireInteraction`.
+
 **Browser alerts' check** (`notify.js`) reads the two lists of 100
 issues only while browser alerts are on: off, it reads nothing and
 forgets its last picture, so turning them on never tells what changed
@@ -879,21 +926,64 @@ with ten issues or ten thousand.
 **Status.** A switch at the top: *Active* (the default), *Resolved* or
 *All*, each with its count; a line under it says what each means (no
 tooltip). Next to it, **Filters** opens the other pickers (kind, state,
-acknowledged, stopped tracking, start time, resolved within); the
+acknowledged, stopped watching, start time, resolved within); the
 namespace picker and the search stay in view. Resolved and All show "Resolved within"
 (last 24 hours, 3 days, or 7 days: kwatch keeps resolved issues a
 week); it narrows resolved issues only, never active ones.
 
-**Columns.** By default: the issue's title first and flexible (two lines
-at most, cut with "…"; the tooltip has the whole title and the likely
-cause; after it, small marks for how often it failed again, `× 3`, New /
+**Rows: what, why, how bad, how long.** Each row is the title (what is
+wrong) and under it one muted line of why: the list item's `why`, the
+issue page's Why? answer (`summary.why.text`) cut to one line
+(`maxListWhy`, 140 characters, `listwhy.go`); without one, the part
+of the title the short title leaves out (`KW.causeGist`). Never the
+internal `rootCause` text ("service x explains 4 failures"): a row
+says nothing rather than that. The server works the why out only for
+the rows of the page it sends, from the incident alone (the same
+`whyText` the page uses, without the inventory), and keeps it by a
+fingerprint of everything that reads (`whyKey`: the row's rev, the
+whole title, the captured log lines, the cause's root, mode and change,
+each member's finding and owner), so a cached why is never stale. It
+has one source: opening the issue page (whose why may say more, from
+the inventory) never replaces it, so no row rev or list ETag changes
+because someone read an issue. See `BenchmarkListPageWithWhy` for the
+cost of a page of 100 rows over 2,000 issues with and without it.
+The severity is said once: the row's colour bar and, first in the
+marks line under the title, the level in words ("Urgent", in the
+level's colour; greyed with the settled tooltip once it settled
+before alerting; "Needs attention · not told yet" while kwatch is
+still confirming it). There is no Severity column (a saved view or
+column set that has `sev` drops it). Where says the namespace, and
+the object only when the title does not name it already ("Deployment
+api" needs no "deployment/api"; "Leftovers of …" does); the whole
+place is in the cell's tooltip and on the issue page.
+
+**Level headings.** In the default order of the Active list ("Most
+urgent, then newest", `sort` empty) the rows sit under plain headings
+"Urgent (3)", "Needs attention (9)", "Low (26)" (and "Quiet" when
+shown: a `severity=silent` filter shows quiet rows), not tabs or
+folds. Each level is its own `<tbody class="it-gbody">` whose first
+row is the heading (`tr.it-group`, a `th` with `scope="rowgroup"`);
+rows keep the server's order. A level the page does not know (a newer
+server's) is headed "Other", never put under another level. The
+counts are the list's (`facets.severity`), or the rows shown when a
+search keeps only some of them. A live refresh that changes a row's
+level in place moves that row under its level's heading (after that
+level's last row), moves one from the old count to the new, and keeps
+its focus; no other row moves. Any other order, and the Resolved and
+All lists, are flat (one `<tbody>`). Headings carry no `data-id`, so
+`j`/`k`, selection, the drawer, the live patch and the kept place see
+rows only; clicks are handled on the table, across its bodies.
+
+**Columns.** By default: the issue's title first and flexible (cut with
+"…"; the tooltip has the whole title and the why;
+after it, small marks for how often it failed again, `× 3`, New /
 Changed since your last visit, the muted labels "Settled before
-alerting" (see "Layout and reading order") and "Stopped tracking", and
+alerting" (see "Layout and reading order") and "Stopped watching", and
 "12 objects" on an issue that groups the objects a removed or stopped
 controller left behind, from the row's `leftoverObjects`),
-the severity badge, where (one mono
-cell: the namespace, or "whole cluster", then the object: `payments ·
-deployment/payments-api`; it replaces the old Namespace and Object
+where (one mono
+cell: the namespace, or "whole cluster", then the object: `service-b ·
+deployment/service-b-api`; it replaces the old Namespace and Object
 columns, and a view that kept them keeps Where), status, when (on Active
 "Going on": "for 3 h", or "now" under a minute, the exact start in
 the tooltip; on Resolved "Resolved": "3 h ago"; "Going on or
@@ -958,11 +1048,11 @@ a link to the first. The pager is hidden while there is only one page.
 **Columns** button at the top right of the table opens a panel with
 every column: a checkbox shows or hides it, the handle drags it to
 another place (the up and down buttons do the same from the keyboard),
-the presets *Compact* (issue, severity, where, when),
+the presets *Compact* (issue, where, when),
 *Standard* (the default) and *Everything* set them in one click, and
 *Reset columns* goes back to the standard set, order and widths.
-Severity and Issue can't be hidden; the issue stays first, and its row
-carries the severity color strip. Each heading also has a menu (its ⋮ button,
+Issue can't be hidden; it stays first, and its row carries the
+severity colour strip and the level in words. Each heading also has a menu (its ⋮ button,
 shown on hover or focus, or a right-click on the heading): the two
 sort directions, Hide column, Move left, Move right. It stays open
 while the table updates. A
@@ -982,7 +1072,7 @@ the lines of each card.
 
 **Filters and counts.** The search box (with the shortcuts below), the
 multi-select pickers **Namespace**, **Kind**, **State**,
-**Acknowledged** and **Stopped tracking** (shown on Resolved and All,
+**Acknowledged** and **Stopped watching** (shown on Resolved and All,
 and on Active only while a value is picked: only resolved issues stop
 being tracked), the **Started** picker (one choice: any time, today,
 over a day ago), on Resolved and All the **Resolved within** picker,
@@ -1029,11 +1119,16 @@ set it as before; a button with a listbox (arrows, Enter or Space,
 Esc and Tab close and return focus) replaces its look. A select added
 to the page later is picked up by itself.
 
-**Quick views** are one-click presets above the table: *New today*,
-*Going on over a day*, *Recently resolved* (resolved in the last 24
-hours) and *Stopped tracking* (resolved issues kwatch gave up following
-while they were still failing); the Urgent severity chip shows only urgent issues. They only
-set filters, so they show in the address. The view shown is
+**Quick views** are one-click presets above the table: *Not
+acknowledged*, *New today*, *Going on over a day*, *Ongoing* (open for
+over a day and unchanged since, `bucket=ongoing`), *Cleanup*
+(leftovers, `bucket=cleanup`), *Recently resolved* (resolved in the
+last 24 hours) and *Stopped watching* (resolved issues kwatch gave up
+following while they were still failing); the Urgent severity chip
+shows only urgent issues. They only set filters, so they show in the
+address; Ongoing and Cleanup show as the chip "Only: Ongoing (over a
+day, unchanged)" or "Only: Cleanup (leftovers)". The Active list has
+no tabs: with no filter it shows every active issue. The view shown is
 highlighted; clicking it again (or *Clear all*) shows every active
 issue again. Your saved views are chips beside them; a saved view
 that changes nothing (no filter, the default status and order) is
@@ -1053,7 +1148,7 @@ them:
 | `state:resolved` | resolved ones, on All | API `state` |
 | `age:>1d`, `age:<2h` | started over / within that long ago (`m`, `h`, `d`, `w`) | API `startedBefore` / `startedAfter` |
 | `is:acked`, `-is:acked` | acknowledged, or not | API `acked` |
-| `is:stopped`, `-is:stopped` | stopped tracking, or not | API `stopped` |
+| `is:stopped`, `-is:stopped` | stopped watching, or not | API `stopped` |
 | `is:new`, `is:changed` | marked New / Changed since your last visit | the page (this page only) |
 | `"out of memory"` | those words together | API `q` |
 | `-word`, `-"two words"` | issues that don't mention it | API `exclude` |
@@ -1164,7 +1259,7 @@ defaults and saved views.
 | `kind` | kind of root object, repeatable | lower case: `deployment`, `node` ... |
 | `state` | state, repeatable; Active and All | `open`, `settling`, `flapping`, `recovering`; `resolved` on All |
 | `acked` | acknowledged, repeatable | `true`, `false` |
-| `stopped` | kwatch stopped tracking it, repeatable | `true`, `false` |
+| `stopped` | kwatch stopped watching it, repeatable | `true`, `false` |
 | `age` | when it started | `today`, `day` (over a day ago) |
 | `since` | Resolved and All: resolved within | `24h`, `72h` (default: 7 days) |
 | `sort`, `dir` | order | `severity`, `title`, `namespace`, `object`, `status`, `started`, `last`, `duration`, `repeats`, `acked`; `asc` / `desc` (the old `sort=recent` is `last`) |
@@ -1234,7 +1329,10 @@ move.
 
 ### View options and saved views
 
-**View options** (the button beside Columns, above the table) sets,
+**View options** (a plain popover button beside Columns, above the
+table: `js/voptsui.js` builds it, `js/viewopts.js` wires it with
+`KW.popover`; not a `<details>`; Escape or a click outside closes it
+and returns the focus) sets,
 for this browser: density (comfortable or compact) and what a bare
 `/issues` opens with (status and order). Rows per page is the pager's
 control under the table (it is kept for the next bare `/issues`).
@@ -1262,12 +1360,20 @@ reads `kwatch.view` and sets `data-text` and `data-contrast` on
 not inline code). Reset to defaults resets them too. The columns
 live in one place, the Columns panel; View options links to it.
 
-**Saved views.** "Save this view" keeps the current filters, order
-and columns (which show, their order and widths) under a
+**Saved views.** "Save this view" keeps the current filters, search,
+order and columns (which show, their order and widths) under a
 name (up to 20). Saved views show as chips
-beside the quick views; in View options each can be opened, renamed,
-deleted or marked "Open by default", which `/issues` without a query
-then opens. When the browser's storage is full, saving says "Couldn't
+beside the search box (always in view, on their own line under it on a
+phone); a click puts back both the filters and the
+columns. In View options each can be opened, updated ("Update view":
+the filters and columns shown now replace the saved ones, keeping its
+name and default mark), renamed, deleted or marked "Open by default",
+which `/issues` without a query then opens, with its columns, once a
+session (the first bare `/issues` of the tab, `sessionStorage`); later
+bare visits keep the columns and widths the reader set since and open
+with the stored options. A click on the view applies it again. A view
+saved before views kept columns has none and leaves the columns shown
+as they are; a view without widths never wipes the widths dragged. When the browser's storage is full, saving says "Couldn't
 save: browser storage is full." A link with a query always wins. **Reset to defaults** puts
 the view options back (Local times included) and unmarks the default
 view; saved views stay.
@@ -1293,7 +1399,7 @@ notifications). Repeated keys are OR-ed, different keys AND-ed:
 | `state` | `open`, `settling`, `flapping`, `recovering`, `resolved`; repeatable |
 | `namespace`, `kind` | repeatable; `kind` is the root's kind, any case |
 | `acked` | `true` or `false` |
-| `stopped` | `true` or `false`: resolved issues kwatch stopped tracking while they were still failing (`stoppedTracking` on the item) |
+| `stopped` | `true` or `false`: resolved issues kwatch stopped watching while they were still failing (`stoppedTracking` on the item) |
 | `q`, `exclude` | search terms, repeatable: every `q` must match, no `exclude` may (at most 10 terms and 200 characters in all; more answer `400` "Too many search words: 10 is the limit.") |
 | `since` | resolved within a Go duration (`24h`); bounds resolved issues only |
 | `startedAfter`, `startedBefore` | started within / before a Go duration back from now (`90m`, `24h`) |
@@ -1697,7 +1803,9 @@ true while the stream is quiet.
   that can't be parsed at all (a broken escape such as `%E0%A4%A`) gets
   the same page, still with status `400`, on plain http and when kwatch
   serves TLS itself (`dashboard.tlsCertFile`).
-- **Access log.** A successful read is logged at verbosity 2, a `401` or
+- **Access log.** A successful read is logged at verbosity 2, and so is
+  a successful (2xx) routine poll (`routinePolls` in `middleware.go`:
+  `POST /api/push/status`, about every 30 s per open browser); a `401` or
   `404` at verbosity 1 (anyone can cause them at will), and sign-in,
   sign-out and the other failures at the default level. Headers are never
   logged.
@@ -1759,14 +1867,13 @@ hidden (`notify.js`). `KW.setTitle` takes off any "(n) " prefix first,
 
 ## What kwatch found (`round.js`)
 
-A block under the summary rows of the issue page, drawn from the
+The first section of the Proof tab (`data-fold="round"`), drawn from the
 `round` part of the detail response and hidden when it is absent.
 Everything in it is visible text. Each term (ConfigMap, up but failing,
 cause still present, same upstream, Ingress, chain of events, kwatch
 checked, failing pods read it) has its meaning in its tooltip, which
-opens on focus as well as hover, and in a folded "What does this mean?"
-that stays closed until opened and keeps its state in localStorage
-(`kwatch.issueHelp`). No colour carries a meaning; the block uses the
+opens on focus as well as hover, and in a plain "What does this mean?"
+list at the end of the block (always shown, no fold). No colour carries a meaning; the block uses the
 existing tokens only.
 
 - Where it was read: `<host:port> (from ConfigMap <name>, <KEY>)`, with
@@ -1791,7 +1898,7 @@ existing tokens only.
   30-minute series), Details > Why kwatch thinks this gets "Possible
   causes" (cause, score, Kept / Ruled out / Close call, up to three
   proofs, with the check), and What changed just before gets a closed
-  "Read it: N, did not: M" fold listing each failing pod, each opening
+  "Read it: N, did not: M" button (`KW.reveal`) listing each failing pod, each opening
   Containers. The pod list is left out when its counts disagree with
   the stated overlap.
 - Traffic impact rows list `Users reach it at`: up to 8 host/path rows,
@@ -1852,7 +1959,7 @@ existing tokens only.
   It updates when you finish." with "Show now", and the update applies
   by itself as soon as the selection or the focus goes. Why not keep
   the button for an open fold too: folds are opened often and stay open
-  (the "What does this mean?" fold is remembered open), so the page
+  (the page used to remember a "What does this mean?" fold open), so the page
   would rarely be live; keeping the folds open across the redraw removes
   the reason to wait.
 - **Copy buttons** of commands and code (`KW.copyButton` in `api.js`:
@@ -1932,14 +2039,13 @@ Browser tests (`-tags browser`) also run with `KWATCH_BROWSER_TEXT_WIDER=1` (tex
 
 ### This round's additions
 
-- **Issues tabs** (`js/issuesfilters.js`, `buckets.go`): the Active list
-  has the tabs Needs attention, Ongoing, Cleanup and All active
-  (`bucket` in the address and the API; `facets.bucket` counts them,
-  and the state facet ignores the bucket so Active still counts all).
-  A view without `bucket` opens on Needs attention when nothing narrows
-  it, else on All active (`KW.listQuery.implicit`), so old links and
-  saved views open as before. An empty tab while another has issues
-  says "Nothing in Ongoing right now." with a link to all of them.
+- **No Issues tabs**: the Active list's tabs (Needs attention,
+  Ongoing, Cleanup, All active) are gone; filters do the job. `bucket`
+  is an ordinary filter now (`ongoing` or `cleanup`, quick views of the
+  same names; `buckets.go` still serves `?bucket=` and
+  `facets.bucket`). An old link with `bucket=attention`, `bucket=all`
+  or an unknown value opens every active issue and drops it from the
+  address.
 - **Command boxes** (`KW.cmd`, `KW.cmdCluster` in `js/api.js`) carry the
   cluster line above them; `pages.js` redraws them once the name is
   read. In a list only the first item's line shows (`app.css`).
@@ -1952,3 +2058,21 @@ Browser tests (`-tags browser`) also run with `KWATCH_BROWSER_TEXT_WIDER=1` (tex
   more when the client accepts it; `Vary: Accept-Encoding`; the ETag of
   a gzipped body (and its 304) ends in `-gz`, and `If-None-Match` is
   read without it. `/api/events` passes through.
+
+## Command blocks (`.cmd`, `app.css`)
+
+The kubectl blocks with a copy button are quiet: `--surface` with
+`--text` and a `--line` border, so dark mode follows the tokens (no
+dark ink block). The answer text above them stays the loudest thing.
+`TestBrowserNoFoldsAnywhere` guards that no page holds a `<details>`.
+
+## Plain reveal buttons (`KW.reveal`, `timeline.js`)
+
+What used to be a `<details>` (burst rows in Activity, "Show all
+times", "Show what changed", "How to remove it", "Members by group",
+"Read it: N, did not: M") is a `button.rv-b` with `aria-expanded` that
+shows or hides the next `.rv-body`; Escape closes it and returns the
+focus. Only Activity bursts remember their state across redraws; the
+others start closed after a redraw (`keepPlace` in `incupdate.js` only
+restores `<details>`). No page has a `<details>` left in these files
+(`TestBrowserNoFoldsAnywhere`).

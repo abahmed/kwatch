@@ -95,7 +95,7 @@ func ownerIn(
 }
 
 // leadName names the lead's subject with its namespace and, when one is
-// configured, the cluster: "payments in shop (prod-eu-1)".
+// configured, the cluster: "service-b in shop (prod-eu-1)".
 func (f caseFacts) leadName(id inventory.EntityID) string {
 	return f.objectName(id) + f.clusterTag()
 }

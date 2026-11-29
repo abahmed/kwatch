@@ -1,12 +1,12 @@
 10:10:15 settled
-🔴 Validating webhook policy-guard (prod-eu-1) has no ready pods behind service guard. All three failing apps use it. It fails closed (failurePolicy Fail) and the API server has rejected requests because of it. Affected: ledger in billing; orders in shop.
+🔴 Validating webhook policy-guard (prod-eu-1) has no ready pods behind service guard. All three failing apps use it. It fails closed (failurePolicy Fail) and the API server has rejected requests because of it. Affected: ledger in service-c; orders in shop.
 Related alerts: 3 failed pod creations, 3 replica failure alerts
 To check the webhook's backend and timeout, run kubectl get validatingwebhookconfiguration policy-guard -o yaml
 🔴 Validating webhook policy-guard (prod-eu-1) has no ready pods behind service guard.
 | 🔴 Validating webhook **policy-guard** (**prod-eu-1**) has no ready pods behind service **guard**.
 | All three failing apps use it.
 | It fails closed (failurePolicy Fail) and the API server has rejected requests because of it.
-| Affected: **ledger** in **billing**; **orders** in **shop**.
+| Affected: **ledger** in **service-c**; **orders** in **shop**.
 | Related alerts: 3 failed pod creations, 3 replica failure alerts
 | To check the webhook's backend and timeout, run
 | ```

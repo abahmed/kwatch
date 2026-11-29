@@ -10,7 +10,7 @@ import (
 // This file words the fix line: what to change, said as an action with
 // the value it holds now. "Fix: raise the memory limit of container app
 // in deployment/api above 256Mi." A field kwatch has no words for keeps
-// its path, still with a verb: "Fix: change spec.ports of service/web."
+// its path, still with a verb: "Fix: change spec.ports of service/service-a."
 
 // fixLabel starts the fix line.
 const fixLabel = "Fix: "
@@ -131,8 +131,9 @@ func valueReplicas(value string) string {
 }
 
 // valuePorts words a Service's ports as the inventory writes them
-// ("80/TCP->web,443/TCP->https") for a reader: " (now port 80 → web)",
-// " (now ports 80 → web, 443 → https)". TCP, the default, is left out.
+// ("80/TCP->service-a,443/TCP->https") for a reader: " (now port 80 →
+// service-a)", " (now ports 80 → service-a, 443 → https)". TCP, the
+// default, is left out.
 func valuePorts(value string) string {
 	if value == "" {
 		return ""
@@ -217,8 +218,8 @@ func envWords(key, field string) string {
 }
 
 // valueNamed reports a note text that already names the image value,
-// whole or by its last path part: "payments:2.3" names
-// "registry.example.com/payments:2.3".
+// whole or by its last path part: "service-b:2.3" names
+// "registry.example.com/service-b:2.3".
 func valueNamed(text, value string) bool {
 	if value == "" {
 		return false

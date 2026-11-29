@@ -21,7 +21,7 @@ func TestIncidentTakesAWithheldProCause(t *testing.T) {
 
 func TestAreaPlacerMarksWithheldFailures(t *testing.T) {
 	failure := inventory.CoreID("Pod", "shop", "api-1")
-	other := inventory.CoreID("Pod", "shop", "web-1")
+	other := inventory.CoreID("Pod", "shop", "service-a-1")
 	s := explain.Snapshot{Model: inventory.NewModel(inventory.Options{})}
 	a := newAreaPlacer(s, explain.Area{
 		Failures: []inventory.EntityID{failure, other},

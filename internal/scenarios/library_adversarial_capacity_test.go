@@ -21,7 +21,7 @@ func advCapacityScenarios() []scenario {
 	}
 }
 
-// advHPAMaxThrottled: web is CPU-throttled 80% of the time under a 200m
+// advHPAMaxThrottled: service-a is CPU-throttled 80% of the time under a 200m
 // limit, its HPA sits at maxReplicas 4 while wanting 8, and readiness
 // probes time out. Nodes are fine. The ceiling is the root a person
 // raises first.
@@ -31,15 +31,15 @@ func advHPAMaxThrottled() scenario {
 			Name: "adv-hpa-max-throttled",
 			Description: "An HPA is at its maximum while its throttled " +
 				"pods miss readiness deadlines.",
-			Root: "horizontalpodautoscaler/shop/web", Tier: "notify",
+			Root: "horizontalpodautoscaler/shop/service-a", Tier: "notify",
 			MaxMessages: 2,
 			MustNotBlame: []string{"node//n1", "node//n2",
-				"deployment/shop/web"},
+				"deployment/shop/service-a"},
 		},
 		build: func(c *cluster) {
 			nodes := []string{"n1", "n2"}
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			w := c.deployment("shop", "web", "registry.example.com/web:9", 4)
+			w := c.deployment("shop", "service-a", "registry.example.com/service-a:9", 4)
 			configTemplate(w, func(spec *corev1.PodSpec) {
 				spec.Containers[0].Resources.Limits = corev1.ResourceList{
 					corev1.ResourceCPU: resource.MustParse("200m"),
@@ -49,9 +49,9 @@ func advHPAMaxThrottled() scenario {
 			for i := range 4 {
 				c.list(w.pod(i, nodes[i%2]))
 			}
-			c.list(autoscalerAtMax(c, "shop", "web", 4, 4, 4, 55, false))
+			c.list(autoscalerAtMax(c, "shop", "service-a", 4, 4, 4, 55, false))
 			c.after(2 * time.Minute)
-			c.update(autoscalerAtMax(c, "shop", "web", 4, 4, 8, 230, true))
+			c.update(autoscalerAtMax(c, "shop", "service-a", 4, 4, 8, 230, true))
 			probe := "Readiness probe failed: Get \"http://10.244.0.9:" +
 				"8080/healthz\": context deadline exceeded"
 			for round := int32(1); round <= 5; round++ {
@@ -210,7 +210,7 @@ func advReadinessFlapLoad() scenario {
 			Root: "deployment/shop/api", Tier: "notify", MaxMessages: 3,
 			MaxPages: 1,
 			MustNotBlame: []string{"node//n1", "node//n2",
-				"service/shop/api", "deployment/shop/web"},
+				"service/shop/api", "deployment/shop/service-a"},
 			Tail: duration(10 * time.Minute),
 		},
 		build: buildAdvReadinessFlap,
@@ -226,14 +226,15 @@ func buildAdvReadinessFlap(c *cluster) {
 			Port: intstr.FromInt(8080)}}, PeriodSeconds: 5}
 	w.deployment.Spec.Template.Spec.Containers[0].ReadinessProbe = probe
 	w.replicaSet.Spec.Template.Spec.Containers[0].ReadinessProbe = probe
-	web := c.deployment("shop", "web", "registry.example.com/web:3", 2)
-	c.list(w.deployment, w.replicaSet, web.deployment, web.replicaSet)
+	serviceA := c.deployment("shop", "service-a",
+		"registry.example.com/service-a:3", 2)
+	c.list(w.deployment, w.replicaSet, serviceA.deployment, serviceA.replicaSet)
 	var pods []*corev1.Pod
 	for i := range 6 {
 		pods = append(pods, w.pod(i, nodes[i%2]))
 	}
 	c.list(pods[0], pods[1], pods[2], pods[3], pods[4], pods[5])
-	c.list(web.pod(0, "n1"), web.pod(1, "n2"))
+	c.list(serviceA.pod(0, "n1"), serviceA.pod(1, "n2"))
 	c.after(20 * time.Minute)
 	down := make([]bool, 6)
 	for step := range 50 {
@@ -257,17 +258,17 @@ func buildAdvReadinessFlap(c *cluster) {
 				"kubelet", int32(step+1)))
 		}
 		if step == 24 {
-			old := []*corev1.Pod{web.pod(0, "n1"), web.pod(1, "n2")}
-			rs := web.rollout(func(spec *corev1.PodSpec) {
-				spec.Containers[0].Image = "registry.example.com/web:3.1"
+			old := []*corev1.Pod{serviceA.pod(0, "n1"), serviceA.pod(1, "n2")}
+			rs := serviceA.rollout(func(spec *corev1.PodSpec) {
+				spec.Containers[0].Image = "registry.example.com/service-a:3.1"
 			})
-			c.update(web.deployment)
+			c.update(serviceA.deployment)
 			c.create(rs)
-			c.create(web.pod(0, "n1", startedNow), web.pod(1, "n2",
+			c.create(serviceA.pod(0, "n1", startedNow), serviceA.pod(1, "n2",
 				startedNow))
 			c.remove(old[0], old[1])
-			web.setReady(2)
-			c.update(web.objects())
+			serviceA.setReady(2)
+			c.update(serviceA.objects())
 		}
 		c.after(30 * time.Second)
 	}
