@@ -262,3 +262,25 @@ func TestCorrelationConfirmsAFirstCrashFromItsCurrentState(t *testing.T) {
 		t.Fatalf("correlation = %+v", r.Correlation)
 	}
 }
+
+// A crash loop that no cause record explains is still confirmed by the
+// exit of the run: the crashing container belongs to the root workload,
+// so its failure is the root's own.
+func TestCorrelationConfirmsACrashOfTheRootsOwnPodWithoutACause(
+	t *testing.T,
+) {
+	deploy := inventory.CoreID(kube.KindDeployment, "shop", "api")
+	model := testModel(t,
+		observed(crashPod, nil),
+		observed(crashContainer, map[string]inventory.Value{
+			kube.AttrState: text("terminated"), kube.AttrExitCode: num(42)}),
+		related(crashContainer, inventory.PartOf, crashPod),
+		related(crashPod, inventory.OwnedBy, deploy))
+	p := incidentOf(crashContainer, finding(crashContainer, "CrashLoop"))
+	p.Root = deploy
+	_, r := planAndRun(t, Sources{Model: model, Tail: tailOf(nil, nil)}, p)
+	if r.Correlation == nil ||
+		!strings.Contains(r.Correlation.Confirmed, "exited with code 42") {
+		t.Fatalf("correlation = %+v", r.Correlation)
+	}
+}
