@@ -87,7 +87,7 @@ func compareOpen(want, got map[string][]openIncident) []divergence {
 		roots[root] = true
 	}
 	var out []divergence
-	for _, root := range sortedKeys(roots) {
+	for _, root := range sortedSet(roots) {
 		w, g := want[root], got[root]
 		if len(w) != len(g) {
 			out = append(out, divergence{divergeOpen, fmt.Sprintf(
@@ -116,7 +116,7 @@ func compareIncident(w, g openIncident) []divergence {
 	return out
 }
 
-func sortedKeys(set map[string]bool) []string {
+func sortedSet(set map[string]bool) []string {
 	out := make([]string, 0, len(set))
 	for key := range set {
 		out = append(out, key)

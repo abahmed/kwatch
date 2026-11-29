@@ -207,7 +207,7 @@ func kindsOf(list []divergence) []string {
 	for _, d := range list {
 		set[d.kind] = true
 	}
-	return sortedKeys(set)
+	return sortedSet(set)
 }
 
 func joinKinds(list []divergence) string {
