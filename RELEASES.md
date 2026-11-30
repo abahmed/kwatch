@@ -4,7 +4,20 @@
 
 ### Highlights
 
-- **Secure by default.** `deploy/deploy.yaml` now grants the chart's explicit least-privilege list instead of `list`/`watch` on every resource (`deploy/deploy-no-secrets.yaml` also drops Secrets), and the NetworkPolicy is on by default in the chart and the manifest (opt out with `networkPolicy.enabled: false`; add rules with `networkPolicy.extraEgress`). The key for the hashes of Secret and ConfigMap values moves from the state file to the Secret `kwatch-digest-key`, migrating an existing key on first start. Init container commands are redacted before they are cached. `watch.configmaps: false` removes ConfigMap access, and `upgrader.notifyProviders` sends the update notice to chosen providers only.
+- **Secure by default.** A fresh install now asks for only what kwatch needs:
+  - **Least-privilege installer manifests.** `deploy/deploy.yaml` grants the chart's explicit list instead of `list` and `watch` on everything. `deploy/deploy-no-secrets.yaml` is the same install with no Secret access at all.
+  - **NetworkPolicy on by default** in the chart and the manifest. Traffic inside the cluster works on any port (`networkPolicy.allowClusterEgress`); outside the cluster kwatch reaches DNS, the API server, kubelets and HTTPS (443). Add anything else with `networkPolicy.extraEgress` or `extraEgressPorts`, or opt out with `networkPolicy.enabled: false`.
+  - **The digest key is in a Secret.** The key behind the hashes of Secret and ConfigMap values moves from the state file to the Secret `kwatch-digest-key`, so a copy of the state volume holds no key. An existing key is moved on first start.
+  - **Less leaks into the state file.** Init container arguments and connection strings in environment variables are redacted before they are cached.
+  - **Less access to ask for.** `watch.configmaps: false` removes ConfigMap access, and `upgrader.notifyProviders` sends the update notice to the providers you choose.
+
+- **Control over what is kept.** `state.retention.*` sets how long resolved incidents, changes, evidence and the flight recording stay, and `state.maxSizeMiB` sets how big the state file may grow (default 512).
+
+- **Optional state encryption.** `state.encryption.enabled: true` encrypts the state file at rest with AES-256-GCM. The key lives in the Secret `kwatch-state-key`, never on the volume. Turn it on or off at any time: kwatch converts the file in the background. If the key is missing or wrong, kwatch stops with a clear message instead of reading nothing or writing plaintext.
+
+- **A protected `/metrics`.** `healthCheck.metricsToken` makes `/metrics` require a bearer token, and `/health` no longer shows which replica leads.
+
+- **Better secret redaction.** High-entropy tokens in unusual formats are caught (`redact.entropy`), `redact.allow` keeps harmless values readable, and `redact.extraPatterns` adds your own.
 
 - **Evidence (Pro).** kwatch runs the read-only look a message used to suggest and shows the result: pod state, logs, events, memory, node, Services, rollouts and more.
 
@@ -1834,6 +1847,15 @@
 
 ### Security
 
+- State encryption at rest is available (`state.encryption.enabled`); the key
+  is in the Secret `kwatch-state-key`, read and updated by that name only.
+
+- `/metrics` can require a bearer token (`healthCheck.metricsToken`), and
+  `/health` no longer includes the leader's identity.
+
+- Redaction catches secrets in unusual formats by entropy, with
+  `redact.allow` and `redact.extraPatterns` for tuning.
+
 - The incident timeline and the audit root cause now redact credentials
   and e-mail addresses in the text they keep, such as Kubernetes event
   messages an application wrote.
@@ -2283,6 +2305,41 @@
   `podAnnotations`, and see the docs for PodDisruptionBudget guidance.
 
 ### Upgrade notes
+
+**Behaviour changes to check before upgrading**
+
+- **Outbound traffic outside the cluster is limited to HTTPS.** With the new
+  default NetworkPolicy, kwatch reaches pods and Services inside the cluster
+  on any port, plus DNS, the API server, kubelets and port 443 anywhere. An
+  active probe, proxy, alert provider or heartbeat URL that is outside the
+  cluster and uses a port other than 443 (SMTP, a custom webhook port) now
+  needs `networkPolicy.extraEgressPorts` or `networkPolicy.extraEgress`. Set
+  `networkPolicy.allowClusterEgress: false` to list in-cluster peers yourself,
+  or `networkPolicy.enabled: false` to keep the old open egress.
+
+- **Installer manifests no longer grant `*/*`.** `deploy/deploy.yaml` lists the
+  resources kwatch reads. If you added your own resource kinds to the old
+  ClusterRole, add them again. `deploy/deploy-no-secrets.yaml` also removes
+  Secret reads.
+
+- **The digest key moves to the Secret `kwatch-digest-key`.** It is created
+  empty by the manifests and the chart (kept on `helm uninstall`) and filled on
+  first start. If kwatch cannot use the Secret it keeps the key in the state
+  file as before.
+
+- **Whole-line base64 log lines now show `[redacted]`.** A log line that is
+  only a base64 blob is replaced in evidence and messages. Use `redact.allow`
+  for a value that should stay readable.
+
+- **`/metrics` token.** If you set `healthCheck.metricsToken`, update your
+  scraper to send `Authorization: Bearer <token>`.
+
+- **`/health` no longer names the leader.** Anything that read the leader
+  identity from it should use the Lease.
+
+- **State encryption is off by default.** Turning it on needs the Secret
+  `kwatch-state-key`; the manifests and chart now ship it empty.
+
 
 - **Control-plane Lease Role renamed.** The Helm chart and `deploy/deploy.yaml`
   now name the kube-system Lease Role and RoleBinding
