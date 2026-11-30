@@ -141,30 +141,39 @@ func (d diskState) migratingKey() ([]byte, error) {
 	return key, nil
 }
 
-// storeDigestKey writes key into the Secret: an update of the shipped
-// empty Secret, or a create when it does not exist and the ServiceAccount
-// may create it.
+// storeDigestKey writes key into the digest key Secret.
 func storeDigestKey(
 	ctx context.Context, secrets digestSecrets, existing *corev1.Secret,
 	namespace string, key []byte,
 ) error {
+	return storeKeyField(ctx, secrets, existing, namespace,
+		digestKeySecret, digestKeyField, key)
+}
+
+// storeKeyField writes key into field of the named Secret: an update of
+// the shipped empty Secret, or a create when it does not exist and the
+// ServiceAccount may create it.
+func storeKeyField(
+	ctx context.Context, secrets digestSecrets, existing *corev1.Secret,
+	namespace, name, field string, key []byte,
+) error {
 	if existing == nil {
 		_, err := secrets.Create(ctx, &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: digestKeySecret, Namespace: namespace,
+				Name: name, Namespace: namespace,
 				Labels: map[string]string{
 					"app.kubernetes.io/name": "kwatch",
 				},
 			},
 			Type: corev1.SecretTypeOpaque,
-			Data: map[string][]byte{digestKeyField: key},
+			Data: map[string][]byte{field: key},
 		}, metav1.CreateOptions{})
 		return err
 	}
 	if existing.Data == nil {
 		existing.Data = map[string][]byte{}
 	}
-	existing.Data[digestKeyField] = key
+	existing.Data[field] = key
 	_, err := secrets.Update(ctx, existing, metav1.UpdateOptions{})
 	return err
 }

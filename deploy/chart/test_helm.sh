@@ -436,6 +436,11 @@ grep -Fq 'resourceNames: ["kwatch-digest-key"]' <<<"$ROLE_DK" &&
   grep -Fq 'verbs: ["get", "update"]' <<<"$ROLE_DK" || {
   echo "FAIL: digest key Role must be get/update on one name"; exit 1;
 }
+for want in "name: kwatch-state-key" 'resourceNames: ["kwatch-state-key"]'; do
+  grep -Fq "$want" <<<"$OUT_DK" || {
+    echo "FAIL: state key Secret or Role is missing $want"; exit 1;
+  }
+done
 echo "PASS: digest key Secret"
 
 # The chart template is deploy/crd.yaml wrapped in the crd.install guard.

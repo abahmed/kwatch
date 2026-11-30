@@ -273,6 +273,54 @@ subjects:
   name: kwatch
   namespace: kwatch
 ---
+# The optional state encryption key lives in one Secret in this namespace, shipped below
+# pre-created and empty. With state.encryption.enabled kwatch stores the
+# key that encrypts its state file here, away from the state volume. kwatch
+# only reads and updates it, so the grant is limited by resourceNames and
+# there is no create.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-state-key
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-state-key"]
+  verbs: ["get", "update"]
+---
+# No `data` on purpose, like kwatch-license-instance above: re-applying
+# this file must not clear the key kwatch stored later.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-state-key
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+type: Opaque
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-state-key
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-state-key
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
 # Restart evidence reads the previous kwatch Pod by name, so get on pods
 # is granted only in kwatch's own namespace.
 kind: Role

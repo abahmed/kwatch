@@ -25,6 +25,7 @@ Use this matrix when disabling features for a least-privilege deployment.
 | State lock | Lease in the kwatch namespace | create; get/update on kwatch's Lease name only |
 | License instance key | Secret `kwatch-license-instance` in the kwatch namespace (Role `<release>-license`, rendered only with a license key) | get/update on that name only |
 | Digest key | Secret `kwatch-digest-key` in the kwatch namespace (Role `<release>-digest-key`), the key for the hashes of Secret and ConfigMap values; kept off the state volume | get/update on that name only |
+| State encryption key | Secret `kwatch-state-key` in the kwatch namespace (Role `<release>-state-key`), the key for encrypting the state file when `state.encryption.enabled` is on; kept off the state volume | get/update on that name only |
 | Built-in classes read through the dynamic source | PriorityClasses, RuntimeClasses, IngressClasses, ReplicationControllers | list/watch |
 | Restart evidence | Pods in the kwatch namespace | get |
 | Control-plane health | scheduler and controller-manager Leases in `kube-system` | get |

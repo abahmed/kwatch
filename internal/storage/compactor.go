@@ -105,6 +105,9 @@ func (c *Compactor) Pass(ctx context.Context) (PassResult, error) {
 	if err != nil {
 		return result, err
 	}
+	if _, err := c.store.Recrypt(ctx); err != nil {
+		return result, err
+	}
 	fileBytes, _ := fileSize(c.store.path)
 	evicted, err := c.enforceCaps(ctx, fileBytes)
 	result.Evicted = evicted

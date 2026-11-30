@@ -247,6 +247,7 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `state.retention.changes` | How long change records are kept (default `168h`, range `24h` to `720h`) |
 | `state.retention.evidence` | How long log excerpts and termination messages are kept (default `720h`, range `1h` to `2160h`) |
 | `state.retention.recording` | How long the flight recording is kept (default `48h`, range `1h` to `336h`) |
+| `state.encryption.enabled` | Encrypt the state file at rest (default `false`). Values are sealed with AES-256-GCM; the key is generated into the Secret `kwatch-state-key` in the kwatch namespace, never on the state volume. Enabling encrypts the existing file during the next compaction pass (within minutes); disabling writes it back plain and needs the key still in the Secret. If the Secret cannot be used, or the key is missing or wrong for an encrypted file, kwatch stops with a clear error and `/health` reports the state store as failed; it never falls back to plaintext. Restart to change |
 | `state.maxSizeMiB` | Size the state file is kept under (default `512`, range `256` to `16384`); the file may reach a quarter more before a rewrite, which needs the same space again |
 
 **Endpoints:**

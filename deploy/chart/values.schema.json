@@ -496,6 +496,12 @@
                 "recording": {"type": "string"}
               }
             },
+            "encryption": {
+              "type": "object",
+              "properties": {
+                "enabled": {"type": "boolean"}
+              }
+            },
             "maxSizeMiB": {
               "type": "integer",
               "minimum": 0,

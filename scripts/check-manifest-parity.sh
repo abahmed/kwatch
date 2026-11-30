@@ -39,6 +39,7 @@ if grep -Fq 'resources: ["*"]' "$manifest" ||
 	exit 1
 fi
 require 'name: kwatch-digest-key' "digest key Secret and Role are missing"
+require 'name: kwatch-state-key' "state key Secret and Role are missing"
 require 'kind: NetworkPolicy' "the NetworkPolicy is missing"
 # Kubelet stats are read from each kubelet directly, never through the
 # API server proxy.

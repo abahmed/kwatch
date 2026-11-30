@@ -78,10 +78,18 @@ func openAndClaim(
 	if deps.openState != nil {
 		open = deps.openState
 	}
+	enc := deps.runtime.Lifecycle().State().Encryption.Enabled
+	cipher, err := stateCipher(ctx, deps.clients.Kubernetes,
+		kubeclient.GetNamespace(), enc)
+	if err != nil {
+		return nil, err
+	}
 	s, err := open(path, storage.Options{
 		Now:         deps.clients.Clock.Now,
 		DeferRepair: true,
 		VolumeLimit: limit,
+		Cipher:      cipher,
+		Encrypt:     enc,
 	})
 	steps.done("open")
 	if err != nil {

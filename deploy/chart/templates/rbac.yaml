@@ -209,6 +209,40 @@ subjects:
 - kind: ServiceAccount
   name: {{ .Release.Name }}
   namespace: {{ .Release.Namespace }}
+# The digest key lives in one Secret in this namespace, shipped pre-created
+# and empty by templates/state-key-secret.yaml. kwatch keys the hashes of
+# Secret and ConfigMap values with it, so the key is kept away from the
+# state volume, which holds the hashes. kwatch only reads and updates it,
+# so the grant is limited by resourceNames and there is no create. It does
+# not depend on rbac.mode, watch.secrets or watch.configmaps.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: {{ .Release.Name }}-state-key
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-state-key"]
+  verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-state-key
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-state-key
+subjects:
+- kind: ServiceAccount
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
 {{- if include "kwatch.licenseConfigured" . }}
 ---
 # The license instance key lives in one Secret in this namespace, shipped

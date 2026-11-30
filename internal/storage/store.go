@@ -87,6 +87,12 @@ type Options struct {
 	// failing the open, so the caller must recover. Never Claim such a
 	// handle.
 	SkipPageCheck bool
+	// Cipher opens sealed values. With Encrypt, every write is sealed
+	// and the compactor seals the rest of the file (see recrypt.go).
+	// Without Encrypt but with a Cipher, sealed values are opened and
+	// the compactor writes them back plain.
+	Cipher  *Cipher
+	Encrypt bool
 }
 
 // Store is a handle on an open state file. Handles from Open start
@@ -106,6 +112,9 @@ type file struct {
 	free    freeSpaceFunc
 	// volumeLimit is Options.VolumeLimit; zero means no volume budget.
 	volumeLimit int64
+	// cipher opens sealed values; encrypt says new writes are sealed.
+	cipher  *Cipher
+	encrypt bool
 
 	// gate keeps writes out while the file is rewritten or claimed:
 	// writes hold it shared, those two hold it exclusively. Take it
@@ -147,6 +156,9 @@ func Open(path string, options Options) (*Store, error) {
 	if options.Now == nil {
 		return nil, errors.New("store: clock is required")
 	}
+	if options.Encrypt && options.Cipher == nil {
+		return nil, ErrEncryptedNoKey
+	}
 	opening := startStep("open")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("store: create directory: %w", err)
@@ -155,6 +167,7 @@ func Open(path string, options Options) (*Store, error) {
 		path: path, now: options.Now,
 		sizeCap: capOrDefault(options.SizeCap), free: freeSpaceOf(options),
 		volumeLimit: options.VolumeLimit, writes: newGenerations(),
+		cipher: options.Cipher, encrypt: options.Encrypt && options.Cipher != nil,
 		done: make(chan struct{}),
 	}
 	var db *bolt.DB
@@ -173,6 +186,12 @@ func Open(path string, options Options) (*Store, error) {
 	f.shrink = db != nil && oversized(path, f.sizeCap)
 	if !options.DeferRepair {
 		if err := f.repair(); err != nil {
+			return nil, err
+		}
+	}
+	if !options.SkipPageCheck {
+		if err := f.checkOpenKey(); err != nil {
+			_ = f.db.Close()
 			return nil, err
 		}
 	}
@@ -356,6 +375,9 @@ func (f *file) claimInto(handle *Store) (uint64, error) {
 	var lastCopy, lastLogical int64
 	err = f.db.Update(func(tx *bolt.Tx) error {
 		meta := tx.Bucket(metaBucket)
+		if err := f.claimKey(meta); err != nil {
+			return err
+		}
 		epoch = readUint(meta.Get(epochKey)) + 1
 		lastCopy = int64(readUint(meta.Get(lastCopyKey)))
 		lastLogical = int64(readUint(meta.Get(lastCopyLogicalKey)))

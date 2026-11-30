@@ -132,11 +132,16 @@ func licenseGrant(g grant, installNS string) bool {
 // ConfigMap digests, which kwatch also reads and updates by name.
 const digestKeySecret = "kwatch-digest-key"
 
+// stateKeySecret holds the optional state encryption key, with the same
+// grant: get and update on that one name.
+const stateKeySecret = "kwatch-state-key"
+
 // digestGrant is a permission on the digest key Secret: get and update on
 // that one name, never create.
 func digestGrant(g grant, installNS string) bool {
 	return g.group == "" && g.resource == "secrets" &&
-		g.namespace == installNS && g.name == digestKeySecret &&
+		g.namespace == installNS &&
+		(g.name == digestKeySecret || g.name == stateKeySecret) &&
 		(g.verb == "get" || g.verb == "update")
 }
 

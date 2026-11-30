@@ -346,6 +346,17 @@ metrics:
 #     state:
 #       retention: {incidents: 336h, changes: 168h, evidence: 720h, recording: 48h}
 #       maxSizeMiB: 1024
+#
+# Optional encryption of the state file at rest (default off, restart to
+# change). The key is generated into the Secret kwatch-state-key in the
+# release namespace, never on the state volume, so a copy of the volume
+# cannot be read. Turning it on encrypts the existing file during the next
+# compaction pass; turning it off writes it back plain and needs the key
+# still in the Secret. Keep the Secret (the chart keeps it on uninstall):
+# without its key an encrypted state file cannot be opened.
+#   config:
+#     state:
+#       encryption: {enabled: true}
 
 # kwatch Pro license. Without a key kwatch runs the Community edition and
 # makes no license call. kwatch reads the key from the KWATCH_LICENSE_KEY

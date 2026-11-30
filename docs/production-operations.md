@@ -754,6 +754,39 @@ copy.
 real limit. An `emptyDir` loses all state when the Pod is rescheduled; use it
 only for evaluation.
 
+### Encrypting the state file
+
+Set `state.encryption.enabled: true` (chart: `config.state.encryption.enabled`)
+to encrypt the state file at rest. Every stored value is sealed with
+AES-256-GCM; the timestamp header stays readable so retention and the size cap
+work without the key. The key is generated into the Secret `kwatch-state-key`
+in kwatch's namespace, which the installer manifests and the chart ship empty
+with a Role limited to `get` and `update` on that one name. The key is never on
+the state volume, so a copy of the volume cannot be read.
+
+- **Turning it on** encrypts the existing file during the next compaction pass,
+  in small transactions, with no downtime. New writes are sealed at once.
+- **Turning it off** writes the values back plain in the same way. The key must
+  still be in the Secret until the pass finishes; kwatch then forgets it.
+- **Keep the Secret.** The chart keeps it on `helm uninstall`. Without its key
+  an encrypted file cannot be opened.
+- **Failures stop the start, never fall back to plaintext.** If encryption is on
+  and the Secret cannot be read or written, kwatch exits with
+  `state encryption key unavailable ... refusing to store state in plaintext`.
+  A file encrypted with another key, or with no key available, stops with
+  `state file was encrypted with a different key` or `state file is encrypted
+  but no encryption key is available`; `/health` shows the state store as
+  failed. A single value that fails authentication (tampering or damage) is
+  skipped and counted like any corrupt value.
+- **Cost.** Sealing a 2 KiB value adds microseconds; a write is dominated by
+  the disk sync (about 38 ms either way in the benchmark, within noise). The
+  first pass over a file rewrites every value: about 3 s for 5,000 values of
+  2 KiB on a laptop.
+- **Not covered.** The start-up edition check and the last-good overlay peek at
+  the file without the key, so with encryption on they read as unavailable and
+  fall back (the edition settles once the leader holds the key). Values are not
+  bound to their bucket and key.
+
 ## Capturing an incident
 
 Kwatch always keeps a flight recording: the observations its sources hand

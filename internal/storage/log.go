@@ -38,7 +38,8 @@ func (l Log[T]) Append(entity string, at time.Time, value T) error {
 	if bytes.IndexByte([]byte(entity), 0) >= 0 {
 		return ErrBadEntity
 	}
-	data, err := encode(value, l.store.now(), time.Time{})
+	data, err := l.store.encodeValue(
+		value, l.store.now(), time.Time{})
 	if err != nil {
 		return err
 	}
@@ -86,7 +87,7 @@ func (l Log[T]) walk(
 			return nil
 		}
 		var value T
-		if _, err := decodeValue(data, &value); err != nil {
+		if _, err := l.store.decodeValue(data, &value); err != nil {
 			l.store.skipCorrupt(l.bucket, err)
 			continue
 		}

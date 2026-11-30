@@ -35,6 +35,20 @@ type StateConfig struct {
 	// so keep it at or under a quarter of the volume. Zero keeps the
 	// default, 512.
 	MaxSizeMiB int `yaml:"maxSizeMiB"`
+
+	// Encryption encrypts the state file's values at rest.
+	Encryption StateEncryption `yaml:"encryption"`
+}
+
+// StateEncryption turns on encryption of the state file at rest.
+type StateEncryption struct {
+	// Enabled seals every value in the state file with AES-256-GCM.
+	// The key lives in the Kubernetes Secret kwatch-state-key in kwatch's
+	// namespace, never on the state volume. Turning it on encrypts the
+	// existing file during the next compaction pass; turning it off
+	// writes the values back plain, which needs the key still in the
+	// Secret. Default false. Needs a restart.
+	Enabled bool `yaml:"enabled"`
 }
 
 // StateRetention holds the per-kind retention durations.
