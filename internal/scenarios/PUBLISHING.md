@@ -22,8 +22,10 @@ nothing here reads the clock.
 
 `version`, `commit`, `generatedAt`, then for the labelled set `scenarios`,
 `cases`, `correct`, `accuracyPercent` (one decimal),
-`wrongHighConfidence`, `categories` and `method`; `heldOut` repeats the same
-figures for the held-out set.
+`wrongHighConfidence`, `categories`, `statedCauseRate` and `method`;
+`heldOut` repeats the same figures for the held-out set.
+`statedCauseRate` (`cases`, `stated`, `wrong`, `percent`) was added later,
+so older files lack it.
 
 Method. The figure is the harness's own "Correct root cause (labelled)":
 each scenario is a recorded cluster story whose label names the root cause
@@ -31,8 +33,12 @@ each scenario is a recorded cluster story whose label names the root cause
 root (some scenarios have several). It is correct when the first incident
 people hear about ends rooted at the expected entity, or states no cause
 when the label expects `unknown` (`scorecard.ScoreCases`, the same code the
-gates use). `accuracyPercent` is `correct / cases`. `categories` groups
-cases by the kind of the expected root (`deployment`, `node`, `unknown`...).
+gates use). `accuracyPercent` is `correct / cases`; `statedCauseRate`
+is how often a message names a specific cause (`stated / cases`, one
+decimal) and how many of those are `wrong`, since a correct case may also
+be a fallback to the failing entity or a right "no cause".
+`categories` groups cases by the kind of the expected root (`deployment`,
+`node`, `unknown`...).
 The held-out set is scored separately and never used to tune the engine.
 
 ## sample-alerts.json

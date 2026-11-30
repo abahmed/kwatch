@@ -35,8 +35,7 @@ func (m *Manager) revive(p *Incident, now time.Time) {
 		p.Cycles = append(p.Cycles, now)
 	}
 	p.Occurrences = appendOccurrence(p.Occurrences, now)
-	p.note(now, "happened again ("+ordinal(weekCount(p.History, now))+
-		" time this week)")
+	p.note(now, againNote(p.TimesThisWeek(now), ""))
 	if !loop {
 		p.Opened = now
 	}

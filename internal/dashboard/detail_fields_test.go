@@ -66,6 +66,8 @@ func TestEventKindsCoverEveryTimelineNote(t *testing.T) {
 	cases := map[string][2]string{
 		"failing again: 4 times in 1h":        {"repeated", ""},
 		"happened again (3rd time this week)": {"repeated", ""},
+		"happened again":                      {"repeated", ""},
+		"paged: keeps coming back":            {"paged_again", ""},
 		"acknowledged on Deployment shop/a":   {"acknowledged", ""},
 		"acknowledgement removed":             {"ack_removed", ""},
 		"cause revised: now explained by x":   {"cause_revised", ""},

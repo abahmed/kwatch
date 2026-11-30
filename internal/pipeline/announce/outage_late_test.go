@@ -149,3 +149,39 @@ func TestLatePageTierFailureOfAnOutageWithoutAPagePages(t *testing.T) {
 
 	assert.Equal(t, 1, pagesIn(*sent))
 }
+
+// The outage paged and is still going on twelve minutes later, past the
+// outage window. The sixth workload fails at the page tier: it joins the
+// outage that is still open, held at notify, and no second alert opens.
+func TestLatePageTierFailureOfALongOutageIsNotPagedAgain(t *testing.T) {
+	paged := shopRecord(0, incident.Page, incident.Open)
+	paged.Paged = true
+	c, sent := sentOutage(t, paged,
+		shopRecord(5, incident.Page, incident.Open))
+	at := foldNow.Add(12 * time.Minute)
+	late := outageDecision("shop", 5, at)
+	late.Incident.Tier = incident.Page
+
+	rest, flushed := c.CollectOutages(context.Background(), at,
+		[]incident.Decision{late})
+
+	assert.Empty(t, rest, "it joins the outage that is still open")
+	assert.True(t, flushed)
+	assert.Zero(t, pagesIn(*sent), "no second page for the same outage")
+	assert.False(t, c.env.Incidents.PageOpen(late.Incident.ID))
+}
+
+// A member of the outage is still failing twenty minutes on, with no page:
+// the outage is not over, so a late failure joins it.
+func TestLateFailureJoinsAnOutageWhoseMemberIsStillOpen(t *testing.T) {
+	c, sent := sentOutage(t, shopRecord(1, incident.Notify, incident.Open))
+	at := foldNow.Add(20 * time.Minute)
+	late := outageDecision("shop", 5, at)
+
+	rest, flushed := c.CollectOutages(context.Background(), at,
+		[]incident.Decision{late})
+
+	assert.Empty(t, rest)
+	assert.True(t, flushed)
+	require.Len(t, *sent, 2, "one more outage message")
+}

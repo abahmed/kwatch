@@ -175,6 +175,8 @@ func restartedWithin(
 // oldest first, and how many of them were to not ready. The first
 // change of a pod that was not ready when first seen is its first Ready,
 // part of starting, and is left out unless older ones were forgotten.
+// Changes from before the pod was created belong to an earlier pod of
+// the same name (a StatefulSet's pod deleted and created again).
 func recentFlips(
 	now time.Time, pod inventory.Entity, window time.Duration,
 ) ([]time.Time, int) {
@@ -188,9 +190,10 @@ func recentFlips(
 	// from it, and so on: an even position from the end led to ready
 	// when the pod is ready now.
 	toReady := func(i int) bool { return (len(flips)-1-i)%2 == 0 == ready }
-	first := 0
-	if len(flips) < inventory.MaxAttributeFlips && toReady(0) {
-		first = 1
+	first := ownFlips(pod, flips)
+	known := first > 0 || len(flips) < inventory.MaxAttributeFlips
+	if first < len(flips) && known && toReady(first) {
+		first++
 	}
 	var times []time.Time
 	downs := 0
@@ -204,6 +207,20 @@ func recentFlips(
 		}
 	}
 	return times, downs
+}
+
+// ownFlips is the index of the first flip of the pod itself: the flips
+// before its creation time are an earlier pod's of the same name.
+func ownFlips(pod inventory.Entity, flips []time.Time) int {
+	created := timestamp(pod, kube.AttrCreated)
+	if created.IsZero() {
+		return 0
+	}
+	first := 0
+	for first < len(flips) && flips[first].Before(created) {
+		first++
+	}
+	return first
 }
 
 // flapEvidence names the pods, the Services whose endpoints change and

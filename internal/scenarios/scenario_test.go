@@ -229,6 +229,7 @@ func library() []scenario {
 		gap10Scenarios(),
 		gap17Scenarios(), gap24Scenarios(),
 		removedControllerScenarios(), removedInstallScenarios(),
+		slowRecurrenceScenarios(), poolLateOnsetScenarios(),
 	} {
 		out = append(out, group...)
 	}

@@ -89,11 +89,12 @@ func (m *Manager) moveEmpty(
 	told := target != nil && wasAnnounced(target)
 	moves := m.storyMoves(old, root, moving)
 	if told && moves && !leavesOutage(old, target) {
-		old.SupersededBy, old.SupersededRoot = target.ID, target.Root
+		// revise named root unless the failure is its own root now.
+		old.supersede(now, target, moving != root)
 		return false
 	}
 	if told || !moves || dispersed(old.movedTo) {
-		if !m.splitOutage(old) {
+		if !m.splitOutage(now, old) {
 			old.note(now,
 				"its failures went their own ways; this ends here")
 		}
@@ -118,7 +119,7 @@ func leavesOutage(old, target *Incident) bool {
 // recovers unheard, or its tier is silent). The outage waits instead
 // and splitOver moves it once a node outage is announced; if none ever
 // is, it recovers and resolves on its own.
-func (m *Manager) splitOutage(old *Incident) bool {
+func (m *Manager) splitOutage(now time.Time, old *Incident) bool {
 	if !nodeFamily(old.Root.Kind) || !reachedPaging(old) {
 		return false
 	}
@@ -129,7 +130,7 @@ func (m *Manager) splitOutage(old *Incident) bool {
 			continue
 		}
 		if wasAnnounced(p) {
-			old.SupersededBy, old.SupersededRoot = p.ID, p.Root
+			old.supersede(now, p, false)
 			return true
 		}
 		split = true
@@ -141,11 +142,10 @@ func (m *Manager) splitOutage(old *Incident) bool {
 // node outages it split into to be announced (see splitOutage).
 func (m *Manager) splitOver(p *Incident, now time.Time) {
 	if p.SupersededBy != "" || len(p.Members) > 0 || !wasAnnounced(p) ||
-		len(p.movedTo) == 0 || !m.splitOutage(p) || p.SupersededBy == "" {
+		len(p.movedTo) == 0 {
 		return
 	}
-	p.note(now, "cause revised: its failures moved to "+
-		describe(p.SupersededRoot))
+	m.splitOutage(now, p)
 }
 
 // maxMoved bounds movedTo. Two different roots already mean "dispersed",

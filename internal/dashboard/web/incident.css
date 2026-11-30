@@ -232,7 +232,10 @@
 .ds-cap { margin-top: 10px; font-size: var(--t-small); color: var(--text-soft); }
 .ds-cap b { color: var(--text); }
 .ds-key { margin-top: 8px; font-size: var(--t-small); font-weight: 600; }
-.ds-todo { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; }
+.ds-todo { margin: 0; padding-left: 1.4em; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* A step may hold a long command: it wraps in its own box (.cmd
+   code), never widens the step or the page. */
+.ds-todo > li { min-width: 0; }
 .ds-todo li::marker { font-weight: 700; color: var(--text-soft); }
 .ds-todo .cmd { margin-top: 6px; }
 .ds-next-t { font-weight: 600; }

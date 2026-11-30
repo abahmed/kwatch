@@ -29,12 +29,13 @@ const (
 // calls) to its kind. Order matters only where prefixes overlap.
 var eventKinds = []struct{ prefix, kind string }{
 	{"failing again: ", kindRepeated},
-	{"happened again (", kindRepeated},
+	{"happened again", kindRepeated},
 	{"acknowledged on ", kindAcknowledged},
 	{"acknowledgement removed", kindAckRemoved},
 	{"cause revised", kindCauseRevised},
 	{"flapping: ", kindFlapping},
 	{"still failing: paging again", kindPagedAgain},
+	{"paged: keeps coming back", kindPagedAgain},
 	{"announced with a page for the same moment", kindPagedWith},
 	{"same outage as ", kindSameOutage},
 	{"resolved: ", kindResolved},

@@ -59,10 +59,15 @@ func (m *Manager) recoveredWhileDown(p *Incident) (time.Time, bool) {
 	return since.Value.AsTime(), true
 }
 
-// recoveryStart is when the failure of p ended, as of now: the moment a
-// node that recovered while kwatch was down became ready again, when the
-// model says so, otherwise now.
+// recoveryStart is when the failure of p ended, as of now: the moment
+// its members all left inside the restore grace (grace_left.go), the
+// moment a node that recovered while kwatch was down became ready
+// again, when the model says so, otherwise now.
 func (m *Manager) recoveryStart(p *Incident, now time.Time) time.Time {
+	if left := m.takeGraceLeft(p); left.After(p.Opened) &&
+		left.Before(now) {
+		return left
+	}
 	if since, ok := m.recoveredWhileDown(p); ok && since.After(p.Opened) &&
 		since.Before(now) {
 		return since

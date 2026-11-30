@@ -1,0 +1,13 @@
+{
+  "name": "old-failures-before-pool-fails",
+  "description": "Two workloads fail on their own for two hours; then their node drains and two nodes of the same pool run out of pod addresses.",
+  "root": "secret/web/regcred",
+  "otherRoots": [
+    "deployment/web/worker",
+    "nodepool//np1"
+  ],
+  "tier": "notify",
+  "maxMessages": 3,
+  "alone": true,
+  "tail": "10m0s"
+}

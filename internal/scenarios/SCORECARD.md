@@ -591,18 +591,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.4% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 460 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 462 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (445 of 445 right) | pass |
-| Calibration: likely confidence | 50-95% (at least 10 cases) | 91.4% (53 of 58 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (447 of 447 right) | pass |
+| Calibration: likely confidence | 50-95% (at least 10 cases) | 91.5% (54 of 59 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (445 of 445 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (447 of 447 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 16 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (69 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (631 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (635 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (8 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -622,17 +622,18 @@ here verbatim and checked by `TestScorecardGates`.
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 
-32 of 32 gates pass. 852 labelled root cases in 900 scenarios; first-incident tier matches in 900 of 900 scenarios.
-Staging day: 1885 notifications in 156h34m0s (12.0/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+32 of 32 gates pass. 858 labelled root cases in 904 scenarios; first-incident tier matches in 904 of 904 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 496 of 858 labelled cases (57.8%); 0 wrong. Correct root also counts 327 right fallbacks to the failing entity and 30 right "no cause" answers.
+Staging day: 1892 notifications in 156h34m0s (12.1/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 494 with a stated cause, 323 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 18 scenarios, 10 of them labelled as legitimate revisions.
-Wrong cause stated: 0 of 852 labelled cases.
-No cause stated: 358 of 852 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 772 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Right roots: 496 with a stated cause, 327 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 18 scenarios, 10 of them labelled as legitimate revisions.
+Wrong cause stated: 0 of 858 labelled cases.
+No cause stated: 362 of 858 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 776 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
 
 ## Scenarios
 
@@ -806,6 +807,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 772 scenarios; slowest: sp
 | healthy-pods-steady-errors | quiet | - | - | -/- | 0 (0) | pass |
 | healthy-pods-small-burst | quiet | - | - | -/- | 0 (0) | pass |
 | healthy-pods-burst-without-baseline | quiet | - | - | -/- | 0 (0) | pass |
+| healthy-pods-error-storm | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (1) | pass |
 | user-endpoints-named | `deployment/shop/service-b` | `deployment/shop/service-b` | high 1.00 | page/page | 1 (2) | pass |
 | change-blast-overlap | `configmap/shop/app-defaults` | `configmap/shop/app-defaults` | high 1.00 | notify/notify | 1 (4) | pass |
 | resolve-cause-recovered | `external-endpoint//db.example.com:5432` | `external-endpoint//db.example.com:5432` | high 0.85 | notify/notify | 2 (2) | pass |
@@ -890,6 +892,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 772 scenarios; slowest: sp
 | hook-job-fails-at-creation | `unknown` | `job/batch/migrate-7f3a9c2e1b (no cause)` | none | notify/notify | 1 (2) | pass |
 | hook-job-missing-secret | `secret/batch/migrate-credentials` | `secret/batch/migrate-credentials` | high 1.00 | notify/notify | 1 (2) | pass |
 | fix-rollout-also-fails | `deployment/shop/orders` | `deployment/shop/orders` | high 0.90 | notify/notify | 3 (3) | pass |
+| fix-rollout-works-late | `deployment/shop/api-service` | `deployment/shop/api-service (no cause)` | none | notify/notify | 3 (3) | pass |
 | oom-limit-on-pressured-node | `deployment/service-c/ledger`, `node//n3` | `deployment/service-c/ledger (no cause)`, `node//n3 (no cause)` | none | notify/notify | 3 (5) | pass |
 | oom-under-limit-on-pressured-node | `node//n3` | `node//n3` | likely 0.52 | notify/notify | 2 (3) | pass |
 | namespace-delete-crashing-pods | `deployment/preview-4/mailer` | `deployment/preview-4/mailer (no cause)` | none | notify/notify | 1 (3) | pass |
@@ -1538,6 +1541,8 @@ Time to first correct root: p95 4m15s, max 47m0s over 772 scenarios; slowest: sp
 | removed-engine-two-services | `helmrelease/apps/engine`, `service/apps/telemetry-operator-webhook` | `helmrelease/apps/engine (no cause)`, `service/apps/telemetry-operator-webhook` | none | digest/digest | 1 (2) | pass |
 | removed-mesh-control-plane | `deployment/mesh-ctl/meshd` | `deployment/mesh-ctl/meshd (no cause)` | none | notify/notify | 1 (2) | pass |
 | removed-operator-no-workload | `service/elastic-ops/elastic-webhook-server` | `service/elastic-ops/elastic-webhook-server (no cause)` | none | digest/digest | 1 (1) | pass |
+| oom-every-45-minutes | `deployment/shop/api-service` | `deployment/shop/api-service` | high 0.95 | notify/notify | 4 (4) | pass |
+| old-failures-before-pool-fails | `secret/web/regcred`, `deployment/web/worker`, `nodepool//np1` | `secret/web/regcred`, `deployment/web/worker (no cause)`, `nodepool//np1` | likely 0.69 | notify/notify | 2 (3) | pass |
 
 ## Held-out scenarios
 

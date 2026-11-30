@@ -16,6 +16,7 @@ func logBurstScenarios() []scenario {
 	return []scenario{
 		healthyPodsErrorBurst(), healthyPodsSteadyErrors(),
 		healthyPodsSmallBurst(), healthyPodsBurstWithoutBaseline(),
+		healthyPodsErrorStorm(),
 	}
 }
 
@@ -132,6 +133,34 @@ func healthyPodsBurstWithoutBaseline() scenario {
 			c.after(time.Minute)
 			sampleWindows(c, id, []int{0, 0, 400, 380}, strings.Clone(
 				ordersRefused))
+		},
+	}
+}
+
+// healthyPodsErrorStorm is a burst that does not stop. Its own windows
+// must not become the baseline it is judged against: the incident stays
+// open while the errors go on, with no "resolved" in the middle.
+func healthyPodsErrorStorm() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "healthy-pods-error-storm",
+			Description: "All replicas are Running and Ready while the " +
+				"log reports hundreds of errors for half an hour, " +
+				"without a break.",
+			Root: "deployment/shop/orders", Tier: "notify",
+			MaxMessages:  1,
+			MustNotBlame: []string{"node//n1"},
+		},
+		build: func(c *cluster) {
+			app := logBurstApp(c)
+			id := inventory.CoreID(kube.KindDeployment, "shop",
+				app.deployment.Name)
+			c.after(time.Minute)
+			counts := []int{1, 2, 0, 1, 2, 1}
+			for range 15 {
+				counts = append(counts, 320)
+			}
+			sampleWindows(c, id, counts, ordersRefused)
 		},
 	}
 }

@@ -1,0 +1,11 @@
+{
+  "name": "oom-every-45-minutes",
+  "description": "A single-replica Deployment is OOMKilled about every 45 minutes for four hours: about 20 minutes of crash loop, then about 25 healthy.",
+  "root": "deployment/shop/api-service",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "45m0s"
+}

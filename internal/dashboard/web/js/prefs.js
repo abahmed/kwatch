@@ -100,6 +100,7 @@
      views kept columns has none: the columns shown stay as they are;
      one without widths keeps the widths dragged. */
   function useView(v) {
+    usedView(v.name);
     if (!Array.isArray(v.cols)) return;
     if (Array.isArray(v.order)) KW.store.set("order", migrate(v.order));
     KW.store.set("cols", migrate(v.cols));
@@ -184,7 +185,9 @@
     KW.store.set("views", views());
   }
 
-  /* ---- saved views: {name, query, cols, order, widths, isDefault} ---- */
+  /* ---- saved views: {name, query, cols, order, widths, isDefault,
+     used}; used is when it was last opened or saved (ms), absent on a
+     view kept before it was recorded ---- */
   function views() {
     var list = KW.store.get("views");
     if (!Array.isArray(list)) return [];
@@ -207,7 +210,8 @@
     if (!name) return false;
     var list = views(), at = find(list, name);
     var v = { name: name, query: query, cols: columns(), order: order(),
-      widths: widths(), isDefault: at >= 0 && list[at].isDefault };
+      widths: widths(), isDefault: at >= 0 && list[at].isDefault,
+      used: Date.now() };
     if (at >= 0) list[at] = v;
     else if (list.length < MAX_VIEWS) list.push(v);
     else return false;
@@ -250,6 +254,26 @@
     KW.store.set("views", list);
   }
 
+  /* usedView records that the view name was opened now. */
+  function usedView(name) {
+    var list = views(), at = find(list, name);
+    if (at < 0) return;
+    list[at].used = Date.now();
+    KW.store.set("views", list);
+  }
+
+  /* recentViews: the saved views, the default first, then the most
+     recently used (a view never recorded as used last, in saved
+     order). */
+  function recentViews() {
+    var when = function (v) {
+      return v.isDefault ? Infinity : Number(v.used) || 0;
+    };
+    return views().map(function (v, i) { return { v: v, i: i }; })
+      .sort(function (a, b) { return when(b.v) - when(a.v) || a.i - b.i; })
+      .map(function (x) { return x.v; });
+  }
+
   function defaultView() {
     var list = views();
     for (var i = 0; i < list.length; i++) if (list[i].isDefault) return list[i];
@@ -264,6 +288,6 @@
     start: start, reset: reset, views: views, saveView: saveView,
     updateView: updateView, removeView: removeView,
     renameView: renameView, setDefault: setDefault,
-    defaultView: defaultView,
+    defaultView: defaultView, recentViews: recentViews,
     set: function (k, v) { KW.store.set(k, v); } };
 })();

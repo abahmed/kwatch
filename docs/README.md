@@ -45,6 +45,9 @@ implementation-only notes may remain beside code when they are not published.
 - [What happens to alerts when kwatch restarts](./single-replica-restarts.md) — what is kept, resent or lost across a restart.
 - [Production operations](./production-operations.md) — readiness, restarts,
   recovery, outage handling, and release operations.
+- [Air-gapped and offline clusters](./air-gapped.md) — every outbound
+  connection and how to turn it off, installing from a private registry,
+  and what Pro needs from the license server.
 - [Configuration notes](./configuration.md) — offline configuration and
   endpoint notes; the published reference remains on `kwatch.dev`.
 - [Provider notes](./providers.md) — offline provider behavior and transport

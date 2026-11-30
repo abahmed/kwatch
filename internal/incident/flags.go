@@ -129,6 +129,10 @@ type Pending struct {
 	// reopenedAt: a resolved page came back; its "failing again" update
 	// is due. Zero once sent.
 	reopenedAt time.Time
+	// leftFrom: the reopen is a failure that never stopped coming back
+	// from the incident of this root, which it was closed into
+	// (reclaim.go). Zero for a failure that recovered and returned.
+	leftFrom inventory.EntityID
 	// revised: the next update should say the cause was revised, once
 	// the new cause held since revisedAt for the revise settle.
 	revised   bool
@@ -162,11 +166,27 @@ type Pending struct {
 
 // ScheduleReopenUpdate owes a "failing again" update, due after the
 // members settle.
-func (p *Pending) ScheduleReopenUpdate(now time.Time) { p.reopenedAt = now }
+func (p *Pending) ScheduleReopenUpdate(now time.Time) {
+	p.reopenedAt, p.leftFrom = now, inventory.EntityID{}
+}
+
+// ScheduleLeftUpdate owes the "failing again" update of a failure that
+// never stopped: it left the incident of from, which it was closed
+// into, while still failing (reclaim.go).
+func (p *Pending) ScheduleLeftUpdate(now time.Time, from inventory.EntityID) {
+	p.reopenedAt, p.leftFrom = now, from
+}
 
 // ClearReopen drops the owed update: it was sent, or the resolve
 // made it moot.
-func (p *Pending) ClearReopen() { p.reopenedAt = time.Time{} }
+func (p *Pending) ClearReopen() {
+	p.reopenedAt, p.leftFrom = time.Time{}, inventory.EntityID{}
+}
+
+// LeftFrom is the root of the incident the reopened failure left while
+// still failing; zero when it recovered and came back. The "failing
+// again" update reads it to say the failure never stopped.
+func (p *Pending) LeftFrom() inventory.EntityID { return p.leftFrom }
 
 // ReopenOwed reports a "failing again" update not yet sent.
 func (p *Pending) ReopenOwed() bool { return !p.reopenedAt.IsZero() }

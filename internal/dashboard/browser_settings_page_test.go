@@ -49,7 +49,7 @@ func TestBrowserCheckFactSaidOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := evalString(t, tab, `document.querySelector("#main").innerText`)
-	if n := strings.Count(got, "DNS resolves db fine"); n != 1 {
+	if n := strings.Count(got, "db.example.com resolves from kwatch"); n != 1 {
 		t.Errorf("fact said %d times in %q", n, got)
 	}
 	if strings.Contains(got, "Check: kwatch checked") {

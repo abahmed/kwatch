@@ -2,8 +2,8 @@
    anything broken right now, and what do I look at first" first:
    notices only when someone must act (kwatch is starting, alert links
    are off, alerts failed to send), one status tile, the active issues
-   by alert level as one line, the five issues to look at first, each
-   with its why (lookfit.js) and the releases and changes that caused
+   by alert level as one line, the issues to look at first, each
+   with its why, in a list that scrolls after five (lookfit.js) and the releases and changes that caused
    issues (only when there are any). Below that, the week in one line
    (KW.weekLine; the whole week is on Activity). kwatch's
    own health is on the kwatch page (kwatchpage.js), the change feed on
@@ -195,7 +195,12 @@
     V.head(box, "Look at these first", KW.TERMS.lists.order,
       V.seeAll("/issues?status=active",
         "See all " + KW.plural(total, "issue", "issues") + " →"), "ov-h2");
-    var ul = box.appendChild(KW.el("ul", "ov-look"));
+    // Every row the server sent; the list scrolls inside the card
+    // (lookfit.js), a region the keyboard can scroll too.
+    var scroll = box.appendChild(KW.el("div", "ov-look-scroll"));
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", "Issues to look at first");
+    var ul = scroll.appendChild(KW.el("ul", "ov-look"));
     // The urgent count is the tile's alone: no "+N more urgent" here.
     list.forEach(function (i) { ul.appendChild(row(i)); });
     // Every active issue is here when the server sent fewer than its cap.
@@ -238,8 +243,8 @@
     at.appendChild(link(workloadIssues(w), "See its issues →"));
   }
 
-  /* changes: "Bad releases (last 24 h) and changes behind active
-     issues": the releases of the window that failed, went down or
+  /* changes: "Bad releases and recent changes" (the subtitle gives
+     the window): the releases of the window that failed, went down or
      regressed, joined with the active issues that started right after
      a change (one line per issue); only when there is one. */
   function changes(box, d) {
@@ -260,7 +265,7 @@
     box.hidden = !list.length;
     if (box.hidden) return;
     var hours = rels.windowHours || 24;
-    V.head(box, KW.TERMS.lists.changes(hours), "Releases of the last " + hours +
+    V.head(box, KW.TERMS.lists.changes, "Releases of the last " + hours +
       " hours that went wrong, and changes made just before an issue that is still going on.",
       null, "ov-h2");
     var ul = box.appendChild(KW.el("ul", "ov-rel-list"));
@@ -317,8 +322,8 @@
     rel.hidden = true;
     pg.body.appendChild(weekLine);
     pg.body.hidden = true;
-    // Fills the issues card up to the height of the releases card.
-    var fitter = KW.lookFit(pair, lookCard, rel);
+    // Bounds the issues list to about five rows; the rest scroll.
+    var fitter = KW.lookFit(lookCard);
 
     function draw() {
       if (!data) return;
@@ -327,11 +332,12 @@
         (status && status.failedLastHour) || 0;
       KW.selfNotices(notes, status, failed, false, false, totalOf(c) > 0);
       tile(tileBox, c, status, pg.lastOk(), data.scalingHold);
+      var top = fitter.top();
       look(lookBox, data);
       KW.oldProblems(old, data.oldProblems);
       lookCard.hidden = lookBox.hidden && old.hidden;
       changes(rel, data);
-      fitter.fit();
+      fitter.fit(top);
       calm.hidden = totalOf(c) > 0;
     }
 

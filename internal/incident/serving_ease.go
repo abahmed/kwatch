@@ -69,13 +69,12 @@ func (m *Manager) easePage(p *Incident, now time.Time) {
 	if computed >= Page {
 		return
 	}
-	p.Tier = computed
+	m.setTier(p, computed, now, "previous version serves")
 	// The pagers opened a page: they are owed the lowering, once.
 	p.Pending.lowered = p.Delivery.SentTier() >= Page
 	p.noteLevel(m.levelFor(p, base, why, computed))
 	p.note(now, "tier lowered: the previous version serves again; only "+
 		"the new rollout fails")
-	logLifecycle(p, "tier", "incident tier changed", "from", Page.String())
 }
 
 // loweredStep sends the update owed after easePage lowered a page: one

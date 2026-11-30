@@ -39,6 +39,8 @@ func (p *pipelineBuild) logRunners(
 			Submit:  submit,
 			Paused:  p.deps.clients.Pressure.High,
 			Keep:    p.keptLogs(),
+			// The kept lines outlive a restart (log_keep_save.go).
+			KeepStore: newKeptLogStore(p.state),
 		})
 		out = append(out, p.crashLogs.Run)
 	}

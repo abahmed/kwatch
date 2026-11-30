@@ -283,7 +283,7 @@ func (m *Manager) HoldPage(id string) {
 		!p.Delivery.OpenAtPagers() && !p.Delivery.PageHeld() {
 		unchanged := p.Digest == fingerprint(p)
 		p.Delivery.HoldAtNotify()
-		p.Tier = Notify
+		m.setTier(p, Notify, p.Announced, "page held: announced with one")
 		p.note(p.Announced, "announced with a page for the same moment")
 		if unchanged {
 			// The hold is no news: the listing already told the

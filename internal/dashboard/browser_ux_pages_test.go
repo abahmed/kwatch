@@ -144,16 +144,18 @@ func TestBrowserSettingsThemeAndText(t *testing.T) {
 }
 
 // The kwatch health page has a setup checklist with a how-to for each
-// missing item, and says "This cluster has no name" once.
+// missing item, and says "This cluster has no name" once, in it: no
+// separate notice. An unset heartbeat needs action ("!"), as the
+// cluster name does.
 func TestBrowserHealthSetupChecklist(t *testing.T) {
 	srv := listsServer(t, nil)
 	tab := pagingTab(t, srv, 1280, 900, "/kwatch", "#setup")
 	got := evalString(t, tab, `[...document.querySelectorAll("#setup li")]
 	  .map((li) => li.dataset.check + ":" + li.className).join(",") + "|" +
-	  document.querySelector("#setup").textContent + "|" +
-	  document.querySelector("[data-no-name]").textContent`)
+	  document.body.innerText + "|" +
+	  document.querySelectorAll(".ov-notes .notice").length`)
 	for _, want := range []string{"Cluster name:is-todo",
-		"Heartbeat:", "At least one alert channel:is-done",
+		"Heartbeat:is-todo", "At least one alert channel:is-done",
 		"Secrets watched:", "Permissions complete:",
 		"Set app.clusterName in the chart's values"} {
 		if !strings.Contains(got, want) {
@@ -215,5 +217,23 @@ func TestBrowserIPhoneAlertsSayAddToHomeScreen(t *testing.T) {
 	if got != "On iPhone: Share → Add to Home Screen, open kwatch from "+
 		"there, then turn on alerts." {
 		t.Errorf("iPhone hint: %q", got)
+	}
+}
+
+// When kwatch can't say what it watches, the card says so in plain
+// muted text, like every card's empty or error state, not as a bold
+// heading.
+func TestBrowserWatchingErrorIsPlainText(t *testing.T) {
+	srv := listsServer(t, nil)
+	tab := pagingTab(t, srv, 1280, 900, "/kwatch", "#setup")
+	got := evalString(t, tab, `(() => {
+	  const p = [...document.querySelectorAll(".pcard p")].find((e) =>
+	    e.textContent.startsWith("kwatch couldn't say what it watches"));
+	  if (!p) return "no message";
+	  const css = getComputedStyle(p);
+	  return [p.className, Number(css.fontWeight) <= 400].join("|");
+	})()`)
+	if got != "pempty|true" {
+		t.Errorf("the message is %q, want plain muted text", got)
 	}
 }

@@ -146,6 +146,18 @@ func (a Accuracy) CorrectPercent() float64 {
 	return percent(a.Correct, a.Cases)
 }
 
+// CausesStated counts the cases whose messages state a specific cause
+// (Case.Stated), right or wrong.
+func (a Accuracy) CausesStated() int { return a.Cases - a.NoCauseStated }
+
+// StatedCausePercent is the share of cases whose messages state a
+// specific cause. Unlike CorrectPercent it leaves out the right roots
+// found by falling back to the failing entity and the right "no cause"
+// answers. It is reported, not gated.
+func (a Accuracy) StatedCausePercent() float64 {
+	return percent(a.CausesStated(), a.Cases)
+}
+
 // HighCases counts the cases stated with high confidence.
 func (a Accuracy) HighCases() int {
 	for _, level := range a.Levels {

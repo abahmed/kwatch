@@ -46,6 +46,27 @@ func TestRecurrenceSentenceStatesTheRhythm(t *testing.T) {
 	}
 }
 
+// Older occurrences, from days ago, are not part of the day's rhythm:
+// the sentence counts the times the rhythm was judged on, not every
+// occurrence the incident remembers.
+func TestRecurrenceSentenceCountsOnlyTheDay(t *testing.T) {
+	now := goldenStart.Add(72 * time.Hour)
+	times := []time.Time{now.Add(-50 * time.Hour),
+		now.Add(-49 * time.Hour), now.Add(-48 * time.Hour)}
+	for i := 2; i >= 0; i-- {
+		times = append(times, now.Add(-time.Duration(i)*40*time.Minute))
+	}
+	f := caseFacts{now: now, p: incident.Incident{Occurrences: times}}
+
+	got := recurrenceSentences(f)
+
+	want := "It fails every 40 minutes or so; this is the third time " +
+		"in a day."
+	if len(got) != 1 || got[0].text != want {
+		t.Fatalf("got %+v, want %q", got, want)
+	}
+}
+
 func TestResolveNamesTheCauseInPastTense(t *testing.T) {
 	p := badRollout()
 	p.State, p.Resolved = incident.Resolved, at(42, 0)

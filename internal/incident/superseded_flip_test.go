@@ -45,7 +45,8 @@ func TestFailureBackToSupersededRootStaysWithTheTakeover(t *testing.T) {
 	assert.Equal(t, nodeID, r.m.byMember[serviceA.Key()])
 }
 
-// Long after the takeover, the failure of the old root is news again.
+// Long after the takeover, the failure of the old root leaves the
+// incident that took over: it goes back to its own (reclaim.go).
 func TestFailureBackAfterTheRepageWindowIsNews(t *testing.T) {
 	r, serviceA, nodeID := supersededRig(t)
 

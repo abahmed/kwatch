@@ -65,6 +65,7 @@ var StepChecks = []string{
 	CheckPodState, CheckLogs, CheckUsage, CheckNode, CheckNodePods,
 	CheckVolume, CheckConfig, CheckIngress, CheckAdmission, CheckRollout,
 	CheckControlPlane, CheckFinalizer, CheckObject, CheckService,
+	CheckCloseCall,
 }
 
 // SectionFact is one labelled value of a section, such as "Phase" and

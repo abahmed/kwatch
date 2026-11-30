@@ -25,10 +25,15 @@ func reminderSentences(f caseFacts) []sentence {
 // returns do not read alike: "api in shop is failing again: 4th time
 // in two hours."
 func failingAgainSentences(f caseFacts) []sentence {
+	if left(f) {
+		return leftSentences(f)
+	}
 	subject := leadSubject(f)
 	text := f.leadName(subject) + " is failing again"
 	if f.p.RepeatCount > 0 {
-		text += ": " + humanizeText(incident.RepeatPhrase(f.p.RepeatCount))
+		window := incident.RepeatWindow(f.p, f.p.Opened)
+		text += ": " + humanizeText(
+			incident.RepeatPhrase(f.p.RepeatCount, window))
 	}
 	out := append([]sentence{{part: partLead,
 		text: capitalName(subject, endSentence(text))}},

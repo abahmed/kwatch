@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -44,4 +45,25 @@ func TestReplacedCauseStillSendsRevision(t *testing.T) {
 
 	wantAction(t, r.tick(at(5*time.Minute+DefaultReviseSettle)),
 		Update, ReasonCauseRevised)
+}
+
+// The revision it does not send is logged with why, so an operator can
+// tell a skipped revision from a lost one.
+func TestWithdrawnCauseLogsTheSkippedRevision(t *testing.T) {
+	out := captureKlog(t)
+	r := newRig(t, Config{})
+	serviceA := podSig("service-a")
+	node := entity(kube.KindNode, "n1")
+	r.cause(serviceA.Entity, node, "node n1 is out of memory")
+	r.raise(at(0), serviceA)
+	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
+
+	delete(r.rule.causes, serviceA.Entity)
+	r.apply(at(5*time.Minute), detection.Changed, serviceA)
+	wantNone(t, r.tick(at(5*time.Minute+DefaultReviseSettle)))
+	klog.Flush()
+
+	assert.Contains(t, out.String(), `"incident cause revision not sent"`)
+	assert.Contains(t, out.String(),
+		`why="cause withdrawn with nothing new to say"`)
 }

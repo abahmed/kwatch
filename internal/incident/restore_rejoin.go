@@ -29,6 +29,9 @@ type rejoin struct {
 	// savedAt is, per incident, the time of its last saved event: a
 	// change to its root or cause after it is news of this run.
 	savedAt map[string]time.Time
+	// advisories are, per incident, the risks it was saved with
+	// (restore_advisory.go).
+	advisories map[string][]detection.Key
 }
 
 // indexRejoin remembers the saved objects of restored live incident p.

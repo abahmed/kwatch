@@ -27,7 +27,7 @@ func listsServer(t *testing.T, answers map[string]any) *httptest.Server {
 		}
 		bodies[path] = b
 	}
-	inner := newTestServer(browserIssues()...).Handler()
+	inner := browserServed(browserIssues()).Handler()
 	srv := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			if b, ok := bodies[r.URL.Path]; ok {
@@ -181,9 +181,19 @@ func TestBrowserOverviewMergesReleasesAndChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := strings.SplitN(got, "|", 5)
-	if p[0] != "Bad releases (last 24 h) and changes behind active "+
-		"issues" || p[1] != "3/3" {
+	if p[0] != "Bad releases and recent changes" || p[1] != "3/3" {
 		t.Errorf("block is %q with %s rows", p[0], p[1])
+	}
+	// The title is one line; the subtitle says the window.
+	one := evalString(t, tab, `(() => {
+	  const h = document.querySelector(".ov-rel .ov-h2");
+	  const lh = parseFloat(getComputedStyle(h).lineHeight);
+	  return [h.getBoundingClientRect().height < lh * 1.5,
+	    document.querySelector(".ov-rel").textContent.includes(
+	      "Releases of the last 24 hours")].join()
+	})()`)
+	if one != "true,true" {
+		t.Errorf("one-line title, window in the subtitle: %s", one)
 	}
 	for _, want := range []string{"api: the new version can't start",
 		"The release failed", "image a → b", "worker in shop",

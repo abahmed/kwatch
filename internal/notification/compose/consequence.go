@@ -235,10 +235,10 @@ func unverifiedSentences(f caseFacts) []sentence {
 // recurrenceSentences say that this has happened before, or keeps
 // coming back.
 func recurrenceSentences(f caseFacts) []sentence {
-	if every, ok := incident.Rhythm(f.p, f.now); ok {
+	if every, times, ok := incident.Rhythm(f.p, f.now); ok {
 		return []sentence{{part: partRecurrence, text: "It fails every " +
 			humanDuration(every) + " or so; this is the " +
-			ordinalWord(len(f.p.Occurrences)) + " time in a day."}}
+			ordinalWord(times) + " time in a day."}}
 	}
 	if cycles := len(f.p.Cycles); cycles > 1 {
 		return []sentence{{part: partRecurrence, text: "It has recovered " +
@@ -246,11 +246,10 @@ func recurrenceSentences(f caseFacts) []sentence {
 	}
 	// This message is one time; earlier times count only when people
 	// heard about them.
-	times := 1
+	times := weekTimes(f.p, f.now)
 	trigger, shared := incident.TriggerOf(f.p.Cause), true
 	for _, o := range f.p.History {
-		if o.Heard && f.now.Sub(o.Opened) <= format.Week {
-			times++
+		if o.Told() && f.now.Sub(o.Opened) <= format.Week {
 			shared = shared && o.Trigger == trigger
 		}
 	}

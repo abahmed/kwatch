@@ -18,6 +18,7 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 
+	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -50,7 +51,21 @@ func browserIssues() []incident.Incident {
 		if i == 2 {
 			it.Cause = browserRoundCause()
 			it.Facts = []string{
-				"kwatch checked: DNS resolves db fine."}
+				"kwatch checked: db.example.com resolves from kwatch " +
+					"and accepts a connection from kwatch."}
+			// The steps compose writes for an external endpoint cause
+			// (notification/compose/steps_endpoint.go).
+			it.Steps = []incident.FixStep{
+				{Text: "Test whether db.example.com:5432 answers from " +
+					"service-a (a one-off pod, removed when it ends)",
+					Command: "kubectl run endpoint-check --rm -i " +
+						"--restart=Never --image=busybox:1.36 " +
+						"-n service-a -- nc -zv -w 5 db.example.com 5432"},
+				{Text: "Check db.example.com's own status where it " +
+					"runs: kwatch only sees it from the cluster"},
+				{Text: "See whether a NetworkPolicy in service-a limits " +
+					"egress to db.example.com:5432",
+					Command: "kubectl get networkpolicy -n service-a"}}
 		}
 		if i == 3 {
 			it.Cause = browserGistCause()
@@ -97,6 +112,39 @@ func browserSetup(t *testing.T) (context.Context, *httptest.Server) {
 	return browserSetupWith(t, browserIssues())
 }
 
+// browserServed is the test server of the browser pages, with
+// browserSources.
+func browserServed(items []incident.Incident) *Server {
+	s := newTestServer(items...)
+	browserSources(s, items)
+	return s
+}
+
+// browserSources gives the browser pages what a real install has: a
+// heartbeat as one without heartbeatMonitor.url reports it (not set
+// up), and a send trail with one Slack message per issue when it was
+// announced, so Activity and "Where alerts go" count the same alerts.
+func browserSources(s *Server, items []incident.Incident) {
+	s.SetHeartbeat(func() (health.HeartbeatStatus, bool) {
+		return health.HeartbeatStatus{
+			State: health.HeartbeatNotConfigured}, true
+	})
+	sent := map[string]time.Time{}
+	for _, p := range items {
+		if !p.Announced.IsZero() {
+			sent[p.ID] = p.Announced
+		}
+	}
+	s.SetDeliveryTrail(func(id string) []DeliveryAttempt {
+		at, ok := sent[id]
+		if !ok {
+			return nil
+		}
+		return []DeliveryAttempt{{At: at, Channel: "slack",
+			Kind: "incident", Result: deliveredOK}}
+	})
+}
+
 // browserSetupWith is browserSetup with these issues and browser
 // options.
 func browserSetupWith(
@@ -108,7 +156,7 @@ func browserSetupWith(
 	if path == "" {
 		t.Skip("no Chrome or Chromium found (set CHROME_PATH)")
 	}
-	served := newTestServer(items...)
+	served := browserServed(items)
 	served.SetModel(browserMapModel(t))
 	served.sources.releases.Store(browserReleases())
 	srv := httptest.NewServer(served.Handler())

@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -111,9 +112,10 @@ type Baseline struct {
 	// belong to. A new one starts the memory statistic again.
 	Template string `json:",omitempty"`
 	Updated  time.Time
-	// marks are the restarts of the last hour; kwatch rebuilds them
-	// after a restart, so they are not persisted.
-	marks []restartMark
+	// Marks are the restarts of the last hour, at most maxRestartMarks,
+	// so the restarts of the hour before a restart of kwatch still
+	// count after it. Older files restore without them.
+	Marks []RestartMark `json:",omitempty"`
 }
 
 func (b Baseline) clone() Baseline {
@@ -128,7 +130,7 @@ func (b Baseline) clone() Baseline {
 	for reason, count := range b.HourWarnings {
 		out.HourWarnings[reason] = count
 	}
-	out.marks = append([]restartMark(nil), b.marks...)
+	out.Marks = append([]RestartMark(nil), b.Marks...)
 	return out
 }
 
@@ -256,7 +258,12 @@ func (b *Baselines) Restore(saved map[string]Baseline, now time.Time) {
 			copied.HourStart = now.Truncate(time.Hour)
 			copied.HourRestarts, copied.HourMemory = 0, 0
 			copied.HourWarnings = nil
+			copied.Marks = nil
 		}
+		copied.Marks = slices.DeleteFunc(copied.Marks,
+			func(mark RestartMark) bool {
+				return now.Sub(mark.At) >= time.Hour
+			})
 		b.byKey[key] = &copied
 	}
 }

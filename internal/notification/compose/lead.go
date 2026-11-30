@@ -3,7 +3,6 @@ package compose
 import (
 	"strings"
 
-	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -86,11 +85,12 @@ func leadIsGroup(f caseFacts) bool {
 // groupLead leads with the zone or node pool that fails as a whole: the
 // place is the news, not whichever of its nodes or pods happens to be
 // the worst. "Zone zone-b (prod-eu-1) is failing as a whole: two nodes
-// have not reported for about two minutes".
+// have not reported for about two minutes". The count is of the nodes
+// in that condition only (sameReasonNodes).
 func groupLead(f caseFacts) string {
 	text := upperFirst(f.leadName(f.p.Cause.Root)) + " " +
 		causeWordsFor(f.p.Cause)
-	nodes, state := failingNodes(f)
+	nodes, state := sameReasonNodes(f)
 	switch {
 	case nodes == 0 || state == "":
 		return text
@@ -104,22 +104,11 @@ func groupLead(f caseFacts) string {
 // can have several findings) and words the condition of the most severe
 // one as a predicate.
 func failingNodes(f caseFacts) (int, string) {
-	nodes := map[inventory.EntityID]bool{}
-	var worst detection.Finding
-	found := false
-	for _, m := range failing(f.members) {
-		if m.Entity.Kind != kube.KindNode {
-			continue
-		}
-		nodes[m.Entity] = true
-		if !found || m.Severity > worst.Severity {
-			worst, found = m, true
-		}
-	}
+	worst, found := worstNodeFinding(f)
 	if !found {
 		return 0, ""
 	}
-	return len(nodes), beforeColon(predicate(worst.Entity, worst.Summary))
+	return len(nodesWithReason(f, "")), nodeState(worst)
 }
 
 // blamedChange is the change the lead blames, or nil. A change is not

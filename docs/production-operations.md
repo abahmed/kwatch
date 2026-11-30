@@ -560,6 +560,33 @@ The saved history, the fingerprints and the changes made while kwatch was
 down are Pro: Community restores only the incidents it announced and starts
 from a fresh baseline.
 
+Pro also saves its detection clocks with the fingerprints (every 5 minutes
+and at shutdown, one value of the state bucket): when each bad state a
+check waits out began, its tracked readings, and the start, recent changes
+and first sighting of the values of the objects that fail, are waited out
+(a check still counting down on them) or changed in the last hour, and of
+the owners of failing pods and the versions those own (ReplicaSets and
+ControllerRevisions). After a downtime of five minutes or less a
+value that comes back unchanged keeps its saved start, so a wait due before
+the restart is due on time. A value that changed meanwhile, or a longer
+downtime, starts again (`detection clocks not restored` with the `gap`).
+`restored detection clocks` logs how many `onsets` and `entities` came
+back. The export is bounded to 4096 onsets and 32768 attribute clocks: on a
+cluster of about 3,000 objects it is typically a few hundred kilobytes
+(the objects changed in the last hour), and at most about 3 MiB. Baselines keep the restarts of the last
+hour (at most 64 per workload), and an incident record keeps how much of its
+timeline the last delivered message covered and the risks it was saved
+with, so the first update after a restart tells only what is new.
+
+The crash-log lines kept as evidence (at most 256 containers of 50
+redacted lines, read in the last 24 hours) are one more value of the
+state bucket, `crashlogs.kept`. The crash-log round saves it every 5
+minutes when it changed and at shutdown, and restores it when it starts;
+lines older than 24 hours, or not shaped like a fresh read, are dropped
+then. It is typically a few kilobytes per failing container and at most
+about 3.5 MiB. A value that does not decode restores nothing; when the
+state file cannot be read the session does not overwrite it either.
+
 **One message per restart (Pro).** A restart sends at most one message,
 once the restored incidents' findings are back (about two minutes after the
 sources synced, at most ten). It carries the gap after a long downtime (the
@@ -874,6 +901,10 @@ nanoseconds), `level` (`info`, `warning` or `error`), `msg`, `caller`
 (`file.go:56`) and every key/value pair of the line. Errors go to stderr, the
 rest to stdout. Point your log tool's severity at the `level` field; the
 Pro audit log has the same `level` and a `message` field.
+The audit log also has a `severity` field: the incident's severity, not the
+line's. Datadog reads `severity` before `level` by default, so a resolved
+critical incident shows as critical there; add a Status Remapper on
+`level` to the pipeline that receives kwatch logs.
 
 ## Auditing incidents from the logs
 
@@ -885,10 +916,23 @@ kwatch decided can be followed from the logs alone:
 |:--|:--|:--|
 | `incident opened` | `open` | `reason`, `sendsAt` |
 | `incident resolved` | `resolve` | `reason`, `lasted`, `quiet` |
-| `incident reopened` | `reopen` | `times` |
+| `incident reopened` | `reopen` | `times`, or `from` for a superseded one |
 | `incident flapping` | `flap` | `cycles`, `what` |
 | `incident page held: failing again` | `hold` | `times` |
-| `incident tier changed` | `tier` | `from` |
+| `incident tier changed` | `tier` | `from`, `to`, `why` |
+| `incident paged: keeps coming back` | `page` | `reason`, `repeats` |
+| `incident cause changed` | `cause` | `from`, `to`, `why` |
+| `incident cause revision not sent` | `revise` | `why` |
+| `incident superseded` | `supersede` | `by`, `root` |
+| `incident supersede cancelled` | `supersede` | `by`, `why` |
+| `incident acknowledged` | `ack` | `on`, `by` |
+| `incident acknowledgement removed` | `ack` | |
+
+Every tier change after an incident opened is logged, whatever made it:
+new members, a reopen lowering a page to a notification, a held page
+released, a page held for its sibling, a tier lowered to the digest or
+raised past boot. Only a settling incident (its tier is in its `incident
+opened` line) and a restored one still in its restore grace do not log.
 
 Each incident keeps its last 50 timeline events. Past that, an event
 already reported that a later event repeats (same text, same member) is

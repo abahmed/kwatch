@@ -47,6 +47,18 @@ func TestBrowserActivityDayHeadings(t *testing.T) {
 		if len(got) < len(want) || got[:len(want)] != want {
 			t.Errorf("%dpx: headings: %s", w, got)
 		}
+		// The heading's text keeps clear of the card's top and left
+		// border, as the rows' text does.
+		gap := evalString(t, tab, `(() => {
+		  const list = document.querySelector(".act-list")
+		    .getBoundingClientRect();
+		  const h = document.querySelector(".act-day > h3")
+		    .getBoundingClientRect();
+		  return [h.top - list.top >= 6, h.left - list.left >= 12].join()
+		})()`)
+		if gap != "true,true" {
+			t.Errorf("%dpx: the day heading touches the card: %s", w, gap)
+		}
 		for _, bad := range []string{`"ok":false`, `"firstIsHead":false`,
 			`"ago":0`, `"ago":2`} {
 			if strings.Contains(got, bad) {

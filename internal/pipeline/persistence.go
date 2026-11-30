@@ -39,8 +39,14 @@ type persistence struct {
 	// returns before it when restore fails; a writer that never ran
 	// counts as stopped, so the caller may close the store.
 	started atomic.Bool
-	// fingerprinted is when the last fingerprint snapshot was built.
-	fingerprinted time.Time
+	// fingerprinted is when the last fingerprint snapshot was built,
+	// clocked the last detection clocks (clocks.go); clocksRestored says
+	// this run restored clocks. waiting are the run's rechecks: an
+	// entity in them is counting down a wait (clocks.go).
+	fingerprinted  time.Time
+	clocked        time.Time
+	clocksRestored bool
+	waiting        *rechecks
 	// carried are the saved fingerprints of kinds that had not synced
 	// when they were compared (see carriedKinds).
 	carried carriedKinds

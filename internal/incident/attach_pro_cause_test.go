@@ -9,11 +9,11 @@ import (
 
 func TestIncidentTakesAWithheldProCause(t *testing.T) {
 	p := &Incident{}
-	p.takeCause(placement{proCause: true})
+	p.takeCause(at(0), placement{proCause: true})
 	if !p.ProCause {
 		t.Fatal("a withheld shared factor must mark the incident")
 	}
-	p.takeCause(placement{})
+	p.takeCause(at(0), placement{})
 	if !p.ProCause {
 		t.Fatal("a later placement must not forget it")
 	}

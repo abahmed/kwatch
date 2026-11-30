@@ -27,6 +27,9 @@ func readKwatch(t *testing.T, s *Server) (KwatchResponse, string) {
 	return out, w.Body.String()
 }
 
+// Without a send trail the channels are listed with their health, and
+// their counts are marked unknown, never zero: "nothing was sent" would
+// not be true.
 func TestKwatchStatusWithoutSourcesListsOnlyTheChannels(t *testing.T) {
 	s := newTestServer()
 
@@ -37,7 +40,8 @@ func TestKwatchStatusWithoutSourcesListsOnlyTheChannels(t *testing.T) {
 	assert.Nil(t, got.Restarts24h)
 	assert.Equal(t, 24, got.DeliveryWindowHours)
 	assert.Equal(t, []ChannelDelivery{{Name: "Slack", Provider: "slack",
-		Kind: channelChat, LastSuccess: testEpoch}}, got.Delivery)
+		Kind: channelChat, LastSuccess: testEpoch, NoCounts: true}},
+		got.Delivery)
 	assert.NotContains(t, body, "failedSendsLastHour")
 }
 

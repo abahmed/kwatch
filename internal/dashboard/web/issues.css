@@ -1,7 +1,7 @@
 /* kwatch dashboard: the Issues table, its status switch, the live
    updates bar and the pager. Tokens come from app.css. One toolbar row
-   (status, search, "Filters (N)"); the other filters, the quick views
-   and the view buttons open from it. Under 1100px wide the Where
+   (status, search, "Filters (N)", then the view chips and the Views
+   menu); the other filters and the view buttons open from it. Under 1100px wide the Where
    column hides; under 900px the table becomes two-line cards, so the
    page never scrolls sideways. Over 900px wide the page is one screen
    high: the head and the small toolbar stay put and only the table
@@ -103,6 +103,11 @@
 .it-marks .i-sev-notify { color: var(--degraded); }
 .it-marks .i-sev-settled { font-weight: 500; color: var(--text-muted); }
 .i-sev-wait { font-weight: 400; color: var(--text-muted); }
+/* Under a level heading ("Urgent (3)") the heading and the colour bar
+   show the level: the row's word is said to screen readers, not shown.
+   A settled or not-told-yet level says more than the heading, so it
+   stays. Sorted or on Resolved and All (no headings) it shows. */
+.itable.it-grouped .it-marks > .i-sev:not(.i-sev-settled):not(:has(.i-sev-wait)) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The default order's level headings: plain, not folds. */
 .itable tr.it-group { cursor: default; }
 .itable tr.it-group th {
@@ -170,6 +175,11 @@
   .itable td.c-ack, .itable td.c-started, .itable td.c-dur { order: 5; }
   .itable td.c-where span.mono { display: inline; }
   .itable td.c-where .c-where-obj::before { content: " · "; }
+  /* The card's last line reads "shop · Urgent · for 60 days": a dot
+     before each worded part after where; chips have their own frame. */
+  .itable td.c-title .it-marks > .i-sev::before,
+  .itable td.c-last::before, .itable td.c-ack::before, .itable td.c-started::before,
+  .itable td.c-dur::before { content: "·"; margin-right: 3px; color: var(--text-muted); font-weight: 400; }
   /* The whole card is the title's link, so it is one big tap target. */
   .it-link::after { content: ""; position: absolute; inset: 0; }
   .itable td.c-last, .itable td.c-ack, .itable td.c-started, .itable td.c-dur { font-size: var(--t-micro); color: var(--text-muted); }
@@ -213,6 +223,9 @@
 .tbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tbar .stsw, .tbar .ftoggle { margin: 0; }
 .tbar .filters { flex: 1 1 14rem; min-width: 0; }
+/* On a wide screen the search gives up room first, so the view chips
+   can share its row instead of taking a line of their own. */
+@media (min-width: 901px) { .tbar .filters { flex-basis: 10rem; } }
 .tbar .filters .f-search { flex: 1 1 100%; }
 .trow2 .ttools { margin: 0 0 0 auto; }
 .shint { position: relative; margin: 0; }
@@ -226,12 +239,14 @@
 .filterbox .factive { margin-top: 8px; }
 .fmore .fpicks { flex: 1 1 100%; }
 .trow2 .qvbox, .qvbox + .filterbox { margin-top: 0; }
-.trow2 .qv { min-height: 30px; padding: 0 10px; font-size: var(--t-micro); }
 .trow2 .qv-news { margin: 0; }
 .content.wide .tablewrap { margin-top: 10px; }
 @media (max-width: 900px) {
   /* Rows are cards here: columns and view options do nothing. */
   .trow2 .ttools { display: none; }
+  /* Except View options opened from the Views menu (saved views). */
+  .trow2 .ttools:has(.vopts.is-open) { display: flex; }
+  .trow2 .ttools:has(.vopts.is-open) .cols { display: none; }
 }
 
 /* A settled issue's greyed level stays on one line, like any level. */

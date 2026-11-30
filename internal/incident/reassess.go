@@ -72,7 +72,7 @@ func (m *Manager) reassess(p *Incident, now time.Time) {
 	if !m.lowerable(p, now) {
 		return
 	}
-	p.Tier = m.override.apply(p, Digest)
+	m.setTier(p, m.override.apply(p, Digest), now, "lowered to digest")
 	p.Delivery.MarkDemoted()
 	if idleWebhook(p) || chronicFalls(p) {
 		// Told once at the announcement; the digest carries it now,

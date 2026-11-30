@@ -90,7 +90,7 @@ func every(gaps ...time.Duration) []time.Time {
 func TestRhythmDetectsRegularGaps(t *testing.T) {
 	m := time.Minute
 	p := Incident{Occurrences: every(40*m, 38*m, 43*m)}
-	got, ok := Rhythm(p, at(0))
+	got, _, ok := Rhythm(p, at(0))
 	if !ok || got < 39*m || got > 41*m {
 		t.Fatalf("Rhythm = %v, %v; want about 40m", got, ok)
 	}
@@ -99,21 +99,21 @@ func TestRhythmDetectsRegularGaps(t *testing.T) {
 func TestRhythmRejectsIrregularGaps(t *testing.T) {
 	m := time.Minute
 	p := Incident{Occurrences: every(10*m, 90*m, 20*m)}
-	if got, ok := Rhythm(p, at(0)); ok {
+	if got, _, ok := Rhythm(p, at(0)); ok {
 		t.Fatalf("irregular gaps are no rhythm, got %v", got)
 	}
 }
 
 func TestRhythmNeedsThreeOccurrencesWithinADay(t *testing.T) {
 	m := time.Minute
-	if _, ok := Rhythm(Incident{Occurrences: every(40 * m)}, at(0)); ok {
+	if _, _, ok := Rhythm(Incident{Occurrences: every(40 * m)}, at(0)); ok {
 		t.Fatal("two occurrences cannot show a rhythm")
 	}
 	old := every(40*m, 40*m)
 	for i := range old {
 		old[i] = old[i].Add(-2 * RhythmWindow)
 	}
-	if _, ok := Rhythm(Incident{Occurrences: old}, at(0)); ok {
+	if _, _, ok := Rhythm(Incident{Occurrences: old}, at(0)); ok {
 		t.Fatal("occurrences older than the window do not count")
 	}
 }

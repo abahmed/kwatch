@@ -235,6 +235,6 @@ func TestRecordDigestedIsKept(t *testing.T) {
 }
 
 func TestRepeatNoteWordsTheWindowInWholeHours(t *testing.T) {
-	assert.Equal(t, "failing again: 4th time in 2h", repeatNote(4))
+	assert.Equal(t, "failing again: 4th time in 2h", repeatNote(4, RepageWindow))
 	assert.Equal(t, "90m", windowText(90*time.Minute))
 }

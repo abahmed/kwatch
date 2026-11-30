@@ -26,6 +26,9 @@ type storeSnapshot struct {
 	hasIncidents bool
 	fingerprints map[string]any
 	startup      *announce.StartupState
+	// clocks are the detection clocks, saved with the fingerprints
+	// (clocks.go).
+	clocks *clockState
 }
 
 // replaceWith overwrites every part that newer carries: only the latest
@@ -39,6 +42,9 @@ func (s *storeSnapshot) replaceWith(newer storeSnapshot) {
 	}
 	if newer.startup != nil {
 		s.startup = newer.startup
+	}
+	if newer.clocks != nil {
+		s.clocks = newer.clocks
 	}
 }
 
@@ -54,10 +60,14 @@ func (s *storeSnapshot) keepOlder(older storeSnapshot) {
 	if older.startup != nil && s.startup == nil {
 		s.startup = older.startup
 	}
+	if older.clocks != nil && s.clocks == nil {
+		s.clocks = older.clocks
+	}
 }
 
 func (s storeSnapshot) empty() bool {
-	return !s.hasIncidents && s.fingerprints == nil && s.startup == nil
+	return !s.hasIncidents && s.fingerprints == nil && s.startup == nil &&
+		s.clocks == nil
 }
 
 // storeWriter is the only goroutine that writes the IncidentStore while
@@ -272,17 +282,50 @@ func (w *storeWriter) write(
 			failed.incidents, failed.hasIncidents = batch.incidents, true
 		}
 	}
+	if w.writeLarge(batch, &failed) {
+		return storeSnapshot{}, true
+	}
+	return failed, false
+}
+
+// writeLarge saves the parts written once per fingerprintInterval, the
+// fingerprints and the detection clocks, notes in failed the ones that
+// failed, and reports a fenced store.
+func (w *storeWriter) writeLarge(
+	batch storeSnapshot, failed *storeSnapshot,
+) bool {
 	if batch.fingerprints != nil {
 		err := w.store.SaveFingerprints(batch.fingerprints)
 		if isFenced(err) {
-			return storeSnapshot{}, true
+			return true
 		}
 		if err != nil {
 			w.streak.log(err, "fingerprints")
 			failed.fingerprints = batch.fingerprints
 		}
 	}
-	return failed, false
+	return batch.clocks != nil && w.writeClocks(batch.clocks, failed)
+}
+
+// writeClocks saves the detection clocks when the store keeps them,
+// and notes them in failed when the write fails. It reports a fenced
+// store.
+func (w *storeWriter) writeClocks(
+	clocks *clockState, failed *storeSnapshot,
+) bool {
+	store, ok := w.store.(clockStore)
+	if !ok {
+		return false
+	}
+	err := store.SaveClocks(*clocks)
+	if isFenced(err) {
+		return true
+	}
+	if err != nil {
+		w.streak.log(err, "detection clocks")
+		failed.clocks = clocks
+	}
+	return false
 }
 
 func isFenced(err error) bool {

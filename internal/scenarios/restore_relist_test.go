@@ -20,8 +20,11 @@ const eventTTL = time.Hour
 // Every source re-reports its latest state at once, which is what the
 // readers of logs, probes and metrics do on their first round.
 //
-// An object removed (Gone) is not listed, and neither are relations to
-// it made before it was removed, as the model dropped them then.
+// An object removed (Gone) is not listed, nor are its own relations.
+// Relations to it from objects that remain are listed as they were: the
+// model keeps an edge to a removed object (only the removed object's own
+// relations go with it), and an informer lists the remaining object's
+// spec, which still names it (a Deployment's missing PriorityClass).
 func restoreRelist(entries []replay.Entry, at time.Time) []replay.Entry {
 	s := newRelistState()
 	for i, entry := range entries {
@@ -32,9 +35,6 @@ func restoreRelist(entries []replay.Entry, at time.Time) []replay.Entry {
 	for _, i := range picked {
 		obs := entries[i].Observation
 		obs.At = at
-		if obs.Kind == inventory.Related {
-			obs.Targets = s.liveTargets(i, obs.Targets)
-		}
 		out = append(out, replay.Entry{At: at, Observation: obs})
 	}
 	return out
@@ -105,17 +105,4 @@ func (s *relistState) picked(entries []replay.Entry, at time.Time) []int {
 func (s *relistState) removedAfter(id inventory.EntityID, i int) bool {
 	gone, ok := s.gone[id]
 	return ok && gone > i
-}
-
-// liveTargets drops the targets removed after the relation was made.
-func (s *relistState) liveTargets(
-	i int, targets []inventory.EntityID,
-) []inventory.EntityID {
-	out := make([]inventory.EntityID, 0, len(targets))
-	for _, target := range targets {
-		if !s.removedAfter(target, i) {
-			out = append(out, target)
-		}
-	}
-	return out
 }

@@ -4,6 +4,668 @@
 
 ### Highlights
 
+### Editions
+
+### Dashboard
+
+- **The Issues page is one list you narrow with filters.** With the
+  default sort the active issues sit under "Urgent", "Needs attention"
+  and "Low" headings; each row is the title plus one plain line of why
+  (`why` in `/api/incidents`, the issue page's Why? sentence, never
+  internal cause text). Severity shows once per row (colour bar and
+  word, keeping "not told yet" and settled), and Where names the object
+  only when the title does not. **Ongoing** (open over a day,
+  unchanged) and **Cleanup** (leftovers) are quick views; old
+  `?bucket=` links open as those filters or as every active issue. A
+  **Not acknowledged** quick view, an "Acknowledged" chip; titles wrap
+  to two lines instead of ending in "…".
+- **Saved views** keep filters, search, order and columns; "Update
+  view" saves the current ones into a view. View options is a popover.
+  The default view opens once per browser session.
+- **Fewer view chips on the Issues page.** At most three quick views
+  are suggested, those with issues first, each with its count (a quick
+  view with no issues is left out), and at most three saved views
+  show: the default, then the ones used most recently. The view shown
+  always keeps its chip. One **Views** menu lists every saved view and
+  quick view, plus "Save current view…" and "Edit views". The list API
+  sends these counts as `presetCounts` when asked with
+  `presetCounts=true`.
+- **Screenshot review fixes.** Issue rows under a level heading no
+  longer repeat the level in words (screen readers still hear it; it
+  shows when the list is sorted), and a phone card reads "shop · for
+  60 days". Activity's day headings sit inside the card with padding.
+  The kwatch health page says "This cluster has no name" once, in the
+  Setup checklist, where "!" now always means "needs your action"
+  (an unset heartbeat included) and "…" only "in progress". "Where
+  alerts go" says the counts are unavailable rather than zero when
+  kwatch cannot read its send trail, and a quiet day reads "No alerts
+  about issues in the last 24 hours."; its "couldn't say what it
+  watches" line is plain muted text. The issue summary links to Proof
+  once. The Overview's releases card is titled "Bad releases and
+  recent changes" (the window is in its subtitle). On a phone the
+  cluster name wraps instead of being cut and "No thanks" stays on one
+  line. A long command in "What should I do?" scrolls inside its box
+  instead of widening the page.
+- **Why? reads as two plain sentences** when kwatch's own check
+  decided between two causes: "Likely the external endpoint
+  db.example.com:5432. Cluster DNS is fine: db.example.com resolves
+  from kwatch and accepts a connection from kwatch."
+- **Steps for an external endpoint.** When the cause is an endpoint
+  outside the cluster (host:port), "What should I do?" adds a
+  connection test from a one-off pod in the workload's namespace
+  (`kubectl run … -- nc -zv -w 5 <host> <port>`; the text says the pod
+  is removed when it ends), a reminder to check the endpoint's own
+  status, and the
+  namespace's NetworkPolicies, after the steps for the failing
+  workload.
+- **Browser alerts are on by default for Urgent and Needs attention**
+  once the browser allows them: a browser that already allows them
+  subscribes by itself; otherwise a slim bar at the top offers "Turn on
+  alerts" or "No thanks", and the choice is remembered.
+- On a phone the header is one row with a Menu (links, times, alerts,
+  sign out). No section folds anywhere; "What does this mean?" is plain
+  help.
+- The dashboard's request log no longer logs each successful
+  `/api/push/status` poll at the default level.
+- The Overview is the banner, the issues to look at first (each with
+  its why, up to eight in a list that scrolls inside the card after
+  about five) and bad releases, plus one line for the week ("This
+  week: 40 alerted · 0 resolved · 10 sent as urgent", with settled and
+  "Based on X of 7 days" when they apply). The week's numbers, chart,
+  causes and namespaces moved to Activity (`/activity#week`).
+- Activity opens on the last 24 hours, adds 7 days (`since=7d`),
+  remembers the last window in this browser, groups changes under day
+  headings, and shows how long ago today's changes were; the title is
+  no longer repeated under each row.
+- An issue page says a check's fact once: What kwatch found is the
+  first part of the Proof tab, the heading line no longer repeats the
+  object the title names, a tab shows its count only above one, and
+  the commands are set lighter than the answer.
+- "Same time" issues are called "same node" only when that node was
+  failing then (not ready, under pressure, or removed).
+
+### Evidence (Pro)
+
+- The log of a container that failed and was never restarted, such as a
+  failed Job's pod (restartPolicy Never), is read once when the failure
+  is seen, within the crash-log round's 20 reads per round. Before, only
+  containers that restarted were read, so a Job deleted soon after it
+  failed (an Argo CD sync hook) left "logs: absent". The last lines of
+  every failed run the round reads (up to 50 per container, redacted, at
+  most 256 containers for 24 hours, in memory) are kept, and the Logs
+  section shows them, marked with when they were read, when the live read
+  finds nothing because the pod is gone.
+- The kept crash-log lines survive a restart of kwatch. They are saved
+  in the state file every 5 minutes when they changed and at shutdown,
+  and lines older than 24 hours are dropped when they are loaded. An
+  issue about a deleted pod (a failed Job, a replaced crashing pod)
+  still shows its log, and the causes read from it, after a restart.
+
+### Incidents and messages
+
+- A problem that was moved into another incident and later leaves it
+  while still failing goes back to its own thread: the old incident
+  opens again and says it is still failing and no longer part of the
+  other one. Before, it was announced as a new problem.
+- An incident that fell to the digest after it had its own thread, and
+  then got worse again, is updated in that thread. Before, it was posted
+  as a new alert, as if the problem had just started.
+- A namespace outage that is still going on after 10 minutes stays one
+  outage: a workload that fails late joins it, and does not open a second
+  page while the outage's page is open.
+- "This is the Nth time in a day" counts only the day's returns, not
+  every return kwatch remembers.
+- The timeline's "happened again (Nth time this week)" counts the same
+  times as the messages: only times people were told of. A return after
+  blips nobody heard of gives no count.
+- The timeline now notes when a flapping incident pages
+  ("paged: keeps coming back"), when its cause is changed or dropped and
+  why, when it is closed into another incident or that move is
+  cancelled, and when a Low incident is acknowledged or the
+  acknowledgement removed. Each is also logged.
+- A zone or node pool failing as a whole counts only the nodes in the
+  condition it names: "two nodes have run out of pod IP addresses", not
+  three when a third node is only draining.
+
+- **A restart is invisible to readers.** After kwatch restarts, a
+  failure goes back into the incident it was saved with unless there is
+  new evidence; deletions of objects that can be a cause and RBAC edits
+  are saved, so "after the deletion of role binding X" keeps its cause;
+  a fix being watched still gets its "still failing" follow-up (unless
+  kwatch was down long after it); updates that arrive after the restart
+  are told; and the restart message names only problems people were
+  told about. Risk notes are never put back into a restored incident.
+- **Deleted while failing is not a recovery.** An object deleted while
+  it was still failing resolves as "… was deleted while failing" ("Job
+  X was deleted after it failed; it never completed."), never "healthy
+  again", and stays out of "Recovered at the same moment". One that is
+  recreated and then works is a recovery.
+- **One removed install is one incident.** Leftovers of a removed
+  controller or Helm release (its webhooks, Secrets, budgets) group
+  under the release or the missing object, which is said not to exist
+  rather than to have "no ready pods"; a webhook is tied to the Service
+  it really calls; workloads scaled to 0 but still routed group the same
+  way in a namespace, also after a restart.
+- **Failures join an incident only through a cause.** Workloads that
+  failed while nodes started no longer merge into an unrelated
+  incident of another namespace, and a release is never blamed for an
+  incident rooted in another namespace.
+- **A fix rollout that fails the same way is told once**: "still
+  failing N minutes after rollout X", with the cause unchanged; a pod
+  of the workload is never the cause of its own workload.
+- **A failure that keeps coming back slowly stops churning.** A problem
+  that comes back within an hour of a "healthy again" (an OOM kill every
+  45 minutes, say) now must stay healthy for 30 minutes before its next
+  resolve, while it keeps coming back. It stays one open incident instead
+  of a "healthy again" and a "failing again" every cycle (10 messages down
+  to 4 in the new `oom-every-45-minutes` scenario). A one-off failure still
+  resolves after 3 minutes, and the longer wait survives a restart.
+- The "failing again: Nth time" count only goes up for one incident, and
+  pages and notifications count it the same way; when the returns began
+  more than two hours ago it says so ("5th time in four hours").
+- Every tier change of an open incident is logged as `incident tier
+  changed` with `from`, `to` and `why`, including a held page that pages
+  again and a reopen that lowers a page to a notification.
+- **An object's own creation is never its cause.** A new Job whose pods
+  exit says "Its pods exited with code 1. Cause not found yet", and the
+  creation stays listed as a recent change.
+- Titles follow the incident's current members: a title is rebuilt when
+  a failure joins or moves to another incident, and a related incident
+  is named by its title. A crash title carries the workload's own start
+  error ("api is down: it stops at start with …").
+- Risk notes (single replica, no readiness probe, no memory limit) are
+  no longer route reasons or provider "reasons" fields.
+- The first update after a restart tells what is new since the last
+  delivered message, not only since the latest evaluation, and saved
+  risks rejoin their incident without a new timeline line.
+- Changes an open incident blames that kwatch does not keep in its
+  change history (a volume claim's creation, an admission policy's
+  edit) are put back after a restart, so the cause and the "after the
+  HH:MM change" wording stay.
+- A digest that was pending before a restart goes out when it was due,
+  not a full window later.
+- A recovery seen during the restore grace is counted from when it
+  happened.
+- A new reason of an incident's root that appears right after a restart
+  is told as news.
+- An issue only a roll-up told, moved into another issue after a
+  restart, no longer posts "Moved:" in chat.
+- An issue whose failure came back after a restart is no longer closed
+  as "Moved:" when that failure later goes elsewhere: it ends as it
+  would have without the restart.
+- News that arrives after an update sent after a restart is told: it is
+  no longer taken as already heard while the restore grace lasts.
+- An issue restored after a restart that falls to the digest long after
+  the restart tells its thread "Cause now known", as without the
+  restart. Only the falls right after the restore grace are folded into
+  the digest.
+
+### Detection
+
+- A log error storm that goes on no longer resolves after about 12
+  minutes while the errors continue: a window that was a burst is left
+  out of the baseline of the windows after it. A rate that stays high
+  for most of an hour becomes the workload's new normal.
+- A restart of five minutes or less no longer restarts detection waits:
+  Pro saves detection clocks (check onsets, tracked readings, and each
+  value's start and flips) and restores a value's start when it comes
+  back unchanged. Clocks are ignored after a longer gap.
+- The saved clocks also cover objects still waiting out a check (a
+  volume claim Pending since it was created) and the versions of a
+  failing workload, so a wait due right after a restart is reported on
+  time, and a release is not blamed after a restart when an earlier
+  version fails too.
+- The restarts of the last hour survive a restart of kwatch, so "usual
+  restarts" judgements stay the same.
+- Readiness flapping no longer counts Ready changes of an earlier pod
+  with the same name.
+
+### Root cause
+
+- A zone or node pool that starts failing no longer takes over a
+  workload that was already failing more than 10 minutes before it,
+  even when that workload's pods were recreated on the failing nodes.
+  Before, an image pull refused for a missing Secret for days could be
+  blamed on a node pool that ran out of pod addresses that evening.
+- That also holds after kwatch restarts or the cluster wakes up and the
+  workload's pods are recreated: a Deployment unavailable for days
+  keeps its own issue. Before, the node pool took it over, its issue
+  was closed as moved, and it was announced as new once the pool
+  recovered.
+
+### Delivery and providers
+
+### Security
+
+### Performance and operations
+
+- The `self-health` line's `goMemoryMiB` is replaced by `goHeldMiB` (the
+  memory the Go runtime holds and has not given back) and
+  `goReservedMiB` (the address space it ever reserved, Go's `Sys`, which
+  is not resident and never shrinks). Alert on `goHeldMiB`.
+- The alert-quality scorecard prints a stated-cause rate under the gate
+  table: how often kwatch names a specific cause (495 of 855 labelled
+  cases, 57.9%; 0 wrong), beside correct root, which also counts right
+  fallbacks and right "no cause" answers. It is reported, not a gate.
+  `accuracy.json` adds it as `statedCauseRate`.
+- New guide, `docs/air-gapped.md`: running kwatch without internet
+  access. It lists every outbound connection and the setting that turns it
+  off, shows how to install from a private registry, names the alert
+  providers that can point inside your network, and says plainly that Pro
+  needs the license server, by design, so one key cannot run on several
+  clusters at once (up to 7 days offline, then Community).
+- A cluster without internet access no longer logs an adoption telemetry
+  error every hour. The first failure is logged once at info level, with
+  how to turn telemetry off; repeats log at verbosity 2 and are still
+  counted by `kwatch_telemetry_failures_total`.
+
+### Helm chart
+
+### Upgrade notes
+
+## v1.3.0 (2026-11-29)
+
+### Highlights
+
+- **Quieter, more accurate alerts.** Fewer pages for problems that settle on
+  their own, and clearer wording on the ones that matter.
+
+- **A more accurate root cause.** The engine knows about 330 more failure
+  scenarios, so the cause named in an alert is right more often.
+
+- **Log error bursts count real errors.** Only error-level lines count toward
+  a burst.
+
+- **Ready-replica counts in early roll-ups.** Roll-ups say how many replicas
+  are ready.
+
+- **Accuracy scorecard.** Every stable release publishes `accuracy.json` and
+  `sample-alerts.json` next to its assets.
+
+- **Downtime is visible, and kwatch says when it is degraded.** The dashboard marks the hours kwatch was not running: hatched days with "6 h off" on the Overview's week chart (and its table), "Based on 5½ of 7 days of watching" under the week's numbers, and a "kwatch was not running from ... to ..." marker in Activity and issue timelines. `/health`, `/api/status` and the kwatch page always show the `heartbeat` component (not set up is information, not a failure). When one of its own parts stays degraded for 10 minutes (kubelet reads, refused kinds, pod logs (an optional permission you never granted stays quiet; only one lost after it worked is told), the state file, an alert channel, heartbeat pings, API throttling, decision lag, unsent alerts), kwatch sends one low-priority message, updated in place at most once per 10 minutes (the newest reason is never lost), and "back to normal" when it recovers: never paged, at most 6 a day, route reason `kwatch_degraded`, off with `app.disableSelfAlerts`.
+
+### Dashboard
+
+- **The Issues page splits the active list into tabs**: Needs attention
+  (first), Ongoing (open over a day, unchanged), Cleanup (leftovers) and All
+  active, each with its count (`/api/incidents?bucket=`).
+
+- The Overview says what changed since your last visit, always shows every
+  urgent issue (up to eight, then "+N more urgent"), and leaves out "Nodes
+  with the most issues" when it shows no pattern.
+
+- An issue page says a check's fact once (in Why?, not again under What
+  kwatch found), and the "What should I do?" label no longer wraps.
+
+- The sign-in lifetime is configurable: `dashboard.sessionLifetime`
+  (chart `dashboard.sessionLifetime`, `KWATCH_DASHBOARD_SESSION_LIFETIME`)
+  takes a duration between 15m and 168h (7 days); the default stays 12h.
+  `dashboard.signInHelp` (chart value, `KWATCH_DASHBOARD_SIGNIN_HELP`)
+  adds plain text above "How to get the password" on the sign-in page,
+  such as where your team keeps it; it is escaped, never HTML, and at
+  most 500 characters.
+
+- Issue pages name the cluster above every command to copy ("Run
+  against cluster prod-eu — check `kubectl config current-context`
+  first"), use one `kubectl` flag order (verb, object, `-n`, flags),
+  say in **Why?** what kwatch's own check between two causes decided,
+  quote what Kubernetes said last when **What's wrong?** has nothing
+  beyond the title (else leave it out), never repeat the title three
+  times, show the acknowledge command once, say why an Urgent or Needs
+  attention issue is not sent yet, and group the same timeline note
+  about several objects into one row with a count.
+- Settings is one item in the side bar (and the phone's top links) that
+  opens its own page (`/settings`): Theme (System, Light, Dark), Text
+  size, High contrast, Times (Local, UTC) and Browser alerts, which show
+  "Alerts on" beside the item when active (moved from View options; the
+  second rows per page control is gone). With times in UTC a short time says "UTC";
+  times not from today carry their date (chain of events, releases).
+- The kwatch health page has a setup checklist (cluster name,
+  heartbeat, an alert channel, Secrets watched, permissions), the same
+  words for what it watches (watched, read, blocked), and "Last cluster
+  check" agrees with "Finished reading the cluster".
+- On an iPhone, Browser alerts explains Add to Home Screen instead of
+  "This browser can't show notifications". The phone's links all show
+  under one name each ("kwatch health"), "Search tips" says so, and an
+  unknown address says "Page not found".
+- The dashboard gzips pages, scripts, styles and JSON for clients that
+  accept it (`Vary: Accept-Encoding`; ETags and `304` still work); the
+  live stream is never compressed.
+
+- A release whose new revision serves every replica is no longer "failed" or "down" for an incident that already ended: a forward release that fixed an earlier break is what serves now.
+- A change links to where it came from: "Source: Argo CD app shop · commit 1a2b3c4 · image api:1.5", in "What changed just before", on the release line of Why? and on a blamed change's proof. Built only from what the objects carry: the GitOps application kwatch already names (linked when the new `app.gitOpsLinks` setting gives its web address, e.g. `argocd: https://argocd.example.com/applications/{app}`), the `org.opencontainers.image.source` and `.revision` annotations on the workload or its pod template (a commit is linked on github.com, gitlab.com and bitbucket.org; elsewhere the repository is linked and the revision is text; invalid values are ignored) and the image (linked on Docker Hub and Quay only).
+- Why? on an issue without a cause lists what kwatch checked for that issue and found fine ("its node is healthy", "its ConfigMaps and Secrets are there and did not change", "nothing near it was changed in the 30 minutes before it started") and what it could not check ("kwatch cannot read pod logs here."), instead of "kwatch checked 3 things and could read them all". A possible cause gets the same list as "Also ruled out: …". Nothing checked shows no list.
+- "What changed just before" says under each change why it is listed, from the links kwatch already holds: "The failing pods mount this ConfigMap", "This is the workload's own template", "This Service routes to the failing pods", "This is the node the failing pods run on". A change with no known link says nothing.
+
+### Incidents and messages
+
+- Scheduled operations: kwatch remembers the mass scale-downs and
+  scale-ups it saw (saved with its state, at most 32 over five days). One
+  that comes back within 30 minutes of the same time of day on at least
+  2 of the previous 3 days is scheduled: what it explains (nodes it
+  switched off or removed, workloads it scaled to zero and what depends on
+  them, their pods and endpoints) is held without a message until 15
+  minutes after the next scale-up is over, and each operation costs one
+  low-priority digest line ("Scheduled scale-down at 18:02 UTC (seen at
+  this time on 3 of the last 3 days): 27 workloads, 4 nodes."), which also
+  replaces the wake-up line in the morning. The first days behave as
+  before; a crash with its own cause, and anything that did not come back
+  after the scale-up, are told as usual. A routed workload a planned
+  scale-down set to zero and the following wake-up left there is now told
+  15 minutes after that wake-up was over.
+  What such a hold tells hours later states its real age at that time: a
+  node held overnight "has not reported for 13 hours", not the two
+  minutes it had when the scale-down began.
+
+- kwatch says "unknown" rather than guess: a cause at "possible" with a
+  close rival, or with nothing corroborating it (no counterfactual check
+  and no proof for it), is no longer named as the cause. The message
+  states the symptom and "kwatch could not confirm a cause", what kwatch
+  checked, and only its closing line names the candidate (or both
+  candidates of a tie) as a possibility. "Two possible causes" leads are
+  gone; Community tells no cause category for such an incident, and its
+  Pro line promises no fix. The incident and the dashboard keep the
+  candidate.
+  The scorecard counts such a cause as no cause stated, and reports two
+  lines next to its gates: "Wrong cause stated" and "No cause stated"
+  over the labelled cases, so the trade-off is visible.
+
+- A failure that returns within an hour of the resolve
+  (`ReopenWindow`) still reopens the same incident ("failing again"); one
+  that returns later is a new outage: a new incident linked to the old
+  one as its previous, so an unrelated outage hours later is not one
+  more message in an old thread. Within two hours of a page
+  (`RepageWindow`) it still notifies instead of paging again. Chat
+  threads are kept for the reopen for an hour after the resolve.
+
+- A CPU-architecture pin for a workload a GitOps controller or Helm
+  deploys says to set the nodeSelector in Git or the Helm values, like
+  the multi-arch image step, instead of a `kubectl patch` the next sync
+  would undo.
+
+- An announcement's incident record is written before the announcement is handed to delivery (which keeps it in its outbox at once), so kwatch killed in that moment no longer restores the incident as not announced and announces it twice. Only that incident's record is written then; the others stay as last saved.
+- After a restart, a failure joins its incident quietly only when the same object failed with the same reason before: an object that failed for another reason, while another member had this one, is noted as a new member. The state file gains an optional field, read as empty from older files.
+- An issue only a listing announced keeps the chronic reminder back-off until a message of its own reaches chat; a lowered tier, which only the pagers hear, no longer counts as one.
+- An incident that came back into scope (a maintenance window or silence ended) is announced within 30 seconds; the scope is no longer asked about every out-of-scope incident on every loop wake.
+- A cause revision that merges a settling incident into another no longer leaves a node-outage group or a crash gap pointing at the merged incident.
+
+- A title never tells a pod's health check as another object's: only a workload, its pods or containers lead with a readiness, liveness or startup check, so a node is no longer "not ready: its readiness check (/readyz on port 8081) answers HTTP 500".
+- A group's title leads with what its cause reaches: an object of another namespace grouped beside it (an expired TLS Secret of another app) no longer heads a group of webhooks whose Service has no endpoints.
+- The recovery of a group of workloads failing with one shared error speaks of its workloads ("cart in shop and five other workloads are healthy again"), never of an object a listing named earlier, and never names the error by kwatch's internal key ("Last affected: failure-signature …").
+- A recovery says "rolled back" by what the fix did, not by its revision number: `kubectl rollout undo` and a GitOps revert give the template they bring back the next revision number, so a fix that sets the blamed fields back to their old values, or that the history calls a rollback, is "rolled back to the earlier version (now revision 4)". The numbers decide only when the content cannot tell (a lower revision is a rollback, a higher one "rolled out revision N"); "a new revision fixed it" is said only when the fix set the blamed fields to new values after a revert.
+- A workload blamed on its rollout that now only says it is scaled to zero (or paused with an edit) gets no "Revert the change in Git" or rollback step.
+- The replica count no longer borrows one pod's wait: "has no ready replicas (0 of 2)" instead of "... for three hours".
+- Fix steps: a multi-CPU rebuild is pushed under a new tag (`<tag>-multiarch`) and the workload is pointed at it; the existing tag is never overwritten, and no build step is offered without the image. The grep of a controller's pods keeps only the header of the listing it reads (`NAME` or `POD`), with no word to replace. No step reads a Secret: the pods' specs are searched for where they use it and which keys they expect. A finalizer that no controller in the cluster handles gets a patch that drops only that finalizer from each held object, and a webhook configuration whose Service is gone (or that serves nothing and matches no object) gets a delete step; both only for a cause at least likely, and both labelled as changes. The finalizer patch is a JSON patch that first tests the finalizer is still where kwatch saw it, so a list another controller changed since is refused, not rewritten from kwatch's copy (the step says to read the list again then). The webhook delete needs proof that nothing needs the configuration (its rules match no object that exists now, or it is a leftover of its controller's absent backend), not only a missing Service, and says that its checks or changes stop applying and to reinstall the controller instead if it is still wanted. A workload a GitOps controller or Helm deploys is pointed at the rebuilt `-multiarch` tag in Git or its Helm values, not with `kubectl set image`, which the next sync would undo.
+- The check for an expired certificate no pod or Ingress uses says so, and that an app reading it through the API is not counted, instead of "0 means nothing does".
+- An issue a roll-up or startup summary named is introduced at most once in its whole life, also across restarts and after it resolves and reopens, and never with the content its last own message already told. A restart that only counts an issue as unchanged no longer owes it an introduction. The state file gains optional fields, read as empty from older files.
+- Reminders: an issue backs off (a day, 3 days, a week) only while it has no message of its own; after that it is reminded weekly. An introduction or a lowered page tier no longer restarts the back-off. A problem unchanged for 30 days is reminded at most every 30 days, counted from its latest news or, without any, from when it began. Nothing is reminded inside the restore grace after kwatch starts.
+- A restart no longer writes "joined" notes on an issue's timeline for the members it had before the restart.
+- The digest lists a problem that began more than 7 days ago and did not change in full once a week; the other digests only count it.
+- The first messages after a start wait up to 10 seconds for the Ingresses and HTTPRoutes to be listed, so they carry the dashboard link, and "dashboard links off" is no longer logged before those routes are listed. HTTPRoutes are discovered, so the wait also lasts until the first discovery has run (unless HTTPRoutes are turned off): before it, an HTTPRoute counted as listed at once.
+
+- A message that blames or lists a change adds one line linking it to its source when an address is known: "Source: Argo CD app shop · commit 1a2b3c4" (the GitOps app only with `app.gitOpsLinks`; the commit from the `org.opencontainers.image.source` and `.revision` annotations). Providers without links write "label: address"; the short note never carries a link, and Community messages none.
+- The evidence of a Pro message about an issue without a sure cause (Teams, email, the generic webhook's `evidence.checked`) says what kwatch checked for it, at most five items ("kwatch checked: its node is healthy; its image shows no pull errors and did not change; nothing in shop was changed in the last 30 minutes.", or "Also ruled out: its node and its image." under a possible cause), and what it could not check ("kwatch cannot read pod logs here.").
+- Changes now record the repository and commit a CI or GitOps tool set on the object; the state file gains two optional fields, read as empty from older files.
+
+- Leftovers of one removed controller found by different detectors are one Low issue too: a disruption budget that selects nothing by the gone workload's labels, an autoscaler whose target Deployment is gone, a Helm release stuck uninstalling (Low after a day with none of its workloads left), an expired certificate named after it and objects stuck on finalizers of the API domain its webhooks serve join its webhooks' issue, rooted at the gone workload, else its Service, else its release ("Leftovers of removed controller …: N objects"). Two groups named after one operator are one. Workloads of one namespace scaled to 0 for over a day while routes still reach them are one Low issue for the namespace that lists them. A live failure never joins.
+- An old Low group of leftovers stays Low when a younger object stuck on the same controller joins it, after a restart too: no "material change" is sent. A leftover that flips between Info and Warning is not a rise; a live failure joining the group still raises it.
+- Early roll-up and summary lines say how many replicas are ready when that
+  is known: "api in billing has had no ready replicas (0 of 2) for three
+  minutes" or "has had only 1 of 3 replicas ready for three minutes".
+
+### Detection
+
+- New detection reasons start on trial. A reason new in this release
+  waits for the digest, whatever its severity, until a release on real
+  clusters shows it is worth an interruption; another finding of the
+  same incident still raises the tier as usual. On trial now:
+  `NodePodNetworkConflict` (it notified before; now a digest line unless
+  something else fails with it), and the digest-only `DeploymentPausedEdit`,
+  `PodNameTaken`, `ReplicasFlapping`, `LogServiceMissing` and
+  `PodBlocksDrain` (no change). `HelmReleaseFailed`, `HelmReleaseStuck`,
+  `SnapshotCreationFailed` and `SnapshotContentMissing` keep notifying.
+  A test fails on a reason that declares neither a trial nor a promotion
+  (docs/contributing-detector.md).
+
+- Two inventory ordering races are closed: a prober's withdrawal applied
+  after a watch removed the object no longer brings back an empty entity
+  (a Lease, for example), and the ConfigMap join decides again on its
+  next pass whether another source still describes an endpoint it let
+  go, so an endpoint nobody describes any more is removed.
+
+- Fixed: a kind kwatch cannot read no longer holds back unrelated
+  findings. A detector names the findings that depend on a kind that is
+  not synced, and only those are kept as unknown; it asks only when a
+  referenced object is actually missing. Before, a PriorityClass or
+  RuntimeClass that never synced kept every Deployment, Job and CronJob
+  finding open after recovery, and with `watch.secrets: false` an
+  Ingress or pod finding never resolved. A new outage of the same object
+  waits out its own grace instead of reusing the old episode's start.
+
+- Fixed: a kind whose access was revoked after it synced counts as not
+  synced for "does not exist" findings until a relist succeeds: an
+  object created meanwhile is no longer reported missing from the frozen
+  cache.
+
+- Fixed: a Lease both the metadata watch and the Lease scan report keeps
+  its entity, relations and history when the scan stops reporting it
+  (released, no longer renewed); the scan withdraws only its own data and
+  removes a Lease only when no watch lists Leases or it is deleted. A
+  Lease handed to a holder whose pod is unknown drops the edge to the
+  former holder.
+
+- Fixed: an external endpoint named only through a ConfigMap leaves the
+  model once no pod reads it; one the dependency prober still probes is
+  left to the prober.
+
+- Pods that keep failing to get a network on one node after its start-up window are one incident for that node, not one per workload: the node's network-plugin finding begins at its pods' first failure, not their latest retry, so the pods are no longer read as failing before the node. A pod network setup failure on a node younger than `kube.YoungNodeWindow` never pages (level `young-node-network`).
+
+- Fixed: a disruption budget that selects no pods is a digest line again,
+  never a message of its own, and is dated by the cluster: from when its
+  `DisruptionAllowed` condition turned False, not from kwatch's first
+  sight of it, so a budget empty for years is not sent as new after
+  every restart. A budget whose selector matches the template of a
+  workload scaled to zero is not reported. That condition is also False
+  for a budget that had pods and never allowed a disruption
+  (minAvailable 1 on one replica), so when kwatch saw the last pod go,
+  the budget is dated from then, not from the older condition.
+
+- Fixed: a CRD conversion webhook whose backend Service is gone or has
+  no ready pods is informational (a digest line, grouped with what the
+  same backend left behind) and dated from the Service's deletion or
+  the backend's scale-down; a client that fails on a conversion is still
+  explained by it. Admission webhook backends are dated the same way.
+
+- Fixed: three control-plane probe failures within minutes page as a
+  restart loop only when each outage lasted longer than a lost probe
+  (45 seconds); shorter ones are a warning.
+
+- Fixed: completed Job and CronJob pods and evicted pods (phase Succeeded
+  or Failed) no longer count as failing pods on a node, nor end the
+  hold of a whole pool gone silent.
+
+- Fixed: a pod whose hostPort is taken on its node is no longer a node
+  pod-network conflict, and "address already in use" makes one only
+  when two pods report it.
+
+- Fixed: `Accepted=Unknown` and `Programmed=Unknown`, and the short wait
+  for an unclaimed object, apply only to Gateway API objects.
+
+- A Workflow or other run that ended in a failed phase is dated by its
+  own finish time and quotes the `status.message` it ended with ("Reports
+  phase Error: child 'x' failed").
+
+- An autoscaler whose `scaleTargetRef` names an API version the cluster
+  does not serve (such as `apps/v2`) says so.
+
+- **Newer restart semantics are not read as crashes.** A container
+  restarted by its own restart rule (`restartPolicyRules`, operator `In`)
+  on the exit code it exited with is not a crash loop, unless it keeps
+  ending that way within seconds of each start; a memory kill is always
+  reported. Containers stopped while a `RestartAllContainers` rule
+  restarts the pod (condition `AllContainersRestarting`) are not
+  reported. A native sidecar that runs but has not passed its startup
+  probe yet keeps its pod from counting as stuck Pending within that
+  probe's budget. A crash loop is held through the runs between crashes
+  for twice the last run (up to 5 minutes), so on a kubelet with a short
+  `crashLoopBackOff.maxContainerRestartPeriod` a container that crashes
+  every minute stays one crash loop instead of clearing on every run.
+  Messages name a failing sidecar or init container ("has a sidecar
+  container proxy that keeps crashing") and say to look at it, not at
+  the app.
+
+- **Failed or stuck Helm releases (Pro, `core.workloads.rollouts`).** A
+  Helm release whose latest revision is `failed`, or has stayed
+  `pending-install`, `pending-upgrade`, `pending-rollback` or
+  `uninstalling` for 15 minutes, is reported ("Helm release service-b in
+  shop has failed to upgrade or roll back at revision 12"), at notify
+  level, never paged. kwatch reads only the labels Helm writes on its
+  release Secrets, through a metadata-only watch (the release payload is
+  never fetched; no new permission). Steps: `helm history`, `helm status`
+  and `helm rollback <release> <last deployed revision>`, marked as a
+  change, with the note to change it in Git when a GitOps controller
+  manages the release. With `watch.secrets: false` releases are not
+  watched. A `deployed` or `superseded` release, or a pending one younger
+  than 15 minutes, raises nothing.
+
+- **Memory context on OOM kills and memory evictions.** From the usage
+  history kwatch already keeps (hourly peaks for 24 hours and the last
+  runs): which limit was reached (the container's own or the node's),
+  how much history there is ("in the last 5h, all the history kwatch
+  has"), a run that stayed near one level, how many hours came near the
+  limit, where the last runs ended, the request beside the limit, and for
+  a node kill or a memory eviction the node's requested and used memory,
+  its biggest users with their requests, and the victim's use against its
+  request. A container killed before its first reading says so in the
+  Proof tab and nothing is invented.
+
+- **Observed sizing at failure time.** On a kill by the container's own
+  limit the message states the peak against limit and request over the
+  history kwatch really has, and when the peak is at the limit that the
+  real need is not known. The Pro memory fix is checked first against the
+  namespace's LimitRange maximum, ResourceQuota `limits.memory` room for
+  every replica and the largest node; a value the cluster refuses is not
+  offered and the step says what blocks it; kinds kwatch cannot read are
+  named. The fix line names a LimitRange that already caps the limit.
+
+- **CPU at its limit as probe evidence.** A probe that fails while its
+  container runs at its CPU limit (90% of it, even when lightly
+  throttled) says so: "Liveness timed out while the container used 198m
+  of its 200m CPU limit". No line when the container is under its limit;
+  the throttling finding itself stays silent.
+
+- A log error burst counts only error-level lines. A line with a level
+  (logfmt `level=`, JSON `level` or `severity`, a klog prefix, an `ERROR`
+  token) counts only at error, fatal, panic, critical, alert or emerg; a
+  line without one still counts words such as error or failed, but not
+  empty fields such as `error=null`. A quiet workload needs at least 40
+  lines in a window to count as a burst.
+
+### Root cause
+
+- An incident still open across a restart keeps the change it blamed, however old: besides the last day, a restart restores up to seven days of changes for the entities of open incidents and their namespaces (at most 64 per entity and 4,096 in all), and drops them when the incident resolves. A rollback of a rollout older than a day is credited as a rollback again, not as a new change.
+- One incident when a shared dependency is removed: when at least three workloads (`RemovedDependencyMinWorkloads`) begin to fail within five minutes (`RemovedDependencyWindow`) of the deletion of a Service that their own errors name, in any client's words ("UnableToConnect on cache.data:6379", "getaddrinfo ENOTFOUND cache.data", "lookup cache.data.svc.cluster.local: no such host"), the removed Service is their one cause (new `dependency-removed` row). The message leads with it ("Service cache in data was removed at 10:15 UTC; 27 workloads that use it are not ready"), it pages at most once and recovers once; a workload that fails for its own reason keeps its own incident. Previously each caller could open its own incident, or blame an unrelated Service that only its configuration names.
+- A connection error that names a cluster Service by its `name.namespace` host is about that Service, deleted or not, never an external endpoint; a deleted Service a failing pod's own log names (the probe log line, which outlives the readiness events that quoted it) explains it like one its events name; and a Service that only the configuration names, already missing while the pod ran ready for five minutes or more, no longer explains the pod turning unready later.
+- A workload change is blamed for its pods only when it rolled out what they run: an edit of only the replica count or the pause starts no revision, and pods whose ReplicaSet neither was created nor became the current revision since the change (pods restarted or rescheduled onto new nodes at a cold start) are not the change's doing.
+- A cordoned node is named for an unschedulable pod only when the pod would fit it with the cordon lifted: the node's allocatable CPU and memory minus what its running pods request cover the pod's requests, and its taints, node selector and required node affinity allow it.
+- A Service that only the pods' configuration names and that does not exist is no longer blamed when their own errors name another Service they call and not that one: the failure points at that dependency.
+- A node removed just before a workload's replacement pods began crashing on nodes of another CPU, when the workload's pods ran on it, is the cause (new `node-removed-arch` row), above the image's own CPU fault.
+- Every rule name constant lives in `rule_names.go`, and a test keeps it so.
+- A link that ends is a change kwatch can blame. When a Service stops routing to a workload, a NetworkPolicy stops covering one, a workload stops mounting or naming a ConfigMap, Secret or volume claim, or an Ingress, route or webhook stops pointing at a Service, and the link stays gone for a minute, the object that held it records the change ("network policy orders-egress stopped covering orders"). It counts against the change history caps, is listed among the changes next to a failure and on the issue page with why it is shown, and a policy that stopped covering a workload is blamed for its connection failures. Links of pods, containers and node assignment, and those of a deleted object, are never recorded.
+
+- StatefulSets and DaemonSets get the same rollback suggestion as Deployments: `kubectl rollout undo statefulset/<name> --to-revision=N` to the ControllerRevision before the newest, only for a cause stated at least likely and only when a ready pod of that revision shows it served; GitOps and Helm-managed ones are changed in Git or rolled back with Helm. ControllerRevisions are now watched with their revision number (status mode, the saved template dropped from the cache); the RBAC rules are unchanged.
+
+- The engine knows about 330 more failure scenarios, each a labelled case in
+  the scenario harness, so the cause named in an alert is right more
+  often.
+
+### Delivery and providers
+
+- New provider: ServiceNow (`alert.servicenow`). One incident per kwatch incident through the Table API: kwatch finds it again by `correlation_id` before it files one, so a retry, a restart or a reset never files a duplicate; updates are work notes; a resolve sets the resolve state, resolution code and notes, and a failure within the reopen window reopens it. Basic or OAuth client-credentials authentication, urgency and impact per tier, assignment group, caller, category and extra columns. See docs/providers.md.
+
+### Security
+
+- The incident timeline and the audit root cause now redact credentials
+  and e-mail addresses in the text they keep, such as Kubernetes event
+  messages an application wrote.
+
+### Performance and operations
+
+- The scorecard's staging day places each scenario by a hash of its own
+  name in a fixed day of 1,024 slots of 9 minutes, so adding a scenario
+  no longer moves the others; scenarios that fail the same shared part
+  of the cluster (DNS, scheduler, API server) are at least three hours
+  apart, and a scenario that loads the API server is fixed with the
+  rest of its probes.
+
+- Replica-count-only edits (an autoscaler's) are kept apart in the
+  change history, cluster-wide and per object, so they no longer push a
+  rollout or config edit out; scale-to-zero, wake-up and flapping
+  checks still read them.
+- The scheduling-fit check no longer lists every pod of the cluster for
+  each unschedulable pod; it counts them.
+
+- The state file is given back while running when it is half empty. A
+  rewrite was blocked for ever once an earlier one had left a large file,
+  even after the data shrank (a 182 MB file holding 82 MB of data was never
+  rewritten). The guard now follows the data, and a file from before it was
+  kept allows one rewrite that records it. At log level 2 each pass says why
+  a rewrite is "not due". The state is unchanged on disk apart from one new
+  key in the file's meta bucket.
+- The `state compaction pass` line has the bytes of every bucket
+  (`incidentsBytes`, `baselinesBytes`, `timelineBytes` and so on) and
+  `oldestTimelineAge`, how far back the timeline reaches: the 32 MiB cap, not
+  the 7 days, sets it under churn. Baselines and fingerprints are already
+  pruned by their writers (a workload gone for 7 days; a complete snapshot
+  every 5 minutes); the bucket comments now say so.
+- The start-up edition peek no longer walks every page of the state file (3
+  seconds cold on 180 MB); the real open still checks the file, and an
+  unreadable file reads as not Pro.
+- The chart's and `deploy/deploy.yaml`'s memory request stays 128Mi (limit
+  512Mi) so upgrades with an older 128Mi limit keep working; raise it to
+  256Mi or more with the limit on bigger clusters. docs/production-operations.md sizes memory by watched kinds, says
+  to use 768Mi above 200 kinds, and explains that page cache counts in the
+  working set but can be reclaimed, so alert on Go memory.
+- The alert-quality scorecard has a noise budget: "Messages per day
+  (scheduled-operations replay)" replays a week of a cluster scaled down
+  every evening and up every morning, with one real crash, and fails when
+  its busiest day sends more than 4 chat messages (measured 3;
+  docs/production-goals.md says how the target was chosen). The report
+  also shows the headroom left on "Messages per incident (most)", now at
+  its limit of 5.
+
+- Every stable release publishes the root-cause accuracy scorecard
+  (`accuracy.json`) and sample alerts as Community and as Pro
+  (`sample-alerts.json`) next to its assets.
+
+### Helm chart
+
+- Optional `priorityClass`: with `priorityClass.create: true` (off by
+  default) the chart creates a PriorityClass (`priorityClass.name`, value
+  1000000, `PreemptLowerPriority`, never the global default) and the pod
+  uses it, so the pod that reports failures is not the first one evicted
+  under node pressure. An explicit `priorityClassName` still wins.
+  The created class is named `<fullname>-<namespace>` by default, because a
+  PriorityClass is cluster-wide; `priorityClass.name` overrides it. The
+  control-plane Lease Role and RoleBinding in `kube-system` carry the
+  namespace in their names too, so one release name can be installed in two
+  namespaces.
+
+### Upgrade notes
+
+- **Control-plane Lease Role renamed.** The Helm chart and `deploy/deploy.yaml`
+  now name the kube-system Lease Role and RoleBinding
+  `<fullname>-<namespace>-control-plane-leases` (it was
+  `<release>-control-plane-leases`). Helm removes the old pair on upgrade. If
+  you apply the plain `deploy/deploy.yaml`, the old Role and RoleBinding stay in
+  kube-system; delete them:
+  `kubectl delete role kwatch-control-plane-leases -n kube-system` and
+  `kubectl delete rolebinding kwatch-control-plane-leases -n kube-system`.
+
+## v1.2.0 (2026-11-12)
+
+### Highlights
+
 - **Evidence (Pro).** kwatch runs the read-only look a message used to suggest and shows the result: pod state, logs, events, memory, node, Services, rollouts and more.
 
 - **The dashboard is rebuilt as an incident view** with four pages: Overview, Issues, Activity and kwatch.
@@ -14,29 +676,11 @@
 
 - **Real links in messages.** `Open in dashboard` and the other dashboard labels are clickable links in every provider with link markup.
 
-- **A cause from a dependency named in the log.** A workload whose own last words say it could not connect to a dependency is explained by that dependency (new `log-names-dependency` row).
-
-- **Liveness and readiness failures are worded apart.** A liveness kill says the kubelet keeps restarting the container; a failing readiness check says so while the container runs.
-
-- **Discord incidents are an embed again**, in both editions.
-
 - **Browser notifications with the dashboard closed.** Turning notifications on in the dashboard subscribes the browser to Web Push: kwatch sends each change itself, encrypted for that browser, and every notification stays on screen until closed, so macOS shows it.
-
-- **Downtime is visible, and kwatch says when it is degraded.** The dashboard marks the hours kwatch was not running: hatched days with "6 h off" on the Overview's week chart (and its table), "Based on 5½ of 7 days of watching" under the week's numbers, and a "kwatch was not running from ... to ..." marker in Activity and issue timelines. `/health`, `/api/status` and the kwatch page always show the `heartbeat` component (not set up is information, not a failure). When one of its own parts stays degraded for 10 minutes (kubelet reads, refused kinds, pod logs (an optional permission you never granted stays quiet; only one lost after it worked is told), the state file, an alert channel, heartbeat pings, API throttling, decision lag, unsent alerts), kwatch sends one low-priority message, updated in place at most once per 10 minutes (the newest reason is never lost), and "back to normal" when it recovers: never paged, at most 6 a day, route reason `kwatch_degraded`, off with `app.disableSelfAlerts`.
-
-- Built with Go 1.27.4 (GO-2026-6859).
 
 ### Editions
 
 - Community Pro line: it says "how to fix it" only when Pro has a fix, otherwise "how to check it", and it promises a change only when one is known.
-
-- These leave Community and are now Pro: the `/metrics` endpoint (Community
-  answers 404 and logs one line at start), readiness probe failures,
-  shared-factor causes ("node X explains N failures"), and the pod reasons
-  PodPreempted, PodPreemptedRepeatedly, PodAdmissionRejected,
-  PodKilledAtGrace and SchedulingGated (new capability core.pods.advanced).
-  Pro is free during early access. Liveness and startup probe failures stay
-  in Community.
 
 - Community: fix commands, recurrence lines and the text /status page are
   Pro; the Pro-checks notes no longer count problems already alerted. A
@@ -111,40 +755,6 @@
   failover. The unused replica and retention limits were removed from
   the edition entitlements.
 
-- A Community install whose configuration sets Pro features is now told once,
-  at its first start, which settings are ignored, and the start logs a real
-  warning.
-
-- A license key with a space or newline no longer stops kwatch from starting:
-  whitespace is stripped and a key that is still unusable is reported as an
-  invalid license.
-
-- A mistyped, expired, revoked or conflicting license key now logs one warning
-  per reason, shows a `license` component on /health and sends a "Pro is
-  disabled: reason" notice, even when Pro never ran.
-
-- Community now keeps the incidents it announced across a restart, so their
-  resolves are still sent and a pager alert is not left open; when the
-  provider cap leaves a paging service inactive kwatch warns, and the provider
-  Community keeps is chosen pager first, then chat, then email.
-
-- Adoption telemetry uses its own ID, separate from the license cluster ID
-  (installs get a new telemetry ID once).
-
-- Pro cluster check-ins (the 30-minute ping) are removed. `clusterCheckins`
-  and `KWATCH_CLUSTER_CHECKINS` are accepted, ignored and logged once as
-  deprecated. Pro only renews its license daily; a revocation applies at
-  the next renewal. Use `heartbeatMonitor.url` to learn when kwatch stops.
-
-- The Pro lease and clock guard are mirrored to the
-  `kwatch-license-instance` Secret, so offline grace survives `emptyDir`.
-
-- The license clock guard recovers when a wrong clock step is corrected and
-  the server signs a newer lease.
-
-- A Pro start no longer logs the Community warnings for a second while the
-  license is settling.
-
 - A Pro installation builds its components once at start: kwatch starts with
   the edition its last session ran when the state file says Pro and the cached
   lease is still in its grace, instead of starting as Community, opening the
@@ -152,97 +762,32 @@
 
 ### Dashboard
 
-- The sign-in lifetime is configurable: `dashboard.sessionLifetime`
-  (chart `dashboard.sessionLifetime`, `KWATCH_DASHBOARD_SESSION_LIFETIME`)
-  takes a duration between 15m and 168h (7 days); the default stays 12h.
-  `dashboard.signInHelp` (chart value, `KWATCH_DASHBOARD_SIGNIN_HELP`)
-  adds plain text above "How to get the password" on the sign-in page,
-  such as where your team keeps it; it is escaped, never HTML, and at
-  most 500 characters.
-
-- **The Issues page is one list you narrow with filters.** With the
-  default sort the active issues sit under "Urgent", "Needs attention"
-  and "Low" headings; each row is the title plus one plain line of why
-  (`why` in `/api/incidents`, the issue page's Why? sentence, never
-  internal cause text). Severity shows once per row (colour bar and
-  word, keeping "not told yet" and settled), and Where names the object
-  only when the title does not. **Ongoing** (open over a day,
-  unchanged) and **Cleanup** (leftovers) are quick views; old
-  `?bucket=` links open as those filters or as every active issue. A
-  **Not acknowledged** quick view, an "Acknowledged" chip; titles wrap
-  to two lines instead of ending in "…".
-- **Saved views** keep filters, search, order and columns; "Update
-  view" saves the current ones into a view, and the views sit beside
-  the search box. View options is a popover. The default view opens
-  once per browser session.
-- **Browser alerts are on by default for Urgent and Needs attention**
-  once the browser allows them: a browser that already allows them
-  subscribes by itself; otherwise a slim bar at the top offers "Turn on
-  alerts" or "No thanks", and the choice is remembered.
-- On a phone the header is one row with a Menu (links, times, alerts,
-  sign out). No section folds anywhere; "What does this mean?" is plain
-  help.
-- The dashboard's request log no longer logs each successful
-  `/api/push/status` poll at the default level.
-- Issue pages name the cluster above every command to copy ("Run
-  against cluster prod-eu — check `kubectl config current-context`
-  first"), use one `kubectl` flag order (verb, object, `-n`, flags),
-  say in **Why?** what kwatch's own check between two causes decided,
-  quote what Kubernetes said last when **What's wrong?** has nothing
-  beyond the title (else leave it out), never repeat the title three
-  times, show the acknowledge command once, say why an Urgent or Needs
-  attention issue is not sent yet, and group the same timeline note
-  about several objects into one row with a count.
-- The Overview is the banner, the five issues to look at first (each
-  with its why) and bad releases, plus one line for the week ("This
-  week: 40 alerted · 0 resolved · 10 sent as urgent", with settled and
-  "Based on X of 7 days" when they apply). The week's numbers, chart,
-  causes and namespaces moved to Activity (`/activity#week`).
-- Activity opens on the last 24 hours, adds 7 days (`since=7d`),
-  remembers the last window in this browser, groups changes under day
-  headings, and shows how long ago today's changes were; the title is
-  no longer repeated under each row.
-- An issue page says a check's fact once: What kwatch found is the
-  first part of the Proof tab, the heading line no longer repeats the
-  object the title names, a tab shows its count only above one, and
-  the commands are set lighter than the answer.
-- "Same time" issues are called "same node" only when that node was
-  failing then (not ready, under pressure, or removed).
-- Settings is one item in the side bar (and the phone's top links) that
-  opens its own page (`/settings`): Theme (System, Light, Dark), Text
-  size, High contrast, Times (Local, UTC) and Browser alerts, which show
-  "Alerts on" beside the item when active (moved from View options; the
-  second rows per page control is gone). With times in UTC a short time says "UTC";
-  times not from today carry their date (chain of events, releases).
-- The kwatch health page has a setup checklist (cluster name,
-  heartbeat, an alert channel, Secrets watched, permissions), the same
-  words for what it watches (watched, read, blocked), and "Last cluster
-  check" agrees with "Finished reading the cluster".
-- On an iPhone, Browser alerts explains Add to Home Screen instead of
-  "This browser can't show notifications". The phone's links all show
-  under one name each ("kwatch health"), "Search tips" says so, and an
-  unknown address says "Page not found".
-- The dashboard gzips pages, scripts, styles and JSON for clients that
-  accept it (`Vary: Accept-Encoding`; ETags and `304` still work); the
-  live stream is never compressed.
-
-- A release whose new revision serves every replica is no longer "failed" or "down" for an incident that already ended: a forward release that fixed an earlier break is what serves now.
-- A change links to where it came from: "Source: Argo CD app shop · commit 1a2b3c4 · image api:1.5", in "What changed just before", on the release line of Why? and on a blamed change's proof. Built only from what the objects carry: the GitOps application kwatch already names (linked when the new `app.gitOpsLinks` setting gives its web address, e.g. `argocd: https://argocd.example.com/applications/{app}`), the `org.opencontainers.image.source` and `.revision` annotations on the workload or its pod template (a commit is linked on github.com, gitlab.com and bitbucket.org; elsewhere the repository is linked and the revision is text; invalid values are ignored) and the image (linked on Docker Hub and Quay only).
-- Why? on an issue without a cause lists what kwatch checked for that issue and found fine ("its node is healthy", "its ConfigMaps and Secrets are there and did not change", "nothing near it was changed in the 30 minutes before it started") and what it could not check ("kwatch cannot read pod logs here."), instead of "kwatch checked 3 things and could read them all". A possible cause gets the same list as "Also ruled out: …". Nothing checked shows no list.
-- "What changed just before" says under each change why it is listed, from the links kwatch already holds: "The failing pods mount this ConfigMap", "This is the workload's own template", "This Service routes to the failing pods", "This is the node the failing pods run on". A change with no known link says nothing.
 - The issue page and the drawer head with a short title; the whole one is under "Full title" (and in the tooltip). At most three lines on a phone.
+
 - A row that settled on its own shows a muted "Was Urgent" (no red chip) on Issues and Activity.
+
 - Copy summary adds the proof line, who was alerted and when, and the cluster name (when the page knows it).
+
 - On a phone the proof line and log lines wrap at first ("Wrap lines" still switches it off), and the tab strip shows an arrow and a fade when tabs wait off the edge.
+
 - "Not acknowledged yet" in the top card comes with the acknowledge command to copy; the Alerts tab says "Why this level" when no alert was sent.
+
 - kwatch health says "N issues are waiting: kwatch hasn't read their namespace's labels yet" (counted in the side bar's dot) when announcements wait only for a namespace's labels, so they are not taken for issues out of scope; `/api/status` `kwatch.scopeWaiting` counts them.
+
 - An issue whose findings kwatch has held for 10 minutes because it can no longer read their kind (access lost, or reading it keeps failing) says "kwatch can't verify this right now: …" beside its level (`why.unverifiedReason`). No alert is sent for it.
+
 - kwatch health shows kwatch's own blind spots as notices (kubelet stats, permissions, license expired, invalid, pending or in use elsewhere, and the other optional parts `/health` reports as not working), counts them in the side bar's dot, and no longer says "working normally" while one is set.
+
 - The week's numbers on the Overview count the issues someone was alerted about ("Alerted", "Resolved", "Median time to resolve an alerted issue"); the issues that settled on their own are the line under them.
+
 - The side bar and the browser tab name the cluster (`app.clusterName`, or "unnamed cluster") with a "Non-production" badge when set; the sign-in page names no cluster.
+
 - The Impact tab no longer labels the issue's own object "Likely cause" when no cause was found.
+
 - A held issue says until when ("Paging held: cluster is scaling · until ~14:20"), and "Who was alerted?" says the page is held.
+
 - kwatch health: "Watching: every namespace" says "Watching" once, and a kwatch still starting says so once, in the verdict with its progress (the Overview too).
+
 - Issues between 900 and 1100 px keep the namespace as a second line under the title; titles no longer break inside words; Activity times stay on one line; "Show every time" drops today's date; the help text uses the page's words.
 
 - Dashboard sign-in limits are per client behind proxies that add a port. The dashboard listener and its credentials are retried if they fail at start, and the state is shown on health.
@@ -254,13 +799,21 @@
   - **Activity** is the feed. Its summary counts the whole window (`kinds` in `/api/activity`), "Show more" reads up to 200 changes (`limit`, 1 to 200, default 20), and rows are sentences ("api in shop: resolved after 12 min", "settled on its own") with the totals in words; a burst in one minute folds ("8 more resolved at 14:55"), and `/api/activity` resolves carry `lasted` in seconds. It leaves out changes nobody was told about (an issue that settled before alerting, its resolve, an earlier occurrence no message reached), so a rollout settling or kwatch restarting no longer fills the feed with blips; "Show N changes nobody was told about" adds them back, marked "Settled before alerting" (`?untold=1`; the API's `untold` parameter and count).
   - **kwatch health** (`/kwatch`, from `/api/status`, whose `kwatch` part holds what `/api/kwatch` used to) shows whether kwatch itself is working: restarts, coverage, where alerts go and its resources. It opens with "kwatch is working normally" (or what is wrong, in amber or red, with the reasons), says "kwatch is starting" while it loads instead of "working", says when it cannot tell what it watches, "Last heard from the Kubernetes API", "Alerts waiting to be sent" (only when some wait) and "Watching 233 of 233 resource types", says "counts are unavailable" when a channel has no counts, hides zero counters, turns memory, CPU and disk amber from 70% and red from 90% of their limit, and lays its cards out in equal-height pairs (Resources beside Where alerts go). It no longer shows "Likely wrong causes" (still in `/status`). A failing channel's banner says "Fix: update X in the installer" only when the channel refused the message (`perChannelHealth[].reason` is `provider_rejected`); otherwise "kwatch keeps trying", as kwatch's own notice does.
   - **Sign-in, install and the not-found page.** Sign-in is a short message and a password field, with "How to get the password" linking to the dashboard docs of the running version (its release tag; `main` for a dev or untagged build) instead of a `curl | bash` block. The not-found page links to the Overview and Issues. The dashboard can be installed as an app (Chrome or Edge: "Install kwatch"): its own window and icon, the number of urgent issues on that icon, a title bar in the page's colors, notifications with the kwatch logo, and a "Can't reach kwatch" page that retries when kwatch is restarting. Each browser notification sent is now logged. On a phone the nav reads "Health" for "kwatch health", so all four links fit at 390 px.
+
 - **The dashboard says what is behind an issue's level.** One plain line under the level chip says when kwatch lowered or capped it, or holds its page ("Lowered to Low: ...", "Not paged: non-production cluster", "Paging held: cluster is scaling"; the whole reason in the tooltip and the Alerts tab). The Overview says "Paging held while the cluster scales" and folds a quiet "N old problems not shown" line (the old problems kwatch opened no issue for, with the object, what is wrong and how many days ago; `oldProblems` in the API); the kwatch health page says "Non-production cluster: nothing pages".
+
 - **An issue that groups the leftovers of a removed or stopped controller lists them.** The Impact tab lists the objects (kind, namespace and name, and what is wrong with each; the first ten, then "Show all N"), a line in "What's wrong?" opens the list, and the Issues list carries the count (`leftoverObjects`).
+
 - The same words on every page: Urgent, Needs attention, Low, Quiet; "Alerted" for Slack or a pager; "Settled on its own"; "Browser alerts" (was "Notifications") in the side bar; "kwatch health" for the kwatch page link. Labels are stronger in both themes and dark command blocks have a visible edge.
+
 - Fixed: an issue's "last seen" stayed at its first alert while it went on (it is now the newest timeline entry); a release's restarts after it read 0 for a crash-looping pod seen just before the release was stamped; the "Why" of a release problem said "explains N failures".
+
 - A failed or timed-out request no longer freezes live refresh (the page kept its old data until reloaded), "Sign out" always ends on the sign-in page, and sign-in and push work behind a trusted proxy that rewrites `Host` (the proxy's `X-Forwarded-Host` is accepted). Each repeatable filter (`namespace`, `kind`, `node`, `mode`) takes at most 50 values, and `/status?format=json` answers 500 instead of 200 when the report is too large.
+
 - **Releases that went wrong** are shown with what they caused, not on a page of their own: an issue a release caused says so in its "Why", the Issues filters offer "Caused by a release that went wrong", and the Overview shows a "Recent bad releases" card, only when a release of the last 24 hours failed, went down or regressed.
+
 - **How it connects**: an issue's Impact tab draws the objects it touches and those one connection away (Ingress or route to Service, Service to workload, and the Services a workload calls where kwatch knows them), colored by the worst open issue, with the issue's own object outlined and a plain list below. A box with another issue opens it. The `/map` page, its `g m` key and `/api/map` are gone; the issue detail carries a `map` part (at most 24 objects, within the dashboard's scope).
+
 - The docs say plainly what kwatch cannot see: an app that hangs at start with no readiness probe is Ready to Kubernetes, so it is found only through its callers' errors or active probes (docs/architecture.md).
 
 - The kwatch page (`/kwatch`) and `/api/overview`, which carries the top of the Overview in one read. The kwatch page reads `/api/status`, whose `kwatch` part holds what `/api/kwatch` used to; the week's insights and trends are in `/api/overview`.
@@ -354,16 +907,6 @@
 
 ### Evidence (Pro)
 
-- The log of a container that failed and was never restarted, such as a
-  failed Job's pod (restartPolicy Never), is read once when the failure
-  is seen, within the crash-log round's 20 reads per round. Before, only
-  containers that restarted were read, so a Job deleted soon after it
-  failed (an Argo CD sync hook) left "logs: absent". The last lines of
-  every failed run the round reads (up to 50 per container, redacted, at
-  most 256 containers for 24 hours, in memory) are kept, and the Logs
-  section shows them, marked with when they were read, when the live read
-  finds nothing because the pod is gone.
-
 - A running container whose readiness, liveness or startup probe keeps
   getting an HTTP error status has its current log read (the last 50
   lines, redacted, within the crash-log round's 20 reads per round and its
@@ -431,108 +974,7 @@
 
 ### Incidents and messages
 
-- **A restart is invisible to readers.** After kwatch restarts, a
-  failure goes back into the incident it was saved with unless there is
-  new evidence; deletions of objects that can be a cause and RBAC edits
-  are saved, so "after the deletion of role binding X" keeps its cause;
-  a fix being watched still gets its "still failing" follow-up (unless
-  kwatch was down long after it); updates that arrive after the restart
-  are told; and the restart message names only problems people were
-  told about. Risk notes are never put back into a restored incident.
-- **Deleted while failing is not a recovery.** An object deleted while
-  it was still failing resolves as "… was deleted while failing" ("Job
-  X was deleted after it failed; it never completed."), never "healthy
-  again", and stays out of "Recovered at the same moment". One that is
-  recreated and then works is a recovery.
-- **One removed install is one incident.** Leftovers of a removed
-  controller or Helm release (its webhooks, Secrets, budgets) group
-  under the release or the missing object, which is said not to exist
-  rather than to have "no ready pods"; a webhook is tied to the Service
-  it really calls; workloads scaled to 0 but still routed group the same
-  way in a namespace, also after a restart.
-- **Failures join an incident only through a cause.** Workloads that
-  failed while nodes started no longer merge into an unrelated
-  incident of another namespace, and a release is never blamed for an
-  incident rooted in another namespace.
-- **A fix rollout that fails the same way is told once**: "still
-  failing N minutes after rollout X", with the cause unchanged; a pod
-  of the workload is never the cause of its own workload.
-- **An object's own creation is never its cause.** A new Job whose pods
-  exit says "Its pods exited with code 1. Cause not found yet", and the
-  creation stays listed as a recent change.
-- Titles follow the incident's current members: a title is rebuilt when
-  a failure joins or moves to another incident, and a related incident
-  is named by its title. A crash title carries the workload's own start
-  error ("api is down: it stops at start with …").
-- Risk notes (single replica, no readiness probe, no memory limit) are
-  no longer route reasons or provider "reasons" fields.
-- Scheduled operations: kwatch remembers the mass scale-downs and
-  scale-ups it saw (saved with its state, at most 32 over five days). One
-  that comes back within 30 minutes of the same time of day on at least
-  2 of the previous 3 days is scheduled: what it explains (nodes it
-  switched off or removed, workloads it scaled to zero and what depends on
-  them, their pods and endpoints) is held without a message until 15
-  minutes after the next scale-up is over, and each operation costs one
-  low-priority digest line ("Scheduled scale-down at 18:02 UTC (seen at
-  this time on 3 of the last 3 days): 27 workloads, 4 nodes."), which also
-  replaces the wake-up line in the morning. The first days behave as
-  before; a crash with its own cause, and anything that did not come back
-  after the scale-up, are told as usual. A routed workload a planned
-  scale-down set to zero and the following wake-up left there is now told
-  15 minutes after that wake-up was over.
-  What such a hold tells hours later states its real age at that time: a
-  node held overnight "has not reported for 13 hours", not the two
-  minutes it had when the scale-down began.
-
-- kwatch says "unknown" rather than guess: a cause at "possible" with a
-  close rival, or with nothing corroborating it (no counterfactual check
-  and no proof for it), is no longer named as the cause. The message
-  states the symptom and "kwatch could not confirm a cause", what kwatch
-  checked, and only its closing line names the candidate (or both
-  candidates of a tie) as a possibility. "Two possible causes" leads are
-  gone; Community tells no cause category for such an incident, and its
-  Pro line promises no fix. The incident and the dashboard keep the
-  candidate.
-  The scorecard counts such a cause as no cause stated, and reports two
-  lines next to its gates: "Wrong cause stated" and "No cause stated"
-  over the labelled cases, so the trade-off is visible.
-
-- A failure that returns within an hour of the resolve
-  (`ReopenWindow`) still reopens the same incident ("failing again"); one
-  that returns later is a new outage: a new incident linked to the old
-  one as its previous, so an unrelated outage hours later is not one
-  more message in an old thread. Within two hours of a page
-  (`RepageWindow`) it still notifies instead of paging again. Chat
-  threads are kept for the reopen for an hour after the resolve.
-
-- A CPU-architecture pin for a workload a GitOps controller or Helm
-  deploys says to set the nodeSelector in Git or the Helm values, like
-  the multi-arch image step, instead of a `kubectl patch` the next sync
-  would undo.
-
-- An announcement's incident record is written before the announcement is handed to delivery (which keeps it in its outbox at once), so kwatch killed in that moment no longer restores the incident as not announced and announces it twice. Only that incident's record is written then; the others stay as last saved.
-- After a restart, a failure joins its incident quietly only when the same object failed with the same reason before: an object that failed for another reason, while another member had this one, is noted as a new member. The state file gains an optional field, read as empty from older files.
-- An issue only a listing announced keeps the chronic reminder back-off until a message of its own reaches chat; a lowered tier, which only the pagers hear, no longer counts as one.
-- An incident that came back into scope (a maintenance window or silence ended) is announced within 30 seconds; the scope is no longer asked about every out-of-scope incident on every loop wake.
-- A cause revision that merges a settling incident into another no longer leaves a node-outage group or a crash gap pointing at the merged incident.
-
-- A title never tells a pod's health check as another object's: only a workload, its pods or containers lead with a readiness, liveness or startup check, so a node is no longer "not ready: its readiness check (/readyz on port 8081) answers HTTP 500".
-- A group's title leads with what its cause reaches: an object of another namespace grouped beside it (an expired TLS Secret of another app) no longer heads a group of webhooks whose Service has no endpoints.
-- The recovery of a group of workloads failing with one shared error speaks of its workloads ("cart in shop and five other workloads are healthy again"), never of an object a listing named earlier, and never names the error by kwatch's internal key ("Last affected: failure-signature …").
-- A recovery says "rolled back" by what the fix did, not by its revision number: `kubectl rollout undo` and a GitOps revert give the template they bring back the next revision number, so a fix that sets the blamed fields back to their old values, or that the history calls a rollback, is "rolled back to the earlier version (now revision 4)". The numbers decide only when the content cannot tell (a lower revision is a rollback, a higher one "rolled out revision N"); "a new revision fixed it" is said only when the fix set the blamed fields to new values after a revert.
-- A workload blamed on its rollout that now only says it is scaled to zero (or paused with an edit) gets no "Revert the change in Git" or rollback step.
-- The replica count no longer borrows one pod's wait: "has no ready replicas (0 of 2)" instead of "... for three hours".
-- Fix steps: a multi-CPU rebuild is pushed under a new tag (`<tag>-multiarch`) and the workload is pointed at it; the existing tag is never overwritten, and no build step is offered without the image. The grep of a controller's pods keeps only the header of the listing it reads (`NAME` or `POD`), with no word to replace. No step reads a Secret: the pods' specs are searched for where they use it and which keys they expect. A finalizer that no controller in the cluster handles gets a patch that drops only that finalizer from each held object, and a webhook configuration whose Service is gone (or that serves nothing and matches no object) gets a delete step; both only for a cause at least likely, and both labelled as changes. The finalizer patch is a JSON patch that first tests the finalizer is still where kwatch saw it, so a list another controller changed since is refused, not rewritten from kwatch's copy (the step says to read the list again then). The webhook delete needs proof that nothing needs the configuration (its rules match no object that exists now, or it is a leftover of its controller's absent backend), not only a missing Service, and says that its checks or changes stop applying and to reinstall the controller instead if it is still wanted. A workload a GitOps controller or Helm deploys is pointed at the rebuilt `-multiarch` tag in Git or its Helm values, not with `kubectl set image`, which the next sync would undo.
-- The check for an expired certificate no pod or Ingress uses says so, and that an app reading it through the API is not counted, instead of "0 means nothing does".
-- An issue a roll-up or startup summary named is introduced at most once in its whole life, also across restarts and after it resolves and reopens, and never with the content its last own message already told. A restart that only counts an issue as unchanged no longer owes it an introduction. The state file gains optional fields, read as empty from older files.
-- Reminders: an issue backs off (a day, 3 days, a week) only while it has no message of its own; after that it is reminded weekly. An introduction or a lowered page tier no longer restarts the back-off. A problem unchanged for 30 days is reminded at most every 30 days, counted from its latest news or, without any, from when it began. Nothing is reminded inside the restore grace after kwatch starts.
-- A restart no longer writes "joined" notes on an issue's timeline for the members it had before the restart.
-- The digest lists a problem that began more than 7 days ago and did not change in full once a week; the other digests only count it.
-- The first messages after a start wait up to 10 seconds for the Ingresses and HTTPRoutes to be listed, so they carry the dashboard link, and "dashboard links off" is no longer logged before those routes are listed. HTTPRoutes are discovered, so the wait also lasts until the first discovery has run (unless HTTPRoutes are turned off): before it, an HTTPRoute counted as listed at once.
-
-- A message that blames or lists a change adds one line linking it to its source when an address is known: "Source: Argo CD app shop · commit 1a2b3c4" (the GitOps app only with `app.gitOpsLinks`; the commit from the `org.opencontainers.image.source` and `.revision` annotations). Providers without links write "label: address"; the short note never carries a link, and Community messages none.
-- The evidence of a Pro message about an issue without a sure cause (Teams, email, the generic webhook's `evidence.checked`) says what kwatch checked for it, at most five items ("kwatch checked: its node is healthy; its image shows no pull errors and did not change; nothing in shop was changed in the last 30 minutes.", or "Also ruled out: its node and its image." under a possible cause), and what it could not check ("kwatch cannot read pod logs here.").
-- Changes now record the repository and commit a CI or GitOps tool set on the object; the state file gains two optional fields, read as empty from older files.
+- **Liveness and readiness failures are worded apart.** A liveness kill says the kubelet keeps restarting the container; a failing readiness check says so while the container runs.
 
 - Recovered CronJobs close. Finished helper containers in Job pods, a Job's brief create refusal, progressing ordered StatefulSet scale-ups and suspended CronJobs and Jobs do not alert.
 
@@ -544,8 +986,6 @@
 - While the cluster visibly scales (at least 3 nodes, or a fifth of them, added or removed within 10 minutes, such as a nightly shutdown or a morning wake), an incident made only of what scaling causes by itself (pods waiting for a node or starting on a new one, evicted or lost with a removed node, a node being removed, a node just added for its first 5 minutes, workloads and Services short of ready pods meanwhile) waits until the nodes have settled for 5 minutes plus 5 more, at most 30 minutes from when the failure began and at most 15 when users lose traffic or nothing serves. If it still fails it is told and pages as usual; if it cleared nobody hears of it. Only failures tied to the scaling wait (a pod without a node, on a node that left or joined, or created since the scaling began). Crash loops, OOM kills, failed image pulls, failures that began more than 10 minutes earlier and failures a change caused are never held. The wait survives a restart of kwatch. The dashboard shows "Paging held: cluster is scaling".
 - **New message wording.** A fix reads "Fix: change the image of container app in deployment/checkout (now registry.example.com/checkout:5.2)" (it was "Fix in: deployment/checkout → container app → image (…)"); the closing "Checked:" line is "Proof:"; "Also grouped:" is "Related alerts:"; "X is affected as well" is "Affected: X". Community says "Most likely cause: a config change." when the cause is certain and "Possible cause: …" when it is not (it was "Cause found: …" and "Cause found: likely …"). The Pro line is one sentence, "Pro shows which one and how to fix it, free during early access: kwatch.dev/pro", and only on an issue's first alert. Digests read "kwatch summary (prod-eu-1): one problem resolved. …". A resolve says how it ended ("It was failing for 13 minutes and recovered on its own", "a rollback fixed it"), and "NotReady for 2m" reads "has not been ready for two minutes".
 - Objects a removed or stopped controller left behind (webhooks that call its gone Service, its expired certificates, objects stuck on its finalizers) are one Low issue, "Leftovers of a removed or stopped controller (N objects)", not one issue per object; a leftover that blocks requests keeps its own issue and level.
-- Leftovers of one removed controller found by different detectors are one Low issue too: a disruption budget that selects nothing by the gone workload's labels, an autoscaler whose target Deployment is gone, a Helm release stuck uninstalling (Low after a day with none of its workloads left), an expired certificate named after it and objects stuck on finalizers of the API domain its webhooks serve join its webhooks' issue, rooted at the gone workload, else its Service, else its release ("Leftovers of removed controller …: N objects"). Two groups named after one operator are one. Workloads of one namespace scaled to 0 for over a day while routes still reach them are one Low issue for the namespace that lists them. A live failure never joins.
-- An old Low group of leftovers stays Low when a younger object stuck on the same controller joins it, after a restart too: no "material change" is sent. A leftover that flips between Info and Warning is not a rise; a live failure joining the group still raises it.
 - New `oldProblemDays` setting (default 30): a problem that was already old when kwatch first saw it opens no issue when it is Low (a Job that failed long ago, an expired certificate nothing uses), and is lowered to Low, with the reason on its issue ("Lowered to Low: already failing for …"), when it needs attention (an issuer failing for months). A new failure, a new onset or a finding that gets worse opens or raises the issue as usual; a critical problem, or one that loses users traffic, is never lowered. `0` turns it off.
 - A fallback provider that is rate-limited or backed off no longer holds the other alerts: the primary's worker no longer waits out the fallback's block; it retries the primary on its own schedule and uses the fallback once it is free. A fallback that is only busy with its own alerts is not taken for blocked: the failed alert takes its next free slot (at most five pacing intervals away).
 - Alert keys without `app.clusterName`: two clusters with no name that page the same account could merge or resolve each other's alerts. kwatch now warns at every start when a paging or issue provider is configured without a cluster name, and builds the key of every new incident from the cluster's own identity (the `kube-system` namespace UID, hashed, never sent anywhere). Alerts that are already open keep their key, so an upgrade or restart still updates and resolves them. Keys of named clusters do not change. Setting `app.clusterName` later changes the key of alerts that are open at that moment: close those by hand.
@@ -633,6 +1073,752 @@
   its resolve joins the roll-up's grouped recovery. An incident with its
   own thread still hears the tie, and a page still speaks.
 
+- **The restart summary does not wait ten minutes for loud problems.**
+  Restored incidents at notify or page whose findings are back are named one
+  settle after the sources synced; the rest, and the quiet ones, are named
+  when the restore grace ends. An incident a listing named within the last
+  hour is not listed again; when nothing else is, the short restart note
+  says how many are still open.
+
+- After a restart, a problem that was announced before and whose findings
+  only come back after the restore grace (for example a Deployment whose new
+  pod is created minutes after kwatch starts and is held while the cluster
+  wakes up) is now named in a restored-problems message when it is back,
+  instead of staying silent for days. As with every restored listing, a
+  problem a listing already named within the last hour is not listed again.
+
+- Fixed: an incident only a roll-up announced, whose new cause tied with
+  the cause the roll-up stated (no update sent), now tells the new cause
+  once the tie ends; the tie is part of the cause's identity.
+
+- Fixed: an incident that never alerted, one of whose failures moved to
+  another incident while another recovered in place, is kept as
+  "settled before alerting" instead of being dropped as a duplicate.
+
+- Dashboard links are real links. `Open in dashboard`, `Open dashboard`,
+  `Cause in dashboard` and `Earlier times` are now the clickable label of a
+  link in every provider with link markup: `<address|label>` in Slack and
+  Google Chat, `[label](address)` in the Markdown chats, trackers and the
+  structured `markdown` field, `<a href>` in Telegram and Matrix HTML and
+  `[label|address]` in Jira. Plain-text providers, mail and paging
+  details still read `label: address`; SMS, push and the structured Note
+  are unchanged. Only http and https addresses become links, and a size
+  cut drops a link line whole.
+
+- A flapping workload that is out of service says so first: "api in service-a
+  is not serving: its readiness check fails (connection refused) and it
+  keeps restarting", or "... its Service has no ready endpoint", instead of
+  only "keeps failing and recovering". The incident stays flapping.
+
+- Fixed: a deleted object is no longer listed under "Recovered at the same
+  moment", and a resolve that stopped watching an incident that is still
+  failing is never listed there either. Deleted objects that only a roll-up
+  named and that end in the same tick now share one message under "Deleted
+  at the same moment", so cleaning up a namespace is one message, not one per
+  workload.
+
+- The dashboard address in "Open in dashboard" links is found by kwatch itself.
+  When there is none, the Overview shows an "Alert links are off" notice and
+  the log says why.
+
+- Crash logs are captured more carefully: kwatch backs off for a while when the
+  API refuses pod logs, and the dashboard says crash output is not shown.
+
+- Each incident keeps a journal: snapshots of the failing containers, the
+  changes linked to it and its state transitions.
+
+- A resolve message says how many pods were affected, a repeat offender gets a
+  note, and an acknowledgement names who made it.
+
+- After a restart kwatch sends one short message that says why it stopped,
+  instead of listing the open incidents again, when every restored incident
+  still failing was already listed within the last hour; otherwise the
+  restored problems are listed as before. The same note is not sent twice
+  within that hour.
+
+- When the cause is not known yet, a Pro message says "Likely caused by: X;
+  kwatch is still checking." A resolve may add "Changed just before it
+  recovered", which never says the change was the fix. A resolve of an issue
+  kwatch stopped watching says it is not fixed.
+
+- Fixed: a new page could be closed by an older queued resolve.
+
+- Fixed: "Moved" could point to an incident that was never announced, after a
+  restart handover or a split node outage.
+
+- Fixed: false `LeaseStale` and `CronJobNotScheduled` incidents when the
+  Lease or CronJob data was stale.
+
+- Fixed: two lines of one message that gave contradicting causes.
+
+- Fixed: a tier rise after a restart was not called out.
+
+- Fixed: flapping incidents were dropped on a restart caused by a license
+  lapse.
+
+- Fixed: a lost page was not detected when the pager and its fallback both
+  failed.
+
+- Fixed: the outbox retry count was inflated.
+
+- Fixed: a grouped recovery could list problems that had not recovered.
+
+- A held announcement whose delivery panics now loses only that message; an incident that already paged is no longer paged a second time when an outage hold or the startup summary takes its announcement; a resolve whose tick panicked is retried on the next tick instead of being lost; and a flapping incident that starts paging keeps a route that matches critical-only pagers, so they hear the resolve.
+- A failure that kwatch finds already there when it starts, with an onset older than kwatch, waits the full settle (75 s) instead of the page settle (15 s) before it pages: one that is already clearing no longer pages 15 s after the start, while a real outage still pages once the settle has passed.
+- Reminders for low problems that nothing else tells (digest tier, or only named in a roll-up) back off: the first "still open" comes after a day, then 3 days later, then a week later and weekly from then on, instead of daily for as long as the problem exists. A rise, a new cause, new objects or a reopening starts them over; the count is saved with the incident. Notify and page reminders are unchanged.
+
+### Detection
+
+- A custom resource kind whose watch is stale or whose access was lost no longer raises its kind checks from the frozen cache (an approved CSR without a certificate, an unallocated ResourceClaim, a CRD not established, a missing route backend): they hold, like its conditions, until kwatch can read the kind again.
+
+- Namespace label scope waits (up to 30 s) for a namespace it has not seen yet.
+
+- A pod the kubelet rejected at admission ages like an evicted pod, from
+  its cluster start or creation time: after a kwatch restart old rejected
+  pods are no longer raised as new Critical alerts.
+
+- A Job pod's failure that was advisory while retries remained becomes a
+  real failure when the Job gives up; a changed symptom mark or blamed
+  setting updates the incident's copy without a message.
+
+- An unready pod that was already serving is judged by the NotReady
+  threshold, not by its startup probe budget.
+
+- A missing Ingress or route backend gets its grace (now 90 seconds) from
+  when the Service went missing, so a Service recreated under an old
+  Ingress no longer alerts at once.
+
+- Fixed a crash on a Preempted event that names no pod; the unschedulable
+  node check samples nodes evenly across large clusters and reads them once
+  per pass; a custom resource's failing time ignores conditions without a
+  time.
+
+- A crash loop stays one finding through the seconds its container runs
+  between two back-offs, instead of clearing and coming back each time.
+
+- A pod waits quietly while an init container runs; a WaitForFirstConsumer
+  claim waits while its pod is not yet scheduled; a node condition's wait
+  starts when it turns true; a detach error must last 5 minutes.
+
+- Volume usage, unused claims and unused Services are advice unless writes
+  fail (no space left, quota exceeded); a claim of a workload scaled to 0
+  is not unused.
+
+- Maintenance annotated on a workload holds the pods it runs.
+
+- Indexed Jobs with a retry limit per index are judged per index.
+
+- Disruption taints of other autoscalers and of a shut-down node read as a
+  drain; any controller's warning about an unaddressed LoadBalancer
+  Service is quoted by its waiting finding.
+
+- Inventory: debug (ephemeral) containers are modelled on their own and
+  never judged with the workload; unset status times are not recorded;
+  a pod's grace is its deletion's while it is deleted; kubelets are reached
+  by ExternalIP or hostname when a node has no InternalIP; a CRD version
+  change hands its watch over instead of reporting objects gone; a failed
+  discovery keeps the kinds the budget left out. The chart grants `get`
+  on `/version` for version skew.
+
+- A fail-closed admission webhook whose backend Service is gone or has no
+  ready pods is judged by its rules (operations, resources, scope,
+  namespace and object selectors): when they cover create or update of a
+  resource with objects that exist now, the finding says "rejects creates
+  and updates of pods right now: it fails closed and its backend Service
+  ... is gone"; when they cover only resources with no object, such as
+  custom resources whose definition was removed, it is a digest line and
+  sends no notification; when kwatch cannot tell, the finding says so. A
+  webhook that ignores failure is unchanged (digest only).
+
+- A pod's single sandbox failure (`FailedCreatePodSandBox`,
+  `NetworkNotReady`) waits a minute for the kubelet's retry before it is a
+  finding; a second failure counts at once. A node's sandbox finding needs
+  a pod that has still not started, and a node in its boot window makes
+  none: its network plugin is warming up. Address-assignment failures on
+  a node younger than the boot window ("failed to assign an IP address")
+  are held like any other sandbox failure and are reported once the node
+  is old if the pod still has not started.
+
+- A Service's "N of M backends ready" waits from the last change of its
+  endpoint count, not only of its ready count, so a backend added by a
+  scale-up or a replacement has its time to start.
+
+- A release is dated by its ReplicaSet's creation (or the revision change
+  kwatch saw, for a rollback), not by its oldest pod: pods of an old
+  revision recreated by a node rotation or an eviction are no new
+  rollout. A release is followed past its 15-minute window only when it
+  was reported inside it.
+
+- A missing IngressClass, PriorityClass or RuntimeClass is reported only
+  after it has been absent for two minutes from kwatch's first sighting,
+  so an object that is briefly missing from the model at start-up is not
+  reported.
+
+- A Warning event whose message reports a failed delete of an external
+  resource that is still in use ("DeleteLoadBalancer ... ResourceInUse",
+  "is in use", "DependencyViolation", "still attached") is a warning
+  finding at its first occurrence, with the count the Event object keeps
+  across restarts; it waits for the digest like other unknown events. An
+  object that is itself being deleted keeps its stuck-deletion finding,
+  which quotes the event.
+
+- Probe findings carry a "probe result" evidence ("HTTP 500", "timed
+  out", "connection refused"). A readiness check the running application
+  answers with an error status says so: "keeps failing its own readiness
+  check (HTTP 500) while it runs". A liveness kill says the check failed
+  and the kubelet restarts it ("keeps failing its liveness check (HTTP
+  500), so the kubelet keeps restarting it") and is recognized when the
+  kill ends in SIGKILL (exit 137) after the grace period, not only in
+  SIGTERM; a memory kill stays a memory kill. A liveness failure of a
+  container that exited on its own with an error is worded as that
+  exit ("keeps exiting on its own with an error (exit code 1)"): the
+  probe only fails while it is down. Without a readiness probe, a kill at
+  the end of what liveness allows with the probe refused counts as a kill
+  before the start finished.
+
+- A CronJob's repeated-failure finding is dated from the start of its
+  failure streak (the first failed run kept, or the last success when the
+  earlier Jobs are gone), not from the latest failed run.
+
+- VolumeAttachments record the finalizers that hold their deletion.
+
+- A container whose last run ended with a non-zero exit now has its
+  previous log read by the Pro crash investigation whatever the exit
+  family (a segfault, an abort, a plain exit 1) and whatever the
+  incident's state, flapping included; before, only crash-loop, error and
+  failed modes led the read, so a container that exited 139 and was then
+  killed by liveness had no captured log lines.
+
+- A container's readiness and liveness probe failures are now kept apart:
+  the kubelet reports both as `Unhealthy` events, and a liveness event used
+  to replace the readiness note's message and count. Notes now carry a
+  topic (recorded logs gain an optional `topic` field), each probe kind is
+  judged on its own newest event, and a readiness failure between crashes
+  is reported next to the liveness one. A probe finding notes the
+  container's restart count, and the incident's timeline records the
+  failure count and the kubelet's last message ("Container keeps failing
+  its readiness probe: 23 failures, last: Readiness probe failed: ...").
+
+- Exit codes 139 and 134 are worded after the program's last words: with
+  an unhandled-exception line in the termination message or previous log
+  (.NET, Java, Node and the like) the summary says "crashed with an
+  unhandled exception (exit code 139)"; otherwise 139 says "crashed (exit
+  code 139, signal SIGSEGV)" instead of "a segmentation fault". Reasons
+  and modes (`ContainerExitSegfault`, `Exit.Segfault`) are unchanged.
+
+- Fixed: a liveness kill whose program exits 1 (or any code) on SIGTERM
+  is a liveness kill, not "keeps exiting on its own": the kubelet's
+  "failed liveness probe, will be restarted" note within 2 minutes of the
+  end of the run decides, as on the dashboard (one shared test).
+
+- The cluster DNS servers are found through the DNS Service
+  (`kube-system/kube-dns`, `openshift-dns/dns-default`, or a kube-system
+  Service named for CoreDNS or selecting `k8s-app=kube-dns`), then its
+  pods and their owners of any kind. OpenShift's DaemonSet, RKE2's
+  `rke2-coredns-rke2-coredns` and Helm installs with a release prefix are
+  now recognized for DNS metrics and DNS outages; the coredns and kube-dns
+  names remain the fallback.
+
+### Root cause
+
+- **A cause from a dependency named in the log.** A workload whose own last words say it could not connect to a dependency is explained by that dependency (new `log-names-dependency` row).
+
+- Causes are looked for back to the start of the failure, up to 7 days (`MaxChangeAge`). An unrelated older failure of the same workload does not widen that.
+
+- A missing image pull secret is blamed only when a pull fails for it, including Docker Hub's "may require authorization" answer.
+
+- Pod replacement, node taints set by Kubernetes, scales and a controller's own child objects are not credited as the fix.
+
+- A container that stopped with a fatal error at start (an unhandled exception, a panic, an invalid or missing setting, "exec format error", a cloud API refusing its identity or finding no credentials such as AWS `AccessDenied`, Google Cloud `PERMISSION_DENIED` or Azure `AuthorizationFailed`, or "read-only file system") before a probe killed it (exit 137 or 143) is no longer blamed on a probe budget ("its containers get too little time to start"): the release that shipped it stays the cause on every evaluation, and the line is quoted. On the dashboard the log line leads the proof, before the liveness probe.
+
+- A probe aimed at a port the container does not declare is blamed only when it could not connect; a probe that got an HTTP status (such as 500) reached something listening.
+
+- When a log line names several clients, the dependency is read from the
+  one nearest the failure, in the same clause or on the port the call used;
+  a URL path segment such as `/users/redis` is not taken for a client.
+
+- Dependency detection also recognizes Kafka's "Connection to node … could
+  not be established", libpq/psycopg2's "could not connect to server … host
+  "X" … port N" and "connection to server at "X" (…), port N failed", and
+  .NET SqlClient's "error occurred while establishing a connection to SQL
+  Server".
+
+- A Service whose backends are pods of a workload that run but are not
+  ready, before anything about those pods has a finding, no longer
+  explains its callers or itself: rows `called-service-backends-not-ready`
+  and `backends-not-ready` root the cause on the workload at a prior that
+  keeps it below high confidence. Pods that themselves call a Service
+  with no ready endpoint are not counted: their readiness may be the
+  symptom of what they call. An init container that waits for the
+  Service keeps the Service as its cause.
+
+- A Service that only a pod's configuration names, and that does not
+  exist, explains a crash only when the crash's own error line names it;
+  a crash whose log is not read yet is no longer blamed on the name.
+
+- A volume attachment whose detach failed, or whose volume or node is
+  gone, is its own root: its storage driver's attacher finalizer is
+  handled and cannot finish, so the finalizer is not blamed as
+  unhandled (for any driver).
+
+- New row `log-names-dependency`: a workload that crashes or exits and
+  whose own last words say it could not connect to a dependency is
+  explained by that dependency, at likely confidence at most (text is
+  never proof): "api in service-a keeps crashing, likely because it cannot
+  connect to Redis (from its log: "...")". A small table of
+  connection-failure words and client names (Redis, PostgreSQL, MySQL,
+  MongoDB, Kafka, RabbitMQ, Elasticsearch, Memcached, Cassandra, SQL
+  Server, and well-known ports) reads the dependency; the row needs a
+  crash or error exit and ignores the kubelet's probe messages. A host
+  that is an in-cluster Service with no ready endpoint, or failing
+  backends, stays with the called-service rows; a host outside the
+  cluster that one workload alone fails on stays that workload's own
+  problem, as before; several workloads naming one dependency stay with
+  the shared rows. The fix step checks the Service and its endpoints when
+  the host is one, else the address in the workload's configuration.
+  Community says "Cause found: likely a dependency." "Could not connect",
+  "unable to connect" and "Connection to host:port refused" now count as
+  failed calls for the called-service rows too.
+
+- Fixed: the log-names-dependency rule reads timestamped lines. A time
+  ("2026/11/03 12:30:45", klog "E1103 12:30:45.123", ISO
+  "2026-11-03T12:30:45Z") is never a host, so such lines are explained
+  and two workloads no longer share a dependency called "12". A host is
+  an IP address or a name that starts with a letter.
+
+- Fixed: a URL's user and password are not its host and port.
+  "postgres://admin:12345@db:5432/app" names PostgreSQL at db:5432, and
+  every dependency host and quoted log line in a message is redacted.
+
+- Fixed: a client named in another clause of the line ("request timed
+  out after 30s; kafka consumer started") no longer names the
+  dependency. The client or host must be within six words of the failure,
+  in its clause, or in the exception or client class name.
+
+- Fixed: a new Deployment, StatefulSet or DaemonSet that crashes with a
+  connection error is no longer blamed on its own first rollout. Creation
+  alone (also a delete followed by an immediate recreate) is not a change
+  for that error; a real template change is still blamed.
+
+### Delivery and providers
+
+- **Discord incidents are an embed again**, in both editions.
+
+- AWS SES and SNS also take the JSON APIs' `ExpiredTokenException` and `UnrecognizedClientException` refusals as an expired or invalid token, and fetch new role credentials for them as for `ExpiredToken` and `InvalidClientTokenId`.
+
+- An SES provider with a China region (`cn-…`) and no `endpoint` does not start and the log says why: SES is not offered there. SNS in China regions is unchanged.
+
+- AWS SES and SNS can use the pod's IAM role: IAM roles for service
+  accounts (web identity) or EKS Pod Identity, refreshed before they
+  expire and fetched again once when AWS refuses them; the keys become
+  optional. China regions use `amazonaws.com.cn`, a new `endpoint`
+  setting overrides the URL, a static `sessionToken` logs a warning, and
+  its expiry reads "AWS session token expired". The EC2 instance role
+  is not used.
+
+- Fixed: an incident PagerDuty or ilert heard below Urgent that rises to
+  Urgent now pages. Both keep the urgency an alert was opened with, so
+  kwatch opens a second alert under a `-page` key and closes the first;
+  later updates and the resolve go to the `-page` alert.
+
+- Fixed: a page announcement that finds its provider queue full takes the
+  place of a routine job (or waits in the backlog), instead of landing in
+  the overflow summary that pagers skip, so the alert still opens.
+
+- Fixed: when a fallback takes an opening after the primary failed, the
+  primary's later resolve is sent as "opened and resolved", not as a bare
+  resolve of an alert it never heard of.
+
+- Fixed: an overflow summary that a failed send restored is retried while
+  the worker is idle, and a shutdown sends the pending summary of every
+  provider.
+
+- Fixed: a provider request has a 2 minute deadline, and one that outlives it
+  stops counting as progress, so a hung send is seen by the stall watchdog.
+
+- Fixed: one rejected message (a single 400) no longer marks a provider as
+  refusing; only 401, 403, 404 and 410, a refused credential, or three
+  rejections in a row do.
+
+- Fixed: a fallback waits for its own send slot and block, and its failures
+  back it off like any provider.
+
+- Fixed: jobs created before Start that do not fit a provider queue wait in
+  the backlog instead of being dropped.
+
+- Fixed: delivery counters no longer count a shutdown cancel as a failed send
+  or a summarized job as a dead letter, and count a job dropped at shutdown;
+  a 5xx that mentions a quota is no longer shown as "message too long".
+
+- Discord incidents are an embed again: the headline as the title, the
+  cause, proof, log quote and fix in the description, color by status,
+  and kwatch, the cluster and the time in the footer. The embed stays
+  within Discord's limits (description 4096, embed 6000) by cutting the
+  proof, never the fix, and without one field per section, which broke
+  long messages before (#194, #416). Mentions are neutralized, thread_id
+  still works, and plain notices stay message content of at most 2000
+  characters. This changes Discord output in both editions.
+
+- Messages now stay within the length limit of Alerta, Flock, Google Chat,
+  IFTTT, Mattermost, Rocket.Chat, Signal, SNS, Splunk, Teams, Teams Workflow,
+  WeCom and Zulip.
+
+- Pushover keeps cancelling the newest alarms beyond 1000: past that it
+  forgets the oldest receipt, not the new one.
+
+- SNS receives the paging-only messages.
+
+- SES, SendGrid, Mailgun and Resend send the HTML layout beside the text.
+
+- Fixed: an IFTTT webhook that answers 2xx with plain text counts as sent,
+  not failed.
+
+- Fixed: the SNS subject of a plain message is ASCII and within 100
+  characters, like an incident's, so SNS no longer rejects it.
+
+- Fixed: a GitHub Enterprise server URL with a trailing slash works.
+
+- Fixed: Slack webhooks and Discord do not follow redirects and read capped
+  answers, like the other providers, and Discord sends to the host of the
+  configured webhook URL.
+
+- Jira finds an incident's issue through the newer `/search/jql` endpoint
+  when the server has retired `/search`.
+
+- Sensu Go events carry `entity_class: proxy`, the namespace in both
+  metadata blocks and a check interval, which the events API expects.
+
+- Fixed: a provider panic during the shutdown drain or the overflow summary
+  flush keeps the message for a retry instead of stopping kwatch, and the
+  drain skips superseded or expired messages like the worker does.
+
+- Fixed: messages folded into the overflow or hourly summary keep their
+  outbox record until the summary is sent, so a restart before then still
+  sends them.
+
+- Fixed: when a queued message that opens an incident is replaced by one
+  that does not, the next message announces the incident at that provider,
+  as it does after a failed opening send.
+
+- Fixed: the provider failure notice suggests updating the settings only
+  when the provider rejected them, and the recovery notice no longer claims
+  a count of sent alerts.
+
+- Fixed: the roll-up page holds one page per cluster-scoped root (such as
+  each node), not one for all of them.
+
+- Fixed: a restored incident that resolves at the end of the warm-up is not
+  listed in the restored summary.
+
+- Fixed: an incident that falls back from page to notify while held by an
+  outage or the startup or warm-up summary still sends the paging providers
+  their "no longer urgent" update.
+
+- Fixed: a joint recovery releases the held announcements of every incident
+  it closes, not only the leader's.
+
+- Alert keys sent to PagerDuty (255 bytes) and Datadog (100 bytes) are capped with a readable prefix and a short hash when too long; shorter keys are unchanged. A message cut for length no longer loses everything after a lone `<` in its text.
+
+- ClickUp now searches the list for the incident's marker before creating a task, so a create that timed out no longer leaves a duplicate; Gitea lists the newest open issues instead of using its asynchronously indexed text search.
+
+- A resolve whose state change failed and was retried no longer posts the resolve comment twice (GitHub, GitLab, Gitea, Jira, ClickUp).
+
+- Vonage sends `type=unicode` when the text has characters outside GSM-7 (the status emoji), so the SMS no longer arrives garbled.
+
+- Feishu keeps the whole request body under its 20 KB limit; Teams, Telegram and Mattermost plain messages, Matrix events and PagerDuty details and output are cut to their providers' size limits instead of being refused.
+
+- Startup config checks: GoAlert no longer requires the unused `serviceId`, Splunk adds `/services/collector/event` to a URL without a path, Webex rejects both `roomId` and `toPersonEmail`, and Gitea and Home Assistant escape path segments.
+
+- ilert now posts to the documented Events API (`https://api.ilert.com/api/events`) with the integration key in the JSON body instead of the `/api/v1/events/push/<key>` URL, so the key no longer appears in the request path, and the undocumented `message` field is dropped (the same text is in `details`).
+
+- ilert sends `priority` as `HIGH` or `LOW`, the only values its Events API documents: a configured `CRITICAL` (or any letter case) is still accepted and sent as `HIGH`, and an unknown value is logged and replaced by `HIGH`.
+
+- ClickUp creates a task with the documented `markdown_content` field (the previous `markdown_description` appears only in ClickUp's response examples), so the Markdown description is not dropped.
+
+- The Webex setup descriptions now say to set exactly one of `roomId` or `toPersonEmail`.
+
+- Email waits up to two minutes for the server's answer to the end of the message (spam checks can be slow). If that answer never comes, the mail is not sent again, since it may already have been delivered; the log says so.
+
+- Email recipients may be separated by semicolons as well as commas.
+
+- A zero or negative size limit when cutting a message now sends no text instead of the full text, and plain text that merely contains `<a b="` is no longer cut short like an HTML tag.
+
+- Issue trackers post the resolve comment again after an incident recurs, even if an earlier resolve never finished closing the issue.
+
+- A resolve is never louder than its alert on ntfy, Gotify and Pushover: the
+  configured priority is capped at the provider's normal level (ntfy 3,
+  Gotify 5, Pushover 0), and the new optional `resolvedPriority` sets it
+  (ntfy 1-5, Gotify 0-10, Pushover -2 to 1). Gotify resolves used the
+  server default and are now capped at 5.
+
+### Security
+
+- Built with Go 1.27.4 (GO-2026-6859).
+
+- A URL such as `http://registry:4873/@scope%2fpkg` or `https://api:8443/v1/users/@me` is no longer mangled by credential redaction; real `user:password@host` is still redacted.
+
+- Secrets hidden behind terminal color or control codes in logs are now
+  redacted.
+
+- Redaction also removes a bare `user:password@host` (for example
+  `admin:s3cret@db:5432`), not only the one inside a URL.
+  It also catches passwords with `# / ? ; ^ { } :` or after a backtick,
+  brace or key colon (`dsn:admin:pw@db`), and leaves package versions such
+  as `npm:lodash@4.17.21` and `cluster_name:rabbit@host` values alone.
+
+- Root-cause text no longer takes the tail of a password that contains "@"
+  (for example `postgres://app:Pa@55word@db.prod:5432`) for the host.
+
+- Email (SMTP) alerts refuse cloud-metadata destinations, by host name or
+  resolved address, like the HTTP providers.
+
+- The dashboard's 400 page for an unparsable request sends the same
+  security headers as every other page, plus HSTS in shared mode over
+  kwatch's own TLS.
+
+- Mattermost and Rocket.Chat no longer ping users named in workload text, and
+  emails and URLs in it are no longer mangled.
+
+- WeCom and Teams Workflow escape Markdown in workload text.
+
+- The Slack SDK client no longer follows redirects and reads a bounded
+  response.
+
+- Provider sends to a cloud metadata address are refused for good, checked
+  on the URL and again on every resolved address: 169.254.169.254 and all
+  of 169.254.0.0/16 and fe80::/10, fd00:ec2::254, 100.100.100.200,
+  metadata.google.internal and metadata.goog. The send trail says "blocked:
+  cloud metadata address". Private and in-cluster addresses still work.
+
+- The image build context leaves out key and credential files (`*.pem`,
+  `*.key`, `*.crt`, `*.p12`, `*.pfx`, `*.jks`, `.env*`, kubeconfigs,
+  `id_rsa*`) at any depth.
+
+- Dashboard sign-in is hardened: `X-Forwarded-For` counts only when it is a
+  valid IP address, the failure limiter tracks at most 10,000 clients, only an
+  `Authorization: Bearer` header is a token (the scheme in any case) and tokens
+  are compared in constant time.
+
+- License renew and deactivate requests carry a signed random nonce, as
+  activation already did.
+
+### Performance and operations
+
+- An API server outage no longer restarts the pod. A process that loses the
+  state lock Lease stops sending and writing as before, then rejoins the
+  election in the same process: a new election, the Lease-holder check and a
+  new state file claim, exactly as at a start. `/healthz` keeps answering
+  meanwhile, `/health` shows `leader-election` degraded with
+  `leadership_lost`, and `kwatch_leadership_rejoins_total` counts the
+  rejoins. kwatch still exits when it cannot prove the old session stopped:
+  the session did not end in time, the state file stayed held, or delivery
+  did not stop. The startup `KwatchConfig` list is retried while the API
+  server is unreachable (5xx, 429, timeouts, refused or reset connections),
+  with a 15-second limit per attempt and waits from 1 to 30 seconds: for
+  about 4 minutes on a first start, then exit 1 as before, and until a stop
+  during a rejoin, with `leader-election` showing `api_unreachable`.
+  Forbidden still fails at once and NotFound still means no CRD.
+- Optional components (telemetry, upgrader, rbac, alive, threads,
+  state-compactor, heartbeat, crd-watcher) no longer pretend to report
+  progress to the supervisor. Stall detection was never possible for them,
+  since a timer touched their progress; they are still restarted after a
+  crash or an unexpected return. Stall detection stays on the required
+  components.
+- Custom resource watches that keep failing with server errors or timeouts
+  are no longer trusted silently. After 2 minutes without a list or watch
+  getting through, a watch that never synced shows `cache_sync_failed`
+  instead of `cache_sync_pending`, a synced one is marked stale, and both
+  are named in `/health` coverage and the dashboard. Custom resource and
+  generic condition checks hold over a stale kind: they neither raise nor
+  clear until the watch gets through again, as CronJob schedules already did.
+- Kubernetes 1.23 or newer is documented as the minimum; on older clusters
+  HPA, PodDisruptionBudget, CronJob and EndpointSlice checks may be
+  unavailable. kwatch logs one warning at start on an older server; the chart
+  does not block the install.
+- The send trail is saved in the state file only while the dashboard runs,
+  its only reader; the delivery outbox is kept as before.
+- An older state file is migrated in place instead of reset, once a release
+  ships a migration step for its version: one transaction with the version
+  bump, after a `state.db.pre-migration-v<N>` backup copy when the volume has
+  room. A failed migration resets as before (`kwatch_storage_resets_total`
+  `reason="migration_failed"`), keeping the file as it was before the attempt.
+- The operations guide explains the restart gap on another node (the
+  `ReadWriteOnce` volume's detach and attach) and that a zonal disk keeps kwatch
+  `Pending` while no node in its zone can take it.
+- Ordinary log lines are no longer marked as errors by log collectors. kwatch used to write every line to stderr, which Datadog, Fluent Bit and Cloud Logging read as an error. INFO and WARNING lines now go to stdout and ERROR and FATAL to stderr, with the line format unchanged. `KWATCH_LOG_FORMAT=json` (or `app.logFormatter: json`, which the variable overrides) writes one JSON object per line with `ts`, `level` (`info`, `warning`, `error`), `msg`, `caller` and the key/value pairs as fields, errors on stderr and the rest on stdout.
+- Audit lines (Pro) carry a `message`, one short sentence such as `deployment/service-a in prod: alert updated (still open)`, and a `level` (`info` for the digest and silent tiers, `warning` for notify, `error` for page), so log tools no longer show blank rows. Every existing field is unchanged.
+- The state file is rewritten while running when it is at least twice the data it holds, not only when most of it is free pages. Keys written in no particular order leave bbolt's pages about half full, and the file is mapped into memory, so a file of 178 MiB holding 75 MiB of data cost about 150 MiB of the container's working set; a rewrite halves it. A copy that would not make the file smaller is dropped and logged once, and the next rewrite waits until the file is twice the size that copy had (that size is kept in the state file, so a restart does not copy it again); a copy a crash left behind is deleted when the file is claimed, so it no longer counts against `KWATCH_VOLUME_LIMIT`. The `self-health` line adds `goHeldMiB` (the memory the Go runtime holds) and `goReservedMiB`, and the Resources card says the memory figure includes the mapped state file.
+
+- Reading which dependency a failed connection names is near linear: a long retry loop repeating a failure and a client name no longer costs seconds per line (a 12 KB line took 40 s, now about 1.5 ms; the text read is also capped at 1 KiB).
+- A clock stepped back (an NTP correction, or a restart after one) no longer delays an incident's first message by the size of the step; its hold counts from the corrected time, and no duration is ever printed as negative.
+- A config file with many unknown keys is checked in one pass and reports at most 50 of them, the rest counted in one warning ("1450 more config keys are not recognized and are ignored").
+- The flight recording keeps the text most causes are read from, scrubbed instead of dropped: a crashed container's first error line, Warning event and condition messages, probe and volume errors and change causes. Credentials go; object and namespace names inside the text get the same pseudonyms as everywhere else in the recording, so a message still names its object; images, email addresses and outside host names get pseudonyms; each text is cut to 512 bytes; changed field values are never kept. A `kwatch replay-export` of a real incident now replays with its evidence. `persistence.flightRecorderText: false` (`KWATCH_FLIGHT_TEXT=false`) drops all free text as before. Read an export before sharing it: scrubbing is a pattern match.
+- The cause self-check also keeps its likely misses by name (Pro): incidents whose recovery followed a change to something other than the cause they named, at most 50 over 7 days. `/status` lists each with what changed instead and the `kwatch replay-export` window to export it. Display only, like the counts.
+- Cold start on large clusters is about four times faster.
+
+- The state file is written less often for usage history: unchanged records
+  are not written again.
+
+- `/health` and `/api/coverage` use one set of coverage reason codes. The
+  names `/health` used before are still accepted on input.
+
+- New health components `pod-logs` and `usage-history`, and a new reason
+  `trail_restore_failed` for the delivery outbox.
+
+- `kwatch lint` warns when a rule names an alert reason that was removed
+  (`ContainerCannotRun`, `Killed`, `DeploymentProgressingFalse`,
+  `DeploymentAvailableFalse`, `StatefulSetConditionFailure`,
+  `DaemonSetConditionFailure`, `ResourceHigh`, `ResourceCritical`); with
+  `--strict` it fails.
+
+- A cold start that restarts again inside the two-minute startup window keeps the roll-ups, digest and listing of the earlier run, and a deposed leader whose store was claimed by a newer one now stops running instead of sending on.
+
+- A large cluster no longer restarts in a loop at startup: the pipeline may take as long as liveness allows (5 minutes) to build, restore and finish its first pass before a stall is declared.
+- A panic in a source, the dynamic watch or its retirement is logged and counted instead of crashing the process.
+- A watch that had synced now retries through a short refusal (a CRD being recreated, an API restart) for about 90 seconds before the type is refused or its entities are retired, and any CRD or APIService change retries refused types.
+- A failed heartbeat ping is retried after 10 seconds, doubling up to a minute, instead of after a whole interval; `heartbeatMonitor.interval` must now be 0 or at least 30.
+- `dashboard.port` may equal `healthCheck.port` when the health check is disabled.
+- A failed state file rewrite no longer delays the next attempt.
+- A failed state file rewrite is retried after 10 minutes, doubling up to 6 hours, instead of copying the whole file on every compactor pass.
+- A source that panics now fails the pipeline, so it is restarted with its inputs, instead of leaving one input dead while kwatch looks healthy.
+- A fenced state store while this replica still holds the leader lease now ends the leader session (the replica stops being ready) instead of leaving it ready with no pipeline.
+- A tick that panics after it decided an announcement or an update no longer leaves the incident believing it was sent; the next tick decides it again.
+- The pod placement check no longer reuses a node sample built for another model or before nodes or pods were added at the same instant.
+
+- The install one-liner is now
+  `bash <(curl -fsSL https://kwatch.dev/kwatch.sh)`. The old
+  `bash -c "$(curl ...)"` form failed on Linux with "Argument list too
+  long".
+
+### Helm chart
+
+- `scripts/check-manifest-parity.sh` now renders the chart (`rbac.mode=full`) and fails with a diff when the Deployment (image repository, env names, probes, security context, resources, strategy, volumes) or the RBAC rules of `deploy/deploy.yaml` drift from it, and its probe-timeout check no longer matches 30 or 300.
+
+- `kwatch-scorecard` exits 2 with a message when the input holds no audit entries (`-allow-empty` accepts it), reports how many lines were skipped as not audit entries, and `-h` exits 0.
+
+- Documented: in an offline render (`helm template`, Argo CD) a change to the config Secret does not roll the pod; restart the Deployment, set a checksum in `podAnnotations`, or use a reloader. A rollback to a build with an older state schema loses open incidents and baselines.
+
+- The pod has a `startupProbe`. The memory request stays 128Mi (limit
+  512Mi), so upgrades with an older 128Mi limit keep working; set it to
+  256Mi or more on large clusters.
+
+- Changing the dashboard password restarts the pod.
+
+- `KWATCH_DASHBOARD_ENABLED` and `KWATCH_DASHBOARD_TRUSTED_PROXIES` are always set,
+  on or off and with the list of trusted proxies (empty when off).
+
+- A trusted-proxy range wider than /16 (IPv4) or /48 (IPv6) logs a warning at
+  start: any peer inside it can name any client and claim https. Sign-in
+  failures through one proxy are capped at 1,000 a minute, IPv6 clients count
+  under their /64, and a full failure table forgets its oldest client instead
+  of locking out new ones.
+
+- A password chosen in `existingSecret` must be typed exactly; only the
+  generated `XXXX-XXXX-XXXX-XXXX` password is accepted in any case and without
+  dashes.
+
+- An edition change stops the dashboard of the old edition before the new one
+  starts, so it never keeps serving after a downgrade.
+
+- A state file's cached lease counts only with a valid signature, so an
+  edited state file cannot start kwatch as Pro or unlock `replay-export`.
+
+- Rendering fails when `dashboard.port` equals the health port, or when the
+  NetworkPolicy would deny everything.
+
+- The dashboard NetworkPolicy rules no longer depend on
+  `networkPolicy.allowDefaults`.
+
+- `config.investigation` is accepted.
+
+- The least-privilege RBAC covers the Gateway API `udproutes`,
+  `backendtlspolicies` and `listenersets`.
+
+- The install notes say how to open the dashboard and recommend the Pro
+  heartbeat (`config.heartbeatMonitor`).
+
+### Upgrade notes
+
+- **New state buckets.** `trails` and `usage` are added to an existing state
+  file when kwatch opens it; there is nothing to migrate.
+
+- **Removed alert reasons.** A rule that names one of the removed reasons still
+  loads and matches nothing; `kwatch lint` now warns, and `--strict` fails.
+
+- **Coverage reason names.** `/health` shows the shared reason codes; the old
+  names are still read.
+
+## v1.1.0 (2026-10-22)
+
+### Highlights
+
+- **Annotation and label keys use the `kwatch.dev/` prefix:** `kwatch.dev/ack`,
+  `kwatch.dev/owner`, `kwatch.dev/maintenance`, `kwatch.dev/maintenance-until`
+  and `kwatch.dev/skip-probe`.
+
+- **A slimmer Community edition.** `/metrics`, readiness probe failures,
+  shared-factor causes and a few pod reasons are Pro, which is free during
+  early access. Liveness and startup probe failures stay in Community.
+
+- **A report after downtime (Pro).** When kwatch was down for 5 minutes or
+  more, its startup message also says what changed and which containers
+  stopped while it was away.
+
+- **Liveness follows real work.** `/healthz` fails when the pipeline makes no
+  progress for 5 minutes, so a stuck kwatch is restarted.
+
+- Fixes for detection, root cause, paging, messages and runtime.
+
+### Editions
+
+- These leave Community and are now Pro: the `/metrics` endpoint (Community
+  answers 404 and logs one line at start), readiness probe failures,
+  shared-factor causes ("node X explains N failures"), and the pod reasons
+  PodPreempted, PodPreemptedRepeatedly, PodAdmissionRejected,
+  PodKilledAtGrace and SchedulingGated (new capability core.pods.advanced).
+  Pro is free during early access. Liveness and startup probe failures stay
+  in Community.
+
+- A Community install whose configuration sets Pro features is now told once,
+  at its first start, which settings are ignored, and the start logs a real
+  warning.
+
+- A license key with a space or newline no longer stops kwatch from starting:
+  whitespace is stripped and a key that is still unusable is reported as an
+  invalid license.
+
+- A mistyped, expired, revoked or conflicting license key now logs one warning
+  per reason, shows a `license` component on /health and sends a "Pro is
+  disabled: reason" notice, even when Pro never ran.
+
+- Community now keeps the incidents it announced across a restart, so their
+  resolves are still sent and a pager alert is not left open; when the
+  provider cap leaves a paging service inactive kwatch warns, and the provider
+  Community keeps is chosen pager first, then chat, then email.
+
+- Adoption telemetry uses its own ID, separate from the license cluster ID
+  (installs get a new telemetry ID once).
+
+- Pro cluster check-ins (the 30-minute ping) are removed. `clusterCheckins`
+  and `KWATCH_CLUSTER_CHECKINS` are accepted, ignored and logged once as
+  deprecated. Pro only renews its license daily; a revocation applies at
+  the next renewal. Use `heartbeatMonitor.url` to learn when kwatch stops.
+
+- The Pro lease and clock guard are mirrored to the
+  `kwatch-license-instance` Secret, so offline grace survives `emptyDir`.
+
+- The license clock guard recovers when a wrong clock step is corrected and
+  the server signs a newer lease.
+
+- A Pro start no longer logs the Community warnings for a second while the
+  license is settling.
+
+- The license renews at once when the kwatch version changes, so the new
+  version shows right after an upgrade instead of up to a day later. A crash
+  loop at one version makes no extra calls.
+
+### Incidents and messages
+
 - **A namespace outage is one message even when the workloads have a
   Service.** Eight crash-looping Deployments that each sit behind a Service
   were announced and paged one by one, because a Service made each blame
@@ -719,13 +1905,6 @@
   no word about the node. It now says "Node n1 has recovered; the workload
   still has open failures". The incident keeps its page tier.
 
-- **The restart summary does not wait ten minutes for loud problems.**
-  Restored incidents at notify or page whose findings are back are named one
-  settle after the sources synced; the rest, and the quiet ones, are named
-  when the restore grace ends. An incident a listing named within the last
-  hour is not listed again; when nothing else is, the short restart note
-  says how many are still open.
-
 - **A severity override cannot undo a held repeat page.** An override that
   made a failure critical paged again on a repeat of a page that had just
   resolved. The hold stands.
@@ -765,43 +1944,6 @@
 
 - A quota used up with nothing refused, and CPU throttling while nothing is
   affected, no longer produce a digest line.
-
-- After a restart, a problem that was announced before and whose findings
-  only come back after the restore grace (for example a Deployment whose new
-  pod is created minutes after kwatch starts and is held while the cluster
-  wakes up) is now named in a restored-problems message when it is back,
-  instead of staying silent for days. As with every restored listing, a
-  problem a listing already named within the last hour is not listed again.
-
-- Fixed: an incident only a roll-up announced, whose new cause tied with
-  the cause the roll-up stated (no update sent), now tells the new cause
-  once the tie ends; the tie is part of the cause's identity.
-
-- Fixed: an incident that never alerted, one of whose failures moved to
-  another incident while another recovered in place, is kept as
-  "settled before alerting" instead of being dropped as a duplicate.
-
-- Dashboard links are real links. `Open in dashboard`, `Open dashboard`,
-  `Cause in dashboard` and `Earlier times` are now the clickable label of a
-  link in every provider with link markup: `<address|label>` in Slack and
-  Google Chat, `[label](address)` in the Markdown chats, trackers and the
-  structured `markdown` field, `<a href>` in Telegram and Matrix HTML and
-  `[label|address]` in Jira. Plain-text providers, mail and paging
-  details still read `label: address`; SMS, push and the structured Note
-  are unchanged. Only http and https addresses become links, and a size
-  cut drops a link line whole.
-
-- A flapping workload that is out of service says so first: "api in service-a
-  is not serving: its readiness check fails (connection refused) and it
-  keeps restarting", or "... its Service has no ready endpoint", instead of
-  only "keeps failing and recovering". The incident stays flapping.
-
-- Fixed: a deleted object is no longer listed under "Recovered at the same
-  moment", and a resolve that stopped watching an incident that is still
-  failing is never listed there either. Deleted objects that only a roll-up
-  named and that end in the same tick now share one message under "Deleted
-  at the same moment", so cleaning up a namespace is one message, not one per
-  workload.
 
 - Fixed: text a pod or an event wrote is now quoted byte for byte in every
   message. A double quote, a backtick, a run of spaces or a final full stop
@@ -951,318 +2093,17 @@
   advice; a reminder of an advice-only incident no longer says "still
   failing".
 
-- The dashboard address in "Open in dashboard" links is found by kwatch itself.
-  When there is none, the Overview shows an "Alert links are off" notice and
-  the log says why.
-
-- Crash logs are captured more carefully: kwatch backs off for a while when the
-  API refuses pod logs, and the dashboard says crash output is not shown.
-
-- Each incident keeps a journal: snapshots of the failing containers, the
-  changes linked to it and its state transitions.
-
-- A resolve message says how many pods were affected, a repeat offender gets a
-  note, and an acknowledgement names who made it.
-
-- After a restart kwatch sends one short message that says why it stopped,
-  instead of listing the open incidents again, when every restored incident
-  still failing was already listed within the last hour; otherwise the
-  restored problems are listed as before. The same note is not sent twice
-  within that hour.
-
-- When the cause is not known yet, a Pro message says "Likely caused by: X;
-  kwatch is still checking." A resolve may add "Changed just before it
-  recovered", which never says the change was the fix. A resolve of an issue
-  kwatch stopped watching says it is not fixed.
-
-- Fixed: a new page could be closed by an older queued resolve.
-
-- Fixed: "Moved" could point to an incident that was never announced, after a
-  restart handover or a split node outage.
-
-- Fixed: false `LeaseStale` and `CronJobNotScheduled` incidents when the
-  Lease or CronJob data was stale.
-
-- Fixed: two lines of one message that gave contradicting causes.
-
-- Fixed: a tier rise after a restart was not called out.
-
-- Fixed: flapping incidents were dropped on a restart caused by a license
-  lapse.
-
-- Fixed: a lost page was not detected when the pager and its fallback both
-  failed.
-
-- Fixed: the outbox retry count was inflated.
-
-- Fixed: a grouped recovery could list problems that had not recovered.
-
-- A held announcement whose delivery panics now loses only that message; an incident that already paged is no longer paged a second time when an outage hold or the startup summary takes its announcement; a resolve whose tick panicked is retried on the next tick instead of being lost; and a flapping incident that starts paging keeps a route that matches critical-only pagers, so they hear the resolve.
-- A failure that kwatch finds already there when it starts, with an onset older than kwatch, waits the full settle (75 s) instead of the page settle (15 s) before it pages: one that is already clearing no longer pages 15 s after the start, while a real outage still pages once the settle has passed.
-- Reminders for low problems that nothing else tells (digest tier, or only named in a roll-up) back off: the first "still open" comes after a day, then 3 days later, then a week later and weekly from then on, instead of daily for as long as the problem exists. A rise, a new cause, new objects or a reopening starts them over; the count is saved with the incident. Notify and page reminders are unchanged.
+- **Gap report (Pro).** After kwatch was down for at least 5 minutes, the
+  startup message waits until the sources have synced and goes out together
+  with a report of the gap: what changed (a net before and after, so 3 to 0
+  to 3 replicas is no change) and which containers stopped during it, with
+  OOMKilled or the exit code and the restart count. Pods on nodes that went
+  not ready during the gap are left out and counted. Community gets one Pro
+  line instead (`app.hideProHints` removes it). Baseline learning pauses
+  after a gap until the restore grace ends, so a restart storm is not
+  learned as normal.
 
 ### Detection
-
-- New detection reasons start on trial. A reason new in this release
-  waits for the digest, whatever its severity, until a release on real
-  clusters shows it is worth an interruption; another finding of the
-  same incident still raises the tier as usual. On trial now:
-  `NodePodNetworkConflict` (it notified before; now a digest line unless
-  something else fails with it), and the digest-only `DeploymentPausedEdit`,
-  `PodNameTaken`, `ReplicasFlapping`, `LogServiceMissing` and
-  `PodBlocksDrain` (no change). `HelmReleaseFailed`, `HelmReleaseStuck`,
-  `SnapshotCreationFailed` and `SnapshotContentMissing` keep notifying.
-  A test fails on a reason that declares neither a trial nor a promotion
-  (docs/contributing-detector.md).
-
-- Two inventory ordering races are closed: a prober's withdrawal applied
-  after a watch removed the object no longer brings back an empty entity
-  (a Lease, for example), and the ConfigMap join decides again on its
-  next pass whether another source still describes an endpoint it let
-  go, so an endpoint nobody describes any more is removed.
-
-- Fixed: a kind kwatch cannot read no longer holds back unrelated
-  findings. A detector names the findings that depend on a kind that is
-  not synced, and only those are kept as unknown; it asks only when a
-  referenced object is actually missing. Before, a PriorityClass or
-  RuntimeClass that never synced kept every Deployment, Job and CronJob
-  finding open after recovery, and with `watch.secrets: false` an
-  Ingress or pod finding never resolved. A new outage of the same object
-  waits out its own grace instead of reusing the old episode's start.
-- Fixed: a kind whose access was revoked after it synced counts as not
-  synced for "does not exist" findings until a relist succeeds: an
-  object created meanwhile is no longer reported missing from the frozen
-  cache.
-- Fixed: a Lease both the metadata watch and the Lease scan report keeps
-  its entity, relations and history when the scan stops reporting it
-  (released, no longer renewed); the scan withdraws only its own data and
-  removes a Lease only when no watch lists Leases or it is deleted. A
-  Lease handed to a holder whose pod is unknown drops the edge to the
-  former holder.
-- Fixed: an external endpoint named only through a ConfigMap leaves the
-  model once no pod reads it; one the dependency prober still probes is
-  left to the prober.
-
-- Pods that keep failing to get a network on one node after its start-up window are one incident for that node, not one per workload: the node's network-plugin finding begins at its pods' first failure, not their latest retry, so the pods are no longer read as failing before the node. A pod network setup failure on a node younger than `kube.YoungNodeWindow` never pages (level `young-node-network`).
-- Fixed: a disruption budget that selects no pods is a digest line again,
-  never a message of its own, and is dated by the cluster: from when its
-  `DisruptionAllowed` condition turned False, not from kwatch's first
-  sight of it, so a budget empty for years is not sent as new after
-  every restart. A budget whose selector matches the template of a
-  workload scaled to zero is not reported. That condition is also False
-  for a budget that had pods and never allowed a disruption
-  (minAvailable 1 on one replica), so when kwatch saw the last pod go,
-  the budget is dated from then, not from the older condition.
-
-- Fixed: a CRD conversion webhook whose backend Service is gone or has
-  no ready pods is informational (a digest line, grouped with what the
-  same backend left behind) and dated from the Service's deletion or
-  the backend's scale-down; a client that fails on a conversion is still
-  explained by it. Admission webhook backends are dated the same way.
-
-- Fixed: three control-plane probe failures within minutes page as a
-  restart loop only when each outage lasted longer than a lost probe
-  (45 seconds); shorter ones are a warning.
-
-- Fixed: completed Job and CronJob pods and evicted pods (phase Succeeded
-  or Failed) no longer count as failing pods on a node, nor end the
-  hold of a whole pool gone silent.
-
-- Fixed: a pod whose hostPort is taken on its node is no longer a node
-  pod-network conflict, and "address already in use" makes one only
-  when two pods report it.
-
-- Fixed: `Accepted=Unknown` and `Programmed=Unknown`, and the short wait
-  for an unclaimed object, apply only to Gateway API objects.
-
-- A Workflow or other run that ended in a failed phase is dated by its
-  own finish time and quotes the `status.message` it ended with ("Reports
-  phase Error: child 'x' failed").
-
-- An autoscaler whose `scaleTargetRef` names an API version the cluster
-  does not serve (such as `apps/v2`) says so.
-
-- **Newer restart semantics are not read as crashes.** A container
-  restarted by its own restart rule (`restartPolicyRules`, operator `In`)
-  on the exit code it exited with is not a crash loop, unless it keeps
-  ending that way within seconds of each start; a memory kill is always
-  reported. Containers stopped while a `RestartAllContainers` rule
-  restarts the pod (condition `AllContainersRestarting`) are not
-  reported. A native sidecar that runs but has not passed its startup
-  probe yet keeps its pod from counting as stuck Pending within that
-  probe's budget. A crash loop is held through the runs between crashes
-  for twice the last run (up to 5 minutes), so on a kubelet with a short
-  `crashLoopBackOff.maxContainerRestartPeriod` a container that crashes
-  every minute stays one crash loop instead of clearing on every run.
-  Messages name a failing sidecar or init container ("has a sidecar
-  container proxy that keeps crashing") and say to look at it, not at
-  the app.
-
-- **Failed or stuck Helm releases (Pro, `core.workloads.rollouts`).** A
-  Helm release whose latest revision is `failed`, or has stayed
-  `pending-install`, `pending-upgrade`, `pending-rollback` or
-  `uninstalling` for 15 minutes, is reported ("Helm release service-b in
-  shop has failed to upgrade or roll back at revision 12"), at notify
-  level, never paged. kwatch reads only the labels Helm writes on its
-  release Secrets, through a metadata-only watch (the release payload is
-  never fetched; no new permission). Steps: `helm history`, `helm status`
-  and `helm rollback <release> <last deployed revision>`, marked as a
-  change, with the note to change it in Git when a GitOps controller
-  manages the release. With `watch.secrets: false` releases are not
-  watched. A `deployed` or `superseded` release, or a pending one younger
-  than 15 minutes, raises nothing.
-
-- **Memory context on OOM kills and memory evictions.** From the usage
-  history kwatch already keeps (hourly peaks for 24 hours and the last
-  runs): which limit was reached (the container's own or the node's),
-  how much history there is ("in the last 5h, all the history kwatch
-  has"), a run that stayed near one level, how many hours came near the
-  limit, where the last runs ended, the request beside the limit, and for
-  a node kill or a memory eviction the node's requested and used memory,
-  its biggest users with their requests, and the victim's use against its
-  request. A container killed before its first reading says so in the
-  Proof tab and nothing is invented.
-
-- **Observed sizing at failure time.** On a kill by the container's own
-  limit the message states the peak against limit and request over the
-  history kwatch really has, and when the peak is at the limit that the
-  real need is not known. The Pro memory fix is checked first against the
-  namespace's LimitRange maximum, ResourceQuota `limits.memory` room for
-  every replica and the largest node; a value the cluster refuses is not
-  offered and the step says what blocks it; kinds kwatch cannot read are
-  named. The fix line names a LimitRange that already caps the limit.
-
-- **CPU at its limit as probe evidence.** A probe that fails while its
-  container runs at its CPU limit (90% of it, even when lightly
-  throttled) says so: "Liveness timed out while the container used 198m
-  of its 200m CPU limit". No line when the container is under its limit;
-  the throttling finding itself stays silent.
-
-- A custom resource kind whose watch is stale or whose access was lost no longer raises its kind checks from the frozen cache (an approved CSR without a certificate, an unallocated ResourceClaim, a CRD not established, a missing route backend): they hold, like its conditions, until kwatch can read the kind again.
-
-- Namespace label scope waits (up to 30 s) for a namespace it has not seen yet.
-
-- A pod the kubelet rejected at admission ages like an evicted pod, from
-  its cluster start or creation time: after a kwatch restart old rejected
-  pods are no longer raised as new Critical alerts.
-- A Job pod's failure that was advisory while retries remained becomes a
-  real failure when the Job gives up; a changed symptom mark or blamed
-  setting updates the incident's copy without a message.
-- An unready pod that was already serving is judged by the NotReady
-  threshold, not by its startup probe budget.
-- A missing Ingress or route backend gets its grace (now 90 seconds) from
-  when the Service went missing, so a Service recreated under an old
-  Ingress no longer alerts at once.
-- Fixed a crash on a Preempted event that names no pod; the unschedulable
-  node check samples nodes evenly across large clusters and reads them once
-  per pass; a custom resource's failing time ignores conditions without a
-  time.
-- A crash loop stays one finding through the seconds its container runs
-  between two back-offs, instead of clearing and coming back each time.
-- A pod waits quietly while an init container runs; a WaitForFirstConsumer
-  claim waits while its pod is not yet scheduled; a node condition's wait
-  starts when it turns true; a detach error must last 5 minutes.
-- Volume usage, unused claims and unused Services are advice unless writes
-  fail (no space left, quota exceeded); a claim of a workload scaled to 0
-  is not unused.
-- Maintenance annotated on a workload holds the pods it runs.
-- Indexed Jobs with a retry limit per index are judged per index.
-- Disruption taints of other autoscalers and of a shut-down node read as a
-  drain; any controller's warning about an unaddressed LoadBalancer
-  Service is quoted by its waiting finding.
-- Inventory: debug (ephemeral) containers are modelled on their own and
-  never judged with the workload; unset status times are not recorded;
-  a pod's grace is its deletion's while it is deleted; kubelets are reached
-  by ExternalIP or hostname when a node has no InternalIP; a CRD version
-  change hands its watch over instead of reporting objects gone; a failed
-  discovery keeps the kinds the budget left out. The chart grants `get`
-  on `/version` for version skew.
-
-- A fail-closed admission webhook whose backend Service is gone or has no
-  ready pods is judged by its rules (operations, resources, scope,
-  namespace and object selectors): when they cover create or update of a
-  resource with objects that exist now, the finding says "rejects creates
-  and updates of pods right now: it fails closed and its backend Service
-  ... is gone"; when they cover only resources with no object, such as
-  custom resources whose definition was removed, it is a digest line and
-  sends no notification; when kwatch cannot tell, the finding says so. A
-  webhook that ignores failure is unchanged (digest only).
-
-- A pod's single sandbox failure (`FailedCreatePodSandBox`,
-  `NetworkNotReady`) waits a minute for the kubelet's retry before it is a
-  finding; a second failure counts at once. A node's sandbox finding needs
-  a pod that has still not started, and a node in its boot window makes
-  none: its network plugin is warming up. Address-assignment failures on
-  a node younger than the boot window ("failed to assign an IP address")
-  are held like any other sandbox failure and are reported once the node
-  is old if the pod still has not started.
-
-- A Service's "N of M backends ready" waits from the last change of its
-  endpoint count, not only of its ready count, so a backend added by a
-  scale-up or a replacement has its time to start.
-
-- A release is dated by its ReplicaSet's creation (or the revision change
-  kwatch saw, for a rollback), not by its oldest pod: pods of an old
-  revision recreated by a node rotation or an eviction are no new
-  rollout. A release is followed past its 15-minute window only when it
-  was reported inside it.
-
-- A missing IngressClass, PriorityClass or RuntimeClass is reported only
-  after it has been absent for two minutes from kwatch's first sighting,
-  so an object that is briefly missing from the model at start-up is not
-  reported.
-
-- A Warning event whose message reports a failed delete of an external
-  resource that is still in use ("DeleteLoadBalancer ... ResourceInUse",
-  "is in use", "DependencyViolation", "still attached") is a warning
-  finding at its first occurrence, with the count the Event object keeps
-  across restarts; it waits for the digest like other unknown events. An
-  object that is itself being deleted keeps its stuck-deletion finding,
-  which quotes the event.
-
-- Probe findings carry a "probe result" evidence ("HTTP 500", "timed
-  out", "connection refused"). A readiness check the running application
-  answers with an error status says so: "keeps failing its own readiness
-  check (HTTP 500) while it runs". A liveness kill says the check failed
-  and the kubelet restarts it ("keeps failing its liveness check (HTTP
-  500), so the kubelet keeps restarting it") and is recognized when the
-  kill ends in SIGKILL (exit 137) after the grace period, not only in
-  SIGTERM; a memory kill stays a memory kill. A liveness failure of a
-  container that exited on its own with an error is worded as that
-  exit ("keeps exiting on its own with an error (exit code 1)"): the
-  probe only fails while it is down. Without a readiness probe, a kill at
-  the end of what liveness allows with the probe refused counts as a kill
-  before the start finished.
-
-- A CronJob's repeated-failure finding is dated from the start of its
-  failure streak (the first failed run kept, or the last success when the
-  earlier Jobs are gone), not from the latest failed run.
-
-- VolumeAttachments record the finalizers that hold their deletion.
-
-- A container whose last run ended with a non-zero exit now has its
-  previous log read by the Pro crash investigation whatever the exit
-  family (a segfault, an abort, a plain exit 1) and whatever the
-  incident's state, flapping included; before, only crash-loop, error and
-  failed modes led the read, so a container that exited 139 and was then
-  killed by liveness had no captured log lines.
-
-- A container's readiness and liveness probe failures are now kept apart:
-  the kubelet reports both as `Unhealthy` events, and a liveness event used
-  to replace the readiness note's message and count. Notes now carry a
-  topic (recorded logs gain an optional `topic` field), each probe kind is
-  judged on its own newest event, and a readiness failure between crashes
-  is reported next to the liveness one. A probe finding notes the
-  container's restart count, and the incident's timeline records the
-  failure count and the kubelet's last message ("Container keeps failing
-  its readiness probe: 23 failures, last: Readiness probe failed: ...").
-
-- Exit codes 139 and 134 are worded after the program's last words: with
-  an unhandled-exception line in the termination message or previous log
-  (.NET, Java, Node and the like) the summary says "crashed with an
-  unhandled exception (exit code 139)"; otherwise 139 says "crashed (exit
-  code 139, signal SIGSEGV)" instead of "a segmentation fault". Reasons
-  and modes (`ContainerExitSegfault`, `Exit.Segfault`) are unchanged.
 
 - A node that has not been Ready since it joined is now given the ten-minute
   boot window before it is reported as lost, and the report says "has not been
@@ -1396,88 +2237,7 @@
   problem reporter is known to set no longer adds a digest line on its own; it
   stays as evidence inside the incident of a real failure of the node.
 
-- Fixed: a liveness kill whose program exits 1 (or any code) on SIGTERM
-  is a liveness kill, not "keeps exiting on its own": the kubelet's
-  "failed liveness probe, will be restarted" note within 2 minutes of the
-  end of the run decides, as on the dashboard (one shared test).
-
-- The cluster DNS servers are found through the DNS Service
-  (`kube-system/kube-dns`, `openshift-dns/dns-default`, or a kube-system
-  Service named for CoreDNS or selecting `k8s-app=kube-dns`), then its
-  pods and their owners of any kind. OpenShift's DaemonSet, RKE2's
-  `rke2-coredns-rke2-coredns` and Helm installs with a release prefix are
-  now recognized for DNS metrics and DNS outages; the coredns and kube-dns
-  names remain the fallback.
-
 ### Root cause
-
-- An incident still open across a restart keeps the change it blamed, however old: besides the last day, a restart restores up to seven days of changes for the entities of open incidents and their namespaces (at most 64 per entity and 4,096 in all), and drops them when the incident resolves. A rollback of a rollout older than a day is credited as a rollback again, not as a new change.
-- One incident when a shared dependency is removed: when at least three workloads (`RemovedDependencyMinWorkloads`) begin to fail within five minutes (`RemovedDependencyWindow`) of the deletion of a Service that their own errors name, in any client's words ("UnableToConnect on cache.data:6379", "getaddrinfo ENOTFOUND cache.data", "lookup cache.data.svc.cluster.local: no such host"), the removed Service is their one cause (new `dependency-removed` row). The message leads with it ("Service cache in data was removed at 10:15 UTC; 27 workloads that use it are not ready"), it pages at most once and recovers once; a workload that fails for its own reason keeps its own incident. Previously each caller could open its own incident, or blame an unrelated Service that only its configuration names.
-- A connection error that names a cluster Service by its `name.namespace` host is about that Service, deleted or not, never an external endpoint; a deleted Service a failing pod's own log names (the probe log line, which outlives the readiness events that quoted it) explains it like one its events name; and a Service that only the configuration names, already missing while the pod ran ready for five minutes or more, no longer explains the pod turning unready later.
-- A workload change is blamed for its pods only when it rolled out what they run: an edit of only the replica count or the pause starts no revision, and pods whose ReplicaSet neither was created nor became the current revision since the change (pods restarted or rescheduled onto new nodes at a cold start) are not the change's doing.
-- A cordoned node is named for an unschedulable pod only when the pod would fit it with the cordon lifted: the node's allocatable CPU and memory minus what its running pods request cover the pod's requests, and its taints, node selector and required node affinity allow it.
-- A Service that only the pods' configuration names and that does not exist is no longer blamed when their own errors name another Service they call and not that one: the failure points at that dependency.
-- A node removed just before a workload's replacement pods began crashing on nodes of another CPU, when the workload's pods ran on it, is the cause (new `node-removed-arch` row), above the image's own CPU fault.
-- Every rule name constant lives in `rule_names.go`, and a test keeps it so.
-- A link that ends is a change kwatch can blame. When a Service stops routing to a workload, a NetworkPolicy stops covering one, a workload stops mounting or naming a ConfigMap, Secret or volume claim, or an Ingress, route or webhook stops pointing at a Service, and the link stays gone for a minute, the object that held it records the change ("network policy orders-egress stopped covering orders"). It counts against the change history caps, is listed among the changes next to a failure and on the issue page with why it is shown, and a policy that stopped covering a workload is blamed for its connection failures. Links of pods, containers and node assignment, and those of a deleted object, are never recorded.
-
-- StatefulSets and DaemonSets get the same rollback suggestion as Deployments: `kubectl rollout undo statefulset/<name> --to-revision=N` to the ControllerRevision before the newest, only for a cause stated at least likely and only when a ready pod of that revision shows it served; GitOps and Helm-managed ones are changed in Git or rolled back with Helm. ControllerRevisions are now watched with their revision number (status mode, the saved template dropped from the cache); the RBAC rules are unchanged.
-
-- Causes are looked for back to the start of the failure, up to 7 days (`MaxChangeAge`). An unrelated older failure of the same workload does not widen that.
-
-- A missing image pull secret is blamed only when a pull fails for it, including Docker Hub's "may require authorization" answer.
-
-- Pod replacement, node taints set by Kubernetes, scales and a controller's own child objects are not credited as the fix.
-
-- A container that stopped with a fatal error at start (an unhandled exception, a panic, an invalid or missing setting, "exec format error", a cloud API refusing its identity or finding no credentials such as AWS `AccessDenied`, Google Cloud `PERMISSION_DENIED` or Azure `AuthorizationFailed`, or "read-only file system") before a probe killed it (exit 137 or 143) is no longer blamed on a probe budget ("its containers get too little time to start"): the release that shipped it stays the cause on every evaluation, and the line is quoted. On the dashboard the log line leads the proof, before the liveness probe.
-- A probe aimed at a port the container does not declare is blamed only when it could not connect; a probe that got an HTTP status (such as 500) reached something listening.
-
-- When a log line names several clients, the dependency is read from the
-  one nearest the failure, in the same clause or on the port the call used;
-  a URL path segment such as `/users/redis` is not taken for a client.
-
-- Dependency detection also recognizes Kafka's "Connection to node … could
-  not be established", libpq/psycopg2's "could not connect to server … host
-  "X" … port N" and "connection to server at "X" (…), port N failed", and
-  .NET SqlClient's "error occurred while establishing a connection to SQL
-  Server".
-
-- A Service whose backends are pods of a workload that run but are not
-  ready, before anything about those pods has a finding, no longer
-  explains its callers or itself: rows `called-service-backends-not-ready`
-  and `backends-not-ready` root the cause on the workload at a prior that
-  keeps it below high confidence. Pods that themselves call a Service
-  with no ready endpoint are not counted: their readiness may be the
-  symptom of what they call. An init container that waits for the
-  Service keeps the Service as its cause.
-
-- A Service that only a pod's configuration names, and that does not
-  exist, explains a crash only when the crash's own error line names it;
-  a crash whose log is not read yet is no longer blamed on the name.
-
-- A volume attachment whose detach failed, or whose volume or node is
-  gone, is its own root: its storage driver's attacher finalizer is
-  handled and cannot finish, so the finalizer is not blamed as
-  unhandled (for any driver).
-
-- New row `log-names-dependency`: a workload that crashes or exits and
-  whose own last words say it could not connect to a dependency is
-  explained by that dependency, at likely confidence at most (text is
-  never proof): "api in service-a keeps crashing, likely because it cannot
-  connect to Redis (from its log: "...")". A small table of
-  connection-failure words and client names (Redis, PostgreSQL, MySQL,
-  MongoDB, Kafka, RabbitMQ, Elasticsearch, Memcached, Cassandra, SQL
-  Server, and well-known ports) reads the dependency; the row needs a
-  crash or error exit and ignores the kubelet's probe messages. A host
-  that is an in-cluster Service with no ready endpoint, or failing
-  backends, stays with the called-service rows; a host outside the
-  cluster that one workload alone fails on stays that workload's own
-  problem, as before; several workloads naming one dependency stay with
-  the shared rows. The fix step checks the Service and its endpoints when
-  the host is one, else the address in the workload's configuration.
-  Community says "Cause found: likely a dependency." "Could not connect",
-  "unable to connect" and "Connection to host:port refused" now count as
-  failed calls for the called-service rows too.
 
 - A stuck-deleting finalizer is no longer blamed on a controller that only has
   a similar name. A workload is named as the handler only when the owner of
@@ -1649,78 +2409,7 @@
   the controller not reconciling it (apiserver throttling), so those incidents
   blame the right entity.
 
-- Fixed: the log-names-dependency rule reads timestamped lines. A time
-  ("2026/11/03 12:30:45", klog "E1103 12:30:45.123", ISO
-  "2026-11-03T12:30:45Z") is never a host, so such lines are explained
-  and two workloads no longer share a dependency called "12". A host is
-  an IP address or a name that starts with a letter.
-
-- Fixed: a URL's user and password are not its host and port.
-  "postgres://admin:12345@db:5432/app" names PostgreSQL at db:5432, and
-  every dependency host and quoted log line in a message is redacted.
-
-- Fixed: a client named in another clause of the line ("request timed
-  out after 30s; kafka consumer started") no longer names the
-  dependency. The client or host must be within six words of the failure,
-  in its clause, or in the exception or client class name.
-
 ### Delivery and providers
-
-- New provider: ServiceNow (`alert.servicenow`). One incident per kwatch incident through the Table API: kwatch finds it again by `correlation_id` before it files one, so a retry, a restart or a reset never files a duplicate; updates are work notes; a resolve sets the resolve state, resolution code and notes, and a failure within the reopen window reopens it. Basic or OAuth client-credentials authentication, urgency and impact per tier, assignment group, caller, category and extra columns. See docs/providers.md.
-
-- AWS SES and SNS also take the JSON APIs' `ExpiredTokenException` and `UnrecognizedClientException` refusals as an expired or invalid token, and fetch new role credentials for them as for `ExpiredToken` and `InvalidClientTokenId`.
-
-- An SES provider with a China region (`cn-…`) and no `endpoint` does not start and the log says why: SES is not offered there. SNS in China regions is unchanged.
-
-- AWS SES and SNS can use the pod's IAM role: IAM roles for service
-  accounts (web identity) or EKS Pod Identity, refreshed before they
-  expire and fetched again once when AWS refuses them; the keys become
-  optional. China regions use `amazonaws.com.cn`, a new `endpoint`
-  setting overrides the URL, a static `sessionToken` logs a warning, and
-  its expiry reads "AWS session token expired". The EC2 instance role
-  is not used.
-- Fixed: an incident PagerDuty or ilert heard below Urgent that rises to
-  Urgent now pages. Both keep the urgency an alert was opened with, so
-  kwatch opens a second alert under a `-page` key and closes the first;
-  later updates and the resolve go to the `-page` alert.
-
-- Fixed: a page announcement that finds its provider queue full takes the
-  place of a routine job (or waits in the backlog), instead of landing in
-  the overflow summary that pagers skip, so the alert still opens.
-
-- Fixed: when a fallback takes an opening after the primary failed, the
-  primary's later resolve is sent as "opened and resolved", not as a bare
-  resolve of an alert it never heard of.
-
-- Fixed: an overflow summary that a failed send restored is retried while
-  the worker is idle, and a shutdown sends the pending summary of every
-  provider.
-
-- Fixed: a provider request has a 2 minute deadline, and one that outlives it
-  stops counting as progress, so a hung send is seen by the stall watchdog.
-
-- Fixed: one rejected message (a single 400) no longer marks a provider as
-  refusing; only 401, 403, 404 and 410, a refused credential, or three
-  rejections in a row do.
-
-- Fixed: a fallback waits for its own send slot and block, and its failures
-  back it off like any provider.
-
-- Fixed: jobs created before Start that do not fit a provider queue wait in
-  the backlog instead of being dropped.
-
-- Fixed: delivery counters no longer count a shutdown cancel as a failed send
-  or a summarized job as a dead letter, and count a job dropped at shutdown;
-  a 5xx that mentions a quota is no longer shown as "message too long".
-
-- Discord incidents are an embed again: the headline as the title, the
-  cause, proof, log quote and fix in the description, color by status,
-  and kwatch, the cluster and the time in the footer. The embed stays
-  within Discord's limits (description 4096, embed 6000) by cutting the
-  proof, never the fix, and without one field per section, which broke
-  long messages before (#194, #416). Mentions are neutralized, thread_id
-  still works, and plain notices stay message content of at most 2000
-  characters. This changes Discord output in both editions.
 
 - Fixed: chat messages no longer delete underscores or stars from names in
   italic or bold text (Slack and Google Chat write such text plain), keep runs
@@ -1744,141 +2433,7 @@
   for up to 5 minutes without holding the provider queue, then given up with
   an info log and kwatch_delivery_resolves_lost_total.
 
-- Messages now stay within the length limit of Alerta, Flock, Google Chat,
-  IFTTT, Mattermost, Rocket.Chat, Signal, SNS, Splunk, Teams, Teams Workflow,
-  WeCom and Zulip.
-
-- Pushover keeps cancelling the newest alarms beyond 1000: past that it
-  forgets the oldest receipt, not the new one.
-
-- SNS receives the paging-only messages.
-
-- SES, SendGrid, Mailgun and Resend send the HTML layout beside the text.
-
-- Fixed: an IFTTT webhook that answers 2xx with plain text counts as sent,
-  not failed.
-
-- Fixed: the SNS subject of a plain message is ASCII and within 100
-  characters, like an incident's, so SNS no longer rejects it.
-
-- Fixed: a GitHub Enterprise server URL with a trailing slash works.
-
-- Fixed: Slack webhooks and Discord do not follow redirects and read capped
-  answers, like the other providers, and Discord sends to the host of the
-  configured webhook URL.
-
-- Jira finds an incident's issue through the newer `/search/jql` endpoint
-  when the server has retired `/search`.
-
-- Sensu Go events carry `entity_class: proxy`, the namespace in both
-  metadata blocks and a check interval, which the events API expects.
-
-- Fixed: a provider panic during the shutdown drain or the overflow summary
-  flush keeps the message for a retry instead of stopping kwatch, and the
-  drain skips superseded or expired messages like the worker does.
-
-- Fixed: messages folded into the overflow or hourly summary keep their
-  outbox record until the summary is sent, so a restart before then still
-  sends them.
-
-- Fixed: when a queued message that opens an incident is replaced by one
-  that does not, the next message announces the incident at that provider,
-  as it does after a failed opening send.
-
-- Fixed: the provider failure notice suggests updating the settings only
-  when the provider rejected them, and the recovery notice no longer claims
-  a count of sent alerts.
-
-- Fixed: the roll-up page holds one page per cluster-scoped root (such as
-  each node), not one for all of them.
-
-- Fixed: a restored incident that resolves at the end of the warm-up is not
-  listed in the restored summary.
-
-- Fixed: an incident that falls back from page to notify while held by an
-  outage or the startup or warm-up summary still sends the paging providers
-  their "no longer urgent" update.
-
-- Fixed: a joint recovery releases the held announcements of every incident
-  it closes, not only the leader's.
-
-- Alert keys sent to PagerDuty (255 bytes) and Datadog (100 bytes) are capped with a readable prefix and a short hash when too long; shorter keys are unchanged. A message cut for length no longer loses everything after a lone `<` in its text.
-
-- ClickUp now searches the list for the incident's marker before creating a task, so a create that timed out no longer leaves a duplicate; Gitea lists the newest open issues instead of using its asynchronously indexed text search.
-
-- A resolve whose state change failed and was retried no longer posts the resolve comment twice (GitHub, GitLab, Gitea, Jira, ClickUp).
-
-- Vonage sends `type=unicode` when the text has characters outside GSM-7 (the status emoji), so the SMS no longer arrives garbled.
-
-- Feishu keeps the whole request body under its 20 KB limit; Teams, Telegram and Mattermost plain messages, Matrix events and PagerDuty details and output are cut to their providers' size limits instead of being refused.
-
-- Startup config checks: GoAlert no longer requires the unused `serviceId`, Splunk adds `/services/collector/event` to a URL without a path, Webex rejects both `roomId` and `toPersonEmail`, and Gitea and Home Assistant escape path segments.
-
-- ilert now posts to the documented Events API (`https://api.ilert.com/api/events`) with the integration key in the JSON body instead of the `/api/v1/events/push/<key>` URL, so the key no longer appears in the request path, and the undocumented `message` field is dropped (the same text is in `details`).
-
-- ilert sends `priority` as `HIGH` or `LOW`, the only values its Events API documents: a configured `CRITICAL` (or any letter case) is still accepted and sent as `HIGH`, and an unknown value is logged and replaced by `HIGH`.
-
-- ClickUp creates a task with the documented `markdown_content` field (the previous `markdown_description` appears only in ClickUp's response examples), so the Markdown description is not dropped.
-
-- The Webex setup descriptions now say to set exactly one of `roomId` or `toPersonEmail`.
-
-- Email waits up to two minutes for the server's answer to the end of the message (spam checks can be slow). If that answer never comes, the mail is not sent again, since it may already have been delivered; the log says so.
-
-- Email recipients may be separated by semicolons as well as commas.
-
-- A zero or negative size limit when cutting a message now sends no text instead of the full text, and plain text that merely contains `<a b="` is no longer cut short like an HTML tag.
-
-- Issue trackers post the resolve comment again after an incident recurs, even if an earlier resolve never finished closing the issue.
-
 ### Security
-
-- The incident timeline and the audit root cause now redact credentials
-  and e-mail addresses in the text they keep, such as Kubernetes event
-  messages an application wrote.
-
-- A URL such as `http://registry:4873/@scope%2fpkg` or `https://api:8443/v1/users/@me` is no longer mangled by credential redaction; real `user:password@host` is still redacted.
-
-- Secrets hidden behind terminal color or control codes in logs are now
-  redacted.
-
-- Redaction also removes a bare `user:password@host` (for example
-  `admin:s3cret@db:5432`), not only the one inside a URL.
-  It also catches passwords with `# / ? ; ^ { } :` or after a backtick,
-  brace or key colon (`dsn:admin:pw@db`), and leaves package versions such
-  as `npm:lodash@4.17.21` and `cluster_name:rabbit@host` values alone.
-
-- Root-cause text no longer takes the tail of a password that contains "@"
-  (for example `postgres://app:Pa@55word@db.prod:5432`) for the host.
-
-- Email (SMTP) alerts refuse cloud-metadata destinations, by host name or
-  resolved address, like the HTTP providers.
-
-- The dashboard's 400 page for an unparsable request sends the same
-  security headers as every other page, plus HSTS in shared mode over
-  kwatch's own TLS.
-
-- Mattermost and Rocket.Chat no longer ping users named in workload text, and
-  emails and URLs in it are no longer mangled.
-
-- WeCom and Teams Workflow escape Markdown in workload text.
-
-- The Slack SDK client no longer follows redirects and reads a bounded
-  response.
-
-- Provider sends to a cloud metadata address are refused for good, checked
-  on the URL and again on every resolved address: 169.254.169.254 and all
-  of 169.254.0.0/16 and fe80::/10, fd00:ec2::254, 100.100.100.200,
-  metadata.google.internal and metadata.goog. The send trail says "blocked:
-  cloud metadata address". Private and in-cluster addresses still work.
-
-- The image build context leaves out key and credential files (`*.pem`,
-  `*.key`, `*.crt`, `*.p12`, `*.pfx`, `*.jks`, `.env*`, kubeconfigs,
-  `id_rsa*`) at any depth.
-
-- Dashboard sign-in is hardened: `X-Forwarded-For` counts only when it is a
-  valid IP address, the failure limiter tracks at most 10,000 clients, only an
-  `Authorization: Bearer` header is a token (the scheme in any case) and tokens
-  are compared in constant time.
 
 - Fixed: redaction now also removes PGPASSWORD-style names, pass= and PASS:,
   curl -u user:password, redis-cli -a, sshpass -p, docker login -p, Azure
@@ -1938,96 +2493,6 @@
 
 ### Performance and operations
 
-- The `self-health` line's `goMemoryMiB` is replaced by `goHeldMiB` (the
-  memory the Go runtime holds and has not given back) and
-  `goReservedMiB` (the address space it ever reserved, Go's `Sys`, which
-  is not resident and never shrinks). Alert on `goHeldMiB`.
-
-- The scorecard's staging day places each scenario by a hash of its own
-  name in a fixed day of 1,024 slots of 9 minutes, so adding a scenario
-  no longer moves the others; scenarios that fail the same shared part
-  of the cluster (DNS, scheduler, API server) are at least three hours
-  apart, and a scenario that loads the API server is fixed with the
-  rest of its probes.
-
-- Replica-count-only edits (an autoscaler's) are kept apart in the
-  change history, cluster-wide and per object, so they no longer push a
-  rollout or config edit out; scale-to-zero, wake-up and flapping
-  checks still read them.
-- The scheduling-fit check no longer lists every pod of the cluster for
-  each unschedulable pod; it counts them.
-
-- The state file is given back while running when it is half empty. A
-  rewrite was blocked for ever once an earlier one had left a large file,
-  even after the data shrank (a 182 MB file holding 82 MB of data was never
-  rewritten). The guard now follows the data, and a file from before it was
-  kept allows one rewrite that records it. At log level 2 each pass says why
-  a rewrite is "not due". The state is unchanged on disk apart from one new
-  key in the file's meta bucket.
-- The `state compaction pass` line has the bytes of every bucket
-  (`incidentsBytes`, `baselinesBytes`, `timelineBytes` and so on) and
-  `oldestTimelineAge`, how far back the timeline reaches: the 32 MiB cap, not
-  the 7 days, sets it under churn. Baselines and fingerprints are already
-  pruned by their writers (a workload gone for 7 days; a complete snapshot
-  every 5 minutes); the bucket comments now say so.
-- The start-up edition peek no longer walks every page of the state file (3
-  seconds cold on 180 MB); the real open still checks the file, and an
-  unreadable file reads as not Pro.
-- The chart's and `deploy/deploy.yaml`'s memory request stays 128Mi (limit
-  512Mi) so upgrades with an older 128Mi limit keep working; raise it to
-  256Mi or more with the limit on bigger clusters. docs/production-operations.md sizes memory by watched kinds, says
-  to use 768Mi above 200 kinds, and explains that page cache counts in the
-  working set but can be reclaimed, so alert on Go memory.
-- An API server outage no longer restarts the pod. A process that loses the
-  state lock Lease stops sending and writing as before, then rejoins the
-  election in the same process: a new election, the Lease-holder check and a
-  new state file claim, exactly as at a start. `/healthz` keeps answering
-  meanwhile, `/health` shows `leader-election` degraded with
-  `leadership_lost`, and `kwatch_leadership_rejoins_total` counts the
-  rejoins. kwatch still exits when it cannot prove the old session stopped:
-  the session did not end in time, the state file stayed held, or delivery
-  did not stop. The startup `KwatchConfig` list is retried while the API
-  server is unreachable (5xx, 429, timeouts, refused or reset connections),
-  with a 15-second limit per attempt and waits from 1 to 30 seconds: for
-  about 4 minutes on a first start, then exit 1 as before, and until a stop
-  during a rejoin, with `leader-election` showing `api_unreachable`.
-  Forbidden still fails at once and NotFound still means no CRD.
-- Optional components (telemetry, upgrader, rbac, alive, threads,
-  state-compactor, heartbeat, crd-watcher) no longer pretend to report
-  progress to the supervisor. Stall detection was never possible for them,
-  since a timer touched their progress; they are still restarted after a
-  crash or an unexpected return. Stall detection stays on the required
-  components.
-- Custom resource watches that keep failing with server errors or timeouts
-  are no longer trusted silently. After 2 minutes without a list or watch
-  getting through, a watch that never synced shows `cache_sync_failed`
-  instead of `cache_sync_pending`, a synced one is marked stale, and both
-  are named in `/health` coverage and the dashboard. Custom resource and
-  generic condition checks hold over a stale kind: they neither raise nor
-  clear until the watch gets through again, as CronJob schedules already did.
-- Kubernetes 1.23 or newer is documented as the minimum; on older clusters
-  HPA, PodDisruptionBudget, CronJob and EndpointSlice checks may be
-  unavailable. kwatch logs one warning at start on an older server; the chart
-  does not block the install.
-- The send trail is saved in the state file only while the dashboard runs,
-  its only reader; the delivery outbox is kept as before.
-- An older state file is migrated in place instead of reset, once a release
-  ships a migration step for its version: one transaction with the version
-  bump, after a `state.db.pre-migration-v<N>` backup copy when the volume has
-  room. A failed migration resets as before (`kwatch_storage_resets_total`
-  `reason="migration_failed"`), keeping the file as it was before the attempt.
-- The operations guide explains the restart gap on another node (the
-  `ReadWriteOnce` volume's detach and attach) and that a zonal disk keeps kwatch
-  `Pending` while no node in its zone can take it.
-- Ordinary log lines are no longer marked as errors by log collectors. kwatch used to write every line to stderr, which Datadog, Fluent Bit and Cloud Logging read as an error. INFO and WARNING lines now go to stdout and ERROR and FATAL to stderr, with the line format unchanged. `KWATCH_LOG_FORMAT=json` (or `app.logFormatter: json`, which the variable overrides) writes one JSON object per line with `ts`, `level` (`info`, `warning`, `error`), `msg`, `caller` and the key/value pairs as fields, errors on stderr and the rest on stdout.
-- Audit lines (Pro) carry a `message`, one short sentence such as `deployment/service-a in prod: alert updated (still open)`, and a `level` (`info` for the digest and silent tiers, `warning` for notify, `error` for page), so log tools no longer show blank rows. Every existing field is unchanged.
-- The state file is rewritten while running when it is at least twice the data it holds, not only when most of it is free pages. Keys written in no particular order leave bbolt's pages about half full, and the file is mapped into memory, so a file of 178 MiB holding 75 MiB of data cost about 150 MiB of the container's working set; a rewrite halves it. A copy that would not make the file smaller is dropped and logged once, and the next rewrite waits until the file is twice the size that copy had (that size is kept in the state file, so a restart does not copy it again); a copy a crash left behind is deleted when the file is claimed, so it no longer counts against `KWATCH_VOLUME_LIMIT`. The `self-health` line adds `goHeldMiB` (the memory the Go runtime holds) and `goReservedMiB`, and the Resources card says the memory figure includes the mapped state file.
-
-- Reading which dependency a failed connection names is near linear: a long retry loop repeating a failure and a client name no longer costs seconds per line (a 12 KB line took 40 s, now about 1.5 ms; the text read is also capped at 1 KiB).
-- A clock stepped back (an NTP correction, or a restart after one) no longer delays an incident's first message by the size of the step; its hold counts from the corrected time, and no duration is ever printed as negative.
-- A config file with many unknown keys is checked in one pass and reports at most 50 of them, the rest counted in one warning ("1450 more config keys are not recognized and are ignored").
-- The flight recording keeps the text most causes are read from, scrubbed instead of dropped: a crashed container's first error line, Warning event and condition messages, probe and volume errors and change causes. Credentials go; object and namespace names inside the text get the same pseudonyms as everywhere else in the recording, so a message still names its object; images, email addresses and outside host names get pseudonyms; each text is cut to 512 bytes; changed field values are never kept. A `kwatch replay-export` of a real incident now replays with its evidence. `persistence.flightRecorderText: false` (`KWATCH_FLIGHT_TEXT=false`) drops all free text as before. Read an export before sharing it: scrubbing is a pattern match.
-- The cause self-check also keeps its likely misses by name (Pro): incidents whose recovery followed a change to something other than the cause they named, at most 50 over 7 days. `/status` lists each with what changed instead and the `kwatch replay-export` window to export it. Display only, like the counts.
 - Fixed a startup slowdown on large clusters: with the flight recorder on, the
   initial sync of a 20,000-pod cluster no longer copies the whole recording
   queue on every event, and the change history no longer copies its ring on
@@ -2132,14 +2597,6 @@
 - `make alert-quality-gate` now also runs the check that the scorecard gates
   see root-cause regressions.
 
-- The alert-quality scorecard has a noise budget: "Messages per day
-  (scheduled-operations replay)" replays a week of a cluster scaled down
-  every evening and up every morning, with one real crash, and fails when
-  its busiest day sends more than 4 chat messages (measured 3;
-  docs/production-goals.md says how the target was chosen). The report
-  also shows the headroom left on "Messages per incident (most)", now at
-  its limit of 5.
-
 - When the last good KwatchConfig cannot be read at startup (lock timeout,
   unreadable file, invalid kept spec), kwatch logs the reason once at Info
   level.
@@ -2177,90 +2634,11 @@
   independent faults sharing a node, states that must stay quiet) joined the
   labeled library as permanent regression tests.
 
-- Cold start on large clusters is about four times faster.
-
-- The state file is written less often for usage history: unchanged records
-  are not written again.
-
-- `/health` and `/api/coverage` use one set of coverage reason codes. The
-  names `/health` used before are still accepted on input.
-
-- New health components `pod-logs` and `usage-history`, and a new reason
-  `trail_restore_failed` for the delivery outbox.
-
-- `kwatch lint` warns when a rule names an alert reason that was removed
-  (`ContainerCannotRun`, `Killed`, `DeploymentProgressingFalse`,
-  `DeploymentAvailableFalse`, `StatefulSetConditionFailure`,
-  `DaemonSetConditionFailure`, `ResourceHigh`, `ResourceCritical`); with
-  `--strict` it fails.
-
-- A cold start that restarts again inside the two-minute startup window keeps the roll-ups, digest and listing of the earlier run, and a deposed leader whose store was claimed by a newer one now stops running instead of sending on.
-
-- A large cluster no longer restarts in a loop at startup: the pipeline may take as long as liveness allows (5 minutes) to build, restore and finish its first pass before a stall is declared.
-- A panic in a source, the dynamic watch or its retirement is logged and counted instead of crashing the process.
-- A watch that had synced now retries through a short refusal (a CRD being recreated, an API restart) for about 90 seconds before the type is refused or its entities are retired, and any CRD or APIService change retries refused types.
-- A failed heartbeat ping is retried after 10 seconds, doubling up to a minute, instead of after a whole interval; `heartbeatMonitor.interval` must now be 0 or at least 30.
-- `dashboard.port` may equal `healthCheck.port` when the health check is disabled.
-- A failed state file rewrite no longer delays the next attempt.
-- A failed state file rewrite is retried after 10 minutes, doubling up to 6 hours, instead of copying the whole file on every compactor pass.
-- A source that panics now fails the pipeline, so it is restarted with its inputs, instead of leaving one input dead while kwatch looks healthy.
-- A fenced state store while this replica still holds the leader lease now ends the leader session (the replica stops being ready) instead of leaving it ready with no pipeline.
-- A tick that panics after it decided an announcement or an update no longer leaves the incident believing it was sent; the next tick decides it again.
-- The pod placement check no longer reuses a node sample built for another model or before nodes or pods were added at the same instant.
+- `/healthz` no longer always answers 200: it fails when kwatch leads and its
+  pipeline loop has made no progress for 5 minutes, so the liveness probe
+  restarts a stuck pod. A standby wait or a slow start does not count.
 
 ### Helm chart
-
-- `scripts/check-manifest-parity.sh` now renders the chart (`rbac.mode=full`) and fails with a diff when the Deployment (image repository, env names, probes, security context, resources, strategy, volumes) or the RBAC rules of `deploy/deploy.yaml` drift from it, and its probe-timeout check no longer matches 30 or 300.
-
-- `kwatch-scorecard` exits 2 with a message when the input holds no audit entries (`-allow-empty` accepts it), reports how many lines were skipped as not audit entries, and `-h` exits 0.
-
-- Documented: in an offline render (`helm template`, Argo CD) a change to the config Secret does not roll the pod; restart the Deployment, set a checksum in `podAnnotations`, or use a reloader. A rollback to a build with an older state schema loses open incidents and baselines.
-
-- The pod has a `startupProbe`. The memory request stays 128Mi (limit
-  512Mi), so upgrades with an older 128Mi limit keep working; set it to
-  256Mi or more on large clusters.
-
-- Changing the dashboard password restarts the pod.
-
-- Optional `priorityClass`: with `priorityClass.create: true` (off by
-  default) the chart creates a PriorityClass (`priorityClass.name`, value
-  1000000, `PreemptLowerPriority`, never the global default) and the pod
-  uses it, so the pod that reports failures is not the first one evicted
-  under node pressure. An explicit `priorityClassName` still wins.
-  The created class is named `<fullname>-<namespace>` by default, because a
-  PriorityClass is cluster-wide; `priorityClass.name` overrides it. The
-  control-plane Lease Role and RoleBinding in `kube-system` carry the
-  namespace in their names too, so one release name can be installed in two
-  namespaces.
-
-- `KWATCH_DASHBOARD_ENABLED` and `KWATCH_DASHBOARD_TRUSTED_PROXIES` are always set,
-  on or off and with the list of trusted proxies (empty when off).
-- A trusted-proxy range wider than /16 (IPv4) or /48 (IPv6) logs a warning at
-  start: any peer inside it can name any client and claim https. Sign-in
-  failures through one proxy are capped at 1,000 a minute, IPv6 clients count
-  under their /64, and a full failure table forgets its oldest client instead
-  of locking out new ones.
-- A password chosen in `existingSecret` must be typed exactly; only the
-  generated `XXXX-XXXX-XXXX-XXXX` password is accepted in any case and without
-  dashes.
-- An edition change stops the dashboard of the old edition before the new one
-  starts, so it never keeps serving after a downgrade.
-- A state file's cached lease counts only with a valid signature, so an
-  edited state file cannot start kwatch as Pro or unlock `replay-export`.
-
-- Rendering fails when `dashboard.port` equals the health port, or when the
-  NetworkPolicy would deny everything.
-
-- The dashboard NetworkPolicy rules no longer depend on
-  `networkPolicy.allowDefaults`.
-
-- `config.investigation` is accepted.
-
-- The least-privilege RBAC covers the Gateway API `udproutes`,
-  `backendtlspolicies` and `listenersets`.
-
-- The install notes say how to open the dashboard and recommend the Pro
-  heartbeat (`config.heartbeatMonitor`).
 
 - The least-privilege chart rules now include PriorityClasses, RuntimeClasses,
   IngressClasses and ReplicationControllers, so a missing PriorityClass,
@@ -2282,23 +2660,9 @@
 
 ### Upgrade notes
 
-- **Control-plane Lease Role renamed.** The Helm chart and `deploy/deploy.yaml`
-  now name the kube-system Lease Role and RoleBinding
-  `<fullname>-<namespace>-control-plane-leases` (it was
-  `<release>-control-plane-leases`). Helm removes the old pair on upgrade. If
-  you apply the plain `deploy/deploy.yaml`, the old Role and RoleBinding stay in
-  kube-system; delete them:
-  `kubectl delete role kwatch-control-plane-leases -n kube-system` and
-  `kubectl delete rolebinding kwatch-control-plane-leases -n kube-system`.
-
-- **New state buckets.** `trails` and `usage` are added to an existing state
-  file when kwatch opens it; there is nothing to migrate.
-
-- **Removed alert reasons.** A rule that names one of the removed reasons still
-  loads and matches nothing; `kwatch lint` now warns, and `--strict` fails.
-
-- **Coverage reason names.** `/health` shows the shared reason codes; the old
-  names are still read.
+- **`/metrics` is Pro.** On Community it answers 404 and logs one line at
+  start. Remove the Prometheus scrape of a Community install, or add a
+  license key (Pro is free during early access).
 
 ## v1.0.0 (2026-10-19)
 
@@ -4650,11 +5014,11 @@ Use it whenever you are unsure which version a command will produce — for exam
 
 An RC should not be promoted until all of these hold:
 
-- [ ] RC has been published for at least **2 weeks** of soak (unless a critical fix is blocking).
+- [ ] RC has soaked on a running cluster for at least **24 hours** with no new issues (unless a critical fix is blocking).
 - [ ] No open **critical** issues / known regressions against the RC.
 - [ ] `CI`, `Security and supply chain` and a full `E2E` run are green on the RC commit (the release workflow enforces E2E when promoting to stable; an rc itself needs only CI and security).
 - [ ] `helm lint` + `test_helm.sh` pass for the released chart.
-- [ ] Release notes reviewed (generated automatically from merged commit titles).
+- [ ] Release notes reviewed (`docs/release-notes/<version>.md` plus the merged commit titles, both added automatically).
 - [ ] README and `docs/` contain no `🚧 Unreleased` banners (stripped automatically on stable).
 
 ## README, docs, and unreleased features
