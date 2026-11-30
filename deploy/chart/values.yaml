@@ -56,6 +56,14 @@ watch:
   # "disabled_by_config" in /health coverage, and checks that need
   # Secrets report that they cannot verify.
   secrets: true
+  # -- Watch ConfigMaps. They feed checks such as missing ConfigMap
+  # references and configuration-change causes; their values are hashed in
+  # kwatch's informer cache, and only host and endpoint values are kept.
+  # false removes every ConfigMap permission in both RBAC modes (rbac.mode=full
+  # then uses the explicit least-privilege list), stops the ConfigMap watch,
+  # lists ConfigMap as "disabled_by_config" in /health coverage, and checks
+  # that need ConfigMaps report that they cannot verify.
+  configmaps: true
 
 crd:
   # -- Install the cluster-wide KwatchConfig CRD with this release. The CRD
@@ -70,22 +78,23 @@ crd:
 # -- Time allowed for workers and persistence savers to stop cleanly.
 terminationGracePeriodSeconds: 60
 
-# -- Optional network isolation, disabled by default: the API server
-# address, the kubelet port and every alert provider differ per cluster,
-# and a policy that misses one silently stops monitoring or alerting.
-# Enable it once you know your egress. With allowDefaults the policy admits
-# the health port to its own namespace, the kubeletCIDRs nodes and the
-# scrapers in healthIngressFrom (not to every pod in the cluster) and lets
-# kwatch reach DNS, TCP
-# apiServerPorts on any address (the Kubernetes API server and HTTPS alert
-# providers) and the kubelet on every node (kubeletPort, for node stats),
-# limited to kubeletCIDRs when set (your node address ranges). Port 443
-# covers HTTPS alert providers. A provider on any other port needs it in
-# extraEgressPorts: the email provider uses SMTP (25, 465 or 587, matching
-# its configured port) and a custom webhook may use its own port. Use
-# ingress/egress for full rules (for example to limit a port to one
-# address). Set allowDefaults=false only when your own rules cover the API
-# server, kubelets and probes; without them kwatch cannot start.
+# -- Network isolation, on by default (secure by default). The policy
+# admits the health port (/health, /metrics, /status) to pods in kwatch's
+# own namespace only, plus the scrapers in healthIngressFrom and, when set,
+# the kubeletCIDRs nodes. Kubelet probes need no rule: Kubernetes does not
+# let a NetworkPolicy block traffic from a pod's own node, so the probes
+# keep working. Outbound traffic is limited to DNS (53), the Kubernetes API
+# server (apiServerPorts, any address because it differs per cluster), the
+# kubelet on every node (kubeletPort, for node stats, limited to
+# kubeletCIDRs when set), the cluster DNS metrics port (dnsMetricsPort, to
+# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (license and
+# telemetry), api.github.com (update check) and HTTPS alert providers. A
+# provider on any other port needs it in extraEgressPorts: the email
+# provider uses SMTP (25, 465 or 587, matching its configured port) and a
+# custom webhook may use its own port. extraEgress takes full NetworkPolicy
+# egress rules (for example to limit a port to one address). Opt out with
+# enabled=false, or set allowDefaults=false only when your own rules cover
+# the API server, kubelets and probes; without them kwatch cannot start.
 #
 # What the defaults do not cover (kwatch dials these itself):
 #   - activeProbeMonitor http/tcp/dns targets, and autoServices and
@@ -99,7 +108,7 @@ terminationGracePeriodSeconds: 60
 # metrics port (dnsMetricsPort, CoreDNS/kube-dns pods in kube-system), which
 # feeds the DNS request and SERVFAIL rates.
 networkPolicy:
-  enabled: false
+  enabled: true
   allowDefaults: true
   # -- Must list at least one port: an empty list would open all egress.
   apiServerPorts: [443, 6443]
@@ -120,6 +129,9 @@ networkPolicy:
   # -- Extra TCP egress ports open to any address, e.g. [587] for SMTP.
   extraEgressPorts: []
   ingress: []
+  # -- Extra NetworkPolicy egress rules, appended to the defaults (the
+  # same list the older `egress` key takes; both are rendered).
+  extraEgress: []
   egress: []
 
 # -- The chart sets KWATCH_MEMORY_LIMIT from the memory limit, and kwatch

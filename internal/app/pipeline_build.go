@@ -15,6 +15,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/metrics"
 	"github.com/abahmed/kwatch/internal/notification"
 	"github.com/abahmed/kwatch/internal/notification/compose"
@@ -280,6 +281,18 @@ func (p *pipelineBuild) newStatsPoller(submit kube.Submit) *kube.StatsPoller {
 	})
 }
 
+// digestKey loads the key for the Secret and ConfigMap digests.
+func (p *pipelineBuild) digestKey() []byte {
+	ctx, cancel := context.WithTimeout(
+		context.Background(), digestKeyTimeout)
+	defer cancel()
+	return sourceDigestKey(ctx, p.state, p.deps.clients.Kubernetes,
+		kubeclient.GetNamespace())
+}
+
+// digestKeyTimeout bounds the Secret reads and writes of the digest key.
+const digestKeyTimeout = 15 * time.Second
+
 // newRunners builds every source and returns the functions that run them.
 func (p *pipelineBuild) newRunners(
 	engine *pipeline.Engine,
@@ -292,7 +305,7 @@ func (p *pipelineBuild) newRunners(
 	dynamicSource := kube.NewDynamicSource(
 		dynamicSourceConfig(deps, submit, maintenance, p.model))
 	typed := typedSourceConfig(deps, submit, maintenance, dynamicSource,
-		sourceDigestKey(p.state))
+		p.digestKey())
 	typed.Model = p.model
 	source, err := kube.NewSource(typed)
 	if err != nil {

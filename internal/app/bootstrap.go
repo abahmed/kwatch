@@ -180,6 +180,10 @@ func permissionChecks(runtime config.RuntimeConfig) []inventorykube.Access {
 		checks = inventorykube.WithoutResource(checks,
 			inventorykube.SecretsResource)
 	}
+	if !runtime.Application().WatchConfigMaps {
+		checks = inventorykube.WithoutResource(checks,
+			inventorykube.ConfigMapsResource)
+	}
 	// The license instance Secret is a grant of its own, kept in every
 	// mode, so it is checked whenever a key is configured, even with
 	// watch.secrets false.

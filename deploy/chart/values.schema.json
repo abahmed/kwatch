@@ -36,6 +36,11 @@
           "type": "boolean",
           "default": true,
           "description": "Watch Secrets; false removes all Secret RBAC and Secret-based checks report that they cannot verify"
+        },
+        "configmaps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Watch ConfigMaps; false removes all ConfigMap RBAC and ConfigMap-based checks report that they cannot verify"
         }
       },
       "additionalProperties": false
@@ -836,7 +841,8 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": false
+          "default": true,
+          "description": "Render the NetworkPolicy (on by default); false opts out"
         },
         "allowDefaults": {
           "type": "boolean",
@@ -868,6 +874,14 @@
           "items": {
             "type": "object"
           }
+        },
+        "extraEgress": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "default": [],
+          "description": "Extra NetworkPolicy egress rules appended to the defaults"
         },
         "kubeletPort": {
           "type": "integer",

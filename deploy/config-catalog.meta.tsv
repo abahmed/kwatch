@@ -20,6 +20,7 @@ activeProbeMonitor.http|Monitors|Pro only. JSON array of HTTP probe targets with
 activeProbeMonitor.tcp|Monitors|Pro only. JSON array of TCP probe targets.|active|
 activeProbeMonitor.dns|Monitors|Pro only. JSON array of DNS probe targets.|active|
 upgrader.disableUpdateCheck|Operations|Disable the update notification.|active|
+upgrader.notifyProviders|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
 license.key|Operations|kwatch Pro license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Empty runs the Community edition.|active|
 clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor (Pro) to learn when kwatch stops.|deprecated|heartbeatMonitor
 telemetry.enabled|Operations|Send the weekly adoption heartbeat.|active|
@@ -59,6 +60,7 @@ ignoreContainerMessages|Compatibility|Legacy container-message suppression field
 ignoreNodeReasons|Compatibility|Legacy node-reason suppression field.|deprecated|silences
 ignoreNodeMessages|Compatibility|Legacy node-message suppression field.|deprecated|silences
 kubelet.insecureSkipVerify|Security|Skip kubelet serving certificate verification for direct node stats reads; only for self-signed kubelet certificates.|active|
+watch.configmaps|Scope|Watch ConfigMaps (values hashed; host and endpoint values kept); false removes ConfigMap RBAC and ConfigMap-based checks report that they cannot verify.|active|
 watch.secrets|Scope|Watch Secrets (values hashed, never stored); false removes Secret RBAC and Secret-based checks report that they cannot verify.|active|
 investigation.logs|Scope|Read container logs for Pro evidence (redacted, bounded); false reads no log and shows the log section as turned off.|active|
 investigation.sampleLogs|Scope|Sample a bounded slice of the logs of Running and Ready pods for a burst of errors (redacted); false reads none.|active|

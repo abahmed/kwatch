@@ -222,6 +222,7 @@ SNS and Splunk HEC receive them as informational.
 |:---|---|
 | `kubelet.insecureSkipVerify` | 🔓 Skip kubelet serving certificate verification for direct node stats reads (default: false). Set it only when kubelet serving certificates are self-signed rather than signed by the cluster CA. **Risk:** kwatch sends its ServiceAccount token to every kubelet it reads, so with verification off a compromised or impersonated node could capture that token. kwatch logs a warning at startup when this is on. Mounted configuration only; a KwatchConfig cannot set it |
 | `watch.secrets` | 🔐 Watch Secrets (values are hashed, never stored; default: true). `false` stops the Secret watch, lists Secret as `disabled_by_config` in `/health` coverage and makes checks that need Secrets report that they cannot verify. The Helm value `watch.secrets` also removes Secret RBAC |
+| `watch.configmaps` | 🗂️ Watch ConfigMaps (values are hashed; host and endpoint values are kept for dependency checks; default: true). `false` stops the ConfigMap watch, lists ConfigMap as `disabled_by_config` in `/health` coverage and makes checks that need ConfigMaps report that they cannot verify, like `watch.secrets: false`. The Helm value `watch.configmaps` also removes ConfigMap RBAC |
 
 kwatch reads node stats directly from each kubelet over HTTPS (node
 `InternalIP`, else `ExternalIP`, else `Hostname`; kubelet port, default
@@ -495,8 +496,8 @@ kwatch never needs write access to monitored workloads. The chart value
 
 | Mode | What it grants |
 |:---|---|
-| `full` (the raw `deploy/deploy.yaml`; opt in with the chart value `rbac.mode: full`) | `list` and `watch` on every resource in every API group, so any built-in kind and any CRD, including ones installed later, can be watched |
-| `least-privilege` (chart default) | An explicit `list`/`watch` set for the kinds kwatch understands, including the built-in PriorityClass, RuntimeClass, IngressClass and ReplicationController. Kinds outside it are reported as `permission_denied` in `/health` coverage, detectors that need them stay silent, and custom resources are not covered. After the first complete discovery kwatch logs one warning naming them, `/health` shows a degraded-but-available `coverage` component, and the chart notes say so at install |
+| `full` (opt in with the chart value `rbac.mode: full`) | `list` and `watch` on every resource in every API group, so any built-in kind and any CRD, including ones installed later, can be watched |
+| `least-privilege` (chart default, and the raw `deploy/deploy.yaml`, which has the same list; `deploy/deploy-no-secrets.yaml` is the same without Secrets) | An explicit `list`/`watch` set for the kinds kwatch understands, including the built-in PriorityClass, RuntimeClass, IngressClass and ReplicationController. Kinds outside it are reported as `permission_denied` in `/health` coverage, detectors that need them stay silent, and custom resources are not covered. After the first complete discovery kwatch logs one warning naming them, `/health` shows a degraded-but-available `coverage` component, and the chart notes say so at install |
 
 In both modes:
 
@@ -711,6 +712,7 @@ you manage updates yourself (e.g. you pin images).
 | Parameter | What it does |
 |:---|---|
 | `upgrader.disableUpdateCheck` | 🔕 Don't check for new kwatch versions |
+| `upgrader.notifyProviders` | 📬 Names of configured alert providers (keys under `alert`) that receive the update notice, for example `[email]`. Empty (the default) sends it to every provider. A name that is not a configured provider is a validation error |
 
 ## 📡 Minimal adoption telemetry
 

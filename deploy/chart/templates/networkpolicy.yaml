@@ -5,7 +5,7 @@
 {{- $port := include "kwatch.healthPort" . | int }}
 {{- $dash := default dict .Values.dashboard }}
 {{- $dashPort := $dash.port | default 8061 }}
-{{- if and (not .Values.networkPolicy.allowDefaults) (not .Values.networkPolicy.ingress) (not .Values.networkPolicy.egress) (not .Values.networkPolicy.allowProbeEgressAll) (not .Values.networkPolicy.extraEgressPorts) }}
+{{- if and (not .Values.networkPolicy.allowDefaults) (not .Values.networkPolicy.ingress) (not .Values.networkPolicy.egress) (not .Values.networkPolicy.extraEgress) (not .Values.networkPolicy.allowProbeEgressAll) (not .Values.networkPolicy.extraEgressPorts) }}
 {{- fail "networkPolicy.enabled=true with allowDefaults=false and no ingress, egress, extraEgressPorts or allowProbeEgressAll renders a deny-all policy: kwatch could not reach DNS or the API server and would restart in a loop. Set allowDefaults=true, or supply networkPolicy.ingress and networkPolicy.egress rules that cover DNS, the API server, the kubelet and the health port" }}
 {{- end }}
 apiVersion: networking.k8s.io/v1
@@ -92,14 +92,13 @@ spec:
         - protocol: TCP
           port: {{ . }}
         {{- end }}
-    {{- if include "kwatch.licenseConfigured" . }}
-    # License activation and renewal (api.kwatch.dev, behind Cloudflare, so
-    # no fixed address): HTTPS to any address. Rendered only when a license
-    # is configured; listed on its own because apiServerPorts may omit 443.
+    # External HTTPS: api.kwatch.dev (license and telemetry), api.github.com
+    # (update check) and HTTPS alert providers. They sit behind CDNs, so
+    # there is no fixed address. Listed on its own because apiServerPorts
+    # may omit 443.
     - ports:
         - protocol: TCP
           port: 443
-    {{- end }}
     {{- with .Values.networkPolicy.dnsMetricsPort }}
     # Cluster DNS metrics (CoreDNS or kube-dns pods): DNS request and
     # SERVFAIL rates.
@@ -139,6 +138,9 @@ spec:
         - protocol: TCP
           port: {{ . }}
         {{- end }}
+    {{- end }}
+    {{- with .Values.networkPolicy.extraEgress }}
+    {{- toYaml . | nindent 4 }}
     {{- end }}
     {{- with .Values.networkPolicy.egress }}
     {{- toYaml . | nindent 4 }}

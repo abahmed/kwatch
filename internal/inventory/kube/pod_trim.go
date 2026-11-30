@@ -1,9 +1,12 @@
 package kube
 
 import (
+	"net/url"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+
+	"github.com/abahmed/kwatch/internal/redact"
 )
 
 // trimPod removes from a cached Pod the fields no reader looks at, so a
@@ -17,7 +20,8 @@ import (
 //   - volumes: only Secret, ConfigMap, claim and projected-source
 //     references stay
 //   - mounts: only the sub-path mounts the frozen-config check reads
-//   - arguments of regular containers: only driver or provisioner flags
+//   - arguments of regular containers: only driver or provisioner flags;
+//     init containers keep all their words, with credentials redacted
 //   - lifecycle hooks and other container defaults nothing reads
 func trimPod(pod *corev1.Pod) {
 	for i := range pod.Spec.InitContainers {
@@ -42,10 +46,29 @@ func trimContainer(c *corev1.Container, namespace string, initial bool) {
 	c.ResizePolicy = nil
 	c.VolumeMounts = trimMounts(c.VolumeMounts)
 	if !initial {
-		// Init containers keep their words: init_wait.go reads them all.
 		c.Command = driverWords(c.Command, c.Args)
 		c.Args = nil
+		return
 	}
+	// Init containers keep their words: init_wait.go reads them all.
+	// They are redacted first, so a credential written into a command
+	// line never reaches the cache, the state file or an alert.
+	c.Command, c.Args = redactWords(c.Command, c.Args)
+}
+
+// redactWords returns the command and arguments with credentials
+// removed. The words are scrubbed as one line, so a flag and the value
+// that follows it are seen together; only when something was removed is
+// the line split again into words, which init_wait.go reads the same
+// way.
+func redactWords(command, args []string) ([]string, []string) {
+	words := append(append([]string{}, command...), args...)
+	line := strings.Join(words, " ")
+	clean := redact.Credentials(line)
+	if clean == line {
+		return command, args
+	}
+	return strings.Fields(clean), nil
 }
 
 // trimMounts keeps the sub-path mounts, the only ones read.
@@ -75,10 +98,33 @@ func trimEnv(env []corev1.EnvVar, namespace string) []corev1.EnvVar {
 			continue
 		}
 		if envValueRead(e.Name, e.Value, namespace) {
-			kept = append(kept, corev1.EnvVar{Name: e.Name, Value: e.Value})
+			kept = append(kept, corev1.EnvVar{
+				Name: e.Name, Value: keptEnvValue(e.Name, e.Value),
+			})
 		}
 	}
 	return kept
+}
+
+// keptEnvValue is what is cached of a value a reader uses. A driver name
+// is not a credential and stays whole. An external endpoint shrinks to the
+// host:port the readers extract, so a connection string's user, password,
+// path and query never reach the cache; any other value loses the user
+// information of a URL.
+func keptEnvValue(name, value string) string {
+	if namesDriver(name) {
+		return value
+	}
+	if endpoint, ok := dependencyIn(value); ok {
+		return endpoint
+	}
+	if strings.Contains(value, "://") {
+		if u, err := url.Parse(value); err == nil && u.User != nil {
+			u.User = nil
+			return u.String()
+		}
+	}
+	return value
 }
 
 // envValueRead reports whether a reader uses the value: the driver

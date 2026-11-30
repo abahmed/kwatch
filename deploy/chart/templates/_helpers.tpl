@@ -109,6 +109,18 @@ true
 {{- end }}
 
 {{/*
+watch.configmaps as "true" or "false". Missing means true.
+*/}}
+{{- define "kwatch.watchConfigMaps" -}}
+{{- $watch := default dict .Values.watch -}}
+{{- if and (hasKey $watch "configmaps") (not $watch.configmaps) -}}
+false
+{{- else -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
 Name of the cluster-scoped ClusterRole and ClusterRoleBinding. They have
 no namespace, so the release namespace is part of the name: two releases
 with the same name in different namespaces must not share one role.

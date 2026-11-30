@@ -226,10 +226,20 @@ if grep -A6 'kind: ServiceAccount' <<<"$OUT1" | grep -Fq "checksum/"; then
 fi
 echo "PASS: security context"
 
-echo "=== optional network policy ==="
-if grep -Fq "kind: NetworkPolicy" <<<"$OUT1"; then
-  echo "FAIL: network policy is enabled by default"; exit 1
+echo "=== network policy ==="
+grep -Fq "kind: NetworkPolicy" <<<"$OUT1" || {
+  echo "FAIL: network policy must be enabled by default"; exit 1;
+}
+OUT_NP_OFF=$(helm template test-off . --set networkPolicy.enabled=false 2>&1)
+if grep -Fq "kind: NetworkPolicy" <<<"$OUT_NP_OFF"; then
+  echo "FAIL: networkPolicy.enabled=false must opt out"; exit 1
 fi
+OUT_NP_XE=$(helm template test-xe . \
+  --set-json 'networkPolicy.extraEgress=[{"ports":[{"protocol":"TCP","port":8443}]}]' \
+  2>&1)
+grep -Fq "port: 8443" <<<"$OUT_NP_XE" || {
+  echo "FAIL: network policy ignores extraEgress"; exit 1;
+}
 OUT2=$(helm template test2 . --set networkPolicy.enabled=true 2>&1)
 grep -Fq "kind: NetworkPolicy" <<<"$OUT2" || {
   echo "FAIL: enabled network policy was not rendered"; exit 1;
@@ -281,7 +291,7 @@ OUT_NP_ALL=$(helm template test-np . --set networkPolicy.enabled=true \
 grep -Fq -- "- {}" <<<"$OUT_NP_ALL" || {
   echo "FAIL: allowProbeEgressAll must render an all-egress rule"; exit 1;
 }
-echo "PASS: optional network policy"
+echo "PASS: network policy"
 
 echo "=== rbac modes ==="
 if grep -Fq 'resources: ["*"]' <<<"$OUT1"; then
@@ -371,7 +381,9 @@ grep -Fq '"secrets"' <<<"$OUT_LP" || {
 for mode in full least-privilege; do
   OUT_NS=$(helm template test-ns . --set rbac.mode="$mode" \
     --set watch.secrets=false 2>&1)
-  if grep -Fq '"secrets"' <<<"$OUT_NS" ||
+  # The digest key Role names its one Secret, so only the ClusterRole
+  # list (which continues after "secrets") must lose it.
+  if grep -Fq '"secrets",' <<<"$OUT_NS" ||
     grep -Fq 'resources: ["*"]' <<<"$OUT_NS"; then
     echo "FAIL: watch.secrets=false still grants Secrets ($mode)"; exit 1;
   fi
@@ -383,6 +395,40 @@ if grep -Fq 'name: KWATCH_WATCH_SECRETS' <<<"$OUT1"; then
   echo "FAIL: Secrets must be watched by default"; exit 1;
 fi
 echo "PASS: watch.secrets"
+
+echo "=== watch.configmaps ==="
+for mode in full least-privilege; do
+  OUT_NC=$(helm template test-nc . --set rbac.mode="$mode" \
+    --set watch.configmaps=false 2>&1)
+  if grep -Fq '"configmaps"' <<<"$OUT_NC" ||
+    grep -Fq 'resources: ["*"]' <<<"$OUT_NC"; then
+    echo "FAIL: watch.configmaps=false still grants ConfigMaps ($mode)"; exit 1;
+  fi
+  grep -Fq 'name: KWATCH_WATCH_CONFIGMAPS' <<<"$OUT_NC" || {
+    echo "FAIL: watch.configmaps=false is not passed to kwatch"; exit 1;
+  }
+done
+grep -Fq '"configmaps"' <<<"$OUT1" || {
+  echo "FAIL: ConfigMaps must be watched by default"; exit 1;
+}
+if grep -Fq 'name: KWATCH_WATCH_CONFIGMAPS' <<<"$OUT1"; then
+  echo "FAIL: ConfigMaps must be watched by default"; exit 1;
+fi
+echo "PASS: watch.configmaps"
+
+echo "=== digest key Secret ==="
+OUT_DK=$(helm template test-dk . --namespace kwatch 2>&1)
+for want in "name: kwatch-digest-key" "helm.sh/resource-policy: keep"; do
+  grep -Fq "$want" <<<"$OUT_DK" || {
+    echo "FAIL: digest key Secret is missing $want"; exit 1;
+  }
+done
+ROLE_DK=$(sed -n '/^  name: test-dk-digest-key$/,/^---/p' <<<"$OUT_DK" | head -20)
+grep -Fq 'resourceNames: ["kwatch-digest-key"]' <<<"$ROLE_DK" &&
+  grep -Fq 'verbs: ["get", "update"]' <<<"$ROLE_DK" || {
+  echo "FAIL: digest key Role must be get/update on one name"; exit 1;
+}
+echo "PASS: digest key Secret"
 
 # The chart template is deploy/crd.yaml wrapped in the crd.install guard.
 sed '1d;$d' templates/kwatchconfig-crd.yaml | cmp -s ../crd.yaml - || {
@@ -553,23 +599,13 @@ OUT_ROLL=$(helm template test-lic . --set license.existingSecret=my-license 2>&1
 grep -Fq "checksum/license-secret:" <<<"$OUT_ROLL" || {
   echo "FAIL: existingSecret must set a checksum annotation"; exit 1;
 }
-# HTTPS egress for the license only with a license configured.
+# External HTTPS (api.kwatch.dev, api.github.com, providers) is always open,
+# licensed or not, even when apiServerPorts omits 443.
 OUT_NNP=$(helm template test-lnp . --set networkPolicy.enabled=true \
   --set 'networkPolicy.apiServerPorts={6443}' 2>&1)
-if grep -Fq "License activation" <<<"$OUT_NNP"; then
-  echo "FAIL: networkPolicy must not open HTTPS egress without a license"; exit 1
+if ! grep -A7 -F "External HTTPS" <<<"$OUT_NNP" | grep -Fq "port: 443"; then
+  echo "FAIL: networkPolicy must always allow external HTTPS egress"; exit 1
 fi
-for set_args in "--set license.key=KW1-test" \
-  "--set license.existingSecret=my-license" \
-  "--set license.instanceSecret=true"; do
-  # shellcheck disable=SC2086
-  OUT_LNP=$(helm template test-lnp . --set networkPolicy.enabled=true \
-    --set 'networkPolicy.apiServerPorts={6443}' $set_args 2>&1)
-  if ! grep -A7 -F "License activation" <<<"$OUT_LNP" |
-    grep -Fq "port: 443"; then
-    echo "FAIL: networkPolicy must allow HTTPS egress for the license ($set_args)"; exit 1
-  fi
-done
 if helm template test-lic . --set license.bogus=1 >/dev/null 2>&1; then
   echo "FAIL: license.bogus must be rejected by the schema"; exit 1;
 fi
@@ -639,7 +675,7 @@ echo "=== 0.10.5 values file ==="
 OUT_OLD=$(helm template test-old . -f testdata/values-0.10.5.yaml 2>&1) || {
   echo "FAIL: 0.10.5 values file must render: $OUT_OLD"; exit 1;
 }
-if grep -Fq "port: 8060" <<<"$OUT_OLD"; then
+if grep -Eq "kind: Service\$" <<<"$OUT_OLD"; then
   echo "FAIL: the deprecated service block must be ignored"; exit 1;
 fi
 if helm template test-old . --set bogusTopLevel=1 >/dev/null 2>&1; then

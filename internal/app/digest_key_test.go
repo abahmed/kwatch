@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -35,6 +36,7 @@ func TestSourceDigestKeyFallsBackWhenStoreIsClosed(t *testing.T) {
 	state := openTestStore(t)
 	require.NoError(t, state.Close())
 
-	require.Nil(t, sourceDigestKey(state),
+	require.Nil(t,
+		sourceDigestKey(context.Background(), state, nil, "kwatch"),
 		"a nil key makes the source use a per-process key")
 }

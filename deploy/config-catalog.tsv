@@ -62,3 +62,5 @@ app.disableSelfAlerts|boolean|false|Operations|Stop kwatch from sending a messag
 app.gitOpsLinks|json|{}|Operations|Pro. JSON map of GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes; messages and the dashboard then link a change to the application that deployed it.|active|
 dashboard.sessionLifetime|string|empty|Security|How long a dashboard sign-in lasts, as a duration between 15m and 168h (7 days); empty keeps 12h.|active|
 dashboard.signInHelp|string|empty|Operations|Plain text the sign-in page shows above the link on getting the password (escaped, at most 500 characters).|active|
+upgrader.notifyProviders|list|null|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
+watch.configmaps|boolean|true|Scope|Watch ConfigMaps (values hashed; host and endpoint values kept); false removes ConfigMap RBAC and ConfigMap-based checks report that they cannot verify.|active|

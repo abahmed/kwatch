@@ -13,6 +13,10 @@ import (
 // turn watching off, never on.
 const watchSecretsEnv = "KWATCH_WATCH_SECRETS"
 
+// watchConfigMapsEnv is the ConfigMap twin of watchSecretsEnv: the chart
+// turns ConfigMap watching off through it, never on.
+const watchConfigMapsEnv = "KWATCH_WATCH_CONFIGMAPS"
+
 // crdEnabledEnv carries the chart's config.crd.enabled value. The chart
 // installs the KwatchConfig CRD and its RBAC, and config.yaml may come from
 // an operator Secret that never mentions crd, so the chart value wins in
@@ -107,6 +111,17 @@ var envRules = []envRule{
 		},
 		invalid:   func(c *Config) { c.Watch.Secrets = false },
 		onInvalid: "kwatch does not watch Secrets",
+	},
+	{
+		name: watchConfigMapsEnv,
+		// The environment can only turn ConfigMap watching off.
+		apply: func(c *Config, value bool) {
+			if !value {
+				c.Watch.ConfigMaps = false
+			}
+		},
+		invalid:   func(c *Config) { c.Watch.ConfigMaps = false },
+		onInvalid: "kwatch does not watch ConfigMaps",
 	},
 	{
 		name:      crdEnabledEnv,

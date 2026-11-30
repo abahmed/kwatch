@@ -204,6 +204,12 @@ spec:
               value: {{ include "kwatch.dashboardSecretName" . | quote }}
             {{- end }}
             {{- end }}
+            {{- if eq (include "kwatch.watchConfigMaps" .) "false" }}
+            # watch.configmaps=false: matches the RBAC, which grants no
+            # ConfigMap access, even when config.yaml comes from a Secret.
+            - name: KWATCH_WATCH_CONFIGMAPS
+              value: "false"
+            {{- end }}
             {{- if eq (include "kwatch.watchSecrets" .) "false" }}
             # watch.secrets=false: matches the RBAC, which grants no
             # Secret access, even when config.yaml comes from a Secret.

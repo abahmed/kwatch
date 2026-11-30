@@ -237,6 +237,9 @@ type Upgrader struct {
 	// DisableUpdateCheck if set to true, does not check for and
 	// notify about kwatch updates
 	DisableUpdateCheck bool `yaml:"disableUpdateCheck"`
+	// NotifyProviders names the configured alert providers that receive
+	// the update notice. Empty sends it to every provider.
+	NotifyProviders []string `yaml:"notifyProviders"`
 }
 
 // CrdConfig configures the KwatchConfig CRD watcher.
@@ -354,4 +357,9 @@ type WatchConfig struct {
 	// false kwatch needs no Secret RBAC and checks that need Secrets
 	// report that they cannot verify. Default true.
 	Secrets bool `yaml:"secrets"`
+	// ConfigMaps watches ConfigMaps (values are hashed; host and endpoint
+	// values are kept for dependency checks). When false kwatch needs no
+	// ConfigMap RBAC and checks that need ConfigMaps report that they
+	// cannot verify. Default true.
+	ConfigMaps bool `yaml:"configmaps"`
 }

@@ -22,20 +22,24 @@ require 'terminationGracePeriodSeconds: 60' \
 	"shutdown grace must be at least 60 seconds"
 require 'name: kwatch-leader-election' "Lease RBAC is missing"
 require 'name: kwatch-restart-evidence' "own-namespace pod get is missing"
-require '  resources: ["namespaces", "nodes"]' "node get is missing"
+require '  resources: ["nodes"]' "node get is missing"
+require '  resources: ["namespaces"]' "namespace get is missing"
 require 'readOnlyRootFilesystem: true' "read-only filesystem is missing"
 require 'kind: PersistentVolumeClaim' "state volume claim is missing"
 require 'mountPath: /var/lib/kwatch' "state volume is not mounted"
 require 'tolerationSeconds: 30' "fast node-failure tolerations are missing"
-# The raw manifest uses rbac.mode=full: list and watch on every resource,
-# and get only on the few objects kwatch reads one at a time. A wildcard
-# get would also match subresources such as pods/exec and nodes/proxy.
-require '  resources: ["*"]' "raw ClusterRole must use full list access"
-require '  verbs: ["list", "watch"]' "raw ClusterRole must be list/watch only"
-if grep -Fq 'verbs: ["get", "list", "watch"]' "$manifest"; then
-	echo "manifest parity: raw ClusterRole must not use wildcard get" >&2
+# The raw manifest uses the chart's rbac.mode=least-privilege list: an
+# explicit list/watch set and get only on the few objects kwatch reads one
+# at a time. A wildcard anywhere would also match subresources such as
+# pods/exec and nodes/proxy.
+require '  verbs: ["list", "watch"]' "raw ClusterRole must be list/watch"
+if grep -Fq 'resources: ["*"]' "$manifest" ||
+	grep -Fq 'apiGroups: ["*"]' "$manifest"; then
+	echo "manifest parity: raw ClusterRole must not use wildcards" >&2
 	exit 1
 fi
+require 'name: kwatch-digest-key' "digest key Secret and Role are missing"
+require 'kind: NetworkPolicy' "the NetworkPolicy is missing"
 # Kubelet stats are read from each kubelet directly, never through the
 # API server proxy.
 require '  resources: ["nodes/stats", "nodes/metrics", "pods/log"]' \
@@ -73,8 +77,8 @@ if grep -Fq 'kind: PodDisruptionBudget' "$manifest"; then
 fi
 
 # Compare the important Deployment and RBAC fields of the raw manifest with
-# the chart rendered with rbac.mode=full and a license key set (the raw
-# manifest ships the license Role). scripts/manifestfields prints both as
+# the chart rendered with rbac.mode=least-privilege (the default) and a
+# license key set (the raw manifest ships the license Role). scripts/manifestfields prints both as
 # sorted "path = value" lines. Differences listed in the allowlist are
 # intentional: the raw manifest is the core install only (see its header),
 # and it mounts a Secret where the chart mounts its ConfigMap.
@@ -91,7 +95,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 go build -o "$tmp/manifestfields" ./scripts/manifestfields
 helm template kwatch deploy/chart --namespace kwatch \
-	--set rbac.mode=full --set license.key=parity >"$tmp/chart.yaml"
+	--set license.key=parity >"$tmp/chart.yaml"
 printf '%s\n' \
 	'Role kwatch-config-overlay ' \
 	'container kwatch.env KWATCH_CRD_ENABLED ' \

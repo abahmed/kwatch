@@ -42,6 +42,9 @@ type ApplicationRuntime struct {
 	// WatchSecrets is false when Secrets must not be watched
 	// (watch.secrets).
 	WatchSecrets bool
+	// WatchConfigMaps is false when ConfigMaps must not be watched
+	// (watch.configmaps).
+	WatchConfigMaps bool
 	// InvestigationLogs is false when evidence must not read logs
 	// (investigation.logs).
 	InvestigationLogs bool
@@ -160,6 +163,7 @@ func applicationRuntime(c *Config) ApplicationRuntime {
 		NonProduction:             c.App.NonProduction(),
 		KubeletInsecureSkipVerify: c.Kubelet.InsecureSkipVerify,
 		WatchSecrets:              c.Watch.Secrets,
+		WatchConfigMaps:           c.Watch.ConfigMaps,
 		InvestigationLogs:         c.Investigation.Logs,
 		InvestigationSampleLogs:   c.Investigation.SampleLogs,
 	}

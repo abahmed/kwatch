@@ -20,6 +20,25 @@ func (m *Manager) Notify(msg string) {
 	m.enqueue(deliverJob{kind: jobMessage, msg: msg})
 }
 
+// NotifyProviders queues a plain message for the named providers only. No
+// names means every provider, like Notify.
+func (m *Manager) NotifyProviders(msg string, providers []string) {
+	if len(providers) == 0 {
+		m.Notify(msg)
+		return
+	}
+	klog.InfoS("sending message", "messageLength", len(msg),
+		"providers", len(providers))
+	seen := map[string]bool{}
+	for _, name := range providers {
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		m.enqueue(deliverJob{kind: jobMessage, msg: msg, target: name})
+	}
+}
+
 // enqueue retains jobs until workers exist. It never performs provider I/O on
 // the caller's goroutine before Start.
 func (m *Manager) enqueue(job deliverJob) {

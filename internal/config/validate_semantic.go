@@ -21,6 +21,7 @@ func Validate(cfg *Config) []error {
 	errs = append(errs, validateEmptyMatchers(cfg)...)
 	errs = append(errs, validateAlertRetries(cfg)...)
 	errs = append(errs, validateAlertRoutes(cfg)...)
+	errs = append(errs, validateUpgraderProviders(cfg)...)
 	errs = append(errs, validateLifecycleSettings(cfg)...)
 	for _, text := range validateMaintenance(cfg) {
 		errs = append(errs, errors.New(text))

@@ -4,6 +4,8 @@
 
 ### Highlights
 
+- **Secure by default.** `deploy/deploy.yaml` now grants the chart's explicit least-privilege list instead of `list`/`watch` on every resource (`deploy/deploy-no-secrets.yaml` also drops Secrets), and the NetworkPolicy is on by default in the chart and the manifest (opt out with `networkPolicy.enabled: false`; add rules with `networkPolicy.extraEgress`). The key for the hashes of Secret and ConfigMap values moves from the state file to the Secret `kwatch-digest-key`, migrating an existing key on first start. Init container commands are redacted before they are cached. `watch.configmaps: false` removes ConfigMap access, and `upgrader.notifyProviders` sends the update notice to chosen providers only.
+
 - **Evidence (Pro).** kwatch runs the read-only look a message used to suggest and shows the result: pod state, logs, events, memory, node, Services, rollouts and more.
 
 - **The dashboard is rebuilt as an incident view** with four pages: Overview, Issues, Activity and kwatch.

@@ -128,6 +128,18 @@ func licenseGrant(g grant, installNS string) bool {
 	return false
 }
 
+// digestKeySecret is the Secret holding the HMAC key of the Secret and
+// ConfigMap digests, which kwatch also reads and updates by name.
+const digestKeySecret = "kwatch-digest-key"
+
+// digestGrant is a permission on the digest key Secret: get and update on
+// that one name, never create.
+func digestGrant(g grant, installNS string) bool {
+	return g.group == "" && g.resource == "secrets" &&
+		g.namespace == installNS && g.name == digestKeySecret &&
+		(g.verb == "get" || g.verb == "update")
+}
+
 func hasLicenseGrant(grants map[grant]bool, installNS string) bool {
 	for g := range grants {
 		if licenseGrant(g, installNS) {
@@ -140,7 +152,7 @@ func hasLicenseGrant(grants map[grant]bool, installNS string) bool {
 // writeAllowed are the only non-read grants: the Lease kwatch holds, the
 // license instance Secret and the access reviews the RBAC audit creates.
 func writeAllowed(g grant, installNS string) bool {
-	if licenseGrant(g, installNS) {
+	if licenseGrant(g, installNS) || digestGrant(g, installNS) {
 		return true
 	}
 	if g.group == "authorization.k8s.io" &&
@@ -187,7 +199,7 @@ func assertFullRBACIsReadOnly(
 // enrichment.
 func extraLeastPrivilege(g grant) bool {
 	switch {
-	case licenseGrant(g, "kwatch"):
+	case licenseGrant(g, "kwatch"), digestGrant(g, "kwatch"):
 		return true
 	case g.url != "":
 		return true
@@ -231,9 +243,39 @@ const (
 	helmLease = "architecture-kwatch-leader"
 )
 
-func TestRawManifestRBACIsReadOnly(t *testing.T) {
-	assertFullRBACIsReadOnly(t,
-		readManifestFile(t, "../../deploy/deploy.yaml"), "kwatch", rawLease)
+// The raw manifests are the least-privilege set, never the wildcard.
+func TestRawManifestRBACIsLeastPrivilege(t *testing.T) {
+	for _, file := range []string{"deploy.yaml", "deploy-no-secrets.yaml"} {
+		documents := readManifestFile(t, "../../deploy/"+file)
+		grants := manifestGrants(t, documents, "kwatch")
+		for g := range grants {
+			if g.group == "*" || g.resource == "*" {
+				t.Errorf("%s grants wildcard %+v", file, g)
+			}
+		}
+		// The raw manifests omit the KwatchConfig overlay (see their
+		// header), and the variant grants no Secret watch.
+		checks := rbac.Checks("kwatch", rawLease, false)
+		if file == "deploy-no-secrets.yaml" {
+			checks = kube.WithoutResource(checks, kube.SecretsResource)
+		}
+		expected := map[grant]bool{}
+		for _, a := range checks {
+			if !granted(grants, a) {
+				t.Errorf("%s does not grant %+v", file, a)
+			}
+			if a.NonResourceURL == "" {
+				expected[grant{a.Namespace, a.Resource.Group,
+					a.Resource.Name, "", a.Verb, a.Name}] = true
+			}
+		}
+		for g := range grants {
+			if !expected[g] && !extraLeastPrivilege(g) {
+				t.Errorf("%s grants unused %s %s/%s in %q", file, g.verb,
+					g.group, g.resource, g.namespace)
+			}
+		}
+	}
 }
 
 func TestHelmFullRBACIsReadOnly(t *testing.T) {

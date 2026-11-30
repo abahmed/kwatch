@@ -147,14 +147,20 @@ health port, so do not expose that port outside the cluster; read it with
 from the node ranges in `networkPolicy.kubeletCIDRs`, and from the peers you
 list in `networkPolicy.healthIngressFrom`.
 
-The Helm chart includes an opt-in NetworkPolicy template. With its default
+The Helm chart renders a NetworkPolicy by default, and `deploy/deploy.yaml`
+ships the same policy. Opt out with `networkPolicy.enabled: false` (or delete
+the policy from the raw manifest); add your own egress rules with
+`networkPolicy.extraEgress`. With the default
 `networkPolicy.allowDefaults: true` it admits the health port to its own
 namespace, to the `networkPolicy.kubeletCIDRs` nodes and to the scrapers in
 `networkPolicy.healthIngressFrom` (a list of `namespaceSelector`,
 `podSelector` or `ipBlock` peers, for example your Prometheus namespace). Most
 network plugins always let a node reach its own pods, so kubelet probes work
-without more; if yours enforces policy on node traffic, set `kubeletCIDRs`.
-It allows egress to DNS, to TCP
+without more (Kubernetes does not let a NetworkPolicy block a pod's own
+node); if yours enforces policy on node traffic, set `kubeletCIDRs`.
+It allows egress to DNS, to TCP 443 on any address for `api.kwatch.dev`
+(license and telemetry), `api.github.com` (update check) and HTTPS providers,
+to TCP
 `networkPolicy.apiServerPorts` (443 and 6443) on any address, which covers the
 Kubernetes API server and HTTPS notification providers, and to the kubelet on
 every node (`networkPolicy.kubeletPort`, default 10250) for node stats. Set
@@ -172,7 +178,7 @@ active probe targets (`http`, `tcp`, `dns`), every `autoServices` Service
 and `autoDependencies` endpoint, the `app.proxyURL` port, and heartbeat or
 provider URLs on a port other than 443. With the policy enabled they fail
 (for example, active probes report every target down) until you open them
-with `networkPolicy.extraEgressPorts`, a precise `networkPolicy.egress` rule,
+with `networkPolicy.extraEgressPorts`, a precise `networkPolicy.extraEgress` rule,
 or, when you accept unrestricted egress from the pod,
 `networkPolicy.allowProbeEgressAll: true`. `helm install` prints a warning
 when the policy is on and active probes or a proxy are configured. Add
@@ -1198,10 +1204,10 @@ groups:
 
 The chart value `rbac.mode` selects the cluster read access:
 
-- `least-privilege` is the chart default; see below. Set
+- `least-privilege` is the chart default and the list in the raw
+  `deploy/deploy.yaml`; see below. Set
   `rbac.mode=full` to watch custom resources and kinds added later.
-- `full` (the raw `deploy/deploy.yaml` manifest, and the chart with
-  `rbac.mode: full`) grants
+- `full` (the chart with `rbac.mode: full`) grants
   `list` and `watch` on every resource in every API group, so the dynamic
   source can watch any built-in or custom kind, including CRDs installed
   later. `get` is granted only on namespaces, nodes, `nodes/stats`,

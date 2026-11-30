@@ -19,28 +19,89 @@ metadata:
     app.kubernetes.io/instance: kwatch
     app.kubernetes.io/managed-by: kwatch.sh
 rules:
-# List and watch access to every resource so the dynamic source can
-# watch any API kind. Secret values are hashed in the informer transform and never
-# stored. Use the Helm chart with rbac.mode=least-privilege for an explicit
-# list, or with watch.secrets=false for no Secret access at all. The only
-# write is the audit's SelfSubjectAccessReview.
-- apiGroups: ["*"]
-  resources: ["*"]
-  verbs: ["list", "watch"]
-# get only where kwatch reads a single object. Wildcard get is avoided: it
-# would also match subresources such as nodes/proxy, pods/exec and
-# pods/attach for every kind.
+# Informers need list and watch; get is granted only where kwatch reads
+# single objects. This is the Helm chart's rbac.mode=least-privilege set,
+# kept in parity with kube.SourceAccess() by internal/architecture tests.
+# Kinds outside it, custom resources included, show as permission_denied
+# in /health coverage; use the Helm chart with rbac.mode=full to watch
+# every kind. Secret values are hashed in the informer transform and never
+# stored. To install without any Secret access, use
+# deploy/deploy-no-secrets.yaml. The only write is the audit's
+# SelfSubjectAccessReview.
 - apiGroups: [""]
-  resources: ["namespaces", "nodes"]
+  resources: ["events", "nodes", "pods", "persistentvolumeclaims", "persistentvolumes", "configmaps", "secrets", "serviceaccounts", "resourcequotas", "limitranges", "services", "replicationcontrollers"]
+  verbs: ["list", "watch"]
+- apiGroups: [""]
+  resources: ["namespaces"]
+  verbs: ["get", "list", "watch"]
+# Restart evidence reads the node the previous kwatch Pod ran on.
+- apiGroups: [""]
+  resources: ["nodes"]
   verbs: ["get"]
-# Kubelet stats and metrics are read from each kubelet directly; the
-# kubelet authorizes them as get on nodes/stats and nodes/metrics.
-# nodes/proxy is not granted.
+# Kubelet stats and metrics are read from each kubelet directly.
 - apiGroups: [""]
   resources: ["nodes/stats", "nodes/metrics", "pods/log"]
   verbs: ["get"]
+# /readyz: the prober and Pro evidence read the API server readiness checks.
 - nonResourceURLs: ["/readyz", "/metrics", "/version"]
   verbs: ["get"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets", "statefulsets", "daemonsets", "controllerrevisions"]
+  verbs: ["list", "watch"]
+- apiGroups: ["batch"]
+  resources: ["jobs", "cronjobs"]
+  verbs: ["list", "watch"]
+- apiGroups: ["autoscaling"]
+  resources: ["horizontalpodautoscalers"]
+  verbs: ["list", "watch"]
+- apiGroups: ["policy"]
+  resources: ["poddisruptionbudgets"]
+  verbs: ["list", "watch"]
+- apiGroups: ["discovery.k8s.io"]
+  resources: ["endpointslices"]
+  verbs: ["list", "watch"]
+- apiGroups: ["networking.k8s.io"]
+  resources: ["ingresses", "ingressclasses", "networkpolicies"]
+  verbs: ["list", "watch"]
+- apiGroups: ["scheduling.k8s.io"]
+  resources: ["priorityclasses"]
+  verbs: ["list", "watch"]
+- apiGroups: ["node.k8s.io"]
+  resources: ["runtimeclasses"]
+  verbs: ["list", "watch"]
+- apiGroups: ["storage.k8s.io"]
+  resources: ["storageclasses", "volumeattachments"]
+  verbs: ["list", "watch"]
+- apiGroups: ["admissionregistration.k8s.io"]
+  resources: ["mutatingwebhookconfigurations", "validatingwebhookconfigurations", "validatingadmissionpolicies", "validatingadmissionpolicybindings", "mutatingadmissionpolicies", "mutatingadmissionpolicybindings"]
+  verbs: ["list", "watch"]
+- apiGroups: ["certificates.k8s.io"]
+  resources: ["certificatesigningrequests"]
+  verbs: ["list", "watch"]
+- apiGroups: ["flowcontrol.apiserver.k8s.io"]
+  resources: ["flowschemas", "prioritylevelconfigurations"]
+  verbs: ["list", "watch"]
+- apiGroups: ["resource.k8s.io"]
+  resources: ["resourceclaims"]
+  verbs: ["list", "watch"]
+- apiGroups: ["apiregistration.k8s.io"]
+  resources: ["apiservices"]
+  verbs: ["list", "watch"]
+- apiGroups: ["apiextensions.k8s.io"]
+  resources: ["customresourcedefinitions"]
+  verbs: ["list", "watch"]
+- apiGroups: ["coordination.k8s.io"]
+  resources: ["leases"]
+  verbs: ["list", "watch"]
+- apiGroups: ["rbac.authorization.k8s.io"]
+  resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+  verbs: ["list", "watch"]
+- apiGroups: ["snapshot.storage.k8s.io"]
+  resources: ["volumesnapshots", "volumesnapshotcontents", "volumesnapshotclasses"]
+  verbs: ["list", "watch"]
+- apiGroups: ["gateway.networking.k8s.io"]
+  resources: ["gatewayclasses", "gateways", "httproutes", "grpcroutes", "tcproutes", "tlsroutes", "referencegrants", "udproutes", "backendtlspolicies", "listenersets"]
+  verbs: ["list", "watch"]
 - apiGroups: ["authorization.k8s.io"]
   resources: ["selfsubjectaccessreviews"]
   verbs: ["create"]
@@ -159,6 +220,54 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: kwatch-license
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# The digest key lives in one Secret in this namespace, shipped below
+# pre-created and empty. kwatch keys the hashes of Secret and ConfigMap
+# values with it, so the key is kept away from the state volume, which
+# holds the hashes. kwatch only reads and updates it, so the grant is
+# limited by resourceNames and there is no create.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-digest-key"]
+  verbs: ["get", "update"]
+---
+# No `data` on purpose, like kwatch-license-instance above: re-applying
+# this file must not clear the key kwatch stored later.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+type: Opaque
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-digest-key
 subjects:
 - kind: ServiceAccount
   name: kwatch
@@ -410,3 +519,65 @@ spec:
   resources:
     requests:
       storage: 2Gi
+---
+# Network isolation (the chart's networkPolicy defaults). Ingress: the
+# health port (/health, /metrics) from pods in this namespace only; kubelet
+# probes need no rule because Kubernetes never blocks a pod's own node.
+# Egress: DNS, the API server, the kubelets (node stats), the cluster DNS
+# metrics port and HTTPS (443, for api.kwatch.dev, api.github.com and HTTPS
+# alert providers). An alert provider on another port (SMTP, a custom
+# webhook), active probe targets or a proxy need an added egress rule here;
+# delete this policy to opt out. Enforced only where the network plugin
+# supports NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+spec:
+  podSelector:
+    matchLabels:
+      app: kwatch
+      app.kubernetes.io/instance: kwatch
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kwatch
+      ports:
+        - protocol: TCP
+          port: 8060
+  egress:
+    # DNS.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Kubernetes API server (its address differs per cluster) and HTTPS.
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+    # Cluster DNS metrics (CoreDNS or kube-dns pods).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: TCP
+          port: 9153
+    # Kubelet on every node: node stats and metrics.
+    - ports:
+        - protocol: TCP
+          port: 10250
