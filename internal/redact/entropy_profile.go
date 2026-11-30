@@ -49,33 +49,7 @@ func profileOf(t string) (p profile) {
 }
 
 func (p *profile) classify(c, f uint8, lrun, urun int) (int, int) {
-	switch {
-	case f&fLower != 0:
-		p.lower++
-		if f&fHex != 0 {
-			p.hexUpper = false
-		} else {
-			p.notHex()
-		}
-	case f&fUpper != 0:
-		p.upper++
-		if f&fHex != 0 {
-			p.hexLower = false
-		} else {
-			p.notHex()
-		}
-	case f&fDigit != 0:
-		p.digit++
-	default:
-		p.sym++
-		p.hexOnly = false
-		if c != '-' && c != '_' {
-			p.urlSafeOnly = false
-		}
-		if c != '-' {
-			p.hexDash = false
-		}
-	}
+	p.countClass(c, f)
 	if f&fLower != 0 {
 		lrun++
 		if lrun > p.maxLower {
@@ -94,6 +68,36 @@ func (p *profile) classify(c, f uint8, lrun, urun int) (int, int) {
 		urun = 0
 	}
 	return lrun, urun
+}
+
+// countClass counts c in its character class and clears the shape flags
+// it rules out.
+func (p *profile) countClass(c, f uint8) {
+	switch {
+	case f&fLower != 0:
+		p.lower++
+		p.letterHex(f, &p.hexUpper)
+	case f&fUpper != 0:
+		p.upper++
+		p.letterHex(f, &p.hexLower)
+	case f&fDigit != 0:
+		p.digit++
+	default:
+		p.sym++
+		p.hexOnly = false
+		p.urlSafeOnly = p.urlSafeOnly && (c == '-' || c == '_')
+		p.hexDash = p.hexDash && c == '-'
+	}
+}
+
+// letterHex clears the case flag a hex letter rules out, or the hex
+// flags for a letter outside a-f.
+func (p *profile) letterHex(f uint8, caseFlag *bool) {
+	if f&fHex != 0 {
+		*caseFlag = false
+	} else {
+		p.notHex()
+	}
 }
 
 // entropy is the Shannon entropy of the token in bits per character.
