@@ -331,7 +331,8 @@ func startActiveComponents(
 		monitoredRun(deps, "alive", aliveRecorder(res.session)),
 		monitoredRun(deps, "threads", runThreadSaver(res.threads)),
 		monitoredRun(deps, "state-compactor",
-			runCompactor(res.state, storeMetrics(deps))),
+			runCompactor(res.state, storeMetrics(deps),
+				statePolicy(deps.runtime.Lifecycle().State()))),
 		selfAlertRun(deps, res.disk),
 	}
 	optional = append(optional, conditionalComponents(deps)...)

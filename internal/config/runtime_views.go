@@ -108,6 +108,9 @@ func (o LifecycleRuntime) HealthCheck() HealthCheck {
 	return o.values.healthCheck
 }
 
+// State returns the state retention and size settings.
+func (o LifecycleRuntime) State() StateConfig { return o.values.state }
+
 // Dashboard returns the dashboard API settings.
 func (o LifecycleRuntime) Dashboard() Dashboard {
 	return o.values.dashboard

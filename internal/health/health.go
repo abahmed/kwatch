@@ -3,6 +3,7 @@ package health
 import (
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -18,6 +19,7 @@ type HealthServer struct {
 	port            int
 	enabled         bool
 	statusEnabled   bool
+	metricsToken    string
 	ready           atomic.Bool
 	componentMu     sync.RWMutex
 	componentErrors map[string]string
@@ -92,6 +94,7 @@ func NewHealthServerWithClock(
 		port:            cfg.Port,
 		enabled:         cfg.Enabled,
 		statusEnabled:   cfg.StatusEndpoint,
+		metricsToken:    strings.TrimSpace(cfg.MetricsToken),
 		componentErrors: make(map[string]string),
 		componentStatus: make(map[string]ComponentStatus),
 		serveErrors:     make(chan error, 1),

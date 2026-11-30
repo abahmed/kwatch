@@ -27,6 +27,9 @@ type Config struct {
 	// HealthCheck configuration
 	HealthCheck HealthCheck `yaml:"healthCheck"`
 
+	// State tunes retention and the size cap of the state file.
+	State StateConfig `yaml:"state"`
+
 	// Dashboard configures the read-only incident dashboard API. Pro only,
 	// off by default.
 	Dashboard Dashboard `yaml:"dashboard"`
@@ -262,6 +265,13 @@ type HealthCheck struct {
 	// diagnostics view (open incidents with object names) on the health
 	// port, without authentication. By default, this value is false.
 	StatusEndpoint bool `yaml:"statusEndpoint"`
+
+	// MetricsToken, when set, makes /metrics require the header
+	// "Authorization: Bearer <token>". /healthz, /readyz and
+	// /availabilityz stay open for probes. Use ${file:/path} to read it
+	// from a mounted Secret; KWATCH_METRICS_TOKEN overrides it. By
+	// default it is empty and /metrics is open.
+	MetricsToken string `yaml:"metricsToken"`
 }
 
 // Dashboard configures the read-only incident dashboard API. It is Pro

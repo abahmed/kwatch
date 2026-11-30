@@ -22,6 +22,8 @@ func (p *pipelineBuild) baseIncidentConfig() incident.Config {
 		Watching: func(id inventory.EntityID) bool {
 			return p.detectors != nil && p.detectors.Watching(id)
 		},
+		Remember: incidentRemember(
+			p.deps.runtime.Lifecycle().State()),
 		OwnNamespace: envOrKwatch("POD_NAMESPACE"),
 		OwnWorkload:  incident.OwnWorkloadOf(os.Getenv("POD_NAME")),
 	}

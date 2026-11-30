@@ -62,5 +62,11 @@ app.disableSelfAlerts|boolean|false|Operations|Stop kwatch from sending a messag
 app.gitOpsLinks|json|{}|Operations|Pro. JSON map of GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes; messages and the dashboard then link a change to the application that deployed it.|active|
 dashboard.sessionLifetime|string|empty|Security|How long a dashboard sign-in lasts, as a duration between 15m and 168h (7 days); empty keeps 12h.|active|
 dashboard.signInHelp|string|empty|Operations|Plain text the sign-in page shows above the link on getting the password (escaped, at most 500 characters).|active|
+healthCheck.metricsToken|string|empty|Security|Bearer token /metrics requires on the health port; use a ${file:/path} reference. Empty leaves /metrics open; /healthz and /readyz stay open.|active|
+state.retention.incidents|string|empty|Operations|How long a resolved incident is kept, as a duration between 1h and 2160h; empty keeps 168h. Needs a restart.|active|
+state.retention.changes|string|empty|Operations|How long change records are kept, between 24h and 720h; empty keeps 168h. Needs a restart.|active|
+state.retention.evidence|string|empty|Operations|How long log excerpts and termination messages are kept, between 1h and 2160h; empty keeps 720h. Needs a restart.|active|
+state.retention.recording|string|empty|Operations|How long the flight recording is kept, between 1h and 336h; empty keeps 48h. Needs a restart.|active|
+state.maxSizeMiB|integer|0|Operations|Size in MiB the state file is kept under, between 256 and 16384; 0 keeps 512. Keep it at or under a quarter of the volume. Needs a restart.|active|
 upgrader.notifyProviders|list|null|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
 watch.configmaps|boolean|true|Scope|Watch ConfigMaps (values hashed; host and endpoint values kept); false removes ConfigMap RBAC and ConfigMap-based checks report that they cannot verify.|active|

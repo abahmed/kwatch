@@ -323,6 +323,22 @@ config:
   crd:
     enabled: true
 
+# /metrics bearer token. Unset leaves /metrics open (default). Set
+# tokenSecret to a Secret you created and /metrics needs
+# "Authorization: Bearer <token>"; /healthz and /readyz stay open.
+metrics:
+  tokenSecret: {}
+  #   name: kwatch-metrics
+  #   key: token
+
+# State retention and size (restart to change). Empty keeps the defaults:
+# incidents 168h after they resolve, changes 168h, evidence 720h,
+# recording 48h, maxSizeMiB 512. Set under config.state:
+#   config:
+#     state:
+#       retention: {incidents: 336h, changes: 168h, evidence: 720h, recording: 48h}
+#       maxSizeMiB: 1024
+
 # kwatch Pro license. Without a key kwatch runs the Community edition and
 # makes no license call. kwatch reads the key from the KWATCH_LICENSE_KEY
 # environment variable, which this chart fills from a Secret key named

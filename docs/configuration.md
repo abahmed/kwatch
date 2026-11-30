@@ -242,6 +242,12 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `healthCheck.enabled` | ✅ Health endpoints (default: true) |
 | `healthCheck.port` | Port to serve health on (default: 8060) |
 | `healthCheck.statusEndpoint` | Serve the read-only `/status` view (default: false; `/status` is 404 otherwise). Needs `healthCheck.enabled`. Not available in `KwatchConfig`. Pro: Community answers `/status` with `402` and lists the setting as ignored (`ui.status`) at startup; `/health` stays available |
+| `healthCheck.metricsToken` | Bearer token `/metrics` requires (`Authorization: Bearer <token>`); use a `${file:/path}` reference or `KWATCH_METRICS_TOKEN`. Empty leaves `/metrics` open. `/healthz`, `/readyz` and `/health` stay open. `/health` shows a short reason code per degraded component, never error text or object names |
+| `state.retention.incidents` | How long a resolved incident is kept (default `168h`, range `1h` to `2160h`). Restart to change; not available in `KwatchConfig` |
+| `state.retention.changes` | How long change records are kept (default `168h`, range `24h` to `720h`) |
+| `state.retention.evidence` | How long log excerpts and termination messages are kept (default `720h`, range `1h` to `2160h`) |
+| `state.retention.recording` | How long the flight recording is kept (default `48h`, range `1h` to `336h`) |
+| `state.maxSizeMiB` | Size the state file is kept under (default `512`, range `256` to `16384`); the file may reach a quarter more before a rewrite, which needs the same space again |
 
 **Endpoints:**
 - `GET /healthz` — ✅ Liveness

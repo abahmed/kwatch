@@ -58,6 +58,10 @@ func ParseEnvBool(name, raw string) (value, set bool, err error) {
 // It is ignored; setting it only logs a deprecation notice.
 const clusterCheckinsEnv = "KWATCH_CLUSTER_CHECKINS"
 
+// metricsTokenEnv is the chart's way to pass the /metrics bearer token
+// from a Secret; it wins over healthCheck.metricsToken.
+const metricsTokenEnv = "KWATCH_METRICS_TOKEN"
+
 // applyEnvironmentOverrides applies the deployment environment. It runs
 // after config.yaml and again after a KwatchConfig overlay, so an overlay
 // can never turn on something the deployment turned off.
@@ -86,6 +90,9 @@ func applyEnvironmentOverrides(c *Config) {
 		}
 	}
 	applyDashboardEnv(c)
+	if v := strings.TrimSpace(os.Getenv(metricsTokenEnv)); v != "" {
+		c.HealthCheck.MetricsToken = v
+	}
 	if key := os.Getenv(licenseKeyEnv); strings.TrimSpace(key) != "" {
 		c.License.Key = key
 	}

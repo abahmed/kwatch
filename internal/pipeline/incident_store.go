@@ -26,6 +26,8 @@ const fingerprintInterval = 5 * time.Minute
 // incident, and deletes records the manager no longer holds. Saves write
 // only the keys whose value changed (see storage.Mirror).
 type diskIncidents struct {
+	// keep is how long a resolved record stays on disk.
+	keep         time.Duration
 	store        *storage.Store
 	incidents    *storage.Mirror[incident.Record]
 	fingerprints *storage.Mirror[any]
@@ -42,7 +44,19 @@ type diskIncidents struct {
 // NewIncidentStore persists incidents in s. Held-back fingerprints are
 // written when s closes.
 func NewIncidentStore(s *storage.Store) IncidentStore {
+	return NewIncidentStoreKeeping(s, resolvedHistory)
+}
+
+// NewIncidentStoreKeeping is NewIncidentStore with a configured time to
+// keep a resolved incident; zero or less keeps the default.
+func NewIncidentStoreKeeping(
+	s *storage.Store, keep time.Duration,
+) IncidentStore {
+	if keep <= 0 {
+		keep = resolvedHistory
+	}
 	d := &diskIncidents{
+		keep:  keep,
 		store: s,
 		incidents: storage.NewMirror(
 			storage.IncidentRecords[incident.Record](s)),
@@ -72,18 +86,18 @@ func (d *diskIncidents) SaveIncidents(records []incident.Record) error {
 	items := make(map[string]storage.Item[incident.Record], len(records))
 	for _, record := range records {
 		items[record.ID] = storage.Item[incident.Record]{
-			Value: record, Expires: expiry(record),
+			Value: record, Expires: d.expiry(record),
 		}
 	}
 	_, err := d.incidents.Replace(items)
 	return err
 }
 
-func expiry(record incident.Record) time.Time {
+func (d *diskIncidents) expiry(record incident.Record) time.Time {
 	if record.State != incident.Resolved || record.Resolved.IsZero() {
 		return time.Time{}
 	}
-	return record.Resolved.Add(resolvedHistory)
+	return record.Resolved.Add(d.keep)
 }
 
 // LoadFingerprints implements IncidentStore. A value that is not a

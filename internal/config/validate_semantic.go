@@ -81,6 +81,7 @@ func validateLifecycleSettings(cfg *Config) []error {
 			"healthCheck.statusEndpoint requires healthCheck.enabled",
 		))
 	}
+	errs = append(errs, validateState(cfg)...)
 	errs = append(errs, validateDashboard(cfg)...)
 	if cfg.AuditLog.Enabled && cfg.AuditLog.Output == "" {
 		errs = append(

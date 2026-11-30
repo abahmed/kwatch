@@ -158,11 +158,12 @@ func reportStoreReset(deps *serverDeps, s *storage.Store) {
 // count them twice.
 func runCompactor(
 	s *storage.Store, published *storageMetrics,
+	policy storage.Policy,
 ) func(context.Context) error {
 	return func(ctx context.Context) error {
 		ticker := time.NewTicker(storage.CompactInterval)
 		defer ticker.Stop()
-		compactor := storage.NewCompactor(s, storage.DefaultPolicy())
+		compactor := storage.NewCompactor(s, policy)
 		publishCtx, stop := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() {

@@ -31,7 +31,7 @@ func (h *HealthServer) healthHandler(w http.ResponseWriter, _ *http.Request) {
 	response := HealthResponse{
 		Status:     "ok",
 		Components: h.ComponentStatuses(),
-		Leadership: h.LeadershipStatus(),
+		Leadership: publicLeadership(h.LeadershipStatus()),
 		Coverage:   h.Coverage(),
 		Heartbeat:  h.heartbeatOrNil(),
 	}
@@ -42,6 +42,19 @@ func (h *HealthServer) healthHandler(w http.ResponseWriter, _ *http.Request) {
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		klog.ErrorS(err, "health: encode health response")
 	}
+}
+
+// publicLeadership is the leadership state /health shows: the role and
+// timings, never the pod identity, and a reason from the fixed
+// vocabulary.
+func publicLeadership(s *LeadershipStatus) *LeadershipStatus {
+	if s == nil {
+		return nil
+	}
+	out := *s
+	out.Identity = ""
+	out.LossReason = normalizeReason(out.LossReason)
+	return &out
 }
 
 // SetReady sets whether /readyz reports ready.

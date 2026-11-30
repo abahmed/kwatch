@@ -60,6 +60,7 @@ type runtimeLifecycle struct {
 	license     License
 	upgrader    Upgrader
 	healthCheck HealthCheck
+	state       StateConfig
 	dashboard   Dashboard
 	auditLog    AuditLogConfig
 	heartbeat   HeartbeatMonitor
@@ -118,6 +119,7 @@ func CompileRuntimeConfig(c *Config) RuntimeConfig {
 			license:     c.License,
 			upgrader:    c.Upgrader,
 			healthCheck: c.HealthCheck,
+			state:       c.State,
 			dashboard:   c.Dashboard,
 			auditLog:    c.AuditLog,
 			heartbeat:   c.HeartbeatMonitor,

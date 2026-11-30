@@ -22,7 +22,6 @@ import (
 	inventorykube "github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/rbac"
-	"github.com/abahmed/kwatch/internal/storage"
 )
 
 // bootstrap is the infrastructure every replica builds before the Lease is
@@ -276,7 +275,7 @@ func newDashboardServer(
 			Deployment: envOrKwatch(dashboardDeploymentEnv),
 		},
 		// The active session compacts with the default policy.
-		StateCapBytes: storage.DefaultPolicy().SizeCap,
+		StateCapBytes: statePolicy(runtime.Lifecycle().State()).SizeCap,
 		NodeName:      os.Getenv("NODE_NAME"),
 	}, now)
 }

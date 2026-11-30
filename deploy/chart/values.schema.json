@@ -2,6 +2,18 @@
   "type": "object",
   "$schema": "http://json-schema.org/draft-07/schema",
   "properties": {
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "tokenSecret": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string"},
+            "key": {"type": "string"}
+          }
+        }
+      }
+    },
     "nameOverride": {
       "type": "string",
       "default": "",
@@ -469,6 +481,25 @@
             },
             "statusEndpoint": {
               "type": "boolean"
+            }
+          }
+        },
+        "state": {
+          "type": "object",
+          "properties": {
+            "retention": {
+              "type": "object",
+              "properties": {
+                "incidents": {"type": "string"},
+                "changes": {"type": "string"},
+                "evidence": {"type": "string"},
+                "recording": {"type": "string"}
+              }
+            },
+            "maxSizeMiB": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16384
             }
           }
         },
