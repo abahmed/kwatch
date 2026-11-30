@@ -863,6 +863,38 @@
               "description": "Sample the logs of Running and Ready pods for a burst of errors; false reads none"
             }
           }
+        },
+        "redact": {
+          "type": "object",
+          "description": "Secret redaction; the defaults suit nearly everyone",
+          "properties": {
+            "entropy": {
+              "type": "boolean",
+              "default": true,
+              "description": "Redact tokens that look random, such as keys in formats no pattern knows"
+            },
+            "allow": {
+              "type": "array",
+              "items": {"type": "string", "maxLength": 200},
+              "maxItems": 50,
+              "description": "Patterns (whole-token match) whose tokens the entropy rule keeps"
+            },
+            "extraPatterns": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string"},
+                  "pattern": {"type": "string", "maxLength": 200}
+                },
+                "required": ["pattern"],
+                "additionalProperties": false
+              },
+              "description": "Your own redaction patterns; every match is redacted, group 1 stays visible"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

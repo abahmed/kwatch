@@ -31,6 +31,8 @@ type redactionRule struct {
 // of secretKeys and camelSecretKeys contains one of them.
 var secretNeeds = []string{
 	"pass", "pwd", "token", "secret", "key", "credential", "sig", "session",
+	"jwt", "otp", "salt", "conn", "mnemonic", "hmac", "x-auth",
+	"x_auth",
 }
 
 // wanted reports whether the rule can match text, given its lower-case
@@ -51,7 +53,9 @@ const secretKeys = `password|passwd|passwort|sslpassword|pwd|passphrase|` +
 	`passcode|token|secret|api[_-]?key|access[_-]?token|client[_-]?secret|` +
 	`secret[_-]?access[_-]?key|private[_-]?key|credentials?|` +
 	`access[_-]?key|account[_-]?key|signing[_-]?key|secret[_-]?key|` +
-	`signature|session[_-]?id|routing[_-]?key|integration[_-]?key|pass`
+	`signature|session[_-]?id|routing[_-]?key|integration[_-]?key|` +
+	`jwt|otp|salt|connection[_-]?string|conn[_-]?str|` +
+	`license[_-]?key|mnemonic|hmac|x[_-]auth|pass`
 
 // capsSecretKeys are the key words that follow an upper-case run with no
 // separator: PGPASSWORD, DBPASSWORD, GITHUBTOKEN. Only these words, and
@@ -191,6 +195,7 @@ func EvidenceWithPolicy(
 			value = applyRedaction(value, rule)
 		}
 	}
+	value = applyOperatorRules(value, active())
 	if !includePrivateAddresses {
 		for _, rule := range privateAddressRedactions {
 			rule.placeholder = "[private-address]"
@@ -225,4 +230,16 @@ func applyRedaction(value string, rule redactionRule) string {
 // private-address policy is still decided later by the renderer.
 func Credentials(value string) string {
 	return EvidenceWithPolicy(value, true)
+}
+
+// applyOperatorRules runs the operator's extra patterns, then entropy
+// detection as the last credential rule, so every pattern wins first.
+func applyOperatorRules(value string, st *settings) string {
+	for _, rule := range st.extra {
+		value = applyRedaction(value, rule)
+	}
+	if st.entropy {
+		value = redactEntropy(value, st)
+	}
+	return value
 }

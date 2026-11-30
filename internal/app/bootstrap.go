@@ -22,6 +22,7 @@ import (
 	inventorykube "github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/rbac"
+	"github.com/abahmed/kwatch/internal/redact"
 )
 
 // bootstrap is the infrastructure every replica builds before the Lease is
@@ -75,6 +76,11 @@ func newBootstrap(
 	// Report warnings once, after the overlay, so KwatchConfig typos are
 	// reported next to the file's.
 	logConfigWarnings(cfg)
+	// The setting was validated with the configuration, so this cannot
+	// fail for a configuration that loaded.
+	if err := redact.Configure(cfg.RedactOptions()); err != nil {
+		return nil, fmt.Errorf("configure redaction: %w", err)
+	}
 	// Dropped after the overlay, so a KwatchConfig cannot enable Pro.
 	notice := newEditionNotice(entitlements, cfg)
 	cfg, inactive := applyEdition(cfg, entitlements)

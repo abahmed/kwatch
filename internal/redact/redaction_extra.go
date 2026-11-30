@@ -32,6 +32,9 @@ var extraRedactions = []redactionRule{
 	{pattern: regexp.MustCompile(
 		`(\b(?:AKIA|ASIA)[0-9A-Z]{16}[ \t:,;="']{1,3})[A-Za-z0-9/+=]{40,}`,
 	), placeholder: redacted},
+	// Formats with no prefix of their own, only a shape. Group 1 is the
+	// character before the token, which stays.
+	{pattern: bareShapePattern, rebuild: rebuildBareShape},
 	// An Authorization header always carries a credential, whatever the
 	// scheme. Groups: 1 head, 2 optional scheme, 3 value, 4 a marker that
 	// shows the value was already redacted.
@@ -150,3 +153,13 @@ func skipShortOrPlainKeyValue(g []string) bool {
 	value := strings.Trim(g[2], `"'`)
 	return len(value) < 6 || !looksLikeCredential(value)
 }
+
+// bareShapePattern matches secret formats that have a shape but no
+// readable prefix: Azure AD client secrets (the "8Q~" marker), Azure
+// storage account keys (88 base64 characters ending "==") and Google
+// OAuth refresh tokens ("1//0").
+var bareShapePattern = regexp.MustCompile(
+	`(^|[^A-Za-z0-9_.~/+-])(?:[A-Za-z0-9_.~-]{3}8Q~[A-Za-z0-9_.~-]{30,}|` +
+		`[A-Za-z0-9+/]{86}==|1//0[A-Za-z0-9_-]{30,})`)
+
+func rebuildBareShape(g []string) string { return g[1] + redacted }

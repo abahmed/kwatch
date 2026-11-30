@@ -23,6 +23,10 @@ const watchConfigMapsEnv = "KWATCH_WATCH_CONFIGMAPS"
 // both directions.
 const crdEnabledEnv = "KWATCH_CRD_ENABLED"
 
+// redactEntropyEnv turns entropy redaction on or off; the installer can
+// write it. It wins over redact.entropy in the file.
+const redactEntropyEnv = "KWATCH_REDACT_ENTROPY"
+
 // telemetryEnv turns adoption telemetry off; internal/app also reads it
 // when it decides whether to send the heartbeat.
 const telemetryEnv = "KWATCH_TELEMETRY"
@@ -141,6 +145,13 @@ var envRules = []envRule{
 			c.Dashboard.Enabled = value
 		},
 		onInvalid: "the file's dashboard.enabled setting stays",
+	},
+	{
+		name: redactEntropyEnv,
+		apply: func(c *Config, value bool) {
+			c.Redact.Entropy = value
+		},
+		onInvalid: "the file's redact.entropy setting stays",
 	},
 	{
 		name: telemetryEnv,

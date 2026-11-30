@@ -70,3 +70,6 @@ state.retention.changes|Operations|How long change records are kept, between 24h
 state.retention.evidence|Operations|How long log excerpts and termination messages are kept, between 1h and 2160h; empty keeps 720h. Needs a restart.|active|
 state.retention.recording|Operations|How long the flight recording is kept, between 1h and 336h; empty keeps 48h. Needs a restart.|active|
 state.maxSizeMiB|Operations|Size in MiB the state file is kept under, between 256 and 16384; 0 keeps 512. Keep it at or under a quarter of the volume. Needs a restart.|active|
+redact.entropy|Security|Redact tokens that look random, such as keys in formats no pattern knows; on in every edition. KWATCH_REDACT_ENTROPY overrides it.|active|
+redact.allow|Security|Patterns (whole-token match) whose tokens the entropy rule keeps; never overrides a key or format rule.|active|
+redact.extraPatterns|Security|Your own redaction patterns as name and pattern pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup.|active|

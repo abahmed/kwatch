@@ -229,6 +229,9 @@ Karpenter annotation with `--set-string`.
 | `dashboard.existingSecret` | Existing Secret with the keys `password` (sign-in) and `token` (API bearer token). Without it the chart ships `<release>-dashboard` empty and kwatch writes a generated password (`XXXX-XXXX-XXXX-XXXX`) and token into it once, so every renderer (`helm template`, Argo CD, Flux) sees the same manifest and the values never change. kwatch gets and updates only that Secret. Edits take effect after a restart; changing the password signs everyone out | `""` |
 | `config.investigation.logs` | Pro evidence reads container logs (redacted, bounded). `false` reads none and the dashboard shows the log section as turned off | `true` |
 | `config.investigation.sampleLogs` | Samples a bounded slice of the logs of Running and Ready pods for a burst of errors (redacted). `false` reads none | `true` |
+| `config.redact.entropy` | Redacts tokens that look random, such as keys in formats no pattern knows. Set `false` to turn it off | `true` |
+| `config.redact.allow` | Patterns (whole-token match) whose tokens the entropy rule keeps | `[]` |
+| `config.redact.extraPatterns` | Your own redaction patterns (`name`, `pattern`; at most 20): every match is redacted and group 1 stays visible. A bad pattern stops startup | `[]` |
 | `dashboard.networkPolicyFrom` | With `networkPolicy.enabled`: extra peers (your ingress controller, `ipBlock`s for load balancer clients) allowed to reach the dashboard port. The release namespace and `healthIngressFrom` always may | `[]` |
 
 Sign-ins last 12 hours. A password change or a kwatch restart (upgrade,

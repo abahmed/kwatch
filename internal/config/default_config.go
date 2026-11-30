@@ -35,6 +35,7 @@ func DefaultConfig() *Config {
 		Watch: WatchConfig{
 			Secrets: true, ConfigMaps: true,
 		},
+		Redact: RedactConfig{Entropy: true},
 		Investigation: InvestigationConfig{
 			Logs: true, SampleLogs: true},
 	}

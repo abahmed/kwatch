@@ -6,6 +6,8 @@ import (
 	"net/netip"
 	"sort"
 	"strings"
+
+	"github.com/abahmed/kwatch/internal/redact"
 )
 
 // Validate validates the config for semantic correctness and returns a list
@@ -14,6 +16,7 @@ func Validate(cfg *Config) []error {
 	var errs []error
 	errs = append(errs, validateApp(cfg.App)...)
 	errs = append(errs, validateLicense(cfg.License)...)
+	errs = append(errs, validateRedact(cfg)...)
 	errs = append(errs, validateProbes(cfg)...)
 	errs = append(errs, validateSelectors(cfg)...)
 	errs = append(errs, validatePodNamePatterns(cfg)...)
@@ -225,4 +228,13 @@ func validProxyEntry(entry string) bool {
 	}
 	_, err := netip.ParseAddr(entry)
 	return err == nil
+}
+
+// validateRedact refuses a bad redaction pattern: failing closed beats a
+// start that silently redacts less than the operator asked for.
+func validateRedact(cfg *Config) []error {
+	if err := redact.Validate(cfg.RedactOptions()); err != nil {
+		return []error{err}
+	}
+	return nil
 }
