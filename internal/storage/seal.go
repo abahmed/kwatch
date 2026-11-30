@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"time"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -9,6 +8,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"time"
 )
 
 // A sealed value keeps the 16-byte timestamp header in plaintext, so the

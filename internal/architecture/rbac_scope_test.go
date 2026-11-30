@@ -112,13 +112,15 @@ func TestKeylessHelmWithoutSecretWatchingGrantsNoSecretAccess(t *testing.T) {
 
 // With a license key and without Secret watching, the only Secret
 // permissions left are the license instance Secret's and the digest key
-// Secret's: get and update on those two names, and no create.
+// Secret's and the state key Secret's: get and update on those three names, and no create.
 func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 	want := map[grant]bool{
 		{"kwatch", "", "secrets", "", "get", licenseInstanceSecret}:    true,
 		{"kwatch", "", "secrets", "", "update", licenseInstanceSecret}: true,
 		{"kwatch", "", "secrets", "", "get", digestKeySecret}:          true,
 		{"kwatch", "", "secrets", "", "update", digestKeySecret}:       true,
+		{"kwatch", "", "secrets", "", "get", stateKeySecret}:           true,
+		{"kwatch", "", "secrets", "", "update", stateKeySecret}:        true,
 	}
 	for name, documents := range rbacManifests(
 		t, "watch.secrets=false", "license.key=KW1-x") {
@@ -264,20 +266,22 @@ func TestHelmWatchConfigMapsFalseGrantsNoConfigMapAccess(t *testing.T) {
 }
 
 // The chart ships the digest key Secret empty, so kwatch needs no create.
-func TestHelmShipsTheDigestKeySecretEmpty(t *testing.T) {
+func TestHelmShipsTheKeySecretsEmpty(t *testing.T) {
 	documents := renderHelm(t, "../../deploy/chart", "--namespace", "kwatch")
-	found := false
-	for _, doc := range documents {
-		if doc.GetKind() != "Secret" || doc.GetName() != digestKeySecret {
-			continue
+	for _, name := range []string{digestKeySecret, stateKeySecret} {
+		found := false
+		for _, doc := range documents {
+			if doc.GetKind() != "Secret" || doc.GetName() != name {
+				continue
+			}
+			found = true
+			if _, has, _ := unstructured.NestedMap(
+				doc.Object, "data"); has {
+				t.Errorf("the %s Secret must ship without data", name)
+			}
 		}
-		found = true
-		if _, has, _ := unstructured.NestedMap(
-			doc.Object, "data"); has {
-			t.Error("the digest key Secret must ship without data")
+		if !found {
+			t.Fatalf("the chart does not ship the %s Secret", name)
 		}
-	}
-	if !found {
-		t.Fatal("the chart does not ship the digest key Secret")
 	}
 }

@@ -43,14 +43,19 @@ func (f *file) checkKey(meta *bolt.Bucket) error {
 	return nil
 }
 
-// checkOpenKey runs checkKey in a read transaction at Open.
-func (f *file) checkOpenKey() error {
-	if f.db == nil {
+// checkOpenKey runs checkKey in a read transaction at Open and closes
+// the file when it fails. A short peek (skip) checks nothing.
+func (f *file) checkOpenKey(skip bool) error {
+	if f.db == nil || skip {
 		return nil
 	}
-	return f.db.View(func(tx *bolt.Tx) error {
+	err := f.db.View(func(tx *bolt.Tx) error {
 		return f.checkKey(tx.Bucket(metaBucket))
 	})
+	if err != nil {
+		_ = f.db.Close()
+	}
+	return err
 }
 
 // claimKey runs checkKey inside the claim transaction and, when the file
