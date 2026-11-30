@@ -96,12 +96,15 @@ terminationGracePeriodSeconds: 60
 # enabled=false, or set allowDefaults=false only when your own rules cover
 # the API server, kubelets and probes; without them kwatch cannot start.
 #
-# What the defaults do not cover (kwatch dials these itself):
+# In-cluster traffic (allowClusterEgress, on by default) is open on any port:
+# receivers, probe targets and Services that run in your cluster work as is.
+# What the defaults do not cover (kwatch dials these itself) when they are
+# outside the cluster:
 #   - activeProbeMonitor http/tcp/dns targets, and autoServices and
-#     autoDependencies targets (any Service or external address and port);
+#     autoDependencies targets on an external address and port;
 #   - app.proxyURL (the proxy's port);
 #   - alert providers and heartbeat URLs on a port other than 443.
-# With the policy on and none of these opened, active probes report every
+# With the policy on and none of these opened, external probes report every
 # target down and providers stop delivering. Open them with
 # extraEgressPorts or egress, or set allowProbeEgressAll to admit all egress
 # from the pod (ingress stays limited). The defaults do open the cluster DNS
@@ -115,6 +118,11 @@ networkPolicy:
   # -- Allow all egress from the pod, for active probes, autoServices,
   # autoDependencies, a proxy or providers on unusual ports.
   allowProbeEgressAll: false
+  # -- Allow egress to pods in any namespace on any port, so in-cluster alert
+  # receivers, active probe targets and Services work without extra rules.
+  # External egress stays limited to 443 and the ports you list. Set false
+  # to list in-cluster peers yourself in extraEgress.
+  allowClusterEgress: true
   # -- TCP port of the cluster DNS metrics endpoint; 0 omits the rule.
   dnsMetricsPort: 9153
   kubeletPort: 10250

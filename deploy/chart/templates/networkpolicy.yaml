@@ -124,6 +124,13 @@ spec:
             cidr: {{ . }}
         {{- end }}
       {{- end }}
+    {{- if and .Values.networkPolicy.allowDefaults .Values.networkPolicy.allowClusterEgress }}
+    # Pods in any namespace, on any port: in-cluster alert receivers, probe
+    # targets and Services. External traffic stays limited to the ports
+    # above; set allowClusterEgress=false to list peers yourself.
+    - to:
+        - namespaceSelector: {}
+    {{- end }}
     {{- end }}
     {{- if .Values.networkPolicy.allowProbeEgressAll }}
     # allowProbeEgressAll: active probe targets, autoServices,

@@ -173,7 +173,10 @@ DNS pods in `kube-system` for the DNS request and SERVFAIL rates.
 `networkPolicy.apiServerPorts` must list at least one port, because an empty
 egress port list would admit all egress.
 
-The defaults do not cover what your own configuration makes kwatch dial:
+In-cluster traffic is open on every port (`networkPolicy.allowClusterEgress`,
+on by default), so receivers and probe targets that run in the cluster work
+without extra rules. The defaults do not cover what your own configuration
+makes kwatch dial outside the cluster:
 active probe targets (`http`, `tcp`, `dns`), every `autoServices` Service
 and `autoDependencies` endpoint, the `app.proxyURL` port, and heartbeat or
 provider URLs on a port other than 443. With the policy enabled they fail

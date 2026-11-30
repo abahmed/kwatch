@@ -826,9 +826,11 @@ inventory, so it adds no API requests.
 > with `kwatch.dev/skip-probe: "true"`. Explicitly configured `http`, `tcp` and
 > `dns` targets are never filtered by either — you asked for those by name.
 
-> ⚠️ **Outbound NetworkPolicy.** Probes, `autoServices`, `autoDependencies`,
-> `app.proxyURL` and providers on a port other than 443 all make kwatch dial
-> addresses the Helm chart's default egress policy does not open. With
+> ⚠️ **Outbound NetworkPolicy.** The chart's default egress policy opens
+> every port to pods in the cluster, so in-cluster receivers and probe targets
+> work as is. Probes, `autoServices`, `autoDependencies`, `app.proxyURL` and
+> providers on an address outside the cluster and a port other than 443 make
+> kwatch dial addresses the default policy does not open. With
 > `networkPolicy.enabled=true` they fail until you open them
 > (`networkPolicy.extraEgressPorts`, `networkPolicy.egress`, or
 > `networkPolicy.allowProbeEgressAll`); see the chart README. The default

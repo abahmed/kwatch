@@ -979,6 +979,11 @@
           "default": [],
           "description": "Extra TCP ports kwatch may reach on any address, such as SMTP 25/465/587 or a webhook on a custom port"
         },
+        "allowClusterEgress": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow egress to pods in any namespace on any port, so in-cluster alert receivers, probe targets and Services work; external egress stays limited"
+        },
         "allowProbeEgressAll": {
           "type": "boolean",
           "default": false,

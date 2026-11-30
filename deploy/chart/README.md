@@ -215,6 +215,7 @@ Karpenter annotation with `--set-string`.
 | `networkPolicy.apiServerPorts` | TCP ports open to any address for the API server and HTTPS providers; at least one is required (an empty list would open all egress) | `[443, 6443]` |
 | `networkPolicy.kubeletPort` | Kubelet HTTPS port opened for node stats | `10250` |
 | `networkPolicy.dnsMetricsPort` | Cluster DNS metrics port opened to the DNS pods in `kube-system` (DNS request and SERVFAIL rates); `0` omits it | `9153` |
+| `networkPolicy.allowClusterEgress` | Allow egress to pods in any namespace on any port, so in-cluster alert receivers, probe targets and Services work without extra rules. External egress stays limited to 443 and what you open. `false` to list in-cluster peers yourself in `extraEgress` | `true` |
 | `networkPolicy.allowProbeEgressAll` | Allow all egress from the pod. Needed for active probes, `autoServices`, `autoDependencies`, a proxy or providers on unusual ports unless you open them one by one; `helm install` warns when these are configured with the policy on | `false` |
 | `networkPolicy.ingress` / `networkPolicy.extraEgress` / `networkPolicy.egress` | Extra full NetworkPolicy rules appended to the defaults, for example to limit a port to one address (`egress` is the older name of `extraEgress`; both render) | `[]` |
 | `networkPolicy.extraEgressPorts` | Extra TCP egress ports open to any address, for providers not on 443: SMTP (`25`, `465` or `587`) for email, or a webhook's custom port | `[]` |

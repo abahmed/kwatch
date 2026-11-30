@@ -55,8 +55,8 @@ deploy/crd.yaml yourself. Set crd.install=false to silence this note.
 {{- if and $np.enabled (not $np.allowProbeEgressAll) (or $probes.enabled $app.proxyURL) }}
 
 WARNING: networkPolicy.enabled=true limits egress to DNS, the API server
-ports, the kubelet and the DNS metrics port, but your configuration makes
-kwatch dial other addresses:
+ports, the kubelet, the DNS metrics port and pods in the cluster, but your
+configuration may make kwatch dial other addresses outside the cluster:
 {{- if $probes.enabled }}
   - activeProbeMonitor targets (http, tcp, dns{{ if $probes.autoServices }}, autoServices{{ end }}{{ if $probes.autoDependencies }}, autoDependencies{{ end }}) are blocked and report as down.
 {{- end }}

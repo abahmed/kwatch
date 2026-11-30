@@ -291,6 +291,14 @@ OUT_NP_ALL=$(helm template test-np . --set networkPolicy.enabled=true \
 grep -Fq -- "- {}" <<<"$OUT_NP_ALL" || {
   echo "FAIL: allowProbeEgressAll must render an all-egress rule"; exit 1;
 }
+grep -Fq -- "namespaceSelector: {}" <<<"$OUT2" || {
+  echo "FAIL: in-cluster egress must render by default"; exit 1;
+}
+OUT_NP_NOCL=$(helm template test-np . --set networkPolicy.enabled=true \
+  --set networkPolicy.allowClusterEgress=false 2>&1)
+if grep -Fq -- "namespaceSelector: {}" <<<"$OUT_NP_NOCL"; then
+  echo "FAIL: allowClusterEgress=false must omit the in-cluster rule"; exit 1;
+fi
 echo "PASS: network policy"
 
 echo "=== rbac modes ==="
