@@ -237,6 +237,10 @@
 
 ### Security
 
+- The image upgrades its Alpine packages at build time, so it ships
+  Alpine's security fixes before a rebuilt base image is published. This
+  fixes CVE-2026-140044 in BusyBox (`busybox` and `ssl_client` 1.37.0-r32).
+
 ### Performance and operations
 
 - The `self-health` line's `goMemoryMiB` is replaced by `goHeldMiB` (the
