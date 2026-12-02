@@ -85,8 +85,59 @@ test "$(kubectl get crd kwatchconfigs.kwatch.abahmed.dev \
   -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-name}')" = "$release"
 helm uninstall "$second_release" --namespace "$second_namespace" >/dev/null
 
+# Stand in for the key kwatch writes into its pre-created state key Secret,
+# so the reinstall checks below can see whether it survives.
+kubectl patch secret kwatch-state-key --namespace "$namespace" \
+  --type merge -p '{"stringData":{"state-key":"lifecycle-key"}}' >/dev/null
+state_key() {
+  kubectl get secret kwatch-state-key --namespace "$namespace" \
+    -o jsonpath='{.data.state-key}'
+}
+key_before="$(state_key)"
+test -n "$key_before"
+
 helm uninstall "$release" --namespace "$namespace" >/dev/null
 kubectl get crd kwatchconfigs.kwatch.abahmed.dev >/dev/null
 kubectl get kwatchconfig lifecycle-check --namespace "$namespace" >/dev/null
+
+# The key Secrets are kept on uninstall, with their key.
+for s in kwatch-digest-key kwatch-state-key; do
+  kubectl get secret "$s" --namespace "$namespace" >/dev/null
+done
+test "$(state_key)" = "$key_before" || {
+  echo "FAIL: uninstall lost the state key"; exit 1;
+}
+
+install_args=(--namespace "$namespace" --set image.tag=ci
+  --set config.telemetry.enabled=false --wait=false)
+
+# A reinstall under the same release name adopts the kept Secrets and keeps
+# the key.
+helm install "$release" deploy/chart "${install_args[@]}" >/dev/null
+test "$(state_key)" = "$key_before" || {
+  echo "FAIL: reinstall under the same name replaced the state key"; exit 1;
+}
+helm uninstall "$release" --namespace "$namespace" >/dev/null
+
+# Another release name in the same namespace is refused: the kept Secrets
+# still belong to the old release.
+other_release="kwatch-lifecycle-renamed"
+if out=$(helm install "$other_release" deploy/chart "${install_args[@]}" 2>&1)
+then
+  echo "FAIL: a different release name adopted the kept key Secrets"
+  helm uninstall "$other_release" --namespace "$namespace" >/dev/null || true
+  exit 1
+fi
+grep -q "kwatch-.*-key" <<<"$out" || {
+  echo "FAIL: renamed install failed for another reason: $out"; exit 1;
+}
+
+# --take-ownership lets the new name adopt them, and the key stays.
+helm install "$other_release" deploy/chart "${install_args[@]}" \
+  --take-ownership >/dev/null
+test "$(state_key)" = "$key_before" || {
+  echo "FAIL: --take-ownership replaced the state key"; exit 1;
+}
+helm uninstall "$other_release" --namespace "$namespace" >/dev/null
 
 echo "Helm CRD lifecycle test passed."

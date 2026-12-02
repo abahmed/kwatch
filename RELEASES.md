@@ -336,9 +336,11 @@
   notices after a downgrade: the digest key moved to the Secret
   `kwatch-digest-key`, so the older release makes a new one.
 
-- **One kwatch release per namespace.** The Secrets `kwatch-digest-key` and
-  `kwatch-state-key` have fixed names, so a second release in the same
-  namespace conflicts with the first.
+- **Reinstalling with Helm under a new release name.** kwatch runs once per
+  cluster. The key Secrets `kwatch-digest-key` and `kwatch-state-key` are kept
+  on uninstall and keep their fixed names, so a reinstall under the same
+  release name reuses them. Helm refuses a different release name in that
+  namespace while they exist; add `--take-ownership` to adopt them.
 
 ## v1.3.0 (2026-11-29)
 

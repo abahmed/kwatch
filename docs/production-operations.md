@@ -783,8 +783,11 @@ only for evaluation.
 
 ### Encrypting the state file
 
-The Secrets `kwatch-digest-key` and `kwatch-state-key` have fixed names, so
-run one kwatch release per namespace.
+kwatch runs once per cluster. Its key Secrets `kwatch-digest-key` and
+`kwatch-state-key` have fixed names and are kept on uninstall, so a reinstall
+under the same release name picks up the same keys. Helm refuses a different
+release name in that namespace while the old Secrets exist; add
+`--take-ownership` to adopt them and keep the encrypted state readable.
 
 Set `state.encryption.enabled: true` (chart: `config.state.encryption.enabled`)
 to encrypt the state file at rest. Every stored value is sealed with

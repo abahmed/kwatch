@@ -75,8 +75,11 @@ helm install kwatch kwatch/kwatch \
 The public chart repository contains stable releases. To test a release
 candidate, use its tagged Kubernetes manifests instead.
 
-> The Secrets `kwatch-digest-key` and `kwatch-state-key` have fixed names, so
-> install only one kwatch release per namespace.
+> kwatch runs once per cluster. Its key Secrets `kwatch-digest-key` and
+> `kwatch-state-key` have fixed names and are kept on uninstall, so a reinstall
+> under the same release name picks up the same keys. Helm refuses a different
+> release name in that namespace while the old Secrets exist; add
+> `--take-ownership` to adopt them and keep the encrypted state readable.
 
 ## 🔎 Verify the install
 
