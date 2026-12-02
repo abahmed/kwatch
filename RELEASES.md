@@ -336,6 +336,10 @@
   notices after a downgrade: the digest key moved to the Secret
   `kwatch-digest-key`, so the older release makes a new one.
 
+- **One kwatch release per namespace.** The Secrets `kwatch-digest-key` and
+  `kwatch-state-key` have fixed names, so a second release in the same
+  namespace conflicts with the first.
+
 ## v1.3.0 (2026-11-29)
 
 ### Highlights

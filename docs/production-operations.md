@@ -783,6 +783,9 @@ only for evaluation.
 
 ### Encrypting the state file
 
+The Secrets `kwatch-digest-key` and `kwatch-state-key` have fixed names, so
+run one kwatch release per namespace.
+
 Set `state.encryption.enabled: true` (chart: `config.state.encryption.enabled`)
 to encrypt the state file at rest. Every stored value is sealed with
 AES-256-GCM; the timestamp header stays readable so retention and the size cap

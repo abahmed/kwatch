@@ -75,6 +75,9 @@ helm install kwatch kwatch/kwatch \
 The public chart repository contains stable releases. To test a release
 candidate, use its tagged Kubernetes manifests instead.
 
+> The Secrets `kwatch-digest-key` and `kwatch-state-key` have fixed names, so
+> install only one kwatch release per namespace.
+
 ## 🔎 Verify the install
 
 ```bash
