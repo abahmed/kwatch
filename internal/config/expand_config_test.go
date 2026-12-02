@@ -2,9 +2,12 @@ package config
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 )
 
@@ -181,4 +184,21 @@ func TestExpandConfigDocumentDoubleDollarKeepsLiteral(t *testing.T) {
 	var result Config
 	assert.NoError(t, doc.Decode(&result))
 	assert.Equal(t, "a-${NOT_SET_ANYWHERE}-b", result.App.ClusterName)
+}
+
+func TestMetricsTokenFileRefKeepsOnlyTheTokenAndItsNewline(t *testing.T) {
+	dir := t.TempDir()
+	secret := filepath.Join(dir, "token")
+	require.NoError(t, os.WriteFile(secret, []byte("s3cret\n"), 0o600))
+	cfg := filepath.Join(dir, "config.yaml")
+	require.NoError(t, os.WriteFile(cfg, []byte(
+		"healthCheck:\n  metricsToken: ${file:"+secret+"}\n"), 0o600))
+	t.Setenv("CONFIG_FILE", cfg)
+
+	parsed, err := parseConfigFile()
+
+	require.NoError(t, err)
+	// The health server trims this value before comparing it.
+	require.Equal(t, "s3cret", strings.TrimSpace(
+		parsed.HealthCheck.MetricsToken))
 }

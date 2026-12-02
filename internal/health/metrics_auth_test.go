@@ -53,3 +53,15 @@ func TestMetricsOpenWithoutToken(t *testing.T) {
 		t.Fatalf("/metrics = %d, want 200", got)
 	}
 }
+
+// A token read from a mounted Secret file (${file:...}) usually ends in a
+// newline; the configured side is trimmed like the presented one.
+func TestMetricsTokenFromAFileMatchesWithoutItsNewline(t *testing.T) {
+	h := NewHealthServerWithClock(
+		config.HealthCheck{MetricsToken: " s3cret\r\n"}, clock.RealClock{})
+	for _, auth := range []string{"Bearer s3cret", "Bearer s3cret\n"} {
+		if got := metricsWith(h, "/metrics", auth); got != 200 {
+			t.Errorf("%q: /metrics = %d, want 200", auth, got)
+		}
+	}
+}
