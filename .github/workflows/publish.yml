@@ -690,9 +690,9 @@ jobs:
           # Installer checksums: the manifests kwatch.sh fetches from
           # raw.githubusercontent.com/abahmed/kwatch/<tag>/, named by that
           # path and hashed from the tagged blobs (the bytes raw serves).
-          files="deploy/config-catalog.tsv deploy/crd.yaml deploy/deploy-no-secrets.yaml
-            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv"
-          for f in $files; do
+          files=(deploy/config-catalog.tsv deploy/crd.yaml deploy/deploy-no-secrets.yaml
+            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv)
+          for f in "${files[@]}"; do
             sum=$(git show "$TAG:$f" | sha256sum | awk '{print $1}')
             printf '%s  %s\n' "$sum" "$f"
           done > "$output/SHA256SUMS"
@@ -918,13 +918,13 @@ jobs:
             --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
             --certificate-identity-regexp='^https://github.com/abahmed/kwatch/.github/workflows/publish.yml@' \
             "$dir/SHA256SUMS"
-          files="deploy/config-catalog.tsv deploy/crd.yaml deploy/deploy-no-secrets.yaml
-            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv"
-          expected="$(printf '%s\n' $files | sort | tr '\n' ' ')"
+          files=(deploy/config-catalog.tsv deploy/crd.yaml deploy/deploy-no-secrets.yaml
+            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv)
+          expected="$(printf '%s\n' "${files[@]}" | sort | tr '\n' ' ')"
           test "$(awk '{print $2}' "$dir/SHA256SUMS" | sort | tr '\n' ' ')" = "$expected"
           base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG"
           mkdir -p "$dir/deploy"
-          for f in $files; do
+          for f in "${files[@]}"; do
             curl -fsSL --retry 5 "$base/$f" -o "$dir/$f"
           done
           (cd "$dir" && sha256sum -c SHA256SUMS)
