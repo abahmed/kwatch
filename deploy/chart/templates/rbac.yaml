@@ -209,12 +209,12 @@ subjects:
 - kind: ServiceAccount
   name: {{ .Release.Name }}
   namespace: {{ .Release.Namespace }}
-# The digest key lives in one Secret in this namespace, shipped pre-created
-# and empty by templates/state-key-secret.yaml. kwatch keys the hashes of
-# Secret and ConfigMap values with it, so the key is kept away from the
-# state volume, which holds the hashes. kwatch only reads and updates it,
-# so the grant is limited by resourceNames and there is no create. It does
-# not depend on rbac.mode, watch.secrets or watch.configmaps.
+---
+# The state encryption key lives in one Secret in this namespace, shipped
+# pre-created and empty by templates/state-key-secret.yaml, so the key is
+# kept away from the state volume it encrypts. kwatch only reads and
+# updates it, so the grant is limited by resourceNames and there is no
+# create. It does not depend on rbac.mode or watch.secrets.
 kind: Role
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:

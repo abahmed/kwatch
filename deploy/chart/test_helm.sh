@@ -789,4 +789,15 @@ grep -Fq "name: mine" <<<"$OUT_EXIST" || {
 }
 echo "PASS: dashboard"
 
+echo "=== every rendered object has one kind ==="
+# A missing "---" merges two objects into one, which still renders as valid
+# YAML but fails server-side apply (for example a Role with roleRef).
+BAD=$(awk '
+  /^---/ { kinds=0; next }
+  /^kind: / { kinds++; if (kinds > 1) print $2 }
+' <<<"$OUT1")
+[ -z "$BAD" ] || {
+  echo "FAIL: objects merged by a missing --- (second kind: $BAD)"; exit 1;
+}
+
 echo "All helm template tests passed."

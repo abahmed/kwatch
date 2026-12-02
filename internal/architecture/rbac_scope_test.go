@@ -111,8 +111,9 @@ func TestKeylessHelmWithoutSecretWatchingGrantsNoSecretAccess(t *testing.T) {
 }
 
 // With a license key and without Secret watching, the only Secret
-// permissions left are the license instance Secret's and the digest key
-// Secret's and the state key Secret's: get and update on those three names, and no create.
+// permissions left are those on kwatch's own three Secrets: the license
+// instance, the digest key and the state key. Each gets get and update on
+// its name only, and none gets create.
 func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 	want := map[grant]bool{
 		{"kwatch", "", "secrets", "", "get", licenseInstanceSecret}:    true,
