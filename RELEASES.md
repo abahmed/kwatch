@@ -309,8 +309,11 @@
 
 - **The digest key moves to the Secret `kwatch-digest-key`.** It is created
   empty by the manifests and the chart (kept on `helm uninstall`) and filled on
-  first start. If kwatch cannot use the Secret it keeps the key in the state
-  file as before.
+  first start; an existing key in the state file is moved into it and removed
+  from the file. The key stays in the state file only while RBAC does not let
+  kwatch use the Secret. If the Secret is briefly unreadable on a later start,
+  kwatch retries, then uses a per-process key without saving it, so Secret and
+  ConfigMap changes made while it was down may show once.
 
 - **Whole-line base64 log lines now show `[redacted]`.** A log line that is
   only a base64 blob is replaced in evidence and messages. Use `redact.allow`
@@ -324,6 +327,14 @@
 
 - **State encryption is off by default.** Turning it on needs the Secret
   `kwatch-state-key`; the manifests and chart now ship it empty.
+
+- **Before downgrading to v1.3.0 or earlier,** set
+  `state.encryption.enabled=false` and let one compaction pass finish. The
+  pass runs at start; it is done when the log shows `state file re-sealed`
+  with `encrypted=false`. An older release cannot read sealed values and
+  treats them as corrupt. Expect one round of Secret and ConfigMap change
+  notices after a downgrade: the digest key moved to the Secret
+  `kwatch-digest-key`, so the older release makes a new one.
 
 ## v1.3.0 (2026-11-29)
 
