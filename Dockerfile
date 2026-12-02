@@ -64,7 +64,10 @@ LABEL org.opencontainers.image.source="https://github.com/abahmed/kwatch" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="Elastic-2.0"
 
-RUN apk add --no-cache ca-certificates && \
+# apk upgrade picks up Alpine security fixes published after the pinned base
+# image was built, so the image scan doesn't wait for a new base digest.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates && \
     adduser -D -u 1000 kwatch
 COPY --from=builder /build/kwatch /bin/kwatch
 # Numeric, so runAsNonRoot can be verified without runAsUser; it matches the

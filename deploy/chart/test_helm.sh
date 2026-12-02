@@ -432,10 +432,10 @@ for want in "name: kwatch-digest-key" "helm.sh/resource-policy: keep"; do
   }
 done
 ROLE_DK=$(sed -n '/^  name: test-dk-digest-key$/,/^---/p' <<<"$OUT_DK" | head -20)
-grep -Fq 'resourceNames: ["kwatch-digest-key"]' <<<"$ROLE_DK" &&
-  grep -Fq 'verbs: ["get", "update"]' <<<"$ROLE_DK" || {
-  echo "FAIL: digest key Role must be get/update on one name"; exit 1;
-}
+if ! grep -Fq 'resourceNames: ["kwatch-digest-key"]' <<<"$ROLE_DK" ||
+  ! grep -Fq 'verbs: ["get", "update"]' <<<"$ROLE_DK"; then
+  echo "FAIL: digest key Role must be get/update on one name"; exit 1
+fi
 for want in "name: kwatch-state-key" 'resourceNames: ["kwatch-state-key"]'; do
   grep -Fq "$want" <<<"$OUT_DK" || {
     echo "FAIL: state key Secret or Role is missing $want"; exit 1;
