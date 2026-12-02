@@ -373,6 +373,10 @@ per release to your channels; turn that off with
 `upgrader.disableUpdateCheck: true`. Both settings sit under `config:` in
 the chart values.
 
+No internet access? Community runs fully offline; Pro needs the license
+server at least once every 7 days. See
+[air-gapped and offline clusters](./docs/air-gapped.md).
+
 ## ❓ FAQ
 
 <details>
@@ -433,8 +437,8 @@ overrides, runbook links and a message budget per channel. See the
 <summary><b>Why is Pro free?</b></summary>
 
 We want kwatch proven on real clusters before we charge anything. Each
-license is free for 3 months and we may renew it, with up to 2 clusters per
-account or company. There are no payment details. If that changes, you will
+license is free for 3 months, with up to 2 clusters per account or
+company. There are no payment details. If that changes, you will
 hear well in advance.
 </details>
 

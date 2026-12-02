@@ -227,9 +227,8 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 				continue
 			}
 		}
-		if v.throughHealthyNode(r) && !sharedFactorOnlyState(cause) {
-			cs.reject(r.id, effect, "the node between it and "+
-				effect.String()+" is healthy")
+		if why := v.groupRefusal(r, effect, cause); why != "" {
+			cs.reject(r.id, effect, why)
 			continue
 		}
 		match, ok := bestRow(propagation, cause, r.link, effectState)

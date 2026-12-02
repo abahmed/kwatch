@@ -39,6 +39,8 @@ type KeptLog struct {
 type LogKeep struct {
 	mu   sync.Mutex
 	logs map[inventory.EntityID]KeptLog
+	// gen moves with every keep, so a saver knows what changed.
+	gen uint64
 }
 
 // NewLogKeep returns an empty keep.
@@ -59,6 +61,7 @@ func (k *LogKeep) keep(
 	defer k.mu.Unlock()
 	k.logs[container] = KeptLog{Container: container, Previous: previous,
 		At: at, Lines: CapturedLines(slices.Clone(lines), keptLogLines)}
+	k.gen++
 	k.trimLocked(at)
 }
 

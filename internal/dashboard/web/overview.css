@@ -64,7 +64,12 @@
 /* What to act on is in cards like the rest of the page: the title is
    the card header (V.head), the rows run edge to edge under it. */
 .pcard .ov-h2 { font-size: var(--t-body); font-weight: 700; color: var(--text); margin: 0; }
-.pcard .ov-look, .pcard .ov-rel-list { border: 0; border-radius: 0; margin: 0 -20px; border-top: 1px solid var(--line); }
+.pcard .ov-rel-list { border: 0; border-radius: 0; margin: 0 -20px; border-top: 1px solid var(--line); }
+/* The issues to look at first scroll inside the card after about five
+   rows (js/lookfit.js sets the height), never sideways. */
+.pcard .ov-look-scroll { flex: none; margin: 0 -20px; border-top: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.pcard .ov-look { border: 0; border-radius: 0; }
+.ov-look-scroll:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .pcard .ov-rel-list > li { padding: 12px 20px; }
 .pcard .ov-row { padding: 12px 20px; }
 .pcard > .ov-olds { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -89,8 +94,6 @@
 .ov-rel-at { margin-top: 2px; color: var(--text-muted); overflow-wrap: anywhere; }
 .ov-look { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
 .ov-look > li + li { border-top: 1px solid var(--line); }
-/* The capped list beside a taller neighbour: rows share the spare room
-   (js/lookfit.js) and keep their text in the middle. */
 .ov-rule { margin: -4px 0 8px; font-size: var(--t-micro); color: var(--text-muted); }
 .ov-row { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: 6px 16px; align-items: start; padding: 12px 16px; min-height: var(--hit); color: var(--text); text-decoration: none; }
 .ov-row:hover { background: var(--surface); }
@@ -232,6 +235,7 @@ a.viz-key:hover span:not(.viz-sw) { text-decoration: underline; }
 @media (max-width: 700px) {
   .pgrid, .cov-grid { grid-template-columns: minmax(0, 1fr); }
   .pcard { padding: 16px; }
+  .pcard .ov-look-scroll { margin: 0 -16px; }
   .ov-tile { padding: 14px 16px; }
   .ov-row { padding: 12px 14px; }
   .kp-facts { grid-template-columns: 7rem 1fr; }

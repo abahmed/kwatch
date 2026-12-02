@@ -153,18 +153,21 @@
   var CONF = { likely: "kwatch thinks this is the likely cause.", possible: "This is a possible cause, not a certain one." };
 
   /* checkVerdict: what kwatch's own check between two causes decided,
-     said in Why? itself: "Likely external endpoint db:5432 — kwatch
-     ruled out cluster DNS: db resolves from kwatch and accepts a
-     connection." From round.check and the candidates' states (kept,
-     ruled out); "" when the check decided nothing. */
+     said in Why? itself, in two plain sentences: "Likely the external
+     endpoint db:5432. Cluster DNS is fine: db resolves from kwatch and
+     accepts a connection from kwatch." From round.check (what it
+     found, without its "kwatch checked:") and the candidates' states
+     (kept, ruled out); "" when the check decided nothing. */
   function checkVerdict(inc) {
     var r = inc.round || {}, c = r.check, list = r.candidates || [];
     var kept = list.filter(function (x) { return x.state === "kept"; })[0];
     var out = list.filter(function (x) { return x.state === "ruled out"; })[0];
     if (!c || !kept || !out) return "";
     var found = String(c.text || "").replace(/^kwatch checked:?\s*/i, "").replace(/\.$/, "");
-    return "Likely " + KW.entityText(kept.cause) + " — kwatch ruled out " +
-      KW.entityText(out.cause) + (found ? ": " + found : "") + ".";
+    var other = KW.entityText(out.cause);
+    return "Likely the " + KW.entityText(kept.cause) + ". " +
+      other.charAt(0).toUpperCase() + other.slice(1) + " is fine" +
+      (found ? ": " + found : "") + ".";
   }
 
   KW.checkVerdict = checkVerdict;
@@ -247,7 +250,7 @@
     if (n) dd.appendChild(KW.el("p", "ds-key", n));
     if (total > (p ? 1 : 0) + (n ? 1 : 0) || inc.round ||
         (inc.evidence && inc.evidence.length)) {
-      var b = dd.appendChild(KW.el("button", "link ds-steps-b", "See all " + T.proof.toLowerCase() + " →"));
+      var b = dd.appendChild(KW.el("button", "link ds-steps-b ds-proof-link", "See all " + T.proof.toLowerCase() + " →"));
       b.type = "button";
       b.addEventListener("click", function () { KW.showTab(root, "evidence"); });
     }
@@ -297,7 +300,10 @@
       li.appendChild(KW.el("p", "ds-next-t", x[0]));
       li.appendChild(KW.cmd(x[1]));
     });
-    var b = dd.appendChild(KW.el("button", "link ds-steps-b", "See what kwatch found in " + T.proof + " →"));
+    // One link to Proof per summary: Why's "See all proof" when it
+    // shows, else this one.
+    if (KW.$(".ds-proof-link", root)) return;
+    var b = dd.appendChild(KW.el("button", "link ds-steps-b ds-proof-link", "See what kwatch found in " + T.proof + " →"));
     b.type = "button";
     b.addEventListener("click", function () { KW.showTab(root, "evidence"); });
   }

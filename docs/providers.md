@@ -148,6 +148,9 @@ names no recurrence, pod count or fixer.
   line names the object once the root failed four times or more in seven
   days (announced occurrences only, this one included); a `failing again`
   update adds it when that count is higher than its own "Nth time in 2h".
+  That count is the run of told returns, each within 2h of the resolve
+  before it, so it only grows for one incident, pages and notifications
+  alike; a run that began more than 2h ago says so ("6th time in 4h").
 - `Three pods were affected.` (Pro) A resolve says how many pods failed
   at the incident's widest, when that is more than one. Its duration and
   who fixed it are said already ("It was failing for 42 minutes"; "alice

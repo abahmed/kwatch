@@ -94,13 +94,40 @@ func TestBrowserHealthShowsClusterNameAndNoNameNotice(t *testing.T) {
 			"alerts and the dashboard say which cluster they are about."}
 	page = seeSpot(t, st)
 	for _, want := range []string{"This cluster has no name",
-		"Set app.clusterName so alerts and the dashboard say which " +
-			"cluster they are about."} {
+		"Set app.clusterName in the chart's values, so alerts and " +
+			"this dashboard say which cluster they are about."} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
+	if n := strings.Count(page, "This cluster has no name"); n != 1 {
+		t.Errorf("the page says the cluster has no name %d times", n)
+	}
 	if strings.Contains(page, "Cluster name:") {
 		t.Error("an unnamed cluster shows a name line")
+	}
+}
+
+// Every setup item follows one rule: "!" (is-todo) needs your action,
+// "…" (is-unknown) only while something is in progress. The heartbeat
+// set but not pinged yet is in progress; not set, failing or not in
+// this edition needs action; pinging is done.
+func TestBrowserSetupStatesFollowOneRule(t *testing.T) {
+	for _, c := range []struct{ state, want string }{
+		{"ok", "is-done"}, {"waiting", "is-unknown"},
+		{"not_configured", "is-todo"}, {"failing", "is-todo"},
+		{"pro_only", "is-todo"}, {"", "is-unknown"},
+	} {
+		st := spotStatus("", 0, 0)
+		if c.state != "" {
+			st["kwatch"].(map[string]any)["heartbeat"] =
+				map[string]any{"state": c.state}
+		}
+		srv := stubAPIServer(t, map[string]any{"/api/status": st})
+		got := healthText(t, srv, 1280, `document.querySelector(
+		  '#setup li[data-check="Heartbeat"]').className`)
+		if got != c.want {
+			t.Errorf("heartbeat %q: %s, want %s", c.state, got, c.want)
+		}
 	}
 }

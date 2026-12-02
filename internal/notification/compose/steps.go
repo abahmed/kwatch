@@ -56,8 +56,9 @@ func causeSteps(
 	if steps := kindOnlySteps(p, members); steps != nil {
 		return append(steps, rootSteps(p, members)...)
 	}
-	return append(rootSteps(p, members),
+	steps := append(rootSteps(p, members),
 		webhookLeftoverSteps(p, members)...)
+	return append(steps, endpointSteps(p)...)
 }
 
 // rootSteps suggests the steps for the incident's root.

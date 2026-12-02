@@ -106,12 +106,14 @@ func TestBrowserIssuesHaveNoBucketTabs(t *testing.T) {
 	  .length`
 	for _, w := range []int64{1280, 390} {
 		tab := pagingTab(t, srv, w, 800, "/issues", "#issues-table tbody tr")
+		openViewsMenu(t, tab)
 		all := evalString(t, tab, `String(`+rows+`) + "|" +
 		  !!document.querySelector("[data-bucket], .bktabs") + "|" +
-		  [...document.querySelectorAll("[data-qv]")]
-		    .map((b) => b.dataset.qv).join(",")`)
+		  [...document.querySelectorAll("[data-qvm]")]
+		    .map((b) => b.dataset.qvm).join(",")`)
+		closeViewsMenu(t, tab)
 		if !strings.HasPrefix(all, "40|false|") ||
-			!strings.Contains(all, "ongoing,cleanup") {
+			!strings.Contains(all, ",cleanup,resolved,ongoing,") {
 			t.Errorf("%dpx plain list: %q", w, all)
 		}
 		for _, old := range []string{"attention", "all", "bogus"} {
@@ -173,8 +175,8 @@ func TestBrowserWhySaysWhatTheCheckRuledOut(t *testing.T) {
 	text, done := polishPage(t, srv.URL, "/issues/stub-1", ".ds-r-why", 1280)
 	defer done()
 	got := text(`document.querySelector(".ds-r-why dd").textContent`)
-	if !strings.Contains(got, "Likely external endpoint db:5432 — kwatch "+
-		"ruled out cluster DNS: db resolves from kwatch and accepts a "+
+	if !strings.Contains(got, "Likely the external endpoint db:5432. "+
+		"Cluster DNS is fine: db resolves from kwatch and accepts a "+
 		"connection from kwatch.") {
 		t.Errorf("Why? lacks the verdict: %q", got)
 	}

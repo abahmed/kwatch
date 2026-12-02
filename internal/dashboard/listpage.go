@@ -55,7 +55,8 @@ type listRowOf struct {
 }
 
 // buildList answers a list request over every incident: facets over
-// the filtered set, then one page of it.
+// the filtered set, then one page of it, and the count of each quick
+// view when the request asks for them.
 func buildList(req listRequest, incidents []incident.Incident,
 	now time.Time, red func(string) string) ListResponse {
 	f := req.filter
@@ -63,20 +64,26 @@ func buildList(req listRequest, incidents []incident.Incident,
 	if f.like != "" {
 		f.likeKey = likeKey(f.like, incidents)
 	}
+	out := ListResponse{Page: req.page, PageSize: req.pageSize,
+		Facets: newFacets(), ModeLabels: modeLabelsOf(f.modes),
+		PresetCounts: newPresetCounts(req.presets)}
 	rows := make([]listRowOf, 0, len(incidents))
 	for _, p := range incidents {
 		item := listItem(p, red)
-		if !f.restOK(p, item) {
+		ok := f.restOK(p, item)
+		if !ok && req.presets == nil {
 			continue
 		}
 		b := bucketOf(p, item, now)
+		countPresets(out.PresetCounts, req.presets, p, item, b)
+		if !ok {
+			continue
+		}
 		rows = append(rows, listRowOf{item: item, bucket: b,
 			pass: f.passes(item) |
 				bitIf(f.bucket == "" || f.bucket == b, passBucket),
 			severityCounted: f.severities != nil || f.severityOK(item)})
 	}
-	out := ListResponse{Page: req.page, PageSize: req.pageSize,
-		Facets: newFacets(), ModeLabels: modeLabelsOf(f.modes)}
 	matched := addFacets(&out.Facets, rows)
 	slices.SortFunc(matched, listOrder(req.sort, req.desc, f.status, now))
 	out.Total = len(matched)

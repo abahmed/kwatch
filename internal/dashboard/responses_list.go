@@ -10,6 +10,9 @@ package dashboard
 // stopped watching, each ignoring its own filter, so a choice shows
 // what picking it would show. ModeLabels name each failure type of the
 // request's ?mode= in plain words, as the Overview's causes card does.
+// PresetCounts, only when the request has ?presetCounts=true, is how
+// many issues each quick view of the Issues page (listpresets.go)
+// would show, whatever the request's own filters.
 type ListResponse struct {
 	Incidents  []IncidentListItem `json:"incidents"`
 	Total      int                `json:"total"`
@@ -18,6 +21,8 @@ type ListResponse struct {
 	TotalPages int                `json:"totalPages"`
 	Facets     ListFacets         `json:"facets"`
 	ModeLabels map[string]string  `json:"modeLabels,omitempty"`
+	// PresetCounts is optional: older servers never send it.
+	PresetCounts map[string]int `json:"presetCounts,omitempty"`
 }
 
 // ListFacets are the counts behind the filter chips and pickers, each

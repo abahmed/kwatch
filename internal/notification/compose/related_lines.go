@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
 )
@@ -47,16 +46,11 @@ func toldCause(f caseFacts) bool {
 	return ok
 }
 
-// weekTimes is how many times people heard of the incident's root
-// failing in the week up to now, this time included.
+// weekTimes is how many times people were told of the incident's root
+// failing in the week up to now, this time included: the count the
+// timeline note gives too (incident.TimesThisWeek).
 func weekTimes(p incident.Incident, now time.Time) int {
-	times := 1
-	for _, o := range p.History {
-		if o.Heard && now.Sub(o.Opened) <= format.Week {
-			times++
-		}
-	}
-	return times
+	return p.TimesThisWeek(now)
 }
 
 // repeatSentences say, in a "failing again" update, how often the root

@@ -43,14 +43,22 @@ func TestPageFlapsReopensTheSameIncident(t *testing.T) {
 }
 
 // Three returns, generated in memory and not part of the scorecard,
-// behave the same: the returns inside a hold are not told again, and the
-// pagers hear of the flapper exactly once more (the incident package
-// tests it as TestThirdReturnOfAPageTellsThePagersAtThePageTier).
+// keep one thread. The first return is told; the held page is released
+// while the node stays down for 40 minutes, so the pagers hold an open
+// alert again. The incident came back once soon after a resolve, so its
+// hold is longer (quickReturns): the next two returns come inside it,
+// the incident never resolves, and no further "failing again" is sent.
+// (The incident package tests the flapper page of a third told return
+// as TestThirdReturnOfAPageTellsThePagersAtThePageTier.)
 func TestPageFlapsThreeTimesKeepsOneThread(t *testing.T) {
 	c := newCluster(scenarioStart, "")
 	buildPageFlaps(c, 3)
 	result := replayLog(t, c.log(), replay.Options{Tail: 10 * time.Minute})
-	assertSamePageReopens(t, result, 2, 1)
+	assertSamePageReopens(t, result, 1, 0)
+	assert.Len(t, decisionsOf(result, incident.Resolve, ""), 1)
+	last := result.Decisions[len(result.Decisions)-1]
+	assert.Equal(t, incident.Page, last.Incident.Tier,
+		"the released page stays open")
 }
 
 // assertSamePageReopens checks a replay of a page that returned: one

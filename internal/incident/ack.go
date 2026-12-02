@@ -97,6 +97,7 @@ func (m *Manager) adoptAck(p *Incident, now time.Time) {
 		found.AtAnnounce = true
 		m.stampAck(&found, now)
 		p.Ack = &found
+		noteAck(p, now)
 	}
 }
 
@@ -177,21 +178,32 @@ func (m *Manager) ackStep(p *Incident, now time.Time) (Decision, bool) {
 	if audible && fingerprint(p) != p.Digest {
 		return Decision{}, false
 	}
+	why := ReasonAckRemoved
 	if has {
 		m.stampAck(&found, now)
-		p.Ack = &found
-		if audible {
-			p.note(now, "acknowledged on "+describe(found.On))
-			return m.decide(p, Update, ReasonAcknowledged), true
-		}
-		return Decision{}, false
+		p.Ack, why = &found, ReasonAcknowledged
+	} else {
+		p.Ack = nil
+		// Reminders count from now, not from before the acknowledgement.
+		p.Reminded, p.Reminders = now, 0
 	}
-	p.Ack = nil
-	// Reminders count from now, not from before the acknowledgement.
-	p.Reminded, p.Reminders = now, 0
+	noteAck(p, now)
 	if audible {
-		p.note(now, "acknowledgement removed")
-		return m.decide(p, Update, ReasonAckRemoved), true
+		return m.decide(p, Update, why), true
 	}
 	return Decision{}, false
+}
+
+// noteAck notes and logs that the acknowledgement of p was set or
+// cleared. It holds reminders back whatever the tier, so it is on the
+// record even when no message tells it (a digest incident).
+func noteAck(p *Incident, now time.Time) {
+	if p.Ack == nil {
+		p.note(now, "acknowledgement removed")
+		logLifecycle(p, "ack", "incident acknowledgement removed")
+		return
+	}
+	p.note(now, "acknowledged on "+describe(p.Ack.On))
+	logLifecycle(p, "ack", "incident acknowledged",
+		"on", p.Ack.On.String(), "by", p.Ack.By)
 }

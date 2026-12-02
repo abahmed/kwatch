@@ -76,7 +76,7 @@ func (m *Manager) escalate(p *Incident, now time.Time) bool {
 	if next <= p.Tier {
 		return false
 	}
-	p.Tier = next
+	m.setTier(p, next, now, "lasted past boot")
 	return true
 }
 

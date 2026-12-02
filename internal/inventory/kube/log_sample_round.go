@@ -194,14 +194,11 @@ func (r *LogSampleRound) record(
 ) inventory.Observation {
 	now := r.cfg.Now()
 	last := countErrors(lines, now, w.Namespace)
-	var earlier []windowCount
-	for _, old := range r.history[w] {
-		if now.Sub(old.at) <= logSampleHistory {
-			earlier = append(earlier, old)
-		}
-	}
+	earlier := recentWindows(r.history[w], now)
+	o := sampleObservation(w, now, last, earlier)
+	last.burst = judgeBurst(last, earlier)
 	r.history[w] = append(earlier, last)
-	return sampleObservation(w, now, last, earlier)
+	return o
 }
 
 // refused notes a failed read and reports a refusal, which holds every

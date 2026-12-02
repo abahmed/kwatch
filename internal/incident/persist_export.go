@@ -33,7 +33,8 @@ func recordOf(p Incident) Record {
 		Occurrences: p.Occurrences, Revision: p.Revision,
 		Digest: p.savedDigest(), Timeline: p.Timeline, Scope: p.Scope,
 		HeldUpdate: p.updateHeld, MemberKeys: savedKeys(&p),
-		Held: p.Held, SupersededBy: p.SupersededBy,
+		AdvisoryKeys: savedAdvisoryKeys(&p),
+		Held:         p.Held, SupersededBy: p.SupersededBy,
 		Unverified: p.Unverified, CauseUnclear: p.CauseUnclear,
 		Checked: p.Checked, Considered: p.Considered, Mode: p.Mode,
 		Fix: p.Fix, History: p.History, Reminded: p.Reminded,
@@ -50,7 +51,8 @@ func recordOf(p Incident) Record {
 		PodPeak: p.Delivery.podPeak, PageHeld: p.Delivery.pageHeld,
 		FlapPaged:  p.Delivery.flapPaged,
 		ReopenedAt: p.Pending.reopenedAt, Modes: p.modeList(),
-		RepeatCount: p.RepeatCount, Unheard: !p.sent.told,
+		ReopenedFrom: p.Pending.leftFrom,
+		RepeatCount:  p.RepeatCount, Unheard: !p.sent.told,
 		ToldKnown: true,
 		StagePeak: uint8(p.stagePeak), AnnouncedRoute: p.AnnouncedRoute,
 		Ack: p.Ack, Demoted: p.Delivery.demoted, Subject: p.Subject,
@@ -66,6 +68,7 @@ func recordOf(p Incident) Record {
 		Transitions:   p.Journal.Transitions,
 		ErrorKey:      p.Journal.ErrorKey, Level: p.Journal.Level,
 		Widest:    p.Journal.Widest,
-		MovedInto: p.Moved.Into, MovedFrom: p.Moved.From, Marks: p.marks,
+		MovedInto: p.Moved.Into, MovedFrom: p.Moved.From,
+		Marks: savedMarks(p),
 	}
 }

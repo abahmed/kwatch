@@ -6,8 +6,9 @@ import (
 	"time"
 )
 
-// restartMark is a number of restarts seen at one moment.
-type restartMark struct {
+// RestartMark is a number of restarts seen at one moment, persisted
+// with the baseline (Baseline.Marks).
+type RestartMark struct {
 	At time.Time
 	N  float64
 }
@@ -51,15 +52,16 @@ func (b *Baselines) AddRestarts(workload EntityID, restarts int,
 	base := b.baselineLocked(workload.String())
 	b.rollHourLocked(base, at)
 	base.HourRestarts += float64(restarts)
-	base.marks = append(base.marks, restartMark{at, float64(restarts)})
-	if over := len(base.marks) - maxRestartMarks; over > 0 {
-		base.marks = append(base.marks[:0:0], base.marks[over:]...)
+	base.Marks = append(base.Marks, RestartMark{at, float64(restarts)})
+	if over := len(base.Marks) - maxRestartMarks; over > 0 {
+		base.Marks = append(base.Marks[:0:0], base.Marks[over:]...)
 	}
 	base.Updated = at
 }
 
 // RestartsInLastHour is how many container restarts of workload kwatch
-// saw in the hour before now. It counts only what this process watched.
+// saw in the hour before now, the hour before a restart of kwatch
+// included (Baseline.Marks).
 func (b *Baselines) RestartsInLastHour(
 	workload EntityID, now time.Time,
 ) float64 {
@@ -70,7 +72,7 @@ func (b *Baselines) RestartsInLastHour(
 		return 0
 	}
 	total := 0.0
-	for _, mark := range base.marks {
+	for _, mark := range base.Marks {
 		if now.Sub(mark.At) < time.Hour {
 			total += mark.N
 		}

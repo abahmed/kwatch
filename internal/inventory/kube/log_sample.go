@@ -40,7 +40,8 @@ const (
 	// is sampled once per window.
 	logSampleWindow = 2 * time.Minute
 	// logSampleHistory is how far back earlier windows count as the
-	// workload's own baseline.
+	// workload's own baseline; bursts among them do not (see
+	// baselineWindows).
 	logSampleHistory = time.Hour
 	// logSampleTail and logSampleBytes bound one read.
 	logSampleTail  = 1000
@@ -72,6 +73,9 @@ type windowCount struct {
 	// unresolved holds the Service-shaped names the window failed to
 	// resolve, with a line for each (log_unresolved.go).
 	unresolved map[string]string
+	// burst is set when the window was judged a burst against the ones
+	// before it: it is then left out of later baselines.
+	burst bool
 }
 
 // countErrors counts the error lines of a window of a workload in
@@ -128,7 +132,8 @@ func (w windowCount) top() (key string, count int) {
 	return key, count
 }
 
-// sampleObservation describes the last window against the earlier ones.
+// sampleObservation describes the last window against the earlier ones
+// that make its baseline (see baselineWindows).
 func sampleObservation(
 	workload inventory.EntityID, now time.Time, last windowCount,
 	earlier []windowCount,
@@ -136,7 +141,8 @@ func sampleObservation(
 	baseline, topBaseline := 0, 0
 	key, count := last.top()
 	unknown := false
-	for _, w := range earlier {
+	base := baselineWindows(earlier)
+	for _, w := range base {
 		baseline += w.errors
 		topBaseline += w.lines[key]
 		// A line a capped window does not list may have come up in it:
@@ -150,7 +156,7 @@ func sampleObservation(
 		AttrLogWindow:   inventory.Number(logSampleWindow.Seconds()),
 		AttrLogBaseline: inventory.Number(float64(baseline)),
 		AttrLogBaselineSpan: inventory.Number(
-			float64(len(earlier)) * logSampleWindow.Seconds()),
+			float64(len(base)) * logSampleWindow.Seconds()),
 	}
 	addUnresolved(attrs, append(append([]windowCount(nil), earlier...),
 		last), now)
@@ -194,8 +200,10 @@ func (r LogReader) SampleLines(
 
 // LogSampleObservation describes a workload from the log lines of
 // consecutive sample windows, oldest first, the last window against the
-// ones before it. It is the observation LogSampleRound records; tools
-// that replay a log use it to say the same thing.
+// ones before it within logSampleHistory. Each window is judged against
+// the ones before it, as the round judged it when it was sampled. It is
+// the observation LogSampleRound records; tools that replay a log use it
+// to say the same thing.
 func LogSampleObservation(
 	workload inventory.EntityID, at time.Time, windows [][]string,
 ) inventory.Observation {
@@ -203,12 +211,16 @@ func LogSampleObservation(
 		return inventory.Observation{Kind: inventory.Observed,
 			Source: logSampleSource, At: at, Entity: workload}
 	}
-	counted := make([]windowCount, len(windows))
-	for i, lines := range windows {
+	var earlier []windowCount
+	for i, lines := range windows[:len(windows)-1] {
 		// One window per logSampleWindow, the last one at at.
 		back := time.Duration(len(windows)-1-i) * logSampleWindow
-		counted[i] = countErrors(lines, at.Add(-back), workload.Namespace)
+		w := countErrors(lines, at.Add(-back), workload.Namespace)
+		earlier = recentWindows(earlier, w.at)
+		w.burst = judgeBurst(w, earlier)
+		earlier = append(earlier, w)
 	}
-	last := counted[len(counted)-1]
-	return sampleObservation(workload, at, last, counted[:len(counted)-1])
+	last := countErrors(windows[len(windows)-1], at, workload.Namespace)
+	return sampleObservation(workload, at, last,
+		recentWindows(earlier, at))
 }

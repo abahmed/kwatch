@@ -176,19 +176,6 @@
     });
   }
 
-  /* clusterNotice: one notice when the cluster has no name (the API's
-     kwatch.clusterName.notice, worded by the server). */
-  function clusterNotice(notes, k) {
-    var c = k && k.clusterName;
-    if (!c || !c.notice) return;
-    var n = notes.appendChild(KW.el("div", "notice ov-note"));
-    n.dataset.noName = "1";
-    n.appendChild(KW.el("b", "", "This cluster has no name"));
-    // The server's notice starts with the same words as the heading.
-    n.appendChild(KW.el("p", "", String(c.notice).replace(/^This cluster has no name\.\s*/, "")));
-    notes.hidden = false;
-  }
-
   /* clusterLine: "Cluster name: prod-eu-1 (configured)" with where the
      name came from, or null without a name. */
   function clusterLine(k) {
@@ -368,7 +355,8 @@
         (t.excludedNamespaces ? ", " + KW.num(t.excludedNamespaces) + " left out" : "") + "."));
     }
     if (!t && !cov) {
-      c.appendChild(KW.el("p", "kp-mline", covErr ?
+      // A plain muted line, as every card's empty or error state.
+      c.appendChild(KW.viz.empty(covErr ?
         "kwatch couldn't say what it watches right now. This page tries again by itself." :
         "kwatch hasn't finished reading the cluster yet."));
     }
@@ -411,8 +399,10 @@
     if (d.sent) said.push(KW.num(d.sent) + " sent");
     if (d.failed) said.push(KW.num(d.failed) + " failed");
     if (d.retrying) said.push(KW.num(d.retrying) + " waiting to retry");
+    // "Last sent" counts summaries and digests too; these counts are
+    // the alerts about issues only, so a quiet day says just that.
     li.appendChild(KW.el("p", "kp-counts" + (d.failed ? " bad" : ""), total ? said.join(" · ") + " in the last 24 hours" :
-      "Nothing to send in the last 24 hours."));
+      "No alerts about issues in the last 24 hours."));
     return detail(li, d, h, bad);
   }
 
@@ -497,7 +487,6 @@
       }
       blindNotices(notes, k);
       spotNotice(notes, k);
-      clusterNotice(notes, k);
       aboutBox.textContent = "";
       if (s) aboutBox.appendChild(about(s, (cov && cov.syncedAt) || (k && k.coverage && k.coverage.syncedAt)));
       var cl = clusterLine(k);

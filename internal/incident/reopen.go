@@ -34,8 +34,7 @@ func reopenable(
 // was not superseded. The resolve message carries
 // ReopenWindow when this holds, so chat threads stay open for the reopen.
 func (p Incident) CanReopen() bool {
-	return p.SupersededBy == "" && p.sent.told &&
-		(p.Tier >= Notify || p.Tier == Digest || p.Delivery.PageHeld())
+	return p.SupersededBy == "" && p.ThreadKept() > 0
 }
 
 // reopen makes the resolved incident p live again under the same ID and
@@ -53,9 +52,8 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 		p.Cycles = append(p.Cycles, now)
 	}
 	p.Occurrences = appendOccurrence(p.Occurrences, now)
-	times := heardTimes(p, now)
+	times := repeatTimes(p, now)
 	if isPage(p) {
-		times, _ = repeatsPage(p, now)
 		p.Delivery.HoldAtNotify()
 	}
 	p.State, p.Opened, p.Announced = Open, now, now
@@ -68,11 +66,11 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 	if p.Tier != Digest {
 		// A digest incident stays one: its return is a line in the next
 		// digest, not an interruption.
-		p.Tier = Notify
+		m.setTier(p, Notify, now, "reopened")
 	}
 	p.Pending.ScheduleReopenUpdate(now)
 	p.RepeatCount = times
-	p.note(now, repeatNote(times))
+	p.note(now, repeatNote(times, RepeatWindow(*p, now)))
 	logLifecycle(p, "reopen", "incident reopened", "times", times)
 	if m.flaps(len(p.Cycles)) {
 		p.State = Flapping
@@ -88,8 +86,12 @@ func (m *Manager) reopenUpdate(p *Incident, now time.Time) (Decision, bool) {
 	if !p.Pending.DueReopenUpdate(now, m.cfg.ReviseSettle) {
 		return Decision{}, false
 	}
+	// The update says where a failure that never stopped was.
+	from := p.Pending.leftFrom
 	p.Pending.ClearReopen()
-	return m.decide(p, Update, ReasonFailingAgain), true
+	d := m.decide(p, Update, ReasonFailingAgain)
+	d.Incident.Pending.leftFrom = from
+	return d, true
 }
 
 // closeUnheardReopen resolves a reopened incident that recovered before
@@ -120,7 +122,8 @@ func (m *Manager) incident(
 	now time.Time, root inventory.EntityID, s detection.Finding,
 ) *Incident {
 	previous := m.lookup(root)
-	if previous != nil && previous.State != Resolved {
+	if previous != nil && (previous.State != Resolved ||
+		m.reclaims(now, previous, s)) {
 		return previous
 	}
 	if previous == nil {
@@ -177,8 +180,7 @@ func (m *Manager) recur(p, previous *Incident, now time.Time) {
 	}
 	// The note names when, not the predecessor's ID: the predecessor is
 	// forgotten below, and a link to it would lead nowhere.
-	p.note(now, "happened again ("+ordinal(weekCount(p.History, now))+
-		" time this week, last time "+lastTimeAt(previous)+")")
+	p.note(now, againNote(p.TimesThisWeek(now), lastTimeAt(previous)))
 	// The recurrence carries everything the predecessor knew, so keeping
 	// the predecessor would only grow memory with every blip.
 	m.forget(previous)

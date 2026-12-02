@@ -29,6 +29,16 @@ type sentMark struct {
 	// announcement leaves it false, so an incident nobody heard of never
 	// reads as "failing again". toldBefore restores it with before.
 	told, toldBefore bool
+	// carried is true while covered is the mark a restored record
+	// saved, before any message of this run moved it (restoredSent);
+	// carriedBefore restores it with before.
+	carried, carriedBefore bool
+}
+
+// spokeThisRun reports whether a message of this run covered the
+// incident's timeline: false for a restored incident until then.
+func (s sentMark) spokeThisRun() bool {
+	return s.covered != unknownMark && !s.carried
 }
 
 // unknownMark is covered when no one knows what was delivered: after a
@@ -73,18 +83,19 @@ func (s *sentMark) removed(k int) {
 // announcement is held.
 func (s *sentMark) decided(delivered bool) {
 	s.before, s.pending = s.covered, s.noted
-	s.toldBefore = s.told
+	s.toldBefore, s.carriedBefore = s.told, s.carried
 	if delivered {
-		s.covered, s.told = s.noted, true
+		s.covered, s.told, s.carried = s.noted, true, false
 	}
 }
 
 // confirm marks the latest decision as delivered.
 func (s *sentMark) confirm() {
-	s.covered, s.told = s.pending, true
+	s.covered, s.told, s.carried = s.pending, true, false
 }
 
 // withdraw marks the latest decision as not delivered.
 func (s *sentMark) withdraw() {
 	s.covered, s.told = s.before, s.toldBefore
+	s.carried = s.carriedBefore
 }

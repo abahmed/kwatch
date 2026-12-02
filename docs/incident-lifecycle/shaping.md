@@ -57,8 +57,10 @@ another that closed), and then nobody would be told.
   the one the hold already paged goes to chat only (`Decision.PagedAlready`),
   so the pagers are not told twice. A resolve of a held incident drops its
   announcement (`DropAnnouncement`): it stays "nobody heard of it". The last
-  outage message of a namespace is remembered for `outageWindow`: a failure
-  of that namespace a minute or two later, too few to be an outage alone, is
+  outage message of a namespace is remembered while the outage goes on: for
+  `outageWindow` after it, and past that for as long as one of the
+  incidents it names is still live or its page is still open (`memoLive`).
+  A failure of that namespace later on, too few to be an outage alone, is
   held and sent as one more outage message that names the whole outage
   (`outage_recent.go`), and, if the outage paged and its alert is still
   open, every page-tier member of it, the first late one included, is held

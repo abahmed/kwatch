@@ -38,6 +38,18 @@ cannot. The mechanics of the gap are in
   lists the cluster again. An issue that is still happening is found again
   and keeps its place; a short grace after the restart keeps it from being
   closed just because its evidence has not been read yet.
+- **A short restart does not reset waiting periods.** kwatch saves when
+  each bad state began (the waits its checks count, and the time each
+  watched value took its current value) with the state file. After a
+  restart of five minutes or less, a value that is the same as before
+  keeps its start, so a problem that was about to be reported is
+  reported on time, not a full wait later. A value that changed while
+  kwatch was down, or a longer downtime, starts the wait again.
+- **Kept crash logs survive a restart.** The last lines of a failed run
+  are kept for 24 hours as evidence. They are saved with the state file,
+  so an issue about a pod that was deleted before the restart (a failed
+  Job, a replaced crashing pod) still shows its log afterwards. The
+  kubelet cannot serve that log again.
 
 ## What is not guaranteed
 

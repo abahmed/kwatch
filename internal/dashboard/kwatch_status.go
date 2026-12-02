@@ -81,7 +81,8 @@ type KwatchCoverage struct {
 // day, from the send trail kwatch keeps per incident: Sent were
 // accepted, Failed given up or handed to the fallback, Retrying still
 // being sent. LastSuccess and LastError are the channel's own health,
-// summaries and digests included.
+// summaries and digests included. NoCounts says the send trail is not
+// available (no session reads it): the counts are unknown, not zero.
 type ChannelDelivery struct {
 	Name        string    `json:"name"`
 	Provider    string    `json:"provider"`
@@ -91,6 +92,7 @@ type ChannelDelivery struct {
 	Retrying    int       `json:"retrying"`
 	LastSuccess time.Time `json:"lastSuccess,omitzero"`
 	LastError   time.Time `json:"lastError,omitzero"`
+	NoCounts    bool      `json:"noCounts,omitempty"`
 }
 
 // StateFileStatus is the state file's size. CapBytes is the size cap
@@ -188,6 +190,7 @@ func channelDeliveries(
 	}
 	out := make([]ChannelDelivery, 0, len(byProvider))
 	for _, c := range byProvider {
+		c.NoCounts = trail == nil
 		out = append(out, *c)
 	}
 	slices.SortFunc(out, func(a, b ChannelDelivery) int {

@@ -32,7 +32,7 @@ read the header there for how they relate.
 | pipeline `restoreSettle`, `restoreGrace` | 2m, 10m | restored incidents wait for their findings until the model is rebuilt: the sync plus the settle, their kinds synced; at most the grace |
 | announce `StartupWindow` | 2m | cold-start announcements are collected into one summary |
 | announce `outageHoldMax` (`announce/timings.go`) | 30s | a namespace outage waits this long for its siblings |
-| announce `outageWindow` | 10m | incidents opened this close are one outage; a later failure of the namespace within it joins that outage |
+| announce `outageWindow` | 10m | incidents opened this close are one outage; a later failure of the namespace within it, or while a member of that outage is live or its page open, joins that outage |
 | announce `outageIncidents` / `outageMinShare` | 5 / 3 | incidents that make an outage alone / when at least half the namespace |
 | coverage `Every` / `After` / `Retry` | 5m / 15m / 30m | coverage check cadence, wait before a workload is believed lost, quiet time after a hand-back |
 | explain `SignatureWindow` / `SignatureMinWorkloads` | 30m / 3 | failures sharing one error began this close; this many workloads |

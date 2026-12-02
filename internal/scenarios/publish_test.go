@@ -38,6 +38,9 @@ type accuracySet struct {
 	Correct         int            `json:"correct"`
 	AccuracyPercent float64        `json:"accuracyPercent"`
 	Categories      map[string]cat `json:"categories"`
+	// StatedCauseRate is a later, optional field: files published
+	// before it lack it.
+	StatedCauseRate statedRate `json:"statedCauseRate"`
 }
 
 type cat struct {
@@ -62,8 +65,12 @@ const accuracyMethod = "Each labelled scenario is a recorded cluster " +
 	"or states no cause when the label expects none. Scenarios are " +
 	"labelled before their first replay. accuracyPercent is " +
 	"correct / cases, rounded to one decimal; categories group cases " +
-	"by the kind of the expected root. The held-out set is scored " +
-	"separately and never used to tune the engine."
+	"by the kind of the expected root. statedCauseRate counts the " +
+	"cases whose message names a specific cause (stated), how many " +
+	"of those are wrong, and stated / cases as percent, rounded to " +
+	"one decimal; a right fallback to the failing entity or a right " +
+	"\"no cause\" answer is correct but not stated. The held-out " +
+	"set is scored separately and never used to tune the engine."
 
 func roundOne(v float64) float64 { return math.Round(v*10) / 10 }
 
@@ -73,6 +80,7 @@ func scoreSet(scenarios int, cases []scorecard.Case) accuracySet {
 		Scenarios: scenarios, Cases: acc.Cases, Correct: acc.Correct,
 		AccuracyPercent: roundOne(acc.CorrectPercent()),
 		Categories:      map[string]cat{},
+		StatedCauseRate: statedCauseRate(acc),
 	}
 	for _, c := range cases {
 		kind, _, _ := strings.Cut(c.Expected, "/")

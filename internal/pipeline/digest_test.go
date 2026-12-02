@@ -223,3 +223,35 @@ func TestEngineDigestKeepsSystemWorkloadNeverReady(t *testing.T) {
 		t.Fatalf("pending risks = %v, want the never-ready one", got)
 	}
 }
+
+// An incident that had its own thread before it fell to the digest tier
+// was introduced already. When it rises again while a reminder of it
+// waits in the digest, the rise is an update to that thread, not a new
+// announcement of an old problem.
+func TestEngineDigestKeepsRiseOfToldIncidentAnUpdate(t *testing.T) {
+	now := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
+	e, _ := digestHarness(t, now)
+	reminder := digestAnnounce("a")
+	reminder.Action, reminder.Reason = incident.Update,
+		incident.ReasonReminder
+	reminder.Incident.Delivery.MarkDemoted()
+	e.announcer.collect.CollectDigest(context.Background(), now,
+		[]incident.Decision{reminder})
+	if len(e.announcer.collect.Low.Opened) != 1 {
+		t.Fatal("the reminder must wait in the digest")
+	}
+	rise := reminder
+	rise.Reason, rise.Incident.Tier = incident.ReasonMaterialChange,
+		incident.Page
+
+	rest, _ := e.announcer.collect.CollectDigest(context.Background(), now,
+		[]incident.Decision{rise})
+
+	if len(rest) != 1 || rest[0].Action != incident.Update {
+		t.Fatalf("a told incident's rise must stay an update, got %+v",
+			rest)
+	}
+	if len(e.announcer.collect.Low.Opened) != 0 {
+		t.Fatal("the risen incident must leave the digest")
+	}
+}

@@ -93,6 +93,10 @@ type Collector struct {
 	// plannedDone is the start of the last scheduled operation a
 	// digest line was kept for (see notePlanned).
 	plannedDone time.Time
+	// restoredSince is the saved start of the digest window of the
+	// previous run, kept until the first entry of this run's window
+	// (see windowStart).
+	restoredSince time.Time
 	// restoredListed are the incidents the early restored summary named
 	// (see ListRestored).
 	restoredListed map[string]bool

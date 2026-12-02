@@ -83,7 +83,7 @@ func (m *Manager) releaseHeldPage(p *Incident, now time.Time) {
 	}
 	p.Delivery.ReleasePageHold()
 	if next := m.override.apply(p, tier(p)); next == Page {
-		p.Tier = next
+		m.setTier(p, next, now, "held page released")
 		p.note(now, "still failing: paging again")
 		return
 	}

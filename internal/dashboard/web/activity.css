@@ -10,6 +10,10 @@
 .act-list { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
 .act-list > li + li, .act-sub > li { border-top: 1px solid var(--line); }
 .act-sub { list-style: none; margin: 0; padding: 0; }
+/* A day's heading inside the card: the rows' side padding, a band of
+   the surface colour, so it never sits on the card's edge. */
+.act-day { padding: 10px 16px 8px; background: var(--surface); }
+.act-day > h3 { margin: 0; padding: 0; font-family: var(--font-body); font-size: var(--t-small); font-weight: 700; letter-spacing: 0; color: var(--text); }
 .act-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 10px 16px; min-height: var(--hit); color: var(--text); text-decoration: none; font-size: var(--t-body); }
 .act-row:hover { background: var(--surface); }
 .act-row:hover .act-who { text-decoration: underline; }
@@ -38,6 +42,7 @@
 .tl-off { margin: 8px 0; border-radius: var(--radius-chip); }
 @media (max-width: 700px) {
   .act-row { grid-template-columns: auto minmax(0, 1fr); padding: 10px 14px; }
+  .act-day { padding: 10px 14px 8px; }
   .act-body { grid-column: 1 / -1; grid-row: 2; }
   .act-chips { grid-column: 2; grid-row: 1; }
   .act-fold > .rv-b { padding: 0 14px; }

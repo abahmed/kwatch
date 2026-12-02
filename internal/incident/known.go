@@ -47,10 +47,14 @@ func Known(p Incident, now time.Time) bool {
 }
 
 // Rhythm reports whether the incident's occurrences in the last
-// RhythmWindow come at regular intervals, and the mean interval. A
-// controller that restarts every forty minutes shows one; a problem
-// that comes and goes at random does not.
-func Rhythm(p Incident, now time.Time) (time.Duration, bool) {
+// RhythmWindow come at regular intervals, the mean interval and how many
+// occurrences it judged. A controller that restarts every forty minutes
+// shows one; a problem that comes and goes at random does not. Older
+// occurrences are not part of it: a sentence that states the rhythm
+// counts times, not every occurrence the incident remembers.
+func Rhythm(
+	p Incident, now time.Time,
+) (every time.Duration, times int, ok bool) {
 	var recent []time.Time
 	for _, at := range p.Occurrences {
 		if now.Sub(at) <= RhythmWindow {
@@ -58,20 +62,20 @@ func Rhythm(p Incident, now time.Time) (time.Duration, bool) {
 		}
 	}
 	if len(recent) < RhythmOccurrences {
-		return 0, false
+		return 0, 0, false
 	}
 	mean := recent[len(recent)-1].Sub(recent[0]) /
 		time.Duration(len(recent)-1)
 	if mean <= 0 {
-		return 0, false
+		return 0, 0, false
 	}
 	for i := 1; i < len(recent); i++ {
 		gap := recent[i].Sub(recent[i-1])
 		if deviation(gap, mean) > RhythmTolerance {
-			return 0, false
+			return 0, 0, false
 		}
 	}
-	return mean, true
+	return mean, len(recent), true
 }
 
 // deviation is how far gap strays from mean, as a share of mean.

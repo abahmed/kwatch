@@ -189,7 +189,18 @@
       hooks.redraw();
       KW.announce("View options are back to their defaults.");
     });
+    /* edit opens the panel from the Views menu, the Filters panel
+       first (View options sits in it); save puts the focus on the
+       name of a new view. */
+    function edit(save) {
+      var page = box.closest(".content");
+      var toggle = page && KW.$("[data-ftoggle]", page);
+      if (toggle && !page.classList.contains("f-open")) toggle.click();
+      pv.open();
+      if (save) $("[data-vo-save] input").focus();
+    }
+
     paint();
-    return { use: use, stop: function () { pv.close(false); } };
+    return { use: use, edit: edit, stop: function () { pv.close(false); } };
   };
 })();

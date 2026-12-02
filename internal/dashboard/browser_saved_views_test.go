@@ -4,6 +4,7 @@ package dashboard
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -71,7 +72,8 @@ func goTo(t *testing.T, tab context.Context, base, path string) {
 	}
 }
 
-// pickSaved opens the filters and clicks the first saved view chip.
+// pickSaved clicks the first saved view chip (it is in the toolbar,
+// with the filters open or not).
 func pickSaved(t *testing.T, tab context.Context) {
 	t.Helper()
 	err := chromedp.Do(tab, openFilters(), chromedp.Click(".qv-mine"),
@@ -199,30 +201,34 @@ func seedViews(t *testing.T, srv string, tab context.Context) {
 	goTo(t, tab, srv, "/issues")
 }
 
-// chipsVsSearch says where the saved view chips are against the
-// search box: "same row" or "own line", and whether the page scrolls
-// sideways.
+// chipsVsSearch says where the view chips are against the search box:
+// how many saved view chips, whether they show, "same row" or "own
+// line", and whether the page scrolls sideways.
 const chipsVsSearch = `(() => {
   const s = document.querySelector(".tbar .f-search").getBoundingClientRect();
-  const c = document.querySelector(".qv-saved").getBoundingClientRect();
-  const n = document.querySelectorAll(".qv-saved .qv-mine").length;
+  const c = document.querySelector(".tbar .qv-bar").getBoundingClientRect();
+  const n = document.querySelectorAll(".qv-bar .qv-mine").length;
   const row = c.top < s.bottom && c.bottom > s.top;
   const wide = document.documentElement.scrollWidth - innerWidth;
   return [n, c.height > 0, row ? "same row" : c.top >= s.bottom ?
     "own line" : "above", wide > 0 ? "sideways" : "fits"].join("|");
 })()`
 
-// Saved views show beside the search box on a wide screen without
-// opening anything, and take their own line on a phone.
-func TestBrowserSavedViewsBesideSearch(t *testing.T) {
+// Saved views show in the toolbar without opening anything, at the end
+// of the search row or on a line of their own (always on a phone), and
+// the page never scrolls sideways.
+func TestBrowserSavedViewsInTheToolbar(t *testing.T) {
 	srv := listsServer(t, nil)
 	for _, c := range []struct {
 		w    int64
-		want string
-	}{{1440, "2|true|same row|fits"}, {390, "2|true|own line|fits"}} {
+		want []string
+	}{{2000, []string{"2|true|same row|fits"}},
+		{1440, []string{"2|true|same row|fits", "2|true|own line|fits"}},
+		{390, []string{"2|true|own line|fits"}}} {
 		tab := pagingTab(t, srv, c.w, 900, "/issues", voReady)
 		seedViews(t, srv.URL, tab)
-		if got := evalString(t, tab, chipsVsSearch); got != c.want {
+		if got := evalString(t, tab, chipsVsSearch); !slices.Contains(
+			c.want, got) {
 			t.Errorf("%dpx: %q, want %q", c.w, got, c.want)
 		}
 	}

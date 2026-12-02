@@ -77,13 +77,29 @@ func (m *Manager) revisedStep(p *Incident, now time.Time) (Decision, bool) {
 		return Decision{}, true
 	}
 	p.Pending.ClearRevised()
-	if causeWithdrawn(p) || hedgesTold(p) || m.rootGone(p) {
+	if skip := m.revisionSkipped(p); skip != "" {
 		// The thread keeps its words; the fingerprint adopts the new
 		// root so the move is not re-sent as a material change.
 		p.Digest = fingerprint(p)
+		logLifecycle(p, "revise", "incident cause revision not sent",
+			"why", skip)
 		return Decision{}, false
 	}
 	return m.decide(p, Update, ReasonCauseRevised), true
+}
+
+// revisionSkipped says why an owed "cause revised" update is not sent,
+// or "" when it is.
+func (m *Manager) revisionSkipped(p *Incident) string {
+	switch {
+	case causeWithdrawn(p):
+		return "cause withdrawn with nothing new to say"
+	case hedgesTold(p):
+		return "the hedge already named it"
+	case m.rootGone(p):
+		return "the new root was deleted"
+	}
+	return ""
 }
 
 // rootGone reports a revision whose new root was deleted since the

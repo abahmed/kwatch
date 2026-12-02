@@ -76,3 +76,9 @@ connection's TLS certificate: `app.insecureSkipTLSVerify` never applies to it.
   only when a key is configured (`license.key`, `license.existingSecret` or
   `license.instanceSecret`). Keep the key out of ConfigMaps: use the
   `KWATCH_LICENSE_KEY` variable, which the chart fills from a Secret.
+- Verification is offline, but activation and renewal are not: a key needs
+  the license server for its first activation and at least once every 7
+  days after that. There is no offline license mode, by design: the server
+  binds each license to one cluster, and the regular check keeps one key
+  from running on several clusters at once. See
+  [air-gapped and offline clusters](./air-gapped.md).

@@ -68,3 +68,33 @@ func movedPlace(id inventory.EntityID) string {
 	}
 	return " in " + id.Namespace
 }
+
+// left reports a "failing again" update of a failure that never
+// stopped: it left the incident it was moved into while still failing.
+func left(f caseFacts) bool {
+	return !zeroID(f.p.Pending.LeftFrom())
+}
+
+// leftSentences say that such a failure is back in its own thread:
+// "service-a in shop is still failing and is no longer part of the np1
+// incident." It never stopped, so it counts no return.
+func leftSentences(f caseFacts) []sentence {
+	subject := leadSubject(f)
+	text := f.leadName(subject) +
+		" is still failing and is no longer part of " + leftPart(f)
+	out := append([]sentence{{part: partLead,
+		text: capitalName(subject, endSentence(text))}},
+		causedBySentences(f)...)
+	return append(out, strongestProof(f)...)
+}
+
+// leftPart names the incident the failure left, as movedLead does.
+func leftPart(f caseFacts) string {
+	from := f.p.Pending.LeftFrom()
+	if from.Kind == explain.KindFailureSignature {
+		return "the incident of workloads failing with the same error" +
+			f.clusterTag()
+	}
+	return "the " + shortName(from) + " incident" + movedPlace(from) +
+		f.clusterTag()
+}

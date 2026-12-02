@@ -169,7 +169,10 @@ there, then turn on alerts."
   links with `bucket=attention` or `bucket=all` open every active
   issue. A saved view keeps the filters, search, order and columns;
   View options can update it with what is shown, rename it, make it
-  the default or delete it. An issue that
+  the default or delete it. At most three quick views with issues
+  (each with its count) and three saved views (the default, then the
+  most recently used) show as chips; the **Views** menu lists them
+  all, with "Save current view…" and "Edit views". An issue that
   groups the objects a removed controller left behind carries a small
   "12 objects" chip.
 - **Issue page** (`/issues/<id>`): one issue, as plain questions, with the
@@ -200,11 +203,11 @@ something is urgent, amber while something needs attention, and calm
 otherwise. Under it, after an earlier visit from this browser, one line
 says what changed since: "Since your last visit (14:02): 2 new · 1
 resolved · 3 changes", with a link to Activity. **Look at these first**
-lists up to five issues, most urgent first and then the longest
-running, each with a short cause, where it is, its level and how long
+lists up to eight issues in a list that scrolls inside the card after
+about five, most urgent first and then the longest running, each with a short cause, where it is, its level and how long
 ago it started; every urgent issue shows, up to eight, and "+3 more
-urgent →" links the rest. **Bad releases (last 24 h)
-and changes behind active issues** joins the releases of the last 24
+urgent →" links the rest. **Bad releases and
+recent changes** joins the releases of the last 24
 hours that failed, went down or got worse with the active issues that
 started right after a change; each release links the issue it opened
 (resolved or not), or says none opened in the 30 minutes after it and
@@ -222,8 +225,9 @@ issues** shows only when it shows a pattern: three issues or more on the
 nodes listed, and a node with two or more.
 
 **Issues** (`/issues`) shows one toolbar row: the Active, Resolved and
-All tabs, the search box and **Filters (N)**, which opens the other
-filters, the severity chips, the quick views, View options and Columns.
+All tabs, the search box, **Filters (N)**, which opens the other
+filters, the severity chips, View options and Columns, and the view
+chips with the **Views** menu (on their own line when the row is full).
 Filters in use stay visible as chips under the row. On a wide screen the
 toolbar stays put and only the table scrolls, with the table taking
 most of the height. The
@@ -254,7 +258,7 @@ what it can use, with the container's figure and the state-file cache
 the system can free under it; the memory warning comes when kwatch
 holds 80% of what it can use (the Go memory limit, 90% of the
 container's limit) for 3 minutes, turns red at 95%, and clears only
-below 70%, also after 3 minutes, so it does not flap), Where alerts go (each channel, what it
+below 70%, also after 3 minutes, so it does not flap), Where alerts go (each channel, the alerts about issues it
 sent in the last 24 hours, failures only when there are some) and What
 kwatch is watching ("Watching 233 of 233 resource types", with only the
 counts that are not zero). Version and plan sit in a slim card at the
@@ -323,7 +327,9 @@ went on, in `/api/activity`.
 A **Setup checklist** on the kwatch health page (`/kwatch#setup`) says
 which of five things are done, with one line on how to do each missing
 one: a cluster name, the heartbeat, at least one alert channel, Secrets
-watched, and complete permissions. The counts of what kwatch watches use
+watched, and complete permissions. "!" marks what needs your action (a
+setting not set, or one that fails), "…" only what is still in
+progress, such as the first heartbeat ping. The counts of what kwatch watches use
 the same words in the card and the details: watched, read, and
 "blocked: can't be read". "Last cluster check" shows the first full read
 of the cluster until a later check comes.
@@ -366,7 +372,8 @@ or Needs attention but not sent yet says why in **Who was alerted?**
 ("Needs attention — not sent yet: kwatch is still confirming it is
 real."), and the acknowledge command shows once. When kwatch ran its own
 check between two possible causes, **Why?** says what it decided:
-"Likely external endpoint db:5432 — kwatch ruled out cluster DNS: …". In
+"Likely the external endpoint db:5432. Cluster DNS is fine: db
+resolves from kwatch and accepts a connection from kwatch." In
 the Timeline, the same note about several objects is one row with a
 count. With times in UTC, a short time says "UTC".
 
@@ -406,7 +413,7 @@ stream (`/api/events`) never is.
 | Endpoint | Returns |
 |---|---|
 | `GET /api/session` | `204` when signed in; `{"signedIn":false}` (with `"reason":"restarted"` after a restart) otherwise. |
-| `GET /api/incidents` | Paged, filtered and sorted issue list (`state` is `active` (default), `resolved` or `all`, and `status` is the same filter; `state=open` or `flapping` with a `status` picks one state; `severity`, `namespace`, `q`, `sort`, `page`, `pageSize`, ...; `bucket` is `attention`, `ongoing` or `cleanup`, one part of the active list, counted in `facets.bucket`). |
+| `GET /api/incidents` | Paged, filtered and sorted issue list (`state` is `active` (default), `resolved` or `all`, and `status` is the same filter; `state=open` or `flapping` with a `status` picks one state; `severity`, `namespace`, `q`, `sort`, `page`, `pageSize`, ...; `bucket` is `attention`, `ongoing` or `cleanup`, one part of the active list, counted in `facets.bucket`; `presetCounts=true` adds `presetCounts`, the number of issues each quick view would show, with `todayStart` the reader's start of day). |
 | `GET /api/incidents/{id}` | One issue with its timeline, evidence, delivery trail and similar issues. |
 | `GET /api/overview` | Counts, what to look at first, releases, and the week's insights and trends (`tz`, `tzName`). |
 | `GET /api/status` | Version, edition, last scan, scope, per-channel delivery health (including failing channels), kwatch's own state, and the `kwatch` part: coverage totals, sends per channel, state file and resources. |

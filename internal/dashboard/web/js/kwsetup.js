@@ -3,39 +3,62 @@
    done or not, with one line on how to do what is missing: a cluster
    name, the heartbeat, at least one alert channel, Secrets watched and
    complete permissions. From /api/status (its kwatch part) and
-   /api/coverage. Words only; nothing here changes the cluster. */
+   /api/coverage. Each item is in one of three states, the same rule
+   for all: "✓" done, "!" needs your action (a setting not set, or one
+   that fails), "…" only while it is genuinely in progress (the first
+   heartbeat ping not sent yet, or the facts not read yet). The cluster
+   name lives only here: no separate notice says it again. Words only;
+   nothing here changes the cluster. */
 (function () {
   "use strict";
   var KW = window.KW;
-  var HB_OK = { ok: true, waiting: true };
+  /* DONE, TODO and PENDING: the three states of an item. */
+  var DONE = true, TODO = false, PENDING = null;
+
+  /* heartbeatState: ok is done; waiting (set up, first ping not out
+     yet) is in progress; not set, failing or not in this edition need
+     your action; absent (not reported yet) is in progress. */
+  function heartbeatState(hb) {
+    if (!hb.state) return PENDING;
+    if (hb.state === "ok") return DONE;
+    return hb.state === "waiting" ? PENDING : TODO;
+  }
+
+  function heartbeatLine(hb) {
+    var T = KW.TERMS.heartbeat;
+    if (hb.state === "ok") return T.ok;
+    if (hb.state === "failing") return T[hb.failure] || "The last ping failed.";
+    return T[hb.state] || "Set heartbeatMonitor.url, so you learn when kwatch itself stops.";
+  }
 
   /* secretsState: true when kwatch watches Secrets, false when it
-     cannot or does not, null when the coverage is not known yet. */
+     cannot or does not (a known coverage without them), null while the
+     coverage is not read yet. */
   function secretsState(cov) {
     var k = cov && cov.kinds;
     if (!k) return null;
     function has(list) {
       return (list || []).some(function (g) { return String(g.kind).toLowerCase() === "secrets"; });
     }
-    if (has(k.unreadable) || has(k.notWatched)) return false;
-    return has(k.typed) ? true : null;
+    if (has(k.unreadable) || has(k.notWatched)) return TODO;
+    return has(k.typed) ? DONE : TODO;
   }
 
   /* items: [label, done (true, false or null for not known yet), the
      line under it]. */
   function items(s, k, cov) {
     var name = k && k.clusterName, hb = (k && k.heartbeat) || {};
+    var named = name ? (name.name ? DONE : TODO) : PENDING;
     var channels = ((k && k.delivery) || []).length || ((s && s.perChannelHealth) || []).length;
     var t = (k && k.coverage) || {};
     var blocked = (t.unreadable || 0) > 0 || !!(s && s.self && s.self.podLogsForbidden);
     var secrets = secretsState(cov);
     return [
-      ["Cluster name", name ? !!name.name : null, name && name.name ?
+      ["Cluster name", named, named === DONE ?
         name.name + (name.source ? " (" + name.source + ")" : "") :
+        (named === TODO ? "This cluster has no name. " : "") +
         "Set app.clusterName in the chart's values, so alerts and this dashboard say which cluster they are about."],
-      ["Heartbeat", hb.state ? !!HB_OK[hb.state] : null, HB_OK[hb.state] ?
-        KW.TERMS.heartbeat[hb.state] || "Pinging" :
-        KW.TERMS.heartbeat[hb.state] || "Set heartbeatMonitor.url, so you learn when kwatch itself stops."],
+      ["Heartbeat", heartbeatState(hb), heartbeatLine(hb)],
       ["At least one alert channel", s || k ? channels > 0 : null, channels > 0 ?
         KW.plural(channels, "channel", "channels") + " set up." :
         "Add Slack, a pager or another channel under notifications in the chart's values."],

@@ -64,8 +64,9 @@ LABEL org.opencontainers.image.source="https://github.com/abahmed/kwatch" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="Elastic-2.0"
 
-# apk upgrade picks up Alpine security fixes published after the pinned base
-# image was built, so the image scan doesn't wait for a new base digest.
+# The base image is pinned by digest, so it lags behind Alpine's security
+# fixes until a rebuilt image is published. Upgrade its packages to the
+# fixed versions so the image scan, which fails on fixed findings, passes.
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates && \
     adduser -D -u 1000 kwatch

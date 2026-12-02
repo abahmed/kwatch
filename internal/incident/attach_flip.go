@@ -135,12 +135,12 @@ func (m *Manager) ofStory(p *Incident, s detection.Finding) bool {
 // took over has ended itself since. Closing p into an incident that is
 // already resolved would say "moved there" about a story nobody tells.
 // p goes on as it is: its members come back, or it recovers on its own.
-func (m *Manager) dropStaleSupersede(p *Incident) {
+func (m *Manager) dropStaleSupersede(p *Incident, now time.Time) {
 	if p.SupersededBy == "" {
 		return
 	}
 	if target := m.incidents[p.SupersededBy]; target == nil ||
 		target.State == Resolved {
-		p.SupersededBy, p.SupersededRoot = "", inventory.EntityID{}
+		p.unsupersede(now, whyUnsupersedeEnded)
 	}
 }

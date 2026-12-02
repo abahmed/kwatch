@@ -37,7 +37,11 @@ func TestPageReopensTheSameIncident(t *testing.T) {
 
 	var d Decision
 	var raiseAt time.Duration
+	// The run of returns is told in its own span once it outgrows 2h:
+	// each resolve after a return waits MaxHold.
+	windows := []string{"2h", "2h", "3h"}
 	for i, want := range []string{"2nd", "3rd", "4th"} {
+		window := windows[i]
 		// Uneven gaps, so the recurrences show no rhythm.
 		d, raiseAt = failAgain(t, r, resolved, time.Duration(7+i*9)*time.Minute)
 		assert.Equal(t, Update, d.Action)
@@ -52,7 +56,7 @@ func TestPageReopensTheSameIncident(t *testing.T) {
 			assert.Equal(t, Notify, d.Incident.Tier, "no new page")
 		}
 		assert.Contains(t, timelineOf(d.Incident),
-			"failing again: "+want+" time in 2h")
+			"failing again: "+want+" time in "+window)
 		assert.Equal(t, i+2, d.Incident.RepeatCount, "typed count")
 		resolved = resolvePage(t, r, raiseAt+DefaultSettle+2*time.Minute)
 	}

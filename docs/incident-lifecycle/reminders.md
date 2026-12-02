@@ -81,6 +81,11 @@ kubectl annotate deploy/api kwatch.dev/ack="looking into it"
   annotation: an object records the tool that wrote it last, not a person.
 - Editing the note changes nothing in the thread; only the appearance and
   the removal are told.
+- The timeline notes the acknowledgement being set or removed, and the log
+  says `incident acknowledged` or `incident acknowledgement removed`,
+  whatever the tier: a digest incident's acknowledgement holds its
+  reminders back too. Only the message is limited to incidents people are
+  messaged about (`noteAck`).
 - A reopen inside `ReopenWindow` is the same incident, so the
   acknowledgement still applies and is not told again; its one `failing
   again` update still goes out, because the resolve ended the thread. If

@@ -41,7 +41,7 @@ func (m *Manager) holdSiblingPage(p *Incident, now time.Time) {
 	}
 	if o := m.outageSibling(p); o != nil {
 		p.Delivery.HoldAtNotify()
-		p.Tier = Notify
+		m.setTier(p, Notify, now, "page held: same outage")
 		p.note(now, "same outage as "+describe(o.Root)+", already paged")
 	}
 }

@@ -80,7 +80,7 @@ func (m *Manager) RestoredFailing() []Incident {
 		p := m.incidents[id]
 		if p.restored && wasAnnounced(p) && hasFailingMember(p) &&
 			p.Scope != ScopeOut &&
-			p.sent.covered == unknownMark {
+			!p.sent.spokeThisRun() {
 			out = append(out, p.Snapshot())
 		}
 	}

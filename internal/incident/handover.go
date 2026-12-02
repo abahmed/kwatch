@@ -18,8 +18,12 @@ import (
 // "healthy" while its failure goes on. It is closed as superseded by
 // the incident that holds the failure now. It waits for the restore
 // grace, so findings still coming back are not mistaken for gone ones.
+// One a failure joined again in this run is past that: where its
+// failures went since is the run's own decision (moveEmpty), as it
+// would be without the restart.
 func (m *Manager) handOver(p *Incident, now time.Time) {
-	if m.cfg.NoHandover || !p.restored || len(p.Members) > 0 ||
+	if m.cfg.NoHandover || !p.restored || p.rejoined ||
+		len(p.Members) > 0 ||
 		p.SupersededBy != "" || !wasAnnounced(p) || m.inGrace(p, now) {
 		return
 	}
@@ -27,8 +31,7 @@ func (m *Manager) handOver(p *Incident, now time.Time) {
 	if target == nil {
 		return
 	}
-	p.SupersededBy, p.SupersededRoot = target.ID, target.Root
-	p.note(now, "cause revised: its failures moved to "+describe(target.Root))
+	p.supersede(now, target, false)
 }
 
 // holderOf finds the announced incident, other than p, with a failing

@@ -119,14 +119,44 @@ func (m *Manager) ownStartWait(p *Incident, now time.Time) bool {
 // quietOwnStart keeps such a wait silent, and gives an incident it kept
 // silent its usual tier once the wait is no longer one.
 func (m *Manager) quietOwnStart(p *Incident, now time.Time) {
+	m.setTier(p, m.ownStartTier(p, p.Tier, now), now, "own start")
+}
+
+// ownStartTier is the tier of p, now at tier, that quietOwnStart gives
+// it: Silent while it is kwatch's own start, its usual tier once a wait
+// it kept silent is no longer one, tier otherwise.
+func (m *Manager) ownStartTier(p *Incident, tier Tier, now time.Time) Tier {
 	switch {
 	case m.ownStartWait(p, now):
-		p.Tier = Silent
 		p.noteLevel(levelOwnStart)
-	case p.Journal.Level == levelOwnStart && p.Tier == Silent:
+		return Silent
+	case p.Journal.Level == levelOwnStart && tier == Silent:
 		base, why := tierWhy(p)
 		computed := m.override.apply(p, base)
-		p.Tier = computed
 		p.noteLevel(m.levelFor(p, base, why, computed))
+		return computed
 	}
+	return tier
+}
+
+// ContinueFrom says this run restored the detection clocks of an
+// earlier run that first looked at the cluster at at: the findings it
+// raises again carry the times that run saw, so a failure that was
+// there before at is one found at start, not one found at this
+// process's start (foundAtStart). The process start still bounds its
+// own pods' wait (OwnStartWindow).
+func (m *Manager) ContinueFrom(at time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.lookedFrom = at
+}
+
+// firstLook is when kwatch first looked at the cluster: this process's
+// start, or the earlier run's whose clocks it restored.
+func (m *Manager) firstLook() time.Time {
+	if !m.lookedFrom.IsZero() &&
+		(m.started.IsZero() || m.lookedFrom.Before(m.started)) {
+		return m.lookedFrom
+	}
+	return m.started
 }

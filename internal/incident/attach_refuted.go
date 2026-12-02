@@ -1,6 +1,8 @@
 package incident
 
 import (
+	"time"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
@@ -26,8 +28,9 @@ func (o ownChangeSolves) note(where placement) {
 // dropRefutedChanges drops the own-change cause of every incident whose
 // root's change the solve refuted and placed without a cause, once
 // all its failing members were placed by the same solve.
-func (m *Manager) dropRefutedChanges(refuted []inventory.EntityID,
-	solved ownChangeSolves, placed map[detection.Key]bool,
+func (m *Manager) dropRefutedChanges(now time.Time,
+	refuted []inventory.EntityID, solved ownChangeSolves,
+	placed map[detection.Key]bool,
 ) {
 	for _, root := range refuted {
 		withCause, seen := solved[root]
@@ -36,7 +39,7 @@ func (m *Manager) dropRefutedChanges(refuted []inventory.EntityID,
 			!ownChange(p) || !allPlaced(p, placed) {
 			continue
 		}
-		p.Cause = nil
+		p.setCause(now, nil, whyCauseRefuted)
 		p.Pending.reshaped = true
 		m.changed[p.ID] = true
 	}

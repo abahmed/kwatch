@@ -269,6 +269,6 @@ func timeOfDayDistance(a, b time.Time) time.Duration {
 
 // hasRhythm reports whether the incident's occurrences show a rhythm.
 func hasRhythm(p *Incident) bool {
-	_, ok := Rhythm(*p, p.Opened)
+	_, _, ok := Rhythm(*p, p.Opened)
 	return ok
 }
