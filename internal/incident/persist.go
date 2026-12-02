@@ -98,6 +98,10 @@ type Record struct {
 	// ReopenedAt was added with true re-opens: a restart keeps a pending
 	// "failing again" update. Older records restore without it.
 	ReopenedAt time.Time `json:",omitempty"`
+	// ReopenedFrom is the root of the incident a failure that never
+	// stopped left, for the owed "failing again" update (reclaim.go).
+	// Older records restore without it, as a plain return.
+	ReopenedFrom inventory.EntityID `json:",omitempty"`
 	// RepeatCount was added with typed repeat counts; older records
 	// restore with zero and the next reopen sets it.
 	RepeatCount int `json:",omitempty"`
@@ -175,6 +179,10 @@ type Record struct {
 	// the record was saved, bounded like Members (rejoined). Older
 	// records restore without them (formerKeys).
 	MemberKeys []detection.Key `json:",omitempty"`
+	// AdvisoryKeys are the risks (Advisory members) the record was
+	// saved with, bounded like Members (restore_advisory.go). Older
+	// records restore without them.
+	AdvisoryKeys []detection.Key `json:",omitempty"`
 	// Breaks, LinkedChanges, Transitions, ErrorKey and Level are the
 	// incident's journal (journal.go), each bounded. Older records
 	// restore without them: the journal starts at the restart.
@@ -231,6 +239,7 @@ func (m *Manager) Restore(records []Record, graceUntil time.Time) {
 		m.restoreGroup(p)
 		m.indexFormer(p)
 		m.indexRejoin(p)
+		m.indexAdvisories(p.ID, r.AdvisoryKeys)
 		if wasAnnounced(p) && !r.HeldUpdate {
 			m.rememberTold(p)
 			m.refingerprint = append(m.refingerprint, p.ID)
@@ -244,7 +253,7 @@ func (m *Manager) Restore(records []Record, graceUntil time.Time) {
 // the moved links.
 func restoreSets(p *Incident, r Record) {
 	p.heldSince, p.ackIgnored = r.HeldSince, r.AckIgnored
-	p.ackAll = r.AckAll
+	p.ackAll, p.marks.Reported = r.AckAll, 0
 	p.Moved = Moved{Into: r.MovedInto, From: r.MovedFrom}
 	for _, mode := range r.Modes {
 		if p.modes == nil {
@@ -303,7 +312,7 @@ func restored(r Record) *Incident {
 		Mode: r.Mode, Fix: r.Fix, History: r.History,
 		Members:    make(map[detection.Key]detection.Finding),
 		impactPeak: r.ImpactPeak, AlertKey: r.AlertKey,
-		sent: restoredMark(len(r.Timeline), r.heard()), restored: true,
+		sent: restoredSent(r), restored: true,
 		DigestedAt: r.DigestedAt, RepeatCount: r.RepeatCount,
 		stagePeak: stage(r.StagePeak), AnnouncedRoute: r.AnnouncedRoute,
 		Ack: r.Ack, Subject: r.Subject, formerRoot: r.FormerRoot,
@@ -318,7 +327,8 @@ func restored(r Record) *Incident {
 			demoted: r.Demoted, flapPaged: r.FlapPaged,
 		},
 		Pending: Pending{
-			reopenedAt: r.ReopenedAt, revised: r.Revised,
+			reopenedAt: r.ReopenedAt, leftFrom: r.ReopenedFrom,
+			revised:   r.Revised,
 			revisedAt: r.RevisedAt, replaced: r.Replaced,
 		},
 	}

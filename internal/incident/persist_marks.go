@@ -31,4 +31,31 @@ type Marks struct {
 	// a reminder, an introduction or a lowered tier, or a reopening
 	// (reminder_backoff.go). Zero in older records and before any.
 	NewsAt time.Time `json:",omitzero"`
+	// Reported is how many of the saved timeline's first lines the
+	// last delivered message covered (report.go), so the first update
+	// after a restart tells what is new since then, not only what the
+	// latest evaluation noted. Zero when unknown, before any message
+	// and in older records. Set only on the saved record.
+	Reported int `json:",omitempty"`
+}
+
+// savedMarks are p's marks as its record keeps them.
+func savedMarks(p Incident) Marks {
+	marks := p.marks
+	marks.Reported = 0
+	if n, known := p.sent.reported(len(p.Timeline)); known {
+		marks.Reported = n
+	}
+	return marks
+}
+
+// restoredSent is the sent mark of a restored record: what its last
+// delivered message covered, when the record says.
+func restoredSent(r Record) sentMark {
+	mark := restoredMark(len(r.Timeline), r.heard())
+	if n := r.Reported; n > 0 && n <= len(r.Timeline) {
+		mark.covered, mark.pending, mark.before = n, n, n
+		mark.carried, mark.carriedBefore = true, true
+	}
+	return mark
 }

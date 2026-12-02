@@ -80,6 +80,19 @@ func TestRestoredDemotionFoldsOnlyOnce(t *testing.T) {
 	assert.Len(t, rest, 1)
 }
 
+// A restored incident that falls to the digest tier long after the
+// restore grace fell by its own news, not the restart's: its thread
+// hears it, as it would have without the restart.
+func TestRestoredDemotionLongAfterTheGraceTellsItsThread(t *testing.T) {
+	c, _ := foldHarness(demotedRecord("a"))
+
+	rest, _ := c.CollectDigest(context.Background(),
+		foldNow.Add(20*time.Minute),
+		[]incident.Decision{causeRevised(c, "a")})
+
+	assert.Len(t, rest, 1)
+}
+
 // An incident that did not come from the state file keeps its thread
 // news: it was demoted by this run, in its own thread.
 func TestLiveDemotionStillTellsItsThread(t *testing.T) {

@@ -68,7 +68,7 @@ func (m *Manager) placeArea(
 			refuted.note(where)
 		}
 	}
-	m.dropRefutedChanges(area.ChangeRefuted, refuted, placed)
+	m.dropRefutedChanges(s.Now, area.ChangeRefuted, refuted, placed)
 }
 
 // attach makes s a member of the incident of where.root. A finding that
@@ -108,15 +108,13 @@ func (m *Manager) attach(
 	if revised && !rerooted {
 		p.note(now, "cause revised: now explained by "+describe(where.root))
 	}
-	if _, known := p.Members[key]; !known && !rejoined(p, s) {
-		about := s.Entity
-		p.noteAbout(now, memberNote(s), &about)
-	}
+	m.noteJoining(now, p, s)
 	m.noteRose(p, s)
 	p.Members[key] = s
+	p.rejoined = p.rejoined || (p.restored && !s.Advisory)
 	logMember("added to", p, key)
-	p.SupersededBy, p.SupersededRoot = "", inventory.EntityID{}
-	p.takeCause(m.withoutOwnPartCause(p, s.Entity, where))
+	p.unsupersede(now, whyUnsupersedeRejoined)
+	p.takeCause(now, m.withoutOwnPartCause(p, s.Entity, where))
 	p.Unverified = rootcause.MergeUnverified(p.Unverified, where.unverified)
 	for _, kind := range where.checked {
 		p.Checked = mergeSorted(p.Checked, kind)
@@ -222,13 +220,8 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 			computed := m.override.apply(p, base)
 			p.Tier = m.ratchetTier(p, computed, now)
 			p.noteLevel(m.levelFor(p, base, why, computed))
-			m.quietOwnStart(p, now)
-			if p.Tier != was && p.State != Settling &&
-				!m.tierUnsettled(p, now) {
-				// A settling incident's tier is in its "opened" line.
-				logLifecycle(p, "tier", "incident tier changed",
-					"from", was.String())
-			}
+			p.Tier = m.ownStartTier(p, p.Tier, now)
+			m.tierChanged(p, was, now, "members")
 			m.observe(p, now)
 			m.noteProblem(p)
 		}
@@ -275,6 +268,7 @@ func (m *Manager) detach(
 	m.changed[p.ID] = true
 	logMember("removed from", p, key)
 	m.noteLeaving(p, s, stillFailing)
+	m.noteGraceLeft(p, now, stillFailing)
 	if !(stillFailing && m.tierUnsettled(p, now)) {
 		about := s.Entity
 		p.noteAbout(now,
@@ -283,6 +277,17 @@ func (m *Manager) detach(
 	if !s.Advisory && !hasFailingMember(p) {
 		m.dropAdvisories(p)
 	}
+}
+
+// noteJoining notes s joining p on the timeline, unless it is a member
+// already or one restored incident p was saved with.
+func (m *Manager) noteJoining(now time.Time, p *Incident, s detection.Finding) {
+	if _, known := p.Members[s.Key()]; known || rejoined(p, s) ||
+		m.quietAdvisory(now, p, s) {
+		return
+	}
+	about := s.Entity
+	p.noteAbout(now, memberNote(s), &about)
 }
 
 // hasFailure reports whether root has a live incident with a real
@@ -314,26 +319,6 @@ func (m *Manager) dropAdvisories(p *Incident) {
 		}
 	}
 	m.changed[p.ID] = true
-}
-
-// adoptAdvisories adds the active configuration risks of each changed
-// incident's root to its members, when the incident has a real failure:
-// the message then says what the risk cost.
-func (m *Manager) adoptAdvisories(s explain.Snapshot) {
-	for id := range m.changed {
-		p := m.incidents[id]
-		if p == nil || !hasFailingMember(p) {
-			continue
-		}
-		for _, f := range s.Findings[p.Root] {
-			key := f.Key()
-			if _, ok := p.Members[key]; !f.Advisory || ok {
-				continue
-			}
-			p.Members[key] = f
-			m.byMember[key] = p.ID
-		}
-	}
 }
 
 // logMember writes a debug line when a finding joins or leaves an incident.
@@ -374,14 +359,16 @@ func (m *Manager) reroute(
 
 // takeCause adopts the cause of a placement. A grouped incident speaks for
 // several nodes and keeps none.
-func (p *Incident) takeCause(where placement) {
+func (p *Incident) takeCause(now time.Time, where placement) {
 	p.ProCause = p.ProCause || where.proCause
 	switch {
 	case p.Grouped():
 	case where.cause != nil:
-		p.Cause, p.CauseUnclear = where.cause, false
+		p.setCause(now, where.cause, whyCauseResolved)
+		p.CauseUnclear = false
 	case staleInsideCause(p, where):
-		p.Cause, p.CauseUnclear = nil, where.unclear
+		p.setCause(now, nil, whyCauseStale)
+		p.CauseUnclear = where.unclear
 		p.Pending.reshaped = true
 	case p.Cause == nil && where.unclear:
 		p.CauseUnclear = true

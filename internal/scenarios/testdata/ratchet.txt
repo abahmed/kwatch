@@ -275,6 +275,7 @@ fit-volume-zone-node-full found-high
 fix-attempt-fails found-high
 fix-attempt-works found-high
 fix-rollout-also-fails found-high
+fix-rollout-works-late self
 flapping-workload self
 flowschema-dangling-priority-level self
 fresh-issuer-notifies self
@@ -510,6 +511,7 @@ node-xfs-shutdown found-high
 nodes-lost-same-zone self
 nodes-lost-three-zones self
 notify-flap-reopens self
+old-failures-before-pool-fails found-likely,self,found-high
 old-leftover-joins-late-group self,self
 old-leftovers-age-out quiet
 old-nodes-lose-network-together self
@@ -528,6 +530,7 @@ oom-at-limitrange-cap self
 oom-at-own-limit-during-node-oom self
 oom-by-node self
 oom-by-overcommitted-node found-likely
+oom-every-45-minutes found-high
 oom-flat-at-limit-sizing self
 oom-limit-on-pressured-node self,self
 oom-limit-too-low found-high

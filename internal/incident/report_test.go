@@ -4,6 +4,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 )
@@ -80,16 +83,28 @@ func TestManagerHeldAnnouncementMovesSentMarkOnRelease(t *testing.T) {
 	}
 }
 
-func TestManagerRestoredIncidentHasUnknownSentMark(t *testing.T) {
+func TestManagerRestoredIncidentKeepsItsSentMark(t *testing.T) {
 	src := newRig(t, Config{})
 	serviceA := podSig("service-a")
 	announced(t, src, serviceA)
+	want := src.of(serviceA.Entity)
+	require.True(t, want.ReportedKnown)
 
 	dst := newRig(t, Config{})
 	dst.m.Restore(src.m.Export(), time.Time{})
-	if p := dst.of(serviceA.Entity); p.ReportedKnown {
-		t.Fatalf("restored mark must be unknown: %d", p.Reported)
+	got := dst.of(serviceA.Entity)
+	assert.True(t, got.ReportedKnown, "the saved mark is restored")
+	assert.Equal(t, want.Reported, got.Reported)
+	assert.Empty(t, dst.m.RestoredFailing(), "no member is back yet")
+
+	older := src.m.Export()
+	for i := range older {
+		older[i].Reported = 0
 	}
+	old := newRig(t, Config{})
+	old.m.Restore(older, time.Time{})
+	assert.False(t, old.of(serviceA.Entity).ReportedKnown,
+		"a record without the mark restores it unknown")
 }
 
 // Trimming the timeline moves the mark with it: the reported "early"

@@ -122,7 +122,7 @@ func (c *Collector) holdDigest(
 	if d.Incident.Tier != incident.Digest {
 		return c.promoteFromDigest(g, i, d), ""
 	}
-	if c.carriesThread(d) {
+	if c.carriesThread(d, now) {
 		return d, ""
 	}
 	carrier := "digest"
@@ -145,7 +145,7 @@ func (c *Collector) holdDigest(
 		return d, ""
 	}
 	if g.Since.IsZero() {
-		g.Since = now
+		g.Since = c.windowStart(now, d)
 	}
 	return d, carrier
 }
@@ -167,10 +167,16 @@ func threadNews(d incident.Decision) bool {
 // first message of its own becomes an announcement, as for the listings of
 // a summary or a roll-up (see Listing.follow), so a thread, an alert or an
 // issue opens with the full story and not with a bare update.
+//
+// An incident that fell to the digest from a thread of its own was
+// introduced there: its rise stays an update to that thread, even when a
+// reminder of it waits in the digest.
 func (c *Collector) promoteFromDigest(
 	g *LowDigest, i int, d incident.Decision,
 ) incident.Decision {
-	if c.takeListed(d.Incident.ID) && d.Action == incident.Update {
+	intro := d.Action == incident.Update &&
+		!d.Incident.Delivery.Demoted()
+	if c.takeListed(d.Incident.ID) && intro {
 		d.Action = incident.Announce
 	}
 	if i < 0 {
@@ -178,7 +184,7 @@ func (c *Collector) promoteFromDigest(
 	}
 	g.Opened = append(g.Opened[:i], g.Opened[i+1:]...)
 	c.env.Incidents.ReleaseAnnouncement(d.Incident.ID)
-	if d.Action == incident.Update {
+	if intro {
 		d.Action = incident.Announce
 	}
 	return d

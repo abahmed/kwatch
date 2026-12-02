@@ -3,33 +3,11 @@ package detectors
 import (
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
-)
-
-// Error burst thresholds. They are constants, not settings: a burst is
-// judged against the workload's own earlier windows, so one floor and
-// one factor fit any service.
-const (
-	// ErrorBurstFloor is the fewest error lines in one sample window
-	// that can be a burst. Fewer are noise on any service.
-	ErrorBurstFloor = 20
-	// ErrorBurstFactor is how many times the workload's earlier error
-	// rate per window the last window must reach.
-	ErrorBurstFactor = 5.0
-	// ErrorBaselineRateMin is the least earlier error rate per window
-	// the factor is applied to. A quiet service has a rate near zero,
-	// and 5x of nothing is nothing; 8 makes it need 40 lines in one
-	// window (twice the floor), a jump no routine retry storm makes.
-	ErrorBaselineRateMin = 8.0
-	// ErrorBaselineMin is the least history a workload needs before a
-	// burst is judged: without it, a service that always logs this many
-	// errors would be flagged right after kwatch started.
-	ErrorBaselineMin = 10 * time.Minute
 )
 
 // LogErrors detects a workload that Kubernetes sees as healthy while its
@@ -52,17 +30,15 @@ func (LogErrors) Detect(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
 	errors, ok := number(e, kube.AttrLogErrors)
-	if !ok || errors < ErrorBurstFloor || !servingFully(e) {
+	if !ok || !servingFully(e) {
 		return nil
 	}
 	window, _ := number(e, kube.AttrLogWindow)
 	baseline, _ := number(e, kube.AttrLogBaseline)
 	span, _ := number(e, kube.AttrLogBaselineSpan)
-	if window <= 0 || span < ErrorBaselineMin.Seconds() {
-		return nil
-	}
-	rate := baseline / (span / window)
-	if errors < ErrorBurstFactor*max(rate, ErrorBaselineRateMin) {
+	// The thresholds live with the sampler, which leaves the windows it
+	// judges bursts out of later baselines (kube.IsErrorBurst).
+	if !kube.IsErrorBurst(errors, window, baseline, span) {
 		return nil
 	}
 	since := ctx.Onset("log-error-burst", valueSince(e, kube.AttrLogErrors))

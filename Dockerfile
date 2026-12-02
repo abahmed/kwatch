@@ -64,7 +64,11 @@ LABEL org.opencontainers.image.source="https://github.com/abahmed/kwatch" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="Elastic-2.0"
 
-RUN apk add --no-cache ca-certificates && \
+# The base image is pinned by digest, so it lags behind Alpine's security
+# fixes until a rebuilt image is published. Upgrade its packages to the
+# fixed versions so the image scan, which fails on fixed findings, passes.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates && \
     adduser -D -u 1000 kwatch
 COPY --from=builder /build/kwatch /bin/kwatch
 # Numeric, so runAsNonRoot can be verified without runAsUser; it matches the

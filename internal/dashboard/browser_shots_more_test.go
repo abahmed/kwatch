@@ -52,7 +52,8 @@ func TestBrowserShotsMore(t *testing.T) {
 		step(t, tab, dir, fmt.Sprintf("drawer-%d", w), w,
 			chromedp.Navigate(srv.URL+"/issues"),
 			chromedp.WaitVisible(chromedp.CSS("#issues-table tbody tr")),
-			chromedp.Click("#issues-table tbody tr td.c-sev"),
+			// The title opens the drawer (a click on it, as on the row).
+			chromedp.Click("#issues-table tbody tr[data-id] [data-rowlink]"),
 			chromedp.WaitVisible(chromedp.CSS(".drw-body .ds-r-why")))
 		step(t, tab, dir, fmt.Sprintf("settings-%d", w), w,
 			chromedp.Navigate(srv.URL+"/settings"),
@@ -90,6 +91,10 @@ func errorShots(t *testing.T, ctx context.Context, dir string) {
 	}
 }
 
+// stepTimeout bounds one shot: a selector that never shows fails that
+// shot alone instead of using up the tab's time for every later one.
+const stepTimeout = 30 * time.Second
+
 // step runs the actions at width w and saves the window as name.
 func step(t *testing.T, tab context.Context, dir, name string, w int64,
 	actions ...chromedp.Action[chromedp.Void]) {
@@ -97,7 +102,9 @@ func step(t *testing.T, tab context.Context, dir, name string, w int64,
 	all := append([]chromedp.Action[chromedp.Void]{
 		chromedp.EmulateViewport(w, 900)}, actions...)
 	all = append(all, settleFonts(), chromedp.Sleep(700*time.Millisecond))
-	if err := chromedp.Do(tab, all...); err != nil {
+	ctx, cancel := context.WithTimeout(tab, stepTimeout)
+	defer cancel()
+	if err := chromedp.Do(ctx, all...); err != nil {
 		t.Errorf("%s: %v", name, err)
 		return
 	}

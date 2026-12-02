@@ -17,7 +17,8 @@ import (
 //	hold     -> how long a recovered incident must stay healthy before it
 //	            resolves. It doubles for each recent recovery (the flap
 //	            window counts them) up to MaxHold, and is multiplied by
-//	            ChronicFactor for a chronic flapper.
+//	            ChronicFactor for a chronic flapper. One back within
+//	            ReopenWindow of a told resolve waits MaxHold.
 //	flap     -> FlapWindow is how far back recoveries and re-openings are
 //	            counted. FlapCycles of them make the incident flapping,
 //	            and a flapping incident resolves only after MaxHold.

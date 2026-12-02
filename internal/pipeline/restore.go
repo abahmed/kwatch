@@ -64,6 +64,7 @@ func (e *Engine) restore() error {
 		return fmt.Errorf("pipeline: restore fingerprints: %w", err)
 	}
 	e.storage.saved = saved
+	e.restoreClocks(e.deps.Clock.Now())
 	e.storage.history.checks.restore(e.deps.Store)
 	e.storage.history.unexplained.restore(e.deps.Store)
 	took := e.deps.Clock.Now().Sub(began)
@@ -172,5 +173,6 @@ func (e *Engine) saveAt(now time.Time, force bool) {
 		snapshot.fingerprints = fingerprints
 		e.storage.fingerprinted = now
 	}
+	snapshot.clocks = e.clocksDue(now, force)
 	e.storage.incidents.offer(snapshot)
 }

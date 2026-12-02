@@ -202,11 +202,11 @@ func TestManagerRecurrenceOpensLinkedIncident(t *testing.T) {
 	if len(got.Occurrences) != 2 {
 		t.Fatalf("occurrences = %d, want 2", len(got.Occurrences))
 	}
+	// The first was a blip nobody was told of: no "2nd time this week".
 	found := false
 	for _, e := range got.Timeline {
 		found = found ||
-			e.Text == "happened again (2nd time this week, last time "+
-				"Mon 12:00 UTC)"
+			e.Text == "happened again (last time Mon 12:00 UTC)"
 	}
 	if !found {
 		t.Fatalf("timeline lacks recurrence note: %+v", got.Timeline)

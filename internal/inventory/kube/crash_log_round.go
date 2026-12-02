@@ -49,6 +49,9 @@ type CrashLogConfig struct {
 	// Keep, when set, keeps the lines of every failed run read, as
 	// evidence that outlives the pod (log_keep.go).
 	Keep *LogKeep
+	// KeepStore, when set, keeps Keep across restarts
+	// (log_keep_save.go).
+	KeepStore KeptLogStore
 }
 
 // crashRun identifies one termination of a container: a new restart
@@ -114,6 +117,8 @@ type CrashLogRound struct {
 	readOK atomic.Bool
 	// hold is the backoff after a refused read (see crash_log_denied.go).
 	hold deniedHold
+	// saver is when Keep was last saved (log_keep_save.go).
+	saver keepSaver
 }
 
 // NewCrashLogRound builds the round.
@@ -126,13 +131,16 @@ func NewCrashLogRound(cfg CrashLogConfig) *CrashLogRound {
 
 // Run reads crash logs every crashLogInterval until ctx ends.
 func (r *CrashLogRound) Run(ctx context.Context) {
+	r.loadKept()
 	ticker := time.NewTicker(crashLogInterval)
 	defer ticker.Stop()
 	for {
 		// A panicking round loses that round only; the next one runs.
 		safego.Do("crash-log-round", func() { r.Round(ctx) })
+		r.saveKept(false)
 		select {
 		case <-ctx.Done():
+			r.saveKept(true)
 			return
 		case <-ticker.C:
 		}

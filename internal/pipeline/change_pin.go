@@ -193,3 +193,67 @@ func (h *historyRecorder) releasePins(now time.Time) {
 		h.model.Unpin(done, now.Add(-inventory.ChangeRetention))
 	}
 }
+
+// heldChanges are the changes the open incidents in records hold
+// themselves (the cause's change, the journal's linked changes and the
+// fix attempt) that the change history does not persist (persistsChange)
+// and that are not among have. Such a change, a claim's creation or an
+// admission policy's edit, is otherwise gone after a restart, and the
+// restored cause would lose it. Persisted changes come back from the
+// history and its pins, with their bounds. Each is noted as pinned by
+// its incident, so the resolve unpins it.
+func (h *historyRecorder) heldChanges(
+	records []incident.Record, have []inventory.Change,
+) []inventory.Change {
+	seen := map[heldKey]bool{}
+	for _, change := range have {
+		seen[keyOfChange(change)] = true
+	}
+	var out []inventory.Change
+	for _, r := range records {
+		if r.State == incident.Resolved {
+			continue
+		}
+		for _, change := range recordChanges(r) {
+			key := keyOfChange(change)
+			if seen[key] || persistsChange(change) ||
+				change.Entity.IsZero() || change.At.IsZero() {
+				continue
+			}
+			seen[key] = true
+			out = append(out, change)
+			if !slices.Contains(h.pinnedBy[change.Entity], r.ID) {
+				h.pinnedBy[change.Entity] = append(
+					slices.Clip(h.pinnedBy[change.Entity]), r.ID)
+			}
+		}
+	}
+	return out
+}
+
+// recordChanges are the changes a record holds.
+func recordChanges(r incident.Record) []inventory.Change {
+	out := slices.Clone(r.LinkedChanges)
+	for c := r.Cause; c != nil; c = c.Rival {
+		if c.Change != nil {
+			out = append(out, *c.Change)
+		}
+	}
+	if r.Attempt != nil {
+		out = append(out, *r.Attempt)
+	}
+	return out
+}
+
+// heldKey tells one change from another: its object, time and the
+// revision it led to.
+type heldKey struct {
+	entity   inventory.EntityID
+	at       int64
+	revision string
+}
+
+func keyOfChange(c inventory.Change) heldKey {
+	return heldKey{entity: c.Entity, at: c.At.UnixNano(),
+		revision: c.Revision}
+}

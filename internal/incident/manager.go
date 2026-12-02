@@ -65,6 +65,12 @@ type Manager struct {
 	// sooner (grace_rebuilt.go).
 	restoreGrace time.Time
 	graceSettled time.Time
+	// graceLeft is, per restored incident whose members all left
+	// inside the grace, when they did (grace_left.go).
+	graceLeft map[string]time.Time
+	// lookedFrom is when the run whose clocks this one restored first
+	// looked (ContinueFrom); zero without one.
+	lookedFrom time.Time
 	// started is when the manager first ran (own_start.go), latest
 	// the time of the latest Apply or Tick: decisions date their news
 	// with it (noteNews).

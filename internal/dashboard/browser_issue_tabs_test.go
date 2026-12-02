@@ -109,9 +109,10 @@ func checkPlainAnswers(t *testing.T, tab context.Context) {
 	  document.querySelector("[data-ds-lead]").hidden,
 	  document.querySelector(".ds-r-what").hidden,
 	  document.querySelector(".ds-r-next dd").textContent].join("|")`)
+	// The issue's own steps (an external endpoint cause).
 	for _, want := range []string{"true|true|",
-		"kubectl describe deployment/app-inc-002 -n service-a",
-		"kubectl logs deployment/app-inc-002 -n service-a"} {
+		"kubectl run endpoint-check --rm -i --restart=Never",
+		"kubectl get networkpolicy -n service-a"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("answers lack %q: %q", want, got)
 		}

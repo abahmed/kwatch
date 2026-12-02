@@ -1,0 +1,12 @@
+{
+  "name": "fix-rollout-works-late",
+  "description": "A fix rollout of a Deployment crash-looping for two hours replaces its pods one by one; the thread hears of the rollout once and then the resolve.",
+  "root": "deployment/shop/api-service",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

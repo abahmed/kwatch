@@ -266,7 +266,9 @@ input:hover, select:hover { border-color: var(--text); }
 .cmd-ctx b { color: var(--text); }
 .cmd-ctx .mono { font-size: var(--t-micro); }
 li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ctx { display: none; }
-.cmd code { flex: 1; min-width: 0; font-size: var(--t-micro); line-height: 1.6; white-space: pre; overflow-x: auto; padding: 2px 0 6px; }
+/* A long command wraps (at spaces first) so all of it shows; copy
+   still takes the exact text. */
+.cmd code { flex: 1; min-width: 0; font-size: var(--t-micro); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 0 6px; }
 .cmd .btn { color: var(--text); border-color: var(--line); background: var(--bg); min-height: 36px; padding: 0 12px; font-size: var(--t-micro); flex: none; }
 .cmd .btn:hover { background: var(--bg); border-color: var(--text); }
 /* The copy icon of a command or code box (KW.copyButton): 32px (44px

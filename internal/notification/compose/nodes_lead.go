@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -33,6 +35,53 @@ func nodesLead(f caseFacts) string {
 		text += "; the Kubernetes API is also down"
 	}
 	return text
+}
+
+// sameReasonNodes counts the distinct nodes that report the most
+// severe node finding's reason, and words that condition. A sentence
+// that names one condition counts only the nodes in it: a node that is
+// draining while two others run out of pod IPs is not a third node out
+// of pod IPs.
+func sameReasonNodes(f caseFacts) (int, string) {
+	worst, found := worstNodeFinding(f)
+	if !found {
+		return 0, ""
+	}
+	return len(nodesWithReason(f, worst.Reason)), nodeState(worst)
+}
+
+// worstNodeFinding is the most severe failing finding of a node among
+// the members; the first one on a tie.
+func worstNodeFinding(f caseFacts) (detection.Finding, bool) {
+	var worst detection.Finding
+	found := false
+	for _, m := range failing(f.members) {
+		if m.Entity.Kind == kube.KindNode &&
+			(!found || m.Severity > worst.Severity) {
+			worst, found = m, true
+		}
+	}
+	return worst, found
+}
+
+// nodesWithReason is the set of nodes with a failing finding among the
+// members, only those with that reason unless reason is empty.
+func nodesWithReason(
+	f caseFacts, reason string,
+) map[inventory.EntityID]bool {
+	nodes := map[inventory.EntityID]bool{}
+	for _, m := range failing(f.members) {
+		if m.Entity.Kind == kube.KindNode &&
+			(reason == "" || m.Reason == reason) {
+			nodes[m.Entity] = true
+		}
+	}
+	return nodes
+}
+
+// nodeState words a node finding's condition as a predicate.
+func nodeState(m detection.Finding) string {
+	return beforeColon(predicate(m.Entity, m.Summary))
 }
 
 // apiOutage reports that the API server failed with the nodes: it joined

@@ -14,6 +14,13 @@ import (
 // holds the later standalone announcements of that namespace as it holds
 // an outage that is forming, and sends them as one more outage message
 // that names the whole outage.
+//
+// The memo lives while the outage does: for outageWindow after its last
+// message, and past that for as long as one of its members is still live
+// or its page is still open at the pagers (see memoLive). A workload that
+// fails late in a long outage joins it instead of opening a second page
+// for the same outage. Once every member resolved and the page closed,
+// the memo goes at the end of the window, as before.
 
 // outageMemo is the last outage message of a namespace.
 type outageMemo struct {
@@ -35,28 +42,41 @@ func (c *Collector) rememberOutage(
 		c.outages = map[string]*outageMemo{}
 	}
 	for ns, memo := range c.outages {
-		if len(c.outages) >= maxOutageMemos ||
-			now.Sub(memo.at) > outageWindow {
+		if len(c.outages) >= maxOutageMemos || !c.memoLive(memo, now) {
 			delete(c.outages, ns)
 		}
 	}
 	c.outages[namespace] = &outageMemo{at: now, members: members}
 }
 
-// recentOutage is the outage message of namespace sent less than
-// outageWindow ago, or nil.
+// recentOutage is the outage of namespace that is still going on (see
+// memoLive), or nil.
 func (c *Collector) recentOutage(
 	namespace string, now time.Time,
 ) *outageMemo {
 	memo := c.outages[namespace]
-	if memo == nil || now.Sub(memo.at) > outageWindow {
+	if memo == nil || !c.memoLive(memo, now) {
 		return nil
 	}
 	return memo
 }
 
-// inRecentOutage reports whether namespace had an outage message less
-// than outageWindow ago, so a failure of it joins that outage.
+// memoLive reports whether the outage of memo is still going on: its
+// last message is less than outageWindow old, or one of its members is
+// still live, or its page is still open.
+func (c *Collector) memoLive(memo *outageMemo, now time.Time) bool {
+	if now.Sub(memo.at) <= outageWindow {
+		return true
+	}
+	ids := make([]string, 0, len(memo.members))
+	for _, d := range memo.members {
+		ids = append(ids, d.Incident.ID)
+	}
+	return !c.env.Incidents.Closed(ids) || c.outagePageOpen(memo)
+}
+
+// inRecentOutage reports whether namespace has an outage still going on,
+// so a failure of it joins that outage.
 func (c *Collector) inRecentOutage(namespace string, now time.Time) bool {
 	return c.recentOutage(namespace, now) != nil
 }

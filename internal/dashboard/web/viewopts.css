@@ -26,15 +26,33 @@
 .vo-act { font-size: var(--t-micro); color: var(--text-muted); min-height: 32px; }
 .vo-rename { margin: 0; min-height: 32px; flex: 1; font-size: var(--t-small); }
 .vo-foot { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-/* Saved views: chips beside the search box (quickviews.js puts the
-   box in the toolbar). Their own line on a phone. */
-.qv-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 45%; }
-.qv-saved[hidden] { display: none; }
-.qv-saved .qv { max-width: 12rem; min-height: 32px; padding: 0 10px; font-size: var(--t-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The view chips at the end of the toolbar (quickviews.js): up to
+   three suggested quick views with their counts, up to three saved
+   views, then the Views menu (viewsmenu.js). Their own line when the
+   row is full, and always on a phone. */
+.qv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.qv-bar .qv-row, .qv-bar .qv-saved { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.qv-bar [hidden] { display: none; }
+.qv-bar .qv .fc-n { display: inline-block; margin-left: 6px; }
+.qv-bar .qv { max-width: 12rem; min-height: 32px; padding: 0 8px; font-size: var(--t-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qv.qv-mine { border-style: dashed; }
+.qv[aria-pressed="true"] .fc-n { background: var(--bg); color: var(--text); }
+.qv-menu-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.qv-menu.is-open > .qv-menu-btn { background: var(--text); color: var(--bg); border-color: var(--text); }
+.qv-menu.is-open > .qv-menu-btn:hover:not(:disabled) { background: var(--text-soft); border-color: var(--text-soft); color: var(--bg); }
+.qv-menu .qv-menu-pop { width: max-content; min-width: 15rem; max-width: min(22.5rem, calc(100vw - 32px)); }
+.qv-menu-list { max-height: min(60vh, 30rem); }
+.qv-mg { list-style: none; margin: 0; padding: 0; }
+.qv-ms + .qv-ms { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.qv-mh { display: block; padding: 6px 10px 2px; font-size: var(--t-micro); font-weight: 600; color: var(--text-muted); }
+.qv-mi > .icon { flex: none; width: 14px; height: 14px; visibility: hidden; }
+.qv-mi[aria-current="true"] { font-weight: 600; }
+.qv-mi[aria-current="true"] > .icon { visibility: visible; }
+.qv-mi-note { flex: none; font-size: var(--t-micro); color: var(--text-muted); }
+.qv-mi .dd-label { overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 700px) {
-  .tbar .qv-saved { order: 9; flex: 1 1 100%; max-width: none; }
+  .tbar .qv-bar { order: 9; flex: 1 1 100%; }
   .vopts-pop { position: absolute; left: 0; right: auto; }
   .vo-grid { grid-template-columns: 1fr; }
 }

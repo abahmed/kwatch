@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -54,4 +55,39 @@ func TestUnrefutedOwnChangeIsKept(t *testing.T) {
 
 	assert.NotNil(t, r.only().Cause)
 	assert.False(t, r.only().StepsStale())
+}
+
+// causeNotes are the timeline notes of p about its cause changing.
+func causeNotes(p Incident) []string {
+	var out []string
+	for _, e := range p.Timeline {
+		if strings.HasPrefix(e.Text, "cause dropped") ||
+			strings.HasPrefix(e.Text, "cause changed") {
+			out = append(out, e.Text)
+		}
+	}
+	return out
+}
+
+// Dropping the cause is on the record: the timeline says the cause is
+// gone and why, so the page does not change its story without a word.
+func TestRefutedOwnChangeIsNotedWhenDropped(t *testing.T) {
+	r, held := ownChangeRig(t)
+	r.rule.refuted = map[inventory.EntityID]bool{held.Entity: true}
+
+	r.apply(at(5*time.Minute), detection.Changed, held)
+
+	assert.Equal(t, []string{"cause dropped: the solver refuted the " +
+		"change it blamed"}, causeNotes(r.only()))
+}
+
+// A cause that stays the same writes no note, however often the same
+// failure is solved again.
+func TestUnchangedCauseWritesNoNote(t *testing.T) {
+	r, held := ownChangeRig(t)
+
+	r.apply(at(5*time.Minute), detection.Changed, held)
+	r.apply(at(6*time.Minute), detection.Changed, held)
+
+	assert.Empty(t, causeNotes(r.only()))
 }

@@ -11,7 +11,7 @@ import (
 // fixRolloutScenarios are fix rollouts on a workload that has been
 // failing for a long time.
 func fixRolloutScenarios() []scenario {
-	return []scenario{fixRolloutAlsoFails()}
+	return []scenario{fixRolloutAlsoFails(), fixRolloutWorksLate()}
 }
 
 // startupCrash is the crash both versions of the workload die of.
@@ -109,4 +109,59 @@ func stalled(c *cluster, d *appsv1.Deployment, rs string) {
 				"progressing.",
 			LastTransitionTime: metav1.NewTime(c.now)})
 	c.update(d)
+}
+
+// fixRolloutWorksLate: a two-replica Deployment has crash-looped for two
+// hours when someone rolls out a fix. The new pods come up one at a
+// time, each old pod going as its successor is ready, within a minute.
+// The thread hears of the rollout once, then the resolve: the old pods
+// going away and the new ones starting are no further posts.
+func fixRolloutWorksLate() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "fix-rollout-works-late",
+			Description: "A fix rollout of a Deployment crash-looping " +
+				"for two hours replaces its pods one by one; the " +
+				"thread hears of the rollout once and then the resolve.",
+			Root: "deployment/shop/api-service", Tier: "notify",
+			MaxMessages:  3,
+			MustNotBlame: []string{"node//n1", "node//n2"},
+			Tail:         duration(10 * time.Minute),
+		},
+		build: buildFixRolloutWorksLate,
+	}
+}
+
+func buildFixRolloutWorksLate(c *cluster) {
+	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
+	w := c.deployment("shop", "api-service",
+		"registry.example.com/api-service:3.1", 2)
+	w.setReady(0)
+	c.list(w.objects())
+	nodes := []string{"n1", "n2"}
+	c.list(w.pod(0, "n1"), w.pod(1, "n2"))
+	for restarts := int32(1); restarts <= 40; restarts++ {
+		for i, node := range nodes {
+			c.update(w.pod(i, node, crashLoop(1, "Error",
+				startupCrash, restarts)))
+		}
+		c.after(3 * time.Minute)
+	}
+	old := []*corev1.Pod{w.pod(0, "n1"), w.pod(1, "n2")}
+	fix := w.rollout(func(spec *corev1.PodSpec) {
+		spec.Containers[0].Image = "registry.example.com/api-service:3.2"
+	})
+	w.deployment.Annotations = map[string]string{revisionAnnotation: "7"}
+	editedBy(c, w.deployment, "alice")
+	c.update(w.deployment)
+	c.create(fix)
+	for i, node := range nodes {
+		c.create(w.pod(i, node, startedNow, notReady))
+		c.after(20 * time.Second)
+		c.update(w.pod(i, node, startedNow))
+		c.remove(old[i])
+		w.setReady(int32(i + 1))
+		c.update(w.objects())
+		c.after(10 * time.Second)
+	}
 }

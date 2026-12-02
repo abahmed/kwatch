@@ -105,7 +105,8 @@
     }
     function redraw() { if (last) apply(last); }
     var cols = KW.columnsPanel($("[data-cols]"), redraw);
-    var quick = KW.quickViews($("[data-qv]"), function (next) { setView(next); });
+    var quick = KW.quickViews($("[data-qv]"), function (next) { setView(next); },
+      { edit: function (save) { opts.edit(save); } });
     var live = KW.liveControl(main, {
       show: function () { if (pending) apply(pending); KW.scrollTo(0); }
     });
@@ -140,7 +141,9 @@
     }
 
     /* ---- loading ---- */
-    function query() { return LQ.api(f, KW.now(), KW.utc).toString(); }
+    function query() {
+      return LQ.presetParams(LQ.api(f, KW.now(), KW.utc), KW.now(), KW.utc).toString();
+    }
 
     function load(user) {
       if (!user && busy) return Promise.resolve(0);
@@ -219,6 +222,7 @@
       data.facets = data.facets || {};
       data.total = data.total || 0;
       filters.paint(data);
+      quick.counts(data.presetCounts);
       var whole = f.status === "active" && !LQ.used(f);
       if (whole && data.facets.severity) {
         KW.updateBadge(data.facets.severity);

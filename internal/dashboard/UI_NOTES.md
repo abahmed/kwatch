@@ -48,11 +48,15 @@ details sit right under it, and the rest waits behind a click or a tab.
   only while open: on a wide screen the closed menu is the sidebar,
   which Tab leaves and Escape passes through. The menu's alerts switch
   repaints when the real switch changes (the browser's permission or
-  push answer), not after a fixed wait. The cluster's short name shows in the row
-  when it fits. The red dot of "kwatch needs a look" shows on the Menu
-  button. The Issues filters (quick views, search, pickers, severity
-  chips) sit behind one "Filters (2)" button, so rows show on the first
-  screen; saved view chips take their own line under the search box. No
+  push answer), not after a fixed wait. The cluster's name shows in the row,
+  wrapping onto a second line rather than being cut ("unnamed cluster"
+  whole; a longer name ends in "…" after two lines, the menu has it
+  whole). The alerts bar's "Turn on alerts" and "No thanks" each stay
+  on one line. The red dot of "kwatch needs a look" shows on the Menu
+  button. The Issues filters (search, pickers, severity chips) sit
+  behind one "Filters (2)" button, so rows show on the first screen;
+  the view chips and the Views menu end the search row (their own line
+  under the search box on a phone). No
   page scrolls sideways at 390 px. The wide screen keeps the sidebar.
 - **Formats** (`js/core.js`), the same on every page and in
   notifications: one number format (`KW.num`: "4,812"; numbers in
@@ -137,12 +141,14 @@ bottom:
    each level's word and number ("Urgent 2 · Needs attention 9 · Low
    26", Quiet only when there are some). A segment or key opens the
    Issues table at that level (`/issues?status=active&severity=page`).
-4. **Look at these first** (left) beside **Bad releases (last 24 h)
-   and changes behind active issues** (right, 3:2, from 1100 px wide;
-   the hours are `releases.windowHours`; one under the
+4. **Look at these first** (left) beside **Bad releases and recent
+   changes** (right, 3:2, from 1100 px wide; its subtitle gives the
+   window, "Releases of the last 24 hours that went wrong, …", the
+   hours being `releases.windowHours`; one under the
    other below, and the issues take the whole row when there is no bad
-   release): the top five issues (`lookFirst`, of up to eight sent:
-   urgent and not acknowledged first, then the newest), each with its
+   release): every issue sent (`lookFirst`, up to eight: urgent and
+   not acknowledged first, then the newest) in a list that scrolls
+   inside the card after about five rows, each with its
    severity and state chips, the title, one muted line of why
    (`lookFirst[].why`, the Issues rows' why), where (the object only
    when the title does not name it), and how long it has been going
@@ -273,12 +279,18 @@ Activity.
   checks at 1440 that cards side by side share their bottom edge
   (within 1px), and at 1440, 2000 and 390 that nothing is folded
   (`details`) and nothing scrolls sideways.
-- **Look at these first shows five** (`js/lookfit.js`): the server
-  sends up to eight issues; the card shows the first five at every
-  width, never more (the card no longer grows to the height of Bad
-  releases beside it). When those five are every active issue, "That's
-  everything happening now." sits at the card's bottom (`.ov-end`).
-  On a phone the issue cards use tighter spacing so more fit on screen.
+- **Look at these first scrolls in place** (`js/lookfit.js`): the
+  server sends up to eight issues (`overviewTop`) and the card lists
+  them all, at every width. The list (`.ov-look-scroll`) is as tall as
+  its first five rows plus a little of the sixth, and scrolls inside
+  the card, never sideways, so the card stays about five rows tall
+  whatever comes in. It is a labelled region (`role="region"`,
+  `aria-label`) that takes the focus (`tabindex="0"`) while it
+  scrolls, so the keyboard scrolls it too. A live update redraws the
+  rows and keeps where the reader scrolled to. When the server sent
+  fewer than eight (every active issue), "That's everything happening
+  now." sits at the card's bottom (`.ov-end`). On a phone the issue
+  cards use tighter spacing so more fit on screen.
 - **One card header** (`V.head`, `V.card(title, note, wide, action)`):
   the title (`h2.pcard-h`) with an optional action on its right ("See
   all →", or the Chart | Table switch), then one muted line saying
@@ -307,8 +319,12 @@ Alerts and Details. The card holds only the header (chips, short title,
 where and since when, the whole title when it was cut, Copy summary and
 Copy link); the questions, the stepper and the notes row are the
 Summary tab, "What kwatch found" is the first section of Proof (Why?
-already says the cause and the candidates' verdict, `KW.checkVerdict`,
-and its "See all proof →" opens it), and "Who was alerted?" is the top
+already says the cause and the candidates' verdict in two plain
+sentences, `KW.checkVerdict`: "Likely the external endpoint db:5432.
+Cluster DNS is fine: db resolves from kwatch …", and its "See all
+proof →" opens it; the summary links to Proof once, so "What should I
+do?" adds "See what kwatch found in Proof →" only when Why? has no
+link), and "Who was alerted?" is the top
 of the Alerts tab. Times are hh:mm; the seconds are in the tooltips.
 
 **The header** (`.ds-head`): one row of the severity chip ("Was Urgent"
@@ -554,7 +570,9 @@ separate Map page and no `/map` or `/api/map`.
 `/activity` (`js/activity.js`, see "Activity API")
 lists what changed recently, newest first, grouped under plain day
 headings ("Today", "Yesterday", then "Mon 23 Nov", with the year only
-when it is not this year; each an `h3` in an `li.act-day`, drawn again
+when it is not this year; each an `h3` in an `li.act-day`, a band of
+the surface colour with the rows' side padding, never on the card's
+edge, drawn again
 with the list so "Show more" never duplicates one; days follow the
 Local/UTC switch, and "Yesterday" is the calendar day before today in
 that zone, not 24 hours back, so a clock change does not move it). A
@@ -615,7 +633,11 @@ never a warning when not set up) beside
 **Resources**, then **Where alerts
 go** (`delivery`, per channel: kind, the last failure or "delivering", a
 bar of sent, failed and retrying with the numbers in words, the last
-error); **Resources** is (`resources`: a gauge each for memory "44% of
+error; the counts are the alerts about issues from the send trail,
+the same sends Activity's alerted issues come from, while "last sent"
+also counts summaries and digests, so a quiet day says "No alerts
+about issues in the last 24 hours."; without the trail, `noCounts`,
+the counts are said to be unavailable, never zero); **Resources** is (`resources`: a gauge each for memory "44% of
 what it can use: 150 MB of 461 MB", CPU "0.04 of 0.5 cores (8%)" and
 disk "96 MB of 1 GB volume (9%)" with the state file under it, "State
 file 38 MB (cap 512 MB)"; CPU and disk amber from 70%, red from 90%;
@@ -676,7 +698,9 @@ alerts carry). `KW.cluster` = `{name, label, nonProduction}` (label
 read, null before sign-in and on the sign-in page. The kwatch health
 page adds `kwatch.clusterName` of `/api/status` ({name, source, notice}):
 "Cluster name: x (configured | from the node label ...)" or, without a
-name, a notice worded by the server (`data-no-name`). The side bar shows it
+name, the Setup checklist's "Cluster name" item ("!": "This cluster has
+no name. Set app.clusterName in the chart's values, …"), the one place
+it is said; the server's `notice` is no longer drawn as a second notice. The side bar shows it
 under the brand with the outlined "Non-production" chip; the tab title
 reads "Issues - shop-eu (non-production) - kwatch" (`KW.clusterTitle`).
 Copy summary reads `KW.cluster`. Not shown before sign-in: the name may
@@ -951,7 +975,13 @@ The severity is said once: the row's colour bar and, first in the
 marks line under the title, the level in words ("Urgent", in the
 level's colour; greyed with the settled tooltip once it settled
 before alerting; "Needs attention · not told yet" while kwatch is
-still confirming it). There is no Severity column (a saved view or
+still confirming it). Under a level heading (the Active list in its
+default order, `.it-grouped`) the plain word is visually hidden, the
+heading and the bar showing the level, and screen readers still hear
+it; a settled or not-told-yet level says more than the heading and
+stays. Sorted, or on Resolved and All, the word shows. On a phone the
+card's last line puts a dot between its worded parts ("shop · for 60
+days", "shop · Urgent · for 60 days" when sorted). There is no Severity column (a saved view or
 column set that has `sev` drops it). Where says the namespace, and
 the object only when the title does not name it already ("Deployment
 api" needs no "deployment/api"; "Leftovers of …" does); the whole
@@ -1119,20 +1149,42 @@ set it as before; a button with a listbox (arrows, Enter or Space,
 Esc and Tab close and return focus) replaces its look. A select added
 to the page later is picked up by itself.
 
-**Quick views** are one-click presets above the table: *Not
-acknowledged*, *New today*, *Going on over a day*, *Ongoing* (open for
-over a day and unchanged since, `bucket=ongoing`), *Cleanup*
-(leftovers, `bucket=cleanup`), *Recently resolved* (resolved in the
-last 24 hours) and *Stopped watching* (resolved issues kwatch gave up
-following while they were still failing); the Urgent severity chip
+**Quick views** are one-click presets: *Not acknowledged*, *New
+today*, *Going on over a day*, *Cleanup* (leftovers,
+`bucket=cleanup`), *Recently resolved* (resolved in the last 24
+hours), *Ongoing* (open for over a day and unchanged since,
+`bucket=ongoing`) and *Stopped watching* (resolved issues kwatch gave
+up following while they were still failing), in that order of
+priority; the Urgent severity chip
 shows only urgent issues. They only set filters, so they show in the
 address; Ongoing and Cleanup show as the chip "Only: Ongoing (over a
 day, unchanged)" or "Only: Cleanup (leftovers)". The Active list has
 no tabs: with no filter it shows every active issue. The view shown is
 highlighted; clicking it again (or *Clear all*) shows every active
-issue again. Your saved views are chips beside them; a saved view
-that changes nothing (no filter, the default status and order) is
-never shown as the one in use.
+issue again. A saved view that changes nothing (no filter, the
+default status and order) is never shown as the one in use.
+
+**View chips and the Views menu** (`js/quickviews.js`,
+`js/viewsmenu.js`) end the search row, so they show without opening
+Filters; on a phone they take their own line. At most three
+*suggested* quick views come first, each with its count: the first
+three in priority order that have issues (`presetCounts` of the list
+API, counted by the server with the list's own filter); one with no
+issues is left out. Without counts (an older server) the first three
+show, without numbers. Then at most three saved views: the default
+first, then the most recently used (`used` in each view, set when it
+is opened or saved; a view kept before that sorts last, in saved
+order). The view shown always keeps its chip, in place of the third.
+With no saved views and nothing to suggest, only the Views menu shows.
+**Views** is one button (a `KW.popover` menu, `role="menu"`) listing
+every saved view (the default marked "default"), every quick view with
+its count, "Save current view…" (View options, at the name box) and
+"Edit views" (View options, to rename, update, delete or pick the
+default; on a phone the panel opens there too). Enter or the down
+arrow opens it on its first entry; the arrows, Home and End move;
+Enter or Space picks; Escape or a click outside closes it (Escape
+gives the focus back to the button); Tab leaves it. The status switch
+stays a filter like any other: there are no status tabs.
 
 **Search shortcuts** (`js/searchq.js`). The search box takes plain
 words (each must be found: in the title, namespace, object, ID or
@@ -1362,10 +1414,9 @@ live in one place, the Columns panel; View options links to it.
 
 **Saved views.** "Save this view" keeps the current filters, search,
 order and columns (which show, their order and widths) under a
-name (up to 20). Saved views show as chips
-beside the search box (always in view, on their own line under it on a
-phone); a click puts back both the filters and the
-columns. In View options each can be opened, updated ("Update view":
+name (up to 20). Up to three show as chips at the end of the search
+row and all of them in the Views menu (see above); a click puts back
+both the filters and the columns. In View options each can be opened, updated ("Update view":
 the filters and columns shown now replace the saved ones, keeping its
 name and default mark), renamed, deleted or marked "Open by default",
 which `/issues` without a query then opens, with its columns, once a
@@ -1408,6 +1459,8 @@ notifications). Repeated keys are OR-ed, different keys AND-ed:
 | `like` | one incident ID: only the other incidents with the same error (see "Similar issues"); an ID kwatch no longer holds matches nothing |
 | `node` | node names, repeatable: incidents about that node, or whose pods run on it (from the live inventory; without it nothing matches) |
 | `mode` | failure families, repeatable: the first part of the incident's failure mode (`ImagePull` matches `ImagePull.Registry`); letters and digits only |
+| `presetCounts` | `true` adds `presetCounts` to the response (see below); `false` or absent leaves it out |
+| `todayStart` | how long ago the reader's day began, a Go duration (`14h30m`): where "New today" counts from in `presetCounts`; midnight UTC without it |
 
 Without a severity filter, quiet (`silent`) active issues are left out.
 Without a sort the order is kwatch's (see "Sorting"); every order ends
@@ -1415,7 +1468,13 @@ with the issue ID, so two reads of an unchanged list give the same
 pages.
 
 The response is `{incidents, total, page, pageSize, totalPages,
-facets, modeLabels}`. `incidents` is the page; a page past the last is empty, with
+facets, modeLabels, presetCounts}`. `presetCounts` (optional, only
+with `?presetCounts=true`; older servers never send it) maps each quick
+view of the Issues page (`unacked`, `today`, `long`, `cleanup`,
+`resolved`, `ongoing`, `stopped`) to how many issues a click on it
+would show, whatever the request's own filters: the server runs each
+view's query through the list's own filter (`listpresets.go`), so the
+numbers match the list it opens. `incidents` is the page; a page past the last is empty, with
 the real `total`. `modeLabels` maps each requested `mode` to its plain label
 (`{"CPUHigh": "CPU high"}`), which the page uses for the "Failure: …"
 chip. `facets` has `severity`, `state`, `namespace`, `kind`,
@@ -2053,7 +2112,12 @@ Browser tests (`-tags browser`) also run with `KWATCH_BROWSER_TEXT_WIDER=1` (tex
   the smallest window that reaches the previous visit (`visits.js`
   `lastVisit`) and counts the changes after it.
 - **Setup checklist** (`js/kwsetup.js`) on the kwatch health page,
-  `#setup`.
+  `#setup`. One rule for every item: "✓" done, "!" needs your action
+  (a setting not set or failing: no cluster name, heartbeat not set
+  up, failing or not in this edition, no channel, Secrets not
+  watched, permissions missing), "…" only while something is in
+  progress (the first heartbeat ping not out yet, facts not read yet).
+  "This cluster has no name" is said there only, not in a notice too.
 - **Compression** (`compress.go`): gzip for text bodies of 512 bytes or
   more when the client accepts it; `Vary: Accept-Encoding`; the ETag of
   a gzipped body (and its 304) ends in `-gz`, and `If-None-Match` is

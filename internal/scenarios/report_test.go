@@ -18,6 +18,7 @@ func renderReport(c card, gates []scorecard.Gate) string {
 		len(gates)-len(scorecard.Failed(gates)), len(gates),
 		c.accuracy.Cases, len(c.verdicts), tierMatches(c.verdicts),
 		len(c.verdicts))
+	b.WriteString(statedRateLine(c.accuracy))
 	fmt.Fprintf(&b, "Staging day: %d notifications in %s (%.1f/h mean, "+
 		"peak hour %d); %d from non-events, %d of them notify or page.\n",
 		c.staging.messages, c.staging.window.Round(time.Minute),

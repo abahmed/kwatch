@@ -36,5 +36,13 @@ func (m *Manager) pagesFlapper(
 		return false
 	}
 	p.Delivery.flapPaged = true
+	// The tier stays Notify (the hold is kept), so setTier logs nothing:
+	// the page is noted and logged here, once.
+	p.note(m.latest, flapPagedNote)
+	logLifecycle(p, "page", "incident "+flapPagedNote,
+		"reason", string(why), "repeats", p.RepeatCount)
 	return true
 }
+
+// flapPagedNote is the timeline note of the one page a flapper sends.
+const flapPagedNote = "paged: keeps coming back"

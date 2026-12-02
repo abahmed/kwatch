@@ -5,7 +5,16 @@ Part of [The life of an incident](../incident-lifecycle.md).
 When the last member is gone the incident is `Recovering`. It resolves only
 after the hold: `Hold` (3m) doubled for each recovery in the last
 `FlapWindow`, at most `MaxHold` (30m), and multiplied by `ChronicFactor` when
-it reopened within `ChronicWindow`. A workload that is still below its
+it reopened within `ChronicWindow`. An incident whose failure came back
+within `ReopenWindow` of a told resolve waits `MaxHold` (`returnedSoon`), as
+long as it keeps coming back: its last return must be within `ReopenWindow`
+of when the recovery began. A failure back every 45 minutes for 20 minutes
+is never a flap, and its earlier opening has left `ChronicWindow` by the
+time it recovers, so before this each cycle said "healthy again" after 3 or
+6 minutes and "failing again" soon after; a hold doubled per return (24
+minutes after one) would still be shorter than its gaps. It is read from
+`History`, `Opened`, `Cycles` and `RecoveringSince`, so it survives a
+restart. A one-off failure keeps `Hold`. A workload that is still below its
 desired replicas with failing pods, or that has a container that is
 crashing, does not resolve on the timer alone (`stillBroken`, `crashing`),
 but only for `StillBrokenMax` (2h, the `RepageWindow`) after the last member

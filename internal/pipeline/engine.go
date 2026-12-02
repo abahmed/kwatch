@@ -202,7 +202,7 @@ func (e *Engine) Run(ctx context.Context) error {
 	stopWorkers := e.startWorkers(ctx)
 	defer stopWorkers()
 	e.deps.Incidents.Publish()
-	checks := newRechecks()
+	checks := e.storage.newRechecks()
 	var nextTick time.Time
 	gate := &saveGate{lastSave: e.deps.Clock.Now()}
 	for {

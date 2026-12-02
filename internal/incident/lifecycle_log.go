@@ -74,3 +74,26 @@ func (m *Manager) ownedNow(root inventory.EntityID) bool {
 	owner, ok := inventory.Owner(m.model, root)
 	return ok && owner.Kind != kube.KindNode && m.model.Exists(owner)
 }
+
+// setTier changes the tier of an incident after it opened, and logs the
+// change (tierChanged).
+func (m *Manager) setTier(p *Incident, to Tier, now time.Time, why string) {
+	from := p.Tier
+	p.Tier = to
+	m.tierChanged(p, from, now, why)
+}
+
+// tierChanged is the one log of a tier change: every rise and fall
+// after the incident opened is logged with both tiers and why, so it
+// can be audited from the logs alone. A settling incident's tier is in
+// its "opened" line, and a restored one in its restore grace has not
+// settled its tier yet: their changes are not logged.
+func (m *Manager) tierChanged(
+	p *Incident, from Tier, now time.Time, why string,
+) {
+	if from == p.Tier || p.State == Settling || m.tierUnsettled(p, now) {
+		return
+	}
+	logLifecycle(p, "tier", "incident tier changed",
+		"from", from.String(), "to", p.Tier.String(), "why", why)
+}

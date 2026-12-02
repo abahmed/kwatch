@@ -37,6 +37,8 @@ type Model struct {
 	// history holds cluster-wide recent changes, entity health marks and
 	// workload baselines for change sets, outcomes and recurrence.
 	history history
+	// clocks are saved clocks still to restore (since_apply.go).
+	clocks *clockRestore
 }
 
 // record is the mutable state behind one entity. A record outlives its
@@ -227,8 +229,16 @@ func (m *Model) observe(observation Observation) Update {
 	if rec.attrs == nil {
 		rec.attrs = make([]attrEntry, 0, len(observation.Attributes))
 	}
+	clock := m.pendingClock(observation)
+	var fresh []string
+	if clock != nil {
+		fresh = rec.missingAttrs(observation.Attributes)
+	}
 	for name, value := range observation.Attributes {
 		rec.setAttribute(name, source, value, observation.At)
+	}
+	if clock != nil {
+		m.applyClock(observation.Entity, rec, clock, appeared, fresh)
 	}
 	return Update{
 		Touched: []EntityID{observation.Entity}, Appeared: appeared,

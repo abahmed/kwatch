@@ -6,43 +6,79 @@ import (
 )
 
 // repeatsPage reports a page-tier incident that re-opened a page which
-// resolved within RepageWindow, and how many times it came back in that
-// window, this one included.
-func repeatsPage(p *Incident, now time.Time) (int, bool) {
-	count := 0
+// resolved within RepageWindow.
+func repeatsPage(p *Incident, now time.Time) bool {
 	for _, o := range p.History {
 		if o.Page && now.Sub(o.Resolved) <= RepageWindow &&
 			(p.Mode == "" || o.Mode == "" || o.Mode == p.Mode) {
-			count++
+			return true
 		}
 	}
-	return count + 1, count > 0
+	return false
 }
 
-// heardTimes counts how many times the incident was told about within
-// RepageWindow of now, this return included.
-func heardTimes(p *Incident, now time.Time) int {
-	count := 1
-	for _, o := range p.History {
-		if o.Heard && now.Sub(o.Resolved) <= RepageWindow &&
-			(p.Mode == "" || o.Mode == "" || o.Mode == p.Mode) {
-			count++
+// repeatRun counts the earlier occurrences a return at opened repeats,
+// and when the earliest of them opened. Walking back from opened, each
+// occurrence that resolved within RepageWindow of the next opening
+// continues the run, and counts when people were told of it (announced
+// or paged, whatever the tier now) and it failed the same way; the
+// first gap longer than RepageWindow ends it. A page and a notification
+// therefore count alike, and the run of one incident only grows: each
+// reopen adds a told occurrence that resolved within ReopenWindow.
+func repeatRun(p *Incident, opened time.Time) (int, time.Time) {
+	count, next, first := 0, opened, opened
+	for i := len(p.History) - 1; i >= 0; i-- {
+		o := p.History[i]
+		if o.Resolved.IsZero() || next.Sub(o.Resolved) > RepageWindow {
+			break
+		}
+		next = o.Opened
+		if (o.Heard || o.Page) && sameFailure(p, o) {
+			count, first = count+1, o.Opened
 		}
 	}
-	return count
+	return count, first
 }
 
-// RepeatPhrase words how often an incident came back within
-// RepageWindow: "4th time in 2h". Writers humanize it with the count
-// they read from Incident.RepeatCount.
-func RepeatPhrase(times int) string {
-	return ordinal(times) + " time in " + windowText(RepageWindow)
+// sameFailure reports an occurrence that failed the way p fails: one of
+// them names no mode, or they share one (sharesMode, so a member that
+// came or went since does not split one failure in two).
+func sameFailure(p *Incident, o Occurrence) bool {
+	return p.Mode == "" || o.Mode == "" || o.sharesMode(*p)
+}
+
+// repeatTimes is the count people read in "failing again: 3rd time in
+// 2h" for a return at opened, this one included. It is never below one
+// more than the count p told last, so one incident's count only grows.
+func repeatTimes(p *Incident, opened time.Time) int {
+	count, _ := repeatRun(p, opened)
+	return max(count+1, p.RepeatCount+1)
+}
+
+// RepeatWindow is the window the count of a return of p at opened is
+// told in: RepageWindow, or the time since the earliest occurrence it
+// counts, in whole hours, when that is longer. A failure back every 45
+// minutes for four hours is the "6th time in 4h", never "in 2h".
+func RepeatWindow(p Incident, opened time.Time) time.Duration {
+	_, first := repeatRun(&p, opened)
+	span := opened.Sub(first)
+	if span <= RepageWindow {
+		return RepageWindow
+	}
+	return (span + time.Hour - 1) / time.Hour * time.Hour
+}
+
+// RepeatPhrase words how often an incident came back within window:
+// "4th time in 2h". Writers humanize it with the count they read from
+// Incident.RepeatCount and the window of RepeatWindow.
+func RepeatPhrase(times int, window time.Duration) string {
+	return ordinal(times) + " time in " + windowText(window)
 }
 
 // repeatNote words a held repeat in the timeline: "failing again: 4th
 // time in 2h".
-func repeatNote(times int) string {
-	return "failing again: " + RepeatPhrase(times)
+func repeatNote(times int, window time.Duration) string {
+	return "failing again: " + RepeatPhrase(times, window)
 }
 
 // windowText words a duration as whole hours or whole minutes: "2h",

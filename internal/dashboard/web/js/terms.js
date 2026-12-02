@@ -181,10 +181,9 @@
     resolvedAlertedSub: "alerted issues, incl. ones opened earlier",
     medianResolveAlertedSub: "over the alerted issues resolved this week",
     medianResolveAlerted: "Median time to resolve an alerted issue",
-    /* changes(24): the title of the Overview's releases block. */
-    changes: function (hours) {
-      return "Bad releases (last " + hours + " h) and changes behind active issues";
-    }
+    /* changes: the title of the Overview's releases block, short
+       enough for one line; its subtitle gives the window. */
+    changes: "Bad releases and recent changes"
   };
 
   /* Paging and grouping: an issue that groups the objects a removed

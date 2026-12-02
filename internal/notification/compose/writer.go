@@ -107,9 +107,7 @@ func (w Writer) write(
 		boldNames(msg.Doc, incidentNames(p, w.Cluster))
 		msg.Steps = stillSteps(f)
 		msg.Opening = w.opening(d, now)
-		if p.CanReopen() {
-			msg.ReopenWithin = incident.ReopenWindow
-		}
+		msg.ReopenWithin = p.ThreadKept()
 		return msg
 	}
 	msg.Status = status(p)

@@ -177,7 +177,9 @@
   }
 
   /* ---- quick views: one click sets the filters (the severity chips
-     already show only the urgent ones) ---- */
+     already show only the urgent ones). In the order the page suggests
+     them (SUGGEST at most, quickviews.js); the server counts each
+     (presetCounts, internal/dashboard/listpresets.go) ---- */
   var PRESETS = [
     { id: "unacked", label: "Not acknowledged",
       title: "Urgent and needs-attention issues nobody has acknowledged yet.",
@@ -187,9 +189,6 @@
     { id: "long", label: "Going on over a day",
       title: "Active issues that started more than a day ago.",
       set: { age: "day" } },
-    { id: "ongoing", label: "Ongoing",
-      title: "Open for over a day and unchanged since.",
-      set: { bucket: "ongoing" } },
     { id: "cleanup", label: "Cleanup",
       title: "Leftovers: objects stuck while deleted, unused Services " +
         "or claims, expired certificates nothing uses.",
@@ -197,10 +196,37 @@
     { id: "resolved", label: "Recently resolved",
       title: "Issues resolved in the last 24 hours.",
       set: { status: "resolved", since: "24h" } },
+    { id: "ongoing", label: "Ongoing",
+      title: "Open for over a day and unchanged since.",
+      set: { bucket: "ongoing" } },
     { id: "stopped", label: "Stopped watching",
       title: "Resolved issues kwatch stopped watching while they were still failing.",
       set: { status: "resolved", stopped: ["true"] } }
   ];
+  var SUGGEST = 3;
+
+  /* suggest: the ids of the quick views worth a chip now, at most
+     SUGGEST, in PRESETS order: those with issues (counts, by id). The
+     one shown (active) always stays, in place of the last. Without
+     counts (an older server) the first SUGGEST. */
+  function suggest(counts, active) {
+    var ids = PRESETS.map(function (p) { return p.id; });
+    var out = ids.filter(function (id) {
+      return !counts || counts[id] > 0;
+    }).slice(0, SUGGEST);
+    if (active && ids.indexOf(active) >= 0 && out.indexOf(active) < 0) {
+      out = out.slice(0, SUGGEST - 1).concat(active);
+    }
+    return ids.filter(function (id) { return out.indexOf(id) >= 0; });
+  }
+
+  /* presetParams asks the list API for the count of every quick view;
+     "New today" counts from midnight in the zone the page shows. */
+  function presetParams(p, nowMs, utc) {
+    p.set("presetCounts", "true");
+    p.set("todayStart", sinceMidnight(nowMs, utc));
+    return p;
+  }
 
   /* presetState: the preset's filters, keeping the order and page size
      of the current view. */
@@ -241,8 +267,8 @@
   }
 
   KW.listQuery = { blank: blank, parse: parse, search: search, used: used, ID: ID,
-    api: api, PRESETS: PRESETS,
-    presetState: presetState, matchPreset: matchPreset,
+    api: api, PRESETS: PRESETS, suggest: suggest,
+    presetParams: presetParams, presetState: presetState, matchPreset: matchPreset,
     sameFilters: sameFilters, copy: copy, MULTI: MULTI,
     SIZES: SIZES, STATUSES: STATUSES, SORTS: SORTS };
 })();

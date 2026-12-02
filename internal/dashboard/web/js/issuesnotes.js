@@ -147,6 +147,8 @@
     var grouped = !ctx.f.sort && ctx.f.status === "active", tb = body;
     var rows = KW.$$("tr[data-id]", fresh ? body : table);
     var counts = ctx.counts, had = document.activeElement, own = {};
+    // The rows' own level word hides under a heading (issues.css).
+    table.classList.toggle("it-grouped", grouped);
     if (grouped) place(rows, moved);
     KW.$$("tbody.it-gbody", table).forEach(function (b) {
       table.removeChild(b);

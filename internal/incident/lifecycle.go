@@ -6,57 +6,6 @@ import (
 	"time"
 )
 
-// adoptFingerprints stores the told fingerprint (restore_told.go) of
-// each restored announced incident whose members are back, before Tick
-// compares fingerprints. The stored one may come from an older kwatch
-// whose formula or fields differed; comparing it would send an update
-// about nothing after every upgrade. Members keep re-attaching during the
-// restore grace, so the fingerprint is adopted on every tick until the
-// grace is over, and then
-// once more when the incident has members. Resolved and forgotten
-// incidents leave the list.
-func (m *Manager) adoptFingerprints(now time.Time) {
-	if len(m.refingerprint) == 0 {
-		return
-	}
-	kept := m.refingerprint[:0]
-	for _, id := range m.refingerprint {
-		p := m.incidents[id]
-		if p == nil || !wasAnnounced(p) {
-			continue
-		}
-		if len(p.Members) == 0 {
-			kept = append(kept, id)
-			continue
-		}
-		p.Digest = m.toldDigest(p)
-		if !p.causes.known {
-			p.causes.record(p.causePart())
-		}
-		if m.inGrace(p, now) {
-			kept = append(kept, id)
-		}
-	}
-	m.refingerprint = kept
-}
-
-// adoptedFingerprint fingerprints a recovering incident as open: members
-// are back, so it reopens without a decision, and a digest that kept the
-// recovering state would read as a change on the next tick.
-func adoptedFingerprint(p *Incident) string {
-	adopted := *p
-	if told := toldTier(p); adopted.Tier > told {
-		// A tier rise since people last heard is news, not a formula
-		// change: the fingerprint keeps the old tier so the next tick
-		// tells the rise (a page above all).
-		adopted.Tier = told
-	}
-	if adopted.State == Recovering {
-		adopted.State = Open
-	}
-	return fingerprint(&adopted)
-}
-
 // toldTier is the tier people last heard for a restored incident: the one
 // of the saved record, or of the update this run decided since. Once this
 // run told a rise the clamp moves up with it: clamping to the saved tier
@@ -75,7 +24,7 @@ func toldTier(p *Incident) Tier {
 func (m *Manager) advance(p *Incident, now time.Time) (Decision, bool) {
 	m.handOver(p, now)
 	m.splitOver(p, now)
-	m.dropStaleSupersede(p)
+	m.dropStaleSupersede(p, now)
 	if superseded(p) {
 		if m.quietSupersede(p, now) {
 			m.resolveQuietly(p, now)
@@ -168,13 +117,13 @@ func (m *Manager) holdRepeatedPage(p *Incident, now time.Time) {
 	if p.Tier != Page {
 		return
 	}
-	times, repeat := repeatsPage(p, now)
-	if !repeat {
+	if !repeatsPage(p, now) {
 		return
 	}
+	times := repeatTimes(p, now)
 	p.Delivery.HoldAtNotify()
-	p.Tier = Notify
-	p.note(now, repeatNote(times))
+	m.setTier(p, Notify, now, "page held: failing again")
+	p.note(now, repeatNote(times, RepeatWindow(*p, now)))
 	logLifecycle(p, "hold", "incident page held: failing again",
 		"times", times)
 }

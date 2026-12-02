@@ -28,6 +28,9 @@ type listRequest struct {
 	// why is the short why of an issue at a list fingerprint, for the
 	// rows of the page only; nil leaves it out.
 	why func(id, rev string) string
+	// presets are the quick views to count (?presetCounts=true);
+	// nil counts none.
+	presets []presetFilter
 }
 
 // parseListRequest reads the query. A value it doesn't know is an
@@ -45,7 +48,10 @@ func parseListRequest(q url.Values, now time.Time) (listRequest, error) {
 	if req.page, err = parsePage(q.Get("page")); err != nil {
 		return req, err
 	}
-	req.pageSize, err = parsePageSize(q.Get("pageSize"))
+	if req.pageSize, err = parsePageSize(q.Get("pageSize")); err != nil {
+		return req, err
+	}
+	req.presets, err = parsePresets(q, now)
 	return req, err
 }
 

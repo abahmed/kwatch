@@ -11,7 +11,7 @@ Slack thread) when all of these hold (`reopenable` in `reopen.go`):
   outage hold or digest window) or dropped as out of scope was never heard;
 - its tier was at least `Notify`, or it is a held page (`Delivery.pageHeld`),
   or it is a digest-tier incident that a digest listed;
-- it was not superseded;
+- it was not superseded (see below for a superseded one);
 - it resolved within `ReopenWindow` (1h): a quick return is the outage
   flapping, a later one is a new outage;
 - the new finding's mode matches. `modes.go` keeps the set of every mode the
@@ -32,6 +32,21 @@ update was ever sent, it closes without a second resolve message
 The same holds when its failure moves to another announced incident
 before that update was sent (`quietSupersede`): it closes quietly, with
 no "moved" resolve after the resolve.
+A superseded incident has its own way back (`reclaim.go`). Its
+failures were closed into another incident ("Moved"), so they never
+stopped. When such a failure leaves that incident while still failing
+and comes back to its own root, the old incident opens again under the
+same ID, thread and alert key. This happens, for example, after the
+other incident ended or its cause no longer explains the failure. It
+counts no return and no flap cycle, and it sends one `failing again`
+update that says it is still failing and no longer part of the other
+incident. "Still failing" means the failure left the other incident at
+that very moment. After a restart it means it was saved failing there
+and is back during the restore grace. A failure that recovered in
+between comes back by the rules above. The "Moved" resolve keeps its
+chat thread or issue for `MovedReopenWindow` (a week, as long as
+resolved incidents are kept by default), and the old incident reopens
+only within that time.
 After the window, or for another mode, the failure is a new
 incident that remembers the old one (linked as its `previous`); within
 `RepageWindow` (2h) of a page it still notifies instead of paging again. A reopen also forgets the fix attempt
@@ -40,9 +55,16 @@ What an incident remembers of the earlier ones is bounded: the 30 most
 recent resolved occurrences with how each ended (`History`, `HistoryKept`)
 and the 30 most recent open times (`Occurrences`), which routines and
 rhythms read. The weekly count of the "happened again (3rd time this
-week, last time Mon 14:02 UTC)" note is `History` (`weekCount`), the
-count the dashboard shows: an opening whose failures moved to another
-incident is no time of its own. The note names when the last time was,
+week, last time Mon 14:02 UTC)" note is `Incident.TimesThisWeek`: the
+occurrences in `History` people were told of (announced or paged) in the
+last week, this one included, and never below `RepeatCount`. Every
+message that says "Nth time this week" reads the same count, so the
+timeline and the thread never give two numbers for one return. A blip
+nobody heard of, or an opening whose failures moved to another incident,
+is no time of its own; with no earlier time told the note gives no count
+("happened again (last time Mon 14:02 UTC)"). The dashboard's "failed
+again N times" is another count on purpose: every opening kept, silent
+returns included, with no week. The note names when the last time was,
 never the ID of the incident the recurrence replaces and forgets.
 
 How paging state works now:
@@ -62,10 +84,12 @@ How paging state works now:
   alert.
 - A flapper is the exception to the exception (`pagesFlapper`,
   `flap_page.go`). When a held page becomes `Flapping`, or comes back for
-  the third time within `RepageWindow` (`RepeatCount` at `FlapCycles`), the
+  the third time in a run of returns (`RepeatCount` at `FlapCycles`), the
   `flapping` or `failing again` update of that moment goes to the pagers
   once per incident, at the page tier: its decision carries `Tier` page,
-  though the incident itself stays held at notify. That reopens the alert,
+  though the incident itself stays held at notify. The timeline notes
+  `paged: keeps coming back` and the log says `incident paged: keeps
+  coming back`, as the tier does not change. That reopens the alert,
   so an outage that keeps coming back is not left with no open alert at the
   pagers after the first resolve closed it. With the alert open nothing
   more is sent to the pagers, and the hold is not released into a second
@@ -172,7 +196,10 @@ On restore, an announced incident that was `Flapping` is kept like an open or
 recovering one (`openAnnounced` in `pipeline/restore.go`).
 
 When a cause revision moves every member of an announced incident to another
-announced incident, the old one is resolved as `superseded`. If its failures
+announced incident, the old one is resolved as `superseded`. Its timeline
+names where the failures went, once (`supersede`, `supersede.go`), and a
+supersede that is cancelled (a failure came back to it, or the incident it
+moved to ended first) is noted as `move cancelled: ...`; both are logged. If its failures
 are the same ones people were just told about and it never paged, that
 resolve is not sent. Otherwise its "Moved" close waits until the incident
 that took over has sent its own `cause revised` update (`takeoverDue`,

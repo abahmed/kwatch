@@ -38,6 +38,9 @@ var stepChecks = []struct{ prefix, check string }{
 	{"kubectl rollout history ", incident.CheckRollout},
 	// The object check reads a Helm release's status and revisions.
 	{"helm history ", incident.CheckObject},
+	// kwatch's close call tests the external endpoint the one-off pod
+	// tests (steps_endpoint.go).
+	{"kubectl run endpoint-check ", incident.CheckCloseCall},
 }
 
 // stepCheck is the check that covers a read-only command, or "".

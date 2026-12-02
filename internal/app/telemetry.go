@@ -81,10 +81,11 @@ func configureTelemetryRunnerWithOptions(
 	return func(ctx context.Context) error {
 		failure := -1
 		var sent time.Time
+		logs := &telemetryLog{}
 		for {
-			delay, retry := sendTelemetry(
+			delay, retry := sendTelemetryLogged(
 				ctx, persistenceManager, clusterID, version,
-				now, client, options.endpoint, &sent,
+				now, client, options.endpoint, &sent, logs,
 			)
 			if ctx.Err() != nil {
 				return nil
@@ -163,10 +164,27 @@ func sendTelemetry(
 	endpoint string,
 	sent *time.Time,
 ) (time.Duration, bool) {
+	return sendTelemetryLogged(ctx, store, clusterID, version,
+		now, client, endpoint, sent, nil)
+}
+
+// sendTelemetryLogged is sendTelemetry with a failure log that keeps
+// repeated failures out of the default log.
+func sendTelemetryLogged(
+	ctx context.Context,
+	store telemetryStore,
+	clusterID, version string,
+	now func() time.Time,
+	client *http.Client,
+	endpoint string,
+	sent *time.Time,
+	logs *telemetryLog,
+) (time.Duration, bool) {
 	sentAt := now()
 	lastSent, err := store.GetTelemetryLastSent(ctx)
 	if err != nil {
-		return telemetryFailure("state_read", time.Minute, err)
+		logs.failed("state_read", err)
+		return time.Minute, true
 	}
 	if sent != nil && sent.After(lastSent) {
 		lastSent = *sent
@@ -186,8 +204,8 @@ func sendTelemetry(
 	)
 	cancel()
 	if err != nil {
-		reason := telemetryFailureReason(err)
-		return telemetryFailure(reason, time.Minute, err)
+		logs.failed(telemetryFailureReason(err), err)
+		return time.Minute, true
 	}
 	if sent != nil {
 		*sent = sentAt
@@ -199,18 +217,9 @@ func sendTelemetry(
 			"reason", "state_write")
 	}
 	next := sentAt.Add(telemetry.WeeklyInterval)
-	klog.InfoS("adoption telemetry sent", "nextAttempt", next)
+	klog.InfoS("adoption telemetry sent", "nextAttempt", next,
+		"failedAttemptsBefore", logs.sent())
 	return telemetry.WeeklyInterval, false
-}
-
-func telemetryFailure(
-	reason string,
-	delay time.Duration,
-	err error,
-) (time.Duration, bool) {
-	metrics.DefaultRegistry().IncTelemetryFailure(reason)
-	klog.ErrorS(err, "adoption telemetry failed", "reason", reason)
-	return delay, true
 }
 
 func telemetryFailureReason(err error) string {

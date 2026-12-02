@@ -127,6 +127,7 @@ func (c *Collector) RestoreDigest() {
 	for _, key := range state.Risks {
 		c.mentionedRisks[key] = true
 	}
+	c.restoredSince = state.Since
 	if len(state.Told)+len(state.Resolved) == 0 {
 		return
 	}
@@ -148,7 +149,27 @@ func (c *Collector) RestoreDigest() {
 	}
 	if len(c.Low.Opened)+len(c.Low.Resolved) > 0 {
 		c.Low.Since = state.Since
+		c.restoredSince = time.Time{}
 	}
+}
+
+// windowStart is when a digest window opened by d at now began. The
+// announcements held in the previous run's digest are saved on their
+// incidents, not with the digest, and come back as new entries: one of
+// a restored incident that opens the window inside the restore grace
+// keeps the saved start, so the digest goes out when it was due, not a
+// window later. The saved start is used once at most.
+func (c *Collector) windowStart(
+	now time.Time, d incident.Decision,
+) time.Time {
+	since := c.restoredSince
+	c.restoredSince = time.Time{}
+	m := c.env.Incidents
+	if since.IsZero() || since.After(now) || m == nil ||
+		!m.InRestoreWindow(now) || !m.Restored(d.Incident.ID) {
+		return now
+	}
+	return since
 }
 
 // markListed remembers that a digest listed incident id.

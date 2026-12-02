@@ -17,17 +17,22 @@ const maxFolded = 4096
 
 // carriesThread reports a decision of an incident that fell to the digest
 // tier that belongs to its thread (see threadNews). The first one of an
-// incident restored from an earlier run does not: right after a restart
-// its thread may never have been told, and a post for each of hundreds of
-// restored incidents is a burst. The restored-incidents summary and the
-// next digest list it as still failing instead.
-func (c *Collector) carriesThread(d incident.Decision) bool {
+// incident restored from an earlier run does not, while the restart's
+// falls come in (InRestoreFall): right after a restart its thread may
+// never have been told, and a post for each of hundreds of restored
+// incidents is a burst. The restored-incidents summary and the next
+// digest list it as still failing instead. A fall long after the
+// restart is the incident's own news and goes to its thread.
+func (c *Collector) carriesThread(
+	d incident.Decision, now time.Time,
+) bool {
 	if !threadNews(d) {
 		return false
 	}
 	id := d.Incident.ID
 	if d.Action != incident.Update || c.folded[id] ||
-		!c.env.Incidents.Restored(id) {
+		!c.env.Incidents.Restored(id) ||
+		!c.env.Incidents.InRestoreFall(now) {
 		return true
 	}
 	if len(c.folded) >= maxFolded {

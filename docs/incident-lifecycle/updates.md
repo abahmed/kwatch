@@ -124,6 +124,17 @@ held too: before the saved reasons are back it rests on the same partial
 view, and the hold lasts at most the grace. How a restored incident recovers is in
 [Recovering and the resolve hold](./resolve.md#the-restore-grace).
 
+**A changed cause is on the record.** Replacing or dropping the cause of
+an incident (a new solve blames something else, a later answer
+contradicts a cause in the root's own settings, the solver refutes the
+change it blamed) notes `cause changed to <object>: <why>` or `cause
+dropped: <why>` on the timeline and logs `incident cause changed` with
+`from`, `to` and `why` (`setCause`, `cause_set.go`), whether or not an
+update follows. The first cause an incident adopts is its diagnosis, told
+by the announcement, and is not noted. An owed `cause revised` update
+that is not sent (the three cases below) logs `incident cause revision
+not sent` with `why`.
+
 **A withdrawn cause says nothing.** A `cause revised` that takes a known
 cause away and finds none (`causeWithdrawn`, `open_steps.go`) is not sent
 for a notify or lower incident: the evidence of the cause (an admission

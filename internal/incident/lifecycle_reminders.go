@@ -35,11 +35,12 @@ const startFindSlack = 30 * time.Second
 // foundAtStart reports an incident opened by kwatch's first look at the
 // cluster with a failing member whose onset is older than kwatch.
 func (m *Manager) foundAtStart(p *Incident) bool {
-	if m.started.IsZero() || p.Opened.After(m.started.Add(startFindSlack)) {
+	first := m.firstLook()
+	if first.IsZero() || p.Opened.After(first.Add(startFindSlack)) {
 		return false
 	}
 	for _, f := range p.Members {
-		if !f.Since.IsZero() && f.Since.Before(m.started) {
+		if !f.Since.IsZero() && f.Since.Before(first) {
 			return true
 		}
 	}

@@ -7,8 +7,8 @@
 | ```
 | kubectl logs deploy/orders -n shop --since=2m | grep -i error
 | ```
-10:20:00 healthy for 3m0s
-✅ orders in shop (prod-eu-1) is healthy again. It was failing for four minutes and recovered on its own.
+10:22:00 healthy for 3m0s
+✅ orders in shop (prod-eu-1) is healthy again. It was failing for six minutes and recovered on its own.
 ✅ orders in shop (prod-eu-1) is healthy again.
 | ✅ **orders** in **shop** (**prod-eu-1**) is healthy again.
-| It was failing for four minutes and recovered on its own.
+| It was failing for six minutes and recovered on its own.

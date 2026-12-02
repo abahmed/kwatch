@@ -121,3 +121,35 @@ func TestFlapperPagedSurvivesARestart(t *testing.T) {
 	assert.True(t, q.Delivery.flapPaged)
 	assert.False(t, back.m.pagesFlapper(q, Update, ReasonFlapping))
 }
+
+// The page a flapper sends is on the record: the timeline says the
+// pagers were told, though the incident's own tier keeps its hold.
+func TestFlapperPageIsNotedOnTheTimeline(t *testing.T) {
+	r, _ := pagedRig(t)
+	resolved := resolvePage(t, r, 5*time.Minute)
+	_, raised := failAgain(t, r, resolved, 10*time.Minute)
+	resolved = resolvePage(t, r, raised+10*time.Minute)
+
+	second, _ := failAgain(t, r, resolved, 10*time.Minute)
+
+	require.Equal(t, Page, second.Incident.Tier)
+	notes := 0
+	for _, e := range r.only().Timeline {
+		if e.Text == flapPagedNote {
+			notes++
+		}
+	}
+	assert.Equal(t, 1, notes, "one note for the one page")
+}
+
+// A return that stays in chat writes no paging note.
+func TestReturnInChatIsNotNotedAsAPage(t *testing.T) {
+	r, _ := pagedRig(t)
+	resolved := resolvePage(t, r, 5*time.Minute)
+
+	failAgain(t, r, resolved, 10*time.Minute)
+
+	for _, e := range r.only().Timeline {
+		assert.NotEqual(t, flapPagedNote, e.Text)
+	}
+}

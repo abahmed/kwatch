@@ -257,9 +257,10 @@ type Incident struct {
 	// It is replaced, never changed, so snapshots may share it. Not
 	// persisted: without it nothing is damped.
 	decided map[detection.Key]struct{}
-	// RepeatCount is how many times, this one included, the incident came
-	// back within RepageWindow at its latest reopen; zero when it never
-	// reopened. Writers read it instead of the timeline note.
+	// RepeatCount is how many times, this one included, people were told
+	// of the failure in its run of returns at its latest reopen
+	// (repeatTimes); zero when it never reopened. It only grows. Writers
+	// read it, with RepeatWindow, instead of the timeline note.
 	RepeatCount int
 	// ackIgnored are the objects whose ack annotation is older than the
 	// incident (ack_stale.go). Replaced, never changed. ackAll: too
@@ -321,8 +322,7 @@ type Incident struct {
 	// bootedAt is when this run first ticked a restored incident; see
 	// bootStart. Zero for incidents opened by this run.
 	bootedAt time.Time
-	// quiet marks an incident that resolveQuietly closed without a
-	// message. Not persisted: the announcer reads it within a tick.
+	// quiet: resolveQuietly closed it without a message (in memory).
 	quiet bool
 	// updateHeld marks a material-change update that is waiting for its
 	// investigation, and prevDigest is the fingerprint before it. While
@@ -331,8 +331,9 @@ type Incident struct {
 	updateHeld bool
 	prevDigest string
 	// restored marks an incident loaded from the state file; only such
-	// incidents wait out the restore grace.
-	restored bool
+	// incidents wait out the restore grace. rejoined marks one a failure
+	// joined again in this run (handover.go).
+	restored, rejoined bool
 	// marks are the incident's persisted marks (persist_marks.go).
 	marks Marks
 	// restoredTier is the tier of the saved record: a rise above it is

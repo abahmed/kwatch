@@ -35,6 +35,8 @@
 .ntf-ask-s { margin: 0; font-size: 0.75rem; color: var(--text-muted); }
 .ntf-ask-n { margin: 0; flex-basis: 100%; font-size: 0.75rem; color: var(--degraded); }
 .ntf-ask-b { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+/* "Turn on alerts" and "No thanks" each stay on one line. */
+.ntf-ask-b > * { white-space: nowrap; }
 @media (max-width: 700px) {
   .ntf-ask { margin: var(--space-3) var(--space-4) 0; }
   .ntf-ask-b { margin-left: 0; }
