@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/replay"
+	"github.com/abahmed/kwatch/internal/storage"
 )
 
 // record writes n observations of pod, one per minute from the clock.
@@ -156,4 +158,41 @@ func TestParseWindow(t *testing.T) {
 		t.Error("until before since accepted")
 	}
 	_ = fmt.Sprint()
+}
+
+func TestExportEncryptedStateNeedsTheKey(t *testing.T) {
+	clock := newClock()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "state.db")
+	key := bytes.Repeat([]byte{7}, storage.KeySize)
+	cipher, err := storage.NewCipher(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := storage.Open(path, storage.Options{
+		Now: clock.Now, Cipher: cipher, Encrypt: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Claim(); err != nil {
+		t.Fatal(err)
+	}
+	salt, _ := LoadSalt(store)
+	rec, _ := NewRecorder(NewRing(store), salt, clock.Now)
+	record(rec, clock, "api", 3)
+	rec.Flush()
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	out := filepath.Join(dir, "incident.jsonl")
+	_, err = Export(ExportOptions{StatePath: path, Out: out})
+	if err == nil || !strings.Contains(err.Error(), "kwatch-state-key") {
+		t.Fatalf("want an error naming kwatch-state-key, got %v", err)
+	}
+	sum, err := Export(ExportOptions{
+		StatePath: path, Out: out, Cipher: cipher})
+	if err != nil || sum.Entries != 3 {
+		t.Fatalf("entries %d, err %v", sum.Entries, err)
+	}
 }

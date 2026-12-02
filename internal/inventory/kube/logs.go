@@ -257,7 +257,7 @@ func lastBytes(body []byte, n int) []byte {
 // logLines splits a log body into redacted, bounded, non-blank lines.
 // The whole body is redacted before splitting, because some secrets (a
 // PEM private key) span several lines and per-line redaction would leak
-// their middle. Lines that are only a long base64 run are dropped too.
+// their middle. Lines that are only a long base64 run become [redacted].
 func logLines(body []byte) []string {
 	var lines []string
 	// Credentials only: a pod or service address is no secret and helps
@@ -269,10 +269,15 @@ func logLines(body []byte) []string {
 	// own limit) and would silently drop the rest of the excerpt.
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
-		if line != "" && !base64Line.MatchString(line) &&
-			!IsRuntimeLogFailure(line) {
-			lines = append(lines, truncate(line))
+		if line == "" || IsRuntimeLogFailure(line) {
+			continue
 		}
+		if base64Line.MatchString(line) {
+			// A bare base64 run is a blob, probably a secret: keep its
+			// place in the excerpt instead of dropping it unseen.
+			line = "[redacted]"
+		}
+		lines = append(lines, truncate(line))
 	}
 	return lines
 }

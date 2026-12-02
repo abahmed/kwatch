@@ -23,7 +23,7 @@ const stateOverlayLastGood = "config.overlay.lastgood"
 // the default verbosity, with its reason: it says why the spec is missing.
 func readLastGood(path string, now func() time.Time) ([]byte, bool) {
 	store, err := storage.Open(path, storage.Options{
-		Now: now, DeferRepair: true,
+		Now: now, DeferRepair: true, Cipher: SideCipher(),
 	})
 	if err != nil {
 		logLastGoodUnavailable(lastGoodOpenReason(err), err)

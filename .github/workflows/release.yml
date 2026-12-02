@@ -461,7 +461,7 @@ jobs:
             perl -pi -e 's/^version: .*/version: "$ENV{CHART_VER}"/' deploy/chart/Chart.yaml
             perl -pi -e 's/^appVersion: .*/appVersion: "$ENV{VERSION}"/' deploy/chart/Chart.yaml
             perl -pi -e 's/--version [0-9]+\.[0-9]+\.[0-9]+/--version $ENV{CHART_VER}/' deploy/chart/README.md
-            perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml
+            perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml deploy/deploy-no-secrets.yaml
           fi
 
           if [ "$COMMAND" = "stable" ]; then
@@ -470,7 +470,8 @@ jobs:
 
           # ---- commit 1: what main carries ----
           git add README.md deploy/chart/Chart.yaml deploy/chart/README.md \
-            deploy/deploy.yaml deploy/config-catalog.tsv \
+            deploy/deploy.yaml deploy/deploy-no-secrets.yaml \
+            deploy/config-catalog.tsv \
             deploy/feature-catalog.tsv deploy/provider-catalog.tsv docs/
           if git diff --cached --quiet; then
             echo "nothing to bump for main"
@@ -494,8 +495,8 @@ jobs:
           # install a preview build. The tag therefore sits one commit ahead of
           # main, which is why the stable guard compares by reachability.
           if [ "$COMMAND" = "rc" ]; then
-            perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml
-            git add deploy/deploy.yaml
+            perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml deploy/deploy-no-secrets.yaml
+            git add deploy/deploy.yaml deploy/deploy-no-secrets.yaml
             if git diff --cached --quiet; then
               echo "::warning::deploy/deploy.yaml already pins $VERSION; nothing to add to the tag"
             else

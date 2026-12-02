@@ -2,6 +2,18 @@
   "type": "object",
   "$schema": "http://json-schema.org/draft-07/schema",
   "properties": {
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "tokenSecret": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string"},
+            "key": {"type": "string"}
+          }
+        }
+      }
+    },
     "nameOverride": {
       "type": "string",
       "default": "",
@@ -36,6 +48,11 @@
           "type": "boolean",
           "default": true,
           "description": "Watch Secrets; false removes all Secret RBAC and Secret-based checks report that they cannot verify"
+        },
+        "configmaps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Watch ConfigMaps; false removes all ConfigMap RBAC and ConfigMap-based checks report that they cannot verify"
         }
       },
       "additionalProperties": false
@@ -467,6 +484,31 @@
             }
           }
         },
+        "state": {
+          "type": "object",
+          "properties": {
+            "retention": {
+              "type": "object",
+              "properties": {
+                "incidents": {"type": "string"},
+                "changes": {"type": "string"},
+                "evidence": {"type": "string"},
+                "recording": {"type": "string"}
+              }
+            },
+            "encryption": {
+              "type": "object",
+              "properties": {
+                "enabled": {"type": "boolean"}
+              }
+            },
+            "maxSizeMiB": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16384
+            }
+          }
+        },
         "crd": {
           "type": "object",
           "properties": {
@@ -827,6 +869,38 @@
               "description": "Sample the logs of Running and Ready pods for a burst of errors; false reads none"
             }
           }
+        },
+        "redact": {
+          "type": "object",
+          "description": "Secret redaction; the defaults suit nearly everyone",
+          "properties": {
+            "entropy": {
+              "type": "boolean",
+              "default": true,
+              "description": "Redact tokens that look random, such as keys in formats no pattern knows"
+            },
+            "allow": {
+              "type": "array",
+              "items": {"type": "string", "maxLength": 200},
+              "maxItems": 50,
+              "description": "Patterns (whole-token match) whose tokens the entropy rule keeps"
+            },
+            "extraPatterns": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string"},
+                  "pattern": {"type": "string", "maxLength": 200}
+                },
+                "required": ["pattern"],
+                "additionalProperties": false
+              },
+              "description": "Your own redaction patterns; every match is redacted, group 1 stays visible"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -836,7 +910,8 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": false
+          "default": true,
+          "description": "Render the NetworkPolicy (on by default); false opts out"
         },
         "allowDefaults": {
           "type": "boolean",
@@ -868,6 +943,14 @@
           "items": {
             "type": "object"
           }
+        },
+        "extraEgress": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "default": [],
+          "description": "Extra NetworkPolicy egress rules appended to the defaults"
         },
         "kubeletPort": {
           "type": "integer",
@@ -901,6 +984,11 @@
           },
           "default": [],
           "description": "Extra TCP ports kwatch may reach on any address, such as SMTP 25/465/587 or a webhook on a custom port"
+        },
+        "allowClusterEgress": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow egress to pods in any namespace on any port, so in-cluster alert receivers, probe targets and Services work; external egress stays limited"
         },
         "allowProbeEgressAll": {
           "type": "boolean",

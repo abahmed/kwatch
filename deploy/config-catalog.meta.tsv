@@ -20,6 +20,7 @@ activeProbeMonitor.http|Monitors|Pro only. JSON array of HTTP probe targets with
 activeProbeMonitor.tcp|Monitors|Pro only. JSON array of TCP probe targets.|active|
 activeProbeMonitor.dns|Monitors|Pro only. JSON array of DNS probe targets.|active|
 upgrader.disableUpdateCheck|Operations|Disable the update notification.|active|
+upgrader.notifyProviders|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
 license.key|Operations|kwatch Pro license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Empty runs the Community edition.|active|
 clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor (Pro) to learn when kwatch stops.|deprecated|heartbeatMonitor
 telemetry.enabled|Operations|Send the weekly adoption heartbeat.|active|
@@ -59,6 +60,17 @@ ignoreContainerMessages|Compatibility|Legacy container-message suppression field
 ignoreNodeReasons|Compatibility|Legacy node-reason suppression field.|deprecated|silences
 ignoreNodeMessages|Compatibility|Legacy node-message suppression field.|deprecated|silences
 kubelet.insecureSkipVerify|Security|Skip kubelet serving certificate verification for direct node stats reads; only for self-signed kubelet certificates.|active|
+watch.configmaps|Scope|Watch ConfigMaps (values hashed; host and endpoint values kept); false removes ConfigMap RBAC and ConfigMap-based checks report that they cannot verify.|active|
 watch.secrets|Scope|Watch Secrets (values hashed, never stored); false removes Secret RBAC and Secret-based checks report that they cannot verify.|active|
 investigation.logs|Scope|Read container logs for Pro evidence (redacted, bounded); false reads no log and shows the log section as turned off.|active|
 investigation.sampleLogs|Scope|Sample a bounded slice of the logs of Running and Ready pods for a burst of errors (redacted); false reads none.|active|
+healthCheck.metricsToken|Security|Bearer token /metrics requires on the health port; use a ${file:/path} reference. Empty leaves /metrics open; /healthz and /readyz stay open.|active|
+state.retention.incidents|Operations|How long a resolved incident is kept, as a duration between 1h and 2160h; empty keeps 168h. Needs a restart.|active|
+state.retention.changes|Operations|How long change records are kept, between 24h and 720h; empty keeps 168h. Needs a restart.|active|
+state.retention.evidence|Operations|How long log excerpts and termination messages are kept, between 1h and 2160h; empty keeps 720h. Needs a restart.|active|
+state.retention.recording|Operations|How long the flight recording is kept, between 1h and 336h; empty keeps 48h. Needs a restart.|active|
+state.encryption.enabled|Operations|Encrypt the state file at rest with AES-256-GCM. The key lives in the Secret kwatch-state-key in kwatch's namespace. Turning it on encrypts the existing file during the next compaction pass; turning it off writes it back plain. kwatch refuses to start if the key Secret cannot be used. Needs a restart.|active|
+state.maxSizeMiB|Operations|Size in MiB the state file is kept under, between 256 and 16384; 0 keeps 512. Keep it at or under a quarter of the volume. Needs a restart.|active|
+redact.entropy|Security|Redact tokens that look random, such as keys in formats no pattern knows; on in every edition. KWATCH_REDACT_ENTROPY overrides it.|active|
+redact.allow|Security|Patterns (whole-token match) whose tokens the entropy rule keeps; never overrides a key or format rule.|active|
+redact.extraPatterns|Security|Your own redaction patterns as name and pattern pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup.|active|

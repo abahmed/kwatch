@@ -14,6 +14,7 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/metrics"
+	"github.com/abahmed/kwatch/internal/storage"
 )
 
 func TestOpenStoreResetsUnreadableFileAndReportsHealth(t *testing.T) {
@@ -56,7 +57,8 @@ func TestRunCompactorStopsOnCancel(t *testing.T) {
 	s := openTestStore(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	run := runCompactor(s, newStorageMetrics(&metrics.Registry{}))
+	run := runCompactor(s, newStorageMetrics(&metrics.Registry{}),
+		storage.DefaultPolicy())
 	go func() { done <- run(ctx) }()
 
 	cancel()

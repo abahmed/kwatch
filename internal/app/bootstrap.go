@@ -22,7 +22,7 @@ import (
 	inventorykube "github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/rbac"
-	"github.com/abahmed/kwatch/internal/storage"
+	"github.com/abahmed/kwatch/internal/redact"
 )
 
 // bootstrap is the infrastructure every replica builds before the Lease is
@@ -76,6 +76,11 @@ func newBootstrap(
 	// Report warnings once, after the overlay, so KwatchConfig typos are
 	// reported next to the file's.
 	logConfigWarnings(cfg)
+	// The setting was validated with the configuration, so this cannot
+	// fail for a configuration that loaded.
+	if err := redact.Configure(cfg.RedactOptions()); err != nil {
+		return nil, fmt.Errorf("configure redaction: %w", err)
+	}
 	// Dropped after the overlay, so a KwatchConfig cannot enable Pro.
 	notice := newEditionNotice(entitlements, cfg)
 	cfg, inactive := applyEdition(cfg, entitlements)
@@ -180,6 +185,10 @@ func permissionChecks(runtime config.RuntimeConfig) []inventorykube.Access {
 		checks = inventorykube.WithoutResource(checks,
 			inventorykube.SecretsResource)
 	}
+	if !runtime.Application().WatchConfigMaps {
+		checks = inventorykube.WithoutResource(checks,
+			inventorykube.ConfigMapsResource)
+	}
 	// The license instance Secret is a grant of its own, kept in every
 	// mode, so it is checked whenever a key is configured, even with
 	// watch.secrets false.
@@ -272,7 +281,7 @@ func newDashboardServer(
 			Deployment: envOrKwatch(dashboardDeploymentEnv),
 		},
 		// The active session compacts with the default policy.
-		StateCapBytes: storage.DefaultPolicy().SizeCap,
+		StateCapBytes: statePolicy(runtime.Lifecycle().State()).SizeCap,
 		NodeName:      os.Getenv("NODE_NAME"),
 	}, now)
 }

@@ -1,6 +1,7 @@
 package flight
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -22,6 +23,8 @@ type ExportOptions struct {
 	Since, Until time.Time
 	// Out is the file to write.
 	Out string
+	// Cipher opens sealed values when the state file is encrypted.
+	Cipher *storage.Cipher
 }
 
 // Summary says what an export wrote.
@@ -48,9 +51,16 @@ func Export(opts ExportOptions) (Summary, error) {
 	}
 	defer func() { _ = os.Remove(copyPath) }()
 	store, err := storage.Open(copyPath, storage.Options{
-		Now: time.Now, DeferRepair: true,
+		Now: time.Now, DeferRepair: true, Cipher: opts.Cipher,
 	})
 	if err != nil {
+		if errors.Is(err, storage.ErrEncryptedNoKey) ||
+			errors.Is(err, storage.ErrWrongKey) {
+			return Summary{}, fmt.Errorf("flight: the state file is "+
+				"encrypted and the key in the Secret kwatch-state-key "+
+				"could not be read; run the export in the kwatch pod "+
+				"with access to that Secret: %w", err)
+		}
 		return Summary{}, fmt.Errorf("flight: open copy: %w", err)
 	}
 	defer func() { _ = store.Close() }()

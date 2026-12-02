@@ -45,6 +45,11 @@ type Notifier interface {
 	Notify(msg string)
 }
 
+// ProviderNotifier sends a message to named providers only.
+type ProviderNotifier interface {
+	NotifyProviders(msg string, providers []string)
+}
+
 type VersionTracker interface {
 	GetNotifiedVersion(ctx context.Context) string
 	SetNotifiedVersion(ctx context.Context, version string) error
@@ -171,7 +176,7 @@ func (u *Upgrader) checkRelease(ctx context.Context) {
 		return
 	}
 
-	u.deliveryManager.Notify(updateNotice(*r.TagName, u.current))
+	u.announce(updateNotice(*r.TagName, u.current))
 
 	// Remember the notice in memory first: if the state cannot be
 	// written, the next check must not announce the version again.
@@ -184,6 +189,18 @@ func (u *Upgrader) checkRelease(ctx context.Context) {
 			klog.InfoS("failed to set notified version", "error", err)
 		}
 	}
+}
+
+// announce sends the notice to upgrader.notifyProviders, or to every
+// provider when none are named.
+func (u *Upgrader) announce(msg string) {
+	if names := u.config.NotifyProviders; len(names) > 0 {
+		if routed, ok := u.deliveryManager.(ProviderNotifier); ok {
+			routed.NotifyProviders(msg, names)
+			return
+		}
+	}
+	u.deliveryManager.Notify(msg)
 }
 
 // updateNotice is the message announcing release latest to a cluster

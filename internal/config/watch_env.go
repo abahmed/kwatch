@@ -13,11 +13,19 @@ import (
 // turn watching off, never on.
 const watchSecretsEnv = "KWATCH_WATCH_SECRETS"
 
+// watchConfigMapsEnv is the ConfigMap twin of watchSecretsEnv: the chart
+// turns ConfigMap watching off through it, never on.
+const watchConfigMapsEnv = "KWATCH_WATCH_CONFIGMAPS"
+
 // crdEnabledEnv carries the chart's config.crd.enabled value. The chart
 // installs the KwatchConfig CRD and its RBAC, and config.yaml may come from
 // an operator Secret that never mentions crd, so the chart value wins in
 // both directions.
 const crdEnabledEnv = "KWATCH_CRD_ENABLED"
+
+// redactEntropyEnv turns entropy redaction on or off; the installer can
+// write it. It wins over redact.entropy in the file.
+const redactEntropyEnv = "KWATCH_REDACT_ENTROPY"
 
 // telemetryEnv turns adoption telemetry off; internal/app also reads it
 // when it decides whether to send the heartbeat.
@@ -54,6 +62,10 @@ func ParseEnvBool(name, raw string) (value, set bool, err error) {
 // It is ignored; setting it only logs a deprecation notice.
 const clusterCheckinsEnv = "KWATCH_CLUSTER_CHECKINS"
 
+// metricsTokenEnv is the chart's way to pass the /metrics bearer token
+// from a Secret; it wins over healthCheck.metricsToken.
+const metricsTokenEnv = "KWATCH_METRICS_TOKEN"
+
 // applyEnvironmentOverrides applies the deployment environment. It runs
 // after config.yaml and again after a KwatchConfig overlay, so an overlay
 // can never turn on something the deployment turned off.
@@ -82,6 +94,9 @@ func applyEnvironmentOverrides(c *Config) {
 		}
 	}
 	applyDashboardEnv(c)
+	if v := strings.TrimSpace(os.Getenv(metricsTokenEnv)); v != "" {
+		c.HealthCheck.MetricsToken = v
+	}
 	if key := os.Getenv(licenseKeyEnv); strings.TrimSpace(key) != "" {
 		c.License.Key = key
 	}
@@ -109,6 +124,17 @@ var envRules = []envRule{
 		onInvalid: "kwatch does not watch Secrets",
 	},
 	{
+		name: watchConfigMapsEnv,
+		// The environment can only turn ConfigMap watching off.
+		apply: func(c *Config, value bool) {
+			if !value {
+				c.Watch.ConfigMaps = false
+			}
+		},
+		invalid:   func(c *Config) { c.Watch.ConfigMaps = false },
+		onInvalid: "kwatch does not watch ConfigMaps",
+	},
+	{
 		name:      crdEnabledEnv,
 		apply:     func(c *Config, value bool) { c.CrdConfig.Enabled = value },
 		onInvalid: "the file's crd.enabled setting stays",
@@ -119,6 +145,13 @@ var envRules = []envRule{
 			c.Dashboard.Enabled = value
 		},
 		onInvalid: "the file's dashboard.enabled setting stays",
+	},
+	{
+		name: redactEntropyEnv,
+		apply: func(c *Config, value bool) {
+			c.Redact.Entropy = value
+		},
+		onInvalid: "the file's redact.entropy setting stays",
 	},
 	{
 		name: telemetryEnv,

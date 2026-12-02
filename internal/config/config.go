@@ -1,6 +1,8 @@
 package config
 
-import "strings"
+import (
+	"strings"
+)
 
 // Config is the YAML-facing kwatch configuration.
 type Config struct {
@@ -26,6 +28,9 @@ type Config struct {
 
 	// HealthCheck configuration
 	HealthCheck HealthCheck `yaml:"healthCheck"`
+
+	// State tunes retention and the size cap of the state file.
+	State StateConfig `yaml:"state"`
 
 	// Dashboard configures the read-only incident dashboard API. Pro only,
 	// off by default.
@@ -124,6 +129,8 @@ type Config struct {
 
 	// Watch turns optional watched resources on or off.
 	Watch WatchConfig `yaml:"watch"`
+	// Redact tunes secret redaction; it is on in every edition.
+	Redact RedactConfig `yaml:"redact"`
 	// Investigation tunes what Pro reads to gather evidence.
 	Investigation InvestigationConfig `yaml:"investigation"`
 
@@ -237,6 +244,9 @@ type Upgrader struct {
 	// DisableUpdateCheck if set to true, does not check for and
 	// notify about kwatch updates
 	DisableUpdateCheck bool `yaml:"disableUpdateCheck"`
+	// NotifyProviders names the configured alert providers that receive
+	// the update notice. Empty sends it to every provider.
+	NotifyProviders []string `yaml:"notifyProviders"`
 }
 
 // CrdConfig configures the KwatchConfig CRD watcher.
@@ -259,6 +269,13 @@ type HealthCheck struct {
 	// diagnostics view (open incidents with object names) on the health
 	// port, without authentication. By default, this value is false.
 	StatusEndpoint bool `yaml:"statusEndpoint"`
+
+	// MetricsToken, when set, makes /metrics require the header
+	// "Authorization: Bearer <token>". /healthz, /readyz and
+	// /availabilityz stay open for probes. Use ${file:/path} to read it
+	// from a mounted Secret; KWATCH_METRICS_TOKEN overrides it. By
+	// default it is empty and /metrics is open.
+	MetricsToken string `yaml:"metricsToken"`
 }
 
 // Dashboard configures the read-only incident dashboard API. It is Pro
@@ -354,4 +371,9 @@ type WatchConfig struct {
 	// false kwatch needs no Secret RBAC and checks that need Secrets
 	// report that they cannot verify. Default true.
 	Secrets bool `yaml:"secrets"`
+	// ConfigMaps watches ConfigMaps (values are hashed; host and endpoint
+	// values are kept for dependency checks). When false kwatch needs no
+	// ConfigMap RBAC and checks that need ConfigMaps report that they
+	// cannot verify. Default true.
+	ConfigMaps bool `yaml:"configmaps"`
 }

@@ -15,7 +15,8 @@ func (k Keyed[T]) PutAll(items map[string]Item[T]) error {
 		if key == "" {
 			return ErrEmptyKey
 		}
-		data, err := encode(item.Value, k.store.now(), item.Expires)
+		data, err := k.store.encodeValue(
+			item.Value, k.store.now(), item.Expires)
 		if err != nil {
 			return err
 		}
@@ -80,7 +81,8 @@ func (l Log[T]) encodeEntries(entries []Entry[T]) ([][]byte, error) {
 		if bytes.IndexByte([]byte(entry.Entity), 0) >= 0 {
 			return nil, ErrBadEntity
 		}
-		data, err := encode(entry.Value, l.store.now(), time.Time{})
+		data, err := l.store.encodeValue(
+			entry.Value, l.store.now(), time.Time{})
 		if err != nil {
 			return nil, err
 		}

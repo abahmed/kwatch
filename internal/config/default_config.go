@@ -32,7 +32,10 @@ func DefaultConfig() *Config {
 			Port:    8061,
 		},
 		AuditLog: AuditLogConfig{Enabled: true, Output: "stdout"},
-		Watch:    WatchConfig{Secrets: true},
+		Watch: WatchConfig{
+			Secrets: true, ConfigMaps: true,
+		},
+		Redact: RedactConfig{Entropy: true},
 		Investigation: InvestigationConfig{
 			Logs: true, SampleLogs: true},
 	}

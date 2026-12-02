@@ -24,6 +24,8 @@ Use this matrix when disabling features for a least-privilege deployment.
 | CRD overlay | KwatchConfig in the kwatch namespace (a Role), CustomResourceDefinitions | list/watch |
 | State lock | Lease in the kwatch namespace | create; get/update on kwatch's Lease name only |
 | License instance key | Secret `kwatch-license-instance` in the kwatch namespace (Role `<release>-license`, rendered only with a license key) | get/update on that name only |
+| Digest key | Secret `kwatch-digest-key` in the kwatch namespace (Role `<release>-digest-key`), the key for the hashes of Secret and ConfigMap values; kept off the state volume | get/update on that name only |
+| State encryption key | Secret `kwatch-state-key` in the kwatch namespace (Role `<release>-state-key`), the key for encrypting the state file when `state.encryption.enabled` is on; kept off the state volume | get/update on that name only |
 | Built-in classes read through the dynamic source | PriorityClasses, RuntimeClasses, IngressClasses, ReplicationControllers | list/watch |
 | Restart evidence | Pods in the kwatch namespace | get |
 | Control-plane health | scheduler and controller-manager Leases in `kube-system` | get |
@@ -53,7 +55,9 @@ The chart's default `rbac.mode` is `least-privilege`: it grants `list` and
 `watch` on the per-kind rows above only, so custom resources are not watched
 and show as `permission_denied` in the `/health` coverage (kwatch logs one
 warning about them after its first discovery, and the install notes say so).
-`rbac.mode: full` (and the raw `deploy/deploy.yaml`) grants `list` and `watch`
+The raw `deploy/deploy.yaml` carries the same least-privilege list, and
+`deploy/deploy-no-secrets.yaml` drops Secrets from it (it also sets
+`KWATCH_WATCH_SECRETS=false`). `rbac.mode: full` grants `list` and `watch`
 on every resource instead, and still grants `get` only on the single-object
 resources listed. `rbac.mode: full` together with `watch.secrets: false` is
 least-privilege: RBAC cannot remove Secrets from a wildcard. A KwatchConfig

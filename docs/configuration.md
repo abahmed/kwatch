@@ -222,6 +222,7 @@ SNS and Splunk HEC receive them as informational.
 |:---|---|
 | `kubelet.insecureSkipVerify` | 🔓 Skip kubelet serving certificate verification for direct node stats reads (default: false). Set it only when kubelet serving certificates are self-signed rather than signed by the cluster CA. **Risk:** kwatch sends its ServiceAccount token to every kubelet it reads, so with verification off a compromised or impersonated node could capture that token. kwatch logs a warning at startup when this is on. Mounted configuration only; a KwatchConfig cannot set it |
 | `watch.secrets` | 🔐 Watch Secrets (values are hashed, never stored; default: true). `false` stops the Secret watch, lists Secret as `disabled_by_config` in `/health` coverage and makes checks that need Secrets report that they cannot verify. The Helm value `watch.secrets` also removes Secret RBAC |
+| `watch.configmaps` | 🗂️ Watch ConfigMaps (values are hashed; host and endpoint values are kept for dependency checks; default: true). `false` stops the ConfigMap watch, lists ConfigMap as `disabled_by_config` in `/health` coverage and makes checks that need ConfigMaps report that they cannot verify, like `watch.secrets: false`. The Helm value `watch.configmaps` also removes ConfigMap RBAC |
 
 kwatch reads node stats directly from each kubelet over HTTPS (node
 `InternalIP`, else `ExternalIP`, else `Hostname`; kubelet port, default
@@ -241,6 +242,13 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `healthCheck.enabled` | ✅ Health endpoints (default: true) |
 | `healthCheck.port` | Port to serve health on (default: 8060) |
 | `healthCheck.statusEndpoint` | Serve the read-only `/status` view (default: false; `/status` is 404 otherwise). Needs `healthCheck.enabled`. Not available in `KwatchConfig`. Pro: Community answers `/status` with `402` and lists the setting as ignored (`ui.status`) at startup; `/health` stays available |
+| `healthCheck.metricsToken` | Bearer token `/metrics` requires (`Authorization: Bearer <token>`); use a `${file:/path}` reference or `KWATCH_METRICS_TOKEN`. Empty leaves `/metrics` open. `/healthz`, `/readyz` and `/health` stay open. `/health` shows a short reason code per degraded component, never error text or object names |
+| `state.retention.incidents` | How long a resolved incident is kept (default `168h`, range `1h` to `2160h`). Restart to change; not available in `KwatchConfig` |
+| `state.retention.changes` | How long change records are kept (default `168h`, range `24h` to `720h`) |
+| `state.retention.evidence` | How long log excerpts and termination messages are kept (default `720h`, range `1h` to `2160h`) |
+| `state.retention.recording` | How long the flight recording is kept (default `48h`, range `1h` to `336h`) |
+| `state.encryption.enabled` | Encrypt the state file at rest (default `false`). Values are sealed with AES-256-GCM; the key is generated into the Secret `kwatch-state-key` in the kwatch namespace, never on the state volume. Enabling encrypts the existing file during the next compaction pass (within minutes); disabling writes it back plain and needs the key still in the Secret. If the Secret cannot be used, or the key is missing or wrong for an encrypted file, kwatch stops with a clear error and `/health` reports the state store as failed; it never falls back to plaintext. Restart to change |
+| `state.maxSizeMiB` | Size the state file is kept under (default `512`, range `256` to `16384`); the file may reach a quarter more before a rewrite, which needs the same space again |
 
 **Endpoints:**
 - `GET /healthz` — ✅ Liveness
@@ -321,6 +329,7 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_telemetry_failures_total` | counter | `reason` = `state_read`, `invalid_identity`, `network`, `http_status`, `state_write` | Adoption telemetry failures |
 | `kwatch_rendered_details_omitted_total` | counter | none | Provider detail sections omitted by bounds |
 | `kwatch_redacted_values_total` | counter | none | Sensitive values redacted before rendering |
+| `kwatch_redacted_entropy_total` | counter | none | Values redacted only because they looked like random secrets |
 
 The process also exposes the standard Go runtime and process collectors.
 
@@ -495,8 +504,8 @@ kwatch never needs write access to monitored workloads. The chart value
 
 | Mode | What it grants |
 |:---|---|
-| `full` (the raw `deploy/deploy.yaml`; opt in with the chart value `rbac.mode: full`) | `list` and `watch` on every resource in every API group, so any built-in kind and any CRD, including ones installed later, can be watched |
-| `least-privilege` (chart default) | An explicit `list`/`watch` set for the kinds kwatch understands, including the built-in PriorityClass, RuntimeClass, IngressClass and ReplicationController. Kinds outside it are reported as `permission_denied` in `/health` coverage, detectors that need them stay silent, and custom resources are not covered. After the first complete discovery kwatch logs one warning naming them, `/health` shows a degraded-but-available `coverage` component, and the chart notes say so at install |
+| `full` (opt in with the chart value `rbac.mode: full`) | `list` and `watch` on every resource in every API group, so any built-in kind and any CRD, including ones installed later, can be watched |
+| `least-privilege` (chart default, and the raw `deploy/deploy.yaml`, which has the same list; `deploy/deploy-no-secrets.yaml` is the same without Secrets) | An explicit `list`/`watch` set for the kinds kwatch understands, including the built-in PriorityClass, RuntimeClass, IngressClass and ReplicationController. Kinds outside it are reported as `permission_denied` in `/health` coverage, detectors that need them stay silent, and custom resources are not covered. After the first complete discovery kwatch logs one warning naming them, `/health` shows a degraded-but-available `coverage` component, and the chart notes say so at install |
 
 In both modes:
 
@@ -602,6 +611,9 @@ listener, never on the health port. Everything about reaching it from outside
 | `dashboard.signInHelp` | empty | Plain text the sign-in page shows above the link "How to get the password", for example where your team keeps the password. It is shown as text (escaped, never HTML); line breaks are kept. At most 500 characters, no control characters |
 | `investigation.logs` | `true` | Reads container logs as evidence (redacted, bounded). `false` reads no log at all, and the dashboard shows the log section as turned off |
 | `investigation.sampleLogs` | `true` | Samples a bounded slice of the log (the last 2 minutes, one pod per workload, at most 6 reads per 30 seconds) of Running and Ready pods and reports a burst of errors new against the workload's own earlier windows (`LogErrorBurst`: at least 20 error lines in the window, at least 5 times the earlier rate per window with that rate counted as at least 8, so a quiet service needs 40 lines, and at least 10 minutes of earlier windows). A window judged a burst is left out of the baseline of the windows after it, so an error storm that goes on stays a burst instead of raising its own bar; once the quiet windows of the last hour cover less than 10 minutes, the storm's rate is the workload's new normal and every window counts again. Only error-level lines count: a line that states a level (`level=`, JSON `level`/`severity`, klog `I`/`W`/`E`/`F`, or `INFO`/`DEBUG`/`ERROR` tokens) must be error, fatal, panic or critical, and a line with no level counts when it looks like an error, ignoring empty fields such as `error=null`. Pro users can mute just this finding with `reasons: ["!LogErrorBurst"]` or a silence instead of turning sampling off. The same samples report, as a low finding listed in the daily summary (`LogServiceMissing`), a workload whose log keeps failing to resolve a name shaped like a Service of the cluster (`name`, `name.namespace`, `name.namespace.svc…`) when no such Service exists in a namespace that does: the name must show in at least 3 sampled windows spread over at least 20 minutes, it clears when the Service appears or the lookups stop for 30 minutes, and a similar existing Service name is given as a hint. It never pages and reads no more logs. Reads nothing when `investigation.logs` is `false`. A refused log read pauses it quietly for 5 minutes |
+| `redact.entropy` | `true` | Redacts tokens that look random, such as keys in formats no pattern knows, in every edition. `KWATCH_REDACT_ENTROPY=false` turns it off |
+| `redact.allow` | `[]` | Patterns (matched against a whole token) whose tokens the entropy rule keeps; they never override a key or format rule |
+| `redact.extraPatterns` | `[]` | Your own patterns as `name` and `pattern` pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup |
 
 The bearer token and the sign-in password are not in the file. The chart
 ships the Secret `<release>-dashboard` empty and kwatch fills both values
@@ -711,6 +723,7 @@ you manage updates yourself (e.g. you pin images).
 | Parameter | What it does |
 |:---|---|
 | `upgrader.disableUpdateCheck` | 🔕 Don't check for new kwatch versions |
+| `upgrader.notifyProviders` | 📬 Names of configured alert providers (keys under `alert`) that receive the update notice, for example `[email]`. Empty (the default) sends it to every provider. A name that is not a configured provider is a validation error |
 
 ## 📡 Minimal adoption telemetry
 
@@ -817,9 +830,11 @@ inventory, so it adds no API requests.
 > with `kwatch.dev/skip-probe: "true"`. Explicitly configured `http`, `tcp` and
 > `dns` targets are never filtered by either — you asked for those by name.
 
-> ⚠️ **Outbound NetworkPolicy.** Probes, `autoServices`, `autoDependencies`,
-> `app.proxyURL` and providers on a port other than 443 all make kwatch dial
-> addresses the Helm chart's default egress policy does not open. With
+> ⚠️ **Outbound NetworkPolicy.** The chart's default egress policy opens
+> every port to pods in the cluster, so in-cluster receivers and probe targets
+> work as is. Probes, `autoServices`, `autoDependencies`, `app.proxyURL` and
+> providers on an address outside the cluster and a port other than 443 make
+> kwatch dial addresses the default policy does not open. With
 > `networkPolicy.enabled=true` they fail until you open them
 > (`networkPolicy.extraEgressPorts`, `networkPolicy.egress`, or
 > `networkPolicy.allowProbeEgressAll`); see the chart README. The default

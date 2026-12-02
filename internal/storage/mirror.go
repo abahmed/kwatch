@@ -67,7 +67,7 @@ func (m *Mirror[T]) Replace(items map[string]Item[T]) (Diff, error) {
 		bucket := tx.Bucket([]byte(m.keyed.bucket))
 		onDisk := m.written
 		if !m.known || gen.Load() != m.gen {
-			onDisk = digestsOf(bucket)
+			onDisk = m.keyed.store.digestsOf(bucket)
 		}
 		var err error
 		diff, err = applyDiff(bucket, onDisk, encoded, next)
@@ -92,11 +92,15 @@ func (m *Mirror[T]) encode(
 		if key == "" {
 			return nil, nil, ErrEmptyKey
 		}
-		data, err := encode(item.Value, now, item.Expires)
+		plain, err := encode(item.Value, now, item.Expires)
 		if err != nil {
 			return nil, nil, err
 		}
-		encoded[key], next[key] = data, digestOf(data)
+		data, err := m.keyed.store.sealFrame(plain)
+		if err != nil {
+			return nil, nil, err
+		}
+		encoded[key], next[key] = data, digestOf(plain)
 	}
 	return encoded, next, nil
 }
@@ -115,14 +119,15 @@ func unchanged(written, next map[string]digest) bool {
 }
 
 // digestsOf reads the digest of every value in bucket.
-func digestsOf(bucket *bolt.Bucket) map[string]digest {
+func (f *file) digestsOf(bucket *bolt.Bucket) map[string]digest {
 	out := map[string]digest{}
 	cursor := bucket.Cursor()
 	for k, v := cursor.First(); k != nil; k, v = cursor.Next() {
 		// A short value is corrupt: keep its key with the zero digest so
 		// applyDiff rewrites or deletes it instead of leaving it behind.
-		if len(v) >= headerSize {
-			out[string(k)] = digestOf(v)
+		plain, err := f.plainFrame(v)
+		if len(v) >= headerSize && err == nil {
+			out[string(k)] = digestOf(plain)
 		} else {
 			out[string(k)] = digest{}
 		}

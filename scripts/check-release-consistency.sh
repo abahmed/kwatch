@@ -22,6 +22,13 @@ if [[ "$manifest_version" != "$chart_app_version" ]]; then
   echo "deploy/deploy.yaml image and Chart.yaml disagree" >&2
   exit 1
 fi
+variant_version=$(sed -n \
+  's#^[[:space:]]*image: ghcr.io/abahmed/kwatch:\(.*\)$#\1#p' \
+  deploy/deploy-no-secrets.yaml)
+if [[ "$variant_version" != "$manifest_version" ]]; then
+  echo "deploy/deploy-no-secrets.yaml and deploy/deploy.yaml images disagree" >&2
+  exit 1
+fi
 
 # The licensetest tag turns on a test-only edition override. Release and
 # publish images must never get it: the Dockerfile default stays empty and no

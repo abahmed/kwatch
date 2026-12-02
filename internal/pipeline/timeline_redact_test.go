@@ -23,3 +23,11 @@ func TestEventEntryRedactsMessage(t *testing.T) {
 	assert.NotContains(t, got, "s3cretpw")
 	assert.Contains(t, got, "git.example.com")
 }
+
+func TestEventEntryRedactsEntropyOnlySecret(t *testing.T) {
+	id := inventory.EntityID{Kind: "Pod", Namespace: "prod", Name: "service-a"}
+	note := inventory.Note{Reason: "Failed",
+		Message: "auth rejected a8Xk29sLpQ0zVn47RtYh1BcDe3FgHj56 twice"}
+	got := eventEntry(id, note, timelineStart).Text
+	assert.NotContains(t, got, "a8Xk29sLpQ0zVn47RtYh1BcDe3FgHj56")
+}

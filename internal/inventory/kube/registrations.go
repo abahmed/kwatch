@@ -92,7 +92,7 @@ func networkRegistrations() []registration {
 			}},
 		{SecretsResource, SecretSchema{},
 			secretInformer},
-		{Resource{"", "configmaps"}, ConfigMapSchema{},
+		{ConfigMapsResource, ConfigMapSchema{},
 			func(f factory) informer {
 				return f.Core().V1().ConfigMaps().Informer()
 			}},
@@ -167,6 +167,16 @@ func clusterRegistrations() []registration {
 // SecretsResource is the core Secret resource, which watch.secrets can
 // turn off.
 var SecretsResource = Resource{Name: "secrets"}
+
+// ConfigMapsResource is the core ConfigMap resource, which
+// watch.configmaps can turn off.
+var ConfigMapsResource = Resource{Name: "configmaps"}
+
+// disables reports whether configuration turned resource's watch off.
+func (c SourceConfig) disables(resource Resource) bool {
+	return c.DisableSecrets && resource == SecretsResource ||
+		c.DisableConfigMaps && resource == ConfigMapsResource
+}
 
 // hashedResources are typed kinds whose cache keeps a data hash only.
 var hashedResources = map[Resource]bool{

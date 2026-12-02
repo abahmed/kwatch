@@ -78,10 +78,18 @@ func openAndClaim(
 	if deps.openState != nil {
 		open = deps.openState
 	}
+	enc := deps.runtime.Lifecycle().State().Encryption.Enabled
+	cipher, err := stateCipher(ctx, deps.clients.Kubernetes,
+		kubeclient.GetNamespace(), enc)
+	if err != nil {
+		return nil, err
+	}
 	s, err := open(path, storage.Options{
 		Now:         deps.clients.Clock.Now,
 		DeferRepair: true,
 		VolumeLimit: limit,
+		Cipher:      cipher,
+		Encrypt:     enc,
 	})
 	steps.done("open")
 	if err != nil {
@@ -158,11 +166,12 @@ func reportStoreReset(deps *serverDeps, s *storage.Store) {
 // count them twice.
 func runCompactor(
 	s *storage.Store, published *storageMetrics,
+	policy storage.Policy,
 ) func(context.Context) error {
 	return func(ctx context.Context) error {
 		ticker := time.NewTicker(storage.CompactInterval)
 		defer ticker.Stop()
-		compactor := storage.NewCompactor(s, storage.DefaultPolicy())
+		compactor := storage.NewCompactor(s, policy)
 		publishCtx, stop := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() {

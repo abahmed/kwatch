@@ -75,6 +75,12 @@ helm install kwatch kwatch/kwatch \
 The public chart repository contains stable releases. To test a release
 candidate, use its tagged Kubernetes manifests instead.
 
+> kwatch runs once per cluster. Its key Secrets `kwatch-digest-key` and
+> `kwatch-state-key` have fixed names and are kept on uninstall, so a reinstall
+> under the same release name picks up the same keys. Helm refuses a different
+> release name in that namespace while the old Secrets exist; add
+> `--take-ownership` to adopt them and keep the encrypted state readable.
+
 ## 🔎 Verify the install
 
 ```bash
@@ -206,14 +212,19 @@ Karpenter annotation with `--set-string`.
 | `license.key` | The license key itself (discouraged: it lands in release history). When set and `existingSecret` is empty, the chart creates the Secret `<release>-license` | `""` |
 | `license.instanceSecret` | Render the license instance Secret and its Role even though no key is set through the chart (the key reaches kwatch another way). Otherwise they are rendered only with `license.key` or `license.existingSecret` | `false` |
 | `config.healthCheck.statusEndpoint` | Pro only. Serve the read-only `/status` view (open incident object names, no authentication) on the health port. Off by default; with the NetworkPolicy on it is limited like the rest of the port. Reach it with `kubectl port-forward` | `false` |
+| `metrics.tokenSecret.name`, `.key` | Secret holding a bearer token. When set, `/metrics` needs `Authorization: Bearer <token>`; `/healthz` and `/readyz` stay open. Unset leaves `/metrics` open | `{}` |
+| `config.state.retention.incidents` / `.changes` / `.evidence` / `.recording` | How long resolved incidents, changes, log and termination evidence, and the flight recording are kept (durations such as `168h`; ranges in the config reference). Restart to change | `168h` / `168h` / `720h` / `48h` |
+| `config.state.encryption.enabled` | Encrypt the state file at rest with AES-256-GCM. The key is stored in the Secret `kwatch-state-key` in the release namespace. Enabling encrypts the existing file during the next compaction pass; disabling writes it back plain (the key must still be in the Secret). A missing or wrong key stops kwatch with a clear error. Restart to change | `false` |
+| `config.state.maxSizeMiB` | Size the state file is kept under, 256 to 16384; keep it at or under a quarter of the volume. Restart to change | `512` |
 | `config.healthCheck.port` | Health port: container, probe and NetworkPolicy port. The health check cannot be disabled | `8060` |
-| `networkPolicy.enabled` | Render a NetworkPolicy that admits the health port (own namespace, `kubeletCIDRs` and `healthIngressFrom` only) and allows DNS, `networkPolicy.apiServerPorts` and kubelet (`networkPolicy.kubeletPort`, default 10250) egress | `false` |
-| `networkPolicy.allowDefaults` | The dashboard ingress rules render whenever `networkPolicy.enabled` and `dashboard.enabled` are set, whatever this value is. With `false` you must give `ingress`/`egress`, `extraEgressPorts` or `allowProbeEgressAll`, or the render fails (an empty policy would deny all traffic and kwatch could not start). Admit the health port and open DNS, `apiServerPorts`, kubelet and DNS metrics egress. `false` only when your own rules cover the API server, kubelets and probes. With `license.key` or `license.existingSecret` set it also opens TCP 443 to any address for license activation and renewal, even if `apiServerPorts` omits 443 | `true` |
+| `networkPolicy.enabled` | Render a NetworkPolicy that admits the health port (own namespace, `kubeletCIDRs` and `healthIngressFrom` only) and allows DNS, external HTTPS (443), `networkPolicy.apiServerPorts` and kubelet (`networkPolicy.kubeletPort`, default 10250) egress. On by default; `false` opts out. Kubelet probes need no rule, since Kubernetes does not let a policy block a pod's own node | `true` |
+| `networkPolicy.allowDefaults` | The dashboard ingress rules render whenever `networkPolicy.enabled` and `dashboard.enabled` are set, whatever this value is. With `false` you must give `ingress`/`egress`, `extraEgressPorts` or `allowProbeEgressAll`, or the render fails (an empty policy would deny all traffic and kwatch could not start). Admit the health port and open DNS, `apiServerPorts`, kubelet and DNS metrics egress. `false` only when your own rules cover the API server, kubelets and probes. TCP 443 is always opened to any address for `api.kwatch.dev`, `api.github.com` and HTTPS providers, even if `apiServerPorts` omits 443 | `true` |
 | `networkPolicy.apiServerPorts` | TCP ports open to any address for the API server and HTTPS providers; at least one is required (an empty list would open all egress) | `[443, 6443]` |
 | `networkPolicy.kubeletPort` | Kubelet HTTPS port opened for node stats | `10250` |
 | `networkPolicy.dnsMetricsPort` | Cluster DNS metrics port opened to the DNS pods in `kube-system` (DNS request and SERVFAIL rates); `0` omits it | `9153` |
+| `networkPolicy.allowClusterEgress` | With `allowDefaults`, allow egress to pods in any namespace on any port, so in-cluster alert receivers, probe targets and Services work without extra rules. External egress stays limited to 443 and what you open. `false` to list in-cluster peers yourself in `extraEgress` | `true` |
 | `networkPolicy.allowProbeEgressAll` | Allow all egress from the pod. Needed for active probes, `autoServices`, `autoDependencies`, a proxy or providers on unusual ports unless you open them one by one; `helm install` warns when these are configured with the policy on | `false` |
-| `networkPolicy.ingress` / `networkPolicy.egress` | Extra full NetworkPolicy rules, for example to limit a port to one address | `[]` |
+| `networkPolicy.ingress` / `networkPolicy.extraEgress` / `networkPolicy.egress` | Extra full NetworkPolicy rules appended to the defaults, for example to limit a port to one address (`egress` is the older name of `extraEgress`; both render) | `[]` |
 | `networkPolicy.extraEgressPorts` | Extra TCP egress ports open to any address, for providers not on 443: SMTP (`25`, `465` or `587`) for email, or a webhook's custom port | `[]` |
 | `networkPolicy.kubeletCIDRs` | Node address ranges the kubelet egress rule is limited to; empty allows any address. Also admitted to the health port, for kubelet probes on a network plugin that enforces policy on node traffic | `[]` |
 | `networkPolicy.healthIngressFrom` | Extra peers (`namespaceSelector`, `podSelector` or `ipBlock`) that may reach the health port (`/health`, `/metrics`, `/status`), such as your Prometheus namespace. Without it only pods in the release namespace (and `kubeletCIDRs`) can | `[]` |
@@ -226,6 +237,9 @@ Karpenter annotation with `--set-string`.
 | `dashboard.existingSecret` | Existing Secret with the keys `password` (sign-in) and `token` (API bearer token). Without it the chart ships `<release>-dashboard` empty and kwatch writes a generated password (`XXXX-XXXX-XXXX-XXXX`) and token into it once, so every renderer (`helm template`, Argo CD, Flux) sees the same manifest and the values never change. kwatch gets and updates only that Secret. Edits take effect after a restart; changing the password signs everyone out | `""` |
 | `config.investigation.logs` | Pro evidence reads container logs (redacted, bounded). `false` reads none and the dashboard shows the log section as turned off | `true` |
 | `config.investigation.sampleLogs` | Samples a bounded slice of the logs of Running and Ready pods for a burst of errors (redacted). `false` reads none | `true` |
+| `config.redact.entropy` | Redacts tokens that look random, such as keys in formats no pattern knows. Set `false` to turn it off | `true` |
+| `config.redact.allow` | Patterns (whole-token match) whose tokens the entropy rule keeps | `[]` |
+| `config.redact.extraPatterns` | Your own redaction patterns (`name`, `pattern`; at most 20): every match is redacted and group 1 stays visible. A bad pattern stops startup | `[]` |
 | `dashboard.networkPolicyFrom` | With `networkPolicy.enabled`: extra peers (your ingress controller, `ipBlock`s for load balancer clients) allowed to reach the dashboard port. The release namespace and `healthIngressFrom` always may | `[]` |
 
 Sign-ins last 12 hours. A password change or a kwatch restart (upgrade,
@@ -258,6 +272,7 @@ pointing at Service `<release>-dashboard` (port name `dashboard`).
 | `persistence.flightRecorderText` | Keep scrubbed log error lines, event and condition messages in the flight recording `kwatch replay-export` exports (names, hosts, emails, images and credentials inside them hidden); `false` drops all free text. Sets `KWATCH_FLIGHT_TEXT` | `true` |
 | `persistence.emptyDirSizeLimit` | `sizeLimit` of the `emptyDir`; also passed to kwatch as `KWATCH_VOLUME_LIMIT` so the startup rewrite checks the real limit | `2Gi` |
 | `watch.secrets` | Watch Secrets; `false` removes all Secret RBAC (in both `rbac.mode` values) and Secret-based checks report that they cannot verify. Secrets are watched by default, which lets the kwatch ServiceAccount list and watch Secrets cluster-wide; set `watch.secrets: false` to remove all Secret RBAC and the Secret watch. | `true` |
+| `watch.configmaps` | Watch ConfigMaps; `false` removes all ConfigMap RBAC (in both `rbac.mode` values) and ConfigMap-based checks report that they cannot verify | `true` |
 | `resources` | CPU and memory requests/limits; the chart sets `KWATCH_MEMORY_LIMIT` from the memory limit and kwatch sets the Go soft limit to 90% of it. Live heap is about 24 KB per pod: the default 512Mi suits about 5,000 pods comfortably and 8,000 at the edge, 10,000 pods need `768Mi` and 20,000 need `1Gi` (see docs/production-operations.md, Memory) | `100m` CPU and `128Mi` memory request (raise it to `256Mi` or more with the limit on bigger clusters), `500m` CPU and `512Mi` memory limit |
 | `securityContext.runAsUser` / `securityContext.runAsGroup` | Numeric user and group of the container; they match the image's `kwatch` user | `1000` / `1000` |
 | `podSecurityContext.fsGroup` | Group that owns the state volume | `1000` |

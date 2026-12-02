@@ -79,7 +79,7 @@ func TestHelmWatchSecretsFalseGrantsNoSecretAccess(t *testing.T) {
 	for name, documents := range rbacManifests(t, "watch.secrets=false") {
 		grants := manifestGrants(t, documents, "kwatch")
 		for g := range grants {
-			if licenseGrant(g, "kwatch") {
+			if licenseGrant(g, "kwatch") || digestGrant(g, "kwatch") {
 				continue
 			}
 			if g.resource == "secrets" ||
@@ -98,12 +98,12 @@ func TestHelmWatchSecretsFalseGrantsNoSecretAccess(t *testing.T) {
 	}
 }
 
-// Without Secret watching and without a license key the chart grants no
-// Secret permission at all.
+// Without Secret watching and without a license key the only Secret
+// permission left is the digest key Secret's.
 func TestKeylessHelmWithoutSecretWatchingGrantsNoSecretAccess(t *testing.T) {
 	for name, documents := range rbacManifests(t, "watch.secrets=false") {
 		for g := range manifestGrants(t, documents, "kwatch") {
-			if g.resource == "secrets" {
+			if g.resource == "secrets" && !digestGrant(g, "kwatch") {
 				t.Errorf("%s: unexpected Secret grant %+v", name, g)
 			}
 		}
@@ -111,12 +111,17 @@ func TestKeylessHelmWithoutSecretWatchingGrantsNoSecretAccess(t *testing.T) {
 }
 
 // With a license key and without Secret watching, the only Secret
-// permissions left are the license instance Secret's: get and update on
-// that one name, and no create.
-func TestSecretGrantsAreOnlyTheLicenseInstanceSecret(t *testing.T) {
+// permissions left are those on kwatch's own three Secrets: the license
+// instance, the digest key and the state key. Each gets get and update on
+// its name only, and none gets create.
+func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 	want := map[grant]bool{
 		{"kwatch", "", "secrets", "", "get", licenseInstanceSecret}:    true,
 		{"kwatch", "", "secrets", "", "update", licenseInstanceSecret}: true,
+		{"kwatch", "", "secrets", "", "get", digestKeySecret}:          true,
+		{"kwatch", "", "secrets", "", "update", digestKeySecret}:       true,
+		{"kwatch", "", "secrets", "", "get", stateKeySecret}:           true,
+		{"kwatch", "", "secrets", "", "update", stateKeySecret}:        true,
 	}
 	for name, documents := range rbacManifests(
 		t, "watch.secrets=false", "license.key=KW1-x") {
@@ -224,6 +229,60 @@ func TestHelmRendersTheLicenseRoleOnlyWithAKey(t *testing.T) {
 			if !granted(grants, access) {
 				t.Errorf("%s: the Role does not grant %+v", set, access)
 			}
+		}
+	}
+}
+
+// watch.configmaps=false removes every ConfigMap permission in both
+// chart modes and passes the switch to kwatch.
+func TestHelmWatchConfigMapsFalseGrantsNoConfigMapAccess(t *testing.T) {
+	for name, documents := range rbacManifests(t, "watch.configmaps=false") {
+		grants := manifestGrants(t, documents, "kwatch")
+		for g := range grants {
+			if g.resource == "configmaps" ||
+				(g.resource == "*" && (g.group == "" || g.group == "*")) {
+				t.Errorf("%s grants %s on %s/%s", name, g.verb, g.group,
+					g.resource)
+			}
+		}
+		checks := kube.WithoutResource(
+			rbac.Checks("kwatch", helmLease, true), kube.ConfigMapsResource)
+		for _, access := range checks {
+			if !granted(grants, access) {
+				t.Errorf("%s does not grant %+v", name, access)
+			}
+		}
+	}
+	documents := renderHelm(t, "../../deploy/chart",
+		"--set", "watch.configmaps=false")
+	deployment := findManifestKind(t, documents, "Deployment")
+	if !hasEnv(t, deployment, "KWATCH_WATCH_CONFIGMAPS", "false") {
+		t.Error("KWATCH_WATCH_CONFIGMAPS=false is not passed to kwatch")
+	}
+	documents = renderHelm(t, "../../deploy/chart")
+	deployment = findManifestKind(t, documents, "Deployment")
+	if hasEnv(t, deployment, "KWATCH_WATCH_CONFIGMAPS", "false") {
+		t.Error("ConfigMaps must be watched by default")
+	}
+}
+
+// The chart ships the digest key Secret empty, so kwatch needs no create.
+func TestHelmShipsTheKeySecretsEmpty(t *testing.T) {
+	documents := renderHelm(t, "../../deploy/chart", "--namespace", "kwatch")
+	for _, name := range []string{digestKeySecret, stateKeySecret} {
+		found := false
+		for _, doc := range documents {
+			if doc.GetKind() != "Secret" || doc.GetName() != name {
+				continue
+			}
+			found = true
+			if _, has, _ := unstructured.NestedMap(
+				doc.Object, "data"); has {
+				t.Errorf("the %s Secret must ship without data", name)
+			}
+		}
+		if !found {
+			t.Fatalf("the chart does not ship the %s Secret", name)
 		}
 	}
 }

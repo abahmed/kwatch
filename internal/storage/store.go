@@ -53,42 +53,6 @@ var (
 	openTimeout        = 5 * time.Second
 )
 
-// Options configures Open.
-type Options struct {
-	// Now is the clock used for record timestamps, expiry and
-	// retention. It is required.
-	Now func() time.Time
-	// SizeCap is the logical size limit the compactor enforces. Open
-	// copy-compacts a file that grew a quarter past it (shrink.go). Zero
-	// means DefaultSizeCap.
-	SizeCap int64
-	// FreeSpace reports the free bytes on the volume holding a path. It
-	// guards the startup copy; nil uses the operating system.
-	FreeSpace func(path string) (uint64, error)
-	// VolumeLimit is the real size limit of the volume holding the
-	// file, when it is smaller than what the file system reports. An
-	// emptyDir with a sizeLimit reports the node's disk, but the kubelet
-	// evicts the Pod once the volume passes its sizeLimit; pass that
-	// limit here. The free space for the startup copy is then at most
-	// VolumeLimit minus the bytes already in the file's directory. Zero
-	// trusts FreeSpace alone.
-	VolumeLimit int64
-	// DeferRepair opens the file in inspect state: nothing is written
-	// before the first Claim, which the caller makes only once it holds
-	// the Lease. The file is opened read-only (a missing file is not
-	// created, and reads find nothing), an unusable file is not
-	// deleted, and an oversized one is not rewritten until Claim.
-	// Pending reports what Claim will do. False repairs during Open.
-	DeferRepair bool
-	// SkipPageCheck, with DeferRepair, skips the walk over every page
-	// the open does (seconds on a large file). It is for a short peek
-	// that reads a few values and closes, before the real open checks
-	// the file: a damaged page can then make a read panic instead of
-	// failing the open, so the caller must recover. Never Claim such a
-	// handle.
-	SkipPageCheck bool
-}
-
 // Store is a handle on an open state file. Handles from Open start
 // unclaimed: they can read but not write. Claim binds a handle to one
 // claim epoch for its whole life.
@@ -106,6 +70,9 @@ type file struct {
 	free    freeSpaceFunc
 	// volumeLimit is Options.VolumeLimit; zero means no volume budget.
 	volumeLimit int64
+	// cipher opens sealed values; encrypt says new writes are sealed.
+	cipher  *Cipher
+	encrypt bool
 
 	// gate keeps writes out while the file is rewritten or claimed:
 	// writes hold it shared, those two hold it exclusively. Take it
@@ -147,6 +114,9 @@ func Open(path string, options Options) (*Store, error) {
 	if options.Now == nil {
 		return nil, errors.New("store: clock is required")
 	}
+	if options.Encrypt && options.Cipher == nil {
+		return nil, ErrEncryptedNoKey
+	}
 	opening := startStep("open")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("store: create directory: %w", err)
@@ -155,6 +125,7 @@ func Open(path string, options Options) (*Store, error) {
 		path: path, now: options.Now,
 		sizeCap: capOrDefault(options.SizeCap), free: freeSpaceOf(options),
 		volumeLimit: options.VolumeLimit, writes: newGenerations(),
+		cipher: options.Cipher, encrypt: options.Encrypt && options.Cipher != nil,
 		done: make(chan struct{}),
 	}
 	var db *bolt.DB
@@ -175,6 +146,9 @@ func Open(path string, options Options) (*Store, error) {
 		if err := f.repair(); err != nil {
 			return nil, err
 		}
+	}
+	if err := f.checkOpenKey(options.SkipPageCheck); err != nil {
+		return nil, err
 	}
 	logOpened(path, options.DeferRepair, f.absent, opening.end())
 	return &Store{file: f}, nil
@@ -356,6 +330,9 @@ func (f *file) claimInto(handle *Store) (uint64, error) {
 	var lastCopy, lastLogical int64
 	err = f.db.Update(func(tx *bolt.Tx) error {
 		meta := tx.Bucket(metaBucket)
+		if err := f.claimKey(meta); err != nil {
+			return err
+		}
 		epoch = readUint(meta.Get(epochKey)) + 1
 		lastCopy = int64(readUint(meta.Get(lastCopyKey)))
 		lastLogical = int64(readUint(meta.Get(lastCopyLogicalKey)))

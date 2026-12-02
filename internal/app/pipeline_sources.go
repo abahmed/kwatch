@@ -26,6 +26,8 @@ func typedSourceConfig(
 		Answered:    deps.clients.Answers.Count,
 		// watch.secrets: false leaves Secrets unwatched.
 		DisableSecrets: !deps.runtime.Application().WatchSecrets,
+		// watch.configmaps: false leaves ConfigMaps unwatched.
+		DisableConfigMaps: !deps.runtime.Application().WatchConfigMaps,
 		// Helm release Secrets are watched for their labels only.
 		Metadata: deps.clients.Metadata,
 	}

@@ -147,14 +147,20 @@ health port, so do not expose that port outside the cluster; read it with
 from the node ranges in `networkPolicy.kubeletCIDRs`, and from the peers you
 list in `networkPolicy.healthIngressFrom`.
 
-The Helm chart includes an opt-in NetworkPolicy template. With its default
+The Helm chart renders a NetworkPolicy by default, and `deploy/deploy.yaml`
+ships the same policy. Opt out with `networkPolicy.enabled: false` (or delete
+the policy from the raw manifest); add your own egress rules with
+`networkPolicy.extraEgress`. With the default
 `networkPolicy.allowDefaults: true` it admits the health port to its own
 namespace, to the `networkPolicy.kubeletCIDRs` nodes and to the scrapers in
 `networkPolicy.healthIngressFrom` (a list of `namespaceSelector`,
 `podSelector` or `ipBlock` peers, for example your Prometheus namespace). Most
 network plugins always let a node reach its own pods, so kubelet probes work
-without more; if yours enforces policy on node traffic, set `kubeletCIDRs`.
-It allows egress to DNS, to TCP
+without more (Kubernetes does not let a NetworkPolicy block a pod's own
+node); if yours enforces policy on node traffic, set `kubeletCIDRs`.
+It allows egress to DNS, to TCP 443 on any address for `api.kwatch.dev`
+(license and telemetry), `api.github.com` (update check) and HTTPS providers,
+to TCP
 `networkPolicy.apiServerPorts` (443 and 6443) on any address, which covers the
 Kubernetes API server and HTTPS notification providers, and to the kubelet on
 every node (`networkPolicy.kubeletPort`, default 10250) for node stats. Set
@@ -167,12 +173,15 @@ DNS pods in `kube-system` for the DNS request and SERVFAIL rates.
 `networkPolicy.apiServerPorts` must list at least one port, because an empty
 egress port list would admit all egress.
 
-The defaults do not cover what your own configuration makes kwatch dial:
+In-cluster traffic is open on every port (`networkPolicy.allowClusterEgress`,
+on by default), so receivers and probe targets that run in the cluster work
+without extra rules. The defaults do not cover what your own configuration
+makes kwatch dial outside the cluster:
 active probe targets (`http`, `tcp`, `dns`), every `autoServices` Service
 and `autoDependencies` endpoint, the `app.proxyURL` port, and heartbeat or
 provider URLs on a port other than 443. With the policy enabled they fail
 (for example, active probes report every target down) until you open them
-with `networkPolicy.extraEgressPorts`, a precise `networkPolicy.egress` rule,
+with `networkPolicy.extraEgressPorts`, a precise `networkPolicy.extraEgress` rule,
 or, when you accept unrestricted egress from the pod,
 `networkPolicy.allowProbeEgressAll: true`. `helm install` prints a warning
 when the policy is on and active probes or a proxy are configured. Add
@@ -772,6 +781,45 @@ copy.
 real limit. An `emptyDir` loses all state when the Pod is rescheduled; use it
 only for evaluation.
 
+### Encrypting the state file
+
+kwatch runs once per cluster. Its key Secrets `kwatch-digest-key` and
+`kwatch-state-key` have fixed names and are kept on uninstall, so a reinstall
+under the same release name picks up the same keys. Helm refuses a different
+release name in that namespace while the old Secrets exist; add
+`--take-ownership` to adopt them and keep the encrypted state readable.
+
+Set `state.encryption.enabled: true` (chart: `config.state.encryption.enabled`)
+to encrypt the state file at rest. Every stored value is sealed with
+AES-256-GCM; the timestamp header stays readable so retention and the size cap
+work without the key. The key is generated into the Secret `kwatch-state-key`
+in kwatch's namespace, which the installer manifests and the chart ship empty
+with a Role limited to `get` and `update` on that one name. The key is never on
+the state volume, so a copy of the volume cannot be read.
+
+- **Turning it on** encrypts the existing file during the next compaction pass,
+  in small transactions, with no downtime. New writes are sealed at once.
+- **Turning it off** writes the values back plain in the same way. The key must
+  still be in the Secret until the pass finishes; kwatch then forgets it.
+- **Keep the Secret.** The chart keeps it on `helm uninstall`. Without its key
+  an encrypted file cannot be opened.
+- **Failures stop the start, never fall back to plaintext.** If encryption is on
+  and the Secret cannot be read or written, kwatch exits with
+  `state encryption key unavailable ... refusing to store state in plaintext`.
+  A file encrypted with another key, or with no key available, stops with
+  `state file was encrypted with a different key` or `state file is encrypted
+  but no encryption key is available`; `/health` shows the state store as
+  failed. A single value that fails authentication (tampering or damage) is
+  skipped and counted like any corrupt value.
+- **Cost.** Sealing a 2 KiB value adds microseconds; a write is dominated by
+  the disk sync (about 38 ms either way in the benchmark, within noise). The
+  first pass over a file rewrites every value: about 3 s for 5,000 values of
+  2 KiB on a laptop.
+- **Not covered.** The start-up edition check and the last-good overlay peek at
+  the file without the key, so with encryption on they read as unavailable and
+  fall back (the edition settles once the leader holds the key). Values are not
+  bound to their bucket and key.
+
 ## Capturing an incident
 
 Kwatch always keeps a flight recording: the observations its sources hand
@@ -1242,10 +1290,10 @@ groups:
 
 The chart value `rbac.mode` selects the cluster read access:
 
-- `least-privilege` is the chart default; see below. Set
+- `least-privilege` is the chart default and the list in the raw
+  `deploy/deploy.yaml`; see below. Set
   `rbac.mode=full` to watch custom resources and kinds added later.
-- `full` (the raw `deploy/deploy.yaml` manifest, and the chart with
-  `rbac.mode: full`) grants
+- `full` (the chart with `rbac.mode: full`) grants
   `list` and `watch` on every resource in every API group, so the dynamic
   source can watch any built-in or custom kind, including CRDs installed
   later. `get` is granted only on namespaces, nodes, `nodes/stats`,

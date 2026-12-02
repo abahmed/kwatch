@@ -102,10 +102,13 @@ stringData:
     # ── Watched resources ─────────────────────────────────
     # watch:
     #   secrets: true              # false: no Secret watch or RBAC needed
+    #   configmaps: true           # false: no ConfigMap watch or RBAC needed
 
     # ── Upgrader ──────────────────────────────────────────
     upgrader:
       disableUpdateCheck: <boolean>
+      # notifyProviders: [<provider>]  # configured providers that get the
+      #                                # update notice; empty = all
 
     # ── CRD watcher ───────────────────────────────────────
     # crd:

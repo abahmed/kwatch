@@ -38,6 +38,9 @@ type SourceConfig struct {
 	// Secret is then never synced or verifiable, so checks that need
 	// Secrets report that they cannot verify instead of guessing.
 	DisableSecrets bool
+	// DisableConfigMaps leaves ConfigMaps unwatched (watch.configmaps:
+	// false), with the same effect on the checks that need them.
+	DisableConfigMaps bool
 	// Metadata, when set, watches the labels of Helm's release Secrets
 	// (helm_release_source.go). Nil leaves Helm releases unwatched.
 	Metadata metadata.Interface
@@ -174,7 +177,7 @@ func NewSource(cfg SourceConfig) (*Source, error) {
 	}
 	join := NewConfigJoin().WithModel(cfg.Model)
 	for _, r := range registrations() {
-		if cfg.DisableSecrets && r.resource == SecretsResource {
+		if cfg.disables(r.resource) {
 			s.disabled = append(s.disabled, r)
 			continue
 		}

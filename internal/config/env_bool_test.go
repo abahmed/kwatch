@@ -73,3 +73,24 @@ func TestLogFormatterMustBeTextOrJSON(t *testing.T) {
 		}
 	}
 }
+
+func TestRedactEntropyEnvironmentOverridesFile(t *testing.T) {
+	c := DefaultConfig()
+	t.Setenv(redactEntropyEnv, "off")
+	applyEnvironmentOverrides(c)
+	if c.Redact.Entropy {
+		t.Fatal("KWATCH_REDACT_ENTROPY=off must turn entropy off")
+	}
+}
+
+func TestValidateRefusesBadRedactPattern(t *testing.T) {
+	c := DefaultConfig()
+	c.Redact.ExtraPatterns = []RedactPattern{{Name: "bad", Pattern: "("}}
+	if errs := validateRedact(c); len(errs) != 1 {
+		t.Fatalf("want one error, got %v", errs)
+	}
+	c.Redact.ExtraPatterns = []RedactPattern{{Pattern: `(x_)\S+`}}
+	if errs := validateRedact(c); len(errs) != 0 {
+		t.Fatalf("good pattern refused: %v", errs)
+	}
+}

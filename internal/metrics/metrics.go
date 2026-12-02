@@ -48,6 +48,7 @@ type Registry struct {
 	TelemetryFailures        [5]atomic.Int64
 	RenderedDetailsOmitted   atomic.Int64
 	RedactedValues           atomic.Int64
+	RedactedEntropy          atomic.Int64
 	StorageResets            [3]atomic.Int64
 	StorageCorruptRecords    atomic.Int64
 	StorageExpired           atomic.Int64
@@ -253,6 +254,9 @@ var scalarMetrics = []scalarMetric{
 	counter("kwatch_redacted_values_total",
 		"Sensitive values redacted before rendering",
 		func(r *Registry) int64 { return r.RedactedValues.Load() }),
+	counter("kwatch_redacted_entropy_total",
+		"Values redacted only because they looked like random secrets",
+		func(r *Registry) int64 { return r.RedactedEntropy.Load() }),
 	counter("kwatch_storage_corrupt_records_total",
 		"Stored values skipped because they did not decode",
 		func(r *Registry) int64 { return r.StorageCorruptRecords.Load() }),

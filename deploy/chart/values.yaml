@@ -56,6 +56,14 @@ watch:
   # "disabled_by_config" in /health coverage, and checks that need
   # Secrets report that they cannot verify.
   secrets: true
+  # -- Watch ConfigMaps. They feed checks such as missing ConfigMap
+  # references and configuration-change causes; their values are hashed in
+  # kwatch's informer cache, and only host and endpoint values are kept.
+  # false removes every ConfigMap permission in both RBAC modes (rbac.mode=full
+  # then uses the explicit least-privilege list), stops the ConfigMap watch,
+  # lists ConfigMap as "disabled_by_config" in /health coverage, and checks
+  # that need ConfigMaps report that they cannot verify.
+  configmaps: true
 
 crd:
   # -- Install the cluster-wide KwatchConfig CRD with this release. The CRD
@@ -70,42 +78,51 @@ crd:
 # -- Time allowed for workers and persistence savers to stop cleanly.
 terminationGracePeriodSeconds: 60
 
-# -- Optional network isolation, disabled by default: the API server
-# address, the kubelet port and every alert provider differ per cluster,
-# and a policy that misses one silently stops monitoring or alerting.
-# Enable it once you know your egress. With allowDefaults the policy admits
-# the health port to its own namespace, the kubeletCIDRs nodes and the
-# scrapers in healthIngressFrom (not to every pod in the cluster) and lets
-# kwatch reach DNS, TCP
-# apiServerPorts on any address (the Kubernetes API server and HTTPS alert
-# providers) and the kubelet on every node (kubeletPort, for node stats),
-# limited to kubeletCIDRs when set (your node address ranges). Port 443
-# covers HTTPS alert providers. A provider on any other port needs it in
-# extraEgressPorts: the email provider uses SMTP (25, 465 or 587, matching
-# its configured port) and a custom webhook may use its own port. Use
-# ingress/egress for full rules (for example to limit a port to one
-# address). Set allowDefaults=false only when your own rules cover the API
-# server, kubelets and probes; without them kwatch cannot start.
+# -- Network isolation, on by default (secure by default). The policy
+# admits the health port (/health, /metrics, /status) to pods in kwatch's
+# own namespace only, plus the scrapers in healthIngressFrom and, when set,
+# the kubeletCIDRs nodes. Kubelet probes need no rule: Kubernetes does not
+# let a NetworkPolicy block traffic from a pod's own node, so the probes
+# keep working. Outbound traffic is limited to DNS (53), the Kubernetes API
+# server (apiServerPorts, any address because it differs per cluster), the
+# kubelet on every node (kubeletPort, for node stats, limited to
+# kubeletCIDRs when set), the cluster DNS metrics port (dnsMetricsPort, to
+# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (license and
+# telemetry), api.github.com (update check) and HTTPS alert providers. A
+# provider on any other port needs it in extraEgressPorts: the email
+# provider uses SMTP (25, 465 or 587, matching its configured port) and a
+# custom webhook may use its own port. extraEgress takes full NetworkPolicy
+# egress rules (for example to limit a port to one address). Opt out with
+# enabled=false, or set allowDefaults=false only when your own rules cover
+# the API server, kubelets and probes; without them kwatch cannot start.
 #
-# What the defaults do not cover (kwatch dials these itself):
+# In-cluster traffic (allowClusterEgress, on by default) is open on any port:
+# receivers, probe targets and Services that run in your cluster work as is.
+# What the defaults do not cover (kwatch dials these itself) when they are
+# outside the cluster:
 #   - activeProbeMonitor http/tcp/dns targets, and autoServices and
-#     autoDependencies targets (any Service or external address and port);
+#     autoDependencies targets on an external address and port;
 #   - app.proxyURL (the proxy's port);
 #   - alert providers and heartbeat URLs on a port other than 443.
-# With the policy on and none of these opened, active probes report every
+# With the policy on and none of these opened, external probes report every
 # target down and providers stop delivering. Open them with
 # extraEgressPorts or egress, or set allowProbeEgressAll to admit all egress
 # from the pod (ingress stays limited). The defaults do open the cluster DNS
 # metrics port (dnsMetricsPort, CoreDNS/kube-dns pods in kube-system), which
 # feeds the DNS request and SERVFAIL rates.
 networkPolicy:
-  enabled: false
+  enabled: true
   allowDefaults: true
   # -- Must list at least one port: an empty list would open all egress.
   apiServerPorts: [443, 6443]
   # -- Allow all egress from the pod, for active probes, autoServices,
   # autoDependencies, a proxy or providers on unusual ports.
   allowProbeEgressAll: false
+  # -- Allow egress to pods in any namespace on any port, so in-cluster alert
+  # receivers, active probe targets and Services work without extra rules.
+  # External egress stays limited to 443 and the ports you list. Set false
+  # to list in-cluster peers yourself in extraEgress.
+  allowClusterEgress: true
   # -- TCP port of the cluster DNS metrics endpoint; 0 omits the rule.
   dnsMetricsPort: 9153
   kubeletPort: 10250
@@ -120,6 +137,9 @@ networkPolicy:
   # -- Extra TCP egress ports open to any address, e.g. [587] for SMTP.
   extraEgressPorts: []
   ingress: []
+  # -- Extra NetworkPolicy egress rules, appended to the defaults (the
+  # same list the older `egress` key takes; both are rendered).
+  extraEgress: []
   egress: []
 
 # -- The chart sets KWATCH_MEMORY_LIMIT from the memory limit, and kwatch
@@ -310,6 +330,33 @@ podLabels: {}
 config:
   crd:
     enabled: true
+
+# /metrics bearer token. Unset leaves /metrics open (default). Set
+# tokenSecret to a Secret you created and /metrics needs
+# "Authorization: Bearer <token>"; /healthz and /readyz stay open.
+metrics:
+  tokenSecret: {}
+  #   name: kwatch-metrics
+  #   key: token
+
+# State retention and size (restart to change). Empty keeps the defaults:
+# incidents 168h after they resolve, changes 168h, evidence 720h,
+# recording 48h, maxSizeMiB 512. Set under config.state:
+#   config:
+#     state:
+#       retention: {incidents: 336h, changes: 168h, evidence: 720h, recording: 48h}
+#       maxSizeMiB: 1024
+#
+# Optional encryption of the state file at rest (default off, restart to
+# change). The key is generated into the Secret kwatch-state-key in the
+# release namespace, never on the state volume, so a copy of the volume
+# cannot be read. Turning it on encrypts the existing file during the next
+# compaction pass; turning it off writes it back plain and needs the key
+# still in the Secret. Keep the Secret (the chart keeps it on uninstall):
+# without its key an encrypted state file cannot be opened.
+#   config:
+#     state:
+#       encryption: {enabled: true}
 
 # kwatch Pro license. Without a key kwatch runs the Community edition and
 # makes no license call. kwatch reads the key from the KWATCH_LICENSE_KEY

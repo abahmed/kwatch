@@ -154,6 +154,14 @@ spec:
                   name: {{ include "kwatch.licenseSecretName" . }}
                   key: license-key
                   optional: true
+            {{- if (default dict .Values.metrics).tokenSecret }}
+            # Bearer token /metrics requires; /healthz and /readyz stay open.
+            - name: KWATCH_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.metrics.tokenSecret.name }}
+                  key: {{ .Values.metrics.tokenSecret.key | default "token" }}
+            {{- end }}
             # The dashboard settings and its Secret. optional: true lets
             # the pod start without the dashboard (Community, or the
             # dashboard disabled).
@@ -203,6 +211,12 @@ spec:
             - name: KWATCH_DASHBOARD_SECRET
               value: {{ include "kwatch.dashboardSecretName" . | quote }}
             {{- end }}
+            {{- end }}
+            {{- if eq (include "kwatch.watchConfigMaps" .) "false" }}
+            # watch.configmaps=false: matches the RBAC, which grants no
+            # ConfigMap access, even when config.yaml comes from a Secret.
+            - name: KWATCH_WATCH_CONFIGMAPS
+              value: "false"
             {{- end }}
             {{- if eq (include "kwatch.watchSecrets" .) "false" }}
             # watch.secrets=false: matches the RBAC, which grants no

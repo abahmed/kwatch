@@ -41,7 +41,7 @@ func (k Keyed[T]) PutUntil(key string, value T, expires time.Time) error {
 	if key == "" {
 		return ErrEmptyKey
 	}
-	data, err := encode(value, k.store.now(), expires)
+	data, err := k.store.encodeValue(value, k.store.now(), expires)
 	if err != nil {
 		return err
 	}
@@ -125,7 +125,7 @@ func (k Keyed[T]) Range(
 // decode returns the value, or false for a corrupt or expired one.
 func (k Keyed[T]) decode(data []byte) (T, bool) {
 	var out T
-	h, err := decodeValue(data, &out)
+	h, err := k.store.decodeValue(data, &out)
 	if err != nil {
 		k.store.skipCorrupt(k.bucket, err)
 		return out, false
@@ -144,7 +144,7 @@ func (k Keyed[T]) PurgeCorrupt() ([]string, error) {
 		var bad [][]byte
 		err := bucket.ForEach(func(key, data []byte) error {
 			var out T
-			if _, err := decodeValue(data, &out); err != nil {
+			if _, err := k.store.decodeValue(data, &out); err != nil {
 				bad = append(bad, append([]byte(nil), key...))
 			}
 			return nil
