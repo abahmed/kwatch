@@ -41,6 +41,7 @@ func runReplayExport(
 	}
 	sum, err := flight.Export(flight.ExportOptions{
 		StatePath: *state, Since: from, Until: to, Out: *dest,
+		Cipher: app.SideCipher(),
 	})
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "replay-export: %v\n", err)

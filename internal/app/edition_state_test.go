@@ -42,9 +42,19 @@ func stateFileWith(
 	t *testing.T, edition feature.Edition, exp time.Time,
 ) string {
 	t.Helper()
+	return stateFileWithOptions(t, edition, exp, storage.Options{})
+}
+
+// stateFileWithOptions is stateFileWith for a file opened with options,
+// such as an encrypted one.
+func stateFileWithOptions(
+	t *testing.T, edition feature.Edition, exp time.Time,
+	options storage.Options,
+) string {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "state.db")
-	store, err := storage.Open(path, storage.Options{
-		Now: func() time.Time { return stateNow }})
+	options.Now = func() time.Time { return stateNow }
+	store, err := storage.Open(path, options)
 	require.NoError(t, err)
 	_, err = store.Claim()
 	require.NoError(t, err)

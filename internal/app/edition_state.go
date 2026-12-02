@@ -89,7 +89,7 @@ func fileRunsPro(path string, now time.Time) (pro bool) {
 	}()
 	store, err := storage.Open(path, storage.Options{
 		Now: func() time.Time { return now }, DeferRepair: true,
-		SkipPageCheck: true,
+		SkipPageCheck: true, Cipher: SideCipher(),
 	})
 	if err != nil {
 		return false
