@@ -690,7 +690,9 @@ jobs:
           # Installer checksums: the manifests kwatch.sh fetches from
           # raw.githubusercontent.com/abahmed/kwatch/<tag>/, named by that
           # path and hashed from the tagged blobs (the bytes raw serves).
-          for f in deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/crd.yaml; do
+          for f in deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/crd.yaml \
+            deploy/config-catalog.tsv deploy/feature-catalog.tsv \
+            deploy/provider-catalog.tsv; do
             sum=$(git show "$TAG:$f" | sha256sum | awk '{print $1}')
             printf '%s  %s\n' "$sum" "$f"
           done > "$output/SHA256SUMS"
@@ -917,10 +919,14 @@ jobs:
             --certificate-identity-regexp='^https://github.com/abahmed/kwatch/.github/workflows/publish.yml@' \
             "$dir/SHA256SUMS"
           test "$(awk '{print $2}' "$dir/SHA256SUMS" | sort | tr '\n' ' ')" = \
-            "deploy/crd.yaml deploy/deploy-no-secrets.yaml deploy/deploy.yaml "
+            "deploy/config-catalog.tsv deploy/crd.yaml "
+            "deploy/deploy-no-secrets.yaml deploy/deploy.yaml "
+            "deploy/feature-catalog.tsv deploy/provider-catalog.tsv "
           base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG"
           mkdir -p "$dir/deploy"
-          for f in deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/crd.yaml; do
+          for f in deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/crd.yaml \
+            deploy/config-catalog.tsv deploy/feature-catalog.tsv \
+            deploy/provider-catalog.tsv; do
             curl -fsSL --retry 5 "$base/$f" -o "$dir/$f"
           done
           (cd "$dir" && sha256sum -c SHA256SUMS)
