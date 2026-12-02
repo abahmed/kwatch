@@ -65,11 +65,12 @@ func stateCipher(
 		return nil, nil
 	}
 	key := make([]byte, storage.KeySize)
-	if _, err := rand.Read(key); err != nil {
+	if _, err = rand.Read(key); err != nil {
 		return nil, fmt.Errorf("%w: %w", errStateKey, err)
 	}
-	if err := storeKeyField(ctx, secrets, secret, namespace,
-		stateKeySecret, stateKeyField, key); err != nil {
+	key, err = storeKeyField(ctx, secrets, secret, namespace,
+		stateKeySecret, stateKeyField, key)
+	if err != nil {
 		return nil, stateKeyError(true, err)
 	}
 	klog.InfoS("created the state encryption key", "component", "state",
