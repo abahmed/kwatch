@@ -105,7 +105,7 @@ func (s *Splunk) SendIncident(
 		"title":       m.ShortText(),
 		"message":     notification.Truncate(m.NoteText(), splunkFieldLimit),
 		"namespaces":  m.Route.Namespaces,
-		"reasons":     m.Route.Reasons,
+		"reasons":     m.Route.ShownReasons(),
 	}
 	if len(m.Output) > 0 {
 		event["output"] = boundLines(m.Output, splunkFieldLimit)

@@ -191,7 +191,8 @@ kwatch does not learn from user feedback. It reasons from the cluster:
 ## Messages
 
 - Sentences are built dynamically from the facts of the case.
-- One status emoji everywhere: 🔴 page, 🟠 notify, 🟡 low, ✅ resolved.
+- One status emoji everywhere: 🔴 page, 🟠 notify, 🟡 low, ✅ resolved,
+  ⚪ stopped watching while still not healthy.
 - No labels or sections, and no links except the optional "Open in dashboard" link when the dashboard is reachable.
 - The startup and upgrade notices are single sentences. Summaries and plain
   notices are not sent to PagerDuty, Opsgenie, GoAlert, Zenduty, Squadcast,

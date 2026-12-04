@@ -3,6 +3,7 @@ package scenarios
 import (
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	discoveryv1 "k8s.io/api/discovery/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -10,7 +11,8 @@ import (
 // scaleZeroScenarios are workloads scaled to zero replicas.
 func scaleZeroScenarios() []scenario {
 	return []scenario{scaledToZeroRouted(), scaledToZeroUnrouted(),
-		scaledToZeroBlueGreen(), scaledToZeroParked()}
+		scaledToZeroBlueGreen(), scaledToZeroParked(),
+		scaledToZeroParkedRewritten(), scaledToZeroParkedNewIngress()}
 }
 
 // scaledToZeroRouted: someone scales the shop API to zero while the
@@ -88,6 +90,89 @@ func scaledToZeroParked() scenario {
 			c.after(30 * time.Minute)
 		},
 	}
+}
+
+// scaledToZeroParkedRewritten: a Deployment parked at zero for weeks
+// whose GitOps tool and an operator keep writing to it, so the latest
+// write the API server records is always minutes old. The writes leave
+// the replicas alone: it stays a leftover in the digest, never news,
+// and it does not resolve and reopen with each write.
+func scaledToZeroParkedRewritten() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "scaled-to-zero-parked-rewritten",
+			Description: "A Deployment has been at zero replicas for " +
+				"thirty days while an Ingress still routes to its " +
+				"Service; a GitOps tool and an operator write to it " +
+				"every few minutes without changing its replicas.",
+			Root: "deployment/shop/api", Tier: "digest", MaxMessages: 2,
+			Tail: duration(15 * time.Minute),
+		},
+		build: func(c *cluster) {
+			w := parkedShop(c)
+			c.list(trafficIngress(c, "api", ""))
+			for i := range 12 {
+				c.after(7 * time.Minute)
+				manager := "argocd-controller"
+				if i%2 == 1 {
+					manager = "operator"
+				}
+				w.deployment = rewritten(w.deployment, manager, c.now)
+				c.update(w.deployment)
+			}
+		},
+	}
+}
+
+// scaledToZeroParkedNewIngress: a Deployment parked at zero for weeks
+// gets a new Ingress routing to its Service. Traffic starts reaching a
+// workload with no replicas: that is news, whatever the age of the
+// scale-down.
+func scaledToZeroParkedNewIngress() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "scaled-to-zero-parked-new-ingress",
+			Description: "A Deployment has been at zero replicas for " +
+				"thirty days when a new Ingress is created that routes " +
+				"to its Service.",
+			Root: "deployment/shop/api", Tier: "notify", MaxMessages: 2,
+			Tail: duration(15 * time.Minute),
+		},
+		build: func(c *cluster) {
+			parkedShop(c)
+			c.after(30 * time.Minute)
+			ing := trafficIngress(c, "api", "")
+			ing.CreationTimestamp = metav1.NewTime(c.now)
+			c.create(ing)
+			c.after(30 * time.Minute)
+		},
+	}
+}
+
+// parkedShop lists shop/api at zero replicas since thirty days ago, by
+// the API server's record, with its Service.
+func parkedShop(c *cluster) *workload {
+	c.list(c.node("n1", "zone-a"))
+	w := c.deployment("shop", "api", "registry.example.com/api:1.0", 0)
+	w.deployment = rewritten(w.deployment, "argocd-controller",
+		c.now.Add(-30*24*time.Hour))
+	c.list(w.objects())
+	c.list(clusterService(c, "shop", "api", 8080))
+	return w
+}
+
+// rewritten is d after a write by manager at at that leaves its spec
+// as it was.
+func rewritten(
+	d *appsv1.Deployment, manager string, at time.Time,
+) *appsv1.Deployment {
+	out := d.DeepCopy()
+	out.ManagedFields = []metav1.ManagedFieldsEntry{{
+		Manager:   manager,
+		Operation: metav1.ManagedFieldsOperationUpdate,
+		Time:      &metav1.Time{Time: at},
+	}}
+	return out
 }
 
 func buildScaledToZero(c *cluster, routed, otherServes bool) {

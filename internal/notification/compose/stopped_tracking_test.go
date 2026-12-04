@@ -54,7 +54,8 @@ func TestStoppedTrackingWorkloadIsShortOfReplicas(t *testing.T) {
 }
 
 // Both editions warn that a resolve at the cap is still not healthy,
-// under the resolved marker, so Community never reads as fixed.
+// under the neutral stopped marker, not the resolved one, so neither
+// reads as fixed. The status stays resolved: alerts still close.
 func TestStoppedTrackingWarnsOnBothEditions(t *testing.T) {
 	want := "kwatch stopped watching this after 2h; it is still not " +
 		"healthy, so check it yourself."
@@ -71,8 +72,11 @@ func TestStoppedTrackingWarnsOnBothEditions(t *testing.T) {
 			"keeps crashing.") {
 			t.Errorf("%s: lead missing: %q", name, m.Note)
 		}
-		if m.Marker != notification.MarkerResolved {
+		if m.Marker != notification.MarkerStopped {
 			t.Errorf("%s: marker = %q", name, m.Marker)
+		}
+		if m.Status != notification.StatusResolved {
+			t.Errorf("%s: status = %v", name, m.Status)
 		}
 	}
 }

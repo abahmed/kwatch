@@ -1,0 +1,25 @@
+10:01:15 settled
+🟠 Pod job-a-x7k2p in default (prod-eu-1) has waited three weeks for a node because no node matches its node affinity or node selector. No node fits: no node has the label role=role-x the pod selects; no node meets the pod's node affinity (kubernetes.io/arch=arm64). The scheduler says "0/7 nodes are available: 5 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. no…". The autoscaler can't add a node for it: "Failed to schedule pod, incompatible requirements, key role, role In [role-x] not in role In [role-c]; did not tolerate…". Affected: service-a and service-b. Fix: correct the node selector of job/job-a (now role=role-x). To see the pods' state and events, run kubectl describe pods job-a- -n default
+🟠 Pod job-a-x7k2p in default (prod-eu-1) has waited three weeks for a node because no node matches its node affinity or node selector.
+| 🟠 Pod **job-a-x7k2p** in **default** (**prod-eu-1**) has waited three weeks for a node because no node matches its node affinity or node selector.
+| No node fits: no node has the label role=role-x the pod selects; no node meets the pod's node affinity (kubernetes.io/arch=arm64).
+| The scheduler says
+| ```
+| 0/7 nodes are available: 5 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. no…
+| ```
+| The autoscaler can't add a node for it:
+| ```
+| Failed to schedule pod, incompatible requirements, key role, role In [role-x] not in role In [role-c]; did not tolerate…
+| ```
+| Affected: **service-a** and **service-b**.
+| Fix: correct the node selector of job/job-a (now role=role-x).
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods job-a- -n default
+| ```
+10:33:00 deleted while failing
+✅ Job job-a in default (prod-eu-1) was deleted after it failed; it never completed. It was failing for 30 minutes because no node matches its node affinity or node selector. Four pods were affected.
+✅ Job job-a in default (prod-eu-1) was deleted after it failed; it never completed.
+| ✅ Job job-a in default (**prod-eu-1**) was deleted after it failed; it never completed.
+| It was failing for 30 minutes because no node matches its node affinity or node selector.
+| Four pods were affected.

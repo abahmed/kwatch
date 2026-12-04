@@ -90,7 +90,7 @@ func (i *Incidentio) SendIncident(
 		Metadata: map[string]interface{}{
 			"cluster":    i.clusterName,
 			"namespaces": m.Route.Namespaces,
-			"reasons":    m.Route.Reasons,
+			"reasons":    m.Route.ShownReasons(),
 			"severity":   m.Route.Severity,
 		},
 	}

@@ -83,7 +83,7 @@ func TestBrowserOverviewCardsShareTheirRow(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": overviewFull()})
 	for _, w := range []int64{1440, 2000, 390} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			tab := pagingTab(t, srv, w, 900, "/activity", ".ov-week .pcard")
+			tab := pagingTab(t, srv, w, 900, "/", ".ov-week .pcard")
 			time.Sleep(300 * time.Millisecond)
 			got := strings.Split(evalString(t, tab, rowsProbe), "|")
 			if w == 1440 && got[0] != "" {

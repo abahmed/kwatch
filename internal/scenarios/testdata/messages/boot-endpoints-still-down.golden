@@ -9,12 +9,8 @@
 | ```
 | kubectl describe deployment api -n shop
 | ```
-10:15:15 settled
-🟠 Mutating webhook policy (prod-eu-1) is failing because service api in shop has no ready endpoints. It fails closed (failurePolicy Fail); no request has been rejected so far. To see the object's state and events, run kubectl describe mutatingwebhookconfiguration policy
-🟠 Mutating webhook policy (prod-eu-1) is failing because service api in shop has no ready endpoints.
-| 🟠 Mutating webhook **policy** (**prod-eu-1**) is failing because service **api** in **shop** has no ready endpoints.
-| It fails closed (failurePolicy Fail); no request has been rejected so far.
-| To see the object's state and events, run
-| ```
-| kubectl describe mutatingwebhookconfiguration policy
-| ```
+10:14:00 material change
+🟠 api in shop (prod-eu-1) is now also affecting mutating webhook policy: it has no ready pods behind service api. It is also affecting service api: it has no ready backends.
+🟠 api in shop (prod-eu-1) is now also affecting mutating webhook policy: it has no ready pods behind service api.
+| 🟠 **api** in **shop** (**prod-eu-1**) is now also affecting mutating webhook policy: it has no ready pods behind service **api**.
+| It is also affecting service api: it has no ready backends.

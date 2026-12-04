@@ -1649,17 +1649,25 @@ permission)", "not served by this cluster"). The body:
 | `syncedAt` | when every kind first finished its initial list (or gave up on it); absent while kwatch is still listing |
 | `discoveryComplete` | false when the last discovery of the API's kinds was partial |
 
-Each gap is `{kind, reason, detail, required, rule}`, `detail` a short
-sentence; each list holds at most 50 entries (`kinds.truncated` when
-cut; the discovered kinds are already capped by the dynamic source).
-`kindTotals` (`unreadable`, `unsynced`, `notWatched`) is the full count
-of each list, which the page uses for "+N more". For a
-`permission_denied` gap, `rule` is the ClusterRole rule that would allow
-it (`apiGroups`, `resources`, `verbs`), and `kinds.missingRules` holds
-one such rule per API group. The page turns them into a "Permission to
-add" box with the YAML to copy ("Add these rules to kwatch's ClusterRole,
-or use rbac.mode=full in the Helm chart"). It is the same state `/health`
-reports as `coverage`, with names; the reason codes are the same in both.
+Each gap is `{kind, reason, detail, required, optional, rule}`,
+`detail` a short sentence; each list holds at most 50 entries
+(`kinds.truncated` when cut; the discovered kinds are already capped by
+the dynamic source). `kindTotals` (`unreadable`, `optional`,
+`unsynced`, `notWatched`) is the full count of each list, which the page
+uses for "+N more". `optional` marks a refused kind kwatch's checks
+don't need, such as a custom resource: the default least-privilege role
+leaves it out on purpose. The page counts those apart ("40 optional,
+not in kwatch's role"), lists the needed ones first, and only the
+needed ones turn the bar amber, the "Permissions complete" check and the
+kwatch link's dot. For a `permission_denied` gap, `rule` is the
+ClusterRole rule that would allow it (`apiGroups`, `resources`, verbs
+`list` and `watch`), none for a kind named like a credential, and
+`kinds.missingRules` holds one such rule per API group, for the listed
+kinds only. The page turns them into a "Permission to add" box with the
+YAML to copy ("Add these rules to kwatch's ClusterRole, or use
+rbac.mode=full in the Helm chart"), and says when the rules cover fewer
+kinds than kwatch can't read. It is the same state `/health` reports as
+`coverage`, with names; the reason codes are the same in both.
 
 ## kwatch itself
 

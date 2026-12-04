@@ -202,12 +202,31 @@ func (e *Engine) readers(
 	}
 	out = append(out, e.preemptedPods(o.Entity)...)
 	out = append(out, e.jobRuns(o.Entity)...)
+	out = append(out, e.routedWorkloads(o)...)
 	if o.Kind != inventory.Gone && !update.Appeared {
 		return out
 	}
 	for _, relation := range referrers {
 		out = append(out, e.deps.Model.Related(
 			o.Entity, relation, inventory.Incoming)...)
+	}
+	return out
+}
+
+// routedWorkloads are, for an observation of what a route sends traffic
+// to, the workloads behind those Services: a new Ingress to a workload
+// at zero replicas is news (ScaledToZeroRouted) as soon as it routes.
+func (e *Engine) routedWorkloads(
+	o inventory.Observation,
+) []inventory.EntityID {
+	if o.Kind != inventory.Related || o.Relation != inventory.RoutesTo {
+		return nil
+	}
+	var out []inventory.EntityID
+	for _, service := range e.deps.Model.Related(o.Entity,
+		inventory.RoutesTo, inventory.Outgoing) {
+		out = append(out, kube.WorkloadsSelectedBy(e.deps.Model,
+			service)...)
 	}
 	return out
 }

@@ -1,0 +1,13 @@
+{
+  "name": "selector-no-pool-rollout",
+  "description": "A release adds a node selector that no node and no pool matches; the new pod is Pending, the scheduler and the autoscaler say so, and reverting the selector resolves the incident.",
+  "root": "scheduling//didn't match Pod's node affinity/selector",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//a1",
+    "node//b1",
+    "node//c1",
+    "scheduling//had untolerated taint(s)"
+  ]
+}

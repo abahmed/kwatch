@@ -176,18 +176,28 @@ func (m *Manager) quietSupersede(p *Incident, now time.Time) bool {
 // explanationLapsed reports that a finding of the announced incident
 // previous would now move to a root with no cause only because the
 // evidence that tied it to previous aged out, such as an event leaving
-// its window, while the root of previous still fails. It stays: nothing
-// about the failure changed. When the root itself is gone, as when a
-// node pool stops failing as a whole, the findings do disperse.
+// its window or an init container between two waits, while the root of
+// previous still fails. It stays: nothing about the failure changed.
+// When the root itself is gone, as when a node pool stops failing as a
+// whole, the findings do disperse.
 func (m *Manager) explanationLapsed(
-	previous string, where placement,
+	previous string, s detection.Finding, where placement,
 ) bool {
 	p := m.incidents[previous]
-	if p == nil || !wasAnnounced(p) || where.cause != nil {
-		return false
-	}
+	return p != nil && wasAnnounced(p) && m.noOutsideCause(s, where) &&
+		m.rootFails(p)
+}
+
+// rootFails reports an incident whose root still fails itself: the
+// root, or a pod or container of the root's own workload, has a failure
+// that is no symptom.
+func (m *Manager) rootFails(p *Incident) bool {
 	for member, s := range p.Members {
-		if member.Entity == p.Root && !s.Symptom && !s.Advisory {
+		if s.Symptom || s.Advisory {
+			continue
+		}
+		if member.Entity == p.Root || (m.model != nil &&
+			defaultRoot(m.model, member.Entity) == p.Root) {
 			return true
 		}
 	}

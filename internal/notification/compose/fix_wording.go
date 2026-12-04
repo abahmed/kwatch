@@ -48,6 +48,7 @@ var fixRules = []fixRule{
 	{fixSuffix("tolerations"),
 		"add the toleration the node taint needs to {o}", valueUnlessNone},
 	{fixSuffix("nodeSelector"), "correct the node selector of {o}", valueNow},
+	{fixSuffix("nodeAffinity"), "correct the node affinity of {o}", valueNow},
 	{fixExact("spec.selector"),
 		"correct the selector of {o} so it matches the pods", valueNow},
 	{fixExact("spec.ports"), "correct the ports of {o}", valuePorts},

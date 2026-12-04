@@ -1,0 +1,12 @@
+{
+  "name": "page-unchanged-for-weeks",
+  "description": "The only pod behind an Ingress crash-loops on the same error for three weeks.",
+  "root": "deployment/shop/api",
+  "tier": "page",
+  "maxMessages": 5,
+  "maxPages": 1,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "1h0m0s"
+}

@@ -79,3 +79,25 @@ func TestCoverageCountsEveryKindListInFull(t *testing.T) {
 		}
 	}
 }
+
+// The optional refusals, kinds kwatch's checks don't need, are counted
+// apart, in /api/coverage and in /api/status, never above the refusals.
+func TestCoverageCountsOptionalRefusalsApart(t *testing.T) {
+	got := withTotals(kube.Coverage{Kinds: kube.KindCoverage{
+		Watched: 54, Synced: 54, Optional: 178,
+		Reasons: map[string]int{kube.ReasonPermissionDenied: 180},
+	}})
+	want := KindTotals{Unreadable: 180, Optional: 178}
+	if got.KindTotals != want {
+		t.Errorf("totals = %+v, want %+v", got.KindTotals, want)
+	}
+	c := coverageTotals(got)
+	if c.Unreadable != 180 || c.Optional != 178 || c.Total != 234 {
+		t.Errorf("status coverage = %+v", c)
+	}
+	over := withTotals(kube.Coverage{Kinds: kube.KindCoverage{Optional: 9,
+		Reasons: map[string]int{kube.ReasonPermissionDenied: 4}}})
+	if over.KindTotals.Optional != 4 {
+		t.Errorf("optional over the refusals: %+v", over.KindTotals)
+	}
+}

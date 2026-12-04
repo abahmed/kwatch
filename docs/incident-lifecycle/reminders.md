@@ -7,6 +7,16 @@ Reminders say `still open` when nothing else changed (`reminderEvery` in
 
 - A page (or a held page) is said again once after `PageRemindAfter` (6h),
   then every `RemindEvery` (a week).
+- A page whose failure had no news for `PageUnchangedFor` (7 days, counted
+  as for `UnchangedFor` below) is lowered to Needs attention at its next
+  reminder, which becomes the one update that says so: "Failing unchanged
+  for 7 days: moved from urgent to needs attention. A new or worse failure
+  pages again." It reaches the thread and the pagers, adds no message, and
+  is reminded weekly from then on (`page_unchanged.go`). What its failure
+  looked like then is saved with the record (`Marks.PageEased`), so a
+  restart keeps it lowered; a new reason, a wider impact, a new cause or a
+  new release raises it back to a page as any rise does. A held page is
+  already Needs attention and is left alone.
 - An incident that has no message of its own (digest tier, or one a
   roll-up or summary only named and that never spoke since:
   `hasOwnMessage`) is said again after `ChronicRemindEvery` (a day), then

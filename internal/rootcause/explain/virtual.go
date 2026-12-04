@@ -208,23 +208,6 @@ func (v *view) schedulingHops(pod inventory.EntityID) []hop {
 		KindScheduling, "", reason)}}
 }
 
-// schedulerVerdict is the most common reason the scheduler gave for
-// not placing the pod, read from its findings' evidence.
-func (v *view) schedulerVerdict(pod inventory.EntityID) (string, bool) {
-	for _, f := range v.s.Findings[pod] {
-		for _, e := range f.Evidence {
-			if e.Label != "scheduler" {
-				continue
-			}
-			if blockers, _ := kube.ParseSchedulerMessage(
-				e.Value); len(blockers) > 0 {
-				return blockers[0].Reason, true
-			}
-		}
-	}
-	return "", false
-}
-
 // policyHops lead from a pod to the network policies selecting it, and
 // to those that stopped selecting it lately (endedPolicyHops).
 func (v *view) policyHops(pod inventory.EntityID) []hop {

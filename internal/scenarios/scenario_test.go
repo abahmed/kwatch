@@ -168,6 +168,7 @@ func library() []scenario {
 		startRuleScenarios(), wordingRuleScenarios(),
 		namespaceOutageScenarios(),
 		reopenScenarios(), jobLongScenarios(), scaleZeroScenarios(),
+		pageUnchangedScenarios(),
 		firstRolloutScenarios(), usageHistoryScenarios(), nodeOOMScenarios(),
 		selfCreatedScenarios(), fixRolloutScenarios(),
 		oomVerdictScenarios(), namespaceDeleteScenarios(),
@@ -230,6 +231,7 @@ func library() []scenario {
 		gap17Scenarios(), gap24Scenarios(),
 		removedControllerScenarios(), removedInstallScenarios(),
 		slowRecurrenceScenarios(), poolLateOnsetScenarios(),
+		selectorPoolScenarios(), initCrashPageScenarios(),
 	} {
 		out = append(out, group...)
 	}

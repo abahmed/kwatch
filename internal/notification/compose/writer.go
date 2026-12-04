@@ -2,6 +2,7 @@ package compose
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -294,12 +295,16 @@ func lowerFirst(value string) string {
 // announcement named (Incident.AnnouncedRoute, kept across restarts), or
 // a resolve with no members left would match no rule that asked for a
 // reason: a resolve takes the announced route whole, an update adds the
-// live members to it and keeps its live severity.
+// live members to it and keeps its live severity. Only the live
+// members' reasons are Current: a reason told before that cleared, or
+// that came with a member that left, still routes but no longer reads
+// as the incident's.
 func routeOfMessage(
 	action incident.Action, p incident.Incident,
 	members []detection.Finding,
 ) notification.Route {
 	live := route(p, members)
+	live.Current = slices.Clone(live.Reasons)
 	told := p.AnnouncedRoute
 	if action == incident.Announce || told == nil {
 		return live
@@ -315,6 +320,7 @@ func routeOfMessage(
 	return notification.Route{
 		Namespaces: mergeSorted(told.Namespaces, live.Namespaces),
 		Reasons:    mergeSorted(withoutRisks(told.Reasons), live.Reasons),
+		Current:    live.Current,
 		Severity:   live.Severity,
 		Owners:     mergeSorted(told.Owners, live.Owners),
 	}

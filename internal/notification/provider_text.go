@@ -135,7 +135,7 @@ func markerStatus(marker string) Status {
 		return StatusCritical
 	case MarkerLow:
 		return StatusLow
-	case MarkerResolved:
+	case MarkerResolved, MarkerStopped:
 		return StatusResolved
 	default:
 		return StatusWarning

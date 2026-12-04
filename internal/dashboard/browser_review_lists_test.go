@@ -36,25 +36,25 @@ func changingServer(
 	return srv
 }
 
-// The Overview's week line keeps its caveats: how many settled on
-// their own and, when kwatch was not running all week, how many days
-// the numbers are based on.
-func TestBrowserWeekLineKeepsItsCaveats(t *testing.T) {
+// The Overview's week keeps its caveats: how many settled on their own
+// and, when kwatch was not running all week, how many days the numbers
+// are based on.
+func TestBrowserWeekKeepsItsCaveats(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": offOverview()})
-	tab := pagingTab(t, srv, 1280, 900, "/", ".ov-weekline")
+	tab := pagingTab(t, srv, 1280, 900, "/", ".ov-week .ov-stats")
 	got := evalString(t, tab,
-		`document.querySelector(".ov-weekline").textContent`)
+		`document.querySelector(".ov-week").textContent`)
 	for _, want := range []string{"settled on their own",
-		"Based on 6 of 7 days", "The week in detail"} {
+		"Based on 6 of 7 days"} {
 		if !strings.Contains(got, want) {
-			t.Errorf("week line lacks %q: %q", want, got)
+			t.Errorf("week lacks %q: %q", want, got)
 		}
 	}
 }
 
-// Activity's week reads again with the other pages (a live change or
-// its interval), as the Overview's did.
-func TestBrowserActivityWeekRefreshes(t *testing.T) {
+// The Overview's week reads again with the rest of the page (a live
+// change or its interval).
+func TestBrowserOverviewWeekRefreshes(t *testing.T) {
 	var mu sync.Mutex
 	opened := 10
 	srv := changingServer(t, func(path string) any {
@@ -68,8 +68,8 @@ func TestBrowserActivityWeekRefreshes(t *testing.T) {
 		days[0]["opened"] = opened
 		return ov
 	})
-	tab := pagingTab(t, srv, 1280, 900, "/activity", ".act-week .ov-stats")
-	read := `document.querySelector(".act-week .ov-stat-n").textContent`
+	tab := pagingTab(t, srv, 1280, 900, "/", ".ov-week .ov-stats")
+	read := `document.querySelector(".ov-week .ov-stat-n").textContent`
 	before := evalString(t, tab, read)
 	mu.Lock()
 	opened = 40

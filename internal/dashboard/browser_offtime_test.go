@@ -42,7 +42,7 @@ func TestBrowserWeekChartMarksDaysKwatchWasOff(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": offOverview()})
 	for _, w := range []int64{390, 1440} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			tab := pagingTab(t, srv, w, 900, "/activity", ".ip-chart svg")
+			tab := pagingTab(t, srv, w, 900, "/", ".ip-chart svg")
 			got := strings.Split(evalString(t, tab, offChartProbe), "|")
 			if got[0] != "1" || got[1] != "1" {
 				t.Errorf("marked days: all %s, part %s", got[0], got[1])

@@ -159,7 +159,8 @@ func typedResources() map[Resource]bool {
 
 // planResource decides whether and how a discovered resource is watched.
 // Typed and excluded kinds are skipped: a typed kind keeps its typed
-// informer.
+// informer. A kind named like a credential (credentialKind) is watched
+// for metadata only, so the API server never sends its contents.
 func planResource(
 	gvr schema.GroupVersionResource, kind string, hasStatus bool,
 	typed map[Resource]bool,
@@ -181,6 +182,10 @@ func planResource(
 		p.tier, p.mode = tierOperator, WatchStatus
 	default:
 		p.tier, p.mode = tierCustom, WatchStatus
+	}
+	if p.tier != tierAnchor && credentialKind(gvr.Resource) {
+		// Credentials: only names and owners, never their contents.
+		p.mode = WatchMetadata
 	}
 	return p, true
 }

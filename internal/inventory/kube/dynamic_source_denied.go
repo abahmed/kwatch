@@ -68,13 +68,24 @@ func (d *DynamicSource) forgetSyncedDenials() {
 }
 
 // refusedSummaryLocked names the refused resource types, sorted, and how
-// many were refused for permission. The caller holds d.mu.
+// many were refused for permission. A type refused for permission that
+// this pass tries again is still named until its watch syncs: it is
+// running only until the API answers, and leaving it out would make the
+// list shrink and grow back at every retry. The caller holds d.mu.
 func (d *DynamicSource) refusedSummaryLocked() (types string, denied int) {
 	names := make([]string, 0, len(d.refused))
 	for gvr, f := range d.refused {
 		names = append(names, resourceName(gvr))
 		if f.reason == ReasonPermissionDenied {
 			denied++
+		}
+	}
+	for gvr := range d.denials {
+		if w, running := d.running[gvr]; running && !w.synced() {
+			if _, listed := d.refused[gvr]; !listed {
+				names = append(names, resourceName(gvr))
+				denied++
+			}
 		}
 	}
 	sort.Strings(names)
@@ -97,11 +108,23 @@ func (d *DynamicSource) refusedChanged(types string) bool {
 
 // logRefused writes one line for all the refused resource types of a
 // discovery pass, and again only when the list changes, instead of one
-// line per type at every retry.
+// line per type at every retry. An unchanged list goes to verbosity 2.
 func (d *DynamicSource) logRefused(types string, denied int) {
 	if d.refusedChanged(types) {
 		klog.InfoS("resource types unavailable; retried at a later "+
 			"rediscovery", "component", "inventory", "operation",
 			"discover", "permissionDenied", denied, "types", types)
+		return
 	}
+	if types != "" {
+		klog.V(2).InfoS("resource types still unavailable",
+			"component", "inventory", "operation", "discover",
+			"permissionDenied", denied)
+	}
+}
+
+// synced reports whether the watch's cache holds the whole list; a
+// watch not started yet has not.
+func (w *dynamicWatch) synced() bool {
+	return w.hasSynced != nil && w.hasSynced()
 }

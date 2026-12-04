@@ -78,34 +78,6 @@ type DynamicConfig struct {
 // into the watch budget.
 const notedWindow = time.Hour
 
-// DynamicStatus summarises the dynamic watch plan.
-type DynamicStatus struct {
-	// Watched counts running watches by mode; Synced those whose cache
-	// holds the whole list.
-	Watched map[WatchMode]int
-	Synced  int
-	// Skipped counts discovered types left out by the budget.
-	Skipped int
-	// Unavailable counts types that could not be watched: refused by
-	// the API, or metadata types without a metadata client.
-	Unavailable int
-	// Capped counts watched types with objects left out by an object
-	// cap; they are also counted in Watched.
-	Capped int
-	// Reasons counts skipped, unavailable and capped types by reason.
-	Reasons map[string]int
-	// Kinds lists at most MaxDynamicStatusKinds of those types, sorted;
-	// KindsTruncated is set when more were left out.
-	Kinds          []DynamicKind
-	KindsTruncated bool
-	// Ran is set once a discovery has finished; before that, or when
-	// dynamic discovery is off, there is no partial discovery to report.
-	Ran bool
-	// Complete is false when the last discovery was partial; it only
-	// means something when Ran is set.
-	Complete bool
-}
-
 // DynamicSource discovers every served list-and-watch resource type the
 // typed source does not cover and watches it in the mode its watch plan
 // assigns (watchplan.go).
@@ -240,9 +212,7 @@ func (d *DynamicSource) statusLocked() DynamicStatus {
 	now := d.failureNow()
 	note := func(gvr schema.GroupVersionResource, reason string) {
 		out.Reasons[reason]++
-		kinds = append(kinds, DynamicKind{
-			Resource: resourceName(gvr), Reason: reason,
-		})
+		kinds = append(kinds, dynamicKind(resourceName(gvr), reason))
 	}
 	for gvr, w := range d.running {
 		out.Watched[w.mode]++
@@ -271,6 +241,7 @@ func (d *DynamicSource) statusLocked() DynamicStatus {
 		}
 		note(gvr, issue.reason)
 	}
+	out.OptionalDenied = optionalDenied(kinds)
 	out.Kinds, out.KindsTruncated = boundDynamicKinds(kinds)
 	return out
 }

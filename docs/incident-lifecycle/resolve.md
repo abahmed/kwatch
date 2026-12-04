@@ -191,6 +191,20 @@ and ones restored from the state file. A quietly closed incident is not
 reopened as "failing again": a failure that gets worse opens a new one,
 which is announced as usual.
 
+## Closes without a message
+
+Some incidents close, or open again, without a decision: one that ends
+before alerting (`closeUntold`), a quiet supersede (`resolveQuietly`), an
+old problem retired (`retireOldProblems`), a reopen that recovered before
+its update (`closeUnheardReopen`), a settling incident merged into
+another (`reroot`), and the reopens (`reopen`, `reclaim`, `revive`). For
+an incident a decision was made for (`Revision` above zero) each step is
+noted (`audit_events.go`); the announcer takes them every tick and writes
+one audit line each, with `delivery` `unannounced`
+(`pipeline/audit_open.go`). The same file writes, once a UTC day and at
+each start, the line that lists the open incidents. A resolve's `into`
+is the incident it moved into (`SupersededBy`).
+
 ---
 
 Previous: [Reminders](./reminders.md) | Next: [Reopen and supersede](./reopen.md)

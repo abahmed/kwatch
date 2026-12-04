@@ -213,6 +213,14 @@ func TestSchedulingPlaceNamesTolerationsAndSelector(t *testing.T) {
 			"didn't match Pod's node affinity/selector")}
 	wantPlace(t, s.placeOf(selector, nil), "",
 		"spec.template.spec.nodeSelector", "disk=ssd")
+	f.setAttrs(pods[0], attrs{kube.AttrSchedulingSpec: inventory.Text(
+		`{"na":[[{"k":"kubernetes.io/arch","o":"In","v":["arm64"]}]]}`)})
+	f.findings[pods[0]] = []detection.Finding{{Entity: pods[0],
+		Evidence: []detection.Evidence{{Label: detection.EvidenceFitSelector,
+			Value: "kubernetes.io/arch=arm64"}}}}
+	wantPlace(t, f.snapshot().placeOf(selector, nil), "",
+		"spec.template.spec.affinity.nodeAffinity",
+		"kubernetes.io/arch=arm64")
 	short := Cause{Row: "scheduler-capacity", Covers: pods,
 		Root: inventory.CoreID(KindScheduling, "", "Insufficient cpu")}
 	if got := s.placeOf(short, nil); got != nil {

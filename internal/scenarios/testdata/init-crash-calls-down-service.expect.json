@@ -1,0 +1,15 @@
+{
+  "name": "init-crash-calls-down-service",
+  "description": "The init container of a Deployment fails calling a Service whose only pod cannot pull its image; one incident, rooted at the Service's Deployment, for two hours.",
+  "root": "deployment/shop/model-builder",
+  "tier": "page",
+  "maxMessages": 5,
+  "maxPages": 2,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/model-builder"
+  ],
+  "tail": "10m0s"
+}

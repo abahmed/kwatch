@@ -30,7 +30,7 @@ const (
 	levelNoPaging   = "paging-off"
 	levelNonProd    = "non-production"
 	// levelOwnStart is in own_start.go, levelYoungNetwork in
-	// young_node_page.go.
+	// young_node_page.go, levelPageUnchanged in page_unchanged.go.
 )
 
 // fixedLevel is the code of a tier fixedTier sets.
@@ -96,6 +96,9 @@ var levelTexts = map[string]string{
 	levelPageHeld: "Needs attention instead of Urgent: the same " +
 		"failure was Urgent less than " + format.Duration(RepageWindow) +
 		" ago.",
+	levelPageUnchanged: "Needs attention instead of Urgent: it has " +
+		"failed the same way for " + unchangedDays() + "; a new or " +
+		"worse failure makes it Urgent again.",
 	levelYoungNetwork: "Needs attention instead of Urgent: pods " +
 		"cannot get a network on a node that joined minutes ago, " +
 		"which usually settles by itself.",

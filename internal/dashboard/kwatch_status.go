@@ -61,14 +61,16 @@ type KwatchResponse struct {
 // KwatchCoverage is what kwatch reads, in totals (see /api/coverage
 // for the lists): Watched counts running watches and Synced those
 // whose cache holds the whole list; Unsynced counts kinds whose first
-// list has not finished, Unreadable those the API refuses and
-// NotWatched those turned off or over a budget. Total is every kind
+// list has not finished, Unreadable those the API refuses (Optional of
+// them not needed by kwatch's checks) and NotWatched those turned off
+// or over a budget. Total is every kind
 // kwatch knows of: Watched + Unreadable + NotWatched.
 type KwatchCoverage struct {
 	Watched            int       `json:"watched"`
 	Synced             int       `json:"synced"`
 	Total              int       `json:"total"`
 	Unreadable         int       `json:"unreadable"`
+	Optional           int       `json:"optional"`
 	Unsynced           int       `json:"unsynced"`
 	NotWatched         int       `json:"notWatched"`
 	AllNamespaces      bool      `json:"allNamespaces"`
@@ -153,7 +155,8 @@ func coverageTotals(c CoverageResponse) *KwatchCoverage {
 	t := c.KindTotals
 	return &KwatchCoverage{Watched: c.Kinds.Watched, Synced: c.Kinds.Synced,
 		Total:      c.Kinds.Watched + t.Unreadable + t.NotWatched,
-		Unreadable: t.Unreadable, Unsynced: t.Unsynced,
+		Unreadable: t.Unreadable, Optional: t.Optional,
+		Unsynced:   t.Unsynced,
 		NotWatched: t.NotWatched, AllNamespaces: c.Namespaces.All,
 		Namespaces:         c.Namespaces.Watched,
 		ExcludedNamespaces: c.Namespaces.Excluded, SyncedAt: c.SyncedAt}

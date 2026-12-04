@@ -1,0 +1,21 @@
+10:01:15 settled
+🟠 model-builder in shop (prod-eu-1) cannot pull its image. Nothing it depends on is failing. Service model-builder can't serve traffic. It runs a single replica. To see why the container cannot start, run kubectl describe pods model-builder- -n shop
+🟠 model-builder in shop (prod-eu-1) cannot pull its image.
+| 🟠 **model-builder** in **shop** (**prod-eu-1**) cannot pull its image.
+| Nothing it depends on is failing.
+| Service **model-builder** can't serve traffic.
+| It runs a single replica.
+| To see why the container cannot start, run
+| ```
+| kubectl describe pods model-builder- -n shop
+| ```
+10:04:00 material change
+🔴 model-builder in shop (prod-eu-1) is now also affecting service-a: it is stuck in init: container fetch-model has been waiting 3m for model-builder:80 (Service model-builder in shop has no ready endpoints). This is now critical.
+🔴 model-builder in shop (prod-eu-1) is now also affecting service-a: it is stuck in init: container fetch-model has been waiting 3m for model-builder:80 (Service model-builder in shop has no ready endpoints).
+| 🔴 **model-builder** in **shop** (**prod-eu-1**) is now also affecting service-a: it is stuck in init: container fetch-model has been waiting 3m for model-builder:80 (Service **model-builder** in **shop** has no ready endpoints).
+| This is now critical.
+10:14:00 material change
+🔴 model-builder in shop (prod-eu-1) now has no ready replicas (0 of 1). It is now also affecting service-a: it has no ready replicas (0 of 2).
+🔴 model-builder in shop (prod-eu-1) now has no ready replicas (0 of 1).
+| 🔴 **model-builder** in **shop** (**prod-eu-1**) now has no ready replicas (0 of 1).
+| It is now also affecting service-a: it has no ready replicas (0 of 2).

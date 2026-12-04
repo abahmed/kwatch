@@ -334,13 +334,16 @@
     if (t) {
       var line = "Watching " + KW.num(t.watched) + " of " + KW.num(t.total) + " " + H.kinds;
       c.appendChild(KW.el("p", "kp-mline", line));
-      c.appendChild(KW.viz.meter(t.watched, t.total, line, t.unreadable ? "warn" : "ok"));
+      // Optional kinds, left out of the default role on purpose, are
+      // not a fault: only the blocked ones the checks need warn.
+      var optional = Math.min(t.optional || 0, t.unreadable || 0), blocked = (t.unreadable || 0) - optional;
+      c.appendChild(KW.viz.meter(t.watched, t.total, line, blocked ? "warn" : "ok"));
       c.appendChild(KW.el("p", "pcard-note kp-note", H.kindsNote));
       // Only what is wrong: three zeros say nothing.
       // The same three words as the details below: watched, read,
-      // blocked (can't be read).
-      var wrong = [[t.unreadable, "blocked: can't be read", "bad"], [t.unsynced, "not read yet", "warn"],
-        [t.notWatched, "not watched", ""]].filter(function (x) { return x[0] > 0; });
+      // blocked (can't be read), and optional.
+      var wrong = [[blocked, "blocked: can't be read", "bad"], [t.unsynced, "not read yet", "warn"],
+        [t.notWatched, "not watched", ""], [optional, KW.coverageOptional, ""]].filter(function (x) { return x[0] > 0; });
       var stats = wrong.length ? c.appendChild(KW.el("ul", "kp-stats")) : null;
       wrong.forEach(function (x) {
         var li = stats.appendChild(KW.el("li", x[2]));

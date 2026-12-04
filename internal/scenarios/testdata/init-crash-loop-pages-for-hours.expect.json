@@ -1,0 +1,14 @@
+{
+  "name": "init-crash-loop-pages-for-hours",
+  "description": "The init container of both replicas of a routed Deployment waits for a Service whose pod cannot pull its image, then fails, for three hours with the back-off growing to five minutes; the page does not swing to the digest and back.",
+  "root": "deployment/shop/model-builder",
+  "tier": "page",
+  "maxMessages": 5,
+  "maxPages": 2,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

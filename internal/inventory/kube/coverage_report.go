@@ -46,16 +46,21 @@ type KindCoverage struct {
 	ByMode  map[string]int `json:"byMode"`
 	// Typed lists the built-in kinds kwatch always watches.
 	Typed []WatchedKind `json:"typed"`
-	// Unreadable lists kinds the API refused to kwatch (RBAC).
+	// Unreadable lists kinds the API refused to kwatch (RBAC), the
+	// ones its checks need first.
 	Unreadable []KindGap `json:"unreadable"`
+	// Optional counts the refused kinds its checks do not need
+	// (KindGap.Optional), the ones the list leaves out included.
+	Optional int `json:"optional,omitempty"`
 	// Unsynced lists kinds whose first list has not finished.
 	Unsynced []KindGap `json:"unsynced"`
 	// NotWatched lists kinds turned off by configuration, missing from
 	// the API, over the watch budget, or over their object cap.
 	NotWatched []KindGap `json:"notWatched"`
-	// MissingRules is the ClusterRole fix for every kind refused to
-	// kwatch: one rule per API group with get, list and watch on its
-	// refused resources. Nil when nothing is refused.
+	// MissingRules is the ClusterRole fix for the refused kinds listed:
+	// one rule per API group with list and watch on its refused
+	// resources, none for a kind named like a credential. Nil when
+	// there is none.
 	MissingRules []RBACRule `json:"missingRules,omitempty"`
 	// Reasons counts every gap by reason, the ones the lists leave out
 	// included.
@@ -75,11 +80,14 @@ type WatchedKind struct {
 // KindGap is one kind kwatch does not fully read, with the reason code
 // and a short explanation. Rule, set only for a kind refused by RBAC
 // (ReasonPermissionDenied), is the ClusterRole rule that grants it.
+// Optional marks a refused kind kwatch's checks do not need, such as a
+// custom resource the default least-privilege role leaves out.
 type KindGap struct {
 	Kind     string    `json:"kind"`
 	Reason   string    `json:"reason"`
 	Detail   string    `json:"detail"`
 	Required bool      `json:"required,omitempty"`
+	Optional bool      `json:"optional,omitempty"`
 	Rule     *RBACRule `json:"rule,omitempty"`
 }
 
@@ -197,6 +205,7 @@ func kindCoverage(in CoverageInput) KindCoverage {
 		out.add(gap)
 	}
 	out.MissingRules = missingRules(gaps)
+	out.Optional = max(in.Dynamic.OptionalDenied, optionalListed(gaps))
 	for _, s := range in.Unavailable {
 		out.Reasons[s.Reason]++
 	}
@@ -213,6 +222,17 @@ func kindCoverage(in CoverageInput) KindCoverage {
 	return out
 }
 
+// optionalListed counts the optional refused kinds among gaps.
+func optionalListed(gaps []KindGap) int {
+	n := 0
+	for _, gap := range gaps {
+		if gap.Optional {
+			n++
+		}
+	}
+	return n
+}
+
 // refusedKinds are the typed kinds the API refuses to kwatch, by
 // resource key.
 func refusedKinds(unavailable []SourceStatus) map[string]bool {
@@ -226,8 +246,9 @@ func refusedKinds(unavailable []SourceStatus) map[string]bool {
 }
 
 // kindGaps lists every typed and discovered kind that is not fully read,
-// sorted by kind. The discovered list is already bounded; the dynamic
-// source counts what it left out by reason.
+// the needed ones before the optional ones, then sorted by kind. The
+// discovered list is already bounded; the dynamic source counts what it
+// left out by reason.
 func kindGaps(in CoverageInput) []KindGap {
 	var gaps []KindGap
 	typed := append(append([]SourceStatus{}, in.Unavailable...),
@@ -246,9 +267,14 @@ func kindGaps(in CoverageInput) []KindGap {
 	for i := range gaps {
 		if gaps[i].Reason == ReasonPermissionDenied {
 			gaps[i].Rule = ruleFor(gaps[i].Kind)
+			gaps[i].Optional = optionalKind(gaps[i].Kind)
 		}
 	}
+	// The kinds kwatch needs first, so the bounded list keeps them.
 	sort.Slice(gaps, func(i, j int) bool {
+		if gaps[i].Optional != gaps[j].Optional {
+			return !gaps[i].Optional
+		}
 		if gaps[i].Kind != gaps[j].Kind {
 			return gaps[i].Kind < gaps[j].Kind
 		}

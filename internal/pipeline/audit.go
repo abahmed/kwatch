@@ -29,7 +29,6 @@ func AuditEntry(
 	entry := audit.Entry{
 		Timestamp: at, Action: auditActions[d.Action], Incident: p.ID,
 		Namespace:      p.Root.Namespace,
-		Reason:         strings.Join(m.Route.Reasons, ","),
 		Severity:       m.Route.Severity,
 		Root:           p.Root.String(),
 		Tier:           tierNames[p.Tier],
@@ -52,6 +51,7 @@ func AuditEntry(
 	case m.SkipPaging && entry.Delivery == "":
 		entry.Delivery = "chat"
 	}
+	entry.Reason, entry.RoutedReasons = auditReasons(m.Route)
 	entry.Steps, entry.StepsMore = auditSteps(m.Steps)
 	if m.Listed != nil {
 		entry.Opened, entry.Resolved = m.Listed.Opened, m.Listed.Resolved
@@ -65,12 +65,33 @@ func AuditEntry(
 	if p.Cause != nil {
 		entry.RootCause = redact.Stored(p.Cause.Summary)
 	}
-	if !p.Subject.IsZero() && p.Subject != p.Root {
-		entry.Subject = p.Subject.String()
-	}
+	linkedFields(&entry, d)
 	entry.Level = audit.LevelFor(entry.Tier)
 	entry.Message = audit.Describe(entry)
 	return entry
+}
+
+// linkedFields names what the messages are about when it is not the
+// root, and, for a resolve, the incident it moved into.
+func linkedFields(entry *audit.Entry, d incident.Decision) {
+	p := d.Incident
+	if d.Action == incident.Resolve {
+		entry.Into = p.SupersededBy
+	}
+	if !p.Subject.IsZero() && p.Subject != p.Root {
+		entry.Subject = p.Subject.String()
+	}
+}
+
+// auditReasons are the reasons of the failures that hold, and the
+// reasons the message was routed with when those are more: an update
+// still routes on what earlier messages named, which is history.
+func auditReasons(r notification.Route) (shown, routed string) {
+	shown = strings.Join(r.ShownReasons(), ",")
+	if all := strings.Join(r.Reasons, ","); all != shown {
+		routed = all
+	}
+	return shown, routed
 }
 
 // summaryItems bounds the incidents a roll-up entry names.

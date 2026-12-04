@@ -1,0 +1,13 @@
+{
+  "name": "selector-no-pool-pending-at-start",
+  "description": "kwatch starts where two Deployments and a Job have been Pending for weeks: their node selector or node affinity matches no node, and the autoscaler says no pool can make one. The message names the selector; fixing it resolves the incident.",
+  "root": "scheduling//didn't match Pod's node affinity/selector",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//a1",
+    "node//b1",
+    "node//c1",
+    "scheduling//had untolerated taint(s)"
+  ]
+}

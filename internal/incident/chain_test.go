@@ -105,15 +105,16 @@ func TestExplanationLapsedKeepsAFindingWhileTheRootFails(t *testing.T) {
 			own: {Entity: root, Reason: "R"}}}
 	m.incidents["old"] = p
 
-	assert.True(t, m.explanationLapsed("old", placement{}))
-	assert.False(t, m.explanationLapsed("old", placement{
+	none := detection.Finding{}
+	assert.True(t, m.explanationLapsed("old", none, placement{}))
+	assert.False(t, m.explanationLapsed("old", none, placement{
 		cause: &rootcause.CauseRecord{}}), "a real new cause is a revision")
 	delete(p.Members, own)
-	assert.False(t, m.explanationLapsed("old", placement{}),
+	assert.False(t, m.explanationLapsed("old", none, placement{}),
 		"nothing left that still fails")
 	p.Members[own] = detection.Finding{Entity: root, Reason: "R",
 		Symptom: true}
-	assert.False(t, m.explanationLapsed("old", placement{}),
+	assert.False(t, m.explanationLapsed("old", none, placement{}),
 		"a symptom is not the root failing")
 }
 

@@ -60,6 +60,7 @@ func (m *Manager) closeUntold(p *Incident, now time.Time) {
 		why = reasonMovedUntold
 	}
 	logResolved(p, now, Reason(why), true)
+	m.noteClosed(p, now, Reason(why))
 	if moved {
 		m.forget(p)
 	}

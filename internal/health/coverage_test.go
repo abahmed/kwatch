@@ -121,3 +121,26 @@ func TestCoverageReadsLegacyReasonNames(t *testing.T) {
 		t.Fatalf("kinds = %v", got.UnavailableKinds)
 	}
 }
+
+// /health keeps which refused kinds are optional and how many, so only
+// the needed ones read as a gap kwatch should not have.
+func TestCoverageKeepsTheOptionalRefusals(t *testing.T) {
+	server := newCoverageServer()
+	server.SetCoverage(CoverageSummary{Optional: 2,
+		Reasons: map[string]int{CoveragePermissionDenied: 3},
+		UnavailableKinds: []CoverageKind{
+			{Kind: "widgets.example.com", Reason: CoveragePermissionDenied,
+				Optional: true},
+			{Kind: "pods", Reason: CoveragePermissionDenied},
+		}})
+
+	got := server.Coverage()
+	if got.Optional != 2 || got.NeededDenied() != 1 {
+		t.Fatalf("optional = %d needed = %d", got.Optional,
+			got.NeededDenied())
+	}
+	if got.UnavailableKinds[0].Optional ||
+		!got.UnavailableKinds[1].Optional {
+		t.Fatalf("kinds = %+v", got.UnavailableKinds)
+	}
+}

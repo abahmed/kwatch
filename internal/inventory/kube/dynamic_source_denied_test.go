@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
@@ -57,6 +58,40 @@ func TestDynamicSourceLogsRefusedTypesOnlyWhenTheyChange(t *testing.T) {
 	assert.True(t, grown)
 	assert.False(t, emptied, "an empty list is never logged")
 	assert.True(t, back)
+}
+
+// A type refused for permission that a retry pass starts again stays
+// in the summary until its watch syncs: the logged list must not shrink
+// and grow back at every retry, which logged it again each time.
+func TestDynamicSourceSummaryKeepsTypesBeingRetried(t *testing.T) {
+	src := &DynamicSource{
+		refused: map[schema.GroupVersionResource]*refusal{},
+		running: map[schema.GroupVersionResource]*dynamicWatch{},
+	}
+	for _, r := range []string{"alphas", "widgets"} {
+		src.refused[gvrOf(r)] = &refusal{
+			kindIssue: kindIssue{"k", ReasonPermissionDenied}}
+		src.noteRefusal(gvrOf(r), ReasonPermissionDenied)
+	}
+	before, deniedBefore := src.refusedSummaryLocked()
+	require.True(t, src.refusedChanged(before))
+
+	// The retry pass starts the watches; the API has not answered yet.
+	for _, r := range []string{"alphas", "widgets"} {
+		delete(src.refused, gvrOf(r))
+		src.running[gvrOf(r)] = &dynamicWatch{
+			hasSynced: func() bool { return false }}
+	}
+	during, deniedDuring := src.refusedSummaryLocked()
+
+	assert.Equal(t, before, during)
+	assert.Equal(t, deniedBefore, deniedDuring)
+	assert.False(t, src.refusedChanged(during), "not logged again")
+
+	// A retried watch that synced is granted now: no longer named.
+	src.running[gvrOf("widgets")].hasSynced = func() bool { return true }
+	after, _ := src.refusedSummaryLocked()
+	assert.Equal(t, "alphas.example.com", after)
 }
 
 // passes returns, for the passes after the n-th permission refusal of

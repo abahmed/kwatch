@@ -51,7 +51,7 @@
     var named = name ? (name.name ? DONE : TODO) : PENDING;
     var channels = ((k && k.delivery) || []).length || ((s && s.perChannelHealth) || []).length;
     var t = (k && k.coverage) || {};
-    var blocked = (t.unreadable || 0) > 0 || !!(s && s.self && s.self.podLogsForbidden);
+    var blocked = KW.coverageBlocked(t) > 0 || !!(s && s.self && s.self.podLogsForbidden);
     var secrets = secretsState(cov);
     return [
       ["Cluster name", named, named === DONE ?
@@ -64,7 +64,7 @@
         "Add Slack, a pager or another channel under notifications in the chart's values."],
       ["Secrets watched", secrets, secrets ? "kwatch sees Secrets (only a hash of their data)." :
         "Let kwatch list and watch Secrets, so a missing or changed Secret can be named as a cause."],
-      ["Permissions complete", t.total || s ? !blocked : null, !blocked ? "kwatch can read everything it watches." :
+      ["Permissions complete", t.total || s ? !blocked : null, !blocked ? "kwatch can read every kind its checks need." :
         "kwatch can't read some kinds or pod logs: see what it can't read below, with the rules to add."]
     ];
   }

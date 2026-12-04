@@ -34,6 +34,9 @@ type blocker struct {
 	lift string
 	// taint is the taint a toleration would lift.
 	taint string
+	// selects is the node selector or affinity the node does not meet,
+	// as "role=role-x".
+	selects string
 	// resource, need and free describe a resource shortfall.
 	resource   string
 	need, free float64
@@ -117,15 +120,17 @@ func labelBlockers(spec kube.SchedulingSpec, n fitNode) []blocker {
 					" the pod selects",
 				all: "no node has the label " + key + "=" + want +
 					" the pod selects",
-				lift: "dropping the selector " + key + "=" + want})
+				lift:    "dropping the selector " + key + "=" + want,
+				selects: key + "=" + want})
 		}
 	}
 	if len(spec.NodeTerms) > 0 && !anyTermMatches(spec.NodeTerms, n.labels) {
 		affinity := requirementText(spec.NodeTerms[0])
 		out = append(out, blocker{kind: blockLabel,
-			text: "does not meet the pod's node affinity (" + affinity + ")",
-			all:  "no node meets the pod's node affinity (" + affinity + ")",
-			lift: "dropping its node affinity"})
+			text:    "does not meet the pod's node affinity (" + affinity + ")",
+			all:     "no node meets the pod's node affinity (" + affinity + ")",
+			lift:    "dropping its node affinity",
+			selects: affinity})
 	}
 	return out
 }

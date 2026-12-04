@@ -122,6 +122,11 @@ const (
 	// for this long: it is reminded at most once per UnchangedFor. A
 	// deletion stuck for a year is not worth a weekly message.
 	UnchangedFor = 30 * format.Day
+	// PageUnchangedFor is how long a page may go with no news before
+	// it is lowered to a notification (page_unchanged.go): it is
+	// reminded of weekly from then on, and a new or worse failure
+	// pages again.
+	PageUnchangedFor = format.Week
 )
 
 // Resolve holds.

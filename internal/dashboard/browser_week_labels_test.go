@@ -38,7 +38,7 @@ func TestBrowserWeekLabelsNeverOverlap(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": ov})
 	for _, w := range []int64{390, 1440} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			tab := pagingTab(t, srv, w, 900, "/activity", ".ip-chart svg")
+			tab := pagingTab(t, srv, w, 900, "/", ".ip-chart svg")
 			got := strings.SplitN(evalString(t, tab, weekLabelsProbe),
 				"|", 3)
 			if got[1] != "0" {

@@ -29,7 +29,8 @@ type autoscalerSignal struct {
 
 // addingReasons say a node is on its way; blockedReasons say none is.
 // The first two of each are cluster-autoscaler's, the others Karpenter's
-// and the general scaling failure events.
+// and the general scaling failure events. Karpenter's FailedScheduling
+// also says none is (kube.AutoscalerRefused).
 var (
 	addingReasons  = []string{kube.ReasonTriggeredScaleUp, kube.ReasonNominated}
 	blockedReasons = []string{kube.ReasonNotTriggerScaleUp,
@@ -45,7 +46,8 @@ func autoscalerOf(
 	found := false
 	for _, note := range ctx.Model.Notes(pod, ctx.Now.Add(-autoscalerWindow)) {
 		adding := slices.Contains(addingReasons, note.Reason)
-		if !adding && !slices.Contains(blockedReasons, note.Reason) {
+		if !adding && !slices.Contains(blockedReasons, note.Reason) &&
+			!kube.AutoscalerRefused(note) {
 			continue
 		}
 		if !found || note.At.After(latest.at) {

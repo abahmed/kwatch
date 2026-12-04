@@ -36,8 +36,11 @@ func (m *Manager) indexFormer(p *Incident) {
 // noteFormerMoved handles the former members of restored incidents that
 // are placed again: one back in its own incident is forgotten, one in
 // another incident is noted as moved, and its restored incident is
-// reshaped, so its problem title is written again (noteProblem).
+// reshaped, so its problem title is written again (noteProblem). Then
+// each title written for a member another incident holds now is due
+// (noteTitledMoved).
 func (m *Manager) noteFormerMoved(now time.Time) {
+	defer m.noteTitledMoved()
 	keys := slices.Collect(maps.Keys(m.formerOf))
 	slices.SortFunc(keys, func(a, b detection.Key) int {
 		return cmp.Or(compareIDs(a.Entity, b.Entity),

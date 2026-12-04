@@ -43,5 +43,6 @@ func (m *Manager) revive(p *Incident, now time.Time) {
 	p.RecoveringSince = time.Time{}
 	p.Fix, p.FixedBy = "", nil
 	m.noteOpened(p.ID)
+	m.noteReopened(p, now)
 	m.changed[p.ID] = true
 }

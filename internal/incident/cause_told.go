@@ -75,7 +75,11 @@ func (c *causeMemory) part(id string) string {
 // record keeps part as the cause told now.
 func (c *causeMemory) record(part string) {
 	c.last, c.known = part, true
-	h := causeHash(part)
+	c.remember(causeHash(part))
+}
+
+// remember adds h to the causes told, keeping the newest toldCausesMax.
+func (c *causeMemory) remember(h string) {
 	if slices.Contains(c.told, h) {
 		return
 	}
@@ -87,7 +91,33 @@ func (c *causeMemory) record(part string) {
 	c.told = told
 }
 
+// selfCause marks, among the causes told, a cause that blames the root
+// itself and adds nothing. Its identity is empty, like no cause at all,
+// so it needs a mark of its own; the fingerprint never reads it.
+const selfCause = "self:"
+
+// recordCause keeps the cause of the message p sends now as told.
+func (p *Incident) recordCause() {
+	id := causeIdentity(p)
+	p.causes.record(id)
+	if id == "" && p.Cause != nil {
+		p.causes.remember(causeHash(selfCause))
+	}
+}
+
 // causePart is the cause identity p's fingerprint reads.
+//
+// A cause that blames the root itself and adds nothing has an empty
+// identity (causeOwnIdentity), but it is no lost cause: the reasoning
+// still explains the incident, from the root this time. Once told, the
+// blame moving back to the root from a pod of its own workload is no
+// news, so the cause told last stays. The first time, it is news once
+// it holds, as any cause.
 func (p *Incident) causePart() string {
-	return p.causes.part(causeIdentity(p))
+	id := causeIdentity(p)
+	if id == "" && p.Cause != nil &&
+		slices.Contains(p.causes.told, causeHash(selfCause)) {
+		return p.causes.last
+	}
+	return p.causes.part(id)
 }

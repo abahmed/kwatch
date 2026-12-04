@@ -102,6 +102,7 @@ var causeCategories = map[string]string{
 	explain.RuleHelmReleaseFailed:           categoryRollout,
 	"image-drift":                           categoryImage,
 	"init-waits-on-service":                 categoryDependency,
+	"init-waits-on-backends":                categoryDependency,
 	"lease-holder-failing":                  categoryController,
 	"limit-range-rejects":                   categoryAdmission,
 	"liveness-kills-before-ready":           categoryProbe,

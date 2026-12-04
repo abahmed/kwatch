@@ -130,3 +130,34 @@ func TestCauseMemoryToldCauseReturningIsNoNews(t *testing.T) {
 	c.note("release", t0.Add(5*time.Minute+CauseHold))
 	assert.Equal(t, "", c.part("release"), "told before")
 }
+
+// Blame moving from a pod of the workload to the workload itself is
+// news once, when it holds: the reasoning now explains the incident from
+// the root (a caller failing on it, say). Once told, moving back to it
+// is a flip and no news. A cause that is gone (nil) is not marked.
+func TestCauseOnTheRootItselfIsNewsOnce(t *testing.T) {
+	root := entity(kube.KindDeployment, "api")
+	p := &Incident{Root: root}
+	p.causes.record("chain:ContainersNotReady")
+	self := &rootcause.CauseRecord{Rule: "self", Root: root}
+	t0 := time.Unix(1_700_000_000, 0)
+	hold := func(from time.Duration) string {
+		p.causes.note(causeIdentity(p), t0.Add(from))
+		p.causes.note(causeIdentity(p), t0.Add(from+CauseHold))
+		return p.causePart()
+	}
+
+	p.Cause = self
+	require.Equal(t, "", hold(0), "first time on the root: news")
+	p.recordCause()
+	p.Cause = nil
+	p.causes.record("chain:ContainersNotReady")
+	p.Cause = self
+	assert.Equal(t, "chain:ContainersNotReady", hold(time.Hour),
+		"back on the root, told before")
+
+	q := &Incident{Root: root}
+	q.recordCause()
+	assert.NotContains(t, q.causes.told, causeHash(selfCause),
+		"no cause is not a cause on the root")
+}

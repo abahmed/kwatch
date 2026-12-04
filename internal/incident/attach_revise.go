@@ -194,6 +194,7 @@ func (m *Manager) reroot(
 		p.Cause, p.CauseUnclear = target.Cause, target.CauseUnclear
 		p.Unverified = rootcause.MergeUnverified(
 			p.Unverified, target.Unverified)
+		m.noteMerged(target, now, p.ID)
 		m.drop(target)
 	}
 	m.unindex(p)

@@ -1,0 +1,33 @@
+10:05:15 settled
+🔴 api in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: missing key DB_PASSWORD". Its last run lasted ten seconds. Ingress shop and service api can't serve traffic. Users can't reach shop.example.com. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🔴 api in shop (prod-eu-1) keeps crashing.
+| 🔴 **api** in **shop** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with `panic: missing key DB_PASSWORD`.
+| Its last run lasted ten seconds.
+| Ingress **shop** and service **api** can't serve traffic.
+| Users can't reach shop.example.com.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```
+16:05:15 still open
+🔴 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still down, for six hours now. Nothing it depends on is failing.
+🔴 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still down, for six hours now.
+| 🔴 **api** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: missing key DB_PASSWORD`; still down, for six hours now.
+| Nothing it depends on is failing.
+16:05:15 tier lowered
+🟠 api in shop (prod-eu-1) has been failing unchanged for 7 days: moved from urgent to needs attention. A new or worse failure pages again.
+🟠 api in shop (prod-eu-1) has been failing unchanged for 7 days: moved from urgent to needs attention. A new or worse failure pages again.
+| 🟠 **api** in **shop** (**prod-eu-1**) has been failing unchanged for 7 days: moved from urgent to needs attention. A new or worse failure pages again.
+16:05:15 still open
+🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for two weeks now. Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for two weeks now.
+| 🟠 **api** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: missing key DB_PASSWORD`; still failing, for two weeks now.
+| Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+16:05:15 still open
+🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for three weeks now. Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for three weeks now.
+| 🟠 **api** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: missing key DB_PASSWORD`; still failing, for three weeks now.
+| Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.

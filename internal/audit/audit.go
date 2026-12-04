@@ -41,9 +41,15 @@ type Entry struct {
 	Action    Action    `json:"action"`
 	Incident  string    `json:"incident"`
 	Namespace string    `json:"namespace,omitempty"`
-	Reason    string    `json:"reason,omitempty"`
-	Severity  string    `json:"severity,omitempty"`
-	Root      string    `json:"root,omitempty"`
+	// Reason lists the reasons of the failures that hold when the
+	// message was written (a resolve: those it resolved).
+	Reason string `json:"reason,omitempty"`
+	// RoutedReasons lists the reasons the message was routed with, when
+	// they are more than Reason: an update keeps routing on what earlier
+	// messages named, so it reaches the same providers.
+	RoutedReasons string `json:"routedReasons,omitempty"`
+	Severity      string `json:"severity,omitempty"`
+	Root          string `json:"root,omitempty"`
 	// Subject is what people were told the incident is about, when it
 	// is not the root: a root that moved since the announcement keeps
 	// Root as it is now, and Subject says what the messages name.
@@ -73,6 +79,9 @@ type Entry struct {
 	ContentHash string `json:"contentHash,omitempty"`
 	// Previous is the resolved incident this one repeats, when linked.
 	Previous string `json:"previous,omitempty"`
+	// Into is the incident a resolved one moved into: superseded by
+	// it, handed over to it or merged into it. Additive.
+	Into string `json:"into,omitempty"`
 	// Considered lists the other causes the solver weighed, best first,
 	// as "root (row, confidence)", so a reader can see what was ruled
 	// out without the solver's full trace.
@@ -80,7 +89,8 @@ type Entry struct {
 	// Delivery says how the decision reaches people when not as a message
 	// of its own: "digest", "roll-up", "startup summary" or "joint recovery"
 	// when that message carries it, "unannounced" when nobody receives it (a
-	// resolve of an incident that never paged or spoke), "dropped" when
+	// resolve of an incident that never paged or spoke, a close or reopen
+	// without a decision, the daily open list), "dropped" when
 	// the digest took it in and left it out, "paging" when only
 	// alert-tracking providers receive it, "chat" for a resolve the
 	// paging providers skip. Empty for an ordinary message.
@@ -103,6 +113,11 @@ type Entry struct {
 	// grouped, unchanged and wake-up lines, bounded.
 	Lines     int      `json:"lines,omitempty"`
 	Summaries []string `json:"summaries,omitempty"`
+	// Open lists the IDs of every open incident that has audit lines,
+	// sorted and bounded, on the daily "open incidents" line; OpenCount
+	// says how many there are in all. Additive.
+	Open      []string `json:"open,omitempty"`
+	OpenCount int      `json:"openCount,omitempty"`
 	// Level and Message make the line readable in log tools: Level is
 	// info, warning or error by the tier, Message one short sentence
 	// built from the fields above. Both are additive; readers of older

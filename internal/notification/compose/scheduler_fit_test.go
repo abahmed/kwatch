@@ -65,3 +65,18 @@ func TestAutoscalerSentencesQuoteTheEvent(t *testing.T) {
 		t.Error("no autoscaler evidence means no sentence")
 	}
 }
+
+// Pods of one incident that say the same are said once.
+func TestFitSentencesSayEachClauseOnce(t *testing.T) {
+	line := pair(detection.EvidenceFit, "no node has the label "+
+		"role=role-x the pod selects")
+	facts := caseFacts{members: []detection.Finding{
+		{Evidence: []detection.Evidence{line}},
+		{Evidence: []detection.Evidence{line}}}}
+	got := fitSentences(facts)
+	want := "No node fits: no node has the label role=role-x the pod " +
+		"selects."
+	if len(got) != 1 || got[0].text != want {
+		t.Errorf("got %+v, want %q", got, want)
+	}
+}

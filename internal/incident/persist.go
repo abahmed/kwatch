@@ -161,6 +161,10 @@ type Record struct {
 	// restore without it and get one when their findings are back.
 	Problem     string `json:",omitempty"`
 	ProblemFull string `json:",omitempty"`
+	// TitledFor are the failing members Problem was written for,
+	// bounded like Members (problem_members.go). Older records restore
+	// without them and take their members as the baseline.
+	TitledFor []detection.Key `json:",omitempty"`
 	// Steps are the suggested steps of the last message; older records
 	// restore without them.
 	Steps []FixStep `json:",omitempty"`
@@ -255,6 +259,7 @@ func restoreSets(p *Incident, r Record) {
 	p.heldSince, p.ackIgnored = r.HeldSince, r.AckIgnored
 	p.ackAll, p.marks.Reported = r.AckAll, 0
 	p.Moved = Moved{Into: r.MovedInto, From: r.MovedFrom}
+	p.Pending.titledFor = restoredTitleSet(r)
 	for _, mode := range r.Modes {
 		if p.modes == nil {
 			p.modes = map[detection.Mode]struct{}{}

@@ -96,7 +96,7 @@ func TestDashboardCoverageCarriesTheMissingRBACRules(t *testing.T) {
 
 	want := kube.RBACRule{APIGroups: []string{""},
 		Resources: []string{"secrets"},
-		Verbs:     []string{"get", "list", "watch"}}
+		Verbs:     []string{"list", "watch"}}
 	require.Len(t, got.Unreadable, 1)
 	require.NotNil(t, got.Unreadable[0].Rule)
 	assert.Equal(t, want, *got.Unreadable[0].Rule)

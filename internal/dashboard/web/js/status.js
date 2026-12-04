@@ -4,8 +4,8 @@
    are off, alerts failed to send), one status tile, the active issues
    by alert level as one line, the issues to look at first, each
    with its why, in a list that scrolls after five (lookfit.js) and the releases and changes that caused
-   issues (only when there are any). Below that, the week in one line
-   (KW.weekLine; the whole week is on Activity). kwatch's
+   issues (only when there are any). Below that, the week: its
+   numbers, Day by day and its patterns (KW.insightsPart). kwatch's
    own health is on the kwatch page (kwatchpage.js), the change feed on
    Activity (activity.js). Data: /api/overview, /api/status
    (its insights and trends parts). */
@@ -294,8 +294,10 @@
   KW.statusView = function (main) {
     var etag = "", zoneNow = "", data = null, status = null, kw = null;
     // Made before pageView, which reads (read() below) right away.
-    // The week in one line; the whole of it is on Activity.
-    var weekLine = KW.el("div", "ov-weekbox");
+    // The week: its numbers, Day by day and its patterns.
+    var weekBox = KW.el("section", "ov-week ov-weekbox");
+    weekBox.id = "week";
+    var week = KW.insightsPart(weekBox);
     var pg = KW.pageView(main, { title: "Overview", read: read, conn: draw });
     var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
     var tileBox = pg.body.appendChild(KW.el("section"));
@@ -320,7 +322,7 @@
     // Only when a release or change caused an issue.
     var rel = pair.appendChild(KW.el("section", "pcard ov-act ov-rel"));
     rel.hidden = true;
-    pg.body.appendChild(weekLine);
+    pg.body.appendChild(weekBox);
     pg.body.hidden = true;
     // Bounds the issues list to about five rows; the rest scroll.
     var fitter = KW.lookFit(lookCard);
@@ -358,9 +360,7 @@
         if (r.status === 200 && r.data) {
           etag = r.etag;
           data = r.data;
-          weekLine.textContent = "";
-          var said = KW.weekLine(data.insights, data.trends);
-          if (said) weekLine.appendChild(said);
+          week.set(data.insights, data.trends);
           var c = data.counts || {};
           KW.updateBadge({ page: c.urgent || 0, notify: c.attention || 0,
             digest: c.low || 0, silent: c.quiet || 0 });

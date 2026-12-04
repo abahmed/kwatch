@@ -14,9 +14,10 @@ type RBACRule struct {
 	Verbs     []string `json:"verbs"`
 }
 
-// watchVerbs are what a watch needs: the initial list, the watch and the
-// reads of single objects.
-var watchVerbs = []string{"get", "list", "watch"}
+// watchVerbs are what a watch needs: the initial list and the watch.
+// Informers never get single objects, and the chart grants get only
+// where kwatch reads one.
+var watchVerbs = []string{"list", "watch"}
 
 // splitResourceKey reverses resourceKey: resources hold no dot, so the
 // first dot separates the resource from its group.
@@ -26,22 +27,27 @@ func splitResourceKey(key string) (resource, group string) {
 }
 
 // ruleFor is the rule that grants kwatch the watch of a kind refused to
-// it, named by its resource key ("pods", "certificates.cert-manager.io").
+// it, named by its resource key ("pods", "certificates.cert-manager.io");
+// nil for a kind named like a credential, which kwatch never asks for.
 func ruleFor(kind string) *RBACRule {
 	resource, group := splitResourceKey(kind)
+	if credentialKind(resource) {
+		return nil
+	}
 	return &RBACRule{
 		APIGroups: []string{group}, Resources: []string{resource},
 		Verbs: append([]string(nil), watchVerbs...),
 	}
 }
 
-// missingRules merges the rules of every refused kind into one rule per
-// API group, groups and resources sorted: the whole fix for the
-// ClusterRole, the kinds a bounded list leaves out included.
+// missingRules merges the rules of every refused kind in gaps into one
+// rule per API group, groups and resources sorted. gaps is bounded, so
+// the rules may cover fewer kinds than are refused; kinds named like a
+// credential get no rule.
 func missingRules(gaps []KindGap) []RBACRule {
 	byGroup := map[string]map[string]bool{}
 	for _, gap := range gaps {
-		if gap.Reason != ReasonPermissionDenied {
+		if gap.Reason != ReasonPermissionDenied || gap.Rule == nil {
 			continue
 		}
 		resource, group := splitResourceKey(gap.Kind)

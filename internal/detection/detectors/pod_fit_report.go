@@ -48,12 +48,38 @@ func (c *fitCase) verdict() []detection.Evidence {
 		out = append(out, detection.Evidence{Label: detection.EvidenceFit,
 			Value: globalText(b)})
 	}
+	if selector := c.selectorEvidence(global); len(selector) > 0 {
+		// No node meets the pod's own selector: what else holds each
+		// pool back does not matter until that is corrected.
+		return append(out, selector...)
+	}
 	volumes, served := c.volumeNodes(results)
 	out = append(out, volumes...)
 	groups = withoutNodes(groups, served)
 	out = append(out, groupEvidence(groups)...)
-	out = append(out, wouldFitEvidence(groups)...)
+	if len(global) == 0 {
+		// A blocker every node has stays when a pool's own is lifted:
+		// no such change alone would fit the pod.
+		out = append(out, wouldFitEvidence(groups)...)
+	}
 	return append(out, c.limitNotes(results)...)
+}
+
+// selectorEvidence names the pod's node selector or affinity when every
+// node of the cluster fails it. A sample of the nodes proves nothing
+// about the rest.
+func (c *fitCase) selectorEvidence(global []blocker) []detection.Evidence {
+	if c.total > len(c.nodes) {
+		return nil
+	}
+	var out []detection.Evidence
+	for _, b := range global {
+		if b.kind == blockLabel {
+			out = append(out, detection.Evidence{
+				Label: detection.EvidenceFitSelector, Value: b.selects})
+		}
+	}
+	return out
 }
 
 func fitNote(value string) []detection.Evidence {

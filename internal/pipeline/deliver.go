@@ -225,8 +225,10 @@ func (a *announcer) send(
 	if movedWithoutThread(written, spoke) {
 		msg.PagingOnly, msg.ChatCarrier = true, "roll-up"
 	}
-	if d.Reason == incident.ReasonTierLowered {
-		// Lowers the alert a pager keeps by key; chat is not told.
+	if d.Reason == incident.ReasonTierLowered &&
+		!d.Incident.EasedUnchanged() {
+		// Lowers the alert a pager keeps by key; chat is not told. A
+		// page lowered for being unchanged tells its thread too.
 		msg.PagingOnly, msg.ChatCarrier = true, ""
 	}
 	if d.Reason == incident.ReasonIntroduced {

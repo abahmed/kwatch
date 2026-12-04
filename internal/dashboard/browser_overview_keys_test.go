@@ -39,7 +39,7 @@ func TestBrowserOverviewCardsKeyTheirColours(t *testing.T) {
 	}
 	ins["namespaces"] = map[string]any{"tiles": tiles, "more": 0}
 	srv := listsServer(t, map[string]any{"/api/overview": ov})
-	tab := pagingTab(t, srv, 1280, 900, "/activity", ".ov-week .viz-legend")
+	tab := pagingTab(t, srv, 1280, 900, "/", ".ov-week .viz-legend")
 	got := strings.Split(evalString(t, tab, keysProbe), "\n")
 	if len(got) != 2 {
 		t.Fatalf("cards: %q", got)

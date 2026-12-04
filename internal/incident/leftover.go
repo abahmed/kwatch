@@ -54,7 +54,7 @@ func (m *Manager) lapsedOutsideGroup(
 		where.root == s.Leftover && m.groupable(s) {
 		return false
 	}
-	return m.explanationLapsed(previous, where)
+	return m.explanationLapsed(previous, s, where)
 }
 
 // minLeftovers is how many objects make the leftovers of one backend a

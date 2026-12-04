@@ -43,3 +43,21 @@ func TestUpdateRouteAddsLiveMembersToTheAnnouncedRoute(t *testing.T) {
 	assert.Equal(t, []string{"service-c", "shop"}, msg.Route.Namespaces)
 	assert.Len(t, msg.Route.Reasons, 2)
 }
+
+// A reason the announcement named that no longer holds (a member that
+// recovered or left the incident) still routes the update to the same
+// providers, but it is not shown as one of the incident's reasons.
+func TestUpdateShowsOnlyTheReasonsThatHoldNow(t *testing.T) {
+	p := scaledToZero()
+	p.AnnouncedRoute = &incident.AnnouncedRoute{
+		Namespaces: []string{"shop"}, Reasons: []string{"OOMKilled"},
+		Severity: "warning",
+	}
+
+	msg := Writer{}.Write(incident.Decision{Action: incident.Update,
+		Incident: p, Reason: incident.ReasonMaterialChange}, writerNow)
+
+	assert.Contains(t, msg.Route.Reasons, "OOMKilled", "still routed")
+	assert.NotContains(t, msg.Route.ShownReasons(), "OOMKilled")
+	assert.NotEmpty(t, msg.Route.ShownReasons(), "the live reasons")
+}

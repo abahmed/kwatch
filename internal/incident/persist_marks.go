@@ -31,6 +31,11 @@ type Marks struct {
 	// a reminder, an introduction or a lowered tier, or a reopening
 	// (reminder_backoff.go). Zero in older records and before any.
 	NewsAt time.Time `json:",omitzero"`
+	// PageEased is what the failure of a page lowered for being
+	// unchanged looked like then (page_unchanged.go): it stays a
+	// notification while the failure is the same. Empty when it was
+	// not lowered, and in older records.
+	PageEased string `json:",omitempty"`
 	// Reported is how many of the saved timeline's first lines the
 	// last delivered message covered (report.go), so the first update
 	// after a restart tells what is new since then, not only what the

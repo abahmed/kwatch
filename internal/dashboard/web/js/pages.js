@@ -93,7 +93,7 @@
     }
     if (self.podLogsForbidden) out.push("kwatch can't read pod logs");
     var c = k && k.coverage;
-    if (c && (c.unreadable > 0 || c.unsynced > 0)) out.push("kwatch can't read some kinds of objects");
+    if (c && (KW.coverageBlocked(c) > 0 || c.unsynced > 0)) out.push("kwatch can't read some kinds of objects");
     if (s && s.lastScanLate) out.push("kwatch hasn't checked the cluster in a while");
     KW.blindList(k).forEach(function (b) {
       var h = KW.blindWords(b).head;

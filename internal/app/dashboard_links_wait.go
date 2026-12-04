@@ -1,6 +1,7 @@
 package app
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -58,12 +59,46 @@ func (l *dashboardLinks) routesKnown() bool {
 // routesSettled reports that the Ingresses and HTTPRoutes the dashboard
 // address comes from were listed, or that kwatch may not read them, or
 // does not watch them by configuration.
+// The source says a kind is listed once it handed the list over, before
+// the engine applied it to the model the address is read from: the
+// routes count as settled only once a whole engine step ran after that
+// (routeSteps), or "links off: no_route" is logged for a route that is
+// on its way.
 func (p *pipelineBuild) routesSettled() bool {
+	return p.routeSteps.confirm(p.routesListedNow())
+}
+
+// routesListedNow is routesSettled as the source says it now.
+func (p *pipelineBuild) routesListedNow() bool {
 	if p.source == nil || p.routesForbidden() {
 		return true
 	}
 	return routesListed(p.source, p.dynamic == nil ||
 		p.dynamic.Status().Ran)
+}
+
+// stepGate confirms a condition once the engine began and finished a
+// whole step after the condition was first seen: that step drained into
+// the model everything the sources had handed over before. step counts
+// the engine's finished steps (Engine Progress).
+type stepGate struct {
+	steps atomic.Int64
+	// seen is the step count when the condition was first seen, plus
+	// one; zero before.
+	seen atomic.Int64
+}
+
+func (g *stepGate) step() { g.steps.Add(1) }
+
+// confirm reports whether ok holds and a whole step ran since it was
+// first seen: the step under way then may have drained before it.
+func (g *stepGate) confirm(ok bool) bool {
+	if !ok {
+		return false
+	}
+	now := g.steps.Load()
+	g.seen.CompareAndSwap(0, now+1)
+	return now >= g.seen.Load()+1
 }
 
 // routeSource is the source as routesListed reads it.
