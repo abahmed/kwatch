@@ -41,6 +41,18 @@ type diskIncidents struct {
 	lastFingerprints time.Time
 }
 
+// IncidentStore loads and saves incident records, object fingerprints and
+// the startup summary marker.
+type IncidentStore interface {
+	LoadIncidents() ([]incident.Record, error)
+	SaveIncidents([]incident.Record) error
+	LoadFingerprints() (map[string]string, error)
+	SaveFingerprints(map[string]any) error
+	// LoadStartup reports false when no marker was ever saved.
+	LoadStartup() (announce.StartupState, bool, error)
+	SaveStartup(announce.StartupState) error
+}
+
 // NewIncidentStore persists incidents in s. Held-back fingerprints are
 // written when s closes.
 func NewIncidentStore(s *storage.Store) IncidentStore {

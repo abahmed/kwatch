@@ -157,8 +157,8 @@ func (s *Alerta) buildPayload(m notification.Message) alertaPayload {
 	if m.Resolved() {
 		payload.Status = "closed"
 	}
-	if len(m.Route.Reasons) > 0 {
-		payload.Attributes["reason"] = strings.Join(m.Route.Reasons, ",")
+	if shown := m.Route.ShownReasons(); len(shown) > 0 {
+		payload.Attributes["reason"] = strings.Join(shown, ",")
 	}
 	return payload
 }

@@ -83,15 +83,16 @@ func unscheduled(e inventory.Entity) bool {
 		text(e, kube.ConditionKey("PodScheduled")) == "False"
 }
 
-// schedulerMessage is the newest FailedScheduling event about the pod,
-// else its PodScheduled condition's message.
+// schedulerMessage is the newest FailedScheduling event the scheduler
+// wrote about the pod, else its PodScheduled condition's message.
 func schedulerMessage(
 	model inventory.Reader, e inventory.Entity,
 ) (string, time.Time) {
 	var message string
 	var at time.Time
 	for _, note := range model.Notes(e.ID, time.Time{}) {
-		if note.Reason == failedScheduling && !note.At.Before(at) {
+		if note.Reason == failedScheduling && !note.At.Before(at) &&
+			!kube.AutoscalerRefused(note) {
 			message, at = note.Message, note.At
 		}
 	}

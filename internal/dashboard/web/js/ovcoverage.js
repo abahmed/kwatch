@@ -19,6 +19,9 @@
     object_cap_reached: "too many objects to watch"
   };
 
+  /* A refused kind kwatch's checks don't need (kube.KindGap.optional). */
+  var OPTIONAL = "optional, not in kwatch's role";
+
   var num = function (n) { return KW.num(n); };
 
   /* names: up to SHOWN pills and "+N more". */
@@ -60,7 +63,8 @@
     list.slice(0, SHOWN).forEach(function (g) {
       var li = KW.el("li");
       li.appendChild(KW.el("span", "mono", g.kind));
-      li.appendChild(document.createTextNode(": " + (REASONS[g.reason] || g.detail || g.reason) +
+      li.appendChild(document.createTextNode(": " + (g.optional ? OPTIONAL :
+        REASONS[g.reason] || g.detail || g.reason) +
         (g.required ? ". kwatch needs this kind." : ".")));
       ul.appendChild(li);
     });
@@ -71,25 +75,32 @@
     return s;
   }
 
-  /* kinds: "233 watched · all read · 2 blocked: can't be read", the
-     words of the card's line above: the kinds it can't read are not
-     among those watched. */
-  function kinds(k, unread, perm) {
+  /* kinds: "233 watched, all of them read · 2 blocked: can't be read
+     · 40 optional, not in kwatch's role", the words of the card's line
+     above: the kinds it can't read are not among those watched, and
+     the optional ones are left out of the default role on purpose. */
+  function kinds(k, blocked, optional, perm) {
     var s = section("Kinds of objects");
-    s.appendChild(KW.el("p", "", num(k.watched) + " watched · " +
-      (k.synced >= k.watched ? "all read" : num(k.synced) + " read so far") +
-      (unread ? " · " + num(unread) + " blocked: can't be read" + (perm ? " (permission)" : "") : "") + "."));
+    s.appendChild(KW.el("p", "", num(k.watched) + " watched, " +
+      (k.synced >= k.watched ? "all of them read" : num(k.synced) + " read so far") +
+      (blocked ? " · " + num(blocked) + " blocked: can't be read" + (perm ? " (permission)" : "") : "") +
+      (optional ? " · " + num(optional) + " " + OPTIONAL : "") + "."));
+    if (optional) {
+      s.appendChild(KW.el("p", "cov-sub", "Optional kinds are ones kwatch's checks don't need, " +
+        "such as custom resources. The default role (rbac.mode=least-privilege) leaves them out " +
+        "on purpose. Allowing them adds a check of their status conditions."));
+    }
     return s;
   }
 
   function draw(body, c) {
     body.textContent = "";
     var k = c.kinds || {};
-    var line = c.syncedAt ? "Finished reading the cluster " : "Still reading the cluster for the first time.";
+    var line = c.syncedAt ? "First full read of the cluster finished " : "Still reading the cluster for the first time.";
     var head = KW.el("p", "cov-lead", line);
     if (c.syncedAt) {
       head.appendChild(KW.timeEl(c.syncedAt));
-      head.appendChild(document.createTextNode("."));
+      head.appendChild(document.createTextNode(". kwatch follows changes live since then."));
     }
     if (c.discoveryComplete === false) {
       head.appendChild(document.createTextNode(" The last look for new kinds was incomplete."));
@@ -99,13 +110,14 @@
     grid.appendChild(namespaces(c.namespaces || {}));
     var tot = c.kindTotals || {};
     var unread = (k.unreadable || []);
-    grid.appendChild(kinds(k, Math.max(tot.unreadable || 0, unread.length), unread.length > 0 &&
+    var all = Math.max(tot.unreadable || 0, unread.length), optional = Math.min(tot.optional || 0, all);
+    grid.appendChild(kinds(k, all - optional, optional, unread.length > 0 &&
       unread.every(function (g) { return g.reason === "permission_denied"; })));
     if (unread.length) grid.appendChild(gaps("Can't read", unread, tot.unreadable));
     if ((k.unsynced || []).length) grid.appendChild(gaps("Not read yet", k.unsynced, tot.unsynced));
     if ((k.notWatched || []).length) grid.appendChild(gaps("Not watched", k.notWatched, tot.notWatched));
     body.appendChild(grid);
-    var fix = rbac(k);
+    var fix = rbac(k, all, all === optional);
     if (fix) body.appendChild(fix);
   }
 
@@ -127,20 +139,35 @@
     list.forEach(function (r) {
       lines.push("  - apiGroups: " + JSON.stringify(r.apiGroups || [""]));
       lines.push("    resources: " + JSON.stringify(r.resources));
-      lines.push("    verbs: " + JSON.stringify(r.verbs || ["get", "list", "watch"]));
+      lines.push("    verbs: " + JSON.stringify(r.verbs || ["list", "watch"]));
     });
     return lines.join("\n");
   }
 
+  /* covered: what the rules leave out, in words: the list sent is
+     bounded, and kinds named like credentials get no rule. */
+  function covered(k, list, all) {
+    var n = list.reduce(function (sum, r) { return sum + r.resources.length; }, 0);
+    if (n >= all) return "";
+    var denied = (k.unreadable || []).filter(function (g) { return g.reason === "permission_denied"; });
+    var noRule = denied.some(function (g) { return !g.rule; });
+    return "These rules cover " + num(n) + " of the " + num(all) + " kinds kwatch can't read." +
+      (noRule ? " Kinds named like credentials get no rule: kwatch never needs their contents." : "") +
+      (denied.length < all ? " The others aren't listed here; rbac.mode=full covers every kind." : "");
+  }
+
   /* rbac: the rules to add, to copy, for kinds kwatch isn't allowed to
-     read; null when nothing is missing. */
-  function rbac(k) {
+     read; null when nothing is missing. all counts the kinds it can't
+     read; optional says none of them is needed. */
+  function rbac(k, all, optional) {
     var list = rules(k);
     if (!list.length) return null;
     var box = KW.el("div", "cov-part cov-rbac");
-    box.appendChild(KW.el("h3", "cov-h", "Permission to add"));
+    box.appendChild(KW.el("h3", "cov-h", "Permission to add" + (optional ? " (optional)" : "")));
     box.appendChild(KW.el("p", "", "Add these rules to kwatch's ClusterRole, " +
       "or use rbac.mode=full in the Helm chart."));
+    var left = covered(k, list, all);
+    if (left) box.appendChild(KW.el("p", "cov-sub", left));
     var text = yaml(list);
     var snip = box.appendChild(KW.el("div", "cov-yaml"));
     snip.appendChild(KW.el("pre")).appendChild(KW.el("code", "", text));
@@ -182,4 +209,11 @@
      body: the namespaces, the kinds, the gaps and the rules to add. */
   KW.coverageDraw = draw;
   KW.coverageDenied = denied;
+  KW.coverageOptional = OPTIONAL;
+  /* KW.coverageBlocked: the kinds kwatch can't read that its checks
+     need, from /api/status coverage totals: the optional ones, left out
+     of the default role on purpose, don't count. */
+  KW.coverageBlocked = function (t) {
+    return Math.max(0, ((t && t.unreadable) || 0) - ((t && t.optional) || 0));
+  };
 })();

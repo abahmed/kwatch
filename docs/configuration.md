@@ -495,7 +495,10 @@ each with one of `permission_denied`, `api_unavailable`, `cache_sync_failed`,
 `sync_timeout` and `budget_exceeded` of earlier versions are still accepted
 on input and shown as `cache_sync_timeout` and `watch_budget_exceeded`. Its
 `reasons` field counts kinds per reason, so the counts stay complete when the
-kind list is cut at 50.
+kind list is cut at 50. `optional` counts the `permission_denied` kinds that
+kwatch's checks do not need (custom resources and other kinds outside the
+least-privilege role), and each such kind is marked `optional: true`; the
+list keeps the needed kinds first.
 
 ## 🔐 Kubernetes permissions and graceful degradation
 
@@ -505,7 +508,7 @@ kwatch never needs write access to monitored workloads. The chart value
 | Mode | What it grants |
 |:---|---|
 | `full` (opt in with the chart value `rbac.mode: full`) | `list` and `watch` on every resource in every API group, so any built-in kind and any CRD, including ones installed later, can be watched |
-| `least-privilege` (chart default, and the raw `deploy/deploy.yaml`, which has the same list; `deploy/deploy-no-secrets.yaml` is the same without Secrets) | An explicit `list`/`watch` set for the kinds kwatch understands, including the built-in PriorityClass, RuntimeClass, IngressClass and ReplicationController. Kinds outside it are reported as `permission_denied` in `/health` coverage, detectors that need them stay silent, and custom resources are not covered. After the first complete discovery kwatch logs one warning naming them, `/health` shows a degraded-but-available `coverage` component, and the chart notes say so at install |
+| `least-privilege` (chart default, and the raw `deploy/deploy.yaml`, which has the same list; `deploy/deploy-no-secrets.yaml` is the same without Secrets) | An explicit `list`/`watch` set for the kinds kwatch understands, including the built-in PriorityClass, RuntimeClass, IngressClass and ReplicationController. Kinds outside it are reported as `permission_denied` in `/health` coverage, detectors that need them stay silent, and custom resources are not covered. After the first complete discovery kwatch logs one INFO line naming them, as optional; only a refused kind kwatch's checks need logs a warning and shows a degraded-but-available `coverage` component in `/health`, judged again whenever discovery sees the refused kinds change (a warning once per change; `running` again once they are granted). The chart notes say so at install |
 
 In both modes:
 
@@ -923,7 +926,9 @@ issue at once. Problems that were already old when kwatch first saw
 them follow `oldProblemDays`.
 
 Every message starts with exactly one status emoji and no other: 🔴 page,
-🟠 notify, 🟡 low, ✅ resolved. Red is reserved for incidents that page.
+🟠 notify, 🟡 low, ✅ resolved, ⚪ stopped watching while still not
+healthy (the alert closes, nothing was fixed). Red is reserved for
+incidents that page.
 
 Set `app.environment: non-production` on a staging or development cluster
 and nothing in it pages: an incident that would page is delivered as Needs
@@ -1173,6 +1178,22 @@ through another message: `delivery` is `digest`, `roll-up` or `startup
 summary` when the decision was held for that message, `paging` when only
 paging tools and issue trackers receive it, and absent for a message of its
 own.
+
+The open incidents can be rebuilt from the log: an incident is open from
+its first line until a `resolved` line, and open again after a later line.
+Every incident that has a line gets a closing line when it closes, also
+when no message was sent: such a line has `delivery` `unannounced` and its
+reason in `decisionReason` (`settled before alerting`, `moved before
+alerting`, `superseded by revised cause`, `listed under old problems`,
+`merged into another incident`). A resolve into another incident (moved,
+superseded, handed over) names that incident's ID in `into`. A reopen that
+has sent no message yet is an `update` line with `delivery` `unannounced`
+and `decisionReason` `reopened`. Once a UTC day, and at each start, one
+`summary` line with `decisionReason` `open incidents` lists the IDs of
+every open incident that has lines in `open` (sorted, at most 500) and
+counts them all in `openCount`, so an incident that has been quiet for
+weeks can still be confirmed open. The digest's `items` list only the
+incidents it names, so they are no open list.
 
 The audit log is not kept in the state file, so it has no retention period of
 its own. On `stdout`, retention is whatever your log collector keeps. A file

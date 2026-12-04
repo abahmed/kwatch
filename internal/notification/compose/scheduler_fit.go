@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -10,12 +11,14 @@ import (
 // numbers (weightSchedulerNumbers) and before the scheduler's quote.
 const weightSchedulerFit = weightScheduler + 0.05
 
-// fitValues returns the values of one evidence label across members.
+// fitValues returns the values of one evidence label across members,
+// each once: pods of one workload, or of several, often say the same.
 func fitValues(f caseFacts, label string) []string {
 	var out []string
 	for _, s := range f.members {
 		for _, e := range s.Evidence {
-			if v := strings.TrimSpace(e.Value); e.Label == label && v != "" {
+			v := strings.TrimSpace(e.Value)
+			if e.Label == label && v != "" && !slices.Contains(out, v) {
 				out = append(out, v)
 			}
 		}

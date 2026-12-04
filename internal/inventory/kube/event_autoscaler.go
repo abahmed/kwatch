@@ -7,6 +7,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/cache"
 
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 )
 
@@ -18,6 +19,19 @@ const (
 	ReasonNotTriggerScaleUp = "NotTriggerScaleUp"
 	ReasonNominated         = "Nominated"
 )
+
+// NodeProvisionerSource is the event source of Karpenter, which writes
+// its own FailedScheduling Warning when it can make no node for a pod:
+// "Failed to schedule pod, incompatible requirements, key role, ...".
+// That event is the autoscaler's verdict, not the scheduler's.
+const NodeProvisionerSource = "karpenter"
+
+// AutoscalerRefused reports a note in which an autoscaler says it can
+// make no node for the pod.
+func AutoscalerRefused(note inventory.Note) bool {
+	return note.Reason == "FailedScheduling" &&
+		note.Source == NodeProvisionerSource
+}
 
 // autoscalerNormalReasons are the Normal event reasons EventNote keeps.
 var autoscalerNormalReasons = []string{

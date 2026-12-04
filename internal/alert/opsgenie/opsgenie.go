@@ -276,8 +276,8 @@ func (o *Opsgenie) buildPayload(m notification.Message) ogPayload {
 	if len(m.Route.Namespaces) > 0 {
 		details["Namespace"] = strings.Join(m.Route.Namespaces, ",")
 	}
-	if len(m.Route.Reasons) > 0 {
-		details["Reason"] = strings.Join(m.Route.Reasons, ",")
+	if shown := m.Route.ShownReasons(); len(shown) > 0 {
+		details["Reason"] = strings.Join(shown, ",")
 	}
 	description := m.NoteText()
 	if len(m.Output) > 0 {

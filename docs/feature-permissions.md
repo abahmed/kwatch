@@ -47,14 +47,15 @@ CSIStorageCapacities, VolumeAttributesClasses, ClusterTrustBundles,
 LeaseCandidates, ResourceClaimTemplates, ResourceSlices, DeviceClasses,
 DeviceTaintRules and StorageVersionMigrations. In the least-privilege mode
 `/health` coverage shows them as `permission_denied`; that is expected, not a
-fault. The Gateway API kinds UDPRoute, BackendTLSPolicy and ListenerSet are in
+fault, and the dashboard counts them, with custom resources, as optional. The Gateway API kinds UDPRoute, BackendTLSPolicy and ListenerSet are in
 the least-privilege role. An architecture test keeps the chart's
 least-privilege role equal to what the source code reads. The list of every
 kind and its watch mode is in [Kubernetes coverage](./kubernetes-coverage.md).
 The chart's default `rbac.mode` is `least-privilege`: it grants `list` and
 `watch` on the per-kind rows above only, so custom resources are not watched
-and show as `permission_denied` in the `/health` coverage (kwatch logs one
-warning about them after its first discovery, and the install notes say so).
+and show as `permission_denied` in the `/health` coverage, marked
+optional (kwatch logs one INFO line about them after its first discovery,
+and the install notes say so; health is not degraded for them).
 The raw `deploy/deploy.yaml` carries the same least-privilege list, and
 `deploy/deploy-no-secrets.yaml` drops Secrets from it (it also sets
 `KWATCH_WATCH_SECRETS=false`). `rbac.mode: full` grants `list` and `watch`

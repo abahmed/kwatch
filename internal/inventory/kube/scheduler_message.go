@@ -24,6 +24,12 @@ type Blocker struct {
 // or affinity rejecting a node.
 const selectorReason = "node affinity/selector"
 
+// IsSelectorReason reports the scheduler's reason for nodes the pod's
+// own node selector or affinity rejects.
+func IsSelectorReason(reason string) bool {
+	return strings.Contains(reason, selectorReason)
+}
+
 // ParseSchedulerMessage decodes a FailedScheduling message into blockers,
 // most common first, and the node count. Nodes the pod's own selector
 // excludes are excluded on purpose, so that reason ranks after every
@@ -66,8 +72,8 @@ func ParseSchedulerMessage(message string) ([]Blocker, int) {
 	}
 	sort.SliceStable(blockers, func(i, j int) bool {
 		a, b := blockers[i], blockers[j]
-		if sel := strings.Contains(a.Reason, selectorReason); sel !=
-			strings.Contains(b.Reason, selectorReason) {
+		if sel := IsSelectorReason(a.Reason); sel !=
+			IsSelectorReason(b.Reason) {
 			return !sel
 		}
 		return a.Nodes > b.Nodes

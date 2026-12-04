@@ -58,26 +58,25 @@ func scaledToZeroRouted(
 		scalesToZeroByDesign(ctx, e.ID) {
 		return detection.Finding{}, false
 	}
+	// Asked first, so the date holds while the workload stays at zero.
+	scaled := scaledBy(ctx, e.ID)
+	since, known := heldSince(ctx, e, scaled)
 	// A twin serving the Service shows only in its EndpointSlices.
 	if !ctx.SyncedFor(kube.KindEndpointSlice, reasons.ScaledToZeroRouted) {
 		return detection.Finding{}, false
 	}
 	exposed := exposures(ctx, e)
-	if len(exposed) == 0 {
+	if len(exposed) == 0 || plannedZero(ctx, e.ID, scaled.At) {
 		return detection.Finding{}, false
 	}
-	scaled := scaledBy(ctx, e.ID)
-	if plannedZero(ctx, e.ID, scaled.At) {
-		return detection.Finding{}, false
-	}
-	since, known := scaledSince(e, scaled)
-	if !sustained(ctx, "scaled-to-zero", since, scaledToZeroGrace) {
+	news := newsSince(ctx, since, exposed)
+	if !sustained(ctx, "scaled-to-zero", news, scaledToZeroGrace) {
 		return detection.Finding{}, false
 	}
 	f := detection.Finding{
 		Reason:   reasons.ScaledToZeroRouted,
-		Severity: scaledSeverity(ctx, since, known),
-		Since:    since,
+		Severity: scaledSeverity(ctx, news, known),
+		Since:    news,
 		Summary:  scaledSummary(exposed[0], known),
 		Evidence: scaleEvidence(exposed, scaled),
 	}
@@ -119,6 +118,58 @@ func scaledSince(
 	return valueSince(e, kube.AttrReplicas), false
 }
 
+// scaledWrittenKey remembers the earliest spec write seen while the
+// workload is at zero.
+const scaledWrittenKey = "scaled-to-zero/written"
+
+// heldSince is scaledSince for the evaluated workload, held while it
+// stays at zero: without a scale-down kwatch saw, the date is the
+// earliest spec write seen. A later write that left the replicas alone,
+// a GitOps sync or an operator's annotation, does not move it, so it
+// neither restarts the wait nor makes a parked workload news again.
+func heldSince(
+	ctx detection.Context, e inventory.Entity, scaled inventory.Change,
+) (since time.Time, known bool) {
+	since, known = scaledSince(e, scaled)
+	if scaled.At.IsZero() && known {
+		since = ctx.Onset(scaledWrittenKey, since)
+	}
+	return since, known
+}
+
+// newsSince is when traffic began to reach the workload at zero: the
+// scale-down, or the creation of a route or Service sending the traffic
+// when that came later, as a new Ingress to a workload parked long ago.
+// A creation counts as kwatch's history recorded it.
+func newsSince(
+	ctx detection.Context, since time.Time, exposed []exposure,
+) time.Time {
+	news := since
+	for _, x := range exposed {
+		for _, id := range []inventory.EntityID{x.route, x.service} {
+			if created := createdAt(ctx, id); created.After(news) {
+				news = created
+			}
+		}
+	}
+	return news
+}
+
+// createdAt is when the history saw id created, within what it keeps;
+// zero when it did not.
+func createdAt(ctx detection.Context, id inventory.EntityID) time.Time {
+	if id.IsZero() {
+		return time.Time{}
+	}
+	changes := ctx.Model.Changes(id, ctx.Now.Add(-scaleChangeWindow))
+	for i := len(changes) - 1; i >= 0; i-- {
+		if changes[i].Created {
+			return changes[i].At
+		}
+	}
+	return time.Time{}
+}
+
 // scaledSummary words the finding: a start kwatch cannot date says so,
 // instead of passing its own first sight for the scale-down.
 func scaledSummary(x exposure, known bool) string {
@@ -129,10 +180,11 @@ func scaledSummary(x exposure, known bool) string {
 		exposureText(x)
 }
 
-// scaledSeverity is a warning while the scale-down is news and
-// informational once the workload has been parked for scaledToZeroParked:
-// its routes are then left over. A start kwatch cannot date is news. It
-// asks to be evaluated again when the day is over.
+// scaledSeverity is a warning while the scale-down, or the route that
+// came after it, is news and informational once that is
+// scaledToZeroParked old: the routes are then left over. A start kwatch
+// cannot date is news. It asks to be evaluated again when the day is
+// over.
 func scaledSeverity(
 	ctx detection.Context, since time.Time, known bool,
 ) detection.Severity {

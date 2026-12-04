@@ -51,6 +51,11 @@ func TestFixTextSaysWhatToDo(t *testing.T) {
 			Path: "spec.template.spec.tolerations", Value: "none"},
 			"Fix: add the toleration the node taint needs to " +
 				"deployment/api."},
+		{detection.Place{Object: api,
+			Path:  "spec.template.spec.affinity.nodeAffinity",
+			Value: "kubernetes.io/arch=arm64"},
+			"Fix: correct the node affinity of deployment/api (now " +
+				"kubernetes.io/arch=arm64)."},
 		{detection.Place{Object: svc, Path: "spec.selector",
 			Value: "app=ap"},
 			"Fix: correct the selector of service/api so it matches " +

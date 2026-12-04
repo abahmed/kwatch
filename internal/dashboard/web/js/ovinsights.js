@@ -1,7 +1,6 @@
 /* kwatch dashboard: "This week", from the insights and trends of
-   /api/overview. The Overview says it in one line (KW.weekLine, with a
-   link here); the whole part is on the Activity page, under the
-   changes (KW.activityWeek).
+   /api/overview, drawn on the Overview under the issues and changes
+   (KW.insightsPart).
    Kept quiet on purpose: up to four numbers (none of them a blank),
    all over the issues someone was alerted about, one plain sentence on
    the issues that settled on their own, the week
@@ -208,54 +207,6 @@
     cards.forEach(function (c) { if (c) grid.appendChild(c); });
     return grid.childElementCount;
   }
-
-  /* KW.weekLine: the week in one line for the Overview: "This week:
-     40 alerted · 0 resolved · 10 sent as urgent · 3 settled on their
-     own · Based on 5 of 7 days · The week in detail →" (the link opens
-     it on Activity). The settled count shows when some did, the days
-     watched when kwatch was not running the whole week. null before
-     the week is read. */
-  KW.weekLine = function (ins, tr) {
-    if (!ins) return null;
-    var n = totals(ins, tr), L = KW.TERMS.lists;
-    var untold = KW.weekTotals(ins.days || [], tr).untold;
-    var d = watchedDays(ins);
-    var p = KW.el("p", "ov-weekline");
-    p.appendChild(KW.el("b", "", "This week: "));
-    p.appendChild(document.createTextNode([
-      KW.num(n.alerted) + " alerted", KW.num(n.resolved) + " resolved",
-      KW.num(n.paged) + " " + L.alertedOnCall.toLowerCase(),
-      untold ? KW.num(untold) + " settled on their own" : "",
-      d ? "Based on " + d.n + " of " + d.w.days + " days" : ""
-    ].filter(Boolean).join(" · ") + " · "));
-    p.appendChild(link("/activity#week", "The week in detail →"));
-    return p;
-  };
-
-  /* KW.activityWeek: the whole "This week" part (numbers, Day by day,
-     patterns) under the Activity page's changes, from /api/overview;
-     the Overview keeps only its one line. It reads again as the
-     Overview did: on live changes and on its interval, with its ETag
-     (a 304 keeps what is drawn). stop() ends it. */
-  KW.activityWeek = function (main) {
-    var box = main.appendChild(KW.el("section", "ov-week act-week"));
-    box.id = "week";
-    var part = KW.insightsPart(box), etag = "", zone = "", first = true;
-    var pg = KW.poller(function () {
-      var q = KW.viz.zone();
-      if (q !== zone) etag = "";
-      zone = q;
-      return KW.api("/api/overview?" + q, { etag: etag }).then(function (r) {
-        if (!box.isConnected) return pg.stop();
-        if (r.status !== 200 || !r.data) return;
-        etag = r.etag;
-        part.set(r.data.insights, r.data.trends);
-        if (first && location.hash === "#week") box.scrollIntoView();
-        first = false;
-      });
-    }, 20000);
-    return { stop: pg.stop };
-  };
 
   /* KW.insightsPart draws the part into box; set() redraws it from an /api/overview answer. */
   KW.insightsPart = function (box) {

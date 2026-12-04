@@ -24,7 +24,7 @@ func resolveNote(f caseFacts) (string, []sentence) {
 	subject := deletedSubject(f, resolveSubject(f))
 	if rest, ok := strings.CutPrefix(string(f.reason),
 		incident.StoppedTrackingPrefix); ok {
-		return notification.MarkerResolved, stoppedTracking(f, subject, rest)
+		return notification.MarkerStopped, stoppedTracking(f, subject, rest)
 	}
 	lead := sentence{part: partLead, text: resolveLead(f, subject)}
 	out := []sentence{lead}

@@ -41,10 +41,13 @@ var legacyCoverageReasons = map[string]string{
 }
 
 // CoverageKind is one resource type that is not being watched, or, with
-// reason object_cap_reached, only partly observed.
+// reason object_cap_reached, only partly observed. Optional marks a
+// kind refused for permission that kwatch's checks do not need, such as
+// a custom resource the least-privilege role leaves out on purpose.
 type CoverageKind struct {
-	Kind   string `json:"kind"`
-	Reason string `json:"reason"`
+	Kind     string `json:"kind"`
+	Reason   string `json:"reason"`
+	Optional bool   `json:"optional,omitempty"`
 }
 
 // CoverageSummary is the bounded watch coverage published in /health.
@@ -62,6 +65,10 @@ type CoverageSummary struct {
 	// Reasons counts every unavailable, skipped and capped kind by
 	// reason, including the ones the bounded list leaves out.
 	Reasons map[string]int `json:"reasons,omitempty"`
+	// Optional counts the permission_denied kinds that are optional
+	// (CoverageKind.Optional), listed or not. Only the others, kinds
+	// kwatch's checks need, make the coverage degraded.
+	Optional int `json:"optional,omitempty"`
 	// Complete is false when the last discovery was partial; it is true
 	// before a discovery ran, when nothing partial is known.
 	Complete bool `json:"complete"`
@@ -94,6 +101,7 @@ func boundCoverage(in CoverageSummary) CoverageSummary {
 	out := CoverageSummary{
 		Skipped: in.Skipped, Unavailable: in.Unavailable,
 		Complete: in.Complete, Truncated: in.Truncated, Ran: in.Ran,
+		Optional: in.Optional,
 	}
 	if len(in.Watched) > 0 {
 		out.Watched = make(map[string]int, len(in.Watched))
@@ -118,6 +126,12 @@ func boundCoverage(in CoverageSummary) CoverageSummary {
 	}
 	out.UnavailableKinds = kinds
 	return out
+}
+
+// NeededDenied counts the permission_denied kinds kwatch's checks need:
+// every refused kind but the optional ones.
+func (c CoverageSummary) NeededDenied() int {
+	return max(0, c.Reasons[CoveragePermissionDenied]-c.Optional)
 }
 
 func coverageReason(reason string) string {

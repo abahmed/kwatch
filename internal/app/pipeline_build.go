@@ -63,7 +63,8 @@ type pipelineBuild struct {
 	logKeep *kube.LogKeep
 	// links is the state of the dashboard links in messages; nil
 	// without the dashboard.
-	links *dashboardLinks
+	links      *dashboardLinks
+	routeSteps stepGate // engine steps, for routesSettled
 	// detectors is set when the engine is built; the incident manager
 	// reads which objects a detector still watches through it.
 	detectors *detection.Registry
@@ -173,6 +174,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		ScopePending: pipeline.IncidentPending(p.model, p.scope),
 		Progress: func() {
 			deps.pipelineProgress.Touch(p.clock.Now())
+			p.routeSteps.step()
 			if deps.dashboardServer != nil {
 				deps.dashboardServer.NoteScan()
 			}
@@ -185,6 +187,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Gap:             p.gap.gap,
 		Notify:          p.notify,
 		Restart:         p.gap.restart,
+		Audit:           p.recordAudit,
 	})
 }
 

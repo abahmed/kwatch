@@ -43,6 +43,7 @@ func (m *Manager) advance(p *Incident, now time.Time) (Decision, bool) {
 	}
 	m.reassess(p, now)
 	m.easePage(p, now)
+	m.easeUnchangedPage(p, now)
 	m.quietOwnStart(p, now)
 	m.escalate(p, now)
 	m.releaseHeldPage(p, now)
@@ -273,6 +274,7 @@ func (m *Manager) resolveQuietly(p *Incident, now time.Time) {
 	p.note(now, "resolved: "+string(ReasonSuperseded))
 	m.keepLevel(p)
 	logResolved(p, now, ReasonSuperseded, true)
+	m.noteClosed(p, now, ReasonSuperseded)
 }
 
 func (m *Manager) decide(p *Incident, action Action, why Reason) Decision {
@@ -283,7 +285,7 @@ func (m *Manager) decide(p *Incident, action Action, why Reason) Decision {
 	p.prevDigest, p.updateHeld = p.Digest, false
 	// A message shows the cause as it is now, held or not: record that
 	// one as told, so it is not news again 30 s later (causeMemory).
-	p.causes.record(causeIdentity(p))
+	p.recordCause()
 	p.Digest = fingerprint(p)
 	p.Delivery.RecordSent(p.Tier, growthKey(p))
 	p.decided = failingKeys(p)

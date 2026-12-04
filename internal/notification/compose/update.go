@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -157,13 +158,15 @@ func changedSentences(f caseFacts) []sentence {
 	var ended []inventory.EntityID
 	named := map[inventory.EntityID]bool{}
 	for _, e := range newEvents(f.p) {
-		if e.Entity == nil {
+		if e.Entity == nil || e.StillFailing {
+			// A member that left while its object still fails moved or
+			// was reworded: it did not recover.
 			continue
 		}
 		recovered := strings.HasPrefix(e.Text, incident.RecoveredPrefix)
 		s, active := current[*e.Entity]
 		switch {
-		case recovered && !active:
+		case recovered && !active && !slices.Contains(ended, *e.Entity):
 			ended = append(ended, *e.Entity)
 		case !recovered && active && !named[s.Entity]:
 			named[s.Entity] = true

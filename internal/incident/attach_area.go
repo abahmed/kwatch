@@ -24,6 +24,9 @@ type areaPlacer struct {
 	outside map[inventory.EntityID]bool
 	// withheld are the failures a withheld Pro cause would explain.
 	withheld map[inventory.EntityID]bool
+	// upstream caches, per cause blaming a Service, the cause that
+	// blames the workload behind it (attach_upstream.go).
+	upstream map[int]int
 }
 
 func newAreaPlacer(s explain.Snapshot, area explain.Area) *areaPlacer {
@@ -61,6 +64,7 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 		out.unclear = a.rejectedOutside(own)
 		return out
 	}
+	i = a.backendOf(i)
 	cause := a.area.Causes[i]
 	root := causeRoot(a.s.Model, cause.Root)
 	if root == own && (cause.Row == selfRow || (!a.blamesChange(i) &&

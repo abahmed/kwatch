@@ -341,6 +341,7 @@ var initWaitRows = []Row{
 			Modes: []detection.Mode{detection.ModeInitWaiting}},
 		Prior: 0.65,
 	},
+	initWaitBackendsRow,
 }
 
 // initWaitHops lead from an init container to the Services its own
@@ -358,5 +359,6 @@ func (v *view) initWaitHops(container inventory.EntityID) []hop {
 			out = append(out, ref.Service)
 		}
 	}
-	return hopsTo(LinkCalls, out...)
+	return append(hopsTo(LinkCalls, out...),
+		v.initWaitBackendHops(container, out)...)
 }

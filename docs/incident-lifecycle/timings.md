@@ -21,6 +21,7 @@ read the header there for how they relate.
 | `PageRemindAfter` | 6h | a long outage does not go quiet |
 | `RemindEvery` / `ChronicRemindEvery` | 7d / 24h, then 3d, 7d | still-open reminders; ones with no message of their own back off |
 | `UnchangedFor` | 30d | a problem unchanged this long is reminded at most this often |
+| `PageUnchangedFor` | 7d | a page with no news this long is lowered to Needs attention at its next reminder; a new or worse failure pages again |
 | `MaterialGap` | 10m | at most one material update per 10 minutes |
 | `CauseHold` | 30s | a cause new to the incident is news once it holds this long |
 | `FixWatch` | 10m | when to say a fix attempt did not work |

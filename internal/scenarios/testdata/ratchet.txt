@@ -162,6 +162,7 @@ crash-everywhere-node-pressure self
 crash-loop-before-node-drain self
 crash-loop-during-node-replacement self
 crash-loop-for-hours found-high
+crash-loop-pod-replaced-keeps-service found-likely
 crash-loop-ready-between-crashes self
 crash-loop-short-backoff self
 crash-looping-pods-exhaust-node-inodes self
@@ -324,6 +325,8 @@ ingress-tls-secret-missing found-high
 ingress-to-scaled-to-zero-service quiet
 ingress-to-typo-selector self
 init-container-fails found-high
+init-crash-calls-down-service found-likely
+init-crash-loop-pages-for-hours found-high
 init-finishes-slowly quiet
 init-waits-on-broken-service found-likely
 init-waits-on-healthy-service self
@@ -548,6 +551,7 @@ own-volume-wait-too-long self
 owner-routed found-high
 page-cache-memory-pressure-evicts-reader found-high
 page-flaps-reopens found-high
+page-unchanged-for-weeks self
 parked-routes-one-line self
 pdb-overlap-eviction-refused self,self
 pdb-percentage-on-unmanaged-pods self
@@ -742,6 +746,8 @@ scale-failure-replaced self
 scale-up-backend-starting quiet
 scaled-to-zero-blue-green quiet
 scaled-to-zero-parked self
+scaled-to-zero-parked-new-ingress self
+scaled-to-zero-parked-rewritten self
 scaled-to-zero-routed self
 scaled-to-zero-then-released self
 scaled-to-zero-unrouted quiet
@@ -760,6 +766,8 @@ secret-key-removed found-high
 secret-key-removed-hours-earlier found-high
 secret-rotated-before-code-crash self
 secretstore-credential-secret-missing-externalsecrets-fail unknown
+selector-no-pool-pending-at-start found-high
+selector-no-pool-rollout found-high
 selectorless-service-without-endpoints found-high
 separate-nodes-not-suspected self,self,self
 service-account-deleted-before-scale-out found-high

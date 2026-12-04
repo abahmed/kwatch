@@ -93,6 +93,8 @@ func (m *Manager) openDeadline(
 	due, ok = soonest(due, ok, held, heldOK)
 	page, pageOK := m.heldPageDeadline(p)
 	due, ok = soonest(due, ok, page, pageOK)
+	ease, easeOK := m.easeDeadline(p)
+	due, ok = soonest(due, ok, ease, easeOK)
 	grace, graceOK := m.provisionalDeadline(p, now)
 	return soonest(due, ok, grace, graceOK)
 }

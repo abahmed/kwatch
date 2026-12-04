@@ -51,7 +51,13 @@ func TestPageGetsASixHourReminderThenWeekly(t *testing.T) {
 
 	wantNone(t, r.tick(first.Add(PageRemindAfter)))
 	wantNone(t, r.tick(first.Add(RemindEvery-time.Second)))
-	wantAction(t, r.tick(first.Add(RemindEvery)), Update, ReminderReasonForTest)
+	// Unchanged for a week by then: the weekly reminder is the update
+	// that lowers it (page_unchanged.go), and the weekly ones follow.
+	weekly := first.Add(RemindEvery)
+	wantAction(t, r.tick(weekly), Update, ReasonTierLowered)
+	wantNone(t, r.tick(weekly.Add(RemindEvery-time.Second)))
+	wantAction(t, r.tick(weekly.Add(RemindEvery)), Update,
+		ReminderReasonForTest)
 }
 
 // ReminderReasonForTest keeps the weekly assertion readable.

@@ -7,6 +7,7 @@ import (
 
 	"k8s.io/klog/v2"
 
+	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
@@ -91,18 +92,9 @@ type Dependencies struct {
 	// Restart is how this start followed the previous session, for the
 	// note that replaces a repeated restored listing. Optional.
 	Restart announce.Restart
-}
-
-// IncidentStore loads and saves incident records, object fingerprints and
-// the startup summary marker.
-type IncidentStore interface {
-	LoadIncidents() ([]incident.Record, error)
-	SaveIncidents([]incident.Record) error
-	LoadFingerprints() (map[string]string, error)
-	SaveFingerprints(map[string]any) error
-	// LoadStartup reports false when no marker was ever saved.
-	LoadStartup() (announce.StartupState, bool, error)
-	SaveStartup(announce.StartupState) error
+	// Audit records an audit line that is no message: a close or reopen
+	// without a decision, and the daily list of open incidents. Optional.
+	Audit func(audit.Entry)
 }
 
 // restoreGrace bounds how long restored incidents wait for their

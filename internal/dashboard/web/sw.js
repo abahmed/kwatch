@@ -88,7 +88,9 @@ function address(n) {
    notification (the issue; the Overview for the test one): a kwatch
    tab already on it, else another kwatch tab, which moves there itself
    (push.js), else a new tab. A tab that can't be brought forward gets
-   a new one too. */
+   a new one too. So does a tab whose browser stays behind another app
+   after the focus: focus picks the tab but does not raise the browser
+   (macOS), while opening a tab does. */
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var url = address(e.notification);
@@ -101,6 +103,7 @@ self.addEventListener("notificationclick", function (e) {
     if (!tab) return self.clients.openWindow(url);
     return tab.focus().then(function (t) {
       var to = t || tab;
+      if (to.focused === false) return self.clients.openWindow(url);
       if (to.url.split("#")[0] !== url) {
         var u = new URL(url);
         to.postMessage({ kwatch: "open", url: u.pathname + u.search });

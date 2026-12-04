@@ -20,4 +20,8 @@ type Event struct {
 	// timeline within its bound (see trimTimeline). Entries before and
 	// after the gap are kept, so the gap marks where history is missing.
 	Gap int `json:",omitempty"`
+	// StillFailing marks the note of a member that left while its object
+	// still failed in another way: it moved to another incident or was
+	// reworded, and did not recover.
+	StillFailing bool `json:",omitempty"`
 }

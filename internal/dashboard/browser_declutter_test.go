@@ -10,36 +10,37 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
-// The Overview says the week in one line, linking to Activity, where
-// the whole week (its numbers, Day by day and the patterns) now is;
-// the urgent count is the tile's alone.
-func TestBrowserOverviewWeekIsOneLine(t *testing.T) {
+// The Overview shows the whole week (its numbers, Day by day and the
+// patterns) under the issues and changes; Activity is the change feed
+// alone.
+func TestBrowserOverviewShowsTheWeek(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": overviewFull()})
 	for _, w := range []int64{1440, 390} {
-		tab := pagingTab(t, srv, w, 900, "/", ".ov-weekline")
-		got := evalString(t, tab, `(() => {
-		  const l = document.querySelector(".ov-weekline");
-		  const a = l.querySelector("a");
-		  return [l.textContent.startsWith("This week: "),
-		    /\d+ alerted · \d+ resolved · \d+ /.test(l.textContent),
-		    a.getAttribute("href"),
-		    document.querySelectorAll(".ov-stats, .ov-week, " +
-		      ".ov-more-urgent").length].join("|"); })()`)
-		if got != "true|true|/activity#week|0" {
-			t.Errorf("%dpx overview: %q", w, got)
-		}
-		err := chromedp.Do(tab, chromedp.Click(".ov-weekline a"),
-			chromedp.WaitVisible(".act-week .ov-stats"),
-			chromedp.Sleep(300*time.Millisecond))
-		if err != nil {
-			t.Fatalf("%dpx: the week on Activity: %v", w, err)
-		}
-		week := evalString(t, tab, `document.querySelector(".act-week")
+		tab := pagingTab(t, srv, w, 900, "/", ".ov-week .ov-stats")
+		week := evalString(t, tab, `document.querySelector(".ov-week")
 		  .textContent`)
-		for _, want := range []string{"This week", "Day by day"} {
+		for _, want := range []string{"This week (last 7 days)",
+			"Day by day"} {
 			if !strings.Contains(week, want) {
-				t.Errorf("%dpx: Activity's week lacks %q", w, want)
+				t.Errorf("%dpx: the Overview's week lacks %q", w, want)
 			}
+		}
+		err := chromedp.Do(tab, jsDo(`KW.go("/activity")`))
+		if err == nil {
+			_, err = chromedp.Run(tab, chromedp.Poll[bool](
+				`location.pathname === "/activity" &&
+				  document.querySelector("h1") !== null`,
+				chromedp.WithPollingTimeout(10*time.Second)))
+		}
+		if err == nil {
+			err = chromedp.Do(tab, chromedp.Sleep(500*time.Millisecond))
+		}
+		if err != nil {
+			t.Fatalf("%dpx: Activity: %v", w, err)
+		}
+		if n := evalString(t, tab, `String(document.querySelectorAll(
+		  ".ov-week, .ov-stats").length)`); n != "0" {
+			t.Errorf("%dpx: Activity still shows the week (%s)", w, n)
 		}
 	}
 }

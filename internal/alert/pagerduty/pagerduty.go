@@ -201,7 +201,7 @@ func (p *Pagerduty) buildPayload(m notification.Message) pagerdutyPayload {
 				strings.TrimSpace(m.NoteText()), detailsLimit),
 			Output:     capLines(m.Output, detailsLimit),
 			Namespaces: m.Route.Namespaces,
-			Reasons:    m.Route.Reasons,
+			Reasons:    m.Route.ShownReasons(),
 		},
 	}
 	return payload

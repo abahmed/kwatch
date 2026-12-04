@@ -12,6 +12,10 @@ const (
 	EvidenceFitWould = "fit would"
 	// EvidenceFitNote says what the check could not look at.
 	EvidenceFitNote = "fit note"
+	// EvidenceFitSelector is the pod's node selector or required node
+	// affinity when no node meets it, such as "role=role-x": it, not
+	// what else the scheduler names, keeps the pod off every node.
+	EvidenceFitSelector = "fit selector"
 )
 
 // Evidence labels of what an autoscaler said about a pending pod.

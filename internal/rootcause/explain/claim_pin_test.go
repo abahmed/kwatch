@@ -56,3 +56,24 @@ func TestExplainOtherSchedulingReasonsKeepTheScheduler(t *testing.T) {
 		t.Fatalf("row = %s, want scheduler-capacity", c.Row)
 	}
 }
+
+// A taint the scheduler names first does not hide a node selector no
+// node meets: the scheduler names one check per node, and the fit
+// check found the selector fails on every node.
+func TestExplainSelectorNoNodeMeetsOutranksTaint(t *testing.T) {
+	f := newFixture(t)
+	pod := f.workload("shop", "api", 1)[0]
+	f.findings[pod] = append(f.findings[pod], detection.Finding{
+		Entity: pod, Reason: "Unschedulable", Mode: detection.ModePending,
+		Health: failingH, Since: t0.Add(2 * time.Minute),
+		Summary: "Pod cannot be scheduled",
+		Evidence: []detection.Evidence{{Label: "scheduler",
+			Value: "0/7 nodes are available: 5 node(s) had untolerated " +
+				"taint(s), 2 node(s) didn't match Pod's node " +
+				"affinity/selector."},
+			{Label: detection.EvidenceFitSelector, Value: "role=role-x"}},
+	})
+
+	requireCause(t, f.explain(), pod,
+		"scheduling//didn't match Pod's node affinity/selector")
+}

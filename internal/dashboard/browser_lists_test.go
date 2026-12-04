@@ -231,7 +231,7 @@ func TestBrowserOverviewWeekSaysTheNoise(t *testing.T) {
 	tab, _ := browserTab(t, actx)
 	signInBrowser(t, tab, srv.URL)
 	err := chromedp.Do(tab, chromedp.EmulateViewport(1280, 800),
-		chromedp.Navigate(srv.URL+"/activity"),
+		chromedp.Navigate(srv.URL+"/"),
 		chromedp.WaitVisible(chromedp.CSS(".ov-settled")))
 	if err != nil {
 		t.Fatal(err)

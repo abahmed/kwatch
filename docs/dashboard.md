@@ -330,9 +330,16 @@ one: a cluster name, the heartbeat, at least one alert channel, Secrets
 watched, and complete permissions. "!" marks what needs your action (a
 setting not set, or one that fails), "…" only what is still in
 progress, such as the first heartbeat ping. The counts of what kwatch watches use
-the same words in the card and the details: watched, read, and
-"blocked: can't be read". "Last cluster check" shows the first full read
-of the cluster until a later check comes.
+the same words in the card and the details: watched, read,
+"blocked: can't be read" and "optional, not in kwatch's role". Optional
+kinds are ones kwatch's checks don't need, such as custom resources: the
+default role (`rbac.mode=least-privilege`) leaves them out on purpose,
+so they don't fail "Permissions complete" or mark kwatch as needing a
+look. "Permission to add" gives `list` and `watch` rules for the kinds
+listed, says how many of the kinds kwatch can't read they cover, and
+never gives a rule for a kind named like a credential (tokens,
+passwords, OAuth codes, keys). "Last cluster check" shows the first full
+read of the cluster until a later check comes.
 
 ## Issue pages
 

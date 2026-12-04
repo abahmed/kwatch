@@ -106,6 +106,7 @@ func (m *Manager) retireOld(
 	p.note(now, "resolved: "+string(ReasonOldProblem))
 	m.keepLevel(p)
 	logResolved(p, now, ReasonOldProblem, true)
+	m.noteClosed(p, now, ReasonOldProblem)
 	m.markResolved(p)
 }
 

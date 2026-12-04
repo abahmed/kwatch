@@ -94,6 +94,7 @@ var causeWords = map[string]causeWording{
 	// helper-container-blocks-pod is worded by containerPhrase.
 	"helper-container-blocks-pod": {words: "keeps failing and blocks its pod"},
 	"init-waits-on-service":       {words: "has no ready endpoints"},
+	"init-waits-on-backends":      {words: "is failing"},
 	// A Helm release blamed for its workloads states its own finding;
 	// these words are only the fallback.
 	explain.RuleHelmReleaseFailed: {

@@ -114,5 +114,6 @@ func (m *Manager) reclaim(
 	p.note(now, "still failing; no longer part of "+describe(from))
 	logLifecycle(p, "reopen", "incident reopened",
 		"from", from.String())
+	m.noteReopened(p, now)
 	m.changed[p.ID] = true
 }

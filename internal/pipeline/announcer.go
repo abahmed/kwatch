@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/notification/compose"
@@ -59,6 +60,10 @@ type announcer struct {
 	// resolve of the incident they are keyed by also tells people.
 	joint   map[string]jointGroup
 	storage *persistence
+	// audit records the audit lines that are no message; openDay is
+	// the UTC day the open incidents were last listed (audit_open.go).
+	audit   func(audit.Entry)
+	openDay time.Time
 	stats   *workerStats
 }
 
@@ -76,6 +81,7 @@ func newAnnouncer(
 		evidence:     map[string]*evidenceState{},
 		storage:      storage,
 		stats:        stats,
+		audit:        deps.Audit,
 	}
 	if deps.Model != nil {
 		a.history = deps.Model
@@ -112,6 +118,7 @@ func (a *announcer) announce(
 	quiet := a.incidents.TakeQuietResolves()
 	a.dropHeld(quiet)
 	a.collect.NoteQuietResolves(quiet)
+	a.auditLifecycle(now)
 	a.collect.NoteDecisions(decisions)
 	decisions = a.inScope(decisions)
 	for i := range decisions {

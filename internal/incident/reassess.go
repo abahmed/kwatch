@@ -15,7 +15,9 @@ import (
 // tier and tells its thread the cause once, through the cause-revised
 // update. A page whose paging failures all cleared falls the same way;
 // it is never paged again, and a rise is still told by the material
-// change.
+// change. Members that only moved to another incident, while the
+// workload has nothing ready, have not cleared: the incident keeps its
+// tier, or it would swing to the digest and back each time they move.
 
 // quietMembers reports an incident whose failing members are all of the
 // kind that only waits for the digest, and that has at least one.
@@ -57,11 +59,18 @@ func (m *Manager) lowerable(p *Incident, now time.Time) bool {
 func (m *Manager) fallsQuiet(p *Incident) bool {
 	switch {
 	case p.Tier == Page:
-		return quietMembers(p) && !p.criticalRoot()
+		return m.quietLeft(p) && !p.criticalRoot()
 	case p.Tier != Notify || p.Delivery.PageHeld():
 		return false
 	}
-	return quietMembers(p) || idleWebhook(p) || chronicFalls(p)
+	return m.quietLeft(p) || idleWebhook(p) || chronicFalls(p)
+}
+
+// quietLeft reports an incident left with only quiet members whose
+// workload serves again. A workload with nothing ready still fails,
+// whichever incident holds its failures at the moment.
+func (m *Manager) quietLeft(p *Incident) bool {
+	return quietMembers(p) && !m.workloadDown(p)
 }
 
 // reassess lowers the tier of p when lowerable says so, and owes the

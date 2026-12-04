@@ -23,6 +23,17 @@
 
 ### Dashboard
 
+- Clicking a browser alert while another app is in front now brings the
+  browser forward on the issue. Before, on macOS, it only picked the
+  kwatch tab behind the other app, so nothing seemed to happen.
+- **What kwatch is watching no longer makes a least-privilege install
+  look broken.** Kinds kwatch's checks don't need, such as custom
+  resources the default role leaves out, are counted as "optional, not
+  in kwatch's role", apart from the blocked ones, and don't fail
+  "Permissions complete" or the kwatch link's dot. The counts read "54
+  watched, all of them read", "Permission to add" says how many of the
+  kinds it can't read its rules cover, and the first read of the
+  cluster says kwatch follows changes live since then.
 - **The Issues page is one list you narrow with filters.** With the
   default sort the active issues sit under "Urgent", "Needs attention"
   and "Low" headings; each row is the title plus one plain line of why
@@ -118,6 +129,29 @@
 
 ### Incidents and messages
 
+- When kwatch stops watching an incident that is still not healthy, its
+  closing message starts with ⚪ instead of ✅, so it no longer looks
+  fixed at a glance. The alert still closes as before.
+- An app scaled to zero long ago that an Ingress still routes to stays a
+  low-priority leftover. Before, a GitOps sync or an operator writing to
+  it every few minutes made it look newly scaled down: it was sent as
+  news, then resolved and reopened after each write.
+- A new Ingress that routes to an app scaled to zero is news at once,
+  however old the scale-down is.
+- A page whose failure has not changed for 7 days moves to Needs
+  attention, with one short update that says so, and is then reminded
+  weekly. A new or worse failure pages again.
+- An alert no longer swings between paging and the daily summary while
+  its workload still has nothing ready and its failures only move to
+  another incident for a while, as an init container that waits for a
+  broken Service does. Before, each swing sent two more updates.
+- One cause, one incident: a Service with no ready endpoints because
+  the app behind it fails is part of that app's incident, and so are
+  the apps that wait for or call it. Before, the Service and each
+  waiting app opened incidents of their own, and the waiting app's
+  incident kept moving between them as its init container waited, then
+  failed. A member that moved to another incident, or whose pod is still
+  not ready, is no longer said to have recovered.
 - A problem that was moved into another incident and later leaves it
   while still failing goes back to its own thread: the old incident
   opens again and says it is still failing and no longer part of the
@@ -214,6 +248,32 @@
   the restart tells its thread "Cause now known", as without the
   restart. Only the falls right after the restore grace are folded into
   the digest.
+- A Pending pod's message no longer says tolerating a taint would fit
+  it when its node selector or affinity fits no node anyway. It then
+  names only the selector, and the fix names a node affinity too.
+- Karpenter's own FailedScheduling event is quoted as the autoscaler's
+  answer: "The autoscaler can't add a node for it: ...".
+- Pods of one issue that give the same scheduling reason say it once.
+- An update's reasons (the audit log "reason" and the reason fields of
+  Opsgenie, PagerDuty, Alerta, incident.io, Splunk and New Relic) list
+  only the failures that hold now. A reason an earlier message named
+  still routes the update, and the audit log keeps the routed list in
+  the new "routedReasons" field when it differs.
+- An issue's title is written again when a failure it was written for
+  now belongs to another issue, also when that failure recovered first
+  and failed again later, or moved while kwatch was restarting.
+- The audit log can rebuild which issues are open. An issue that has
+  audit lines now gets a "resolved" line when it ends without a message
+  ("settled before alerting", moved, merged, retired as an old
+  problem), and an "update" line when it reopens before its next
+  message. Both say "unannounced". A resolve into another issue names
+  it in the new "into" field. Once a day, and at each start, one
+  summary line lists the open issues in the new "open" and "openCount"
+  fields.
+- The first message after a start no longer goes out without the
+  dashboard link while kwatch is still reading the Ingresses and
+  HTTPRoutes, and "dashboard links off: no_route" is no longer logged
+  for a route that is about to be found.
 
 ### Detection
 
@@ -237,6 +297,10 @@
 
 ### Root cause
 
+- A pod whose node selector or affinity no node meets is blamed on it,
+  even when the scheduler names a taint first. The scheduler names one
+  check per node, so tainted nodes hid the selector. Before, the
+  message blamed the taint and said to add a toleration.
 - A zone or node pool that starts failing no longer takes over a
   workload that was already failing more than 10 minutes before it,
   even when that workload's pods were recreated on the failing nodes.
@@ -251,6 +315,11 @@
 ### Delivery and providers
 
 ### Security
+
+- Custom kinds named like credentials (tokens, passwords, OAuth codes,
+  keys) are watched for metadata only, even with `rbac.mode=full`, and
+  the dashboard never suggests a role rule for them. Its suggested rules
+  ask for `list` and `watch` only, as the chart grants, not `get`.
 
 - State encryption at rest is available (`state.encryption.enabled`); the key
   is in the Secret `kwatch-state-key`, read and updated by that name only.
@@ -286,6 +355,16 @@
   error every hour. The first failure is logged once at info level, with
   how to turn telemetry off; repeats log at verbosity 2 and are still
   counted by `kwatch_telemetry_failures_total`.
+- A least-privilege install no longer warns or reads degraded for the
+  custom resources its role leaves out: kwatch logs one info line with
+  their count and how to watch them (`rbac.mode=full`). A refused kind
+  kwatch's checks need still warns and degrades `coverage`, named first.
+  The list of refused kinds is no longer logged again at every retry.
+- The refused-kinds check is no longer made once only. When RBAC
+  changes while kwatch runs, a kind kwatch's checks need that becomes
+  refused warns once and degrades `coverage`, and `coverage` returns to
+  running when it is granted again. Optional kinds that change log at
+  verbosity 2 only.
 
 ### Helm chart
 

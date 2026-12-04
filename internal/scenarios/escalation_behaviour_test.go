@@ -133,3 +133,29 @@ func TestCauseFlipDoesNotRepostAMaterialChange(t *testing.T) {
 	assert.LessOrEqual(t, len(result.Messages), 2)
 	assert.Len(t, result.Incidents, 1)
 }
+
+// A routed workload whose init container keeps failing for hours stays
+// at its tier while the failures it holds move to the incident of the
+// Service it waits for: the workload has nothing ready, so that is no
+// calm. Its page is not lowered to the digest and raised again with
+// each run of the init container.
+func TestInitCrashLoopPageDoesNotSwing(t *testing.T) {
+	result := replayNamed(t, "init-crash-loop-pages-for-hours")
+
+	paged := map[string]bool{}
+	sent := map[string]int{}
+	for i, d := range result.Decisions {
+		id := d.Incident.ID
+		sent[id]++
+		if d.Incident.Tier == incident.Page {
+			paged[id] = true
+		}
+		assert.False(t, paged[id] && d.Incident.Tier == incident.Digest,
+			"%s fell to the digest at %s", d.Incident.Root,
+			result.Times[i].Format("15:04"))
+	}
+	for id, n := range sent {
+		assert.LessOrEqual(t, n, 3, "messages of %s", id)
+	}
+	assert.LessOrEqual(t, len(result.Messages), 5)
+}

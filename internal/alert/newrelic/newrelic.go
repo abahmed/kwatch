@@ -123,7 +123,7 @@ func buildEvent(
 		"state":       state,
 		"action":      state,
 		"status":      m.Status.String(),
-		"reason":      strings.Join(m.Route.Reasons, ","),
+		"reason":      strings.Join(m.Route.ShownReasons(), ","),
 		"namespace":   strings.Join(m.Route.Namespaces, ","),
 		"severity":    m.Route.Severity,
 	}

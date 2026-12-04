@@ -30,6 +30,13 @@ var initWaitRowCases = []rowCase{
 			f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
 			return waitingInit(f, api[0])
 		}},
+	{row: "init-waits-on-backends", want: "deployment/shop/redis",
+		build: func(f *fixture) inventory.EntityID {
+			svc, api, cache := redisFixture(f, 1, 0)
+			f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
+			f.fail(cache[0], detection.ModeNotReady, failingH, 1, "")
+			return waitingInit(f, api[0])
+		}},
 }
 
 // An init container whose Service answers is not blamed on it.

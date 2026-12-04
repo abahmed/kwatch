@@ -44,9 +44,11 @@ type CoverageResponse struct {
 }
 
 // KindTotals count every kind kwatch cannot read, has not read yet and
-// does not watch, the ones the lists leave out included.
+// does not watch, the ones the lists leave out included. Optional is
+// the part of Unreadable kwatch's checks do not need (kube.KindGap).
 type KindTotals struct {
 	Unreadable int `json:"unreadable"`
+	Optional   int `json:"optional"`
 	Unsynced   int `json:"unsynced"`
 	NotWatched int `json:"notWatched"`
 }
@@ -67,6 +69,7 @@ func withTotals(c kube.Coverage) CoverageResponse {
 		}
 	}
 	t.Unreadable = max(t.Unreadable, len(c.Kinds.Unreadable))
+	t.Optional = min(c.Kinds.Optional, t.Unreadable)
 	t.Unsynced = max(t.Unsynced, len(c.Kinds.Unsynced))
 	t.NotWatched = max(t.NotWatched, len(c.Kinds.NotWatched))
 	return CoverageResponse{Coverage: c, KindTotals: t}

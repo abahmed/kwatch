@@ -17,7 +17,8 @@ const (
 )
 
 // schedulingPlace is the pod setting the scheduler rejects nodes by:
-// the tolerations it lacks or the node selector it sets. Another
+// the tolerations it lacks, or the node selector or node affinity it
+// sets. Another
 // reason (too little CPU, a volume, a spread rule) is capacity or
 // topology, not a setting this names.
 func (s Snapshot) schedulingPlace(c Cause) *detection.Place {
@@ -39,9 +40,26 @@ func (s Snapshot) schedulingPlace(c Cause) *detection.Place {
 			len(spec.Selector) > 0:
 			return podSpecPlace(s.topOwner(id), "nodeSelector",
 				selectorText(spec.Selector))
+		case strings.Contains(reason, schedSelector) &&
+			len(spec.NodeTerms) > 0:
+			return podSpecPlace(s.topOwner(id), "affinity.nodeAffinity",
+				s.fitSelector(id))
 		}
 	}
 	return nil
+}
+
+// fitSelector is the node affinity the pod's finding says no node
+// meets, as "kubernetes.io/arch=arm64", or "".
+func (s Snapshot) fitSelector(pod inventory.EntityID) string {
+	for _, f := range s.Findings[pod] {
+		for _, e := range f.Evidence {
+			if e.Label == detection.EvidenceFitSelector {
+				return e.Value
+			}
+		}
+	}
+	return ""
 }
 
 // podSpecPlace builds a place in the pod spec of the object that owns

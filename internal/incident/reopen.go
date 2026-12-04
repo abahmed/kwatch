@@ -72,6 +72,7 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 	p.RepeatCount = times
 	p.note(now, repeatNote(times, RepeatWindow(*p, now)))
 	logLifecycle(p, "reopen", "incident reopened", "times", times)
+	m.noteReopened(p, now)
 	if m.flaps(len(p.Cycles)) {
 		p.State = Flapping
 	}
@@ -103,7 +104,8 @@ func (m *Manager) closeUnheardReopen(p *Incident, now time.Time) {
 	p.Pending.ClearReopen()
 	p.Pending.ClearRevised()
 	p.Fix = fixOf(m.model, p, now)
-	p.note(now, "resolved: reopened and recovered before it was reported")
+	p.note(now, "resolved: "+string(ReasonReopenedUnheard))
+	m.noteClosed(p, now, ReasonReopenedUnheard)
 }
 
 // reopenPending reports a reopened incident whose update is still due.

@@ -136,6 +136,9 @@ func pageTier(p *Incident, rule string) (Tier, string) {
 	case p.Delivery.PageHeld():
 		// A repeat of a page that just resolved: no new page.
 		return Notify, levelPageHeld
+	case stillEased(p):
+		// Unchanged for PageUnchangedFor: no page until it changes.
+		return Notify, levelPageUnchanged
 	}
 	return Page, levelPagePrefix + rule
 }

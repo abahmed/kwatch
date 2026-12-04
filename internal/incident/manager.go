@@ -46,6 +46,9 @@ type Manager struct {
 	// flips remembers the root each finding last left, for damping a
 	// cause that swings back (see attach_damp.go).
 	flips map[detection.Key]flip
+	// reworded remembers, per pod, the incident of another root a
+	// failure of it left while the pod still failed (attach_reworded.go).
+	reworded map[inventory.EntityID]toldPod
 	// untitled are the incidents whose problem title is due (see
 	// problem.go).
 	untitled map[string]bool
@@ -81,6 +84,9 @@ type Manager struct {
 	// quietIDs are the incidents that resolved without a decision, until
 	// TakeQuietResolves reports them.
 	quietIDs []string
+	// events are the closes and reopens made without a decision, until
+	// TakeLifecycleEvents reports them (audit_events.go).
+	events []LifecycleEvent
 	// changed collects the incidents an Apply touched, refreshed once
 	// at its end.
 	changed map[string]bool

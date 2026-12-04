@@ -155,7 +155,14 @@ func (m Message) IsPage() bool {
 type Route struct {
 	Namespaces []string
 	Reasons    []string
-	Severity   string
+	// Current are the reasons of the failures that hold when the message
+	// is written. Reasons keeps those an earlier message was routed
+	// with too, so an update reaches the providers that heard the
+	// announcement; a reason that cleared since is history, not what
+	// fails now. Nil when the message has no live failures to name (a
+	// resolve, a summary): ShownReasons is Reasons then.
+	Current  []string `json:",omitempty"`
+	Severity string
 	// Owners are the owners of the problem: the kwatch.dev/owner value of
 	// its workload or namespace, empty when it has none. A summary
 	// lists the owners of all its problems.
@@ -166,6 +173,16 @@ type Route struct {
 	// of them does, so a provider routed by reason or namespace still
 	// hears about a summary that contains something it would be sent.
 	AnyOf []Route `json:",omitempty"`
+}
+
+// ShownReasons are the reasons a reader is shown as the incident's own:
+// Current when the message names live failures, else Reasons. Routing
+// still matches on Reasons.
+func (r Route) ShownReasons() []string {
+	if r.Current != nil {
+		return r.Current
+	}
+	return r.Reasons
 }
 
 // RouteSeverities are the only values Route.Severity takes, so they are

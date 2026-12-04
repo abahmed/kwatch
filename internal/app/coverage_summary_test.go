@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -146,4 +147,29 @@ func TestBuildCoverageCompleteBeforeDiscoveryRan(t *testing.T) {
 			require.Equal(t, c.status.Ran, got.Ran)
 		})
 	}
+}
+
+// /health keeps a refused kind kwatch's checks need in its bounded list
+// and counts the optional ones, so the needed ones can be told apart.
+func TestBuildCoverageKeepsNeededKindsAndCountsOptional(t *testing.T) {
+	dynamic := kube.DynamicStatus{Ran: true, Complete: true,
+		OptionalDenied: 60,
+		Reasons:        map[string]int{kube.ReasonPermissionDenied: 61}}
+	for i := 0; i < 60; i++ {
+		dynamic.Kinds = append(dynamic.Kinds, kube.DynamicKind{
+			Resource: fmt.Sprintf("a%02d.example.com", i),
+			Reason:   kube.ReasonPermissionDenied, Optional: true})
+	}
+	needed := "httproutes.gateway.networking.k8s.io"
+	dynamic.Kinds = append(dynamic.Kinds, kube.DynamicKind{
+		Resource: needed, Reason: kube.ReasonPermissionDenied})
+
+	got := buildCoverage(nil, dynamic)
+
+	require.Equal(t, 60, got.Optional)
+	require.Equal(t, 1, got.NeededDenied())
+	require.True(t, got.Truncated)
+	require.Equal(t, health.CoverageKind{Kind: needed,
+		Reason: health.CoveragePermissionDenied}, got.UnavailableKinds[0])
+	require.True(t, got.UnavailableKinds[1].Optional)
 }

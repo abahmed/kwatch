@@ -1,0 +1,14 @@
+{
+  "name": "crash-loop-pod-replaced-keeps-service",
+  "description": "The only pod of a routed Deployment crash-loops for an hour, is replaced on another node and goes on crash-looping; its Service stays in the Deployment's incident.",
+  "root": "deployment/shop/warehouse",
+  "tier": "page",
+  "maxMessages": 4,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/warehouse"
+  ],
+  "tail": "10m0s"
+}

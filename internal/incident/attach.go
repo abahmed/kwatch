@@ -268,11 +268,16 @@ func (m *Manager) detach(
 	m.changed[p.ID] = true
 	logMember("removed from", p, key)
 	m.noteLeaving(p, s, stillFailing)
+	if stillFailing {
+		m.noteReworded(now, p, s)
+	}
 	m.noteGraceLeft(p, now, stillFailing)
 	if !(stillFailing && m.tierUnsettled(p, now)) {
 		about := s.Entity
 		p.noteAbout(now,
 			RecoveredPrefix+s.Summary+" ("+describe(s.Entity)+")", &about)
+		p.Timeline[len(p.Timeline)-1].StillFailing = stillFailing ||
+			m.podStillDown(s.Entity)
 	}
 	if !s.Advisory && !hasFailingMember(p) {
 		m.dropAdvisories(p)
@@ -353,6 +358,7 @@ func (m *Manager) reroute(
 	where = m.retakeSuperseded(now, s, where)
 	where = m.retakeFormer(now, s, where)
 	where = m.retakeSuspect(now, s, where)
+	where = m.retakeReworded(now, s, where)
 	where = m.retakeZone(now, where)
 	return m.joinOutages(now, s, where)
 }

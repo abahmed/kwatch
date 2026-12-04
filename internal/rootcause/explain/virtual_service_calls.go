@@ -371,7 +371,7 @@ func (v *view) noReadyEndpoints(service inventory.EntityID) bool {
 func (v *view) calledBackendModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
-	call, ok := v.clusterCallOf(effect)
+	call, ok := v.callOrWait(id, effect)
 	if !ok || link != LinkBacks {
 		return nil
 	}

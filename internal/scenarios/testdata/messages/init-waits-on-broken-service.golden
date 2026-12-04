@@ -10,11 +10,7 @@
 | ```
 | kubectl logs deploy/db -c app -n shop --previous
 | ```
-10:04:45 settled
-🟠 api in shop (prod-eu-1) is stuck in init because service db has no ready endpoints. To read what the init container is printing, run kubectl logs deploy/api -c wait-for-db -n shop
-🟠 api in shop (prod-eu-1) is stuck in init because service db has no ready endpoints.
-| 🟠 **api** in **shop** (**prod-eu-1**) is stuck in init because service db has no ready endpoints.
-| To read what the init container is printing, run
-| ```
-| kubectl logs deploy/api -c wait-for-db -n shop
-| ```
+10:03:30 material change
+🟠 db in shop (prod-eu-1) is now also affecting api: it is stuck in init: container wait-for-db has been waiting 3m for db:5432 (Service db in shop has no ready endpoints).
+🟠 db in shop (prod-eu-1) is now also affecting api: it is stuck in init: container wait-for-db has been waiting 3m for db:5432 (Service db in shop has no ready endpoints).
+| 🟠 db in **shop** (**prod-eu-1**) is now also affecting api: it is stuck in init: container wait-for-db has been waiting 3m for db:5432 (Service db in **shop** has no ready endpoints).

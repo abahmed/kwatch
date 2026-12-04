@@ -71,9 +71,10 @@ func appendNew(list []string, s string) []string {
 // the last one left, such as an event about how a killed container
 // stopped, is not what the incident is about. An incident titled in an
 // earlier session (restored, so without the key it was titled for)
-// takes its current key as the baseline. Only a live incident with a
-// failing member is titled: the composer has nothing to say about one
-// without.
+// takes its current key as the baseline and keeps the members its
+// title was saved for: one of them now in another incident re-titles
+// it. Only a live incident with a failing member is titled: the
+// composer has nothing to say about one without.
 func (m *Manager) noteProblem(p *Incident) {
 	if p.State == Resolved || !hasFailingMember(p) {
 		return
@@ -82,17 +83,18 @@ func (m *Manager) noteProblem(p *Incident) {
 	p.Pending.goneFailing = inventory.EntityID{}
 	key := problemKey(p)
 	if p.problemKey == "" && p.Problem != "" && !p.Pending.reshaped {
+		was := p.Pending.titledFor
 		p.problemKey, p.Pending.titledFor = key, titleSetOf(p)
-		return
+		if was == nil {
+			return
+		}
+		p.Pending.titledFor = was.joined(p.Pending.titledFor)
 	}
 	if !p.Pending.reshaped && !worseProblem(p.problemKey, key) &&
 		!m.regrouped(p) {
 		return
 	}
-	if m.untitled == nil {
-		m.untitled = map[string]bool{}
-	}
-	m.untitled[p.ID] = true
+	m.queueTitle(p.ID)
 }
 
 // worseProblem reports whether the problem of key next is worse than

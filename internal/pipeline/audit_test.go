@@ -62,6 +62,21 @@ func TestAuditEntryRecordsDecision(t *testing.T) {
 	}, entry)
 }
 
+// An update still routed on a reason an earlier message named logs only
+// the reasons that hold now as its reason; the routed ones are apart.
+func TestAuditEntryReasonIsWhatHoldsNow(t *testing.T) {
+	pod := inventory.EntityID{Kind: "pod", Namespace: "shop", Name: "api-1"}
+	d := incident.Decision{Action: incident.Update,
+		Incident: auditIncident(nil, pod)}
+
+	entry := AuditEntry(d, notification.Message{Route: notification.Route{
+		Reasons: []string{"CrashLoopBackOff", "NodeNotReady"},
+		Current: []string{"CrashLoopBackOff"}}}, time.Time{})
+
+	assert.Equal(t, "CrashLoopBackOff", entry.Reason)
+	assert.Equal(t, "CrashLoopBackOff,NodeNotReady", entry.RoutedReasons)
+}
+
 // The entry says how a decision reaches people when not as a message of
 // its own.
 func TestAuditEntryRecordsDelivery(t *testing.T) {

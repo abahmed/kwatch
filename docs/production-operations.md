@@ -436,7 +436,10 @@ restart the Deployment yourself after editing it.
 - `/status` (Pro, opt-in, `healthCheck.statusEndpoint`) shows open incidents and
   what kwatch cannot see. Its gaps include crash output from pod logs (when
   `pods/log` is refused) and `dashboard links in alerts` with `off: <reason>`
-  when alerts carry no dashboard link.
+  when alerts carry no dashboard link. At a start the address is not known
+  until the Ingresses and HTTPRoutes are listed and applied to kwatch's
+  model: until then nothing is logged or shown as off, and the first
+  message that links to the dashboard waits for them, at most 10 seconds.
 
 kwatch starts with the edition its last session ran when the state file
 says it was Pro and the cached lease is still within its grace, so a Pro
@@ -1310,20 +1313,40 @@ The chart value `rbac.mode` selects the cluster read access:
   Leases, ControllerRevisions and RBAC objects) plus the optional Gateway
   API and volume snapshot groups. Kinds outside that set are not watched:
   they appear as permission-denied in `/health` coverage, and detectors that
-  need them stay silent. Custom resources are not covered. After the first
-  complete discovery kwatch logs one warning ("N kinds not watched
-  (permission_denied): ...; set rbac.mode=full to watch custom resources")
-  and `/health` shows a `coverage` component that reads degraded while
-  staying available, so the gap is not silent. Both modes can
+  need them stay silent. Custom resources are not covered. Those kinds are
+  optional: the role leaves them out on purpose. After the first complete
+  discovery kwatch logs one INFO line ("optional kinds not watched: ...;
+  set rbac.mode=full to watch them", with the count and the first names)
+  and health stays as it is. Only when a refused kind is one kwatch's
+  checks need (the role was trimmed) does it log a warning ("N kinds not
+  watched (permission_denied), M of them needed by kwatch's checks: ...",
+  the needed kinds first), and `/health` shows a `coverage` component
+  degraded with `permission_denied` while staying available. RBAC can
+  change while kwatch runs: each later discovery is judged again, a needed
+  kind newly refused logs the warning once, and when every needed kind is
+  watched again kwatch logs "kinds kwatch's checks need are watched
+  again" and `coverage` returns to running. A change of the optional
+  kinds alone is logged at verbosity 2 only. `/health`
+  coverage marks each optional kind `optional: true` and counts them in
+  `optional`. The dashboard counts
+  those kinds as optional, not as a fault, and its "Permission to add"
+  rules ask for `list` and `watch` only. Both modes can
   read Secrets (hashed) unless `watch.secrets` is false. The chart notes say
   the same at install time.
+
+A discovered kind named like a credential (its resource name holds
+token, password, credential, authcode, authrequest, apikey, accesskey,
+privatekey or signingkey) is watched for metadata only in every mode, so
+the API server never sends kwatch its contents, and the dashboard never
+suggests a rule for it.
 
 Discovered kinds the API refuses with a permission error are retried at the
 30-minute rediscovery, each retry being one denied LIST in the API audit
 log. A kind refused again waits longer before the next try (the next pass,
 then after 1, 3 and at most 7 skipped passes, so at most four hours), and a
-restart tries at once. The log has one line per discovery pass listing the
-refused kinds, and a new line only when that list changes.
+restart tries at once. The log has one line listing the refused kinds,
+and a new line only when that list changes; a kind being retried counts
+as refused until its watch syncs. Unchanged passes log at verbosity 2.
 
 Set the chart value `watch.secrets: false` (or `watch.secrets: false` in
 the configuration) to run without any Secret access. The chart then grants
@@ -1357,7 +1380,9 @@ budget, the unavailable count, at most 50 unavailable kinds with a reason
 `cache_sync_timeout`, `cache_sync_pending`, `handler_panics`,
 `watch_budget_exceeded`, `object_cap_reached`, `disabled_by_config`,
 `unknown`), a `reasons`
-count per reason, and whether the last discovery was complete. Dynamic kinds
+count per reason, `optional` (the `permission_denied` kinds kwatch's
+checks do not need, each also marked `optional: true`), and whether the
+last discovery was complete. Dynamic kinds
 that are skipped, unavailable, or over their object cap are listed too.
 The dashboard's `GET /api/coverage` gives the same state with names: the
 namespaces in and out of the namespace scope, every typed watch and

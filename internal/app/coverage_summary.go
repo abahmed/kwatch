@@ -31,6 +31,37 @@ func buildCoverage(
 	for mode, n := range dynamic.Watched {
 		watched[string(mode)] += n
 	}
+	kinds, reasons := coverageKinds(typed, dynamic)
+	summary := health.CoverageSummary{
+		Watched:          watched,
+		Skipped:          dynamic.Skipped,
+		Unavailable:      len(typed) + dynamic.Unavailable,
+		UnavailableKinds: kinds,
+		Truncated:        dynamic.KindsTruncated,
+		// Typed kinds are all in kwatch's role, so only discovered
+		// ones can be optional.
+		Optional: dynamic.OptionalDenied,
+		// Before a discovery ran (or with discovery off) there is no
+		// partial discovery to report, as in kube.BuildCoverage.
+		Complete: !dynamic.Ran || dynamic.Complete,
+		Ran:      dynamic.Ran,
+	}
+	if len(reasons) > 0 {
+		summary.Reasons = reasons
+	}
+	if len(kinds) > health.MaxCoverageKinds {
+		summary.UnavailableKinds = kinds[:health.MaxCoverageKinds]
+		summary.Truncated = true
+	}
+	return summary
+}
+
+// coverageKinds lists the typed and discovered kinds that are not fully
+// read, the needed ones before the optional ones so the bounded list
+// keeps them, and counts every kind by reason.
+func coverageKinds(
+	typed []kube.SourceStatus, dynamic kube.DynamicStatus,
+) ([]health.CoverageKind, map[string]int) {
 	reasons := map[string]int{}
 	kinds := make([]health.CoverageKind, 0, len(typed)+len(dynamic.Kinds))
 	for _, s := range typed {
@@ -48,30 +79,16 @@ func buildCoverage(
 	for _, k := range dynamic.Kinds {
 		kinds = append(kinds, health.CoverageKind{
 			Kind: k.Resource, Reason: coverageReason(k.Reason),
+			Optional: k.Optional,
 		})
 	}
 	sort.Slice(kinds, func(i, j int) bool {
+		if kinds[i].Optional != kinds[j].Optional {
+			return !kinds[i].Optional
+		}
 		return kinds[i].Kind < kinds[j].Kind
 	})
-	summary := health.CoverageSummary{
-		Watched:          watched,
-		Skipped:          dynamic.Skipped,
-		Unavailable:      len(typed) + dynamic.Unavailable,
-		UnavailableKinds: kinds,
-		Truncated:        dynamic.KindsTruncated,
-		// Before a discovery ran (or with discovery off) there is no
-		// partial discovery to report, as in kube.BuildCoverage.
-		Complete: !dynamic.Ran || dynamic.Complete,
-		Ran:      dynamic.Ran,
-	}
-	if len(reasons) > 0 {
-		summary.Reasons = reasons
-	}
-	if len(kinds) > health.MaxCoverageKinds {
-		summary.UnavailableKinds = kinds[:health.MaxCoverageKinds]
-		summary.Truncated = true
-	}
-	return summary
+	return kinds, reasons
 }
 
 // coverageReasons map every source reason code onto the coverage

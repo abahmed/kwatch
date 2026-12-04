@@ -212,3 +212,16 @@ func TestRoutesWaitForTheFirstDiscovery(t *testing.T) {
 	assert.True(t, routesListed(routeKinds{off: []string{"httproutes"}},
 		false))
 }
+
+// The source calls the routes listed once it handed them over, before
+// the engine put them in the model the address is read from: they are
+// settled only after a whole engine step began and ended since, so a
+// route on its way is never logged as "links off: no_route".
+func TestRoutesSettleOnlyAfterAWholeEngineStep(t *testing.T) {
+	p := &pipelineBuild{}
+	assert.False(t, p.routesSettled(), "listed, not in the model yet")
+	p.routeSteps.step()
+	assert.False(t, p.routesSettled(), "that step may have begun before")
+	p.routeSteps.step()
+	assert.True(t, p.routesSettled())
+}

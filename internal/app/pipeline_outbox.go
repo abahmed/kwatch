@@ -73,6 +73,12 @@ func (l *decisionLog) record(entry audit.Entry, counted bool) {
 	}
 }
 
+// recordAudit queues an audit line that is no decision's: a close or
+// reopen without a message, or the daily list of open incidents.
+func (p *pipelineBuild) recordAudit(entry audit.Entry) {
+	p.decisions.record(entry, false)
+}
+
 // run writes queued entries until close, then drains what is left.
 func (l *decisionLog) run() {
 	defer close(l.done)
