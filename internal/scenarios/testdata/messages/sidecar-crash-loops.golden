@@ -1,9 +1,9 @@
 10:02:15 settled
-🟠 service-b in shop (prod-eu-1) has a sidecar container proxy that keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the sidecar itself. It fails with "critical: bootstrap: unable to parse /etc/proxy/bootstrap.yaml: line 12: mapping values are not allowed". Its last run lasted five seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/service-b -c proxy -n shop --previous
+🟠 service-b in shop (prod-eu-1) has a sidecar container proxy that keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the sidecar itself. It fails with a setting it cannot parse: "critical: bootstrap: unable to parse /etc/proxy/bootstrap.yaml: line 12: mapping values are not allowed". Its last run lasted five seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/service-b -c proxy -n shop --previous
 🟠 service-b in shop (prod-eu-1) has a sidecar container proxy that keeps crashing.
 | 🟠 **service-b** in **shop** (**prod-eu-1**) has a sidecar container proxy that keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the sidecar itself.
-| It fails with
+| It fails with a setting it cannot parse:
 | ```
 | critical: bootstrap: unable to parse /etc/proxy/bootstrap.yaml: line 12: mapping values are not allowed
 | ```

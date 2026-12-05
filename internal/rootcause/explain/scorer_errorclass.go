@@ -18,6 +18,10 @@ func init() {
 // fit, never which workload failed.
 type errorClass struct {
 	name string
+	// kind names the error for a reader, as "a rejected password";
+	// empty for a class whose text already says what it is (a refused
+	// connection, a panic).
+	kind string
 	// markers are lower-case words of the messages in the class.
 	markers []string
 	// fits are the candidate kinds the class points at.
@@ -50,9 +54,11 @@ var (
 // the failures decides.
 var errorClasses = []errorClass{
 	{name: "a configuration value the program cannot read",
-		markers: []string{"parsing ", "invalid syntax", "unmarshal",
-			"strconv.", "invalid character", "failed to parse",
-			"cannot parse", "yaml:"},
+		kind: "a setting it cannot parse",
+		markers: slices.Concat([]string{"parsing ", "invalid syntax",
+			"unmarshal", "strconv.", "invalid character",
+			"failed to parse", "cannot parse", "yaml:"},
+			configDictionary),
 		fits: configKinds},
 	programDefect,
 	{name: "an API server that fails its own request",
@@ -62,12 +68,18 @@ var errorClasses = []errorClass{
 		misfits: []inventory.Kind{kube.KindNode,
 			kube.KindZone, kube.KindNodePool, kube.KindDeployment,
 			kube.KindSecret, kube.KindConfigMap}},
+	expiredCertificateClass,
 	{name: "a certificate the node does not trust",
 		markers: []string{"signed by unknown authority",
 			"failed to verify certificate"},
 		fits: []inventory.Kind{kube.KindRegistry}, misfits: codeKinds},
+	rejectedCertificateClass,
+	rejectedCredentialsClass,
+	missingSchemaClass,
+	fullDiskClass,
+	forbiddenClass,
 	{name: "a connection that does not arrive",
-		markers: connectionMarkers,
+		markers: slices.Concat(connectionMarkers, connectionDictionary),
 		fits:    networkKinds, misfits: configKinds, addressKeys: true,
 		newMisfits: codeKinds},
 }
@@ -191,6 +203,18 @@ func (v *view) changesAddress(id inventory.EntityID) bool {
 		}
 	}
 	return false
+}
+
+// ErrorKind names the kind of error a failure's text is, in the words
+// a reader needs ("a rejected password"), or reports false for text no
+// class names. The first class with a marker in the text decides.
+func ErrorKind(text string) (string, bool) {
+	for _, class := range errorClasses {
+		if hasMarker(text, class.markers) {
+			return class.kind, class.kind != ""
+		}
+	}
+	return "", false
 }
 
 func hasMarker(text string, markers []string) bool {

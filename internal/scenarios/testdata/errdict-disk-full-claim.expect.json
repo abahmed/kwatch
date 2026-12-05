@@ -1,0 +1,12 @@
+{
+  "name": "errdict-disk-full-claim",
+  "description": "A database's PersistentVolumeClaim fills up and PostgreSQL cannot extend its files.",
+  "root": "persistentvolumeclaim/data/pgdata",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//w3",
+    "persistentvolume//pv-pgdata-0",
+    "storageclass//premium-ssd"
+  ]
+}

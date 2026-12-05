@@ -1,0 +1,13 @@
+10:11:55 settled
+🟠 billing is failing in shop (prod-eu-1) after the 10:10 UTC release of registry.example.com/billing:6.4. The previous image was registry.example.com/billing:6.3. It fails with "ERROR: relation "invoices" does not exist". Fix: change the image of container app in deployment/billing. To see the rollout state, run kubectl rollout status deployment/billing -n shop
+Proof: both replicas fail, on 2 nodes.
+🟠 billing is failing in shop (prod-eu-1) after the 10:10 UTC release of registry.example.com/billing:6.4.
+| 🟠 **billing** is failing in **shop** (**prod-eu-1**) after the 10:10 UTC release of registry.example.com/billing:6.4.
+| The previous image was registry.example.com/billing:6.3.
+| It fails with `ERROR: relation "invoices" does not exist`.
+| Fix: change the image of container app in deployment/billing.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/billing -n shop
+| ```
+| *Proof: both replicas fail, on 2 nodes.*

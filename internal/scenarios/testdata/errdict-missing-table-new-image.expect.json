@@ -1,0 +1,11 @@
+{
+  "name": "errdict-missing-table-new-image",
+  "description": "A new image rolls out and its pods fail because a database table does not exist.",
+  "root": "deployment/shop/billing",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

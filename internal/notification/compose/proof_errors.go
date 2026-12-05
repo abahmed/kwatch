@@ -6,6 +6,7 @@ import (
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // errorSentences quote the failure's own error, else the first error
@@ -31,7 +32,8 @@ func errorSentences(f caseFacts) []sentence {
 		return nil
 	case said != "" && !restartNoise.MatchString(said):
 		return []sentence{{part: partProof, weight: weightError,
-			text: errorIntro(f) + " " + quoted(said) + "."}}
+			text: errorIntro(f) + " " + namedError(f, said) +
+				quoted(said) + "."}}
 	}
 	if first := investigatedError(f); first != nil {
 		return first
@@ -41,6 +43,19 @@ func errorSentences(f caseFacts) []sentence {
 			text: "Its last output was " + quoted(last) + "."}}
 	}
 	return nil
+}
+
+// namedError says what kind of error the text is ("a rejected
+// password: ") when the message has no cause to say it. With a cause
+// the cause sentence already tells what the error means.
+func namedError(f caseFacts, said string) string {
+	if f.p.Cause != nil || f.possible != nil {
+		return ""
+	}
+	if kind, ok := explain.ErrorKind(said); ok {
+		return kind + ": "
+	}
+	return ""
 }
 
 // usageSentences state how full something is: "It is at 94% of 20 GiB."
