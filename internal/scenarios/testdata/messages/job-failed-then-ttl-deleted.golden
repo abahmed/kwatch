@@ -1,12 +1,12 @@
 10:01:45 settled
-🟠 Job rebuild-index in batch (prod-eu-1) is failing: exited with code 1. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in batch: job rebuild-index was deleted at 10:01 UTC. It fails with "FATAL: password authentication failed for user "indexer"".
+🟠 Job rebuild-index in batch (prod-eu-1) is failing: exited with code 1. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in batch: job rebuild-index was deleted at 10:01 UTC. It fails with rejected credentials: "FATAL: password authentication failed for user "indexer"".
 Related alerts: 1 failed pod
 To see the pod's state and events, run kubectl describe pods rebuild-index- -n batch
 🟠 Job rebuild-index in batch (prod-eu-1) is failing: exited with code 1.
 | 🟠 Job **rebuild-index** in **batch** (**prod-eu-1**) is failing: exited with code 1.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | In the last 30 minutes in batch: job **rebuild-index** was deleted at 10:01 UTC.
-| It fails with `FATAL: password authentication failed for user "indexer"`.
+| It fails with rejected credentials: `FATAL: password authentication failed for user "indexer"`.
 | Related alerts: 1 failed pod
 | To see the pod's state and events, run
 | ```

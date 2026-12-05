@@ -590,18 +590,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.4% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 465 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 470 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (450 of 450 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (455 of 455 right) | pass |
 | Calibration: likely confidence | 50-95% (at least 10 cases) | 92.1% (58 of 63 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (450 of 450 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (455 of 455 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 16 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (71 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (640 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (646 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (8 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -621,18 +621,18 @@ here verbatim and checked by `TestScorecardGates`.
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 
-32 of 32 gates pass. 866 labelled root cases in 912 scenarios; first-incident tier matches in 912 of 912 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 503 of 866 labelled cases (58.1%); 0 wrong. Correct root also counts 328 right fallbacks to the failing entity and 30 right "no cause" answers.
-Staging day: 1889 notifications in 156h34m0s (12.1/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+32 of 32 gates pass. 872 labelled root cases in 918 scenarios; first-incident tier matches in 918 of 918 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 508 of 872 labelled cases (58.3%); 0 wrong. Correct root also counts 329 right fallbacks to the failing entity and 30 right "no cause" answers.
+Staging day: 1903 notifications in 156h34m0s (12.2/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 503 with a stated cause, 328 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
-Wrong cause stated: 0 of 866 labelled cases.
-No cause stated: 363 of 866 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Right roots: 508 with a stated cause, 329 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
+Wrong cause stated: 0 of 872 labelled cases.
+No cause stated: 364 of 872 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 790 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
 
 ## Scenarios
 
@@ -684,7 +684,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | scheduler-down | `scheduler//kube-scheduler` | `scheduler//kube-scheduler` | high 1.00 | page/page | 2 (2) | pass |
 | controller-manager-down | `controller-manager//kube-controller-manager` | `controller-manager//kube-controller-manager` | high 1.00 | page/page | 2 (2) | pass |
 | etcd-down | `etcd//etcd` | `etcd//etcd` | high 0.90 | page/page | 1 (2) | pass |
-| rbac-binding-removed | `rolebinding/shop/api-config-reader` | `rolebinding/shop/api-config-reader` | high 0.90 | notify/notify | 1 (2) | pass |
+| rbac-binding-removed | `rolebinding/shop/api-config-reader` | `rolebinding/shop/api-config-reader` | high 1.00 | notify/notify | 1 (2) | pass |
 | rbac-change-unrelated-crash | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
 | service-selector-change | `service/shop/service-b` | `service/shop/service-b` | high 0.70 | notify/notify | 1 (2) | pass |
 | service-backends-crash | `deployment/shop/service-b` | `deployment/shop/service-b` | high 1.00 | notify/notify | 1 (2) | pass |
@@ -726,9 +726,9 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | borderline-route-and-gateway-edit | `httproute.gateway.networking.k8s.io/shop/service-a` | `httproute.gateway.networking.k8s.io/shop/service-a` | high 0.70 | notify/notify | 1 (2) | pass |
 | borderline-two-policies | `networkpolicy/service-b/allow-cache` | `networkpolicy/service-b/allow-cache` | likely 0.69 | notify/notify | 1 (2) | pass |
 | borderline-init-after-rotation | `secret/shop/orders-db` | `secret/shop/orders-db` | high 1.00 | notify/notify | 1 (2) | pass |
-| claim-full-with-volume | `persistentvolumeclaim/observability/chunks` | `persistentvolumeclaim/observability/chunks` | high 0.85 | notify/notify | 1 (2) | pass |
-| claim-full-unlisted-volume | `persistentvolumeclaim/messaging/broker-log` | `persistentvolumeclaim/messaging/broker-log` | high 0.70 | notify/notify | 1 (2) | pass |
-| pvc-full | `persistentvolumeclaim/inventory/pgdata` | `persistentvolumeclaim/inventory/pgdata` | high 0.70 | notify/notify | 1 (2) | pass |
+| claim-full-with-volume | `persistentvolumeclaim/observability/chunks` | `persistentvolumeclaim/observability/chunks` | high 0.95 | notify/notify | 1 (2) | pass |
+| claim-full-unlisted-volume | `persistentvolumeclaim/messaging/broker-log` | `persistentvolumeclaim/messaging/broker-log` | high 0.80 | notify/notify | 1 (2) | pass |
+| pvc-full | `persistentvolumeclaim/inventory/pgdata` | `persistentvolumeclaim/inventory/pgdata` | high 0.80 | notify/notify | 1 (2) | pass |
 | claim-pins-pod | `persistentvolumeclaim/streaming/data-kafka-0` | `persistentvolumeclaim/streaming/data-kafka-0` | high 0.80 | notify/notify | 1 (2) | pass |
 | multi-attach-held-by-old-pod | `deployment/shop/api` | `deployment/shop/api` | high 1.00 | notify/notify | 1 (2) | pass |
 | multi-attach-clears-quickly | quiet | - | - | -/- | 0 (0) | pass |
@@ -737,8 +737,8 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | claim-no-storage-class | `persistentvolumeclaim/data/cache-0` | `persistentvolumeclaim/data/cache-0` | high 1.00 | notify/notify | 1 (2) | pass |
 | provisioner-controller-scaled-to-zero | `deployment/kube-system/ebs-csi-controller` | `deployment/kube-system/ebs-csi-controller` | high 0.95 | notify/notify | 1 (2) | pass |
 | provisioner-look-alike-workload | `persistentvolumeclaim/data/orders-db` | `persistentvolumeclaim/data/orders-db (no cause)` | none | notify/notify | 1 (2) | pass |
-| volume-inodes-full | `persistentvolumeclaim/mail/spool` | `persistentvolumeclaim/mail/spool` | high 0.95 | notify/notify | 1 (2) | pass |
-| volume-full-names-users | `persistentvolumeclaim/inventory/pgdata` | `persistentvolumeclaim/inventory/pgdata` | high 0.80 | notify/notify | 1 (2) | pass |
+| volume-inodes-full | `persistentvolumeclaim/mail/spool` | `persistentvolumeclaim/mail/spool` | high 1.00 | notify/notify | 1 (2) | pass |
+| volume-full-names-users | `persistentvolumeclaim/inventory/pgdata` | `persistentvolumeclaim/inventory/pgdata` | high 0.90 | notify/notify | 1 (2) | pass |
 | volume-nearly-full-quiet | quiet | - | - | -/- | 0 (0) | pass |
 | registry-login-expired | `registry//registry.corp.example` | `registry//registry.corp.example` | high 1.00 | notify/notify | 1 (2) | pass |
 | registry-login-missing-secret | `secret/shop/regcred` | `secret/shop/regcred` | high 0.78 | notify/notify | 1 (2) | pass |
@@ -824,6 +824,12 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | node-cni-not-ready | `node//n1` | `node//n1` | high 0.85 | page/page | 1 (2) | pass |
 | node-lost-pinned-tenants | `node//n1` | `node//n1` | high 1.00 | page/page | 2 (3) | pass |
 | node-lost-after-mount-race | `node//n1` | `node//n1` | high 1.00 | page/page | 2 (3) | pass |
+| errdict-password-rejected-secret | `secret/shop/orders-secret` | `secret/shop/orders-secret` | high 1.00 | notify/notify | 1 (2) | pass |
+| errdict-missing-table-new-image | `deployment/shop/billing` | `deployment/shop/billing` | high 1.00 | notify/notify | 1 (2) | pass |
+| errdict-redis-noauth | `secret/shop/sessions-secret` | `secret/shop/sessions-secret` | high 1.00 | notify/notify | 1 (2) | pass |
+| errdict-certificate-expired-secret | `secret/shop/gateway-secret` | `secret/shop/gateway-secret` | high 1.00 | notify/notify | 1 (2) | pass |
+| errdict-disk-full-claim | `persistentvolumeclaim/data/pgdata` | `persistentvolumeclaim/data/pgdata` | high 0.80 | notify/notify | 1 (2) | pass |
+| errdict-no-cause-names-the-error | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
 | unknown-cause-recent-change | `unknown` | `deployment/shop/reports (no cause)` | none | notify/notify | 1 (2) | pass |
 | unknown-cause-old-change | `unknown` | `deployment/shop/reports (no cause)` | none | notify/notify | 1 (2) | pass |
 | fix-attempt-works | `deployment/shop/service-b` | `deployment/shop/service-b` | high 1.00 | notify/notify | 3 (4) | pass |
@@ -1014,7 +1020,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | morning-sandbox-settles | quiet | - | - | -/- | 0 (0) | pass |
 | morning-sandbox-one-node-stuck | `node//m5` | `node//m5` | high 1.00 | notify/notify | 1 (2) | pass |
 | node-start-unrelated-stuck | `deployment/secrets/cert-controller`, `scheduling//didn't match Pod's node affinity` | `deployment/secrets/cert-controller (no cause)`, `scheduling//didn't match Pod's node affinity` | none | notify/notify | 3 (3) | pass |
-| ambiguous-init-secret-edited | `secret/shop/orders-db` | `secret/shop/orders-db` | high 0.85 | notify/notify | 1 (3) | pass |
+| ambiguous-init-secret-edited | `secret/shop/orders-db` | `secret/shop/orders-db` | high 0.95 | notify/notify | 1 (3) | pass |
 | ambiguous-init-no-change | `deployment/shop/orders` | `deployment/shop/orders` | high 0.80 | notify/notify | 1 (3) | pass |
 | ambiguous-cron-secret-edited | `secret/reports/export-creds` | `secret/reports/export-creds` | high 0.80 | notify/notify | 1 (2) | pass |
 | ambiguous-cron-no-change | `cronjob/reports/nightly-export` | `cronjob/reports/nightly-export` | likely 0.55 | notify/notify | 1 (2) | pass |
@@ -1096,7 +1102,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | adv-pdb-zero-quiet | quiet | - | - | -/- | 0 (0) | pass |
 | adv-bad-config-and-stuck-drain | `configmap/service-c/invoicer-config`, `poddisruptionbudget/shop/ledger` | `configmap/service-c/invoicer-config`, `poddisruptionbudget/shop/ledger` | high 1.00 | notify/notify | 1 (5) | pass |
 | adv-bad-config-clean-drain | `configmap/service-c/invoicer-config` | `configmap/service-c/invoicer-config` | high 1.00 | notify/notify | 1 (2) | pass |
-| adv-rbac-two-bindings | `rolebinding/shop/api-config-reader` | `rolebinding/shop/api-config-reader` | high 0.90 | notify/notify | 1 (2) | pass |
+| adv-rbac-two-bindings | `rolebinding/shop/api-config-reader` | `rolebinding/shop/api-config-reader` | high 1.00 | notify/notify | 1 (2) | pass |
 | adv-forbidden-partner-api | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
 | adv-similar-name-configmap | `deployment/service-b/service-b` | `deployment/service-b/service-b (no cause)` | none | notify/notify | 1 (2) | pass |
 | adv-two-causes-stable | `unknown` | `configmap/shop/checkout-flags` | likely 0.69 | notify/notify | 1 (2) | pass |
@@ -1118,7 +1124,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | adv-quota-full-no-refusal-quiet | quiet | - | - | -/- | 0 (0) | pass |
 | adv-secret-rotation-healthy-quiet | quiet | - | - | -/- | 0 (0) | pass |
 | adv-same-node-independent-faults | `deployment/service-c/ledger`, `deployment/shop/search` | `deployment/service-c/ledger (no cause)`, `deployment/shop/search (no cause)` | none | notify/notify | 1 (4) | pass |
-| adv-clusterrolebinding-deleted | `clusterrolebinding//ops-pod-reader` | `clusterrolebinding//ops-pod-reader` | high 0.90 | notify/notify | 1 (2) | pass |
+| adv-clusterrolebinding-deleted | `clusterrolebinding//ops-pod-reader` | `clusterrolebinding//ops-pod-reader` | high 1.00 | notify/notify | 1 (2) | pass |
 | adv-two-registries-independent | `registry//registry.corp.example`, `registry//registry-1.docker.io` | `registry//registry.corp.example`, `registry//registry-1.docker.io` | likely 0.65 | notify/notify | 1 (4) | pass |
 | adv-quota-full-no-refusal-two-days | quiet | - | - | -/- | 0 (0) | pass |
 | adv-secret-rotated-but-invisible | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
@@ -1209,7 +1215,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | node-no-execute-taint-tolerated | quiet | - | - | -/- | 0 (0) | pass |
 | node-cni-ip-conflict | `node//n2` | `node//n2` | high 1.00 | notify/notify | 2 (2) | pass |
 | node-clock-skew-cert-rejected | `node//n3` | `node//n3` | high 1.00 | page/page | 2 (2) | pass |
-| pvc-volume-resize-failed | `persistentvolumeclaim/inventory/pgdata` | `persistentvolumeclaim/inventory/pgdata` | likely 0.53 | notify/notify | 2 (3) | pass |
+| pvc-volume-resize-failed | `persistentvolumeclaim/inventory/pgdata` | `persistentvolumeclaim/inventory/pgdata` | likely 0.62 | notify/notify | 2 (3) | pass |
 | pv-released-blocks-claim | `persistentvolume//pv-db-0` | `persistentvolume//pv-db-0` | high 1.00 | notify/notify | 1 (2) | pass |
 | cron-active-deadline-exceeded | `cronjob/ops/stats-rollup` | `cronjob/ops/stats-rollup` | high 0.70 | notify/notify | 1 (3) | pass |
 | pod-stuck-terminating-finalizer | `finalizer/streaming/storage.example.com/volume-detach` | `finalizer/streaming/storage.example.com/volume-detach` | high 0.85 | notify/notify | 1 (2) | pass |
@@ -1457,8 +1463,8 @@ Time to first correct root: p95 4m15s, max 47m0s over 784 scenarios; slowest: sp
 | encryption-key-dropped-old-secrets-unreadable | `unknown` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (2) | pass |
 | authorization-webhook-down-forbidden-everywhere | `unknown` | `deployment/media/operator (no cause)` | none | notify/notify | 1 (3) | pass |
 | service-account-recreated-running-pods-unauthorized | `serviceaccount/shop/api` | `serviceaccount/shop/api` | high 1.00 | notify/notify | 1 (2) | pass |
-| operator-role-lacks-lease-permission | `role/shop/operator-role` | `role/shop/operator-role` | high 0.70 | notify/notify | 1 (2) | pass |
-| aggregated-cluster-role-edit-reverted | `clusterrole//view-extended` | `clusterrole//view-extended` | high 0.85 | notify/notify | 1 (2) | pass |
+| operator-role-lacks-lease-permission | `role/shop/operator-role` | `role/shop/operator-role` | high 0.80 | notify/notify | 1 (2) | pass |
+| aggregated-cluster-role-edit-reverted | `clusterrole//view-extended` | `clusterrole//view-extended` | high 0.95 | notify/notify | 1 (2) | pass |
 | networkpolicy-blocks-api-server-to-webhook-backend | `networkpolicy/policy-system/default-deny` | `networkpolicy/policy-system/default-deny` | high 1.00 | page/page | 1 (3) | pass |
 | networkpolicy-isolates-metrics-server | `networkpolicy/kube-system/isolate-metrics` | `networkpolicy/kube-system/isolate-metrics` | high 1.00 | notify/notify | 2 (2) | pass |
 | csr-approved-but-never-issued | `certificatesigningrequest//csr-9d4k1` | `certificatesigningrequest//csr-9d4k1 (no cause)` | none | notify/notify | 1 (2) | pass |

@@ -1,0 +1,12 @@
+{
+  "name": "errdict-no-cause-names-the-error",
+  "description": "An app crash-loops on two healthy nodes with a missing database table and nothing else changed.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "zone//zone-a"
+  ]
+}

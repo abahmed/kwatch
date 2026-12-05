@@ -1,0 +1,11 @@
+{
+  "name": "errdict-redis-noauth",
+  "description": "A new image and an edited Redis Secret arrive together and the pods fail with NOAUTH from Redis.",
+  "root": "secret/shop/sessions-secret",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

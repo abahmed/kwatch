@@ -1,11 +1,11 @@
 10:05:15 settled
-🟠 Job report in batch (prod-eu-1) is failing: exited with code 1. Cause not found yet: its registry is healthy and unchanged. It fails with "relation "users" does not exist".
+🟠 Job report in batch (prod-eu-1) is failing: exited with code 1. Cause not found yet: its registry is healthy and unchanged. It fails with a missing database table or column: "relation "users" does not exist".
 Related alerts: 2 failed pods
 To see the pod's state and events, run kubectl describe pods report- -n batch
 🟠 Job report in batch (prod-eu-1) is failing: exited with code 1.
 | 🟠 Job **report** in **batch** (**prod-eu-1**) is failing: exited with code 1.
 | Cause not found yet: its registry is healthy and unchanged.
-| It fails with `relation "users" does not exist`.
+| It fails with a missing database table or column: `relation "users" does not exist`.
 | Related alerts: 2 failed pods
 | To see the pod's state and events, run
 | ```

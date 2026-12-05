@@ -1,9 +1,9 @@
 10:02:15 settled
-🟠 service-a in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: service-a: cannot parse settings". Its last run lasted ten seconds; six restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/service-a -c app -n shop --previous
+🟠 service-a in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with an invalid setting: "panic: service-a: cannot parse settings". Its last run lasted ten seconds; six restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/service-a -c app -n shop --previous
 🟠 service-a in shop (prod-eu-1) keeps crashing.
 | 🟠 **service-a** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
-| It fails with `panic: service-a: cannot parse settings`.
+| It fails with an invalid setting: `panic: service-a: cannot parse settings`.
 | Its last run lasted ten seconds; six restarts since its pod was created one hour ago.
 | To read the output of the last crash, run
 | ```

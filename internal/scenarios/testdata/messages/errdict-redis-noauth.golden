@@ -1,0 +1,13 @@
+10:12:25 settled
+🟠 sessions is failing in shop (prod-eu-1) after the 10:10 UTC change to secret sessions-secret. bob changed key REDIS_PASSWORD. It fails with "redis: NOAUTH Authentication required." 2 of 2 failing pods use it. To see where the pods use the Secret and which keys they expect from it, run kubectl get pods -o yaml -n shop | grep -n -B2 -E '(name|secretName): sessions-secret$'
+Proof: both replicas fail, on 2 nodes.
+🟠 sessions is failing in shop (prod-eu-1) after the 10:10 UTC change to secret sessions-secret.
+| 🟠 **sessions** is failing in **shop** (**prod-eu-1**) after the 10:10 UTC change to secret **sessions-secret**.
+| bob changed key REDIS\_PASSWORD.
+| It fails with `redis: NOAUTH Authentication required.`
+| 2 of 2 failing pods use it.
+| To see where the pods use the Secret and which keys they expect from it, run
+| ```
+| kubectl get pods -o yaml -n shop | grep -n -B2 -E '(name|secretName): sessions-secret$'
+| ```
+| *Proof: both replicas fail, on 2 nodes.*

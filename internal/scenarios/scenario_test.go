@@ -156,7 +156,7 @@ func library() []scenario {
 		resolveCauseScenarios(), bootScenarios(),
 		bootEndpointScenarios(),
 		releaseScenarios(), metricsHPAScenarios(), nodeFlapScenarios(),
-		nodePinnedScenarios(),
+		nodePinnedScenarios(), errorDictionaryScenarios(),
 		recentChangeScenarios(), fixAttemptScenarios(),
 		flipScenarios(), unschedulableQuantifiedScenarios(),
 		schedulingFitScenarios(),

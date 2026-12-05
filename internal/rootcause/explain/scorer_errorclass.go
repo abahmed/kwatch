@@ -18,6 +18,10 @@ func init() {
 // fit, never which workload failed.
 type errorClass struct {
 	name string
+	// kind names the error for a reader, as "rejected credentials";
+	// empty for a class whose text already says what it is (a refused
+	// connection, a panic).
+	kind string
 	// markers are lower-case words of the messages in the class.
 	markers []string
 	// fits are the candidate kinds the class points at.
@@ -50,9 +54,11 @@ var (
 // the failures decides.
 var errorClasses = []errorClass{
 	{name: "a configuration value the program cannot read",
-		markers: []string{"parsing ", "invalid syntax", "unmarshal",
-			"strconv.", "invalid character", "failed to parse",
-			"cannot parse", "yaml:"},
+		kind: "an invalid setting",
+		markers: slices.Concat([]string{"parsing ", "invalid syntax",
+			"unmarshal", "strconv.", "invalid character",
+			"failed to parse", "cannot parse", "yaml:"},
+			configDictionary),
 		fits: configKinds},
 	programDefect,
 	{name: "an API server that fails its own request",
@@ -62,12 +68,18 @@ var errorClasses = []errorClass{
 		misfits: []inventory.Kind{kube.KindNode,
 			kube.KindZone, kube.KindNodePool, kube.KindDeployment,
 			kube.KindSecret, kube.KindConfigMap}},
+	expiredCertificateClass,
 	{name: "a certificate the node does not trust",
 		markers: []string{"signed by unknown authority",
 			"failed to verify certificate"},
 		fits: []inventory.Kind{kube.KindRegistry}, misfits: codeKinds},
+	rejectedCertificateClass,
+	rejectedCredentialsClass,
+	missingSchemaClass,
+	fullDiskClass,
+	forbiddenClass,
 	{name: "a connection that does not arrive",
-		markers: connectionMarkers,
+		markers: slices.Concat(connectionMarkers, connectionDictionary),
 		fits:    networkKinds, misfits: configKinds, addressKeys: true,
 		newMisfits: codeKinds},
 }
@@ -193,12 +205,48 @@ func (v *view) changesAddress(id inventory.EntityID) bool {
 	return false
 }
 
+// ErrorKind names the kind of error a failure's text is, in the words
+// a reader needs ("rejected credentials"), or reports false for text no
+// class names. The first class with a marker in the text decides.
+func ErrorKind(text string) (string, bool) {
+	for _, class := range errorClasses {
+		if hasMarker(text, class.markers) {
+			return class.kind, class.kind != ""
+		}
+	}
+	return "", false
+}
+
 func hasMarker(text string, markers []string) bool {
 	text = strings.ToLower(text)
 	for _, marker := range markers {
-		if strings.Contains(text, marker) {
+		if containsInOrder(text, marker) {
 			return true
 		}
 	}
 	return false
+}
+
+// containsInOrder reports whether text holds marker; a "*" in marker
+// stands for any text on the same line, so `relation "*" does not
+// exist` needs both parts in that order.
+func containsInOrder(text, marker string) bool {
+	head, tail, wild := strings.Cut(marker, "*")
+	if !wild {
+		return strings.Contains(text, marker)
+	}
+	for at := 0; ; {
+		i := strings.Index(text[at:], head)
+		if i < 0 {
+			return false
+		}
+		rest := text[at+i+len(head):]
+		if end := strings.IndexByte(rest, '\n'); end >= 0 {
+			rest = rest[:end]
+		}
+		if containsInOrder(rest, tail) {
+			return true
+		}
+		at += i + 1
+	}
 }
