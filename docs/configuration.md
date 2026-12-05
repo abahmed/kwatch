@@ -190,7 +190,7 @@ talks to the outside world.
 | `app.disableStartupMessage` | Silence the "kwatch is alive" welcome message |
 | `app.environment` | What the cluster is for: `production` (default) or `non-production`. `non-production` caps every incident at Needs attention for the whole cluster: nothing pages, and the alert level says "Not paged: non-production cluster". Use it for staging and development clusters. Any other value fails startup. Paging itself is Pro, so on Community the setting changes nothing |
 | `app.logFormatter` | Log format: `text` (default) or `json`. `json` writes one JSON object per log line; in both formats INFO and WARNING go to stdout and ERROR to stderr. `KWATCH_LOG_FORMAT` overrides it. Only `json` (any letter case) switches the format; any other value is not an error and keeps the text format |
-| `app.insecureSkipTLSVerify` | 🔓 Skip TLS verification on outbound HTTP to **alert providers** (default: false). It never applies to kwatch's own calls: the license server, the adoption telemetry and the update check always verify TLS (they still use `app.proxyURL` and `app.caBundlePath`) |
+| `app.insecureSkipTLSVerify` | 🔓 Skip TLS verification on outbound HTTP to **alert providers** (default: false). It never applies to kwatch's own calls: the license server, the anonymous usage stats and the update check always verify TLS (they still use `app.proxyURL` and `app.caBundlePath`) |
 | `app.caBundlePath` | 📜 Path to a PEM CA bundle for outbound HTTP. A missing or invalid bundle fails startup |
 | `app.hideProHints` | Remove every Pro hint from Community messages (default: false): the one Pro line on the first alert of an issue ("Pro shows which one and how to fix it, free during early access: kwatch.dev/pro"; "how to check it" when Pro has no fix; or the same sentence naming what Pro shows for that alert: "the exact cause", "the recent change behind this", "the likely cause it found"), the Pro sentence after a monitoring gap in the startup message, and the startup and daily "Pro checks found ..." notes. The "Most likely cause: <type of cause>." sentence stays |
 | `app.disableSelfAlerts` | Stop the messages kwatch sends about itself when one of its own parts stays degraded for 10 minutes (default: false, so they are sent). They are low priority, never page, never report an optional permission you never granted (only one lost after it worked), carry the route reason `kwatch_degraded` (severity `info`) so a route can send them to one channel or leave them out, and are capped at 6 a day; see "Alerting on kwatch itself" in production-operations.md |
@@ -325,8 +325,8 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_shutdown_timeouts_total` | counter | none | Component shutdown timeouts |
 | `kwatch_source_unavailable_total` | counter | none | Required monitor sources unavailable |
 | `kwatch_leadership_acquisitions_total`, `kwatch_leadership_losses_total`, `kwatch_leader_takeovers_total` | counter | none | State lock transitions |
-| `kwatch_telemetry_attempts_total`, `kwatch_telemetry_successes_total`, `kwatch_telemetry_retries_total` | counter | none | Adoption telemetry |
-| `kwatch_telemetry_failures_total` | counter | `reason` = `state_read`, `invalid_identity`, `network`, `http_status`, `state_write` | Adoption telemetry failures |
+| `kwatch_telemetry_attempts_total`, `kwatch_telemetry_successes_total`, `kwatch_telemetry_retries_total` | counter | none | Anonymous usage stats |
+| `kwatch_telemetry_failures_total` | counter | `reason` = `state_read`, `invalid_identity`, `network`, `http_status`, `state_write` | Usage stats failures |
 | `kwatch_rendered_details_omitted_total` | counter | none | Provider detail sections omitted by bounds |
 | `kwatch_redacted_values_total` | counter | none | Sensitive values redacted before rendering |
 | `kwatch_redacted_entropy_total` | counter | none | Values redacted only because they looked like random secrets |
@@ -647,7 +647,7 @@ letter case; an empty value counts as unset, and any other text fails startup
 | `KWATCH_WATCH_CONFIGMAPS` | `false` stops the ConfigMap watch (see `watch.configmaps`); `true` leaves the file's setting alone. It can only turn watching off; the chart sets it from `watch.configmaps` |
 | `KWATCH_LOG_FORMAT` | `json` (any letter case) writes logs as one JSON object per line (see Production operations, "Log streams and format"); overrides `app.logFormatter` when not empty. Unset, `text` or any other value is not an error and keeps klog's text lines |
 | `KWATCH_CRD_ENABLED` | Overrides `crd.enabled` in both directions; the chart sets it from `config.crd.enabled` |
-| `KWATCH_TELEMETRY` | `false` turns adoption telemetry off |
+| `KWATCH_TELEMETRY` | `false` turns anonymous usage stats off |
 | `KWATCH_CLUSTER_CHECKINS` | Deprecated and ignored (cluster check-ins were removed); logs a notice when set |
 | `KWATCH_DASHBOARD_ENABLED` | Overrides `dashboard.enabled` in both directions; the chart always sets it |
 | `KWATCH_DASHBOARD_TRUSTED_PROXIES` | Comma-separated list that overrides `dashboard.trustedProxies` in both directions; the chart always sets it |
@@ -729,10 +729,10 @@ you manage updates yourself (e.g. you pin images).
 | `upgrader.disableUpdateCheck` | 🔕 Don't check for new kwatch versions |
 | `upgrader.notifyProviders` | 📬 Names of configured alert providers (keys under `alert`) that receive the update notice, for example `[email]`. Empty (the default) sends it to every provider. A name that is not a configured provider is a validation error |
 
-## 📡 Minimal adoption telemetry
+## 📡 Anonymous usage stats
 
 Telemetry is **on by default** in official builds. kwatch sends a small
-anonymous heartbeat so the project can estimate adoption.
+anonymous heartbeat so the project can count active installs.
 
 **What is sent.** One HTTPS `POST` with a JSON body of exactly two fields:
 
@@ -761,7 +761,7 @@ monitoring.
 
 | Parameter | What it does |
 |:---|---|
-| `telemetry.enabled` | ✅ Send adoption heartbeats (default: `true`) |
+| `telemetry.enabled` | ✅ Send anonymous usage stats, at most weekly (default: `true`) |
 
 **How to disable it.** Set `telemetry.enabled: false` in the configuration, or
 set the environment variable `KWATCH_TELEMETRY` to `false`, `0`, `off` or `no`.

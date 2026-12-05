@@ -23,7 +23,7 @@ upgrader.disableUpdateCheck|Operations|Disable the update notification.|active|
 upgrader.notifyProviders|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
 license.key|Operations|kwatch Pro license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Empty runs the Community edition.|active|
 clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor (Pro) to learn when kwatch stops.|deprecated|heartbeatMonitor
-telemetry.enabled|Operations|Send the weekly adoption heartbeat.|active|
+telemetry.enabled|Operations|Send anonymous usage stats (at most weekly).|active|
 maintenance.enabled|Operations|Pro only. Honor maintenance annotations while preserving cluster-level alerts.|active|
 maintenance.annotation|Operations|Pro only. Annotation that marks deliberate maintenance on a resource.|active|
 maintenance.untilAnnotation|Operations|Pro only. Optional annotation containing the maintenance expiry timestamp.|active|

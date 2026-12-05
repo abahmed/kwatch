@@ -299,7 +299,7 @@ podLabels: {}
 # (open incidents with object names, no authentication) on that port; it is
 # off by default. Reach it with kubectl port-forward, never expose the port.
 #
-# Two outbound checks are on by default. Anonymous adoption telemetry
+# Two outbound checks are on by default. Anonymous usage stats
 # sends an installation ID and the kwatch version at most once every 7
 # days; the update check asks the GitHub API at startup and then daily
 # whether a newer kwatch release exists, and posts one notice per release

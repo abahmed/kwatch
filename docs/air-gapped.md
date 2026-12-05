@@ -29,7 +29,7 @@ check go through kwatch's outbound HTTP client, so `app.proxyURL` and
 
 | Connection | Destination | When | How to turn it off | Without network |
 | --- | --- | --- | --- | --- |
-| Adoption telemetry | `https://api.kwatch.dev/telemetry/heartbeat` | Shortly after startup, then at most once every 7 days | `telemetry.enabled: false`, or `KWATCH_TELEMETRY=false` | Each attempt fails after at most 3 seconds and is retried after 1, 5, 15, 30 and then every 60 minutes, logged once, at info level; repeats of the same failure log only at verbosity 2. Monitoring is not affected |
+| Anonymous usage stats | `https://api.kwatch.dev/telemetry/heartbeat` | Shortly after startup, then at most once every 7 days | `telemetry.enabled: false`, or `KWATCH_TELEMETRY=false` | Each attempt fails after at most 3 seconds and is retried after 1, 5, 15, 30 and then every 60 minutes, logged once, at info level; repeats of the same failure log only at verbosity 2. Monitoring is not affected |
 | Update check | The GitHub API (latest kwatch release) | At startup, then every 24 hours | `upgrader.disableUpdateCheck: true`, or `SKIP_UPGRADE_CHECK=true` | One info log line ("failed to get latest release") per attempt. Nothing is sent to your providers |
 | Pro license check | `https://api.kwatch.dev` | Only with a license key: activation, then about once a day | Remove the key (`license.key`, `KWATCH_LICENSE_KEY`) | See [Pro without internet access](#pro-without-internet-access) |
 | Your alert providers | The URLs and hosts you configure under `alert.*` | On every alert | Configure only providers inside your network | Failed sends are retried and then dead-lettered, like any provider outage |
@@ -41,7 +41,7 @@ Nothing else leaves the cluster. Development builds and CI environments
 never send telemetry, and prerelease builds skip the update check. What
 each request carries is in
 [What leaves my cluster](../README.md#-what-leaves-my-cluster) and in the
-[configuration notes](./configuration.md#-minimal-adoption-telemetry).
+[configuration notes](./configuration.md#-anonymous-usage-stats).
 
 At startup kwatch logs `adoption telemetry skipped` with
 `reason="disabled"` (or `disabled_env`) and `update check disabled`, so the
