@@ -1115,7 +1115,7 @@ opening it still needs a dashboard sign-in. To keep the host name out of
 alerts, expose the dashboard some other way (port-forward, a
 LoadBalancer Service) or from another namespace.
 
-**Adoption telemetry is on by default.** An official build sends one request
+**Anonymous usage stats are on by default.** An official build sends one request
 to `https://api.kwatch.dev/telemetry/heartbeat` shortly after startup and
 then at most once every 7 days. The body is exactly
 `{"cluster_uuid": "<installation ID>", "kwatch_version": "<version>"}`.
