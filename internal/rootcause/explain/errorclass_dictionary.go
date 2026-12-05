@@ -44,7 +44,7 @@ var expiredCertificateClass = errorClass{
 
 var rejectedCertificateClass = errorClass{
 	name: "a certificate the program rejects",
-	kind: "a rejected certificate",
+	kind: "an untrusted or invalid certificate",
 	markers: []string{"x509: certificate is valid for",
 		"pkix path building failed", "unable to verify the first " +
 			"certificate", "self-signed certificate",
@@ -56,7 +56,7 @@ var rejectedCertificateClass = errorClass{
 
 var rejectedCredentialsClass = errorClass{
 	name: "credentials the server rejects",
-	kind: "a rejected password",
+	kind: "rejected credentials",
 	markers: []string{"password authentication failed",
 		"access denied for user", "noauth authentication",
 		"wrongpass", "invalid credentials", "sasl authentication failed",
@@ -69,7 +69,8 @@ var rejectedCredentialsClass = errorClass{
 var missingSchemaClass = errorClass{
 	name: "a database object the schema lacks",
 	kind: "a missing database table or column",
-	markers: []string{"relation \"", "no such table", "no such column",
+	markers: []string{"relation \"*\" does not exist",
+		"column \"*\" does not exist", "no such table", "no such column",
 		"unknown column", "' doesn't exist", "error 1146", "error 1054",
 		"(42s02)", "base table or view not found", "ora-00942",
 		"undefinedtable", "undefinedcolumn", "sqlstate 42p01"},
@@ -79,7 +80,7 @@ var missingSchemaClass = errorClass{
 
 var fullDiskClass = errorClass{
 	name: "a disk that is full or read-only",
-	kind: "a full or read-only disk",
+	kind: "no disk space or a read-only filesystem",
 	markers: []string{"no space left on device", "read-only file system",
 		"disk quota exceeded", "could not extend file", "enospc"},
 	fits: []inventory.Kind{kube.KindPVC, kube.KindPV, kube.KindNode},
@@ -89,7 +90,7 @@ var fullDiskClass = errorClass{
 
 var forbiddenClass = errorClass{
 	name: "an API request the cluster forbids",
-	kind: "a forbidden API request",
+	kind: "a forbidden request",
 	markers: []string{"is forbidden: user", "cannot list resource",
 		"cannot get resource", "cannot watch resource",
 		"cannot create resource", "cannot patch resource",

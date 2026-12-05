@@ -18,7 +18,7 @@ func init() {
 // fit, never which workload failed.
 type errorClass struct {
 	name string
-	// kind names the error for a reader, as "a rejected password";
+	// kind names the error for a reader, as "rejected credentials";
 	// empty for a class whose text already says what it is (a refused
 	// connection, a panic).
 	kind string
@@ -54,7 +54,7 @@ var (
 // the failures decides.
 var errorClasses = []errorClass{
 	{name: "a configuration value the program cannot read",
-		kind: "a setting it cannot parse",
+		kind: "an invalid setting",
 		markers: slices.Concat([]string{"parsing ", "invalid syntax",
 			"unmarshal", "strconv.", "invalid character",
 			"failed to parse", "cannot parse", "yaml:"},
@@ -206,7 +206,7 @@ func (v *view) changesAddress(id inventory.EntityID) bool {
 }
 
 // ErrorKind names the kind of error a failure's text is, in the words
-// a reader needs ("a rejected password"), or reports false for text no
+// a reader needs ("rejected credentials"), or reports false for text no
 // class names. The first class with a marker in the text decides.
 func ErrorKind(text string) (string, bool) {
 	for _, class := range errorClasses {
@@ -220,9 +220,33 @@ func ErrorKind(text string) (string, bool) {
 func hasMarker(text string, markers []string) bool {
 	text = strings.ToLower(text)
 	for _, marker := range markers {
-		if strings.Contains(text, marker) {
+		if containsInOrder(text, marker) {
 			return true
 		}
 	}
 	return false
+}
+
+// containsInOrder reports whether text holds marker; a "*" in marker
+// stands for any text on the same line, so `relation "*" does not
+// exist` needs both parts in that order.
+func containsInOrder(text, marker string) bool {
+	head, tail, wild := strings.Cut(marker, "*")
+	if !wild {
+		return strings.Contains(text, marker)
+	}
+	for at := 0; ; {
+		i := strings.Index(text[at:], head)
+		if i < 0 {
+			return false
+		}
+		rest := text[at+i+len(head):]
+		if end := strings.IndexByte(rest, '\n'); end >= 0 {
+			rest = rest[:end]
+		}
+		if containsInOrder(rest, tail) {
+			return true
+		}
+		at += i + 1
+	}
 }

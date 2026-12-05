@@ -129,10 +129,13 @@ func dictionaryOutcome(
 func TestErrorKindNamesTheError(t *testing.T) {
 	for _, tc := range []struct{ text, want string }{
 		{"FATAL: password authentication failed for user \"a\"",
-			"a rejected password"},
+			"rejected credentials"},
 		{"ERROR: relation \"orders\" does not exist",
 			"a missing database table or column"},
-		{"write: no space left on device", "a full or read-only disk"},
+		{"write: no space left on device",
+			"no disk space or a read-only filesystem"},
+		{"pq: column \"total\" does not exist",
+			"a missing database table or column"},
 		{"x509: certificate has expired or is not yet valid",
 			"an expired certificate"},
 	} {
@@ -144,7 +147,9 @@ func TestErrorKindNamesTheError(t *testing.T) {
 	}
 	for _, text := range []string{"fatal: cannot start",
 		"dial tcp 10.0.0.4:5432: connection refused",
-		"panic: runtime error: index out of range"} {
+		"panic: runtime error: index out of range",
+		"ERROR: relation \"orders\" already exists",
+		"relation \"orders\" ok\nuser does not exist"} {
 		if kind, ok := ErrorKind(text); ok {
 			t.Errorf("%q named %q", text, kind)
 		}

@@ -7,7 +7,7 @@ import (
 )
 
 // errorDictionaryScenarios are failures whose application error names
-// the kind of cause: a rejected password points at the Secret that was
+// the kind of cause: rejected credentials points at the Secret that was
 // edited, a missing table at the image that expects a migration.
 func errorDictionaryScenarios() []scenario {
 	return []scenario{
