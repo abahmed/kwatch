@@ -286,6 +286,15 @@ the built-in kinds only, so **custom resources are not watched** unless
 `rbac.mode` is `full`. kwatch warns once in its log and `/health` lists what
 it cannot watch.</sub>
 
+<sub>Secure by default: the NetworkPolicy is on, so outside the cluster kwatch
+reaches only DNS, the API server, the kubelets and HTTPS 443
+(`networkPolicy.*`, `allowClusterEgress`, `extraEgress`). The state file can
+be encrypted at rest (`state.encryption.enabled`), `/metrics` can require a
+bearer token (`healthCheck.metricsToken` or `metrics.tokenSecret`), and the
+installer can install without Secret access. Settings are in the
+[chart README](./deploy/chart/README.md) and
+[configuration](./docs/configuration.md).</sub>
+
 ## 🚀 Install
 
 **Installer (recommended).** One command, and it walks you through it. It checks your cluster before it changes
@@ -398,15 +407,15 @@ your feature requests and kwatch fixes come first.
 <summary><b>What access does it need?</b></summary>
 
 Read access to the resources it watches (this is set with RBAC, Kubernetes permissions). It writes only its own state lock
-Lease, its state file, its license instance key Secret in its own namespace
-(only when a license key is configured), and permission self-checks that are
-not persisted. It never gets `pods/exec`
-or `nodes/proxy`.
+Lease, its state file, and permission self-checks that are not persisted. In
+its own namespace it also gets and updates, by name and without create, the
+Secrets `kwatch-license-instance` (only when a license key is configured),
+`kwatch-digest-key`, and `kwatch-state-key` (used when state encryption is
+on). It never gets `pods/exec` or `nodes/proxy`.
 
 By default kwatch can read Secrets, to catch missing references and expiring
 certificates; it keeps only hashes, never values. Set `watch.secrets: false`
-to remove Secret access, except the
-license instance key.
+to remove Secret access, except those named Secrets.
 </details>
 
 <details>
