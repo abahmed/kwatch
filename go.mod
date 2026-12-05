@@ -4,8 +4,8 @@ go 1.27.4
 
 require (
 	github.com/bwmarrin/discordgo v0.29.0
-	github.com/chromedp/cdproto v0.160.9
-	github.com/chromedp/chromedp v0.24.0
+	github.com/chromedp/cdproto v0.160.13
+	github.com/chromedp/chromedp v0.24.2
 	github.com/go-logr/logr v1.4.4
 	github.com/google/go-github/v55 v55.0.0
 	github.com/google/uuid v1.6.0
