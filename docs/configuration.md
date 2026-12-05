@@ -644,6 +644,7 @@ letter case; an empty value counts as unset, and any other text fails startup
 |:---|---|
 | `CONFIG_FILE` | Path of the mounted `config.yaml`. Unset runs on the built-in defaults; set to a missing file stops startup |
 | `KWATCH_WATCH_SECRETS` | `false` stops the Secret watch (see Kubernetes permissions); `true` leaves the file's setting alone |
+| `KWATCH_WATCH_CONFIGMAPS` | `false` stops the ConfigMap watch (see `watch.configmaps`); `true` leaves the file's setting alone. It can only turn watching off; the chart sets it from `watch.configmaps` |
 | `KWATCH_LOG_FORMAT` | `json` (any letter case) writes logs as one JSON object per line (see Production operations, "Log streams and format"); overrides `app.logFormatter` when not empty. Unset, `text` or any other value is not an error and keeps klog's text lines |
 | `KWATCH_CRD_ENABLED` | Overrides `crd.enabled` in both directions; the chart sets it from `config.crd.enabled` |
 | `KWATCH_TELEMETRY` | `false` turns adoption telemetry off |
