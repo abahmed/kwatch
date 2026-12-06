@@ -48,7 +48,7 @@ func (m *Manager) deadline(p *Incident, now time.Time) (time.Time, bool) {
 		if len(p.Members) == 0 {
 			return m.graceDeadline(p, now)
 		}
-		return p.Opened.Add(m.settleFor(p)), true
+		return m.settleHeld(p, p.Opened.Add(m.settleFor(p)), now), true
 	case Open:
 		return m.openDeadline(p, now)
 	case Recovering:

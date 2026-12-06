@@ -34,10 +34,14 @@ func (m *Manager) logOpened() {
 }
 
 // sendsAt says when p's first message is due, or "never" for a silent
-// incident. A later finding can still change the tier and the time.
+// incident: after its settle window, or after the restore grace that
+// holds it (restore_hold.go). p was opened in this Apply, so its
+// opening time is now. A later finding can still change the tier and
+// the time.
 func (m *Manager) sendsAt(p *Incident) string {
 	if p.Tier == Silent {
 		return "never"
 	}
-	return p.Opened.Add(m.settleFor(p)).UTC().Format(time.RFC3339)
+	at := m.settleHeld(p, p.Opened.Add(m.settleFor(p)), p.Opened)
+	return at.UTC().Format(time.RFC3339)
 }
