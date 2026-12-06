@@ -76,3 +76,27 @@ func TestExplainTraceListsCheckedUpstreamEntities(t *testing.T) {
 		t.Fatalf("the healthy node must be listed as checked: %v", checked)
 	}
 }
+
+// A Service whose empty endpoints only repeat its failing pods is not
+// what its caller's failure is blamed on, but it is not healthy either:
+// it is never listed as checked.
+func TestExplainTraceLeavesOutAFailingService(t *testing.T) {
+	f := newFixture(t)
+	svc, api, cache := redisFixture(f, 1, 0)
+	f.apply(inventory.Observation{Kind: inventory.Observed,
+		Entity: cache[0], Attributes: map[string]inventory.Value{
+			kube.AttrReady: inventory.Bool(false)}})
+	f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
+	f.fail(cache[0], detection.ModeNotReady, failingH, 1, "")
+	failAPI(f, api, refusedRedis)
+
+	for _, area := range f.explain().Areas {
+		for effect, checked := range area.Trace.Checked {
+			for _, id := range checked {
+				if id == svc {
+					t.Fatalf("%s lists %s as checked", effect, svc)
+				}
+			}
+		}
+	}
+}

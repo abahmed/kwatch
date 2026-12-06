@@ -1,0 +1,16 @@
+{
+  "name": "init-fetch-from-unpullable-backend",
+  "description": "The init container of a routed Deployment retries a download from a Service whose only pod cannot pull its image for five minutes, exits 1 with the error only in its log, and restarts, for two hours; one incident, rooted at the Service's Deployment.",
+  "root": "deployment/shop/builder",
+  "tier": "page",
+  "maxMessages": 5,
+  "maxPages": 2,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/builder",
+    "deployment/shop/api"
+  ],
+  "tail": "10m0s"
+}

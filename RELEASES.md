@@ -274,6 +274,13 @@
   dashboard link while kwatch is still reading the Ingresses and
   HTTPRoutes, and "dashboard links off: no_route" is no longer logged
   for a route that is about to be found.
+- A restart no longer moves an open issue into an older closed one and
+  back. Right after a start, kwatch could briefly blame leftovers of a
+  removed Helm release on a Service that is gone: the closed Service
+  issue reopened, the release issue was resolved as "Moved", and minutes
+  later both moves were reversed, with a message each time. A closed
+  issue now reopens during the start only for a failure of its own
+  workload or of an object kwatch can see.
 
 ### Detection
 
@@ -297,6 +304,14 @@
 
 ### Root cause
 
+- An init container that gives up and exits after calling a Service
+  whose pods fail is blamed on the workload behind that Service, as
+  its crash loop already was, when its log names the Service's
+  address. Before, each exit was blamed on its own workload for a few
+  seconds, which could page that workload on its own ("Cause not found
+  yet") beside the backend's incident. Its "What kwatch checked" no
+  longer says the Services it uses are healthy when one has no ready
+  endpoints.
 - A pod whose node selector or affinity no node meets is blamed on it,
   even when the scheduler names a taint first. The scheduler names one
   check per node, so tainted nodes hid the selector. Before, the
@@ -311,6 +326,12 @@
   keeps its own issue. Before, the node pool took it over, its issue
   was closed as moved, and it was announced as new once the pool
   recovered.
+- A node removed by a scale-down is no longer blamed for a workload
+  that crashes with "exec format error" when the removed node had the
+  same CPU as the node the moved pod crashes on: the image could not
+  run there either. Before, a workload failing for weeks on arm64 nodes
+  was blamed on the removal of one of them, and the node's quiet drain
+  came back as a new page.
 
 ### Delivery and providers
 

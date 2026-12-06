@@ -10,7 +10,8 @@ import (
 // initCrashPageScenarios are routed workloads held in Init for hours.
 func initCrashPageScenarios() []scenario {
 	return []scenario{initCrashLoopPagesForHours(),
-		initCrashCallsDownService(), crashLoopPodReplaced()}
+		initCrashCallsDownService(), crashLoopPodReplaced(),
+		initFetchFromUnpullableBackend()}
 }
 
 // initCrashLoopPagesForHours: both replicas of a routed Deployment are
