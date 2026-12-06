@@ -81,3 +81,16 @@ func TestWithheldTodayCountsOnlyTheCurrentDay(t *testing.T) {
 		t.Errorf("nil today = %d", got)
 	}
 }
+
+func TestWithheldNamesGraceKillsApartFromPreemption(t *testing.T) {
+	w := NewWithheld()
+	w.Record(withheldStart, WithheldGraceKills, "pod-a")
+	w.Record(withheldStart, WithheldPreemption, "pod-b")
+
+	got := w.Counts(withheldStart).Text()
+
+	want := "1 preemption and admission, 1 grace-period kill"
+	if got != want {
+		t.Fatalf("text = %q, want %q", got, want)
+	}
+}

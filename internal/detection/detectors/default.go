@@ -196,8 +196,10 @@ func withheldCategory(reason string) (feature.WithheldCategory, bool) {
 		return feature.WithheldReadiness, true
 	case reasons.SchedulingGated:
 		return feature.WithheldGates, true
+	case reasons.PodKilledAtGrace:
+		return feature.WithheldGraceKills, true
 	case reasons.PodPreempted, reasons.PodPreemptedRepeatedly,
-		reasons.PodAdmissionRejected, reasons.PodKilledAtGrace:
+		reasons.PodAdmissionRejected:
 		return feature.WithheldPreemption, true
 	}
 	return 0, false

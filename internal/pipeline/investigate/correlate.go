@@ -29,7 +29,10 @@ var signatureClasses = []struct {
 	{"permission denied", regexp.MustCompile(`(?i)permission denied|` +
 		`eacces|forbidden`)},
 	{"missing setting or file", regexp.MustCompile(`(?i)no such file|` +
-		`enoent|is not set|missing required|must be set`)},
+		`enoent|is not set|missing required|must be set|` +
+		`command not found|executable file not found|` +
+		`unbound variable|environment variable .*(not set|unset|` +
+		`required|missing)`)},
 	{"migration or lock", regexp.MustCompile(`(?i)migration|deadlock|` +
 		`lock (wait|timeout)|could not obtain lock`)},
 }

@@ -17,6 +17,7 @@ const (
 	WithheldSharedCauses
 	WithheldPreemption
 	WithheldGates
+	WithheldGraceKills
 	withheldCategories
 )
 
@@ -27,6 +28,7 @@ var withheldLabels = [withheldCategories][2]string{
 	{"shared cause", "shared causes"},
 	{"preemption and admission", "preemption and admission"},
 	{"scheduling gate", "scheduling gates"},
+	{"grace-period kill", "grace-period kills"},
 }
 
 // WithheldDays is the window the counts cover.
