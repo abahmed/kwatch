@@ -39,6 +39,9 @@ var fatalStart = regexp.MustCompile(`(?i)` +
 	`env(ironment)? var|setting|config(uration)?|argument|option)\b|` +
 	`\bfailed to (start|initiali[sz]e|load config)|` +
 	`\bexec format error\b|\bexec: .*: (not found|permission denied)|` +
+	`\bcommand not found\b|\bexecutable file not found\b|` +
+	`\bsh: .*: not found\b|\bunbound variable\b|` +
+	`\benvironment variable .*(not set|unset|required|missing)|` +
 	`\baccessdenied(exception)?\b|\bis not authorized to perform\b|` +
 	`\bauthorizationfailed\b|\bpermission_denied\b|` +
 	`\b(nocredentialproviders|webidentityerr)\b|` +

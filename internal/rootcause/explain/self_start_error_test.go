@@ -108,12 +108,16 @@ func TestFatalStartLine(t *testing.T) {
 			"response error StatusCode: 403, api error " +
 			"AccessDenied: Not authorized to perform " +
 			"sts:AssumeRoleWithWebIdentity": true,
-		"access log written to /var/log/app":            false,
-		"mounted /config read-only as expected":         false,
-		"GET /health 200 in 3ms":                        false,
-		"retrying in 5s":                                false,
-		"entering critical section":                     false,
-		"dial tcp db:5432: connect: connection refused": false,
+		"/bin/sh: wge: not found":                         true,
+		"run.sh: line 3: wge: command not found":          true,
+		"entrypoint.sh: line 2: DB_URL: unbound variable": true,
+		"environment variable DB_URL is not set":          true,
+		"access log written to /var/log/app":              false,
+		"mounted /config read-only as expected":           false,
+		"GET /health 200 in 3ms":                          false,
+		"retrying in 5s":                                  false,
+		"entering critical section":                       false,
+		"dial tcp db:5432: connect: connection refused":   false,
 		"Unhandled exception. Npgsql: Connection to db:5432 " +
 			"refused": false,
 	} {
