@@ -1,0 +1,12 @@
+{
+  "name": "exec-format-error-through-scale-down",
+  "description": "The only replica of a Deployment crashes with \"exec format error\" on an arm64 node for most of an hour; the autoscaler removes that node and the moved pod crashes the same way on another arm64 node.",
+  "root": "deployment/shop/warehouse",
+  "tier": "notify",
+  "maxMessages": 1,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "40m0s"
+}

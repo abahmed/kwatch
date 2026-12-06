@@ -52,3 +52,24 @@ func TestTranslatorDeletedPodKeepsNoAttributes(t *testing.T) {
 		assert.Empty(t, o.Attributes)
 	}
 }
+
+// A deleted node hands over its CPU architecture and nothing else of its
+// labels; one whose labels name none hands nothing.
+func TestTranslatorDeletedNodeKeepsItsArch(t *testing.T) {
+	translator := NewTranslator(NodeSchema{})
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "n1",
+		Labels: map[string]string{
+			"kubernetes.io/arch":    "arm64",
+			"karpenter.sh/nodepool": "workers"}}}
+
+	gone := goneObservations(t, translator.Deleted(node, time.Unix(0, 0)))
+
+	require.Len(t, gone, 1)
+	assert.Equal(t, map[string]inventory.Value{
+		AttrNodeArch: inventory.Text("arm64")}, gone[0].Attributes)
+
+	delete(node.Labels, "kubernetes.io/arch")
+	gone = goneObservations(t, translator.Deleted(node, time.Unix(0, 0)))
+	require.Len(t, gone, 1)
+	assert.Empty(t, gone[0].Attributes)
+}

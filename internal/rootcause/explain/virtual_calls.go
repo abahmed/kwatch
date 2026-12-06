@@ -44,9 +44,12 @@ const (
 // callerFailures are the modes of a workload that fails because a
 // call failed: it crashes or exits. Probe and pull failures are left
 // out: the probe is the kubelet's call, and pulls have the registry.
+// An init container that exits (InitError) is an exit too: between
+// its exit and the kubelet's back-off it is the pod's only failure,
+// and its log names the call as well as a crash's does.
 var callerFailures = []detection.Mode{
 	detection.ModeCrashLoop, detection.ModeRestarting, detection.ModeExit,
-	detection.ModeFailed, detection.ModeError}
+	detection.ModeFailed, detection.ModeError, detection.ModeInitError}
 
 // signatureFailures are the modes of a pod that may share a failure
 // signature: callerFailures, and the start-up failures a liveness kill

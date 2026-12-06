@@ -80,3 +80,32 @@ func TestArchFaultStandsWithoutARemovedNode(t *testing.T) {
 		t.Fatalf("cause = %s %s, want no node", c.Root, c.Row)
 	}
 }
+
+// A removed node of the very CPU the replacements crash on took no CPU
+// of theirs away: the image could not run there either. The workload
+// keeps its own CPU fault, however close the removal.
+func TestRemovedNodeOfTheSameCPUExplainsNoArchFault(t *testing.T) {
+	f := newFixture(t)
+	nodes := f.nodes("zone-a", "n1", "n2")
+	pods := []inventory.EntityID{
+		f.workload("shop", "api", 1, nodes[0])[0],
+		f.workload("shop", "service-a", 1, nodes[0])[0],
+	}
+	f.model.Apply(inventory.Observation{Kind: inventory.Gone,
+		Entity: nodes[0], Source: "test", At: t0.Add(time.Minute),
+		Attributes: map[string]inventory.Value{
+			kube.AttrNodeArch: inventory.Text("arm64")}})
+	for _, pod := range pods {
+		f.model.Apply(inventory.Observation{Kind: inventory.Gone,
+			Entity: pod, Source: "test", At: t0.Add(time.Minute)})
+	}
+	f.changes[nodes[0]] = append(f.changes[nodes[0]], inventory.Change{
+		Entity: nodes[0], At: t0.Add(time.Minute), Deleted: true})
+	containers := archReplacements(f, pods)
+
+	c, _ := f.explain().CauseOf(containers[0])
+
+	if c.Root.Kind == kube.KindNode {
+		t.Fatalf("cause = %s %s, want no node", c.Root, c.Row)
+	}
+}

@@ -51,3 +51,27 @@ func TestInitWaitIgnoresAHealthyService(t *testing.T) {
 		t.Fatalf("blamed %s, which has no finding", c.Root)
 	}
 }
+
+// An init container that gave up and exited, its log naming the
+// Service it could not reach, is explained by the workload behind that
+// Service as its crash loop is: between the exit and the kubelet's
+// back-off the exit is its pod's only failure.
+func TestInitExitNamingServiceRootsAtFailingBackend(t *testing.T) {
+	f := newFixture(t)
+	svc, api, cache := redisFixture(f, 1, 0)
+	f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
+	f.fail(cache[0], detection.ModeNotReady, failingH, 1, "")
+	init := inventory.CoreID(kube.KindContainer, api[0].Namespace,
+		api[0].Name+"/fetch")
+	f.apply(inventory.Observation{Kind: inventory.Observed, Entity: init,
+		Attributes: map[string]inventory.Value{
+			kube.AttrInit: inventory.Bool(true)}})
+	f.relate(init, inventory.PartOf, api[0])
+	f.failError(init, detection.ModeInitError, refusedRedis)
+
+	c := requireRoot(t, f, init, "deployment/shop/redis")
+
+	if c.Row != RuleCalledServiceBackendsFailing {
+		t.Fatalf("row = %q", c.Row)
+	}
+}

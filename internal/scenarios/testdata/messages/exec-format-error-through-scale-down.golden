@@ -1,0 +1,11 @@
+10:01:15 settled
+🟠 warehouse in shop (prod-eu-1) can't run: its image warehouse:2.0.0-beta.4 is not built for this node's CPU (arm64). It fails with "exec /app/warehouse: exec format error". Its last run lasted ten seconds; four restarts since its pod was created one hour ago. It runs a single replica. To see the CPU architecture of each node, run kubectl get nodes -L kubernetes.io/arch
+🟠 warehouse in shop (prod-eu-1) can't run: its image warehouse:2.0.0-beta.4 is not built for this node's CPU (arm64).
+| 🟠 **warehouse** in **shop** (**prod-eu-1**) can't run: its image warehouse:2.0.0-beta.4 is not built for this node's CPU (arm64).
+| It fails with `exec /app/warehouse: exec format error`.
+| Its last run lasted ten seconds; four restarts since its pod was created one hour ago.
+| It runs a single replica.
+| To see the CPU architecture of each node, run
+| ```
+| kubectl get nodes -L kubernetes.io/arch
+| ```

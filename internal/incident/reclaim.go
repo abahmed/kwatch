@@ -79,12 +79,28 @@ func (m *Manager) leftInto(
 			return q.Root, true
 		}
 		if q.State != Resolved && m.inGrace(q, now) &&
-			m.savedWith(q, s.Entity) {
+			m.savedWith(q, s.Entity) && m.heldRoot(p.Root, s) {
 			return q.Root, true
 		}
 		id = q.SupersededBy
 	}
 	return inventory.EntityID{}, false
+}
+
+// heldRoot reports a root that s may go back to during the restore
+// grace: the failure's own workload, or an object the rebuilt model
+// holds. The half-rebuilt model may for a moment place a failure at a
+// root it only infers, such as a gone Service a leftover webhook still
+// calls. That is no evidence the failure left the incident it was
+// saved in: reclaiming on it would reopen the closed incident, move
+// the restored one there and back again, and tell both moves.
+func (m *Manager) heldRoot(
+	root inventory.EntityID, s detection.Finding,
+) bool {
+	if m.model == nil {
+		return false
+	}
+	return m.model.Exists(root) || sameChain(m.model, root, s.Entity)
 }
 
 // reclaim opens the closed incident p again for its failure, which

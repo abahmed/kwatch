@@ -219,9 +219,9 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 	for _, r := range reached {
 		cause := v.causeState(r.id, effect, r.link)
 		if len(cause.modes) == 0 {
-			// Nothing is wrong with it; it is still what several
-			// failing workloads may have in common.
-			cs.noteChecked(effect, r.id)
+			// Nothing about it explains effect; it is still what
+			// several failing workloads may have in common.
+			v.noteIfHealthy(cs, effect, r.id)
 			cause = v.suspectState(r.id, effect)
 			if len(cause.modes) == 0 {
 				continue
@@ -256,6 +256,22 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 		cs.add(r.id, effect, coverage{match: match, link: r.link,
 			chain: r.chain})
 	}
+}
+
+// noteIfHealthy records id, reached upstream of effect with nothing
+// that explains it, as checked only when id has no failure of its own.
+// A Service whose empty endpoints only repeat its failing pods has no
+// mode for its caller (withoutRepeatedEmptiness), but it is not
+// healthy: "the Services it uses are healthy" would be false.
+func (v *view) noteIfHealthy(
+	cs *candidateSet, effect, id inventory.EntityID,
+) {
+	for _, f := range v.s.Findings[id] {
+		if unhealthy(f) {
+			return
+		}
+	}
+	cs.noteChecked(effect, id)
 }
 
 // throughHealthyNode reports whether a zone or pool reaches its effect

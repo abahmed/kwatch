@@ -254,6 +254,7 @@ evictions-in-succession-disk-threshold found-high
 exec-format-error-arm64 self
 exec-format-error-no-release self
 exec-format-error-release-retitle found-high
+exec-format-error-through-scale-down self
 external-database-one-workload self
 external-database-storm found-high
 failed-mount-not-registered-clears-quiet quiet
@@ -327,6 +328,7 @@ ingress-to-typo-selector self
 init-container-fails found-high
 init-crash-calls-down-service found-likely
 init-crash-loop-pages-for-hours found-high
+init-fetch-from-unpullable-backend found-high
 init-finishes-slowly quiet
 init-waits-on-broken-service found-likely
 init-waits-on-healthy-service self
