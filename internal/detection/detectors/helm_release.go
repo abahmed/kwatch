@@ -61,8 +61,12 @@ func (h HelmRelease) Detect(
 ) []detection.Finding {
 	// A release is known only from the release Secret watch, which
 	// reads Secrets (no access of its own): until it has synced, or
-	// with Secrets unwatched, nothing is said.
-	if !ctx.Readable(kube.KindHelmRelease) {
+	// with Secrets unwatched, nothing is said. Synced, not Readable:
+	// the release is evaluated as its watch lists it, before that
+	// watch counts as synced, and only a noted wait evaluates it again
+	// once it does. Without it the release said nothing until the next
+	// informer resync, minutes after every start.
+	if !ctx.Synced(kube.KindHelmRelease) {
 		return nil
 	}
 	status := text(e, kube.AttrHelmStatus)

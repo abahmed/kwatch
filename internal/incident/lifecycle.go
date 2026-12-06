@@ -77,7 +77,7 @@ func (m *Manager) settle(p *Incident, now time.Time) (Decision, bool) {
 		m.closeUntold(p, now)
 		return Decision{}, false
 	}
-	if now.Before(p.Opened.Add(m.settleFor(p))) {
+	if now.Before(m.settleHeld(p, p.Opened.Add(m.settleFor(p)), now)) {
 		return Decision{}, false
 	}
 	if p.Tier == Silent {

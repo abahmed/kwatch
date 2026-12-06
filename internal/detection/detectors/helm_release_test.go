@@ -102,3 +102,23 @@ func TestHelmReleaseUnsyncedSaysNothing(t *testing.T) {
 func TestHelmReleaseFirstRevisionIsInstall(t *testing.T) {
 	assert.Equal(t, "install", helmAction(1))
 }
+
+// A release evaluated while its watch is still listing says nothing
+// yet, and notes the wait: the engine evaluates it again once the
+// release kind is synced, instead of at the next informer resync.
+func TestHelmReleaseWaitsForItsWatchToSync(t *testing.T) {
+	m, id := helmModel("uninstalling", 30*24*time.Hour)
+	synced := false
+	r := detection.NewRegistry(func(kind inventory.Kind) bool {
+		return kind != kube.KindHelmRelease || synced
+	}, NewHelmRelease(0))
+
+	ev := r.Evaluate(m, t0, id)
+	assert.Empty(t, ev.Findings)
+	assert.Contains(t, ev.Unsynced, kube.KindHelmRelease)
+
+	synced = true
+	ev = r.Evaluate(m, t0, id)
+	require.Len(t, ev.Findings, 1)
+	assert.Equal(t, "HelmReleaseStuck", ev.Findings[0].Reason)
+}

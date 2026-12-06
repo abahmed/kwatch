@@ -274,13 +274,18 @@
   dashboard link while kwatch is still reading the Ingresses and
   HTTPRoutes, and "dashboard links off: no_route" is no longer logged
   for a route that is about to be found.
-- A restart no longer moves an open issue into an older closed one and
-  back. Right after a start, kwatch could briefly blame leftovers of a
-  removed Helm release on a Service that is gone: the closed Service
-  issue reopened, the release issue was resolved as "Moved", and minutes
-  later both moves were reversed, with a message each time. A closed
-  issue now reopens during the start only for a failure of its own
-  workload or of an object kwatch can see.
+- A restart no longer moves an open issue somewhere else and back.
+  For about five minutes after each start, leftovers of a removed Helm
+  release were blamed on the gone Service their webhooks call, because
+  the release was not checked again until the next informer resync.
+  That Service got a new issue (or its old closed one reopened), took
+  over the release issue with a "Moved" edit, and minutes later both
+  steps were undone, each with a message. Now the release is checked
+  again as soon as its watch has synced. And during the restore grace,
+  a failure saved with a restored issue that lands somewhere else waits
+  quietly: no new issue is announced for it, and no restored issue is
+  moved or closed, until the grace ends. If it still belongs elsewhere
+  then, it moves as usual.
 
 ### Detection
 
