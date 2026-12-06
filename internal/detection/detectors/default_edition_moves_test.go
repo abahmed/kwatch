@@ -45,10 +45,10 @@ func TestCommunityPodDetectionDropsRareReasons(t *testing.T) {
 
 	assert.Equal(t, []string{reasons.PodFailed},
 		findingReasons(community.Detect(ctx, e)))
-	assert.Equal(t, feature.WithheldCounts{0, 0, 4, 1},
+	assert.Equal(t, feature.WithheldCounts{0, 0, 3, 1, 1},
 		withheld.Counts(movedAt), "community counts what it drops")
 	assert.Equal(t, found, findingReasons(pro.Detect(ctx, e)))
-	assert.Equal(t, feature.WithheldCounts{0, 0, 4, 1},
+	assert.Equal(t, feature.WithheldCounts{0, 0, 3, 1, 1},
 		withheld.Counts(movedAt), "pro withholds nothing")
 }
 
