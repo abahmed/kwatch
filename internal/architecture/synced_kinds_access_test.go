@@ -150,6 +150,11 @@ func pluralCandidates(kind string) []string {
 		strings.TrimSuffix(kind, "y") + "ies"}
 }
 
+// derivedFrom maps a kind kwatch builds from another resource, which
+// has no resource of its own, to the resource it is read from: a Helm
+// release is read from the labels of its release Secrets.
+var derivedFrom = map[string]string{"helmrelease": "secrets"}
+
 func TestSyncedKindsAreInSourceAccess(t *testing.T) {
 	consts := kindConstants(t)
 	resources := resourceNames()
@@ -163,7 +168,7 @@ func TestSyncedKindsAreInSourceAccess(t *testing.T) {
 			t.Errorf("kube.%s is not a kind constant", constName)
 			continue
 		}
-		granted := false
+		granted := resources[derivedFrom[value]]
 		for _, candidate := range pluralCandidates(value) {
 			granted = granted || resources[candidate]
 		}

@@ -69,6 +69,10 @@ func (m *Manager) rebuilt(p *Incident, now time.Time) bool {
 			return false
 		}
 	}
+	if m.savedAway(p) {
+		// Its saved failure sits in a new incident (restore_hold.go).
+		return false
+	}
 	return !ownsPods(p.Root.Kind) || m.cfg.Verifiable == nil ||
 		m.cfg.Verifiable(kube.KindPod)
 }
