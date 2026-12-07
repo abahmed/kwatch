@@ -20,13 +20,18 @@ const maxFlatSpecEntries = 16
 // function; every other field is kept only when it is a scalar, a flat
 // map of scalars, or named like a reference (see keepSpecField).
 var specRules = map[string]func(any) any{
-	// Gateway API route rules: only their backend references.
+	// Gateway API route rules: their backend references and the path
+	// of each match.
 	"rules": pruneRules,
+	// Gateway API addresses (watchplan_transform_address.go).
+	"hostnames": pruneHostnames,
+	"listeners": pruneListeners,
 }
 
 // statusTransform keeps an unstructured object's metadata, status and
 // the reference-bearing spec subset, so status caches stay small while
-// relations (owners, backends, parents, claims) still resolve.
+// relations (owners, backends, parents, claims) still resolve and
+// Gateway API routes still name their public address.
 func statusTransform(obj any) (any, error) {
 	obj, err := TrimToLatestManager(obj)
 	if err != nil {
@@ -193,12 +198,14 @@ func pruneRules(value any) any {
 	out := make([]any, 0, len(rules))
 	for _, rule := range rules {
 		m, _ := rule.(map[string]any)
-		refs, ok := m["backendRefs"]
-		if !ok {
-			out = append(out, map[string]any{})
-			continue
+		kept := map[string]any{}
+		if refs, ok := m["backendRefs"]; ok {
+			kept["backendRefs"] = refs
 		}
-		out = append(out, map[string]any{"backendRefs": refs})
+		if matches, ok := pruneMatches(m["matches"]); ok {
+			kept["matches"] = matches
+		}
+		out = append(out, kept)
 	}
 	return out
 }
