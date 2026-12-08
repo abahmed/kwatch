@@ -40,8 +40,10 @@ func TestStatusTransformKeepsStatusAndReferences(t *testing.T) {
 	require.NoError(t, err)
 	u := out.(*unstructured.Unstructured)
 	assert.Equal(t, map[string]any{
+		"hostnames":  []any{"a.example.com"},
 		"parentRefs": []any{map[string]any{"name": "gw"}},
 		"rules": []any{map[string]any{
+			"matches":     []any{map[string]any{}},
 			"backendRefs": []any{map[string]any{"name": "svc"}},
 		}},
 		"service":  map[string]any{"name": "s", "namespace": "n"},
