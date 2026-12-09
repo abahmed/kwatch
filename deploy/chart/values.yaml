@@ -426,6 +426,40 @@ dashboard:
   # healthIngressFrom always may.
   networkPolicyFrom: []
 
+# -- Alertmanager receiver. Pro only, off by default. kwatch takes the
+# standard Alertmanager webhook on its own listener and ClusterIP Service
+# `<fullname>-alertmanager`, adds each alert as evidence to the incident
+# of the workload it names, and sends the cause to your channels. In
+# cluster only: no Ingress, no LoadBalancer. Alertmanager posts to
+# http://<fullname>-alertmanager.<namespace>.svc:8062/api/alerts/alertmanager
+# with the token as a Bearer credential.
+alertmanager:
+  # -- Enable the receiver listener and Service.
+  enabled: false
+  # -- Port for the receiver (must not equal healthCheck.port or
+  # dashboard.port).
+  port: 8062
+  # -- Secret holding the bearer token (at least 24 characters). Required
+  # when enabled. The chart mounts it as a file and sets the ${file:...}
+  # reference at alertmanager.token. With configSecretName, set that
+  # reference in your own config.yaml:
+  # alertmanager.token: ${file:/var/run/secrets/kwatch/alertmanager-token}
+  existingSecret: ""
+  # -- Key of the token in the Secret.
+  secretKey: token
+  # -- Label overrides: a field (namespace, pod, container, deployment,
+  # statefulset, daemonset, job, cronjob, node, service) mapped to the
+  # label names it is read from, replacing that field's defaults.
+  labels: {}
+  service:
+    # -- ClusterIP Service so Alertmanager can reach the receiver.
+    enabled: true
+  networkPolicy:
+    # -- With networkPolicy.enabled: extra NetworkPolicy peers allowed to
+    # reach the receiver port (for example the namespace of
+    # Alertmanager). The release namespace always may.
+    from: []
+
 # -- Use an existing Secret containing config.yaml and credential files.
 # Required for alert providers and heartbeatMonitor.url. The Secret's
 # config.yaml replaces `config` above; it is not merged.

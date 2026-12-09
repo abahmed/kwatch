@@ -25,6 +25,8 @@
 
 - **Rate-limited license checks are told once.** When the license server rate limits kwatch and Pro is not running, one notice says "Pro paused: license check rate limited until HH:MM UTC. kwatch runs as Community until then." The `/status` license section shows the same line, and the log carries one Warning per episode.
 
+- **Alertmanager receiver (Pro).** Keep Prometheus, and kwatch tells you why. `alertmanager.enabled: true` opens a listener of its own (port 8062, bearer token, in-cluster Service `<release>-alertmanager`) that takes the standard Alertmanager webhook. An alert that names a workload kwatch watches becomes evidence on that workload's incident, or starts an on-demand check, and the cause goes to the channels you already use. An alert with no workload is shown on the dashboard Activity page and never sends a message. Repeats of the same alert send nothing. The Helm values are `alertmanager.*`; see `alertmanager.labels` for label names that differ from the kube-state-metrics defaults.
+
 ### Editions
 
 ### Dashboard

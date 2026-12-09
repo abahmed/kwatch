@@ -60,6 +60,9 @@ func sentencesFor(
 // changed: an escalation that arrives with other news must not read as
 // routine churn.
 func changeSentencesFor(f caseFacts) []sentence {
+	if alert := alertUpdateSentences(f); len(alert) > 0 {
+		return alert
+	}
 	if worse := worseningSentences(f); len(worse) > 0 {
 		return append(worse, raisedSentences(f)...)
 	}

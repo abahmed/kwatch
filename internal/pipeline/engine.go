@@ -142,6 +142,9 @@ type Engine struct {
 	links   endedLinks
 	// started: when Run began, floor of observation-time findings.
 	started time.Time
+	// alerts holds the Alertmanager alerts waiting for the loop and the
+	// investigations they asked for (alerts.go).
+	alerts *alertWork
 }
 
 // NewEngine validates dependencies and builds an engine.
@@ -158,6 +161,7 @@ func NewEngine(deps Dependencies) (*Engine, error) {
 		inbox:    newInbox(),
 		synced:   make(chan struct{}, 1),
 		findings: map[inventory.EntityID][]detection.Finding{},
+		alerts:   newAlertWork(),
 	}
 	e.storage = newPersistence(deps, &e.stats)
 	e.announcer = newAnnouncer(deps, e.storage, &e.stats)
@@ -209,7 +213,13 @@ func (e *Engine) Run(ctx context.Context) error {
 			gate.armed = nil
 		case <-e.synced:
 			e.reconcileDowntime()
+		case batch := <-e.alerts.queue:
+			e.handleAlerts(batch)
 		case result := <-e.announcer.outputs():
+			if e.ownsResult(result) {
+				e.finishAlertJob(result)
+				break
+			}
 			released = e.announcer.attachOutput(ctx, result)
 		}
 		if e.storage.fenced() {

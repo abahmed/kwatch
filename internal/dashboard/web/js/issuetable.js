@@ -125,6 +125,8 @@
       var ns = td.appendChild(KW.el("span", "it-ns mono", item.namespace || "whole cluster"));
       ns.title = KW.whereText(item);
       marks(td, item, ctx);
+      var source = KW.sourceChip ? KW.sourceChip(item) : null;
+      if (source) td.appendChild(source);
     },
     /* where: the namespace and the object in one mono cell, the
        namespace first: "shop · deployment/api". */

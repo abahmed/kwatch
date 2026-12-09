@@ -7,6 +7,7 @@ import (
 
 	"k8s.io/klog/v2"
 
+	"github.com/abahmed/kwatch/internal/alertmanager"
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/detection"
@@ -68,6 +69,9 @@ type pipelineBuild struct {
 	// detectors is set when the engine is built; the incident manager
 	// reads which objects a detector still watches through it.
 	detectors *detection.Registry
+	// alerts is the Alertmanager receiver's tracker; nil when the
+	// receiver is off or the edition does not run it.
+	alerts *alertmanager.Tracker
 }
 
 // newPipelineBuild builds the model, scope, audit log, incident manager

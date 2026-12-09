@@ -60,6 +60,7 @@ func recordOf(p Incident) Record {
 		FormerRoot: p.formerRoot, RerootedAt: p.rerootedAt,
 		RejectionSeenAt: p.rejectionAt, Merged: p.Merged,
 		Facts: p.Facts, Headline: p.Headline, DocsLink: p.DocsLink,
+		Alerts: p.Alerts, FromAlert: p.FromAlert,
 		Problem: p.Problem, ProblemFull: p.ProblemFull,
 		TitledFor: titledKeys(&p),
 		Steps:     p.Steps, Reasons: savedReasons(&p),

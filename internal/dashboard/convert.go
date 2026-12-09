@@ -33,6 +33,7 @@ func toListItemWith(
 		Namespace:       p.Root.Namespace,
 		Workload:        p.Root.Name,
 		WorkloadKind:    string(p.Root.Kind),
+		Source:          p.Source(),
 		FirstSeen:       p.Opened,
 		LastSeen:        lastSeen(p),
 		RepeatCount:     failedAgain(p),

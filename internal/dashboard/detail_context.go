@@ -64,6 +64,7 @@ func (s *Server) detailOf(
 		c.usage = *u
 	}
 	d := buildDetail(p, c)
+	d.Alerts = alertDetails(p, s.texts.redact)
 	if d.Why != nil && d.Why.PagingHeldReason != "" {
 		if hold := s.scalingHold(c.now); hold != nil {
 			d.Why.PagingHeldUntil = hold.ExpectedEnd

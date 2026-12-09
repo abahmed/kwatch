@@ -49,10 +49,14 @@ func runPipeline(
 		deps.healthServer.SetStatusSource(engine.Status)
 		defer deps.healthServer.SetStatusSource(nil)
 	}
+	p.initAlerts()
 	defer p.wireDashboard(engine)()
 	runners, err := p.newRunners(engine)
 	if err != nil {
 		return err
+	}
+	if run := p.alertmanagerRunner(engine); run != nil {
+		runners = append(runners, run)
 	}
 	if deps.dashboardServer != nil {
 		runners = append(runners,
@@ -127,7 +131,11 @@ func (p *pipelineBuild) wireDashboard(engine *pipeline.Engine) func() {
 	d.SetDeliveryTrail(dashboardTrail(m))
 	d.SetDeliveryDetail(dashboardDeliveryDetail(m))
 	d.SetGitOpsLinks(p.deps.runtime.Policy().GitOpsLinks())
+	if p.alerts != nil {
+		d.SetAlerts(p.alerts)
+	}
 	return func() {
+		d.SetAlerts(nil)
 		d.SetDeliveryDetail(nil)
 		d.SetDeliveryTrail(nil)
 		d.SetModel(nil)

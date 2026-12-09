@@ -102,8 +102,10 @@ type Options struct {
 // missing; handlers answer 503 then. The zero value has none.
 type sources struct {
 	incidents atomic.Pointer[incidentReader]
-	status    atomic.Pointer[statusSource]
-	health    atomic.Pointer[deliveryHealthSource]
+	// alerts is the Alertmanager receiver (alerts.go).
+	alerts atomic.Pointer[alertSource]
+	status atomic.Pointer[statusSource]
+	health atomic.Pointer[deliveryHealthSource]
 	// model is the live inventory the incident page reads containers,
 	// usage and changes from; trail is the delivery trail.
 	model atomic.Pointer[inventory.HistoryReader]

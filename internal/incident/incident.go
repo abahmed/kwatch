@@ -168,6 +168,10 @@ type Incident struct {
 	// in memory only, never persisted: a restart investigates again.
 	Evidence    []Section
 	Correlation *Correlation
+	// Alerts are the Alertmanager alerts attached to the incident, and
+	// FromAlert marks one an alert opened (alerts.go). Persisted.
+	Alerts    []AlertEvidence
+	FromAlert bool
 	// AnnouncedRoute is how the first announcement was routed to
 	// providers; nil until then, and for incidents announced by an older
 	// kwatch. Persisted. Delivery routes the resolve with it (see

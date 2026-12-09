@@ -22,7 +22,7 @@ type Activity struct {
 // Status is what /api/status reports about the receiver.
 type Status struct {
 	Enabled        bool      `json:"enabled"`
-	LastReceivedAt time.Time `json:"lastReceivedAt"`
+	LastReceivedAt time.Time `json:"lastReceivedAt,omitzero"`
 	Received24h    int       `json:"received24h"`
 	Unmatched24h   int       `json:"unmatched24h"`
 	Skipped24h     int       `json:"skipped24h"`
@@ -85,8 +85,8 @@ func (t *Tracker) trim(now time.Time) {
 	}
 }
 
-// addActivity records a no-workload or skipped alert, newest first.
-func (t *Tracker) addActivity(a Activity) {
+// AddActivity records a no-workload or skipped alert, newest first.
+func (t *Tracker) AddActivity(a Activity) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.activity = append([]Activity{a}, t.activity...)

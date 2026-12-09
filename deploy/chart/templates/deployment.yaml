@@ -89,6 +89,11 @@ spec:
             - name: dashboard
               containerPort: {{ $dash.port | default 8061 }}
             {{- end }}
+            {{- $am := default dict .Values.alertmanager }}
+            {{- if $am.enabled }}
+            - name: alertmanager
+              containerPort: {{ $am.port | default 8062 }}
+            {{- end }}
           volumeMounts:
           - name: config-volume
             mountPath: /config
@@ -97,6 +102,11 @@ spec:
           {{- if and (default dict .Values.dashboard).enabled (default dict (default dict .Values.dashboard).tls).secretName }}
           - name: dashboard-tls
             mountPath: /etc/kwatch/dashboard-tls
+            readOnly: true
+          {{- end }}
+          {{- if (default dict .Values.alertmanager).enabled }}
+          - name: alertmanager-token
+            mountPath: /var/run/secrets/kwatch
             readOnly: true
           {{- end }}
           {{- with .Values.extraVolumeMounts }}
@@ -169,6 +179,13 @@ spec:
             # ENABLED and TRUSTED_PROXIES are always set, on or off: the
             # environment wins over the config file, so the chart values
             # decide both ways.
+            # The receiver is on or off by the chart values, both ways.
+            - name: KWATCH_ALERTMANAGER_ENABLED
+              value: {{ if (default dict .Values.alertmanager).enabled }}"true"{{ else }}"false"{{ end }}
+            {{- if (default dict .Values.alertmanager).enabled }}
+            - name: KWATCH_ALERTMANAGER_PORT
+              value: {{ (default dict .Values.alertmanager).port | default 8062 | quote }}
+            {{- end }}
             - name: KWATCH_DASHBOARD_ENABLED
               value: {{ if $dashEnv.enabled }}"true"{{ else }}"false"{{ end }}
             - name: KWATCH_DASHBOARD_TRUSTED_PROXIES
@@ -274,6 +291,15 @@ spec:
         {{- . | nindent 8 }}
       {{- end }}
       volumes:
+        {{- if (default dict .Values.alertmanager).enabled }}
+        - name: alertmanager-token
+          secret:
+            secretName: {{ .Values.alertmanager.existingSecret }}
+            defaultMode: 0400
+            items:
+              - key: {{ .Values.alertmanager.secretKey | default "token" }}
+                path: alertmanager-token
+        {{- end }}
         {{- if and (default dict .Values.dashboard).enabled (default dict (default dict .Values.dashboard).tls).secretName }}
         - name: dashboard-tls
           secret:

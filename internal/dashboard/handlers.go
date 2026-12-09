@@ -85,7 +85,14 @@ func (s *Server) incidentsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := s.now.Now()
-	req, err := parseListRequest(r.URL.Query(), now)
+	query := r.URL.Query()
+	sources, validSource := takeSources(query)
+	if !validSource {
+		writeBadQuery(w, badQuery("source", query.Get("source"),
+			"Unknown source. Use detected, alertmanager or both."))
+		return
+	}
+	req, err := parseListRequest(query, now)
 	if err != nil {
 		writeBadQuery(w, err)
 		return
@@ -97,6 +104,8 @@ func (s *Server) incidentsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	markRevision(w, v)
 	items := v.Incidents()
+	facet := sourceFacet(items)
+	items = filterSource(items, sources)
 	if req.filter.nodes != nil {
 		var model inventory.Reader
 		if m := s.sources.model.Load(); m != nil {
@@ -108,7 +117,9 @@ func (s *Server) incidentsHandler(w http.ResponseWriter, r *http.Request) {
 		req.filter.onWrong = s.wrongReleaseIssues(now)
 	}
 	req.why = func(id, rev string) string { return s.whyFor(v, id, rev) }
-	writeTagged(w, r, buildList(req, items, now, s.texts.redact))
+	list := buildList(req, items, now, s.texts.redact)
+	list.Facets.Source = facet
+	writeTagged(w, r, list)
 }
 
 // writeTagged writes v as JSON with an ETag of its body, or 304 when
@@ -193,6 +204,7 @@ func (s *Server) statusHandler(w http.ResponseWriter, r *http.Request) {
 		FailedLastHour:     s.failedLastHour(),
 		Kwatch:             s.kwatchReport(report),
 		Cluster:            report.Cluster,
+		Alertmanager:       s.alertmanagerStatus(),
 	})
 }
 

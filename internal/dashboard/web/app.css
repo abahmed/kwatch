@@ -421,3 +421,12 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 /* The not-found page loads only this file: its logo link is a full
    44px touch target too. */
 @media (pointer: coarse) { .signin .brand { min-height: 44px; } }
+.c-source { color: var(--text); background: var(--surface); border-color: var(--line); font-weight: 600; }
+.c-source:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.al-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.al-row:first-child { border-top: 0; }
+.al-name { font-weight: 600; }
+.al-sev, .al-when, .al-host { color: var(--text-soft); font-size: var(--t-small); }
+.al-sum { grid-column: 1 / -1; }
+.act-alert { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 4px 16px; padding: 10px 16px; color: var(--text-soft); }
+@media (max-width: 640px) { .al-row { grid-template-columns: 1fr; } .act-alert { grid-template-columns: 1fr; } }

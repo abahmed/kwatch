@@ -75,6 +75,9 @@ func (p *Processor) Process(pl Payload) Counts {
 			c.Accepted++
 			c.Matched++
 			batch.Events = append(batch.Events, ev)
+		case outRepeat:
+			c.Accepted++
+			c.Matched++
 		case outUnmatched:
 			c.Accepted++
 			c.Unmatched++
@@ -99,6 +102,9 @@ const (
 	outMatched outcome = iota
 	outUnmatched
 	outSkipped
+	// outRepeat is a matched alert seen before with the same status:
+	// only its last-seen time moved.
+	outRepeat
 )
 
 // one resolves and records a single alert.
@@ -135,7 +141,7 @@ func (p *Processor) one(
 	}
 	if !fresh {
 		// Same fingerprint and status: only "last seen" moved.
-		return Event{}, outMatched
+		return Event{}, outRepeat
 	}
 	return p.event(pl, a, fp, status, name, res), outMatched
 }
@@ -180,7 +186,7 @@ func (p *Processor) allowed(namespace string) bool {
 }
 
 func (p *Processor) activity(now time.Time, name, fp, reason string) {
-	p.tracker.addActivity(Activity{At: now, Alertname: name,
+	p.tracker.AddActivity(Activity{At: now, Alertname: name,
 		Reason: reason, Fingerprint: fp})
 }
 

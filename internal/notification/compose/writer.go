@@ -100,6 +100,9 @@ func (w Writer) write(
 		Route:    routeOfMessage(d.Action, p, f.members),
 		Timeline: timeline(p, maxTimelineLines),
 	}
+	if p.AlertOnly() {
+		return w.alertOnlyMessage(msg, d, f, now)
+	}
 	if d.Action == incident.Resolve {
 		msg.Status = notification.StatusResolved
 		mark, sentences := resolveNote(f)
@@ -155,9 +158,10 @@ func noteSentences(d incident.Decision, f caseFacts) []sentence {
 		return append(append(updateSentences(f),
 			freshEvidenceSentences(f)...), completedChainSentences(f)...)
 	}
-	return append(append(append(append(leadSentences(f),
-		causedBySentences(f)...), confirmedSentences(f)...),
-		writeAll(f, noteWriters)...), ackAnnouncedSentences(f)...)
+	return append(append(append(append(append(leadSentences(f),
+		causedBySentences(f)...), alertFiredSentences(f)...),
+		confirmedSentences(f)...), writeAll(f, noteWriters)...),
+		ackAnnouncedSentences(f)...)
 }
 
 // status is the machine-readable status of an incident's message. It
