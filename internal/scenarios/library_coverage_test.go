@@ -10,7 +10,9 @@ func coverageScenarios() []scenario {
 	return []scenario{
 		{
 			expect: expectation{Name: "daemonset-rollout-image-pull-fails",
-				Description: "A DaemonSet's new image cannot be pulled on one node; the other nodes keep the old pods running.", Root: "daemonset/observability/logship",
+				Description: "A DaemonSet's new image cannot be pulled on " +
+					"one node; the other nodes keep the old pods " +
+					"running.", Root: "daemonset/observability/logship",
 				Tier: "notify", MaxMessages: 3, Tail: duration(10 * time.Minute)},
 			build: func(c *cluster) {
 				ds := gap3Daemon(c)
@@ -31,7 +33,10 @@ func coverageScenarios() []scenario {
 		},
 		{
 			expect: expectation{Name: "anti-affinity-one-node-pending",
-				Description: "A two-replica Deployment with required pod anti-affinity per node runs on a one-node cluster; the second pod stays Pending.", Root: "scheduling//didn't match pod anti-affinity rules",
+				Description: "A two-replica Deployment with required pod " +
+					"anti-affinity per node runs on a one-node " +
+					"cluster; the second pod stays Pending.",
+				Root: "scheduling//didn't match pod anti-affinity rules",
 				Tier: "notify", MaxMessages: 2, Tail: duration(10 * time.Minute)},
 			build: func(c *cluster) {
 				c.list(c.node("n1", "zone-a"))
@@ -62,7 +67,8 @@ func coverageScenarios() []scenario {
 		},
 		{
 			expect: expectation{Name: "service-called-selects-no-pods",
-				Description: "A Service that another workload calls by name selects labels no pod or template carries.", Root: "service/shop/web",
+				Description: "A Service that another workload calls by name " +
+					"selects labels no pod or template carries.", Root: "service/shop/web",
 				Tier: "notify", MaxMessages: 2, Tail: duration(10 * time.Minute)},
 			build: func(c *cluster) {
 				c.list(c.node("n1", "zone-a"))
@@ -85,7 +91,9 @@ func coverageScenarios() []scenario {
 		},
 		{
 			expect: expectation{Name: "hpa-unsupported-scale-target-kind",
-				Description: "An HPA scales a Job, a kind that has no scale subresource, and keeps failing to read it.", Root: "horizontalpodautoscaler/shop/jobs",
+				Description: "An HPA scales a Job, a kind that has no scale " +
+					"subresource, and keeps failing to read it.",
+				Root: "horizontalpodautoscaler/shop/jobs",
 				Tier: "notify", MaxMessages: 2, Tail: duration(30 * time.Minute)},
 			build: func(c *cluster) {
 				c.list(c.node("n1", "zone-a"))
@@ -104,11 +112,13 @@ func coverageScenarios() []scenario {
 		},
 		{
 			expect: expectation{Name: "persistent-volume-failed-phase",
-				Description: "A PersistentVolume is in the Failed phase after its reclaim failed.", Root: "persistentvolume//pv-db-0",
+				Description: "A PersistentVolume is in the Failed phase " +
+					"after its reclaim failed.", Root: "persistentvolume//pv-db-0",
 				Tier: "notify", MaxMessages: 2, Tail: duration(10 * time.Minute)},
 			build: func(c *cluster) {
 				c.list(c.node("n1", "zone-a"))
-				old := storageBoundClaim(c, "ledger", "data-db-0", "manual", "20Gi", "pv-db-0")
+				old := storageBoundClaim(c, "ledger", "data-db-0",
+					"manual", "20Gi", "pv-db-0")
 				pv := storageVolume(c, old, "pv-db-0")
 				pv.Status.Phase = corev1.VolumeFailed
 				pv.Status.Message = "error getting deleter volume plugin for volume"
@@ -119,7 +129,9 @@ func coverageScenarios() []scenario {
 		},
 		{
 			expect: expectation{Name: "cronjob-negative-starting-deadline",
-				Description: "A CronJob has a negative startingDeadlineSeconds, so every run is past its deadline.", Root: "cronjob/reports/nightly-report",
+				Description: "A CronJob has a negative " +
+					"startingDeadlineSeconds, so every run is past " +
+					"its deadline.", Root: "cronjob/reports/nightly-report",
 				Tier: "notify", MaxMessages: 2, Tail: duration(10 * time.Minute)},
 			build: func(c *cluster) {
 				cron := scheduleCronJob(c, "reports", "nightly-report", "0 2 * * *")

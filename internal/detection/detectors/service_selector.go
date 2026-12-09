@@ -57,8 +57,8 @@ func selectorEdit(
 }
 
 // selectorMatchesNothing reports an exposed or called Service whose
-// selector no pod and no workload pod template in its namespace carries. An empty
-// Service is normally a workload scaled to zero, which still has a
+// selector no pod and no workload pod template in its namespace carries.
+// An empty Service is normally a workload scaled to zero, which still has a
 // template carrying the labels; here nothing ever will serve the
 // traffic an Ingress, route, LoadBalancer or NodePort sends it, or the
 // workload that is configured to call it (its Calls link). Every

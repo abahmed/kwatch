@@ -2,7 +2,6 @@ package incident
 
 import (
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -240,13 +239,4 @@ func (m *Manager) dropAlertMember(p *Incident, now time.Time) {
 			m.detach(now, f, false)
 		}
 	}
-}
-
-// AlertNames joins the alertnames of alerts.
-func AlertNames(alerts []AlertEvidence) string {
-	names := make([]string, 0, len(alerts))
-	for _, a := range alerts {
-		names = append(names, a.Alertname)
-	}
-	return strings.Join(names, ", ")
 }
