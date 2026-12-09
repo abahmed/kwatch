@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/redact"
@@ -59,7 +60,8 @@ func (p *Processor) Process(pl Payload) Counts {
 	now := p.now()
 	p.tracker.heartbeat()
 	var c Counts
-	batch := Batch{At: now, TruncatedAlerts: pl.TruncatedAlerts}
+	batch := Batch{At: now, TruncatedAlerts: pl.TruncatedAlerts,
+		Release: p.release}
 	for i, a := range pl.Alerts {
 		if i >= maxAlerts {
 			c.Skipped += len(pl.Alerts) - maxAlerts
@@ -75,6 +77,9 @@ func (p *Processor) Process(pl Payload) Counts {
 			c.Accepted++
 			c.Matched++
 			batch.Events = append(batch.Events, ev)
+		case outForwarded:
+			c.Accepted++
+			batch.Events = append(batch.Events, ev)
 		case outRepeat:
 			c.Accepted++
 			c.Matched++
@@ -88,9 +93,15 @@ func (p *Processor) Process(pl Payload) Counts {
 	if len(batch.Events) > 0 || batch.TruncatedAlerts > 0 {
 		taken := p.sink.Submit(batch)
 		if over := len(batch.Events) - taken; over > 0 {
-			c.Matched -= over
-			c.Skipped += over
+			// Not taken: forget them so the next resend delivers.
+			for _, ev := range batch.Events[max(taken, 0):] {
+				p.release(ev)
+				if len(ev.Chain) > 0 {
+					c.Matched--
+				}
+			}
 			c.Accepted -= over
+			c.Skipped += over
 		}
 	}
 	return c
@@ -105,7 +116,14 @@ const (
 	// outRepeat is a matched alert seen before with the same status:
 	// only its last-seen time moved.
 	outRepeat
+	// outForwarded is a resolved alert of an unknown key, passed on so
+	// an incident that has it (restored after a restart) can close.
+	outForwarded
 )
+
+// release forgets an event's key, so the next resend of the alert counts
+// as new and is delivered again.
+func (p *Processor) release(ev Event) { p.store.forget(ev.Key) }
 
 // one resolves and records a single alert.
 func (p *Processor) one(
@@ -125,13 +143,16 @@ func (p *Processor) one(
 		p.line(fp, status, "", ResultSkipped, "")
 		return Event{}, outSkipped
 	}
-	if status == StatusResolved && !p.store.has(key, now) {
-		p.tracker.note(false, true)
-		p.line(fp, status, "", ResultSkipped, "")
-		return Event{}, outSkipped
-	}
+	unknown := status == StatusResolved && !p.store.has(key, now)
 	res := p.resolver.Resolve(target)
 	fresh, _ := p.store.observe(key, status, a.StartsAt, now, res.Matched())
+	if unknown {
+		// After a restart the store is empty: pass the notice on, the
+		// incident manager matches it by fingerprint or ignores it, and
+		// the loop writes the audit line.
+		p.tracker.note(false, false)
+		return p.event(pl, a, key, fp, status, name, res), outForwarded
+	}
 	p.tracker.note(!res.Matched(), false)
 	if !res.Matched() {
 		if fresh {
@@ -143,7 +164,7 @@ func (p *Processor) one(
 		// Same fingerprint and status: only "last seen" moved.
 		return Event{}, outRepeat
 	}
-	return p.event(pl, a, fp, status, name, res), outMatched
+	return p.event(pl, a, key, fp, status, name, res), outMatched
 }
 
 func (p *Processor) unmatched(
@@ -158,10 +179,10 @@ func (p *Processor) unmatched(
 }
 
 func (p *Processor) event(
-	pl Payload, a Alert, fp, status, name string, res Resolution,
+	pl Payload, a Alert, key, fp, status, name string, res Resolution,
 ) Event {
 	return Event{
-		Fingerprint: fp, GroupKey: pl.GroupKey, Alertname: name,
+		Key: key, Fingerprint: fp, GroupKey: pl.GroupKey, Alertname: name,
 		Severity: clip(redact.Evidence(a.Labels["severity"]), maxName),
 		Status:   status,
 		Summary: clip(redact.Evidence(firstOf(a.Annotations["summary"],
@@ -228,6 +249,9 @@ func clip(s string, n int) string {
 	s = strings.TrimSpace(s)
 	if len(s) <= n {
 		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
 	}
 	return s[:n]
 }

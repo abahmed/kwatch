@@ -19,6 +19,8 @@ const (
 // Event is one alert that resolved to an object, ready for the pipeline.
 // Text fields are redacted and bounded.
 type Event struct {
+	// Key is the dedup identity; Batch.Release takes the event back by it.
+	Key           string
 	Fingerprint   string
 	GroupKey      string
 	Alertname     string
@@ -35,6 +37,9 @@ type Event struct {
 
 // Batch is one webhook request: one Alertmanager group.
 type Batch struct {
+	// Release forgets an event's alert, so its next resend is delivered
+	// again. The consumer calls it for an event it could not take.
+	Release         func(Event)
 	At              time.Time
 	Events          []Event
 	TruncatedAlerts int

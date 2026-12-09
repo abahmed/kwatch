@@ -38,17 +38,31 @@ func (s *store) observe(
 	defer s.mu.Unlock()
 	s.prune(now)
 	r, ok := s.records[key]
+	if ok && now.Sub(r.lastSeen) >= recordTTL {
+		ok = false
+	}
 	if !ok {
 		s.records[key] = &record{status: status, startsAt: startsAt,
 			lastSeen: now, matched: matched}
 		return true, false
 	}
 	r.lastSeen = now
+	became := matched && !r.matched
+	r.matched = matched
 	if r.status == status {
-		return false, true
+		// Unmatched before and matched now (the inventory caught up):
+		// deliver it once.
+		return became, true
 	}
-	r.status, r.matched = status, matched
+	r.status = status
 	return true, true
+}
+
+// forget drops a record, so the alert's next sighting is new.
+func (s *store) forget(key string) {
+	s.mu.Lock()
+	delete(s.records, key)
+	s.mu.Unlock()
 }
 
 // has reports a live record for key.

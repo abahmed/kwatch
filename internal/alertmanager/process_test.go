@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/abahmed/kwatch/internal/audit"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 var apiLabels = map[string]string{"alertname": "HighErrorRate",
@@ -110,16 +112,12 @@ func TestProcessAllowlistMissIsSkipped(t *testing.T) {
 	}
 }
 
-func TestProcessResolvedWithoutRecordIsSkipped(t *testing.T) {
+func TestProcessResolvedAfterFiringIsSent(t *testing.T) {
 	r := newRig(Options{})
 	a := firing(apiLabels)
+	r.proc.Process(group(a))
 	a.Status = StatusResolved
 	c := r.proc.Process(group(a))
-	if c.Skipped != 1 || len(r.sink.events()) != 0 {
-		t.Fatalf("counts %+v", c)
-	}
-	r.proc.Process(group(firing(apiLabels)))
-	c = r.proc.Process(group(a))
 	if c.Matched != 1 || len(r.sink.events()) != 2 {
 		t.Fatalf("resolved after firing: %+v", c)
 	}
@@ -165,4 +163,61 @@ func TestProcessNeverCallsGeneratorOrExternalURL(t *testing.T) {
 	pl := group(a)
 	pl.ExternalURL = "http://am.example.invalid"
 	r.proc.Process(pl)
+}
+
+func TestProcessUnmatchedThenMatchedIsDeliveredOnce(t *testing.T) {
+	r := newRig(Options{})
+	// The deployment is unknown until the inventory syncs.
+	l := map[string]string{"alertname": "Late", "namespace": "shop",
+		"deployment": "later"}
+	r.proc.Process(group(firing(l)))
+	if len(r.sink.events()) != 0 {
+		t.Fatal("unmatched alert must not be sent")
+	}
+	m := shopModel()
+	m.add(kube.KindDeployment, "shop", "later")
+	r.proc.resolver = NewResolver(m)
+	r.proc.Process(group(firing(l)))
+	r.proc.Process(group(firing(l)))
+	if n := len(r.sink.events()); n != 1 {
+		t.Fatalf("want one delivery after matching, got %d", n)
+	}
+}
+
+func TestProcessDroppedEventsAreDeliveredOnTheNextResend(t *testing.T) {
+	r := newRig(Options{})
+	r.sink.limit = 0
+	r.proc.Process(group(firing(apiLabels)))
+	r.sink.limit = -1
+	c := r.proc.Process(group(firing(apiLabels)))
+	if c.Matched != 1 || len(r.sink.events()) != 2 {
+		t.Fatalf("counts %+v events %d", c, len(r.sink.events()))
+	}
+	if n := len(r.sink.batches[0].Events); n != 1 ||
+		r.sink.batches[0].Release == nil {
+		t.Fatal("batch must carry Release for the consumer")
+	}
+}
+
+func TestProcessResolvedOfUnknownKeyIsPassedOn(t *testing.T) {
+	r := newRig(Options{})
+	a := firing(apiLabels)
+	a.Status = StatusResolved
+	c := r.proc.Process(group(a))
+	evs := r.sink.events()
+	if c.Accepted != 1 || c.Skipped != 0 || len(evs) != 1 ||
+		evs[0].Status != StatusResolved {
+		t.Fatalf("counts %+v events %+v", c, evs)
+	}
+	r.proc.Process(group(a))
+	if len(r.sink.events()) != 1 {
+		t.Fatal("a repeated resolved notice must not be sent again")
+	}
+}
+
+func TestClipCutsOnARuneBoundary(t *testing.T) {
+	got := clip("aé", 2)
+	if got != "a" || !utf8.ValidString(got) {
+		t.Fatalf("clip: %q", got)
+	}
 }
