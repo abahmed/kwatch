@@ -46,7 +46,8 @@ func TestRateLimitedEpisodeIsToldOnce(t *testing.T) {
 	assert.Contains(t, log.msgs[1], "kwatch Pro is enabled")
 
 	noticeSession(disk, &log, now).notify(limitedStatus(now.Add(time.Hour)))
-	assert.Len(t, log.msgs, 2, "Pro still runs on its lease: no notice")
+	require.Len(t, log.msgs, 3, "a later episode is told again")
+	assert.Contains(t, log.msgs[2], "limited until 15:00 UTC")
 }
 
 func TestRateLimitIsShownInStatus(t *testing.T) {

@@ -271,9 +271,7 @@ func (l *licenseSession) view() *status.License {
 	if st.State == license.StateConflict {
 		out.Hint = status.ConflictHint
 	}
-	if !st.RateLimitedUntil.IsZero() && !st.State.ProEnabled() {
-		out.Reason = RateLimitedLine(st.RateLimitedUntil)
-	}
+	noteRateLimitedView(out, *st)
 	return out
 }
 

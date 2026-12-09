@@ -2,7 +2,7 @@
   "name": "persistent-volume-failed-phase",
   "description": "A PersistentVolume is in the Failed phase after its reclaim failed.",
   "root": "persistentvolume//pv-db-0",
-  "tier": "digest",
+  "tier": "notify",
   "maxMessages": 2,
   "tail": "10m0s"
 }

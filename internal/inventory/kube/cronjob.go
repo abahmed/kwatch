@@ -178,7 +178,7 @@ const (
 	// ScheduleBadDeadline is a negative startingDeadlineSeconds: every
 	// run is already past its deadline when it is due.
 	ScheduleBadDeadline = "NegativeStartingDeadline"
-	scheduleAllFine = ""
+	scheduleAllFine     = ""
 )
 
 // scheduleProblem reports why a CronJob can never run: a schedule that

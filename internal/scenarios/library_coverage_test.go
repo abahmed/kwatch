@@ -86,7 +86,7 @@ func coverageScenarios() []scenario {
 		{
 			expect: expectation{Name: "hpa-unsupported-scale-target-kind",
 				Description: "An HPA scales a Job, a kind that has no scale subresource, and keeps failing to read it.", Root: "horizontalpodautoscaler/shop/jobs",
-				Tier: "digest", MaxMessages: 2, Tail: duration(30 * time.Minute)},
+				Tier: "notify", MaxMessages: 2, Tail: duration(30 * time.Minute)},
 			build: func(c *cluster) {
 				c.list(c.node("n1", "zone-a"))
 				message := "the HPA controller was unable to get the " +
@@ -105,7 +105,7 @@ func coverageScenarios() []scenario {
 		{
 			expect: expectation{Name: "persistent-volume-failed-phase",
 				Description: "A PersistentVolume is in the Failed phase after its reclaim failed.", Root: "persistentvolume//pv-db-0",
-				Tier: "digest", MaxMessages: 2, Tail: duration(10 * time.Minute)},
+				Tier: "notify", MaxMessages: 2, Tail: duration(10 * time.Minute)},
 			build: func(c *cluster) {
 				c.list(c.node("n1", "zone-a"))
 				old := storageBoundClaim(c, "ledger", "data-db-0", "manual", "20Gi", "pv-db-0")

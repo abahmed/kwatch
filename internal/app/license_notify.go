@@ -6,6 +6,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/license"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/status"
 )
 
 // Expiry warning thresholds, in whole days left.
@@ -190,4 +191,12 @@ func daysWord(days int) string {
 		return "1 day"
 	}
 	return fmt.Sprintf("%d days", days)
+}
+
+// noteRateLimitedView makes the /status reason say a rate-limited
+// check, while Pro is not running.
+func noteRateLimitedView(out *status.License, st license.Status) {
+	if !st.RateLimitedUntil.IsZero() && !st.State.ProEnabled() {
+		out.Reason = RateLimitedLine(st.RateLimitedUntil)
+	}
 }
