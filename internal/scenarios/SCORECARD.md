@@ -1117,7 +1117,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 798 scenarios; slowest: sp
 | adv-dns-nxdomain-probed | `external-endpoint//sandbox.partner-gateway.example:443` | `external-endpoint//sandbox.partner-gateway.example:443` | high 1.00 | notify/notify | 1 (2) | pass |
 | adv-dns-nxdomain-unprobed | `deployment/shop/checkout` | `deployment/shop/checkout (no cause)` | none | notify/notify | 1 (2) | pass |
 | adv-dns-nxdomain-two-namespaces | `deployment/shop/checkout`, `deployment/service-c/invoicer` | `deployment/shop/checkout (no cause)`, `deployment/service-c/invoicer (no cause)` | none | notify/notify | 1 (4) | pass |
-| adv-init-wait-selector-edited | `service/shop/queue` | `service/shop/queue` | high 0.85 | notify/notify | 1 (3) | pass |
+| adv-init-wait-selector-edited | `service/shop/queue` | `service/shop/queue` | high 0.85 | notify/notify | 2 (3) | pass |
 | adv-webhook-timeout-six-namespaces | `validatingwebhookconfiguration//image-policy` | `validatingwebhookconfiguration//image-policy` | high 1.00 | page/page | 1 (2) | pass |
 | adv-same-error-different-targets | `deployment/shop/db-a`, `service/service-c/db-b` | `deployment/shop/db-a`, `service/service-c/db-b` | high 0.85 | notify/notify | 1 (4) | pass |
 | adv-hpa-max-throttled | `horizontalpodautoscaler/shop/service-a` | `horizontalpodautoscaler/shop/service-a` | high 0.75 | notify/notify | 2 (2) | pass |
