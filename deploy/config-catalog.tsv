@@ -74,3 +74,11 @@ redact.entropy|boolean|true|Security|Redact tokens that look random, such as key
 redact.allow|list|null|Security|Patterns (whole-token match) whose tokens the entropy rule keeps; never overrides a key or format rule.|active|
 redact.extraPatterns|list|null|Security|Your own redaction patterns as name and pattern pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup.|active|
 state.encryption.enabled|boolean|false|Operations|Encrypt the state file at rest with AES-256-GCM. The key lives in the Secret kwatch-state-key in kwatch's namespace. Turning it on encrypts the existing file during the next compaction pass; turning it off writes it back plain. kwatch refuses to start if the key Secret cannot be used. Needs a restart.|active|
+alertmanager.enabled|boolean|false|Operations|Receive Alertmanager alerts on a separate listener and attach each to the incident of the workload it names; Pro only, off by default.|active|
+alertmanager.port|integer|8062|Operations|Port for the Alertmanager receiver; must not equal healthCheck.port or dashboard.port.|active|
+alertmanager.token|string|empty|Security|Bearer token Alertmanager sends, at least 24 characters; required when the receiver is on. Use ${file:/path} to read it from a mounted Secret.|active|
+alertmanager.labels|json|null|Operations|Maps a field (namespace, pod, container, deployment, statefulset, daemonset, job, cronjob, node, service) to the label names it is read from, replacing that field's defaults.|active|
+alertmanager.namespaces|list|null|Scope|Namespaces the receiver accepts alerts for; empty means every namespace kwatch watches.|active|
+alertmanager.tls.certFile|string|empty|Security|Certificate file kwatch serves on the receiver port itself (with keyFile).|active|
+alertmanager.tls.keyFile|string|empty|Security|Key file for alertmanager.tls.certFile.|active|
+alertmanager.rateLimit.perMinute|integer|60|Operations|Requests per minute the receiver accepts from one source address.|active|

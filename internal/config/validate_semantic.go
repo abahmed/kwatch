@@ -86,6 +86,7 @@ func validateLifecycleSettings(cfg *Config) []error {
 	}
 	errs = append(errs, validateState(cfg)...)
 	errs = append(errs, validateDashboard(cfg)...)
+	errs = append(errs, validateAlertmanager(cfg)...)
 	if cfg.AuditLog.Enabled && cfg.AuditLog.Output == "" {
 		errs = append(
 			errs,

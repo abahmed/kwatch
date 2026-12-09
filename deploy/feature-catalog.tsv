@@ -44,3 +44,4 @@ delivery.templates|runtime|Render operator-selected text templates||pro
 delivery.audit-log|runtime|Write a JSON line for every incident decision||pro
 delivery.heartbeat|runtime|Ping an external monitor so it notices when kwatch stops||pro
 security.rbac-audit|runtime|Report missing permissions||community
+alertmanager-receiver|runtime|Receive Alertmanager alerts and attach them to the incident of the workload they name|analysis.root-cause|pro

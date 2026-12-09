@@ -56,17 +56,18 @@ type ApplicationRuntime struct {
 // These private views keep the snapshot navigable without exposing mutable
 // maps and slices as public fields. Accessors return defensive copies.
 type runtimeLifecycle struct {
-	telemetry   Telemetry
-	license     License
-	upgrader    Upgrader
-	healthCheck HealthCheck
-	state       StateConfig
-	dashboard   Dashboard
-	auditLog    AuditLogConfig
-	heartbeat   HeartbeatMonitor
-	crdEnabled  bool
-	resync      time.Duration
-	oldProblem  time.Duration
+	telemetry    Telemetry
+	license      License
+	upgrader     Upgrader
+	healthCheck  HealthCheck
+	state        StateConfig
+	dashboard    Dashboard
+	alertmanager Alertmanager
+	auditLog     AuditLogConfig
+	heartbeat    HeartbeatMonitor
+	crdEnabled   bool
+	resync       time.Duration
+	oldProblem   time.Duration
 }
 
 type runtimeScope struct {
@@ -115,17 +116,18 @@ func CompileRuntimeConfig(c *Config) RuntimeConfig {
 		compiled:    true,
 		application: applicationRuntime(c),
 		lifecycle: runtimeLifecycle{
-			telemetry:   c.Telemetry,
-			license:     c.License,
-			upgrader:    c.Upgrader,
-			healthCheck: c.HealthCheck,
-			state:       c.State,
-			dashboard:   c.Dashboard,
-			auditLog:    c.AuditLog,
-			heartbeat:   c.HeartbeatMonitor,
-			crdEnabled:  c.CrdConfig.Enabled,
-			resync:      time.Duration(c.ResyncSeconds) * time.Second,
-			oldProblem:  oldProblemHorizon(c.OldProblemDays),
+			telemetry:    c.Telemetry,
+			license:      c.License,
+			upgrader:     c.Upgrader,
+			healthCheck:  c.HealthCheck,
+			state:        c.State,
+			dashboard:    c.Dashboard,
+			alertmanager: cloneAlertmanager(c.Alertmanager),
+			auditLog:     c.AuditLog,
+			heartbeat:    c.HeartbeatMonitor,
+			crdEnabled:   c.CrdConfig.Enabled,
+			resync:       time.Duration(c.ResyncSeconds) * time.Second,
+			oldProblem:   oldProblemHorizon(c.OldProblemDays),
 		},
 		scope: runtimeScope{
 			allowedNamespaces:   cloneStrings(c.AllowedNamespaces),

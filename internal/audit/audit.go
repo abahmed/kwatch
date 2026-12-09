@@ -188,6 +188,35 @@ func (l *Logger) Record(entry Entry) {
 	}
 }
 
+// AlertLine is the audit line of one Alertmanager alert. Object and
+// Incident are null when there is none.
+type AlertLine struct {
+	Timestamp   time.Time `json:"ts"`
+	Event       string    `json:"event"`
+	Fingerprint string    `json:"fingerprint"`
+	Status      string    `json:"status"`
+	Object      *string   `json:"object"`
+	Result      string    `json:"result"`
+	Incident    *string   `json:"incident"`
+}
+
+// AlertEvent is the Event of an AlertLine.
+const AlertEvent = "alertmanager.alert"
+
+// RecordAlert writes one alert line.
+func (l *Logger) RecordAlert(line AlertLine) {
+	if l == nil || l.enc == nil {
+		return
+	}
+	line.Event = AlertEvent
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if err := l.enc.Encode(line); err != nil {
+		klog.ErrorS(err, "failed to write audit log entry",
+			"component", "audit")
+	}
+}
+
 // Close releases a file output.
 func (l *Logger) Close() error {
 	if l == nil || l.closer == nil {

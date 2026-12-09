@@ -31,6 +31,10 @@ func DefaultConfig() *Config {
 			Enabled: false,
 			Port:    8061,
 		},
+		Alertmanager: Alertmanager{
+			Port:      8062,
+			RateLimit: AlertmanagerRateLimit{PerMinute: 60},
+		},
 		AuditLog: AuditLogConfig{Enabled: true, Output: "stdout"},
 		Watch: WatchConfig{
 			Secrets: true, ConfigMaps: true,

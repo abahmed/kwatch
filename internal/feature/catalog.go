@@ -211,6 +211,11 @@ var definitions = []Definition{
 		RBACAudit, "Report missing permissions",
 		Runtime, nil,
 	},
+	{
+		AlertmanagerReceiver, "Receive Alertmanager alerts and attach " +
+			"them to the incident of the workload they name",
+		Runtime, []ID{RootCause},
+	},
 }
 
 // Catalog returns a copy so callers cannot mutate the product registry.
