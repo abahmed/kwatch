@@ -116,9 +116,18 @@ func TestRecurrenceRemembersHowEachOccurrenceEnded(t *testing.T) {
 			require.NotEqual(t, first.ID, again.ID)
 			last, ok := again.LastOccurrence()
 			require.True(t, ok)
+			assert.Equal(t, FingerprintOf(again.Root, "", "CrashLoop"),
+				last.Fingerprint)
+			last.Fingerprint = ""
+			// A fix is worded only when an observed change closed it.
+			what := ""
+			if tt.want != FixNone {
+				what = string(tt.want)
+			}
 			assert.Equal(t, Occurrence{Mode: "CrashLoop",
 				Modes: []detection.Mode{"CrashLoop"}, Opened: at(0),
-				Resolved: first.Resolved, Fix: tt.want, Heard: true}, last)
+				Resolved: first.Resolved, Fix: tt.want, Heard: true,
+				FixWhat: what}, last)
 			assert.Positive(t, last.Duration())
 		})
 	}

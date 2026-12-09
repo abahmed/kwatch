@@ -21,6 +21,10 @@
 
 - **Alertmanager receiver (Pro).** Keep Prometheus, and kwatch tells you why. `alertmanager.enabled: true` opens a listener of its own (port 8062, bearer token, in-cluster Service `<release>-alertmanager`) that takes the standard Alertmanager webhook. An alert that names a workload kwatch watches becomes evidence on that workload's incident, or starts an on-demand check, and the cause goes to the channels you already use. An alert with no workload is shown on the dashboard Activity page and never sends a message. Repeats of the same alert send nothing. The Helm values are `alertmanager.*`; see `alertmanager.labels` for label names that differ from the kube-state-metrics defaults.
 
+- **MCP for your editor (Pro).** The dashboard serves a read-only MCP endpoint at `/mcp` on its own port, with the same TLS and the same bearer token. Three tools, `list_incidents`, `get_incident` and `cluster_status`, give a coding assistant read access to incidents and their cause. Nothing can be changed through it. `/api/incidents` also takes `workload` (with `namespace`) to narrow a list.
+
+- **Seen before, in the message.** An alert or resolve for a failure kwatch has told you about before ends with `Seen 3 times in the last 30 days.` Pro adds who closed it last time and how: `Last fixed by alice, rollback to revision 13 (2d ago).` It is said only when kwatch saw the change that closed the earlier occurrence. The incident JSON carries the same facts as `recurrence`. State keeps 30 days of earlier occurrences, at most 500 across all incidents.
+
 ### Editions
 
 ### Dashboard

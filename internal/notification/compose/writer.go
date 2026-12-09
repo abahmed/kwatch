@@ -161,7 +161,7 @@ func noteSentences(d incident.Decision, f caseFacts) []sentence {
 	return append(append(append(append(append(leadSentences(f),
 		causedBySentences(f)...), alertFiredSentences(f)...),
 		confirmedSentences(f)...), writeAll(f, noteWriters)...),
-		ackAnnouncedSentences(f)...)
+		append(ackAnnouncedSentences(f), historySentences(f)...)...)
 }
 
 // status is the machine-readable status of an incident's message. It

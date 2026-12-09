@@ -40,6 +40,7 @@ func resolveNote(f caseFacts) (string, []sentence) {
 	if last := lastAffected(f, subject); last != "" {
 		out = append(out, sentence{part: partProof, text: last})
 	}
+	out = append(out, historySentences(f)...)
 	return notification.MarkerResolved, out
 }
 

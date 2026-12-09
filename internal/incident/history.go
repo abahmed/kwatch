@@ -58,6 +58,13 @@ type Occurrence struct {
 	Page bool `json:",omitempty"`
 	// Digested is when a digest last listed the occurrence.
 	Digested time.Time `json:",omitempty"`
+	// Fingerprint, FixWhat and FixBy came with the 30-day recurrence
+	// line; older records lack them and count without a fix. FixWhat is
+	// set only when kwatch saw a change close the occurrence, FixBy is
+	// that change's actor when known. Resolved is when it was fixed.
+	Fingerprint string `json:",omitempty"`
+	FixWhat     string `json:",omitempty"`
+	FixBy       string `json:",omitempty"`
 }
 
 // Triggers are the kinds of cause a recurrence can share.
@@ -119,7 +126,11 @@ func (inc *Incident) LastOccurrence() (Occurrence, bool) {
 
 // occurrenceOf closes p as one occurrence.
 func occurrenceOf(p *Incident) Occurrence {
+	what, by := fixedWhat(p)
+	trigger := TriggerOf(p.Cause)
 	return Occurrence{
+		Fingerprint: FingerprintOf(p.Root, trigger, p.Mode),
+		FixWhat:     what, FixBy: by,
 		Mode: p.Mode, Modes: p.modeList(), Opened: p.Opened,
 		Resolved: p.Resolved, Fix: p.Fix,
 		Heard: p.sent.told, Trigger: TriggerOf(p.Cause),

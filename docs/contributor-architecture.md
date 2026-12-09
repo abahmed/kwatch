@@ -55,6 +55,7 @@ Each line matches the package's `doc.go`.
 | `internal/safego` | Runs work so that a panic cannot end the process. |
 | `internal/format`, `internal/ratelimit`, `internal/clock` | Pure text helpers, the rate-limit error type, the time dependency. |
 | `internal/alertmanager` | Pro receiver for Alertmanager webhooks: auth, limits, label mapping, workload resolution, dedup. |
+| `internal/mcp` | Pro read-only MCP endpoint at `/mcp` on the dashboard listener. Its tools read the dashboard's own GET endpoints. |
 | `internal/audit` | One JSON line per incident decision, for offline scoring. |
 | `internal/replay` | Records and replays observations on a simulated clock. Test tooling; only `internal/flight` imports it in production code, for its log format and sanitizer. |
 | `internal/flight` | The flight recorder: a bounded, sanitized ring of the observation stream in the state file, and `kwatch replay-export`. |
