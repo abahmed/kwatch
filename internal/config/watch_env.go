@@ -94,6 +94,7 @@ func applyEnvironmentOverrides(c *Config) {
 		}
 	}
 	applyDashboardEnv(c)
+	applyAlertmanagerEnv(c)
 	if v := strings.TrimSpace(os.Getenv(metricsTokenEnv)); v != "" {
 		c.HealthCheck.MetricsToken = v
 	}
@@ -145,6 +146,13 @@ var envRules = []envRule{
 			c.Dashboard.Enabled = value
 		},
 		onInvalid: "the file's dashboard.enabled setting stays",
+	},
+	{
+		name: alertmanagerEnabledEnv,
+		apply: func(c *Config, value bool) {
+			c.Alertmanager.Enabled = value
+		},
+		onInvalid: "the file's alertmanager.enabled setting stays",
 	},
 	{
 		name: redactEntropyEnv,
