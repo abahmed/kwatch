@@ -51,6 +51,7 @@ func (e *Engine) restore() error {
 	if err != nil {
 		return fmt.Errorf("pipeline: restore startup marker: %w", err)
 	}
+	records = incident.TrimHistory(records, e.deps.Clock.Now())
 	grace := e.deps.Clock.Now().Add(restoreGrace)
 	startup.Restore(marker, found, len(records), grace)
 	if !e.deps.summarisesStartup() {
@@ -159,7 +160,7 @@ func (e *Engine) saveAt(now time.Time, force bool) {
 	if e.storage.incidents == nil {
 		return
 	}
-	records := e.deps.Incidents.Export()
+	records := incident.TrimHistory(e.deps.Incidents.Export(), now)
 	if e.storage.openOnly {
 		records = openAnnounced(records,
 			e.announcer.collect.Startup.Baselined)

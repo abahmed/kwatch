@@ -94,6 +94,7 @@ type IncidentDetail struct {
 	FixedBy    *ChangeItem    `json:"fixedBy,omitempty"`
 	Fix        string         `json:"fix,omitempty"`
 	SeenBefore *SeenBefore    `json:"seenBefore,omitempty"`
+	Recurrence *Recurrence    `json:"recurrence,omitempty"`
 	Containers []ContainerRow `json:"containers,omitempty"`
 	// ContainersAsOf is set when the cluster no longer has the pods:
 	// Containers are then as they were at that time.

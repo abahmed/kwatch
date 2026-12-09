@@ -139,3 +139,20 @@ type Phase struct {
 	// of the window and the time before it is not drawn.
 	Began time.Time `json:"began,omitzero"`
 }
+
+// Recurrence is the 30-day line of an incident: how many earlier
+// occurrences resolved in the last 30 days and, when kwatch saw a
+// change close the latest one, what and who. Text is the same sentence
+// the messages carry. Absent for a first occurrence.
+type Recurrence struct {
+	Count30d int            `json:"count30d"`
+	LastFix  *RecurrenceFix `json:"lastFix,omitempty"`
+	Text     string         `json:"text"`
+}
+
+// RecurrenceFix is the change that closed the latest earlier occurrence.
+type RecurrenceFix struct {
+	What  string    `json:"what"`
+	Actor string    `json:"actor,omitempty"`
+	At    time.Time `json:"at"`
+}

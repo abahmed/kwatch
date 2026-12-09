@@ -216,6 +216,11 @@ var definitions = []Definition{
 			"them to the incident of the workload they name",
 		Runtime, []ID{RootCause},
 	},
+	{
+		DashboardMCP, "Serve read-only incident tools to MCP clients " +
+			"on the dashboard listener",
+		Runtime, []ID{RootCause},
+	},
 }
 
 // Catalog returns a copy so callers cannot mutate the product registry.

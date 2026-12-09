@@ -275,6 +275,7 @@ func newDashboardServer(
 		Edition:         string(feature.OrCommunity(e).Edition()),
 		ChangeHistory: feature.OrCommunity(e).Has(
 			feature.ChangeCorrelation),
+		MCP:   feature.OrCommunity(e).Has(feature.DashboardMCP),
 		Scope: dashboardScope(runtime.Scope(), now),
 		Self: dashboard.Self{
 			Namespace:  envOrKwatch("POD_NAMESPACE"),
