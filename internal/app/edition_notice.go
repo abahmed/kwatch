@@ -72,6 +72,9 @@ type editionNotice struct {
 	// droppedPagers are the paging services the provider cap leaves
 	// inactive: nobody is paged through them.
 	droppedPagers []string
+	// alertmanager: the receiver is configured and the edition does
+	// not run it.
+	alertmanager bool
 }
 
 func newEditionNotice(
@@ -81,6 +84,8 @@ func newEditionNotice(
 	return editionNotice{
 		detectors: proDetectorsOff(e), sends: communitySends(e, cfg),
 		inactive: inactivePro(e, cfg), droppedPagers: pagersOf(dropped),
+		alertmanager: cfg != nil && cfg.Alertmanager.Enabled &&
+			!entitled(e, feature.AlertmanagerReceiver),
 	}
 }
 
@@ -104,8 +109,17 @@ func (n editionNotice) lines() []string {
 	if n.sends != "" {
 		out = append(out, status.CommunitySendsText(n.sends))
 	}
+	if n.alertmanager {
+		out = append(out, alertmanagerProLine)
+	}
 	return out
 }
+
+// alertmanagerProLine is what a Community edition says about a
+// configured Alertmanager receiver.
+const alertmanagerProLine = "alertmanager.enabled needs Pro. kwatch " +
+	"keeps watching and explaining on its own; add a Pro key from the " +
+	"installer's License / Pro menu to receive Alertmanager alerts."
 
 // logEditionNotice logs, in one line, the Pro detector families a
 // Community start does not run and the provider it keeps.

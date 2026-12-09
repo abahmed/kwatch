@@ -60,6 +60,9 @@ type ActivityResponse struct {
 	// NotWatching are the times in the window kwatch was not running,
 	// cut to it, oldest first: a jump in time there is not silence.
 	NotWatching []health.NotWatchingSpan `json:"notWatching,omitempty"`
+	// Alerts are Alertmanager alerts that found no workload in the
+	// window: no incident to link (alerts.go).
+	Alerts []AlertActivity `json:"alerts,omitempty"`
 }
 
 // ActivityEvent is one change to one incident: it opened (new), became
@@ -128,6 +131,7 @@ func (s *Server) activityHandler(w http.ResponseWriter, r *http.Request) {
 	out.Since = cmp.Or(since, "1h")
 	now := s.now.Now()
 	out.NotWatching = spansWithin(s.notWatching(), now.Add(-window), now)
+	out.Alerts = s.alertActivity(window)
 	writeTagged(w, r, out)
 }
 

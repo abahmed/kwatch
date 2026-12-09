@@ -91,6 +91,62 @@
       },
       "additionalProperties": false
     },
+    "alertmanager": {
+      "type": "object",
+      "description": "Alertmanager receiver. Pro only, off by default.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable the receiver listener and Service"
+        },
+        "port": {
+          "type": "integer",
+          "default": 8062,
+          "description": "Port for the receiver; must not equal healthCheck.port or dashboard.port"
+        },
+        "existingSecret": {
+          "type": "string",
+          "default": "",
+          "description": "Secret holding the bearer token; required when enabled"
+        },
+        "secretKey": {
+          "type": "string",
+          "default": "token",
+          "description": "Key of the token in the Secret"
+        },
+        "labels": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "description": "Label overrides: a field mapped to the label names it is read from"
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "ClusterIP Service so Alertmanager can reach the receiver"
+            }
+          }
+        },
+        "networkPolicy": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "array",
+              "default": [],
+              "items": {"type": "object"},
+              "description": "Extra NetworkPolicy peers allowed to reach the receiver port"
+            }
+          }
+        }
+      }
+    },
     "dashboard": {
       "type": "object",
       "description": "Read-only incident dashboard: web UI and API. Pro only, off by default.",

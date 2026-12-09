@@ -45,6 +45,22 @@ spec:
         - protocol: TCP
           port: {{ $port }}
     {{- end }}
+    {{- $am := default dict .Values.alertmanager }}
+    {{- if $am.enabled }}
+    # Alertmanager receiver: this namespace and the peers in
+    # alertmanager.networkPolicy.from. Bearer token required.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Release.Namespace }}
+        {{- range (default dict $am.networkPolicy).from }}
+        -
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ $am.port | default 8062 }}
+    {{- end }}
     {{- if and $dash.enabled $dash.networkPolicyFrom }}
     # Dashboard from outside the namespace: the peers in
     # dashboard.networkPolicyFrom (your ingress controller, gateway or

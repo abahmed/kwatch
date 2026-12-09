@@ -1,0 +1,22 @@
+{{- $am := default dict .Values.alertmanager }}
+{{- if and $am.enabled (default dict $am.service).enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kwatch.fullname" . }}-alertmanager
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+  annotations:
+    # Alertmanager receiver: in cluster only. It takes the standard
+    # webhook with a bearer token and never calls back.
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "kwatch.selectorLabels" . | nindent 6 }}
+  ports:
+    - name: alertmanager
+      port: {{ $am.port | default 8062 }}
+      targetPort: {{ $am.port | default 8062 }}
+      protocol: TCP
+{{- end }}

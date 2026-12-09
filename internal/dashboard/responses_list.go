@@ -42,4 +42,7 @@ type ListFacets struct {
 	// Bucket counts the active issues of each part of the active list
 	// (?bucket=, buckets.go): attention, ongoing and cleanup.
 	Bucket map[string]int `json:"bucket"`
+	// Source counts the issues by who found them: detected,
+	// alertmanager or both.
+	Source map[string]int `json:"source"`
 }

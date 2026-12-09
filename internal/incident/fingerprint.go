@@ -69,6 +69,10 @@ func fingerprint(p *Incident) string {
 			p.Attempt.At.UTC().Format(time.RFC3339)+
 			strconv.FormatBool(p.attemptLate))
 	}
+	if len(p.Alerts) > 0 {
+		// The first alert attached is news; later ones are not.
+		parts = append(parts, "alert")
+	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "|")))
 	return hex.EncodeToString(sum[:hashBytes])
 }
