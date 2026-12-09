@@ -30,6 +30,10 @@ type licenseNotified struct {
 	// was sent for, so a key that never ran Pro, or lost it, is told once
 	// per distinct reason.
 	Disabled string `json:"disabled,omitempty"`
+	// RateLimited marks the rate-limit episode the "Pro paused" notice
+	// was sent for, so one episode is told once however often the
+	// server answers limited. It clears when the limit ends.
+	RateLimited string `json:"rateLimited,omitempty"`
 }
 
 // licenseNotices decides which messages a status change calls for and
@@ -54,6 +58,14 @@ func licenseNotices(
 			rec = updated
 			msgs = append(msgs, note)
 		}
+	}
+	if !st.RateLimitedUntil.IsZero() && !st.State.ProEnabled() {
+		if rec.RateLimited == "" {
+			rec.RateLimited = fmt.Sprint(st.RateLimitedUntil.Unix())
+			msgs = append(msgs, rateLimitedNotice(st.RateLimitedUntil))
+		}
+	} else {
+		rec.RateLimited = ""
 	}
 	if st.State == license.StateGrace {
 		marker := fmt.Sprint(st.GraceUntil.Unix())
@@ -122,6 +134,18 @@ func proDisabledNotice(st license.Status) string {
 	}
 	return notification.MarkerNotify + " kwatch Pro is disabled: " +
 		reason + ". kwatch continues in the Community edition."
+}
+
+// RateLimitedLine says that the license server's rate limit holds Pro
+// back; the notice, /status and the dashboard show the same line.
+func RateLimitedLine(until time.Time) string {
+	return "Pro paused: license check rate limited until " +
+		until.UTC().Format("15:04") + " UTC. kwatch runs as Community " +
+		"until then."
+}
+
+func rateLimitedNotice(until time.Time) string {
+	return notification.MarkerNotify + " " + RateLimitedLine(until)
 }
 
 func graceNotice(st license.Status) string {

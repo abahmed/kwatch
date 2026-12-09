@@ -19,6 +19,12 @@
 
 - **Better secret redaction.** High-entropy tokens in unusual formats are caught (`redact.entropy`), `redact.allow` keeps harmless values readable, and `redact.extraPatterns` adds your own.
 
+- **Evidence stays after the pod is gone.** An incident whose pods were deleted (a finished Job's, a replaced or an evicted one) keeps its containers as they were at the last break (`containersAsOf` in `/api/incidents/{id}`) and still lists the Warning events those pods raised.
+
+- **More failures reported.** A Service that a workload calls but whose selector matches no pod or template, and a CronJob with a negative `startingDeadlineSeconds`, now raise an alert. A failed DaemonSet rollout, a one-node anti-affinity deadlock, an HPA that cannot read its scale target and a PersistentVolume in the Failed phase are covered by replay scenarios.
+
+- **Rate-limited license checks are told once.** When the license server rate limits kwatch and Pro is not running, one notice says "Pro paused: license check rate limited until HH:MM UTC. kwatch runs as Community until then." The `/status` license section shows the same line, and the log carries one Warning per episode.
+
 ### Editions
 
 ### Dashboard

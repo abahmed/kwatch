@@ -56,11 +56,12 @@ func selectorEdit(
 	return inventory.Change{}, false
 }
 
-// selectorMatchesNothing reports an exposed Service whose selector no
-// pod and no workload pod template in its namespace carries. An empty
+// selectorMatchesNothing reports an exposed or called Service whose
+// selector no pod and no workload pod template in its namespace carries. An empty
 // Service is normally a workload scaled to zero, which still has a
 // template carrying the labels; here nothing ever will serve the
-// traffic an Ingress, route, LoadBalancer or NodePort sends it. Every
+// traffic an Ingress, route, LoadBalancer or NodePort sends it, or the
+// workload that is configured to call it (its Calls link). Every
 // source it reads must be synced: a missing one hides the pods.
 func selectorMatchesNothing(
 	ctx detection.Context, e inventory.Entity,
@@ -69,7 +70,8 @@ func selectorMatchesNothing(
 	if ctx.Model == nil || selector == "<none>" || !labelsSynced(ctx) ||
 		len(kube.SelectedPods(ctx.Model, e)) > 0 ||
 		kube.SelectedByTemplate(ctx.Model, e) ||
-		len(serviceExposures(ctx, e.ID)) == 0 ||
+		(len(serviceExposures(ctx, e.ID)) == 0 &&
+			len(serviceCallers(ctx, e.ID)) == 0) ||
 		!sustained(ctx, "selector-matches-nothing", e.FirstSeen,
 			DefaultNoEndpoints) {
 		return detection.Finding{}, false
@@ -113,4 +115,12 @@ func allSelectedPending(
 		}
 	}
 	return len(pods) > 0
+}
+
+// serviceCallers are the pods and workloads whose configuration calls
+// the Service: its in-cluster users when nothing outside routes to it.
+func serviceCallers(
+	ctx detection.Context, service inventory.EntityID,
+) []inventory.EntityID {
+	return ctx.Model.Related(service, inventory.Calls, inventory.Incoming)
 }

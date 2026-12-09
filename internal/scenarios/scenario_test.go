@@ -144,7 +144,7 @@ func library() []scenario {
 		admissionScenarios(), webhookTLSScenarios(), webhookReachScenarios(),
 		policyAdmissionScenarios(), nodeDegradedScenarios(),
 		nodeAgentScenarios(), csiRegistrationScenarios(), kubeletCertScenarios(),
-		apiThrottlingScenarios(),
+		apiThrottlingScenarios(), coverageScenarios(),
 		builtinKindScenarios(),
 		loadBalancerScenarios(),
 		trafficBackendScenarios(),

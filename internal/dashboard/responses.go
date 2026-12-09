@@ -84,14 +84,17 @@ type IncidentDetail struct {
 	Changes []ChangeItem `json:"changes,omitempty"`
 	// Onset is when its current failures began: a change is "before"
 	// or "during" against it, and the page measures from it too.
-	Onset      time.Time         `json:"onset,omitzero"`
-	FixedBy    *ChangeItem       `json:"fixedBy,omitempty"`
-	Fix        string            `json:"fix,omitempty"`
-	SeenBefore *SeenBefore       `json:"seenBefore,omitempty"`
-	Containers []ContainerRow    `json:"containers,omitempty"`
-	Deliveries []DeliveryAttempt `json:"deliveries,omitempty"`
-	Affected   []AffectedObject  `json:"affected,omitempty"`
-	Phases     []Phase           `json:"phases,omitempty"`
+	Onset      time.Time      `json:"onset,omitzero"`
+	FixedBy    *ChangeItem    `json:"fixedBy,omitempty"`
+	Fix        string         `json:"fix,omitempty"`
+	SeenBefore *SeenBefore    `json:"seenBefore,omitempty"`
+	Containers []ContainerRow `json:"containers,omitempty"`
+	// ContainersAsOf is set when the cluster no longer has the pods:
+	// Containers are then as they were at that time.
+	ContainersAsOf time.Time         `json:"containersAsOf,omitzero"`
+	Deliveries     []DeliveryAttempt `json:"deliveries,omitempty"`
+	Affected       []AffectedObject  `json:"affected,omitempty"`
+	Phases         []Phase           `json:"phases,omitempty"`
 	// What the cluster says now about the incident's objects: recent
 	// Warning events, the Services and Ingresses it affects, the nodes
 	// involved, failing probes and why pods wait to be placed. See

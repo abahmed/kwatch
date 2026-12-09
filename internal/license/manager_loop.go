@@ -121,6 +121,7 @@ func (m *Manager) nextDelay(err error) time.Duration {
 	if err == nil {
 		m.mu.Lock()
 		m.failures = 0
+		m.rateUntil = time.Time{}
 		m.mu.Unlock()
 		return m.interval()
 	}
@@ -128,8 +129,13 @@ func (m *Manager) nextDelay(err error) time.Duration {
 		"err", err.Error())
 	var rl ErrRateLimited
 	if errors.As(err, &rl) {
-		return max(m.backoff(), rl.RetryAfter)
+		delay := max(m.backoff(), rl.RetryAfter)
+		m.noteRateLimited(delay)
+		return delay
 	}
+	m.mu.Lock()
+	m.rateUntil = time.Time{}
+	m.mu.Unlock()
 	var se *StatusError
 	if verdictFor(err) != VerdictNone ||
 		(errors.As(err, &se) && se.Status >= 400 && se.Status < 500) {

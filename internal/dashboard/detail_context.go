@@ -111,6 +111,7 @@ func (c detailContext) addContext(d *IncidentDetail, p incident.Incident) {
 	addInsight(d, c.model, p)
 	d.Containers, cut = containersOf(c.model, p)
 	countCut(d, func(t *DetailTruncation) { t.Containers += cut })
+	keepGoneContainers(d)
 	d.UsageHours, cut = usageOf(p, d.Containers, c.usage)
 	countCut(d, func(t *DetailTruncation) { t.UsageHours += cut })
 }

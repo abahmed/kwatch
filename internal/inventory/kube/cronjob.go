@@ -175,11 +175,15 @@ func nextRun(cron *batchv1.CronJob) (time.Time, bool) {
 const (
 	ScheduleInvalid = "InvalidSchedule"
 	ScheduleBadZone = "UnknownTimeZone"
+	// ScheduleBadDeadline is a negative startingDeadlineSeconds: every
+	// run is already past its deadline when it is due.
+	ScheduleBadDeadline = "NegativeStartingDeadline"
 	scheduleAllFine = ""
 )
 
 // scheduleProblem reports why a CronJob can never run: a schedule that
-// does not parse or a time zone that does not exist.
+// does not parse, a time zone that does not exist or a negative
+// starting deadline.
 func scheduleProblem(cron *batchv1.CronJob) string {
 	if _, err := robfig.ParseStandard(cron.Spec.Schedule); err != nil {
 		return ScheduleInvalid
@@ -188,6 +192,9 @@ func scheduleProblem(cron *batchv1.CronJob) string {
 		if _, err := time.LoadLocation(*zone); err != nil {
 			return ScheduleBadZone
 		}
+	}
+	if d := cron.Spec.StartingDeadlineSeconds; d != nil && *d < 0 {
+		return ScheduleBadDeadline
 	}
 	return scheduleAllFine
 }
