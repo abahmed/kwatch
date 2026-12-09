@@ -1,7 +1,7 @@
 10:09:45 settled
-🟠 service-a is failing in shop (prod-eu-1) after the 10:02 UTC release. The release changed the readinessProbe from http /healthz :8080 every 10s, timeout 1s, 3 failures to http /healthz :80 every 10s, timeout 1s, 3 failures. Only the new revision fails; the previous one stays healthy. Fix: set the readiness probe of container app in deployment/service-a to a port the app listens on (now 80). To see the rollout state, run kubectl rollout status deployment/service-a -n shop
-🟠 service-a is failing in shop (prod-eu-1) after the 10:02 UTC release.
-| 🟠 **service-a** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release.
+🟠 service-a is failing in shop (prod-eu-1) after the 10:02 UTC release, and its new pods run but never become ready. The release changed the readinessProbe from http /healthz :8080 every 10s, timeout 1s, 3 failures to http /healthz :80 every 10s, timeout 1s, 3 failures. Only the new revision fails; the previous one stays healthy. Fix: set the readiness probe of container app in deployment/service-a to a port the app listens on (now 80). To see the rollout state, run kubectl rollout status deployment/service-a -n shop
+🟠 service-a is failing in shop (prod-eu-1) after the 10:02 UTC release, and its new pods run but never become ready.
+| 🟠 **service-a** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release, and its new pods run but never become ready.
 | The release changed the readinessProbe from http /healthz :8080 every 10s, timeout 1s, 3 failures to http /healthz :80 every 10s, timeout 1s, 3 failures.
 | Only the new revision fails; the previous one stays healthy.
 | Fix: set the readiness probe of container app in deployment/service-a to a port the app listens on (now 80).
