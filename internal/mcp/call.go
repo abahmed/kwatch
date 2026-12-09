@@ -90,6 +90,10 @@ func failure(code int) toolResult {
 		return textResult("kwatch is starting; try again in a few "+
 			"seconds.", true)
 	}
+	if code == http.StatusUnauthorized {
+		return textResult("kwatch refused the token. Check "+
+			"KWATCH_TOKEN.", true)
+	}
 	return textResult("kwatch could not answer ("+
 		strconv.Itoa(code)+").", true)
 }

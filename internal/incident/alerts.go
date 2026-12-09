@@ -193,7 +193,19 @@ func (m *Manager) OpenFromAlert(o AlertOpen, now time.Time) string {
 		p.Opened = now.Add(-m.settleFor(p))
 	}
 	m.changed[p.ID] = true
+	m.tierAlertIncident(p, now)
 	return p.ID
+}
+
+// tierAlertIncident gives an alert-opened incident its tier now: the
+// open does not wait for the next Apply, so the first Tick announces it.
+func (m *Manager) tierAlertIncident(p *Incident, now time.Time) {
+	was := p.Tier
+	base, why := tierWhy(p)
+	computed := m.override.apply(p, base)
+	p.Tier = computed
+	p.noteLevel(m.levelFor(p, base, why, computed))
+	m.tierChanged(p, was, now, "alert")
 }
 
 // ResolveAlert marks the alert resolved on its incident. When it was the

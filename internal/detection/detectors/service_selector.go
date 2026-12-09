@@ -73,7 +73,8 @@ func selectorMatchesNothing(
 		(len(serviceExposures(ctx, e.ID)) == 0 &&
 			len(serviceCallers(ctx, e.ID)) == 0) ||
 		!sustained(ctx, "selector-matches-nothing", e.FirstSeen,
-			DefaultNoEndpoints) {
+			DefaultNoEndpoints) ||
+		calledOnlyAfterEdit(ctx, e.ID) {
 		return detection.Finding{}, false
 	}
 	return detection.Finding{
@@ -123,4 +124,17 @@ func serviceCallers(
 	ctx detection.Context, service inventory.EntityID,
 ) []inventory.EntityID {
 	return ctx.Model.Related(service, inventory.Calls, inventory.Incoming)
+}
+
+// calledOnlyAfterEdit reports a Service only its callers use whose
+// selector or port was just edited: selectsNothing names that edit, so
+// the plainer finding would hide it.
+func calledOnlyAfterEdit(
+	ctx detection.Context, id inventory.EntityID,
+) bool {
+	if len(serviceExposures(ctx, id)) > 0 {
+		return false
+	}
+	_, edited := selectorEdit(ctx, id)
+	return edited
 }

@@ -67,11 +67,14 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 		// No server-initiated stream: a GET is answered with 405 as
 		// the streamable HTTP transport allows.
 		w.Header().Set("Allow", http.MethodPost)
-		http.Error(w, "use POST", http.StatusMethodNotAllowed)
+		http.Error(w, "Send requests with POST.",
+			http.StatusMethodNotAllowed)
 		return
 	}
 	if !sameOrigin(r) {
-		http.Error(w, "origin not allowed", http.StatusForbidden)
+		http.Error(w,
+			"Origin not allowed. Use a non-browser MCP client.",
+			http.StatusForbidden)
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxBody+1))

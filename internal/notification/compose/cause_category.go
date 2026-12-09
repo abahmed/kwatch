@@ -232,7 +232,7 @@ func causeTeaser(f caseFacts) []sentence {
 		return nil
 	}
 	category := causeCategory(f.p.Cause)
-	if category == "" {
+	if category == "" || category == categoryOther {
 		return nil
 	}
 	label := teaserLabel

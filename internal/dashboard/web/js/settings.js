@@ -34,6 +34,9 @@
       var a = res.status === 200 && res.data && res.data.alertmanager;
       if (!a) return;
       var t = "Alertmanager receiver: " + (a.enabled ? "on" : "off");
+      if (!a.enabled) {
+        t += ". Point an Alertmanager webhook at kwatch to turn it on.";
+      }
       if (a.enabled && a.lastReceivedAt && KW.valid(a.lastReceivedAt)) {
         t += ", last alert " + KW.rel(a.lastReceivedAt);
       }

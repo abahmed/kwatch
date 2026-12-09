@@ -11,16 +11,18 @@ Pro shows the services it affects and how to check it, free during early access:
 | ✅ **frontend** in **data** (**prod-eu-1**) is healthy again.
 | It was failing for six minutes and recovered on its own.
 10:02:15 settled
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Seen once in the last 30 days.
 Pro shows the services it affects and how to check it, free during early access: kwatch.dev/pro
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Seen once in the last 30 days.
 | *Pro shows the services it affects and how to check it, free during early access: kwatch.dev/pro*
 10:10:00 healthy for 3m0s
-✅ frontend in data (prod-eu-1) is healthy again. It was failing for six minutes and recovered on its own.
+✅ frontend in data (prod-eu-1) is healthy again. Seen once in the last 30 days. It was failing for six minutes and recovered on its own.
 ✅ frontend in data (prod-eu-1) is healthy again.
 | ✅ **frontend** in **data** (**prod-eu-1**) is healthy again.
+| Seen once in the last 30 days.
 | It was failing for six minutes and recovered on its own.
 10:32:15 digest
 🟡 kwatch summary (prod-eu-1): one problem resolved. Resolved: frontend in data is healthy again.
@@ -28,9 +30,10 @@ Pro shows the services it affects and how to check it, free during early access:
 | 🟡 **kwatch summary** · prod-eu-1 — 1 resolved
 | ✅ 1 resolved since the last summary: frontend
 10:11:00 material change
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Seen 3 times in the last 30 days.
 Pro shows the services it affects and how to check it, free during early access: kwatch.dev/pro
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Seen 3 times in the last 30 days.
 | *Pro shows the services it affects and how to check it, free during early access: kwatch.dev/pro*

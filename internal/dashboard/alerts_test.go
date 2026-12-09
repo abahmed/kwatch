@@ -34,7 +34,7 @@ func TestSourceFilterAndFacetAreAdditive(t *testing.T) {
 	items := alertIncidents()
 	facet := sourceFacet(items)
 	if facet["detected"] != 1 || facet["both"] != 1 ||
-		facet["alertmanager"] != 0 {
+		facet["alertmanager"] != 1 {
 		t.Fatalf("facet: %v", facet)
 	}
 	q := url.Values{"source": {"both,detected"}, "page": {"1"}}

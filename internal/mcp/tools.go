@@ -48,8 +48,8 @@ func toolList() []tool {
 				"namespace": str("only this namespace"),
 				"workload":  str("only the workload with this name"),
 				"state":     state,
-				"since": str("resolved incidents from this far " +
-					"back, such as 24h"),
+				"since": str("only resolved incidents newer than " +
+					"this, such as 24h"),
 				"limit": limit,
 			})},
 		{Name: nameGet, Annotations: readOnly,
