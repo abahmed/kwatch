@@ -48,6 +48,10 @@ type alertWork struct {
 type alertJob struct {
 	root   inventory.EntityID
 	events []alertmanager.Event
+	// release makes a dropped alert deliverable again on its next resend.
+	release func(alertmanager.Event)
+	// skipped says why no investigation ran; empty when one did.
+	skipped string
 }
 
 func newAlertWork() *alertWork {
@@ -97,7 +101,7 @@ func (e *Engine) handleAlerts(b alertmanager.Batch) {
 		}
 		root := ev.Chain[len(ev.Chain)-1]
 		if roots[root] == nil {
-			roots[root] = &alertJob{root: root}
+			roots[root] = &alertJob{root: root, release: b.Release}
 			order = append(order, root)
 		}
 		roots[root].events = append(roots[root].events, ev)
@@ -123,8 +127,14 @@ func (e *Engine) resolveAlert(ev alertmanager.Event, now time.Time) {
 func (e *Engine) investigateAlerts(job *alertJob, now time.Time) {
 	pool := e.announcer.pool
 	plan, ok := e.alertPlan(job)
-	if last, seen := e.alerts.last[job.root]; pool == nil || !ok ||
-		(seen && now.Sub(last) < alertInvestigateEvery) {
+	last, seen := e.alerts.last[job.root]
+	switch {
+	case seen && now.Sub(last) < alertInvestigateEvery:
+		job.skipped = notCheckedRecent
+	case pool == nil || !ok:
+		job.skipped = notCheckedNoPlan
+	}
+	if job.skipped != "" {
 		e.finishAlerts(job, nil, now)
 		return
 	}
@@ -133,8 +143,16 @@ func (e *Engine) investigateAlerts(job *alertJob, now time.Time) {
 	if !pool.submit(investigationJob{id: id, plan: plan}) {
 		for _, ev := range job.events {
 			e.alertLine(ev, alertmanager.ResultSkipped, "", now)
+			if job.release != nil {
+				job.release(ev)
+			}
 		}
 		return
+	}
+	for r, t := range e.alerts.last {
+		if now.Sub(t) >= alertInvestigateEvery {
+			delete(e.alerts.last, r)
+		}
 	}
 	e.alerts.last[job.root] = now
 	e.alerts.pending[id] = job
@@ -188,14 +206,14 @@ func (e *Engine) finishAlerts(
 	case e.seesFailure(first.Chain):
 	default:
 		for _, ev := range job.events {
-			e.recordChecked(ev, now)
+			e.recordUnopened(ev, res != nil, job.skipped, now)
 		}
 		return
 	}
 	id := e.deps.Incidents.OpenFromAlert(open, now)
 	for i, ev := range job.events {
 		if id == "" {
-			e.recordChecked(ev, now)
+			e.recordUnopened(ev, res != nil, job.skipped, now)
 			continue
 		}
 		if i > 0 {
@@ -219,6 +237,36 @@ func (e *Engine) seesFailure(chain []inventory.EntityID) bool {
 
 const checkedHealthy = "kwatch checked pod, node, image and config: " +
 	"healthy and unchanged."
+
+const (
+	notCheckedRecent = "Not checked again: kwatch checked this " +
+		"workload less than 5 minutes ago."
+	notCheckedNoPlan = "Not checked: kwatch could not start a check " +
+		"for this workload."
+)
+
+// recordUnopened notes an alert that opened no incident. Only an
+// investigation that ran may say "checked"; otherwise it names why none
+// ran, or attaches when an incident has since been opened for the root.
+func (e *Engine) recordUnopened(
+	ev alertmanager.Event, ran bool, why string, now time.Time,
+) {
+	if ran {
+		e.recordChecked(ev, now)
+		return
+	}
+	if id, _, ok := e.deps.Incidents.AttachAlert(
+		evidenceOf(ev), ev.Chain, now); ok {
+		e.alertLine(ev, alertmanager.ResultAttached, id, now)
+		return
+	}
+	if e.alerts.note != nil {
+		e.alerts.note(alertmanager.Activity{At: now,
+			Alertname: ev.Alertname, Reason: why,
+			Fingerprint: ev.Fingerprint})
+	}
+	e.alertLine(ev, alertmanager.ResultSkipped, "", now)
+}
 
 // recordChecked notes an alert whose object kwatch checked and found
 // healthy and unchanged: the dashboard says so, no message is sent.

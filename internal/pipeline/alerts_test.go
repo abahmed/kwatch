@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -48,8 +49,9 @@ func (r *alertRig) results() []string {
 
 func TestAlertHealthyObjectIsRecordedNotAnnounced(t *testing.T) {
 	r := newAlertRig(t)
-	r.engine.handleAlerts(alertmanager.Batch{
-		Events: []alertmanager.Event{r.event("HighErrorRate", "firing")}})
+	r.engine.finishAlerts(&alertJob{root: r.deploy,
+		events: []alertmanager.Event{r.event("HighErrorRate", "firing")}},
+		&testResult{}, alertStart)
 	if len(r.engine.Incidents()) != 0 {
 		t.Fatal("a healthy object must not open an incident")
 	}
@@ -58,6 +60,15 @@ func TestAlertHealthyObjectIsRecordedNotAnnounced(t *testing.T) {
 	}
 	if got := r.results(); len(got) != 1 || got[0] != "investigated" {
 		t.Fatalf("audit: %v", got)
+	}
+}
+
+func TestAlertWithoutAPlanIsNotSaidToBeChecked(t *testing.T) {
+	r := newAlertRig(t)
+	r.engine.handleAlerts(alertmanager.Batch{
+		Events: []alertmanager.Event{r.event("A", "firing")}})
+	if len(r.notes) != 1 || r.notes[0].Reason != notCheckedNoPlan {
+		t.Fatalf("notes: %+v", r.notes)
 	}
 }
 
@@ -117,6 +128,56 @@ func TestAlertRootIsInvestigatedOncePerFiveMinutes(t *testing.T) {
 	if len(r.engine.alerts.pending) != 0 || len(r.notes) != 1 {
 		t.Fatalf("pending %d notes %d", len(r.engine.alerts.pending),
 			len(r.notes))
+	}
+	if r.notes[0].Reason != notCheckedRecent ||
+		r.notes[0].Reason == checkedHealthy {
+		t.Fatalf("a throttled alert was not checked: %q", r.notes[0].Reason)
+	}
+	if got := r.results(); len(got) != 1 || got[0] != "skipped" {
+		t.Fatalf("audit: %v", got)
+	}
+}
+
+// withPool gives the rig an investigator and an unstarted pool, so a
+// submitted job stays queued.
+func (r *alertRig) withPool() {
+	r.engine.deps.Investigator = funcInvestigator(func(
+		context.Context, incident.Incident,
+	) testResult {
+		return testResult{}
+	})
+	r.engine.announcer.pool = newInvestigationPool(&workerStats{})
+}
+
+func TestAlertLastIsPruned(t *testing.T) {
+	r := newAlertRig(t)
+	r.withPool()
+	old := inventory.CoreID(kube.KindDeployment, "shop", "old")
+	r.engine.alerts.last[old] = alertStart.Add(-time.Hour)
+	r.engine.investigateAlerts(&alertJob{root: r.deploy,
+		events: []alertmanager.Event{r.event("A", "firing")}}, alertStart)
+	if len(r.engine.alerts.pending) != 1 {
+		t.Fatalf("pending: %d", len(r.engine.alerts.pending))
+	}
+	if _, ok := r.engine.alerts.last[old]; ok {
+		t.Fatal("stale root was not pruned")
+	}
+}
+
+func TestAlertPoolRefusalReleasesTheAlerts(t *testing.T) {
+	r := newAlertRig(t)
+	r.withPool()
+	pool := r.engine.announcer.pool
+	pool.inFlight = cap(pool.results)
+	var released []string
+	job := &alertJob{root: r.deploy,
+		events: []alertmanager.Event{r.event("A", "firing")},
+		release: func(ev alertmanager.Event) {
+			released = append(released, ev.Fingerprint)
+		}}
+	r.engine.investigateAlerts(job, alertStart)
+	if len(released) != 1 || len(r.engine.alerts.pending) != 0 {
+		t.Fatalf("released %v", released)
 	}
 }
 
