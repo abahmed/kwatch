@@ -56,3 +56,15 @@ func TestBrowserCheckFactSaidOnce(t *testing.T) {
 		t.Errorf("duplicate prefix in %q", got)
 	}
 }
+
+// Settings says whether the Alertmanager receiver is on.
+func TestBrowserSettingsReceiverLine(t *testing.T) {
+	srv := listsServer(t, nil)
+	text, done := polishPage(t, srv.URL, "/settings", ".settings", 1440)
+	defer done()
+	time.Sleep(500 * time.Millisecond)
+	got := text(`document.querySelector("[data-receiver-line]").textContent`)
+	if got != "Alertmanager receiver: off" {
+		t.Errorf("line %q", got)
+	}
+}
