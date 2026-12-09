@@ -1,0 +1,8 @@
+{
+  "name": "hpa-unsupported-scale-target-kind",
+  "description": "An HPA scales a Job, a kind that has no scale subresource, and keeps failing to read it.",
+  "root": "horizontalpodautoscaler/shop/jobs",
+  "tier": "digest",
+  "maxMessages": 2,
+  "tail": "30m0s"
+}

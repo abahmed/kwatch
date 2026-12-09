@@ -220,3 +220,24 @@ func TestCronJobScheduleProblem(t *testing.T) {
 		})
 	}
 }
+
+func TestCronJobNegativeStartingDeadlineIsAProblem(t *testing.T) {
+	negative, zero := int64(-1), int64(0)
+	for name, tc := range map[string]struct {
+		deadline *int64
+		want     string
+	}{
+		"negative": {&negative, kube.ScheduleBadDeadline},
+		"zero":     {&zero, ""},
+		"unset":    {nil, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cj := cronJob("cj1")
+			cj.Spec.StartingDeadlineSeconds = tc.deadline
+			desc, ok := kube.CronJobSchema{}.Describe(cj)
+			assert.True(t, ok)
+			got := desc.Attributes[kube.AttrScheduleProblem].AsText()
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}

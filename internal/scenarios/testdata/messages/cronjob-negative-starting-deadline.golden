@@ -1,0 +1,8 @@
+10:01:15 settled
+🟠 Cron job nightly-report in reports (prod-eu-1) is failing: startingDeadlineSeconds is negative. To see the object's state and events, run kubectl describe cronjob nightly-report -n reports
+🟠 Cron job nightly-report in reports (prod-eu-1) is failing: startingDeadlineSeconds is negative.
+| 🟠 Cron job **nightly-report** in **reports** (**prod-eu-1**) is failing: startingDeadlineSeconds is negative.
+| To see the object's state and events, run
+| ```
+| kubectl describe cronjob nightly-report -n reports
+| ```

@@ -177,3 +177,20 @@ func TestServiceCountsUnreadyEndpointsThatAreNotTerminating(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Equal(t, reasons.ServiceBackendsDegraded, got[0].Reason)
 }
+
+// A Service no Ingress or load balancer routes to, but a workload's
+// configuration calls, is a Service with a user: selecting nothing is
+// critical for it too.
+func TestServiceSelectingNothingCalledByWorkloadIsCritical(t *testing.T) {
+	m, id := emptyService("app=apii", false)
+	caller := newID(kube.KindDeployment, "shop", "web")
+	put(m, caller, t0, nil)
+	link(m, caller, inventory.Calls, id)
+
+	got := evaluate(Service{}, m, t0.Add(DefaultNoEndpoints), id,
+		nil).Findings
+
+	require.Len(t, got, 1)
+	assert.Equal(t, reasons.ServiceNoEndpoints, got[0].Reason)
+	assert.Equal(t, detection.Critical, got[0].Severity)
+}

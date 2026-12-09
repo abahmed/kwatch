@@ -1,0 +1,12 @@
+10:03:15 settled
+🟠 Autoscaler jobs in shop (prod-eu-1) cannot read its scale target: the API version its scaleTargetRef names is not served. It reports "the HPA controller was unable to get the target's current scale: no matches for kind "Job" in group "batch"". To see the object's state and events, run kubectl describe horizontalpodautoscaler jobs -n shop
+🟠 Autoscaler jobs in shop (prod-eu-1) cannot read its scale target: the API version its scaleTargetRef names is not served.
+| 🟠 Autoscaler **jobs** in **shop** (**prod-eu-1**) cannot read its scale target: the API version its scaleTargetRef names is not served.
+| It reports
+| ```
+| the HPA controller was unable to get the target's current scale: no matches for kind "Job" in group "batch"
+| ```
+| To see the object's state and events, run
+| ```
+| kubectl describe horizontalpodautoscaler jobs -n shop
+| ```

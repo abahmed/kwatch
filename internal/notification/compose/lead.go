@@ -157,7 +157,7 @@ func changeLead(f caseFacts) string {
 		text += " in " + workload.Namespace
 	}
 	return changeLink(f.p.Cause, text+f.clusterTag(),
-		changePhrase(*blamedChange(f), workload))
+		changePhrase(*blamedChange(f), workload)) + newPodsNotReady(f)
 }
 
 func stateWords(p incident.Incident) string {

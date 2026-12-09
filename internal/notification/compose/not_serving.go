@@ -6,6 +6,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -132,4 +133,21 @@ func flappingUpdate(f caseFacts) string {
 		return state + "; it has recovered "
 	}
 	return "keeps failing and recovering: it has recovered "
+}
+
+// newPodsNotReady names the cause of a release whose pods run but never
+// pass readiness: ", and its new pods run but never become ready".
+// Nothing when a member restarts, or the workload flaps.
+func newPodsNotReady(f caseFacts) string {
+	if f.p.State == incident.Flapping || restarts(f.members) ||
+		!f.p.PreviousServes && f.p.Root.Kind != kube.KindDeployment {
+		return ""
+	}
+	for _, m := range failing(f.members) {
+		if m.Reason == reasons.ContainersNotReady ||
+			m.Reason == reasons.WorkloadNeverReady {
+			return ", and its new pods run but never become ready"
+		}
+	}
+	return ""
 }

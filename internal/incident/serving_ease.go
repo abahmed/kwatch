@@ -23,6 +23,10 @@ import (
 // belong to another ReplicaSet than the failing ones: a rollout whose
 // new pods fail while the previous version's still serve.
 func previousServes(model inventory.Reader, p *Incident) bool {
+	if p.Root.Kind == kube.KindStatefulSet ||
+		p.Root.Kind == kube.KindDaemonSet {
+		return orderedPreviousServes(model, p)
+	}
 	if p.Root.Kind != kube.KindDeployment {
 		return false
 	}
@@ -112,4 +116,24 @@ func onlyTierChanged(p *Incident, sent Tier) bool {
 	same := fingerprint(p) == p.Digest
 	p.Tier = tier
 	return same
+}
+
+// orderedPreviousServes is previousServes for a StatefulSet or a
+// DaemonSet, which replace pods in place (no surge, no ReplicaSet): the
+// blamed cause is a change to the workload itself, some of its pods are
+// ready, and the rest fail to start or to become ready.
+func orderedPreviousServes(model inventory.Reader, p *Incident) bool {
+	if p.Cause == nil || p.Cause.Change == nil ||
+		p.Cause.Change.Entity != p.Root {
+		return false
+	}
+	ready, failing := 0, 0
+	for _, pod := range rootcause.OwnedPods(model, p.Root) {
+		if podReady(model, pod) {
+			ready++
+		} else {
+			failing++
+		}
+	}
+	return ready > 0 && failing > 0
 }

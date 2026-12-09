@@ -139,6 +139,7 @@ func TestScheduleInvalidCronJob(t *testing.T) {
 	}{
 		{"invalid_schedule", kube.ScheduleInvalid, 1},
 		{"unknown_time_zone", kube.ScheduleBadZone, 1},
+		{"negative_deadline", kube.ScheduleBadDeadline, 1},
 		{"no_problem", "", 0},
 	}
 	for _, tt := range tests {

@@ -1,0 +1,8 @@
+10:02:15 settled
+🟠 Service web in shop (prod-eu-1) selects app=wbe, but no pod or workload template in shop has those labels. To see the object's state and events, run kubectl describe service web -n shop
+🟠 Service web in shop (prod-eu-1) selects app=wbe, but no pod or workload template in shop has those labels.
+| 🟠 Service **web** in **shop** (**prod-eu-1**) selects app=wbe, but no pod or workload template in **shop** has those labels.
+| To see the object's state and events, run
+| ```
+| kubectl describe service web -n shop
+| ```
