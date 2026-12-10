@@ -125,3 +125,70 @@ func TestWorkloadStatefulSetRolloutIgnoresSettledAndOnDelete(t *testing.T) {
 		assert.Empty(t, rolloutFindings(eval), id.Name)
 	}
 }
+
+func dsRollout(updated float64) map[string]inventory.Value {
+	return map[string]inventory.Value{
+		kube.AttrDesiredReplicas: inventory.Number(3),
+		kube.AttrReadyReplicas:   inventory.Number(3),
+		kube.AttrUpdatedReplicas: inventory.Number(updated),
+		kube.AttrGeneration:      inventory.Number(2),
+		kube.AttrObservedGen:     inventory.Number(2),
+		kube.AttrUpdateStrategy:  inventory.Text("RollingUpdate"),
+	}
+}
+
+func dsStuck(eval detection.Evaluation) []detection.Finding {
+	var out []detection.Finding
+	for _, f := range eval.Findings {
+		if f.Reason == reasons.DaemonSetRolloutStuck {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func TestWorkloadDaemonSetRolloutStuckAfterTenMinutes(t *testing.T) {
+	m := newTestModel()
+	ds := newID(kube.KindDaemonSet, "ns", "agent")
+	put(m, ds, t0, dsRollout(1))
+
+	soon := evaluate(NewWorkload(0), m, t0.Add(5*time.Minute), ds, nil)
+	assert.Empty(t, dsStuck(soon))
+
+	eval := evaluate(NewWorkload(0), m, t0.Add(11*time.Minute), ds, nil)
+	found := dsStuck(eval)
+	require.Len(t, found, 1)
+	assert.Equal(t, "Rollout.Stuck", string(found[0].Mode))
+	assert.Contains(t, found[0].Summary, "1 of 3 pods updated")
+}
+
+func TestWorkloadDaemonSetOnDeleteAndDoneAreNeverStuck(t *testing.T) {
+	m := newTestModel()
+	onDelete := newID(kube.KindDaemonSet, "ns", "manual")
+	attrs := dsRollout(1)
+	attrs[kube.AttrUpdateStrategy] = inventory.Text("OnDelete")
+	put(m, onDelete, t0, attrs)
+	done := newID(kube.KindDaemonSet, "ns", "done")
+	put(m, done, t0, dsRollout(3))
+
+	at := t0.Add(30 * time.Minute)
+	assert.Empty(t, dsStuck(evaluate(NewWorkload(0), m, at, onDelete, nil)))
+	assert.Empty(t, dsStuck(evaluate(NewWorkload(0), m, at, done, nil)))
+}
+
+// A node joining raises desired before its pod exists: that is no
+// stuck rollout until the new count has waited ten minutes.
+func TestWorkloadDaemonSetNewNodeIsNotStuck(t *testing.T) {
+	m := newTestModel()
+	ds := newID(kube.KindDaemonSet, "ns", "agent")
+	put(m, ds, t0, dsRollout(3))
+	joined := t0.Add(time.Hour)
+	grown := dsRollout(3)
+	grown[kube.AttrDesiredReplicas] = inventory.Number(4)
+	put(m, ds, joined, grown)
+
+	soon := evaluate(NewWorkload(0), m, joined.Add(time.Minute), ds, nil)
+	assert.Empty(t, dsStuck(soon))
+	late := evaluate(NewWorkload(0), m, joined.Add(11*time.Minute), ds, nil)
+	assert.Len(t, dsStuck(late), 1)
+}

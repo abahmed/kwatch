@@ -27,9 +27,6 @@
   <a href="./LICENSE"><img alt="License: ELv2, source available" src="https://img.shields.io/badge/license-ELv2%20(source%20available)-blue"></a>
   <a href="https://artifacthub.io/packages/helm/kwatch/kwatch"><img alt="Artifact Hub" src="https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/kwatch"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/abahmed/kwatch"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/abahmed/kwatch/badge"></a>
-  <!-- Best Practices badge: add once the project is registered at bestpractices.dev
-  <a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/PROJECT_ID/badge"></a>
-  -->
 </p>
 
 <p align="center">

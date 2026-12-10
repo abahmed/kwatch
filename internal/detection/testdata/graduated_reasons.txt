@@ -76,6 +76,7 @@ CustomResourceDefinitionNotEstablished
 CustomResourceFailure
 DNSConfigForming
 DaemonSetMisscheduled
+DaemonSetRolloutStuck
 DaemonSetUnavailable
 DeadlineExceeded
 DeleteLoadBalancerFailed

@@ -28,6 +28,9 @@ func releaseLead(f caseFacts, own detection.Finding) string {
 // while the previous version serves (startLead), and one that restarts
 // more than the rollout it replaced (releaseLead).
 func releaseLeads(f caseFacts) (string, bool) {
+	if text, ok := releaseFailedLead(f); ok {
+		return text, true
+	}
 	if text, ok := startLead(f); ok {
 		return text, true
 	}

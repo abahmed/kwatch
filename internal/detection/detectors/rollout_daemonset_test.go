@@ -52,8 +52,9 @@ func TestDaemonSetStuckRolloutIsReported(t *testing.T) {
 
 	got := evaluate(NewWorkload(5*time.Minute), m, t0, id, nil)
 
-	require.Len(t, got.Findings, 1)
+	require.Len(t, got.Findings, 2)
 	assert.Equal(t, reasons.DaemonSetUnavailable, got.Findings[0].Reason)
+	assert.Equal(t, reasons.DaemonSetRolloutStuck, got.Findings[1].Reason)
 }
 
 func TestDaemonSetFullyUpdatedButUnavailableIsReported(t *testing.T) {

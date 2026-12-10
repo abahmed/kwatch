@@ -63,6 +63,15 @@ func changeSentencesFor(f caseFacts) []sentence {
 	if alert := alertUpdateSentences(f); len(alert) > 0 {
 		return alert
 	}
+	if text, ok := releaseFailedText(f, true); ok {
+		// The rollout stopped: the message changes its title to the
+		// failed release instead of saying "now failing" again; the
+		// cause line follows it.
+		lead := sentence{part: partLead, text: endSentence(text)}
+		out := append([]sentence{lead}, causeTeaser(f)...)
+		out = append(out, strongestProof(f)...)
+		return append(out, raisedSentences(f)...)
+	}
 	if worse := worseningSentences(f); len(worse) > 0 {
 		return append(worse, raisedSentences(f)...)
 	}

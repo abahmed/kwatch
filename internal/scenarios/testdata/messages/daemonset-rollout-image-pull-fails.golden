@@ -8,3 +8,7 @@
 | ```
 | kubectl describe pods logship- -n observability
 | ```
+10:15:00 material change
+🟠 The release of logship in observability (prod-eu-1) failed: 1 of 3 pods updated.
+🟠 The release of logship in observability (prod-eu-1) failed: 1 of 3 pods updated.
+| 🟠 The release of **logship** in **observability** (**prod-eu-1**) failed: 1 of 3 pods updated.
