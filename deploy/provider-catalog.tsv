@@ -105,6 +105,8 @@ ilert|iLert|integrationKey|string|true|true|||Integration key
 ilert|iLert|priority|string|false|false|one-of:LOW,HIGH,CRITICAL|HIGH|Priority (HIGH or LOW, default: HIGH; CRITICAL is accepted and sent as HIGH)
 incidentio|Incident.io|url|string|true|true|url||Incident.io URL
 incidentio|Incident.io|apiKey|string|false|true|||Optional API key
+rootly|Rootly|token|string|true|true|||Generic webhook secret
+rootly|Rootly|url|string|false|true|url||Optional webhook URL
 squadcast|Squadcast|serviceKey|string|true|true|||Service key
 signl4|SIGNL4|teamSecret|string|true|true|||Team secret
 signl4|SIGNL4|title|string|false|false|||Custom title
@@ -338,6 +340,10 @@ incidentio|Incident.io|routes|json|false|false|json||Optional JSON route filters
 incidentio|Incident.io|retry.maxAttempts|integer|false|false|integer||Optional maximum retry attempts.
 incidentio|Incident.io|retry.delay|string|false|false|||Optional retry delay, for example 5s.
 incidentio|Incident.io|fallback|string|false|false|||Optional fallback provider name.
+rootly|Rootly|routes|json|false|false|json||Optional JSON route filters.
+rootly|Rootly|retry.maxAttempts|integer|false|false|integer||Optional maximum retry attempts.
+rootly|Rootly|retry.delay|string|false|false|||Optional retry delay, for example 5s.
+rootly|Rootly|fallback|string|false|false|||Optional fallback provider name.
 squadcast|Squadcast|routes|json|false|false|json||Optional JSON route filters.
 squadcast|Squadcast|retry.maxAttempts|integer|false|false|integer||Optional maximum retry attempts.
 squadcast|Squadcast|retry.delay|string|false|false|||Optional retry delay, for example 5s.

@@ -1,0 +1,20 @@
+POST /
+Content-Type: application/json
+Authorization: Bearer <redacted>
+
+{
+  "alert_description": "🔴 сервис «платежи» в shop падает — 支付失败 ñandú. Причина: OOMKilled 💥 (café, naïve, 日本語).\n\nпаника: нехватка памяти — 内存不足",
+  "alert_title": "🔴 сервис «платежи» в shop падает — 支付失败 ñandú.",
+  "external_id": "kwatch-dev-p-uni",
+  "metadata": {
+    "cluster": "dev",
+    "namespaces": [
+      "shop"
+    ],
+    "reasons": [
+      "OOMKilled"
+    ],
+    "severity": "critical"
+  },
+  "state": "triggered"
+}

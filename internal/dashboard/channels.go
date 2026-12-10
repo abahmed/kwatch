@@ -25,6 +25,7 @@ var channelNames = map[string]string{
 	"opsgenie":      "Opsgenie",
 	"pagerduty":     "PagerDuty",
 	"rocketchat":    "Rocket.Chat",
+	"rootly":        "Rootly",
 	"sendgrid":      "SendGrid",
 	"sensugo":       "Sensu Go",
 	"servicenow":    "ServiceNow",

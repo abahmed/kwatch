@@ -48,8 +48,9 @@ var ownedPayloadProviders = []string{
 	"alerta", "clickup", "datadog", "email", "flock", "gitea", "github",
 	"gitlab", "goalert", "gotify", "homeassistant", "ifttt", "ilert",
 	"incident.io", "incidentio", "jira", "mailgun", "n8n", "newrelic",
-	"opsgenie", "pagerduty", "pushbullet", "resend", "sendgrid", "sensugo",
-	"servicenow", "ses", "signal", "signl4", "sns", "splunk", "splunkoncall",
+	"opsgenie", "pagerduty", "pushbullet", "resend", "rootly", "sendgrid",
+	"sensugo", "servicenow", "ses", "signal", "signl4", "sns", "splunk",
+	"splunkoncall",
 	"squadcast", "webhook", "zapier", "zenduty",
 }
 

@@ -13,7 +13,8 @@ import (
 var pagingProviders = map[string]bool{
 	"alerta": true, "datadog": true, "goalert": true, "ilert": true,
 	"incident.io": true, "incidentio": true, "newrelic": true,
-	"opsgenie": true, "pagerduty": true, "sensugo": true, "signl4": true,
+	"opsgenie": true, "pagerduty": true, "rootly": true,
+	"sensugo": true, "signl4": true,
 	"splunk": true, "splunkoncall": true, "squadcast": true,
 	"zenduty": true,
 }
