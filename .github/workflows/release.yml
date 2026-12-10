@@ -437,6 +437,7 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
           COMMAND: ${{ inputs.command }}
           TARGET: ${{ inputs.target }}
+          PREV: ${{ steps.meta.outputs.prev }}
           SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
@@ -460,6 +461,14 @@ jobs:
           if [ "$COMMAND" != "rc" ]; then
             perl -pi -e 's/^version: .*/version: "$ENV{CHART_VER}"/' deploy/chart/Chart.yaml
             perl -pi -e 's/^appVersion: .*/appVersion: "$ENV{VERSION}"/' deploy/chart/Chart.yaml
+            # Artifact Hub shows these entries: the real commits of this
+            # release and the image that matches it.
+            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+              RANGE="$PREV..$SHA"
+            else
+              RANGE="$SHA"
+            fi
+            ./scripts/artifacthub-annotations.sh deploy/chart/Chart.yaml "$VERSION" "$RANGE"
             perl -pi -e 's/--version [0-9]+\.[0-9]+\.[0-9]+/--version $ENV{CHART_VER}/' deploy/chart/README.md
             perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml deploy/deploy-no-secrets.yaml
           fi
