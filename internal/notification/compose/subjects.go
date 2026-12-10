@@ -23,7 +23,7 @@ func leadSubject(f caseFacts) inventory.EntityID {
 		// The caller the policy cuts off is the subject; the policy is
 		// the cause it names.
 		return callerWorkload(f)
-	case leadIsGroup(f), removedDependency(p.Cause):
+	case targetPortUnlistened(f), leadIsGroup(f), removedDependency(p.Cause):
 		// The zone or pool failing as a whole, not its worst node; the
 		// dependency every user lost, not the first user.
 		return p.Cause.Root

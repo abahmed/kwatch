@@ -15,7 +15,8 @@ import (
 func evidenceGapScenarios() []scenario {
 	return []scenario{policyIngressExcludesCaller(),
 		missingEnvAfterRelease(), missingEnvNeverSet(),
-		imageNotFoundNamesRegistry(), serviceTargetsOtherPort()}
+		imageNotFoundNamesRegistry(), serviceTargetsOtherPort(),
+		serviceTargetsOtherPortFromStart()}
 }
 
 // policyIngressExcludesCaller: a policy on the database pods admits
@@ -210,9 +211,23 @@ func imageNotFoundNamesRegistry() scenario {
 // and the orders pods calling the Service are refused. The Service edit
 // is the root, and the message names both ports.
 func serviceTargetsOtherPort() scenario {
+	return servicePortScenario(true)
+}
+
+// serviceTargetsOtherPortFromStart: the same, with no edit to blame: the
+// Service always targeted 8080.
+func serviceTargetsOtherPortFromStart() scenario {
+	return servicePortScenario(false)
+}
+
+func servicePortScenario(edit bool) scenario {
+	name := "service-target-port-not-listened-on"
+	if !edit {
+		name = "service-target-port-never-listened-on"
+	}
 	return scenario{
 		expect: expectation{
-			Name: "service-target-port-not-listened-on",
+			Name: name,
 			Description: "A Service is edited to target port 8080 while " +
 				"the nginx pods behind it declare only port 80; the " +
 				"orders pods calling it are refused.",
@@ -230,6 +245,9 @@ func serviceTargetsOtherPort() scenario {
 			c.list(pods[0], pods[1])
 			svc := clusterService(c, "shop", "web", 80)
 			svc.Spec.Ports[0].TargetPort = intstr.FromInt32(80)
+			if !edit {
+				svc.Spec.Ports[0].TargetPort = intstr.FromInt32(8080)
+			}
 			c.list(svc, trafficSlice(c, "web", pods...))
 			api := c.deployment("shop", "orders",
 				"registry.example.com/orders:4", 2)
@@ -241,10 +259,12 @@ func serviceTargetsOtherPort() scenario {
 			c.list(api.objects())
 			c.list(api.pod(0, "n1"), api.pod(1, "n1"))
 			c.after(5 * time.Minute)
-			edited := last(c, svc)
-			edited.Spec.Ports[0].TargetPort = intstr.FromInt32(8080)
-			editedBy(c, edited, "bob")
-			c.update(edited)
+			if edit {
+				edited := last(c, svc)
+				edited.Spec.Ports[0].TargetPort = intstr.FromInt32(8080)
+				editedBy(c, edited, "bob")
+				c.update(edited)
+			}
 			c.after(20 * time.Second)
 			message := "Error: Get \"http://web:80/\": dial tcp " +
 				"10.96.14.3:80: connect: connection refused"

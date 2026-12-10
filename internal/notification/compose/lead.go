@@ -35,7 +35,7 @@ var specificLeads = []func(caseFacts) (string, bool){
 	unconfirmedLead, leftoverLead, logBurstLead, logMissingLead,
 	releaseLeads, archLead, firstRolloutLead, createdLead,
 	volumeHeldLead, provisionerLead, finalizerLead, attachmentLead,
-	removedDependencyLead, removalLead,
+	removedDependencyLead, removalLead, targetPortLead,
 }
 
 func leadText(f caseFacts) string {

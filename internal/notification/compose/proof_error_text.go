@@ -74,6 +74,9 @@ func fieldWords(path string) string {
 	if key, ok := dataKey(path); ok {
 		return "key " + key
 	}
+	if strings.Contains(path, ".env.") {
+		return editLabel(path)
+	}
 	return "the " + lastSegment(path)
 }
 

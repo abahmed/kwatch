@@ -1,8 +1,8 @@
 10:03:15 settled
-🟠 api is failing in shop (prod-eu-1), likely caused by the 10:02 UTC release. The release changed the LISTEN and one other field. It fails with "dial tcp 10.96.22.5:8080: connect: connection refused". Affected: service-a. To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api is failing in shop (prod-eu-1), likely caused by the 10:02 UTC release. The release changed env LISTEN and one other field. It fails with "dial tcp 10.96.22.5:8080: connect: connection refused". Affected: service-a. To see the rollout state, run kubectl rollout status deployment/api -n shop
 🟠 api is failing in shop (prod-eu-1), likely caused by the 10:02 UTC release.
 | 🟠 **api** is failing in **shop** (**prod-eu-1**), likely caused by the 10:02 UTC release.
-| The release changed the LISTEN and one other field.
+| The release changed env LISTEN and one other field.
 | It fails with `dial tcp 10.96.22.5:8080: connect: connection refused`.
 | Affected: **service-a**.
 | To see the rollout state, run

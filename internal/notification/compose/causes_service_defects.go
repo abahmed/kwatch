@@ -17,7 +17,7 @@ func init() {
 			words: "is an external name set to an IP address, which does " +
 				"not resolve"},
 		explain.RuleServiceTargetPortUnlistened: {
-			words: "sends the port to a target port its pods do not declare"},
+			words: "targets a port its pods do not declare"},
 		"service-family-mismatch": {
 			words: "uses an IP family its pods have no address in"},
 		explain.RuleFinalizerHoldsAddresses: {
@@ -35,7 +35,7 @@ func init() {
 
 // targetPortWords says which two ports a Service's call is lost between,
 // from the finer mode explain gives ("TargetPortUnlistened.8080.80"):
-// "sends the port to 8080, but its pods declare only 80".
+// "targets port 8080, but its pods declare only port 80".
 func targetPortWords(cause *rootcause.CauseRecord) (string, bool) {
 	if cause.Rule != explain.RuleServiceTargetPortUnlistened {
 		return "", false
@@ -49,12 +49,25 @@ func targetPortWords(cause *rootcause.CauseRecord) (string, bool) {
 	if len(declared) > 1 {
 		word = "ports"
 	}
-	return "sends the port to " + parts[1] + ", but its pods declare only " +
+	return "targets port " + parts[1] + ", but its pods declare only " +
 		word + " " + joinAnd(declared, maxPortsShown), true
 }
 
 // maxPortsShown bounds the declared ports a sentence names.
 const maxPortsShown = 4
+
+// targetPortLead leads a call lost to a Service port when no change is
+// blamed: "service web in shop (prod-eu-1) is unreachable because it
+// targets a port its pods do not declare".
+func targetPortLead(f caseFacts) (string, bool) {
+	cause := f.p.Cause
+	if cause == nil || cause.Rule != explain.RuleServiceTargetPortUnlistened ||
+		blamedChange(f) != nil {
+		return "", false
+	}
+	return f.leadName(cause.Root) + " is unreachable because it " +
+		"targets a port its pods do not declare", true
+}
 
 // targetPortSentences name both ports when the lead does not: "Service
 // web sends the port to 8080, but its pods declare only port 80." The
@@ -73,4 +86,10 @@ func targetPortSentences(f caseFacts) []sentence {
 		text += " (changed" + authoredBy(person(change.Actor)) + ")"
 	}
 	return []sentence{proof(weightChange, endSentence(text))}
+}
+
+// targetPortUnlistened reports the cause targetPortLead leads.
+func targetPortUnlistened(f caseFacts) bool {
+	_, ok := targetPortLead(f)
+	return ok
 }
