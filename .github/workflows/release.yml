@@ -52,6 +52,9 @@ jobs:
     name: ${{ inputs.dry_run && 'Preview' || 'Cut' }} ${{ inputs.command }} release
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
       - name: Guard branch
         if: github.ref != 'refs/heads/main'
@@ -643,3 +646,51 @@ jobs:
             echo
             cat /tmp/release-notes.md
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Lists a stable release in the official MCP registry. A registry outage
+  # must never block or fail a release, so every step here is non-fatal.
+  mcp-registry:
+    name: Publish to the MCP registry
+    needs: release
+    if: ${{ !inputs.dry_run && needs.release.outputs.prerelease != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.release.outputs.version }}
+
+      - name: Publish server.json
+        id: publish
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+          PUBLISHER_VERSION: v1.8.23
+          PUBLISHER_SHA256: d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -fsSL -o "$tmp/p.tar.gz" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  $tmp/p.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/p.tar.gz" -C "$tmp" mcp-publisher
+          jq --arg v "${VERSION#v}" '.version = $v' server.json > "$tmp/server.json"
+          mv "$tmp/server.json" server.json
+          "$tmp/mcp-publisher" login github-oidc
+          "$tmp/mcp-publisher" publish
+
+      - name: Report
+        if: ${{ always() }}
+        env:
+          OUTCOME: ${{ steps.publish.outcome }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          if [ "$OUTCOME" = success ]; then
+            echo "MCP registry: published $VERSION"
+          else
+            echo "::warning::MCP registry: publishing $VERSION did not succeed; the release is unaffected"
+          fi
