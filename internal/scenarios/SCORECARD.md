@@ -590,18 +590,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.4% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 478 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 480 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (463 of 463 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (465 of 465 right) | pass |
 | Calibration: likely confidence | 50-95% (at least 10 cases) | 92.1% (58 of 63 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (463 of 463 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (465 of 465 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 16 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (72 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (659 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (661 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (8 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -621,18 +621,18 @@ here verbatim and checked by `TestScorecardGates`.
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 
-32 of 32 gates pass. 886 labelled root cases in 932 scenarios; first-incident tier matches in 932 of 932 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 516 of 886 labelled cases (58.2%); 0 wrong. Correct root also counts 335 right fallbacks to the failing entity and 30 right "no cause" answers.
-Staging day: 1932 notifications in 156h34m0s (12.3/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+32 of 32 gates pass. 888 labelled root cases in 934 scenarios; first-incident tier matches in 934 of 934 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 518 of 888 labelled cases (58.3%); 0 wrong. Correct root also counts 335 right fallbacks to the failing entity and 30 right "no cause" answers.
+Staging day: 1936 notifications in 156h34m0s (12.4/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 516 with a stated cause, 335 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
-Wrong cause stated: 0 of 886 labelled cases.
-No cause stated: 370 of 886 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 804 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Right roots: 518 with a stated cause, 335 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
+Wrong cause stated: 0 of 888 labelled cases.
+No cause stated: 370 of 888 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 806 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
 
 ## Scenarios
 
@@ -647,7 +647,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 804 scenarios; slowest: sp
 | config-run-as-non-root-rejected | `deployment/service-c/ledger` | `deployment/service-c/ledger (no cause)` | none | notify/notify | 1 (2) | pass |
 | statefulset-release-rollback | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.77 | notify/notify | 2 (2) | pass |
 | statefulset-release-previous-unseen | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.83 | notify/notify | 2 (2) | pass |
-| daemonset-gitops-release | `daemonset/ops/agent` | `daemonset/ops/agent` | high 0.83 | notify/notify | 1 (2) | pass |
+| daemonset-gitops-release | `daemonset/ops/agent` | `daemonset/ops/agent` | high 0.83 | notify/notify | 2 (2) | pass |
 | release-after-completed-rollout | `deployment/shop/checkout` | `deployment/shop/checkout` | high 0.83 | notify/notify | 1 (2) | pass |
 | statefulset-release-previous-fails | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.91 | notify/notify | 2 (2) | pass |
 | networkpolicy-stops-covering-workload | `networkpolicy/shop/orders-egress` | `networkpolicy/shop/orders-egress` | high 0.80 | notify/notify | 1 (2) | pass |
@@ -767,7 +767,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 804 scenarios; slowest: sp
 | csi-node-plugin-failing | `daemonset/kube-system/ebs-csi-node` | `daemonset/kube-system/ebs-csi-node` | possible 0.45 | notify/notify | 2 (3) | pass |
 | kubelet-cert-expired | `node//n1` | `node//n1 (no cause)` | none | page/page | 1 (3) | pass |
 | apiserver-throttling-stalls-controllers | `apiserver//kube-apiserver` | `apiserver//kube-apiserver` | high 0.75 | notify/notify | 2 (2) | pass |
-| daemonset-rollout-image-pull-fails | `daemonset/observability/logship` | `daemonset/observability/logship` | high 0.77 | notify/notify | 1 (3) | pass |
+| daemonset-rollout-image-pull-fails | `daemonset/observability/logship` | `daemonset/observability/logship` | high 0.77 | notify/notify | 2 (3) | pass |
 | anti-affinity-one-node-pending | `scheduling//didn't match pod anti-affinity rules` | `scheduling//didn't match pod anti-affinity rules` | high 1.00 | notify/notify | 1 (2) | pass |
 | service-called-selects-no-pods | `service/shop/web` | `service/shop/web (no cause)` | none | notify/notify | 1 (2) | pass |
 | hpa-unsupported-scale-target-kind | `horizontalpodautoscaler/shop/jobs` | `horizontalpodautoscaler/shop/jobs (no cause)` | none | notify/notify | 1 (2) | pass |
@@ -951,6 +951,8 @@ Time to first correct root: p95 4m15s, max 47m0s over 804 scenarios; slowest: sp
 | internal-only-down | `deployment/shop/front` | `deployment/shop/front` | high 0.85 | notify/notify | 1 (2) | pass |
 | rollout-healthy-slow | quiet | - | - | -/- | 0 (0) | pass |
 | rollout-stalled | `deployment/shop/ledger` | `deployment/shop/ledger` | high 0.86 | notify/notify | 2 (3) | pass |
+| release-unschedulable-deadline | `scheduling//Insufficient memory` | `scheduling//Insufficient memory` | high 1.00 | notify/notify | 2 (3) | pass |
+| daemonset-rollout-stalled-old-pods-ready | `daemonset/observability/logship` | `daemonset/observability/logship` | high 0.76 | notify/notify | 2 (3) | pass |
 | stable-restarts-spike | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (3) | pass |
 | batch-restarts-normal | `deployment/shop/batch-worker` | `deployment/shop/batch-worker (no cause)` | none | digest/digest | 1 (2) | pass |
 | config-breaks-image-runs-elsewhere | `configmap/service-a/frontend-config` | `configmap/service-a/frontend-config` | high 1.00 | notify/notify | 1 (2) | pass |

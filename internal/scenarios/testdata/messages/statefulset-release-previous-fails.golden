@@ -11,6 +11,7 @@
 | kubectl logs queue-0 -c app -n streaming --previous
 | ```
 10:15:00 material change
-🟠 queue in streaming (prod-eu-1) now has 2 of 3 replicas ready.
-🟠 queue in streaming (prod-eu-1) now has 2 of 3 replicas ready.
-| 🟠 **queue** in **streaming** (**prod-eu-1**) now has 2 of 3 replicas ready.
+🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 3 pods updated; queue-0, queue-2 not ready. Two of the three apps that use it are failing.
+🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 3 pods updated; queue-0, queue-2 not ready.
+| 🟠 The release of **queue** in **streaming** (**prod-eu-1**) failed: 1 of 3 pods updated; **queue-0**, **queue-2** not ready.
+| Two of the three apps that use it are failing.

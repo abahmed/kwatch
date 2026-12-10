@@ -9,6 +9,7 @@
 | kubectl rollout undo statefulset/queue -n streaming --to-revision=1
 | ```
 10:15:00 material change
-🟠 queue in streaming (prod-eu-1) now has 2 of 3 replicas ready.
-🟠 queue in streaming (prod-eu-1) now has 2 of 3 replicas ready.
-| 🟠 **queue** in **streaming** (**prod-eu-1**) now has 2 of 3 replicas ready.
+🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 3 pods updated; queue-2 not ready. Its last run lasted ten seconds.
+🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 3 pods updated; queue-2 not ready.
+| 🟠 The release of **queue** in **streaming** (**prod-eu-1**) failed: 1 of 3 pods updated; **queue-2** not ready.
+| Its last run lasted ten seconds.

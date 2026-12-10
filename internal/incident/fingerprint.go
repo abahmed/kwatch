@@ -54,6 +54,11 @@ func fingerprint(p *Incident) string {
 	// What kwatch cannot see is not read: a gap that surfaces after the
 	// announcement (a pod stuck on a node it may not list) is no news of
 	// the failure itself, and the next update carries it anyway.
+	if rolloutStuck(p) {
+		// The release failing is news once: the message changes its
+		// title to the failed release, whichever pod it began with.
+		parts = append(parts, "release-failed")
+	}
 	if p.stagePeak >= stageCrashLoop {
 		// A member crash-looping is news once, whenever it begins.
 		parts = append(parts, "crash-loop")
@@ -361,4 +366,16 @@ func impactBucket(n int) string {
 // on.
 func podBucket(pods int) string {
 	return strconv.Itoa(bits.Len(uint(pods / 3)))
+}
+
+// rolloutStuck reports a member that says a workload's rollout stopped.
+func rolloutStuck(p *Incident) bool {
+	for key := range p.Members {
+		switch key.Reason {
+		case reasons.ProgressDeadlineExceeded,
+			reasons.StatefulSetRolloutStuck, reasons.DaemonSetRolloutStuck:
+			return true
+		}
+	}
+	return false
 }

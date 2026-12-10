@@ -10,6 +10,7 @@
 | kubectl rollout status deployment/ledger -n shop
 | ```
 10:15:00 material change
-🟠 ledger in shop (prod-eu-1) now has 3 of 4 replicas ready.
-🟠 ledger in shop (prod-eu-1) now has 3 of 4 replicas ready.
-| 🟠 **ledger** in **shop** (**prod-eu-1**) now has 3 of 4 replicas ready.
+🟠 The release of ledger in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The previous image was registry.example.com/ledger:9.
+🟠 The release of ledger in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
+| 🟠 The release of **ledger** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
+| The previous image was registry.example.com/ledger:9.

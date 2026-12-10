@@ -1,0 +1,21 @@
+10:08:15 settled
+🟠 checkout in shop (prod-eu-1) has waited two minutes for a node because no node has enough memory. The scheduler says "0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for…". Replicas that do not depend on it are healthy. To see the pods' state and events, run kubectl describe pods checkout- -n shop
+🟠 checkout in shop (prod-eu-1) has waited two minutes for a node because no node has enough memory.
+| 🟠 **checkout** in **shop** (**prod-eu-1**) has waited two minutes for a node because no node has enough memory.
+| The scheduler says
+| ```
+| 0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for…
+| ```
+| Replicas that do not depend on it are healthy.
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods checkout- -n shop
+| ```
+10:15:00 material change
+🟠 The release of checkout in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The scheduler says "0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for…".
+🟠 The release of checkout in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
+| 🟠 The release of **checkout** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
+| The scheduler says
+| ```
+| 0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for…
+| ```

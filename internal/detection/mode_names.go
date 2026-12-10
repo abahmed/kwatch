@@ -216,8 +216,8 @@ const (
 
 // Workload, network, storage and admission resource modes.
 const (
-	// ModeStatefulSetRolloutStuck is a StatefulSet rollout that
-	// stopped; it is not the Deployment ModeRolloutStuck.
+	// ModeStatefulSetRolloutStuck is a StatefulSet or DaemonSet
+	// rollout that stopped; it is not the Deployment ModeRolloutStuck.
 	ModeStatefulSetRolloutStuck Mode = "Rollout.Stuck"
 	// ModeHelmReleaseFailed and ModeHelmReleaseStuck are a Helm
 	// release whose latest revision failed or stays pending.
