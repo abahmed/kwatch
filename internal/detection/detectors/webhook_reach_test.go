@@ -87,6 +87,58 @@ func TestWebhookIgnoringFailureIsNotJudgedByItsRules(t *testing.T) {
 	assert.Contains(t, got[0].Summary, "failurePolicy is Ignore")
 }
 
+// healthyWebhookWithRules is a fail-closed webhook whose backend has a
+// ready endpoint, with the given fail-closed rule lines.
+func healthyWebhookWithRules(
+	lines string,
+) (*inventory.Model, inventory.EntityID) {
+	m, hook := webhook("Fail", true, []float64{1})
+	e, _ := m.Entity(hook)
+	attrs := map[string]inventory.Value{
+		kube.AttrWebhookClosedRules: inventory.Text(lines)}
+	for name, a := range e.Attributes {
+		attrs[name] = a.Value
+	}
+	put(m, hook, t0, attrs)
+	return m, hook
+}
+
+// notCRDs is a cluster where the CRD kind never syncs, so the reach of
+// a rule on a custom resource cannot be judged.
+func notCRDs(kind inventory.Kind) bool { return kind != kube.KindCRD }
+
+// A fail-closed webhook whose rules cover custom resources kwatch cannot
+// see must not leave the evaluation unsure while its backend is healthy.
+// An unsure webhook detector keeps its earlier findings instead of
+// clearing them (Evaluation.Keeping), so judging the rules' reach on a
+// healthy backend would hold a recovered no-endpoints alert forever.
+func TestWebhookHealthyBackendClearsDespiteUnwatchedRuleKinds(
+	t *testing.T,
+) {
+	m, id := healthyWebhookWithRules(
+		"default/hook-svc|kargo.akuity.io|stages|*|1||")
+
+	got := evaluate(Webhook{}, m, t0, id, notCRDs)
+
+	assert.Empty(t, got.Findings)
+	assert.Empty(t, got.UnsyncedBy,
+		"a healthy backend must be judged without the rules' reach")
+}
+
+// Once the backend is dead the reach is judged, so the finding says the
+// rules cannot be checked and the evaluation notes the unsynced kind.
+func TestWebhookDeadBackendStillJudgesUnwatchedRuleKinds(t *testing.T) {
+	m, id := webhookWithRules("Fail",
+		"default/hook-svc|kargo.akuity.io|stages|*|1||")
+
+	got := evaluate(Webhook{}, m, t0, id, notCRDs)
+
+	require.Len(t, got.Findings, 1)
+	assert.Contains(t, got.Findings[0].Summary, "cannot tell whether "+
+		"its rules match objects that exist now")
+	assert.Contains(t, got.UnsyncedBy, Webhook{}.Name())
+}
+
 func TestWebhookReachNamesAtMostThreeResources(t *testing.T) {
 	assert.Equal(t, "pods", reachNames([]string{"pods"}))
 	assert.Equal(t, "pods and services",
