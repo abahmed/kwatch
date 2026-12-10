@@ -104,6 +104,8 @@ var scheduleProblemSummaries = map[string]string{
 	kube.ScheduleInvalid: "Schedule is not a valid cron expression; " +
 		"the CronJob never runs",
 	kube.ScheduleBadZone: "Time zone is unknown; the CronJob never runs",
+	kube.ScheduleBadDeadline: "startingDeadlineSeconds is negative; " +
+		"every run is past its deadline and the CronJob never runs",
 }
 
 func scheduleProblemFinding(e inventory.Entity) (detection.Finding, bool) {

@@ -116,6 +116,11 @@ func (o LifecycleRuntime) Dashboard() Dashboard {
 	return o.values.dashboard
 }
 
+// Alertmanager returns the Alertmanager receiver settings.
+func (o LifecycleRuntime) Alertmanager() Alertmanager {
+	return cloneAlertmanager(o.values.alertmanager)
+}
+
 // AuditLog returns the audit log settings.
 func (o LifecycleRuntime) AuditLog() AuditLogConfig {
 	return o.values.auditLog

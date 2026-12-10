@@ -1,0 +1,8 @@
+{
+  "name": "service-called-selects-no-pods",
+  "description": "A Service that another workload calls by name selects labels no pod or template carries.",
+  "root": "service/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "10m0s"
+}

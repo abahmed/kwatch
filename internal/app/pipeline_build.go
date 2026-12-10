@@ -7,6 +7,7 @@ import (
 
 	"k8s.io/klog/v2"
 
+	"github.com/abahmed/kwatch/internal/alertmanager"
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/detection"
@@ -15,12 +16,10 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
-	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/metrics"
 	"github.com/abahmed/kwatch/internal/notification"
 	"github.com/abahmed/kwatch/internal/notification/compose"
 	"github.com/abahmed/kwatch/internal/pipeline"
-	"github.com/abahmed/kwatch/internal/pipeline/investigate"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 	"github.com/abahmed/kwatch/internal/safego"
 	"github.com/abahmed/kwatch/internal/scope"
@@ -68,6 +67,9 @@ type pipelineBuild struct {
 	// detectors is set when the engine is built; the incident manager
 	// reads which objects a detector still watches through it.
 	detectors *detection.Registry
+	// alerts is the Alertmanager receiver's tracker; nil when the
+	// receiver is off or the edition does not run it.
+	alerts *alertmanager.Tracker
 }
 
 // newPipelineBuild builds the model, scope, audit log, incident manager
@@ -229,30 +231,6 @@ func (p *pipelineBuild) newWriter() compose.Writer {
 	return w
 }
 
-// newInvestigator reads logs and endpoints for the incidents it
-// investigates. Without investigation nothing is read and no excerpt is
-// collected.
-func (p *pipelineBuild) newInvestigator() investigate.Investigator {
-	if !p.deps.has(feature.Investigation) {
-		return nil
-	}
-	client := p.deps.clients.Kubernetes
-	logs := kube.LogReader{Client: client}
-	return investigate.NewInvestigator(investigate.Sources{
-		Model:       p.model,
-		Logs:        logs.Lines,
-		CurrentLogs: logs.CurrentLines,
-		Tail:        logs.Tail,
-		Kept:        p.keptLogs().OfPod,
-		Endpoints:   kube.EndpointReader{Client: client}.ReadyEndpoints,
-		Readyz:      kube.ReadyzReader{Client: client}.Checks,
-		CloseCall: kube.NewCloseCall(p.deps.clients.Resolver, nil,
-			p.clock.Now).Check,
-		LogsOff: !p.deps.runtime.Application().InvestigationLogs,
-		Now:     p.clock.Now,
-	})
-}
-
 func (p *pipelineBuild) recordDecision(
 	_ context.Context, d incident.Decision, m notification.Message,
 ) {
@@ -263,39 +241,6 @@ func (p *pipelineBuild) recordDecision(
 	p.decisions.record(pipeline.AuditEntry(d, m, p.clock.Now()), counted)
 	p.deps.deliveryManager.NotifyIncident(m)
 }
-
-// newStatsPoller builds the kubelet stats poller of the nodes the model
-// holds. A node that is booting or cordoned does not degrade its health.
-func (p *pipelineBuild) newStatsPoller(submit kube.Submit) *kube.StatsPoller {
-	deps := p.deps
-	return kube.NewStatsPoller(kube.StatsConfig{
-		Kubelet:    kubeletReader(deps),
-		Now:        p.clock.Now,
-		Submit:     submit,
-		Nodes:      entitiesOf(p.model, kube.KindNode),
-		Containers: entitiesOf(p.model, kube.KindContainer),
-		// The source exists before the poller (see newRunners).
-		Synced:  func() bool { return p.source.Synced(kube.KindContainer) },
-		History: reportUsage(newUsageStore(p.state), healthSink(deps)),
-		Settling: func(node inventory.EntityID, now time.Time) bool {
-			return kube.NodeSettling(p.model, node, now)
-		},
-		Report: newKubeletStatsHealth(
-			healthSink(deps), metrics.DefaultRegistry()).report,
-	})
-}
-
-// digestKey loads the key for the Secret and ConfigMap digests.
-func (p *pipelineBuild) digestKey() []byte {
-	ctx, cancel := context.WithTimeout(
-		context.Background(), digestKeyTimeout)
-	defer cancel()
-	return sourceDigestKey(ctx, p.state, p.deps.clients.Kubernetes,
-		kubeclient.GetNamespace())
-}
-
-// digestKeyTimeout bounds the Secret reads and writes of the digest key.
-const digestKeyTimeout = 15 * time.Second
 
 // newRunners builds every source and returns the functions that run them.
 func (p *pipelineBuild) newRunners(

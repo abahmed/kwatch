@@ -13,7 +13,7 @@
 .shint-more { margin: 0 0 0 18px; min-height: 28px; font-size: var(--t-micro); color: var(--text-muted); }
 
 /* Previous / Next through the list an issue was opened from. */
-.incnav { display: flex; align-items: center; gap: 8px; padding: var(--space-5) var(--space-6) 0; max-width: var(--max-app); width: 100%; }
+.incnav { display: flex; align-items: center; gap: 8px; padding: var(--space-5) var(--space-6) 0; max-width: var(--max-page); width: 100%; }
 .incnav:not([hidden]) + .content { padding-top: 14px; }
 /* On the issue page the bar sits in the row of "← Issues". */
 .d-nav .incnav { padding: 0; width: auto; max-width: none; margin-left: auto; }

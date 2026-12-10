@@ -28,6 +28,7 @@ func resolveNote(f caseFacts) (string, []sentence) {
 	}
 	lead := sentence{part: partLead, text: resolveLead(f, subject)}
 	out := []sentence{lead}
+	out = append(out, alertResolvedSentences(f)...)
 	out = append(out, causeStateSentences(f, subject)...)
 	out = append(out, resolveDetail(f, subject))
 	if affected := affectedSentence(p); affected != "" {
@@ -39,6 +40,7 @@ func resolveNote(f caseFacts) (string, []sentence) {
 	if last := lastAffected(f, subject); last != "" {
 		out = append(out, sentence{part: partProof, text: last})
 	}
+	out = append(out, historySentences(f)...)
 	return notification.MarkerResolved, out
 }
 

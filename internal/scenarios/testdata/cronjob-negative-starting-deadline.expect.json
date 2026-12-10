@@ -1,0 +1,8 @@
+{
+  "name": "cronjob-negative-starting-deadline",
+  "description": "A CronJob has a negative startingDeadlineSeconds, so every run is past its deadline.",
+  "root": "cronjob/reports/nightly-report",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "10m0s"
+}

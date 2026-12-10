@@ -48,6 +48,14 @@ dashboard.tlsCertFile|Security|Certificate file kwatch serves on the dashboard p
 dashboard.tlsKeyFile|Security|Key file for dashboard.tlsCertFile.|active|
 dashboard.sessionLifetime|Security|How long a dashboard sign-in lasts, as a duration between 15m and 168h (7 days); empty keeps 12h.|active|
 dashboard.signInHelp|Operations|Plain text the sign-in page shows above the link on getting the password (escaped, at most 500 characters).|active|
+alertmanager.enabled|Operations|Receive Alertmanager alerts on a separate listener and attach each to the incident of the workload it names; Pro only, off by default.|active|
+alertmanager.port|Operations|Port for the Alertmanager receiver; must not equal healthCheck.port or dashboard.port.|active|
+alertmanager.token|Security|Bearer token Alertmanager sends, at least 24 characters; required when the receiver is on. Use ${file:/path} to read it from a mounted Secret.|active|
+alertmanager.labels|Operations|Maps a field (namespace, pod, container, deployment, statefulset, daemonset, job, cronjob, node, service) to the label names it is read from, replacing that field's defaults.|active|
+alertmanager.namespaces|Scope|Namespaces the receiver accepts alerts for; empty means every namespace kwatch watches.|active|
+alertmanager.tls.certFile|Security|Certificate file kwatch serves on the receiver port itself (with keyFile).|active|
+alertmanager.tls.keyFile|Security|Key file for alertmanager.tls.certFile.|active|
+alertmanager.rateLimit.perMinute|Operations|Requests per minute the receiver accepts from one source address.|active|
 crd.enabled|Operations|Watch KwatchConfig and supported CRD status conditions; restart kwatch when configuration changes; enabled by the interactive installer after installing the CRD.|active|
 auditLog.enabled|Operations|Pro only. Write structured incident lifecycle records to the configured audit sink.|active|
 auditLog.output|Operations|Pro only. Audit output: stdout or a supported output sink.|active|

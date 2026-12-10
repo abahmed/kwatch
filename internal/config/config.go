@@ -36,6 +36,10 @@ type Config struct {
 	// off by default.
 	Dashboard Dashboard `yaml:"dashboard"`
 
+	// Alertmanager configures the Alertmanager receiver. Pro only, off
+	// by default.
+	Alertmanager Alertmanager `yaml:"alertmanager"`
+
 	// Maintenance names the annotations that mark deliberate maintenance.
 	// Incidents whose objects are under maintenance are not delivered.
 	Maintenance MaintenanceConfig `yaml:"maintenance"`

@@ -16,6 +16,11 @@ const LinkDenies LinkType = "denies"
 // A finer mode names the call: "BlocksCall.postgres:5432".
 const ModeBlocksCall detection.Mode = "BlocksCall"
 
+// ingressMark follows the call in the mode of a policy whose ingress
+// rules leave the caller out; the peers it admits come after it:
+// "BlocksCall.postgres:5432.ingress.pods app=admin".
+const ingressMark = ".ingress."
+
 // maxCallEdges bounds the dependencies checked for one failing pod.
 const maxCallEdges = 8
 
@@ -35,6 +40,9 @@ var policyCallRows = []Row{{
 type blockedCall struct {
 	service inventory.EntityID
 	port    int
+	// peers names who the blocking policy admits ingress from, when the
+	// callee's ingress blocks the call and every rule names its peers.
+	peers string
 }
 
 // blockKey is one policy blocking one pod.
@@ -45,12 +53,12 @@ type blockKey struct{ policy, pod inventory.EntityID }
 func (v *view) callEdges(pod inventory.EntityID) []blockedCall {
 	var out []blockedCall
 	if call, ok := v.clusterCallOf(pod); ok {
-		out = append(out, blockedCall{call.service, call.port})
+		out = append(out, blockedCall{service: call.service, port: call.port})
 	}
 	if entity, ok := v.s.Model.Entity(pod); ok {
 		for _, ref := range kube.ServiceCalls(entity) {
 			if v.s.Model.Exists(ref.Service) {
-				out = append(out, blockedCall{ref.Service, ref.Port})
+				out = append(out, blockedCall{service: ref.Service, port: ref.Port})
 			}
 		}
 	}
@@ -83,6 +91,9 @@ func (v *view) policyCallHops(pod inventory.EntityID) []hop {
 		for _, policy := range block.Policies {
 			key := blockKey{policy, pod}
 			if _, seen := v.blocks[key]; !seen {
+				if !block.Egress {
+					edge.peers = kube.IngressPeers(v.s.Model, policy)
+				}
 				v.blocks[key] = edge
 				out = append(out, hop{link: LinkDenies, to: policy})
 			}
@@ -105,8 +116,12 @@ func (v *view) blockModes(
 	if !ok {
 		return nil
 	}
-	return pseudoFailing(ModeBlocksCall +
-		detection.Mode("."+edge.service.Name+callPort(edge)))
+	mode := ModeBlocksCall +
+		detection.Mode("."+edge.service.Name+callPort(edge))
+	if edge.peers != "" {
+		mode += detection.Mode(ingressMark + edge.peers)
+	}
+	return pseudoFailing(mode)
 }
 
 func callPort(edge blockedCall) string {

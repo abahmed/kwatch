@@ -1,0 +1,11 @@
+10:06:35 settled
+🟠 orders is failing in shop (prod-eu-1) after the 10:05 UTC change to service web. Service web targets port 8080, but its pods declare only port 80 (changed by bob). It fails with "Error: Get "http://web:80/": dial tcp 10.96.14.3:80: connect: connection refused". Every error mentions it. Fix: correct the ports of service/web (now port 80 → 8080). To read the output of the last crash, run kubectl logs deploy/orders -c app -n shop --previous
+🟠 orders is failing in shop (prod-eu-1) after the 10:05 UTC change to service web.
+| 🟠 **orders** is failing in **shop** (**prod-eu-1**) after the 10:05 UTC change to service **web**.
+| Service **web** targets port 8080, but its pods declare only port 80 (changed by bob).
+| It fails with `Error: Get "http://web:80/": dial tcp 10.96.14.3:80: connect: connection refused`. Every error mentions it.
+| Fix: correct the ports of service/web (now port 80 → 8080).
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/orders -c app -n shop --previous
+| ```

@@ -1,0 +1,10 @@
+{
+  "name": "image-pull-names-registry-host",
+  "description": "A release rolls out an image on ghcr.io that the registry refuses with a long OCI error; the message names the registry host and the end of the error.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "registry//ghcr.io"
+  ]
+}

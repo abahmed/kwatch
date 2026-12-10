@@ -98,3 +98,19 @@ func timeOf(e inventory.Entity, name string) time.Time {
 	}
 	return time.Time{}
 }
+
+// keepGoneContainers shows the containers as they were at the last
+// break when the cluster no longer has the incident's pods (a Job's
+// pod that was deleted, a replaced or evicted pod): the page keeps their
+// state, image, limits and last exit, and ContainersAsOf says when.
+func keepGoneContainers(d *IncidentDetail) {
+	if len(d.Containers) > 0 || d.Snapshot == nil ||
+		len(d.Snapshot.Containers) == 0 {
+		return
+	}
+	d.Containers = slices.Clone(d.Snapshot.Containers)
+	if len(d.Containers) > maxContainers {
+		d.Containers = d.Containers[:maxContainers]
+	}
+	d.ContainersAsOf = d.Snapshot.At
+}

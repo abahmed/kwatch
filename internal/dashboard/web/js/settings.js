@@ -25,9 +25,27 @@
     if (panel && panel.parentNode !== home(root)) home(root).appendChild(panel);
   };
 
+  /* The receiver line: "on, last alert 5 minutes ago" or "off". */
+  function receiver(root) {
+    var box = KW.$("[data-receiver]", root);
+    var line = KW.$("[data-receiver-line]", root);
+    if (!box || !line) return;
+    KW.api("/api/status").then(function (res) {
+      var a = res.status === 200 && res.data && res.data.alertmanager;
+      if (!a) return;
+      var t = "Alertmanager receiver: " + (a.enabled ? "on" : "off");
+      if (a.enabled && a.lastReceivedAt && KW.valid(a.lastReceivedAt)) {
+        t += ", last alert " + KW.rel(a.lastReceivedAt);
+      }
+      line.textContent = t;
+      box.hidden = false;
+    });
+  }
+
   KW.settingsView = function (root, main) {
     KW.title("Settings");
     main.appendChild(KW.$("[data-settings]", root));
+    receiver(root);
     return { stop: function () { KW.parkSettings(root); } };
   };
 

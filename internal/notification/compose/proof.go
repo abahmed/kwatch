@@ -35,6 +35,7 @@ func changeSentences(f caseFacts) []sentence {
 	if f.p.Cause == nil || f.p.Cause.Change == nil ||
 		systemChange(*f.p.Cause.Change) || hasRevisionEdits(f) ||
 		causeRuleIs(f, heldVolumeRules...) ||
+		causeRuleIs(f, explain.RuleServiceTargetPortUnlistened) ||
 		causeRuleIs(f, explain.RuleNodeAgentAbsent,
 			explain.RuleClaimSelectedNodeGone) ||
 		hasConfigVersion(f) ||
@@ -84,7 +85,8 @@ func blamedChangeText(change inventory.Change) string {
 		return ""
 	}
 	field := change.Fields[0]
-	if releasedImage(change) == field.After && field.Before != "" &&
+	if released := releasedImage(change); released != "" &&
+		released == field.After && field.Before != "" &&
 		len(change.Fields) == 1 {
 		// The lead named the new image already.
 		if change.Actor != "" {

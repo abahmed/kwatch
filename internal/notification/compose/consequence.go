@@ -244,6 +244,11 @@ func recurrenceSentences(f caseFacts) []sentence {
 		return []sentence{{part: partRecurrence, text: "It has recovered " +
 			"and failed again " + plural(cycles, "time") + " recently."}}
 	}
+	// The 30-day line (history_line.go) already says it came back, and
+	// how it ended; the week line would repeat it.
+	if historySentences(f) != nil {
+		return nil
+	}
 	// This message is one time; earlier times count only when people
 	// heard about them.
 	times := weekTimes(f.p, f.now)

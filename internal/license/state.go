@@ -60,6 +60,9 @@ type Status struct {
 	ExpiresAt  time.Time
 	GraceUntil time.Time
 	Reason     string
+	// RateLimitedUntil is set while the license server's rate limit
+	// holds the next check back; zero otherwise.
+	RateLimitedUntil time.Time
 }
 
 // MaskLID shows only "lic_…" and the last four characters of a license id.

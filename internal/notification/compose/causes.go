@@ -265,6 +265,9 @@ func tableWordsFor(cause *rootcause.CauseRecord) string {
 		cause.Rule != explain.RuleExternalEndpointUnreachable {
 		return endpointWords(cause.Mode)
 	}
+	if words, ok := targetPortWords(cause); ok {
+		return words
+	}
 	if claimFull(cause) {
 		if cause.Mode == detection.ModeVolumeInodes {
 			return "is out of inodes"

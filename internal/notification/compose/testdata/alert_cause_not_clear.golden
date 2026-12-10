@@ -1,0 +1,3 @@
+🟡 Prometheus alert HighErrorRate fired for checkout in shop. The cause is not clear yet. kwatch checked: pods, node, image and config are healthy and unchanged. To see the object's state and events, run kubectl describe deployment checkout -n shop
+
+🟡 Prometheus alert HighErrorRate fired for checkout in shop.

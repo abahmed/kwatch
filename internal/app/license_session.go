@@ -271,6 +271,7 @@ func (l *licenseSession) view() *status.License {
 	if st.State == license.StateConflict {
 		out.Hint = status.ConflictHint
 	}
+	noteRateLimitedView(out, *st)
 	return out
 }
 

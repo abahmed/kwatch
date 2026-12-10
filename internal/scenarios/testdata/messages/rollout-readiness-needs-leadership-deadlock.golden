@@ -10,7 +10,7 @@
 | kubectl rollout status deployment/api -n shop
 | ```
 10:09:00 material change
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release. The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures.
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release.
-| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release.
+🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release, and its new pods run but never become ready. The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures.
+🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release, and its new pods run but never become ready.
+| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release, and its new pods run but never become ready.
 | The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures.

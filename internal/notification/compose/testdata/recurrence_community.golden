@@ -1,0 +1,3 @@
+🔴 service-b in shop is crash looping because the rollout that changed image service-b:2.2 → service-b:2.3. Service service-b and ingress storefront can't serve traffic. Affected: checkout. Seen 3 times in the last 30 days.
+
+🔴 service-b in shop is crash looping because the rollout that changed image service-b:2.2 → service-b:2.3.

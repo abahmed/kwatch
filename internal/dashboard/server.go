@@ -15,7 +15,9 @@ import (
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/mcp"
 	"github.com/abahmed/kwatch/internal/status"
+	"github.com/abahmed/kwatch/internal/version"
 )
 
 // incidentReader hands out the latest published view of the incidents
@@ -77,8 +79,11 @@ type Options struct {
 	// ChangeHistory shows what people changed around an incident on its
 	// page: the change analysis (analysis.changes) is Pro.
 	ChangeHistory bool
-	Scope         Scope
-	Self          Self
+	// MCP serves the read-only MCP endpoint at /mcp on this listener
+	// (dashboard.mcp, Pro). It uses the dashboard's own sign-in.
+	MCP   bool
+	Scope Scope
+	Self  Self
 	// StateCapBytes is the size cap the state file's compactor keeps
 	// the stored data under, for /api/kwatch; 0 when unknown.
 	StateCapBytes int64
@@ -102,8 +107,10 @@ type Options struct {
 // missing; handlers answer 503 then. The zero value has none.
 type sources struct {
 	incidents atomic.Pointer[incidentReader]
-	status    atomic.Pointer[statusSource]
-	health    atomic.Pointer[deliveryHealthSource]
+	// alerts is the Alertmanager receiver (alerts.go).
+	alerts atomic.Pointer[alertSource]
+	status atomic.Pointer[statusSource]
+	health atomic.Pointer[deliveryHealthSource]
 	// model is the live inventory the incident page reads containers,
 	// usage and changes from; trail is the delivery trail.
 	model atomic.Pointer[inventory.HistoryReader]
@@ -361,6 +368,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/session", s.auth.requireHTTPS(
 		s.auth.sessionCheck(s.recordScheme(
 			http.HandlerFunc(sessionHandler)))))
+	if s.opts.MCP {
+		mux.Handle("/mcp", s.auth.Middleware(s.recordScheme(
+			mcp.Handler(api, mcp.Info{Version: version.Short()}))))
+	}
 	mux.HandleFunc("/login", s.auth.loginHandler)
 	mux.HandleFunc("/logout", s.auth.logoutHandler)
 	mux.Handle("/", s.assets)

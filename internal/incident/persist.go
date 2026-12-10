@@ -153,6 +153,10 @@ type Record struct {
 	// Facts are captured log lines and investigation output, already
 	// redacted, that the detail page quotes. Bounded in size and count.
 	Facts []string `json:",omitempty"`
+	// Alerts and FromAlert are the Alertmanager alerts attached to the
+	// incident; older records restore without them.
+	Alerts    []AlertEvidence `json:",omitempty"`
+	FromAlert bool            `json:",omitempty"`
 	// Headline and DocsLink are what the dashboard detail page shows;
 	// older records have neither and restore without them.
 	Headline string `json:",omitempty"`
@@ -324,6 +328,7 @@ func restored(r Record) *Incident {
 		rerootedAt: r.RerootedAt, rejectionAt: r.RejectionSeenAt,
 		rejectionSeen: !r.RejectionSeenAt.IsZero(), Merged: r.Merged,
 		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink,
+		Alerts: r.Alerts, FromAlert: r.FromAlert,
 		Problem: r.Problem, ProblemFull: r.ProblemFull, Steps: r.Steps,
 		Attempt: r.Attempt, attemptLate: r.AttemptLate,
 		Delivery: Delivery{

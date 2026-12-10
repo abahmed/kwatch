@@ -51,4 +51,6 @@ const (
 	AuditLog             ID = "delivery.audit-log"
 	Heartbeat            ID = "delivery.heartbeat"
 	RBACAudit            ID = "security.rbac-audit"
+	AlertmanagerReceiver ID = "alertmanager-receiver"
+	DashboardMCP         ID = "dashboard.mcp"
 )

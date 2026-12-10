@@ -1,0 +1,13 @@
+10:03:55 settled
+🟠 checkout in shop (prod-eu-1): the new version can't start (it stops at start with "Error: required environment variable STRIPE_KEY is not set"); the previous version is still serving. Only change in revision 14: env STRIPE_KEY removed (by alice); pods crash-looping since. Only the new revision fails; the previous one stays healthy. Fix: correct env var STRIPE_KEY of container app in deployment/checkout. Rolling back to revision 13, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/checkout -n shop --to-revision=13
+Proof: the previous revision ran healthy for 62 minutes before the change.
+🟠 checkout in shop (prod-eu-1): the new version can't start; the previous version is still serving.
+| 🟠 **checkout** in **shop** (**prod-eu-1**): the new version can't start (it stops at start with `Error: required environment variable STRIPE_KEY is not set`); the previous version is still serving.
+| Only change in revision 14: env STRIPE\_KEY removed (by alice); pods crash-looping since.
+| Only the new revision fails; the previous one stays healthy.
+| Fix: correct env var STRIPE\_KEY of container app in deployment/checkout.
+| Rolling back to revision 13, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/checkout -n shop --to-revision=13
+| ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

@@ -1,0 +1,8 @@
+{
+  "name": "anti-affinity-one-node-pending",
+  "description": "A two-replica Deployment with required pod anti-affinity per node runs on a one-node cluster; the second pod stays Pending.",
+  "root": "scheduling//didn't match pod anti-affinity rules",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "10m0s"
+}

@@ -111,6 +111,10 @@ type Manager struct {
 	// used only to timestamp signed requests.
 	offset time.Duration
 
+	// rateUntil is when the license server's rate limit ends, zero
+	// when the last check was not limited.
+	rateUntil time.Time
+
 	conflictSince time.Time // start of the current conflict streak
 	moveHandled   time.Time // newest move request already answered
 	movedAt       time.Time // last move here; later releases only count
@@ -292,6 +296,7 @@ func (m *Manager) refresh(ctx context.Context) Status {
 		},
 		Now: now, Clock: m.clock, ServerVerdict: m.verdict,
 	})
+	st.RateLimitedUntil = m.rateLimitedLocked(now)
 	m.publishLocked(st)
 	return st
 }

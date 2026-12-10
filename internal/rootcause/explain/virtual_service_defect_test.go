@@ -42,4 +42,17 @@ var serviceDefectRowCases = []rowCase{
 				"connect: connection refused")
 			return containerOf(api[0])
 		}},
+	{row: RuleServiceTargetPortUnlistened, want: "service/shop/redis",
+		build: func(f *fixture) inventory.EntityID {
+			_, api, cache := redisFixture(f, 1, 0)
+			serviceAttrs(f, map[string]inventory.Value{
+				kube.AttrPorts: inventory.Text("6379/TCP->7000")})
+			f.apply(inventory.Observation{Kind: inventory.Observed,
+				Entity: containerOf(cache[0]),
+				Attributes: map[string]inventory.Value{
+					kube.AttrContainerPorts: inventory.Text("6379")}})
+			failAPI(f, api, "dial tcp redis:6379: connect: "+
+				"connection refused")
+			return containerOf(api[0])
+		}},
 }

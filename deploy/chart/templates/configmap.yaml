@@ -6,6 +6,15 @@
 {{- if and (not .Values.configSecretName) (hasKey $heartbeat "url") }}
 {{- fail "heartbeatMonitor.url requires configSecretName" }}
 {{- end }}
+{{- $am := default dict .Values.alertmanager }}
+{{- if $am.enabled }}
+{{- if not $am.existingSecret }}
+{{- fail "alertmanager.existingSecret is required when alertmanager.enabled is true" }}
+{{- end }}
+{{- $block := dict "enabled" true "port" ($am.port | default 8062) "token" "${file:/var/run/secrets/kwatch/alertmanager-token}" }}
+{{- if $am.labels }}{{- $_ := set $block "labels" $am.labels }}{{- end }}
+{{- $config = mergeOverwrite (deepCopy $config) (dict "alertmanager" $block) }}
+{{- end }}
 {{- if not .Values.configSecretName }}
 apiVersion: v1
 kind: ConfigMap

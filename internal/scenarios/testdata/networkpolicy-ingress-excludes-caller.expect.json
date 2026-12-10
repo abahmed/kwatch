@@ -1,0 +1,11 @@
+{
+  "name": "networkpolicy-ingress-excludes-caller",
+  "description": "A NetworkPolicy created on the database pods admits ingress only from the admin pods; the orders pods that call the database Service are not among the peers and their connections time out.",
+  "root": "networkpolicy/shop/db-ingress",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/postgres",
+    "node//n1"
+  ]
+}

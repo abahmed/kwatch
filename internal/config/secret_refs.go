@@ -87,6 +87,11 @@ func validateSecretReferences(raw string) error {
 		[]string{"healthCheck", "metricsToken"},
 		&errs,
 	)
+	validateSensitivePath(
+		root,
+		[]string{"alertmanager", "token"},
+		&errs,
+	)
 	validateProxyCredentials(root, &errs)
 	alert := yamlMapValue(root, "alert")
 	if alert != nil {

@@ -1,0 +1,11 @@
+10:06:35 settled
+🟠 Service web in shop (prod-eu-1) is unreachable because it targets a port its pods do not declare. Service web targets port 8080, but its pods declare only port 80. It fails with "Error: Get "http://web:80/": dial tcp 10.96.14.3:80: connect: connection refused". Every error mentions it. Affected: orders. To read the output of the last crash, run kubectl logs deploy/orders -c app -n shop --previous
+🟠 Service web in shop (prod-eu-1) is unreachable because it targets a port its pods do not declare.
+| 🟠 Service **web** in **shop** (**prod-eu-1**) is unreachable because it targets a port its pods do not declare.
+| Service **web** targets port 8080, but its pods declare only port 80.
+| It fails with `Error: Get "http://web:80/": dial tcp 10.96.14.3:80: connect: connection refused`. Every error mentions it.
+| Affected: **orders**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/orders -c app -n shop --previous
+| ```

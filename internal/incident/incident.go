@@ -8,35 +8,6 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
-// State is an incident's lifecycle stage.
-type State uint8
-
-// Lifecycle states.
-const (
-	// Settling incidents collect related findings before the first message.
-	Settling State = iota + 1
-	// Open incidents have been announced and are still failing.
-	Open
-	// Recovering incidents have no active findings and wait for the hold.
-	Recovering
-	// Flapping incidents keep failing and recovering; transitions are
-	// silent until the pattern changes or it becomes stable.
-	Flapping
-	// Resolved incidents are closed.
-	Resolved
-)
-
-// Tier is how loudly an incident is delivered.
-type Tier uint8
-
-// Tiers from quietest to loudest.
-const (
-	Silent Tier = iota
-	Digest
-	Notify
-	Page
-)
-
 // State flags of an Incident: who sets each, who clears it, what it means.
 // The delivery-facing ones live in Delivery and Pending (flags.go) and
 // change only through their methods.
@@ -168,6 +139,10 @@ type Incident struct {
 	// in memory only, never persisted: a restart investigates again.
 	Evidence    []Section
 	Correlation *Correlation
+	// Alerts are the Alertmanager alerts attached to the incident, and
+	// FromAlert marks one an alert opened (alerts.go). Persisted.
+	Alerts    []AlertEvidence
+	FromAlert bool
 	// AnnouncedRoute is how the first announcement was routed to
 	// providers; nil until then, and for incidents announced by an older
 	// kwatch. Persisted. Delivery routes the resolve with it (see

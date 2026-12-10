@@ -204,7 +204,16 @@ func policyBlocksCall(cause *rootcause.CauseRecord) bool {
 // gives ("BlocksCall.postgres:5432"): "postgres:5432".
 func blockedCall(cause *rootcause.CauseRecord) string {
 	_, call, _ := strings.Cut(string(cause.Mode), ".")
+	call, _, _ = strings.Cut(call, ".ingress.")
 	return call
+}
+
+// admittedPeers is who the blocking policy admits ingress from, when
+// the call is blocked on the callee's side by rules that name their
+// peers ("pods app=admin").
+func admittedPeers(cause *rootcause.CauseRecord) string {
+	_, peers, _ := strings.Cut(string(cause.Mode), ".ingress.")
+	return peers
 }
 
 // policyBlockLead says which call the policy blocks and when and by
@@ -212,7 +221,8 @@ func blockedCall(cause *rootcause.CauseRecord) string {
 // network policy deny-all (created 10:05 by bob) blocks the call".
 func policyBlockLead(f caseFacts) string {
 	cause := f.p.Cause
-	text := f.leadName(callerWorkload(f)) + " can't reach " +
+	caller := callerWorkload(f)
+	text := f.leadName(caller) + " can't reach " +
 		blockedCall(cause) + ": network policy " + cause.Root.Name
 	if change := cause.Change; change != nil {
 		verb := "changed"
@@ -221,6 +231,10 @@ func policyBlockLead(f caseFacts) string {
 		}
 		text += " (" + verb + " " + clock(change.At) +
 			authoredBy(person(change.Actor)) + ")"
+	}
+	if peers := admittedPeers(cause); peers != "" {
+		return text + " admits ingress only from " + peers +
+			", which excludes " + shortName(caller)
 	}
 	return text + " blocks the call"
 }

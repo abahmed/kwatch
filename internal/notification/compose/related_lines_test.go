@@ -80,8 +80,9 @@ func TestWriterNamesARepeatOffender(t *testing.T) {
 
 	msg := linkWriter(linkBase).Write(d, d.Incident.Opened)
 
-	assert.Contains(t, msg.Note,
-		"This is the fourth time this week on pod/api-1.")
+	// The 30-day line replaces the week line.
+	assert.Contains(t, msg.Note, "Seen 3 times in the last 30 days.")
+	assert.NotContains(t, msg.Note, "time this week")
 	assert.Contains(t, blockTexts(msg), "Earlier times: "+linkBase+
 		"/issues?status=all&like=rb")
 }
@@ -92,7 +93,8 @@ func TestWriterLinksNoEarlierTimesBelowTheRepeatCount(t *testing.T) {
 
 	msg := linkWriter(linkBase).Write(d, d.Incident.Opened)
 
-	assert.Contains(t, msg.Note, "This is the third time this week.")
+	assert.Contains(t, msg.Note, "Seen 2 times in the last 30 days.")
+	assert.NotContains(t, msg.Note, "time this week")
 	for _, text := range blockTexts(msg) {
 		assert.NotContains(t, text, "Earlier times")
 	}

@@ -47,6 +47,9 @@ type filter struct {
 	// status is active, resolved or "" for both.
 	status     string
 	namespaces map[string]bool
+	// workloads are root names (?workload=), repeatable and OR-ed; not a
+	// facet, so it narrows the list and its counts alike.
+	workloads map[string]bool
 	// kinds are lower-case root kinds: deployment, node.
 	kinds map[string]bool
 	// texts and excludes are lower-case search terms.
@@ -98,15 +101,16 @@ type filter struct {
 // Every error is a queryError.
 func parseFilter(q url.Values, now time.Time) (filter, error) {
 	q = stateAsStatus(q)
-	for _, key := range []string{"namespace", "kind"} {
+	for _, key := range []string{"namespace", "kind", "workload"} {
 		if err := capValues(q, key); err != nil {
 			return filter{}, err
 		}
 	}
 	f := filter{namespaces: anySet(q["namespace"]),
-		kinds:    anySet(lowerTerms(q["kind"])),
-		texts:    lowerTerms(q["q"]),
-		excludes: lowerTerms(q["exclude"])}
+		workloads: anySet(q["workload"]),
+		kinds:     anySet(lowerTerms(q["kind"])),
+		texts:     lowerTerms(q["q"]),
+		excludes:  lowerTerms(q["exclude"])}
 	err := parseSearch(q, &f)
 	if err != nil {
 		return f, err
@@ -320,6 +324,9 @@ func (f filter) restOK(p incident.Incident, item IncidentListItem) bool {
 	}
 	if !f.startedBefore.IsZero() &&
 		!item.FirstSeen.Before(f.startedBefore) {
+		return false
+	}
+	if f.workloads != nil && !f.workloads[item.Workload] {
 		return false
 	}
 	if f.modes != nil && !f.modes[modeFamily(p)] {

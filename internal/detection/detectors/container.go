@@ -140,8 +140,11 @@ func waitingFinding(
 	if pullThrottled(ctx, e) {
 		throttledPull(&s, e)
 	}
+	if reason == reasons.ImagePullBackOff || reason == reasons.ErrImagePull {
+		s.Evidence = append(s.Evidence, pullErrorEvidence(ctx, e)...)
+	}
 	if reason == reasons.CrashLoopBackOff {
-		s = crashLoopFinding(e, s.Since)
+		s = crashLoopFinding(ctx, e, s.Since)
 		keepCrashLoop(ctx)
 	}
 	// The restart count stays in the evidence: a summary that changed

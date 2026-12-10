@@ -236,6 +236,7 @@
       var events = data.events || [], spans = data.notWatching || [];
       list.textContent = "";
       drawRows(list, events, open, spans, (data.total || events.length) <= events.length);
+      if (KW.alertRows) KW.alertRows(list, data.alerts);
       list.hidden = !list.childElementCount;
       line.classList.toggle("is-empty", !events.length);
       var total = data.total || events.length;

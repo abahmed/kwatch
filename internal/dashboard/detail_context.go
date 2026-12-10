@@ -64,6 +64,7 @@ func (s *Server) detailOf(
 		c.usage = *u
 	}
 	d := buildDetail(p, c)
+	d.Alerts = alertDetails(p, s.texts.redact)
 	if d.Why != nil && d.Why.PagingHeldReason != "" {
 		if hold := s.scalingHold(c.now); hold != nil {
 			d.Why.PagingHeldUntil = hold.ExpectedEnd
@@ -86,6 +87,7 @@ func (c detailContext) addContext(d *IncidentDetail, p incident.Incident) {
 	d.Similar = c.similar
 	d.SimilarIssues = c.similarRefs
 	d.SeenBefore = seenBefore(p, c.now, c.known)
+	d.Recurrence = recurrenceOf(p, c.now)
 	d.Phases = phasesOf(p, c.now)
 	addJournal(d, p, c.now)
 	addRelations(d, p)
@@ -111,6 +113,7 @@ func (c detailContext) addContext(d *IncidentDetail, p incident.Incident) {
 	addInsight(d, c.model, p)
 	d.Containers, cut = containersOf(c.model, p)
 	countCut(d, func(t *DetailTruncation) { t.Containers += cut })
+	keepGoneContainers(d)
 	d.UsageHours, cut = usageOf(p, d.Containers, c.usage)
 	countCut(d, func(t *DetailTruncation) { t.UsageHours += cut })
 }

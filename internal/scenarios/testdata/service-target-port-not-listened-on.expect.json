@@ -1,0 +1,11 @@
+{
+  "name": "service-target-port-not-listened-on",
+  "description": "A Service is edited to target port 8080 while the nginx pods behind it declare only port 80; the orders pods calling it are refused.",
+  "root": "service/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web",
+    "node//n1"
+  ]
+}

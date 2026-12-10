@@ -3,6 +3,7 @@ package dashboard
 import (
 	"time"
 
+	"github.com/abahmed/kwatch/internal/alertmanager"
 	"github.com/abahmed/kwatch/internal/health"
 )
 
@@ -15,9 +16,12 @@ type IncidentListItem struct {
 	Namespace string `json:"namespace"`
 	Workload  string `json:"workload"`
 	// WorkloadKind is the kind of the root object: Deployment, Node.
-	WorkloadKind string    `json:"workloadKind,omitempty"`
-	FirstSeen    time.Time `json:"firstSeen"`
-	LastSeen     time.Time `json:"lastSeen"`
+	WorkloadKind string `json:"workloadKind,omitempty"`
+	// Source says who found the incident: detected, alertmanager or
+	// both.
+	Source    string    `json:"source"`
+	FirstSeen time.Time `json:"firstSeen"`
+	LastSeen  time.Time `json:"lastSeen"`
 	// RepeatCount is how many times the issue came back (failedAgain).
 	RepeatCount int       `json:"repeatCount"`
 	AckedBy     string    `json:"ackedBy,omitempty"`
@@ -55,6 +59,8 @@ type IncidentListItem struct {
 // FixSteps are the last message's steps with their exact commands.
 type IncidentDetail struct {
 	IncidentListItem
+	// Alerts are the Alertmanager alerts attached to the incident.
+	Alerts []AlertDetail `json:"alerts,omitempty"`
 	// FullTitle is Title uncut, for the page's heading; Title stays
 	// the bounded one lists use.
 	FullTitle string `json:"fullTitle,omitempty"`
@@ -84,14 +90,18 @@ type IncidentDetail struct {
 	Changes []ChangeItem `json:"changes,omitempty"`
 	// Onset is when its current failures began: a change is "before"
 	// or "during" against it, and the page measures from it too.
-	Onset      time.Time         `json:"onset,omitzero"`
-	FixedBy    *ChangeItem       `json:"fixedBy,omitempty"`
-	Fix        string            `json:"fix,omitempty"`
-	SeenBefore *SeenBefore       `json:"seenBefore,omitempty"`
-	Containers []ContainerRow    `json:"containers,omitempty"`
-	Deliveries []DeliveryAttempt `json:"deliveries,omitempty"`
-	Affected   []AffectedObject  `json:"affected,omitempty"`
-	Phases     []Phase           `json:"phases,omitempty"`
+	Onset      time.Time      `json:"onset,omitzero"`
+	FixedBy    *ChangeItem    `json:"fixedBy,omitempty"`
+	Fix        string         `json:"fix,omitempty"`
+	SeenBefore *SeenBefore    `json:"seenBefore,omitempty"`
+	Recurrence *Recurrence    `json:"recurrence,omitempty"`
+	Containers []ContainerRow `json:"containers,omitempty"`
+	// ContainersAsOf is set when the cluster no longer has the pods:
+	// Containers are then as they were at that time.
+	ContainersAsOf time.Time         `json:"containersAsOf,omitzero"`
+	Deliveries     []DeliveryAttempt `json:"deliveries,omitempty"`
+	Affected       []AffectedObject  `json:"affected,omitempty"`
+	Phases         []Phase           `json:"phases,omitempty"`
 	// What the cluster says now about the incident's objects: recent
 	// Warning events, the Services and Ingresses it affects, the nodes
 	// involved, failing probes and why pods wait to be placed. See
@@ -282,6 +292,8 @@ type StatusResponse struct {
 	// the name found at start; "" when neither is known (the dashboard
 	// says "unnamed cluster").
 	Cluster string `json:"cluster"`
+	// Alertmanager is the receiver's state (alerts.go).
+	Alertmanager alertmanager.Status `json:"alertmanager"`
 }
 
 // ChannelHealth is one alert channel's delivery health. LastErrorMessage

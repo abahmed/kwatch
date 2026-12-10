@@ -142,6 +142,9 @@ type Engine struct {
 	links   endedLinks
 	// started: when Run began, floor of observation-time findings.
 	started time.Time
+	// alerts holds the Alertmanager alerts waiting for the loop and the
+	// investigations they asked for (alerts.go).
+	alerts *alertWork
 }
 
 // NewEngine validates dependencies and builds an engine.
@@ -158,6 +161,7 @@ func NewEngine(deps Dependencies) (*Engine, error) {
 		inbox:    newInbox(),
 		synced:   make(chan struct{}, 1),
 		findings: map[inventory.EntityID][]detection.Finding{},
+		alerts:   newAlertWork(),
 	}
 	e.storage = newPersistence(deps, &e.stats)
 	e.announcer = newAnnouncer(deps, e.storage, &e.stats)
@@ -209,7 +213,13 @@ func (e *Engine) Run(ctx context.Context) error {
 			gate.armed = nil
 		case <-e.synced:
 			e.reconcileDowntime()
+		case batch := <-e.alerts.queue:
+			e.handleAlerts(batch)
 		case result := <-e.announcer.outputs():
+			if e.ownsResult(result) {
+				e.finishAlertJob(result)
+				break
+			}
 			released = e.announcer.attachOutput(ctx, result)
 		}
 		if e.storage.fenced() {
@@ -224,27 +234,6 @@ func (e *Engine) Run(ctx context.Context) error {
 		e.persist(gate, now, decided || released)
 		e.progress()
 	}
-}
-
-// reconcileDowntime applies pending observations, then records every tracked
-// object that changed while kwatch was down as a change. It runs on the
-// pipeline goroutine, so the changes are applied directly: queueing them
-// through Submit could wait on a full queue only this goroutine drains.
-func (e *Engine) reconcileDowntime() {
-	if e.storage.reconciled {
-		return
-	}
-	e.storage.reconciled = true
-	e.announcer.collect.Startup.OpenWindow(e.deps.Clock.Now())
-	e.deps.Incidents.ExtendGrace(e.deps.Clock.Now().Add(restoreGrace))
-	e.deps.Incidents.SettleGrace(e.deps.Clock.Now().Add(restoreSettle))
-	// Split before draining: a kind synced now has submitted its list.
-	compare, carried := splitSaved(e.storage.saved, e.deps.Synced)
-	e.storage.saved, e.storage.carried = nil, carried
-	e.dirty = append(e.dirty, e.drain()...)
-	changes := e.downtimeChanges(compare)
-	e.dirty = append(e.dirty, e.applyChanges(changes)...)
-	e.reportGap(changes)
 }
 
 // step runs one pipeline iteration at now. It returns the next lifecycle

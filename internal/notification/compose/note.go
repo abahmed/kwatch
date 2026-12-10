@@ -127,6 +127,8 @@ const (
 	partConsequence
 	partUnverified
 	partRecurrence
+	// partHistory is the 30-day count and last fix, kept in Community.
+	partHistory
 	// partFollowUp says what kwatch does next: reminders held by an
 	// ack, the next message of a flapping incident.
 	partFollowUp
@@ -208,6 +210,8 @@ var noteWriters = []sentenceWriter{
 	logMissingSentences,
 	nodeWhySentences,
 	calledServiceSentences,
+	missingEnvSentences,
+	targetPortSentences,
 	missingServiceSentences,
 	readinessFlapSentences,
 	usageSentences,

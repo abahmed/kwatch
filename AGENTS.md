@@ -291,6 +291,8 @@ enforces, are in `docs/contributor-architecture.md`.
 | `internal/status` | The read-only "what is wrong now" report behind the opt-in `/status` endpoint; reads state kwatch already holds, runs no loop |
 | `internal/dashboard` | The opt-in, Pro-only read-only dashboard on its own port: `/api/*` (bearer token or session cookie), password sign-in, and the embedded web UI (`web/`, plain HTML/CSS/JS, no build step, hashed asset names, strict CSP, no outside requests) |
 | `cmd/kwatch-scorecard` | Offline tool that prints the noise scorecard from an audit log |
+| `internal/alertmanager` | Pro Alertmanager webhook receiver on its own port: auth, rate limits, label mapping, inventory resolution, dedup; hands alerts to the pipeline through a sink |
+| `internal/mcp` | Pro read-only MCP endpoint (streamable HTTP, JSON-RPC subset) mounted by the dashboard at `/mcp`; its three tools read the dashboard's own GET endpoints in process, no write tool |
 | `internal/audit`, `internal/scorecard` | Decision log and its offline noise scorecard |
 | `internal/replay`, `internal/scenarios` | Test tooling only: observation record/replay on a simulated clock, and the labelled scenario library with the scorecard gate; nothing in production imports them |
 | `internal/provider/catalog` | Dependency-free provider identities and metadata |

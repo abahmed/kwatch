@@ -20,16 +20,22 @@ func (m *Manager) logSync(b Binding, err error) {
 	if errors.As(err, &conflict) {
 		return
 	}
+	var limited ErrRateLimited
+	isLimited := errors.As(err, &limited)
 	m.mu.Lock()
 	previous, lease := m.synced, m.lease
 	outcome := syncOK
-	if err != nil {
+	if isLimited {
+		// One outcome for the whole episode: its warning is
+		// noteRateLimited's, once, with the time the next check is due.
+		outcome = "rate limited"
+	} else if err != nil {
 		outcome = m.redact(err.Error())
 	}
 	m.synced = outcome
 	m.mu.Unlock()
 	if err != nil {
-		if outcome != previous {
+		if outcome != previous && !isLimited {
 			klog.Warningf("license check with the license server "+
 				"failed: component=license lid=%s reason=%q",
 				MaskLID(b.LID), outcome)

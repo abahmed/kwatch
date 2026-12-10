@@ -27,6 +27,7 @@ func (inc *Incident) Snapshot() Incident {
 	out.Considered = append([]string(nil), inc.Considered...)
 	out.Facts = append([]string(nil), inc.Facts...)
 	out.Steps = append([]FixStep(nil), inc.Steps...)
+	out.Alerts = append([]AlertEvidence(nil), inc.Alerts...)
 	// Sections are replaced whole, never edited, so sharing their
 	// contents is safe.
 	out.Evidence = append([]Section(nil), inc.Evidence...)

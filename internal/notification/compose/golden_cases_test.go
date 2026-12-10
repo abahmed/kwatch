@@ -45,6 +45,8 @@ func goldenCases() []goldenCase {
 	cases = append(cases, probeCases()...)
 	cases = append(cases, helmCases()...)
 	cases = append(cases, memoryContextCases()...)
+	cases = append(cases, alertCases()...)
+	cases = append(cases, recurrenceCases()...)
 	return append(cases, []goldenCase{
 		{"bad_rollout", func() notification.Message {
 			return Writer{}.Write(announce(badRollout()), at(5, 0))

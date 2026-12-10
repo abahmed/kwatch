@@ -1,8 +1,7 @@
 10:06:15 settled
-🟠 queue is failing in streaming (prod-eu-1) after the 10:05 UTC release of registry.example.com/queue:4-bad. The previous image was registry.example.com/queue:4. It fails with "Failed to pull image "registry.example.com/queue:4-bad": rpc error: code = NotFound desc = failed to pull and unpack…". Fix: change the image of container app in statefulset/queue. To see why the container cannot start, run kubectl describe pod queue-2 -n streaming
-🟠 queue is failing in streaming (prod-eu-1) after the 10:05 UTC release of registry.example.com/queue:4-bad.
-| 🟠 **queue** is failing in **streaming** (**prod-eu-1**) after the 10:05 UTC release of registry.example.com/queue:4-bad.
-| The previous image was registry.example.com/queue:4.
+🟠 queue in streaming (prod-eu-1): the new version (queue:4-bad) keeps failing; the previous version (queue:4) is still serving. It fails with "Failed to pull image "registry.example.com/queue:4-bad": rpc error: code = NotFound desc = failed to pull and unpack…". Fix: change the image of container app in statefulset/queue. To see why the container cannot start, run kubectl describe pod queue-2 -n streaming
+🟠 queue in streaming (prod-eu-1): the new version (queue:4-bad) keeps failing; the previous version (queue:4) is still serving.
+| 🟠 **queue** in **streaming** (**prod-eu-1**): the new version (queue:4-bad) keeps failing; the previous version (queue:4) is still serving.
 | It fails with
 | ```
 | Failed to pull image "registry.example.com/queue:4-bad": rpc error: code = NotFound desc = failed to pull and unpack…

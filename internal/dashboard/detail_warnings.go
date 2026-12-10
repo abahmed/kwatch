@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/redact"
 )
 
@@ -119,6 +120,7 @@ func incidentObjects(
 		ids = append(ids, pod)
 		ids = append(ids, containerIDs(model, pod)...)
 	}
+	ids = append(ids, brokenPodObjects(p)...)
 	seen := map[inventory.EntityID]bool{}
 	out := make([]inventory.EntityID, 0, len(ids))
 	for _, id := range ids {
@@ -129,6 +131,23 @@ func incidentObjects(
 		out = append(out, id)
 		if len(out) == maxWarningObjects {
 			break
+		}
+	}
+	return out
+}
+
+// brokenPodObjects are the pods and containers the incident's break
+// snapshots recorded, so the events of a pod the cluster has since
+// deleted (a Job's pod, a replaced or evicted one) are still read from
+// its tombstone.
+func brokenPodObjects(p incident.Incident) []inventory.EntityID {
+	var out []inventory.EntityID
+	for _, b := range p.Journal.Breaks {
+		for _, c := range b.Containers {
+			out = append(out,
+				inventory.CoreID(kube.KindPod, c.Namespace, c.Pod),
+				inventory.CoreID(kube.KindContainer, c.Namespace,
+					c.Pod+"/"+c.Container))
 		}
 	}
 	return out

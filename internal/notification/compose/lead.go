@@ -35,7 +35,7 @@ var specificLeads = []func(caseFacts) (string, bool){
 	unconfirmedLead, leftoverLead, logBurstLead, logMissingLead,
 	releaseLeads, archLead, firstRolloutLead, createdLead,
 	volumeHeldLead, provisionerLead, finalizerLead, attachmentLead,
-	removedDependencyLead, removalLead,
+	removedDependencyLead, removalLead, targetPortLead,
 }
 
 func leadText(f caseFacts) string {
@@ -157,7 +157,7 @@ func changeLead(f caseFacts) string {
 		text += " in " + workload.Namespace
 	}
 	return changeLink(f.p.Cause, text+f.clusterTag(),
-		changePhrase(*blamedChange(f), workload))
+		changePhrase(*blamedChange(f), workload)) + newPodsNotReady(f)
 }
 
 func stateWords(p incident.Incident) string {

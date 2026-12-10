@@ -1,0 +1,61 @@
+package compose
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/rootcause"
+)
+
+// maxAnswer bounds the registry's answer a pull sentence quotes.
+const maxAnswer = 80
+
+// pullError matches the text of a failed pull among a finding's evidence.
+var pullError = regexp.MustCompile(`(?i)failed to (pull|resolve|authorize)|` +
+	`pull access denied|manifest unknown|\bnot found\b|\bunauthorized\b|` +
+	`\bforbidden\b|toomanyrequests`)
+
+// pullSentence says that the image cannot be pulled, from which
+// registry host, and what the registry answered: `Its image cannot be
+// pulled: ghcr.io answers "403 Forbidden".` The answer is the end of the
+// error, where an OCI client puts it: the start is the image and the
+// URL, which the host already names.
+func pullSentence(f caseFacts) string {
+	host, answer := "", ""
+	for _, m := range failing(f.members) {
+		if image := evidence(m, "image"); image != "" && host == "" {
+			host = rootcause.RegistryHost(image)
+		}
+		for _, label := range []string{detection.EvidencePullError, "message",
+			detection.EvidenceError} {
+			if text := evidence(m, label); answer == "" &&
+				pullError.MatchString(text) {
+				answer = registryAnswer(text)
+			}
+		}
+	}
+	switch {
+	case host != "" && answer != "":
+		return "Its image cannot be pulled: " + host + " answers " +
+			quoted(answer) + "."
+	case host != "":
+		return "Its image cannot be pulled from " + host + "."
+	}
+	return "Its image cannot be pulled."
+}
+
+// registryAnswer is the end of a pull error, after its last ": ", kept
+// whole up to maxAnswer runes and cut from the front beyond that.
+func registryAnswer(text string) string {
+	text = strings.TrimSpace(text)
+	if i := strings.LastIndex(text, ": "); i >= 0 {
+		text = text[i+2:]
+	}
+	runes := []rune(strings.TrimRight(text, " ."))
+	if len(runes) > maxAnswer {
+		runes = runes[len(runes)-maxAnswer:]
+		return "…" + strings.TrimLeft(string(runes), " ,;:")
+	}
+	return string(runes)
+}

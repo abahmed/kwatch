@@ -36,6 +36,10 @@ func editWords(field inventory.FieldChange) string {
 	if containerAdded.MatchString(field.Path) {
 		return label + " " + editValue(field.After+field.Before)
 	}
+	if strings.Contains(field.Path, ".env.") && field.After == "" &&
+		field.Before != "" {
+		return label + " removed"
+	}
 	if opaque(field.Before) && opaque(field.After) ||
 		field.Before == "changed" || field.After == "changed" {
 		return label + " changed"

@@ -1,0 +1,8 @@
+{
+  "name": "daemonset-rollout-image-pull-fails",
+  "description": "A DaemonSet's new image cannot be pulled on one node; the other nodes keep the old pods running.",
+  "root": "daemonset/observability/logship",
+  "tier": "notify",
+  "maxMessages": 3,
+  "tail": "10m0s"
+}
