@@ -243,7 +243,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Risk.NoMemoryLimit | varies | `Risk.NoMemoryLimit` | `risk` |
 | Risk.NoReadinessProbe | varies | `Risk.NoReadinessProbe` | `risk` |
 | Risk.SingleReplica | varies | `Risk.SingleReplica` | `risk` |
-| Rollout.Stuck | degraded | `StatefulSetRolloutStuck` | `rollout` |
+| Rollout.Stuck | degraded | `DaemonSetRolloutStuck`, `StatefulSetRolloutStuck` | `rollout`, `rollout_daemonset` |
 | RolloutStuck | varies | `ProgressDeadlineExceeded` | `condition_rules` |
 | RuntimeErrors | varies | `NodeRuntimeErrors` | `resources` |
 | Scale.Flapping | degraded | `ReplicasFlapping` | `replicas_flapping` |

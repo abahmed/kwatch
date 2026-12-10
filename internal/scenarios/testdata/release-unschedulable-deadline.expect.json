@@ -1,0 +1,8 @@
+{
+  "name": "release-unschedulable-deadline",
+  "description": "A Deployment's new revision asks for more memory than any node has: its pod stays Pending, nothing crashes, and the rollout misses its progress deadline.",
+  "root": "scheduling//Insufficient memory",
+  "tier": "notify",
+  "maxMessages": 3,
+  "tail": "20m0s"
+}

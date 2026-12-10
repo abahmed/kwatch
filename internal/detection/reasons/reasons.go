@@ -332,6 +332,7 @@ const (
 // Workload, network, storage and admission failure modes.
 const (
 	StatefulSetRolloutStuck = "StatefulSetRolloutStuck"
+	DaemonSetRolloutStuck   = "DaemonSetRolloutStuck"
 	CronJobMissedRuns       = "CronJobMissedRuns"
 	CronJobBlocked          = "CronJobBlocked"
 	CronJobRepeatedFailure  = "CronJobRepeatedFailure"

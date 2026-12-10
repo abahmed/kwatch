@@ -75,6 +75,11 @@ func (d Workload) Detect(
 			out = append(out, s)
 		}
 	}
+	if e.ID.Kind == kube.KindDaemonSet {
+		if s, ok := daemonSetRollout(ctx, e); ok {
+			out = append(out, s)
+		}
+	}
 	return append(out, classReferences(ctx, e)...)
 }
 

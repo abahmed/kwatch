@@ -5,3 +5,8 @@
 | Its last run lasted ten seconds.
 | Fix: change the image of container app in daemonset/agent.
 | Revert the change in Git (argocd/ops): a rollback in the cluster would be overwritten by the next sync.
+10:15:00 material change
+🟠 The release of agent in ops (prod-eu-1) failed: 1 of 2 pods updated. Its last run lasted ten seconds.
+🟠 The release of agent in ops (prod-eu-1) failed: 1 of 2 pods updated.
+| 🟠 The release of **agent** in **ops** (**prod-eu-1**) failed: 1 of 2 pods updated.
+| Its last run lasted ten seconds.

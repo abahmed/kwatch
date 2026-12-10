@@ -1,0 +1,8 @@
+{
+  "name": "daemonset-rollout-stalled-old-pods-ready",
+  "description": "A DaemonSet's new template never gets a ready pod on its first node; the old pods keep every other node ready, so no replica is missing.",
+  "root": "daemonset/observability/logship",
+  "tier": "notify",
+  "maxMessages": 3,
+  "tail": "20m0s"
+}

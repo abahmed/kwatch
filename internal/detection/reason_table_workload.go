@@ -78,6 +78,7 @@ var workloadReasons = []ReasonInfo{
 	reason(reasons.RiskMutableImageTag, ModeRiskMutableImageTag),
 	reason(reasons.RiskSingleReplica, ModeRiskSingleReplica),
 	reason(reasons.StatefulSetRolloutStuck, ModeStatefulSetRolloutStuck),
+	reason(reasons.DaemonSetRolloutStuck, ModeStatefulSetRolloutStuck),
 	reason(reasons.CronJobMissedRuns, ModeScheduleMissed),
 	reason(reasons.CronJobBlocked, ModeScheduleBlocked),
 	reason(reasons.CronJobRepeatedFailure, ModeScheduleRepeatedFailure),
