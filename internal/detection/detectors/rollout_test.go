@@ -175,3 +175,20 @@ func TestWorkloadDaemonSetOnDeleteAndDoneAreNeverStuck(t *testing.T) {
 	assert.Empty(t, dsStuck(evaluate(NewWorkload(0), m, at, onDelete, nil)))
 	assert.Empty(t, dsStuck(evaluate(NewWorkload(0), m, at, done, nil)))
 }
+
+// A node joining raises desired before its pod exists: that is no
+// stuck rollout until the new count has waited ten minutes.
+func TestWorkloadDaemonSetNewNodeIsNotStuck(t *testing.T) {
+	m := newTestModel()
+	ds := newID(kube.KindDaemonSet, "ns", "agent")
+	put(m, ds, t0, dsRollout(3))
+	joined := t0.Add(time.Hour)
+	grown := dsRollout(3)
+	grown[kube.AttrDesiredReplicas] = inventory.Number(4)
+	put(m, ds, joined, grown)
+
+	soon := evaluate(NewWorkload(0), m, joined.Add(time.Minute), ds, nil)
+	assert.Empty(t, dsStuck(soon))
+	late := evaluate(NewWorkload(0), m, joined.Add(11*time.Minute), ds, nil)
+	assert.Len(t, dsStuck(late), 1)
+}

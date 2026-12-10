@@ -19,15 +19,22 @@ func daemonSetRollout(
 		return detection.Finding{}, false
 	}
 	desired, _ := number(e, kube.AttrDesiredReplicas)
-	updated, _ := number(e, kube.AttrUpdatedReplicas)
+	updated, known := number(e, kube.AttrUpdatedReplicas)
+	if !known {
+		return detection.Finding{}, false
+	}
 	generation, _ := number(e, kube.AttrGeneration)
 	observed, _ := number(e, kube.AttrObservedGen)
 	if desired == 0 || (updated >= desired && observed >= generation) {
 		return detection.Finding{}, false
 	}
-	since := latest(latest(valueSince(e, kube.AttrUpdatedReplicas),
+	// A node joining raises desired before its pod exists; that wait
+	// starts when desired changed, not when the rollout last moved.
+	since := latest(latest(latest(
+		valueSince(e, kube.AttrUpdatedReplicas),
 		valueSince(e, kube.AttrObservedGen)),
-		valueSince(e, kube.AttrGeneration))
+		valueSince(e, kube.AttrGeneration)),
+		valueSince(e, kube.AttrDesiredReplicas))
 	if !sustained(ctx, "daemonset-rollout-stuck", since,
 		DefaultRolloutStuck) {
 		return detection.Finding{}, false
