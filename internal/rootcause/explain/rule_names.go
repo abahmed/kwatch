@@ -50,6 +50,7 @@ const (
 	RuleServiceProtocolMismatch      = "service-protocol-mismatch"
 	RuleServiceNameIsAddress         = "service-name-is-address"
 	RuleServiceFamilyMismatch        = "service-family-mismatch"
+	RuleServiceTargetPortUnlistened  = "service-target-port-unlistened"
 	RuleFinalizerHoldsAddresses      = "finalizer-holds-addresses"
 	RuleClaimRestoresFromSnapshot    = "claim-restores-from-snapshot"
 	RulePolicyIsolatesBackend        = "policy-isolates-backend"

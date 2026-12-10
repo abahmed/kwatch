@@ -23,6 +23,7 @@ var pseudoModes = []detection.Mode{
 	ModeHoldsVolume, ModeProvisionerDown, ModeHidesNotReady,
 	ModeRefusesPods,
 	ModeProtocolMismatch, ModeNameIsAddress, ModeFamilyMismatch,
+	ModeTargetPortUnlistened,
 	ModeIsolatesBackend,
 	ModeNoStorageClass, modeFailedMount, modeFailedAttach,
 	ModeAgentAbsent, ModeNoPullSecret, ModeDiskHog, ModeMemoryHog,

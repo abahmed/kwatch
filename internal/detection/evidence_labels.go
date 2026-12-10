@@ -35,6 +35,15 @@ const (
 // and the incident must then be grouped again by what it says.
 const EvidenceError = "error"
 
+// EvidencePullError is the kubelet's "Failed to pull image" event of a
+// container whose pull keeps failing: it carries the registry's answer.
+const EvidencePullError = "pull error"
+
+// EvidenceMissingEnv says an environment variable the container's start
+// error names is not declared by its workload's pod template: "STRIPE_KEY
+// is not in the env of deployment/checkout".
+const EvidenceMissingEnv = "missing env var"
+
 // Evidence labels of a Job that runs far longer than usual.
 const (
 	// EvidenceRunningFor is how long the Job has run: "2h10m".

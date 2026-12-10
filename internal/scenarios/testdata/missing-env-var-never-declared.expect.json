@@ -1,0 +1,11 @@
+{
+  "name": "missing-env-var-never-declared",
+  "description": "A Deployment's pods exit at start because STRIPE_KEY is not set and its pod template does not declare the variable.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

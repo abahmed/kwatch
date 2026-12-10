@@ -32,6 +32,8 @@ var serviceDefectRows = []Row{
 	serviceDefectRow(RuleServiceProtocolMismatch, ModeProtocolMismatch),
 	serviceDefectRow(RuleServiceNameIsAddress, ModeNameIsAddress),
 	serviceDefectRow(RuleServiceFamilyMismatch, ModeFamilyMismatch),
+	serviceDefectRow(RuleServiceTargetPortUnlistened,
+		ModeTargetPortUnlistened),
 }
 
 func serviceDefectRow(name string, mode detection.Mode) Row {
@@ -70,6 +72,9 @@ func (v *view) serviceDefectModes(
 		return pseudoFailing(ModeNameIsAddress)
 	case v.familyMismatch(id, e):
 		return pseudoFailing(ModeFamilyMismatch)
+	}
+	if mode := v.targetPortMode(id, e, call); mode != "" {
+		return pseudoFailing(mode)
 	}
 	return nil
 }

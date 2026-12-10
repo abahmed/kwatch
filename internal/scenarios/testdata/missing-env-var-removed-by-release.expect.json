@@ -1,0 +1,11 @@
+{
+  "name": "missing-env-var-removed-by-release",
+  "description": "A release removes the STRIPE_KEY env var from the Deployment's pod template; the new pods exit at start because the variable is not set.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

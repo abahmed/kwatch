@@ -57,7 +57,8 @@ func previousImage(change inventory.Change) string {
 		return ""
 	}
 	field := change.Fields[0]
-	if releasedImage(change) != field.After {
+	if released := releasedImage(change); released == "" ||
+		released != field.After {
 		return ""
 	}
 	return field.Before

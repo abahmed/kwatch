@@ -210,6 +210,8 @@ var noteWriters = []sentenceWriter{
 	logMissingSentences,
 	nodeWhySentences,
 	calledServiceSentences,
+	missingEnvSentences,
+	targetPortSentences,
 	missingServiceSentences,
 	readinessFlapSentences,
 	usageSentences,

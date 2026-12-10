@@ -1,0 +1,11 @@
+10:03:15 settled
+🟠 checkout in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. STRIPE_KEY is not in the env of deployment/checkout. It fails with "Error: required environment variable STRIPE_KEY is not set". To read the output of the last crash, run kubectl logs deploy/checkout -c app -n shop --previous
+🟠 checkout in shop (prod-eu-1) keeps crashing.
+| 🟠 **checkout** in **shop** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| STRIPE\_KEY is not in the env of deployment/checkout.
+| It fails with `Error: required environment variable STRIPE_KEY is not set`.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/checkout -c app -n shop --previous
+| ```

@@ -24,7 +24,7 @@ func errorSentences(f caseFacts) []sentence {
 	case pullNoise.MatchString(said):
 		if !strings.Contains(leadText(f), " pull") {
 			return []sentence{{part: partProof, weight: weightError,
-				text: "Its image cannot be pulled."}}
+				text: pullSentence(f)}}
 		}
 	case said != "" && (quotedByMissingService(f, said) ||
 		quotedByStartLead(f, said) || quotedByCustomDetail(f, said) ||

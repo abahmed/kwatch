@@ -75,7 +75,7 @@ func crashLoopRunning(
 	}
 	ctx.RecheckAfter(started.Add(runHold(e)).Sub(ctx.Now))
 	keepCrashLoop(ctx)
-	return []detection.Finding{crashLoopFinding(e, last)}
+	return []detection.Finding{crashLoopFinding(ctx, e, last)}
 }
 
 // keepCrashLoop notes that the evaluation reports a crash loop.
@@ -86,13 +86,15 @@ func keepCrashLoop(ctx detection.Context) {
 // crashLoopFinding is the finding of a crash-looping container that
 // failed last at since: a memory kill when the kernel killed it, else
 // the crash loop with how it exited.
-func crashLoopFinding(e inventory.Entity, since time.Time) detection.Finding {
+func crashLoopFinding(
+	ctx detection.Context, e inventory.Entity, since time.Time,
+) detection.Finding {
 	severity, _ := detection.WaitingSeverity(reasons.CrashLoopBackOff)
 	s := detection.Finding{
 		Reason: reasons.CrashLoopBackOff, Severity: severity, Since: since,
 		Summary: containerRole(e) + " " +
 			describeWaiting(reasons.CrashLoopBackOff),
-		Evidence: containerEvidence(e),
+		Evidence: append(containerEvidence(e), missingEnvEvidence(ctx, e)...),
 	}
 	// A crash loop caused by the kernel OOM killer is an OOM incident;
 	// the back-off is only its consequence.
