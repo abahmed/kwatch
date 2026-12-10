@@ -407,6 +407,9 @@ jobs:
           {
             echo "## $VERSION"
             echo
+            echo "Coming from v0.10.x? Read the"
+            echo "[upgrade guide](https://docs.kwatch.dev/upgrade-from-0-10)."
+            echo
             if git cat-file -e "$SHA:$HEADER" 2>/dev/null; then
               git show "$SHA:$HEADER"
               echo
