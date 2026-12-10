@@ -4,19 +4,19 @@
   --surface: #F2F3F0;
   --line: #DADDE2;
   --text: #0E1116;
-  --text-muted: #474E5C;
+  --text-muted: #5B6270;
 
   --signal: #C8F542;
   --on-signal: #0E1116;
 
   --failing: #B42318;
-  --failing-bg: #FAD4D0;
+  --failing-bg: #FDECEC;
   --degraded: #8A5300;
-  --degraded-bg: #FADFAE;
+  --degraded-bg: #FDF1DC;
   --resolved: #1D5FC2;
-  --resolved-bg: #D5E4FB;
+  --resolved-bg: #E8F0FD;
   --success: #1E6B3A;
-  --success-bg: #D2EDD9;
+  --success-bg: #E6F4EA;
 
   /* Controls: --control-border is 3:1 against --bg (WCAG 1.4.11) */
   --control-border: #7C828E;
@@ -24,14 +24,13 @@
   --hit: 44px;
   --focus-width: 3px;
   --focus-offset: 3px;
-  --text-soft: #2C323C;
+  --text-soft: #3A404B;
 
   /* Surfaces that stay dark in both modes */
   --ink: #0E1116;
   --ink-text: #ECEDEA;
   --ink-muted: #9AA0AA;
   --ink-line: #2A2E35;
-  --ink-edge: #6A717D; /* the visible edge of a dark block on any page */
 
   --font-display: 'Bricolage Grotesque', sans-serif;
   --font-body: 'Instrument Sans', sans-serif;
@@ -52,7 +51,7 @@
   --radius-pill: 999px; /* buttons and the Pro badge only */
 
   --max: 1280px;        /* marketing and docs shell width */
-  --max-app: 90rem;     /* content width: every page as wide as Issues */
+  --max-app: 1000px;    /* app content width */
   --gutter: 24px;       /* 16px at <=640px, set by each app's base css */
   --measure: 62ch;      /* longest line of running text */
 
@@ -73,15 +72,18 @@
   --motion-fast: 120ms; /* wrap in prefers-reduced-motion: no-preference */
 }
 
-/* Dark: the system's choice, unless Settings picked a theme
-   (look.js sets data-theme="light" or "dark" on <html>). */
+/* Dark values live in two places that must stay identical: the system
+   preference (unless a person chose Light) and an explicit choice. The theme
+   toggle sets data-theme on <html>; System removes it. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
     --bg: #15171B;
     --surface: #1E2126;
     --line: #2A2E35;
     --text: #ECEDEA;
-    --text-muted: #B6BBC4;
+    --text-muted: #9AA0AA;
 
     --signal: #B5DE3C;
     --on-signal: #0E1116;
@@ -97,15 +99,17 @@
 
     --control-border: #6B7280;
     --primary-hover: #FFFFFF;
-    --text-soft: #D3D6DC;
+    --text-soft: #C3C7CE;
   }
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
+
   --bg: #15171B;
   --surface: #1E2126;
   --line: #2A2E35;
   --text: #ECEDEA;
-  --text-muted: #B6BBC4;
+  --text-muted: #9AA0AA;
 
   --signal: #B5DE3C;
   --on-signal: #0E1116;
@@ -121,7 +125,6 @@
 
   --control-border: #6B7280;
   --primary-hover: #FFFFFF;
-  --text-soft: #D3D6DC;
+  --text-soft: #C3C7CE;
 }
 :root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }

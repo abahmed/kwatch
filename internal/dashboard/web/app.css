@@ -48,6 +48,7 @@
 [hidden] { display: none !important; }
 
 *, *::before, *::after { box-sizing: border-box; }
+:root { --max-page: 90rem; } /* dashboard content width: every page as wide as Issues */
 html { color-scheme: light dark; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: var(--t-body); line-height: 1.55; }
 a { color: var(--text); }
@@ -169,7 +170,7 @@ input:hover, select:hover { border-color: var(--text); }
 .mark { stroke: var(--text); fill: none; }
 .mark-dot { fill: var(--signal); }
 .main { display: flex; flex-direction: column; min-width: 0; }
-.content { padding: var(--space-6); max-width: var(--max-app); width: 100%; flex: 1; }
+.content { padding: var(--space-6); max-width: var(--max-page); width: 100%; flex: 1; }
 .content.wide { max-width: var(--max-table); }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px; }
 .page-head > .updated { margin-top: 6px; }
@@ -282,7 +283,7 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 .copy-ico:focus-visible { outline: var(--focus-width) solid var(--text); outline-offset: 1px; }
 .cmd .copy-ico { color: var(--text-soft); margin: -4px -2px 0 0; }
 .cmd .copy-ico:hover { color: var(--text); background: var(--bg); border-color: var(--line); }
-.logs { margin-top: 8px; background: var(--ink); color: var(--ink-text); border: 1px solid var(--ink-edge); border-radius: var(--radius-card); max-height: 320px; overflow: auto; padding: 14px 16px; font-family: var(--font-mono); font-size: var(--t-micro); line-height: 1.7; }
+.logs { margin-top: 8px; background: var(--ink); color: var(--ink-text); border: 1px solid var(--ink-line); border-radius: var(--radius-card); max-height: 320px; overflow: auto; padding: 14px 16px; font-family: var(--font-mono); font-size: var(--t-micro); line-height: 1.7; }
 .logs div { white-space: pre; }
 .logs.wrap div { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cap-actions { display: inline-flex; gap: 8px; margin-left: auto; }

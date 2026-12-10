@@ -27,7 +27,7 @@
    wrapping on a phone. */
 .ntf-ask {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
-  margin: var(--space-3) var(--space-6) 0; max-width: var(--max-app);
+  margin: var(--space-3) var(--space-6) 0; max-width: var(--max-page);
   padding: 6px 16px; background: var(--surface); color: var(--text);
   border: 1px solid var(--line); border-radius: var(--radius-card);
 }
