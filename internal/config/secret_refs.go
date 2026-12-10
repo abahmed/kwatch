@@ -50,6 +50,7 @@ var sensitiveProviderFields = map[string]map[string]bool{
 	"ntfy":          {"topic": true},
 	"pushover":      {"user": true},
 	"rocketchat":    {"webhook": true},
+	"rootly":        {"url": true},
 	"slack":         {"webhook": true},
 	"teams":         {"webhook": true},
 	"teamsworkflow": {"webhook": true},

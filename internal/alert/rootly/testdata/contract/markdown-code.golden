@@ -1,0 +1,20 @@
+POST /
+Content-Type: application/json
+Authorization: Bearer <redacted>
+
+{
+  "alert_description": "🔴 service-b in shop is crash-looping.\nIt said boom *x* @channel.\nService service-a can't serve traffic. Run\nkubectl logs service-b -n shop",
+  "alert_title": "🔴 service-b in shop is crash-looping.",
+  "external_id": "kwatch-dev-p-md",
+  "metadata": {
+    "cluster": "dev",
+    "namespaces": [
+      "shop"
+    ],
+    "reasons": [
+      "OOMKilled"
+    ],
+    "severity": "critical"
+  },
+  "state": "triggered"
+}

@@ -37,6 +37,7 @@ import (
 	"github.com/abahmed/kwatch/internal/alert/pushover"
 	"github.com/abahmed/kwatch/internal/alert/resend"
 	"github.com/abahmed/kwatch/internal/alert/rocketchat"
+	"github.com/abahmed/kwatch/internal/alert/rootly"
 	"github.com/abahmed/kwatch/internal/alert/sendgrid"
 	"github.com/abahmed/kwatch/internal/alert/sensugo"
 	"github.com/abahmed/kwatch/internal/alert/servicenow"
@@ -99,6 +100,7 @@ var factories = map[string]factoryFunc{
 	"clickup":       factory(clickup.NewClickup), "ilert": factory(ilert.NewIlert),
 	"incidentio":  factory(incidentio.NewIncidentio),
 	"incident.io": factory(incidentio.NewIncidentio),
+	"rootly":      factory(rootly.NewRootly),
 	"squadcast":   factory(squadcast.NewSquadcast),
 	"signl4":      factory(signl4.NewSignl4), "twilio": factory(twilio.NewTwilio),
 	"vonage": factory(vonage.NewVonage), "plivo": factory(plivo.NewPlivo),

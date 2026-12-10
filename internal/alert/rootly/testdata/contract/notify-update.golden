@@ -1,0 +1,20 @@
+POST /
+Content-Type: application/json
+Authorization: Bearer <redacted>
+
+{
+  "alert_description": "🔴 service-b in shop is still crash-looping. It restarted 5 times now.\n\npanic: out of memory",
+  "alert_title": "🔴 service-b in shop is still crash-looping.",
+  "external_id": "kwatch-dev-p-42",
+  "metadata": {
+    "cluster": "dev",
+    "namespaces": [
+      "shop"
+    ],
+    "reasons": [
+      "OOMKilled"
+    ],
+    "severity": "critical"
+  },
+  "state": "triggered"
+}

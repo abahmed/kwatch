@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.abahmed/kwatch",
+  "title": "kwatch",
+  "description": "Read-only Kubernetes incidents from kwatch in your cluster: root cause, evidence and changes.",
+  "websiteUrl": "https://docs.kwatch.dev/mcp",
+  "repository": {"url": "https://github.com/abahmed/kwatch", "source": "github"},
+  "version": "1.4.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{dashboard_host}/mcp",
+      "variables": {
+        "dashboard_host": {"description": "Your kwatch dashboard host, e.g. kwatch.example.com", "isRequired": true}
+      },
+      "headers": [
+        {"name": "Authorization", "description": "Bearer token for the kwatch dashboard", "value": "Bearer {token}", "isRequired": true, "isSecret": true}
+      ]
+    }
+  ]
+}

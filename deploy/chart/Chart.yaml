@@ -3,9 +3,9 @@ name: kwatch
 version: "1.4.1"
 appVersion: "v1.4.1"
 description: >-
-  See what broke. Understand why. Know what to do next.
-  kwatch watches your Kubernetes cluster, finds the one thing that caused a
-  failure and tells your team in plain words, with the command to fix it.
+  kwatch finds the root cause of a Kubernetes failure and sends your team
+  one incident with the evidence and the command to fix it, instead of fifty
+  alerts. See what broke, understand why, know what to do next.
 type: application
 home: https://kwatch.dev
 icon: https://kwatch.dev/favicon.svg
@@ -13,11 +13,17 @@ sources:
   - https://kwatch.dev
   - https://github.com/abahmed/kwatch
 keywords:
-  - kwatch
   - kubernetes
+  - root-cause
+  - alerting
+  - incident
+  - troubleshooting
   - monitoring
-  - crash-reporting
-  - event-notifier
+  - slack
+  - pagerduty
+  - alertmanager
+  - mcp
+  - kwatch
 maintainers:
   - email: a.ahmed1026@gmail.com
     name: Abdelrahman Ahmed
@@ -34,6 +40,13 @@ annotations:
     - name: Source
       url: https://github.com/abahmed/kwatch
   artifacthub.io/license: Elastic-2.0
+  artifacthub.io/category: monitoring-logging
+  artifacthub.io/images: |
+    - name: kwatch
+      image: ghcr.io/abahmed/kwatch:v1.4.1
+  artifacthub.io/screenshots: |
+    - title: The Overview of a cluster, with the issue that needs you first
+      url: https://raw.githubusercontent.com/abahmed/kwatch/main/assets/screenshots/dashboard-overview-light.png
   artifacthub.io/changes: |
-    - kind: fixed
-      description: "Bug fixes and stability improvements — see the GitHub release notes."
+    - kind: changed
+      description: "Release notes are listed on the GitHub release page."
