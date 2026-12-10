@@ -148,6 +148,11 @@ entries:
     status: covered
     environment: kind-extended
     test: TestScenarioExtendedMetricsAPIFailure
+  - id: workload.hpa-target-missing
+    family: workload
+    lifecycle: dependency
+    status: covered
+    test: TestScenarioHPATargetMissing
   - id: workload.pdb-disruption
     family: workload
     lifecycle: disruption
