@@ -39,6 +39,13 @@
   <a href="https://discord.gg/kzJszdKmJ7">Discord</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/dashboard-overview-dark.png">
+    <img src="./assets/screenshots/dashboard-overview-light.png" alt="The kwatch Overview for the prod-eu-1 cluster: one urgent issue, checkout-api crashing after a release, and two that need attention, with the week's resolved issues below">
+  </picture>
+</p>
+
 ```bash
 bash <(curl -fsSL https://kwatch.dev/kwatch.sh)
 ```

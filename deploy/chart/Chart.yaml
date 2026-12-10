@@ -45,8 +45,8 @@ annotations:
     - name: kwatch
       image: ghcr.io/abahmed/kwatch:v1.4.1
   artifacthub.io/screenshots: |
-    - title: One incident with the root cause and the fix command
-      url: https://kwatch.dev/og.png
+    - title: The Overview of a cluster, with the issue that needs you first
+      url: https://raw.githubusercontent.com/abahmed/kwatch/main/assets/screenshots/dashboard-overview-light.png
   artifacthub.io/changes: |
     - kind: changed
       description: "Release notes are listed on the GitHub release page."
