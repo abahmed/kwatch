@@ -5,6 +5,8 @@ package scenarios
 import (
 	"testing"
 	"time"
+
+	"github.com/abahmed/kwatch/internal/detection/detectors"
 )
 
 // Both findings need five minutes of unavailability, which is longer than
@@ -41,5 +43,15 @@ func TestScenarioReplicaSetFailure(t *testing.T) {
 		s.CreateResourceQuota(zeroPodQuota("zero-pods"))
 		s.CreateReplicaSet(healthyReplicaSet("blocked"))
 		s.ExpectIncident("zero-pods", "ReplicaSetFailure", 0)
+	})
+}
+
+// An autoscaler whose Deployment does not exist can never scale anything.
+// It is reported once the target has been missing for the condition grace.
+func TestScenarioHPATargetMissing(t *testing.T) {
+	inNamespace(t, "workload.hpa-target-missing", func(s *Scenario) {
+		s.CreateAutoscaler(cpuAutoscaler("absent-target"))
+		s.ExpectIncident("absent-target", "HPATargetMissing",
+			detectors.DefaultConditionGrace)
 	})
 }
