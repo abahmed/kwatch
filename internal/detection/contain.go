@@ -55,7 +55,7 @@ func (ev Evaluation) Keeping(previous []Finding) []Finding {
 		fresh[f.Reason] = true
 	}
 	for _, f := range previous {
-		if !fresh[f.Reason] && ev.unsure(f) {
+		if !fresh[f.Reason] && ev.unsure(f) && !ev.superseded(f) {
 			out = append(out, f)
 		}
 	}
@@ -68,4 +68,19 @@ func (ev Evaluation) unsure(f Finding) bool {
 	return slices.Contains(ev.Panicked, f.Detector) ||
 		slices.Contains(ev.UnsyncedBy, f.Detector) ||
 		slices.Contains(ev.UnsureReasons, f.Reason)
+}
+
+// superseded reports whether the same detector now says something fresh
+// about f's subject: a kept finding would contradict it (a held "no ready
+// pods" beside a fresh "Service is gone").
+func (ev Evaluation) superseded(f Finding) bool {
+	if f.Subject == (inventory.EntityID{}) {
+		return false
+	}
+	for _, fresh := range ev.Findings {
+		if fresh.Detector == f.Detector && fresh.Subject == f.Subject {
+			return true
+		}
+	}
+	return false
 }

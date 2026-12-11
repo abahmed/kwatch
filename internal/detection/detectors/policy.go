@@ -300,7 +300,7 @@ func readyEndpoints(
 	}
 	slices := ctx.Model.Related(service, inventory.Backs, inventory.Incoming)
 	if len(slices) == 0 {
-		return 0, false
+		return 0, noSlicesMeansNone(ctx, service)
 	}
 	ready := 0.0
 	for _, id := range slices {
@@ -310,4 +310,27 @@ func readyEndpoints(
 		}
 	}
 	return ready, true
+}
+
+// DefaultNoSlices is how long a Service may have no EndpointSlices at all
+// before that counts as nothing ready: the controller creates a new
+// Service's slices within seconds, so a longer absence (slices deleted,
+// or a selectorless Service nobody backs) leaves the webhook uncallable.
+const DefaultNoSlices = time.Minute
+
+// noSlicesMeansNone reports whether a synced kind holding no slice of
+// the Service is itself the answer "zero ready endpoints". An
+// ExternalName Service never has slices, and a new one has none yet.
+func noSlicesMeansNone(
+	ctx detection.Context, service inventory.EntityID,
+) bool {
+	e, ok := ctx.Model.Entity(service)
+	if !ok {
+		return false
+	}
+	if _, external := e.Attribute(kube.AttrExternalName); external {
+		return false
+	}
+	return sustained(ctx, "webhook-no-slices/"+service.String(),
+		time.Time{}, DefaultNoSlices)
 }

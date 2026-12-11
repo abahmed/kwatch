@@ -30,7 +30,7 @@ func (b backend) finding(
 	reason, summary, gone string,
 ) detection.Finding {
 	f := detection.Finding{Reason: reason, Severity: b.severity(),
-		Summary: summary + b.effect()}
+		Summary: summary + b.effect(), Subject: b.service}
 	if b.rejecting() {
 		names := reachNames(b.reach.Resources)
 		f.Summary = "Admission webhook rejects creates and updates of " +
