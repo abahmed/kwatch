@@ -53,7 +53,7 @@ find_tool = $(or $(shell command -v $(1) 2>/dev/null),$(wildcard \
 # golangci-lint is pinned here, the single source of truth for local runs and
 # CI, and built with the active Go toolchain so it can lint the module's Go
 # version. No manual install is needed.
-GOLANGCI_VERSION := v2.14.0
+GOLANGCI_VERSION := v2.16.0
 GOLANGCI_LINT = $(GOCMD) run \
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_VERSION)
 ACTIONLINT = $(call find_tool,actionlint)

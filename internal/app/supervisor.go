@@ -322,7 +322,10 @@ func waitAfterCancellation(
 	timer := time.NewTimer(componentShutdownTimeout)
 	defer timer.Stop()
 	select {
-	case <-done:
+	case err := <-done:
+		// The previous generation's own exit error is already part of
+		// why it was cancelled; result is what the supervisor reports.
+		_ = err
 		return result
 	case <-timer.C:
 		// result is formatted with %v on purpose: wrapping a context

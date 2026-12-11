@@ -2,7 +2,7 @@
 # Without --platform=$BUILDPLATFORM this stage runs under QEMU for arm64,
 # arm/v7 and arm/v6, which is what made a release build take over an hour.
 # Go cross-compiles fine and CGO is off, so emulation buys nothing.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
 
 ARG RELEASE_VERSION="dev"
 ARG GIT_COMMIT="none"
@@ -49,7 +49,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       -ldflags "-X github.com/abahmed/kwatch/internal/version.version=${RELEASE_VERSION} -X github.com/abahmed/kwatch/internal/version.gitCommitID=${GIT_COMMIT} -X github.com/abahmed/kwatch/internal/version.buildDate=${BUILD_DATE}" \
       -o kwatch ./cmd/kwatch
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 LABEL maintainer="Abdelrahman Ahmed <a.ahmed1026@gmail.com>"
 
 # Keep the release identity in the image itself. The publish workflow supplies

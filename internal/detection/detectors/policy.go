@@ -220,11 +220,7 @@ func (Webhook) Detect(
 		b := backend{config: e.ID, service: service,
 			blocking: closed[service.Namespace+"/"+service.Name]}
 		b.rejected = b.blocking && rejected
-		if b.blocking {
-			b.reach = kube.ClosedRuleReach(ctx.Model, ctx.Synced, e,
-				service)
-		}
-		if f, ok := backendFinding(ctx, b); ok {
+		if f, ok := backendFinding(ctx, e, b); ok {
 			out = append(out, f)
 		}
 	}
@@ -245,11 +241,17 @@ func closedBackends(e inventory.Entity) map[string]bool {
 }
 
 // backendFinding is the finding for a Service whose webhook cannot call
-// it: the Service does not exist, or nothing behind it is ready.
+// it: the Service does not exist, or nothing behind it is ready. The
+// rules' reach is judged only once the backend is known to be dead:
+// judging it can consult kinds kwatch never syncs, and an evaluation
+// that missed a kind keeps the detector's earlier findings instead of
+// clearing them (Evaluation.Keeping), so asking on a healthy backend
+// would hold a cleared finding forever.
 func backendFinding(
-	ctx detection.Context, b backend,
+	ctx detection.Context, config inventory.Entity, b backend,
 ) (detection.Finding, bool) {
 	if !ctx.Model.Exists(b.service) {
+		b.reach = closedReach(ctx, config, b)
 		return b.leftover(ctx, b.finding(reasons.WebhookBackendNotFound,
 			"Admission webhook calls Service "+b.service.Name+
 				", which does not exist", "is gone")), true
@@ -258,9 +260,22 @@ func backendFinding(
 	if !known || ready > 0 || backendsAreStarting(ctx, b.service) {
 		return detection.Finding{}, false
 	}
+	b.reach = closedReach(ctx, config, b)
 	return b.leftover(ctx, b.finding(reasons.WebhookNoEndpoints,
 		"Admission webhook backend "+b.service.Name+" has no ready pods",
 		"has no ready pods")), true
+}
+
+// closedReach is what the fail-closed webhooks' rules intercept among
+// the objects that exist now; nothing for a backend that only Ignore
+// webhooks call, whose reach never matters.
+func closedReach(
+	ctx detection.Context, config inventory.Entity, b backend,
+) kube.WebhookReach {
+	if !b.blocking {
+		return kube.WebhookReach{}
+	}
+	return kube.ClosedRuleReach(ctx.Model, ctx.Synced, config, b.service)
 }
 
 // leftover dates the finding of a dead backend from the cluster's
