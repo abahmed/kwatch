@@ -251,3 +251,31 @@ func TestWebhookUnsyncedServicesSkipped(t *testing.T) {
 	unsynced := func(k inventory.Kind) bool { return k != kube.KindService }
 	assert.Empty(t, evaluate(Webhook{}, m, t0, id, unsynced).Findings)
 }
+
+// A Service whose EndpointSlices are all gone for good, with the kind
+// synced, has no ready endpoints: the webhook cannot be called. A brand
+// new Service has none yet, so it is judged only after a short grace.
+func TestWebhookServiceWithoutSlicesHasNoReadyEndpoints(t *testing.T) {
+	m, id := webhook("Fail", true, nil)
+
+	first := evaluate(Webhook{}, m, t0, id, nil).Findings
+	got := evaluateAfterGrace(Webhook{}, m, t0, DefaultNoSlices, id, nil)
+
+	assert.Empty(t, first, "a Service just seen has no slices yet")
+	require.Len(t, got.Findings, 1)
+	assert.Equal(t, reasons.WebhookNoEndpoints, got.Findings[0].Reason)
+}
+
+func TestWebhookWithoutSlicesStaysUnknownWhenSlicesAreNotSynced(
+	t *testing.T,
+) {
+	m, id := webhook("Fail", true, nil)
+	noSlices := func(k inventory.Kind) bool {
+		return k != kube.KindEndpointSlice
+	}
+
+	got := evaluateAfterGrace(Webhook{}, m, t0, DefaultNoSlices, id,
+		noSlices)
+
+	assert.Empty(t, got.Findings)
+}

@@ -146,3 +146,33 @@ func TestWebhookReachNamesAtMostThreeResources(t *testing.T) {
 	assert.Equal(t, "a, b, c and 2 more",
 		reachNames([]string{"a", "b", "c", "d", "e"}))
 }
+
+// A held NoEndpoints finding must not sit beside the fresh
+// BackendNotFound of the same Service when the reach judgement left the
+// evaluation unsure: the Service is gone, the held finding is stale.
+func TestWebhookKeepingDropsAHeldFindingOfTheSameBackend(t *testing.T) {
+	m, id := webhookWithRules("Fail",
+		"default/hook-svc|kargo.akuity.io|stages|*|1||")
+	held := detection.Finding{Entity: id, Detector: Webhook{}.Name(),
+		Reason:  reasons.WebhookNoEndpoints,
+		Subject: newID(kube.KindService, "default", "hook-svc")}
+
+	ev := evaluate(Webhook{}, m, t0, id, notCRDs)
+	got := ev.Keeping([]detection.Finding{held})
+
+	require.Len(t, got, 1)
+	assert.Equal(t, reasons.WebhookBackendNotFound, got[0].Reason)
+}
+
+// A held finding of another backend of the configuration is still kept.
+func TestWebhookKeepingKeepsAHeldFindingOfAnotherBackend(t *testing.T) {
+	m, id := webhookWithRules("Fail",
+		"default/hook-svc|kargo.akuity.io|stages|*|1||")
+	held := detection.Finding{Entity: id, Detector: Webhook{}.Name(),
+		Reason:  reasons.WebhookNoEndpoints,
+		Subject: newID(kube.KindService, "default", "other-svc")}
+
+	ev := evaluate(Webhook{}, m, t0, id, notCRDs)
+
+	assert.Len(t, ev.Keeping([]detection.Finding{held}), 2)
+}

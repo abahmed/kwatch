@@ -64,6 +64,12 @@ type Finding struct {
 	// deletion stuck on its finalizer, a parked workload). Findings
 	// that share one are one incident rooted at it. Zero otherwise.
 	Leftover inventory.EntityID `json:",omitzero"`
+	// Subject is the other object this finding is about when its entity
+	// holds several (the backend Service of one webhook among the
+	// configuration's many). Keeping drops a kept finding whose subject
+	// has a fresh finding of the same detector. Zero when the finding is
+	// about the entity alone. It lives only in the tracker.
+	Subject inventory.EntityID `json:"-"`
 	// Detector is the Name of the detector that raised the finding; the
 	// registry sets it. When that detector panics later, the findings it
 	// raised before are kept (see Evaluation.Keeping). It lives only
