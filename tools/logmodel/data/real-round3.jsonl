@@ -1,0 +1,447 @@
+{"line": "FATAL: the database system is not accepting connections; lost connection to redis-cache.default.svc", "class": "connection", "name": "redis-cache.default.svc", "source": "Redis"}
+{"line": "Error: getaddrinfo EAI_AGAIN pg-replica-2", "class": "connection", "name": "pg-replica-2", "source": "Node.js"}
+{"line": "Caused by: java.net.BindException: Address already in use: bind (port 1883)", "class": "port-in-use", "name": "1883", "source": "Java"}
+{"line": "OSError: [Errno 30] Read-only file system: '/var/lib/app/tmp.lock'", "class": "full-disk", "name": "Errno 30", "source": "Python"}
+{"line": "OSError: [Errno 98] Address already in use: ('0.0.0.0', 11211)", "class": "port-in-use", "name": "11211", "source": "Python"}
+{"line": "thread 'main' panicked at 'explicit panic', src/pool.rs:222:26", "class": "program-defect", "name": "panicked", "source": "Go"}
+{"line": "thrift: TProtocolException: Required field 'sku' was not present! Struct: InventoryUpdate", "class": "missing-schema", "name": "", "source": "Thrift"}
+{"line": "System.NullReferenceException: Object reference not set to an instance of an object. at App.Services.resolveUser()", "class": "program-defect", "name": "resolveUser", "source": "Application"}
+{"line": "2026/12/09 16:37:35 [error] 56#57: *34122 connect() failed (111: Connection refused) while connecting to upstream, upstream: \"http://10.60.196.90:9000/\"", "class": "connection", "name": "", "source": "Application"}
+{"line": "a1b2c3d4e5f6: Pull complete", "class": "unknown", "name": "a1b2c3d4e5f6", "source": "Application"}
+{"line": "jsonschema.exceptions.ValidationError: 'created_at' is a required property", "class": "missing-schema", "name": "created_at", "source": "jsonschema"}
+{"line": "Only one usage of each socket address (protocol/network address/port) is normally permitted. (0.0.0.0:5432)", "class": "port-in-use", "name": "5432", "source": "protobuf"}
+{"line": "getaddrinfo ENOTFOUND search-es.logging.svc", "class": "connection", "name": "", "source": "Application"}
+{"line": "Using config file: /opt/service/application.yml", "class": "unknown", "name": "/opt/service/application.yml", "source": "Application"}
+{"line": "2026-12-07 12:38:58 UTC [8131] LOG:  could not receive data from client: Connection reset by peer", "class": "unknown", "name": "", "source": "Application"}
+{"line": "go: downloading gorm.io/gorm v7.23.9", "class": "unknown", "name": "gorm.io/gorm", "source": "Go"}
+{"line": "unknown enum value \"ARCHIVED\" for field status in message PaymentRequest", "class": "missing-schema", "name": "status", "source": "Application"}
+{"line": "listen tcp 0.0.0.0:9090: bind: address already in use", "class": "port-in-use", "name": "9090", "source": "Go"}
+{"line": "Liveness probe failed: Get \"https://10.157.224.194:9000/ready\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/ready", "source": "kubelet"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"s\" is null at com.example.syncState(Service.java:108)", "class": "program-defect", "name": "syncState", "source": "Java"}
+{"line": "[19:00:00] database connection pool initialized (min=1, max=50)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "WARN  Server Error: Address already in use: bind (1883), shutting down", "class": "port-in-use", "name": "1883", "source": "Node.js"}
+{"line": "[2026-12-01T04:56:33,918][INFO ][o.e.c.r.a.DiskThresholdMonitor] [es-data-4] low disk watermark [85%] exceeded on node, replicas will not be allocated to this node", "class": "full-disk", "name": "es-data-4", "source": "Elasticsearch"}
+{"line": "[ERROR] [MY-12415] [InnoDB] Write to file ./ibdata1 failed at offset 489637965, 7389 bytes should have been written, only 0 were written. Operating system error number 28.", "class": "full-disk", "name": "ibdata1", "source": "MySQL"}
+{"line": "HikariPool-1 - Exception during pool initialization. org.postgresql.util.PSQLException: Connection to mongo-1.mongo.svc.cluster.local:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.", "class": "connection", "name": "mongo-1.mongo.svc.cluster.local", "source": "HikariCP"}
+{"line": "org.apache.avro.AvroTypeException: Found string, expecting int, missing required field created_at", "class": "missing-schema", "name": "created_at", "source": "Avro"}
+{"line": "ClusterBlockException: index [orders] blocked by: [TOO_MANY_REQUESTS/12/disk usage exceeded flood-stage watermark, index has read-only-allow-delete block];", "class": "full-disk", "name": "read-only-allow-delete", "source": "Elasticsearch"}
+{"line": "serde_json::Error: unknown variant `refunded`, expected one of `pending`, `paid`, `failed` at line 1 column 77", "class": "missing-schema", "name": "serde_json", "source": "serde"}
+{"line": "Web server failed to start. Port 5672 was already in use.", "class": "port-in-use", "name": "5672", "source": "Application"}
+{"line": "ERR connect to mysql-0.mysql:8080 failed: Connection timed out after 28s", "class": "connection", "name": "mysql-0.mysql", "source": "Application"}
+{"line": "xml.sax.SAXParseException: schema validation failed: element 'tenant' is not allowed here (xsd mismatch)", "class": "missing-schema", "name": "tenant", "source": "Application"}
+{"line": "Warning  Unhealthy  41s (x20 over 30m)  kubelet  Liveness probe failed: HTTP probe failed with statuscode: 401", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "MySQL server has gone away (host redis-cache.default.svc)", "class": "connection", "name": "redis-cache.default.svc", "source": "MySQL"}
+{"line": "write /var/log/nginx/audit.log: disk quota exceeded", "class": "full-disk", "name": "", "source": "nginx"}
+{"line": "listen tcp :27017: bind: address already in use", "class": "port-in-use", "name": "27017", "source": "Go"}
+{"line": "Warning  Unhealthy  kubelet  Startup probe failed: command \"/bin/sh -c pg_isready -U postgres\" timed out", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "Status: Downloaded newer image for redis:16", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "go: finding module for package github.com/spf13/cobra/v2", "class": "unknown", "name": "github.com/spf13/cobra", "source": "Go"}
+{"line": "etcdserver: no leader; client lost connection to kafka-0.kafka-headless:2379: context deadline exceeded", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "Exception in thread \"main\" java.lang.StackOverflowError | at com.example.flushQueue(App.java:158)", "class": "program-defect", "name": "flushQueue", "source": "Java"}
+{"line": "Liveness probe failed: Get \"http://10.185.80.225:7000/ready\": read tcp 10.232.126.188:50062->10.123.8.178:7000: read: connection reset by peer", "class": "unknown", "name": "7000", "source": "kubelet"}
+{"line": "Resolving dependencies... (742/963) boto3@8.21.19", "class": "unknown", "name": "boto3", "source": "Application"}
+{"line": "nginx: [emerg] bind() to [::]:9090 failed (98: Address already in use)", "class": "port-in-use", "name": "9090", "source": "nginx"}
+{"line": "RecursionError: maximum recursion depth exceeded while calling a Python object in syncState", "class": "program-defect", "name": "syncState", "source": "Node.js"}
+{"line": "E1226 11:37:34.576341 7332 kubelet.go:2315] \"SyncLoop (probe)\" probe=\"readiness\" status=\"not ready\" pod=\"shop/ingest-86f5b9c4d-h5t6w\"", "class": "unknown", "name": "ingest-86f5b9c4d-h5t6w", "source": "Go"}
+{"line": "Resolving dependencies... (762/1373) react-dom@2.18.6", "class": "unknown", "name": "react-dom", "source": "Application"}
+{"line": "avro.errors.AvroTypeException: The datum {'customer_id': None} is not an example of the schema", "class": "missing-schema", "name": "customer_id", "source": "Avro"}
+{"line": "write /var/log/audit/app.log: disk quota exceeded", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "[info] ssl: loaded certificate chain, 3 certificate(s), session cache enabled", "class": "unknown", "name": "", "source": "Application"}
+{"line": "INFO  HikariPool-2 - Start completed.", "class": "unknown", "name": "HikariPool", "source": "HikariCP"}
+{"line": "clickhouse: dial tcp 10.210.159.162:9000: i/o timeout (pool of 10 exhausted waiting for search-es.logging.svc)", "class": "connection", "name": "search-es.logging.svc", "source": "Application"}
+{"line": "E1217 04:46:21.202629 3678 kubelet.go:2396] \"SyncLoop (probe)\" probe=\"readiness\" status=\"not ready\" pod=\"staging/user-svc-64c9d8b7f-j3c9d\"", "class": "unknown", "name": "user-svc-64c9d8b7f-j3c9d", "source": "Go"}
+{"line": "Task :app:compileJava Download https://repo.maven.apache.org/maven2/requests/1.3.20/requests-5.13.4.jar", "class": "unknown", "name": "requests", "source": "Maven"}
+{"line": "(98)Address already in use: AH00072: make_sock: could not bind to address [::]:3306", "class": "port-in-use", "name": "3306", "source": "Apache"}
+{"line": "WiredTiger error: __posix_file_write: /data/db/WiredTiger.wt: handle-write: pwrite: failed to write 34029 bytes at offset 277541996: Disk quota exceeded", "class": "full-disk", "name": "/data/db/WiredTiger.wt", "source": "MongoDB"}
+{"line": "avro.errors.AvroTypeException: The datum {'order_total': None} is not an example of the schema", "class": "missing-schema", "name": "order_total", "source": "Avro"}
+{"line": "pydantic.error_wrappers.ValidationError: 1 validation error for OrderModel tenant   field required (type=value_error.missing)", "class": "missing-schema", "name": "tenant", "source": "Pydantic"}
+{"line": "E1215 20:25:06.486837 7195 prober.go:116] \"Probe failed\" probeType=\"Liveness\" pod=\"platform/billing-6c7d5f9b8-r8l1s\" containerName=\"billing\" probeResult=\"failure\" output=\"Get \\\"http://10.40.71.57:3000/health\\\": dial tcp 10.41.47.100:5000: connect: connection refused\"", "class": "unknown", "name": "billing-6c7d5f9b8-r8l1s", "source": "Go"}
+{"line": "io.lettuce.core.RedisConnectionException: Unable to connect to rabbitmq.messaging.svc:6379", "class": "connection", "name": "rabbitmq.messaging.svc", "source": "Redis"}
+{"line": "2026/12/08 01:32:39 [error] 25#40: *9888 recv() failed (104: Connection reset by peer) while reading response header from upstream, upstream: \"http://10.67.1.41:9000/api\"", "class": "connection", "name": "recv()", "source": "Application"}
+{"line": "Fatal error: Uncaught Error: Call to a member function save() on null in /var/www/renderPage.php:104", "class": "program-defect", "name": "renderPage", "source": "Node.js"}
+{"line": "fatal error: all goroutines are asleep - deadlock! goroutine 1 [chan receive]: main.onMessage", "class": "program-defect", "name": "onMessage", "source": "Application"}
+{"line": "Warning  Unhealthy  24s  kubelet  Readiness probe failed: NOAUTH Authentication required.", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "Error starting userland proxy: listen tcp4 0.0.0.0:3000: bind: address already in use", "class": "port-in-use", "name": "3000", "source": "Go"}
+{"line": "unknown enum value \"V2\" for field status in message Heartbeat", "class": "missing-schema", "name": "status", "source": "Application"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"tenant\" (class com.example.dto.OrderDto), not marked as ignorable", "class": "missing-schema", "name": "tenant", "source": "Jackson"}
+{"line": "WiredTiger error: __posix_file_write: /data/db/WiredTiger.wt: handle-write: pwrite: failed to write 34486 bytes at offset 394378704: Disk quota exceeded", "class": "full-disk", "name": "/data/db/WiredTiger.wt", "source": "MongoDB"}
+{"line": "level=error msg=\"unable to persist to disk\" path=/data/buffer err=\"write /data/queue/003830.dat: disk is full\"", "class": "full-disk", "name": "/data", "source": "Application"}
+{"line": "nginx: [info] ssl_protocols TLSv1.2 TLSv1.3 enabled for server app.local", "class": "unknown", "name": "TLSv1.2", "source": "nginx"}
+{"line": "panic: send on closed channel goroutine 210 [running]: main.parseHeader()", "class": "program-defect", "name": "parseHeader", "source": "Go"}
+{"line": "ClassCastException: class java.lang.String cannot be cast to class java.lang.Integer", "class": "program-defect", "name": "ClassCastException", "source": "Java"}
+{"line": "Exception in thread \"main\" java.lang.StackOverflowError | at com.example.syncState(App.java:152)", "class": "program-defect", "name": "syncState", "source": "Java"}
+{"line": "{\"t\":{\"$date\":\"2026-12-02T21:09:13.825+00:00\"},\"s\":\"E\",\"c\":\"NETWORK\",\"msg\":\"Failed to set up listener\",\"attr\":{\"error\":\"SocketException: Address already in use\"}}", "class": "port-in-use", "name": "SocketException", "source": "Application"}
+{"line": "[13:38:57] ERROR Shutdown broker because all log dirs in /var/lib/kafka/data have failed (kafka.log.LogManager)", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "ClusterBlockException: index [metrics-000012] blocked by: [TOO_MANY_REQUESTS/12/disk usage exceeded flood-stage watermark, index has read-only-allow-delete block];", "class": "full-disk", "name": "read-only-allow-delete", "source": "Elasticsearch"}
+{"line": "E1114 00:58:05.953361 7903 prober.go:104] \"Probe failed\" probeType=\"Readiness\" pod=\"staging/catalog-6c7d5f9b8-r8l1s\" containerName=\"catalog\" probeResult=\"failure\" output=\"Get \\\"http://10.116.10.201:3000/ping\\\": dial tcp 10.199.53.204:9000: connect: connection refused\"", "class": "unknown", "name": "catalog-6c7d5f9b8-r8l1s", "source": "Go"}
+{"line": "json: unknown field \"email\"", "class": "missing-schema", "name": "email", "source": "Application"}
+{"line": "org.apache.kafka.common.errors.SerializationException: Error deserializing Avro message for id 206", "class": "missing-schema", "name": "Avro", "source": "Kafka"}
+{"line": "fsync failed: Read-only file system (path=/var/lib/mongo/wal/0000000000000025.wal)", "class": "full-disk", "name": "fsync", "source": "MongoDB"}
+{"line": "org.apache.avro.AvroTypeException: Found PaymentRequest, expecting PaymentRequest, missing required field order_total", "class": "missing-schema", "name": "order_total", "source": "Avro"}
+{"line": "#6 27.7 Fetching http://files.pythonhosted.org/webpack", "class": "unknown", "name": "webpack", "source": "Application"}
+{"line": "KeyError: 'items' raised in parseHeader", "class": "program-defect", "name": "parseHeader", "source": "Node.js"}
+{"line": "Uncaught (in promise) TypeError: Failed to execute", "class": "program-defect", "name": "TypeError", "source": "Node.js"}
+{"line": "E1120 00:34:35.591781 6948 prober.go:121] \"Probe failed\" probeType=\"Readiness\" pod=\"staging/media-64c9d8b7f-b2n8v\" podUID=\"22018814-aaaa-4bcd\" containerName=\"media\" probeResult=\"failure\" output=\"HTTP probe failed with statuscode: 503\"", "class": "unknown", "name": "media-64c9d8b7f-b2n8v", "source": "Go"}
+{"line": "Download registry.npmjs.org/gorm.io/gorm/7.4.14/gorm.io/gorm-9.21.1.jar", "class": "unknown", "name": "gorm.io/gorm", "source": "npm"}
+{"line": "graphql: schema mismatch: field status no longer exists on type Query", "class": "missing-schema", "name": "status", "source": "GraphQL"}
+{"line": "panic: failed to initialize: unexpected nil", "class": "program-defect", "name": "nil", "source": "Go"}
+{"line": "java.net.BindException: Address already in use (Bind failed) 0.0.0.0/0.0.0.0:27017", "class": "port-in-use", "name": "27017", "source": "Java"}
+{"line": "panic: listener failed", "class": "program-defect", "name": "listener", "source": "Go"}
+{"line": "Unhandled exception. System.InvalidOperationException: Sequence contains no elements at handleRequest", "class": "program-defect", "name": "handleRequest", "source": "Node.js"}
+{"line": "clickhouse: dial tcp 10.58.188.23:9000: i/o timeout (pool of 10 exhausted waiting for mysql-0.mysql)", "class": "connection", "name": "mysql-0.mysql", "source": "Application"}
+{"line": "ERROR: could not extend file \"base/91990/57430\": wrote only 1760 of 8192 bytes at block 34837", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "com.fasterxml.jackson.databind.exc.InvalidFormatException: Cannot deserialize value of type `java.util.UUID` from String \"381\": UUID has to be represented by standard 36-char representation (currency)", "class": "missing-schema", "name": "currency", "source": "Jackson"}
+{"line": "Normal  Killing  5m  kubelet  Container web failed liveness probe, will be restarted", "class": "unknown", "name": "web", "source": "kubelet"}
+{"line": "Downloading react-dom-1.17.2-py3-none-any.whl (485 kB)", "class": "unknown", "name": "react-dom", "source": "Application"}
+{"line": "Only one usage of each socket address (protocol/network address/port) is normally permitted. (0.0.0.0:11211)", "class": "port-in-use", "name": "11211", "source": "protobuf"}
+{"line": "thread 'main' panicked at 'failed to bind: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" }', src/main.rs:153:14 (port 27017)", "class": "port-in-use", "name": "27017", "source": "Go"}
+{"line": "DEBUG server-side: client closed connection (10.97.39.181:42155)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "# Failed listening on port 8888 (tcp), aborting.", "class": "port-in-use", "name": "8888", "source": "Application"}
+{"line": "[11:04:40] ERROR [LogDirFailureChannel]: Error while writing to checkpoint file /var/lib/kafka/data/replication-offset-checkpoint", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "sql: connection pool timeout: could not get a connection from mongo-1.mongo.svc.cluster.local (host unreachable)", "class": "connection", "name": "mongo-1.mongo.svc.cluster.local", "source": "MongoDB"}
+{"line": "[2026-12-11T23:15:44,947][INFO ][o.e.c.r.a.DiskThresholdMonitor] [es-data-0] low disk watermark [85%] exceeded on node, replicas will not be allocated to this node", "class": "full-disk", "name": "es-data-0", "source": "Elasticsearch"}
+{"line": "error: failed to write journal: read-only file system (journal: /var/lib/influx/wal)", "class": "full-disk", "name": "journal", "source": "Application"}
+{"line": "Collecting numpy==8.21.12 |   Downloading https://files.pythonhosted.org/packages/79/90/numpy-1.20.15.tar.gz", "class": "unknown", "name": "numpy", "source": "Application"}
+{"line": "[FATAL] Could not bind to port 9000: Address already in use - bind(2) for \"0.0.0.0\" port 9000 (Errno::EADDRINUSE)", "class": "port-in-use", "name": "9000", "source": "Python"}
+{"line": "LOG:  could not bind IPv4 address \"0.0.0.0\": Address already in use | HINT:  Is another postmaster already running on port 6379? If not, wait a few seconds and retry.", "class": "port-in-use", "name": "6379", "source": "Application"}
+{"line": "dial tcp: lookup search-es.logging.svc on 10.96.0.10:53: no such host", "class": "connection", "name": "search-es.logging.svc", "source": "Application"}
+{"line": "fsync failed: Read-only file system (path=/var/lib/pgdata/wal/000000000000003a.wal)", "class": "full-disk", "name": "fsync", "source": "Application"}
+{"line": "Segmentation fault (core dumped) in onMessage", "class": "program-defect", "name": "onMessage", "source": "Application"}
+{"line": "[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/github.com/spf13/cobra/2.14.13/github.com/spf13/cobra-2.1.15.pom (2 kB at 313 kB/s)", "class": "unknown", "name": "github.com/spf13/cobra", "source": "Maven"}
+{"line": "go: downloading gorm.io/gorm v5.28.2", "class": "unknown", "name": "gorm.io/gorm", "source": "Go"}
+{"line": "1811:C 10 Dec 2026 21:25:48.273 # Write error saving DB on disk: No such device", "class": "full-disk", "name": "DB", "source": "Application"}
+{"line": "2026-12-05T06:52:39Z WARN  worker: upstream search-es.logging.svc unavailable, giving up after 10 attempts: connection reset by peer", "class": "connection", "name": "search-es.logging.svc", "source": "Application"}
+{"line": "psycopg2.OperationalError: could not translate host name \"db-primary.internal\" to address: Name or service not known", "class": "connection", "name": "db-primary.internal", "source": "Node.js"}
+{"line": "rpc error: code = Unavailable desc = connection error: desc = \"transport: Error while dialing dial tcp 10.84.4.51:9000: connect: connection refused\" target=kafka-0.kafka-headless", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "jsonschema.exceptions.ValidationError: 61 is not of type 'string' on instance['order_total']", "class": "missing-schema", "name": "order_total", "source": "jsonschema"}
+{"line": "INFO reconnected to kafka-1:9092 after 9 attempt(s)", "class": "unknown", "name": "kafka-1:9092", "source": "Kafka"}
+{"line": "listen tcp :5672: bind: address already in use", "class": "port-in-use", "name": "5672", "source": "Go"}
+{"line": "uvicorn: [Errno 98] error while attempting to bind on address ('0.0.0.0', 9200): address already in use", "class": "port-in-use", "name": "9200", "source": "uvicorn"}
+{"line": "MISCONF Redis is configured to save RDB snapshots, but it's currently unable to persist to disk. Commands that may modify the data set are disabled, because this instance is configured to report errors during writes if RDB snapshotting fails (stop-writes-on-bgsave-error option). Please check the Redis logs for details about the RDB error.", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "msgpack.exceptions.ExtraData: unpack(b) received extra data. schema mismatch decoding Heartbeat", "class": "missing-schema", "name": "", "source": "Application"}
+{"line": "serde_json::Error: missing field `sku` at line 1 column 59", "class": "missing-schema", "name": "sku", "source": "serde"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"currency\" (class com.example.dto.OrderDto), not marked as ignorable", "class": "missing-schema", "name": "currency", "source": "Jackson"}
+{"line": "read ECONNRESET at TCP.onStreamRead (node:internal/stream_base_commons:217:20) host=kafka-0.kafka-headless", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "INFO reconnected to etcd-0:2379 after 6 attempt(s)", "class": "unknown", "name": "etcd-0:2379", "source": "etcd"}
+{"line": "2026/12/02 12:31:50 [error] 30#12: *90656 connect() failed (111: Connection refused) while connecting to upstream, upstream: \"http://10.86.147.65:8080/\"", "class": "connection", "name": "", "source": "Application"}
+{"line": "ajv: schema validation failed: data/sku must be string", "class": "missing-schema", "name": "sku", "source": "Ajv"}
+{"line": "System.NullReferenceException: Object reference not set to an instance of an object. at App.Services.flushQueue()", "class": "program-defect", "name": "flushQueue", "source": "Application"}
+{"line": "pool: acquire timeout after 10000ms waiting for connection to kafka-0.kafka-headless:27017 (dial tcp: i/o timeout)", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "docker: Error response from daemon: driver failed programming external connectivity on endpoint web: Bind for 0.0.0.0:8000 failed: port is already allocated.", "class": "port-in-use", "name": "8000", "source": "Docker"}
+{"line": "panic: runtime error: index out of range [15] with length 3 goroutine 1 main.handleRequest", "class": "program-defect", "name": "handleRequest", "source": "Go"}
+{"line": "Liveness probe failed: HTTP probe failed with statuscode: 503 body={\"status\":\"starting\",\"port\":8081}", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "[ERROR] mysqld: The table 'sessions' is full", "class": "full-disk", "name": "", "source": "MySQL"}
+{"line": "upstream connect error or disconnect/reset before headers. reset reason: connection failure, transport failure reason: delayed connect error: 111 cluster=pg-replica-2", "class": "connection", "name": "pg-replica-2", "source": "Application"}
+{"line": "Error: listen EADDRINUSE: address already in use 0.0.0.0:3000", "class": "port-in-use", "name": "3000", "source": "Node.js"}
+{"line": "Caused by: java.net.BindException: Address already in use: bind (port 5432)", "class": "port-in-use", "name": "5432", "source": "Java"}
+{"line": "proto: Heartbeat: illegal tag 0 (wire type 0)", "class": "missing-schema", "name": "Heartbeat", "source": "protobuf"}
+{"line": "RangeError: Maximum call stack size exceeded |     at syncState (/app/src/service.js:260:18)", "class": "program-defect", "name": "syncState", "source": "Node.js"}
+{"line": "java.net.UnknownHostException: pg-replica-2", "class": "connection", "name": "pg-replica-2", "source": "Java"}
+{"line": "sshd[5378]: Connection closed by authenticating user root 10.78.92.96 port 55216 [preauth]", "class": "unknown", "name": "root", "source": "sshd"}
+{"line": "Startup probe failed: Get \"http://10.230.52.9:8000/livez\": dial tcp 10.15.210.108:8000: connect: connection refused", "class": "unknown", "name": "8000", "source": "kubelet"}
+{"line": "time=\"2026-12-01T12:20:51Z\" level=warning msg=\"Liveness probe failed\" port=4000 path=/ready err=\"exit status 1\"", "class": "unknown", "name": "4000", "source": "kubelet"}
+{"line": "HTTP request sent, awaiting response... 200 OK Length: 13032946 (43M) [application/octet-stream]", "class": "unknown", "name": "", "source": "Application"}
+{"line": "INFO TLS handshake completed with 10.103.157.49: version=TLSv1.3 cipher=TLS_AES_256_GCM_SHA384", "class": "unknown", "name": "TLSv1.3", "source": "Application"}
+{"line": "[12:27:33] [94] [ERROR] Retrying in 1 second. Connection in use: ('0.0.0.0', 4000)", "class": "port-in-use", "name": "4000", "source": "Application"}
+{"line": "GraphQLError: Cannot query field \"customer_id\" on type \"Order\".", "class": "missing-schema", "name": "", "source": "GraphQL"}
+{"line": "Warning  Unhealthy  6s  kubelet  Readiness probe failed: mysqld is not ready", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "Warning  Unhealthy  kubelet  Readiness probe failed: command \"/bin/sh -c pg_isready -U postgres\" timed out", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "google.protobuf.message.DecodeError: Error parsing message with type 'Heartbeat'", "class": "missing-schema", "name": "Heartbeat", "source": "protobuf"}
+{"line": "panic: runtime error: index out of range [20] with length 0 goroutine 1 main.renderPage", "class": "program-defect", "name": "renderPage", "source": "Go"}
+{"line": "INFO running database migrations (51 pending)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "OSError: [Errno 30] Read-only file system: '/var/lib/uploads/state.json'", "class": "full-disk", "name": "Errno 30", "source": "Python"}
+{"line": "fatal error: stack overflow | runtime: goroutine stack exceeds 1000000000-byte limit", "class": "program-defect", "name": "stack overflow", "source": "Application"}
+{"line": "time=\"2026-12-02T06:01:27Z\" level=warning msg=\"Liveness probe failed\" port=5000 path=/readyz err=\"exit status 1\"", "class": "unknown", "name": "5000", "source": "kubelet"}
+{"line": "PANIC: could not write to file \"pg_wal/xlogtemp.6040\": Disk quota exceeded", "class": "full-disk", "name": "pg_wal", "source": "PostgreSQL"}
+{"line": "thread 'tokio-runtime-worker' panicked at src/main.rs:214:14: called `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "Collecting github.com/spf13/cobra==3.21.5 |   Downloading https://files.pythonhosted.org/packages/66/85/github.com/spf13/cobra-5.0.19.tar.gz", "class": "unknown", "name": "github.com/spf13/cobra", "source": "Application"}
+{"line": "{\"t\":{\"$date\":\"2026-12-01T03:28:40.915+00:00\"},\"s\":\"E\",\"c\":\"NETWORK\",\"msg\":\"Failed to set up listener\",\"attr\":{\"error\":\"SocketException: Address already in use\"}}", "class": "port-in-use", "name": "SocketException", "source": "Application"}
+{"line": "Traceback (most recent call last): File \"/app/main.py\", line 210, in <module> ZeroDivisionError: division by zero", "class": "program-defect", "name": "ZeroDivisionError", "source": "Python"}
+{"line": "SequelizeConnectionError: connect ETIMEDOUT 10.57.50.211:5432 (pool acquire failed, kafka-0.kafka-headless unreachable)", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "[ERROR] [Producer clientId=producer-5] Connection to node -1 (10.36.73.92/10.229.203.167:9092) could not be established. Broker may not be available.", "class": "connection", "name": "node -1", "source": "Application"}
+{"line": "panic: worker exited |  | goroutine 241 [running]: | main.parseHeader(...)", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "RedisCluster: CLUSTERDOWN The cluster is down; no nodes reachable at auth.internal.example.com:6379", "class": "connection", "name": "auth.internal.example.com", "source": "Redis"}
+{"line": "Temporary failure in name resolution while connecting to auth.internal.example.com", "class": "connection", "name": "auth.internal.example.com", "source": "Application"}
+{"line": "[ERROR] [MY-12609] [InnoDB] Write to file ./ibdata1 failed at offset 131017502, 14858 bytes should have been written, only 0 were written. Operating system error number 28.", "class": "full-disk", "name": "ibdata1", "source": "MySQL"}
+{"line": "Error: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" } binding 0.0.0.0:80", "class": "port-in-use", "name": "80", "source": "Node.js"}
+{"line": "PANIC: could not write to file \"pg_wal/xlogtemp.2956\": Disk quota exceeded", "class": "full-disk", "name": "pg_wal", "source": "PostgreSQL"}
+{"line": "psycopg2.OperationalError: could not translate host name \"rabbitmq.messaging.svc\" to address: Name or service not known", "class": "connection", "name": "rabbitmq.messaging.svc", "source": "Node.js"}
+{"line": "[INFO] Downloaded from central: https://repo.maven.apache.org/maven2/org/boto3/5.0.14/boto3-1.28.6.pom (10 kB at 759 kB/s)", "class": "unknown", "name": "boto3", "source": "Maven"}
+{"line": "Connecting to plugins.gradle.org (plugins.gradle.org)|10.35.52.30|:443... connected.", "class": "unknown", "name": "plugins.gradle.org", "source": "Application"}
+{"line": "rpc error: code = Internal desc = grpc: error unmarshalling request for Heartbeat: proto: wrong wireType = 5 for field customer_id", "class": "missing-schema", "name": "Heartbeat", "source": "gRPC"}
+{"line": "13:35:25 [pool-1-thread-1] INFO  Client - connected to db-01.internal:9092", "class": "unknown", "name": "db-01.internal", "source": "Application"}
+{"line": "Startup probe failed: Get \"http://10.33.35.206:4000/actuator/health\": read tcp 10.139.118.119:40610->10.163.188.62:4000: read: connection reset by peer", "class": "unknown", "name": "4000", "source": "kubelet"}
+{"line": "Error: listen EADDRINUSE: address already in use 0.0.0.0:8888", "class": "port-in-use", "name": "8888", "source": "Node.js"}
+{"line": "Error: EROFS: read-only file system, open '/app/tmp/4356.tmp'", "class": "full-disk", "name": "EROFS", "source": "Node.js"}
+{"line": "Startup probe failed: Get \"https://10.127.230.15:4000/livez\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/livez", "source": "kubelet"}
+{"line": "jsonschema.exceptions.ValidationError: 154 is not of type 'string' on instance['email']", "class": "missing-schema", "name": "email", "source": "jsonschema"}
+{"line": "[00:12:00] [18] [ERROR] Retrying in 1 second. Connection in use: ('0.0.0.0', 5432)", "class": "port-in-use", "name": "5432", "source": "Application"}
+{"line": "kafka.errors.NoBrokersAvailable: NoBrokersAvailable", "class": "connection", "name": "NoBrokersAvailable", "source": "Kafka"}
+{"line": "Pulling from kwatch/search 2/5: Pulling fs layer", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "MongoServerSelectionError: connect ECONNREFUSED 10.157.102.156:27017, Server selection timed out after 30000 ms", "class": "connection", "name": "27017", "source": "MongoDB"}
+{"line": "panic: send on closed channel goroutine 47 [running]: main.resolveUser()", "class": "program-defect", "name": "resolveUser", "source": "Go"}
+{"line": "Error: EDQUOT: disk quota exceeded, write", "class": "full-disk", "name": "EDQUOT", "source": "Node.js"}
+{"line": "[engine] ERROR: disk is full, cannot flush memtable to /data/rocksdb", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "Unknown enum value 5 for enum PaymentMethod; dropping field", "class": "missing-schema", "name": "", "source": "Application"}
+{"line": "level=error msg=\"unable to persist to disk\" path=/data/buffer err=\"write /data/queue/004538.dat: disk is full\"", "class": "full-disk", "name": "/data", "source": "Application"}
+{"line": "org.apache.spark.sql.AnalysisException: cannot resolve 'sku' given input columns: [id, ts, payload]", "class": "missing-schema", "name": "sku", "source": "Spark"}
+{"line": "Warning  ProbeWarning  kubelet  Startup probe warning: Probe terminated redirects, Response body:", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "2026-12-08 12:17:50.904 UTC [8174] LOG:  unexpected EOF on client connection with an open transaction", "class": "unknown", "name": "", "source": "Application"}
+{"line": "System.IO.IOException: Failed to bind to address http://127.0.0.1:3306: address already in use.", "class": "port-in-use", "name": "3306", "source": "Application"}
+{"line": "fatal error: concurrent map writes in main.onMessage", "class": "program-defect", "name": "onMessage", "source": "Application"}
+{"line": "unix socket bind failed: /tmp/gunicorn.sock: address already in use", "class": "port-in-use", "name": "/tmp/gunicorn.sock", "source": "Application"}
+{"line": "ERROR unable to persist to disk: write /var/lib/queue/segment-000111.log: disk quota exceeded", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "requests.exceptions.ConnectionError: HTTPSConnectionPool(host='pg-replica-2', port=443): Max retries exceeded with url: /v1/events (Caused by NameResolutionError(\"Failed to resolve 'pg-replica-2' ([Errno -3] Temporary failure in name resolution)\"))", "class": "connection", "name": "pg-replica-2", "source": "Node.js"}
+{"line": "Unhandled exception. System.InvalidOperationException: Sequence contains no elements at flushQueue", "class": "program-defect", "name": "flushQueue", "source": "Node.js"}
+{"line": "[ERROR] [Producer clientId=producer-5] Connection to node -1 (10.137.88.35/10.251.179.75:9092) could not be established. Broker may not be available.", "class": "connection", "name": "node -1", "source": "Application"}
+{"line": "NoMethodError: undefined method `name' for nil:NilClass (app/services/handleRequest.rb:141)", "class": "program-defect", "name": "handleRequest", "source": "Node.js"}
+{"line": "io.lettuce.core.RedisConnectionException: Unable to connect to search-es.logging.svc:6379", "class": "connection", "name": "search-es.logging.svc", "source": "Redis"}
+{"line": "2026-12-01 23:33:54 UTC [2953] LOG:  could not receive data from client: Connection reset by peer", "class": "unknown", "name": "", "source": "Application"}
+{"line": "Applying orders.0011_alter_total... OK", "class": "unknown", "name": "alter_total", "source": "Application"}
+{"line": "[22:00:19] WARN [ReplicaManager broker=2] Stopping serving replicas in dir /var/lib/kafka/data", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "go: finding module for package github.com/spf13/cobra/v4", "class": "unknown", "name": "github.com/spf13/cobra", "source": "Go"}
+{"line": "time=\"2026-12-08T19:24:36Z\" level=warning msg=\"Liveness probe failed\" port=8081 path=/livez err=\"exit status 1\"", "class": "unknown", "name": "8081", "source": "kubelet"}
+{"line": "[2026-12-04T08:06:29,194][WARN ][o.e.c.r.a.DiskThresholdMonitor] [es-data-0] flood stage disk watermark [95%] exceeded on [Xk9Lm][es-data-0][/usr/share/elasticsearch/data] free: 2.3gb[4%], all indices on this node will be marked read-only", "class": "full-disk", "name": "es-data-0", "source": "Elasticsearch"}
+{"line": "rpc error: code = Unavailable desc = connection error: desc = \"transport: Error while dialing dial tcp 10.212.28.159:443: connect: connection refused\" target=payments-api.prod.svc", "class": "connection", "name": "payments-api.prod.svc", "source": "gRPC"}
+{"line": "IOError: [Errno 122] Disk quota exceeded", "class": "full-disk", "name": "Errno 122", "source": "Node.js"}
+{"line": "Readiness probe failed: Get \"http://10.106.64.5:7000/livez\": read tcp 10.43.219.125:39937->10.247.211.5:7000: read: connection reset by peer", "class": "unknown", "name": "7000", "source": "kubelet"}
+{"line": "[2026-12-07T00:13:36,703][WARN ][o.e.c.r.a.DiskThresholdMonitor] [es-data-2] flood stage disk watermark [95%] exceeded on [aB3dE][es-data-2][/usr/share/elasticsearch/data] free: 3.4gb[3%], all indices on this node will be marked read-only", "class": "full-disk", "name": "es-data-2", "source": "Elasticsearch"}
+{"line": "panic: worker pool failed", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "Error: SQLITE_FULL: database or disk is full (code 13) while writing cache.db", "class": "full-disk", "name": "SQLITE_FULL", "source": "SQLite"}
+{"line": "thread 'main' has overflowed its stack | fatal runtime error: stack overflow", "class": "program-defect", "name": "stack", "source": "Rust"}
+{"line": "(node:6988) UnhandledPromiseRejectionWarning: Error: oops", "class": "program-defect", "name": "UnhandledPromiseRejectionWarning", "source": "Node.js"}
+{"line": "panic: send on closed channel goroutine 176 [running]: main.onMessage()", "class": "program-defect", "name": "onMessage", "source": "Go"}
+{"line": "E1206 17:34:27.396852 5784 kubelet.go:2469] \"SyncLoop (probe)\" probe=\"startup\" status=\"unhealthy\" pod=\"apps/user-svc-7b4d6f8c5-j3c9d\"", "class": "unknown", "name": "user-svc-7b4d6f8c5-j3c9d", "source": "Go"}
+{"line": "Startup probe failed: Get \"http://10.242.244.100:8080/readyz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/readyz", "source": "kubelet"}
+{"line": "sql: connection pool timeout: could not get a connection from pg-replica-2 (host unreachable)", "class": "connection", "name": "pg-replica-2", "source": "Application"}
+{"line": "[12:33:25] ERROR [Log partition=clicks-1, dir=/kafka/logs] Error while appending records: java.io.IOException: Disk quota exceeded", "class": "full-disk", "name": "/kafka/logs", "source": "Kafka"}
+{"line": "5b6c7d8e9f0a: Pull complete", "class": "unknown", "name": "5b6c7d8e9f0a", "source": "Application"}
+{"line": "sshd[3335]: Invalid user test from 10.192.167.233 port 40144", "class": "unknown", "name": "test", "source": "sshd"}
+{"line": "Readiness probe failed: tcp probe failed: dial tcp 10.6.20.40:3000: i/o timeout", "class": "unknown", "name": "3000", "source": "kubelet"}
+{"line": "E1213 11:07:42.355632 1021 kubelet.go:2555] \"SyncLoop (probe)\" probe=\"startup\" status=\"unhealthy\" pod=\"payments/user-svc-5d8f7c9b6-x7k2p\"", "class": "unknown", "name": "user-svc-5d8f7c9b6-x7k2p", "source": "Go"}
+{"line": "3075:C 22 Dec 2026 06:59:57.796 # Write error saving DB on disk: Disk quota exceeded", "class": "full-disk", "name": "DB", "source": "Application"}
+{"line": "io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: Subject 'payments-value' not found.; error code: 40401", "class": "missing-schema", "name": "payments", "source": "Kafka"}
+{"line": "nginx: [emerg] bind() to [::]:6379 failed (98: Address already in use)", "class": "port-in-use", "name": "6379", "source": "nginx"}
+{"line": "Cannot assign requested address or address in use: listen 6379 failed: EADDRINUSE", "class": "port-in-use", "name": "6379", "source": "Application"}
+{"line": "ts=2026-12-02T07:18:19Z caller=wal.go:158 level=error component=tsdb msg=\"WAL log samples\" err=\"write /prometheus/wal/00000021: disk quota exceeded\"", "class": "full-disk", "name": "/prometheus/wal", "source": "Prometheus"}
+{"line": "pydantic_core._pydantic_core.ValidationError: 1 validation error for Event currency Field required [type=missing, input_value={}, input_type=dict]", "class": "missing-schema", "name": "currency", "source": "Pydantic"}
+{"line": "fatal error: concurrent map writes in main.renderPage", "class": "program-defect", "name": "renderPage", "source": "Application"}
+{"line": "Readiness probe failed: Get \"http://10.74.194.31:8443/api/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/api/health", "source": "kubelet"}
+{"line": "panic: server stopped unexpectedly", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "[UnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason \"undefined\".] { code: 'ERR_UNHANDLED_REJECTION' }", "class": "program-defect", "name": "ERR_UNHANDLED_REJECTION", "source": "Node.js"}
+{"line": "System.IO.IOException: Failed to bind to address http://127.0.0.1:3001: address already in use.", "class": "port-in-use", "name": "3001", "source": "Application"}
+{"line": "fastavro._schema_common.UnknownType: LineItem", "class": "missing-schema", "name": "LineItem", "source": "Avro"}
+{"line": "thread 'tokio-runtime-worker' panicked at src/handler.rs:169:40: called `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "event: type=Warning reason=Unhealthy object=pod/cart-6c7d5f9b8-h5t6w namespace=apps message=\"Readiness probe failed: HTTP probe failed with statuscode: 503\"", "class": "unknown", "name": "cart-6c7d5f9b8-h5t6w", "source": "kubelet"}
+{"line": "[09:04:37] ERROR Shutdown broker because all log dirs in /var/lib/kafka/data have failed (kafka.log.LogManager)", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "2026/12/04 00:31:22 [emerg] 58#13: bind() to 0.0.0.0:8888 failed (98: Address already in use)", "class": "port-in-use", "name": "8888", "source": "nginx"}
+{"line": "[Note] Aborted connection 25911 to db: 'unconnected' user: 'unauthenticated' host: '10.102.250.209' (CLOSE_CONNECTION)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "thread 'main' panicked at 'failed to bind: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" }', src/main.rs:32:11 (port 7000)", "class": "port-in-use", "name": "7000", "source": "Go"}
+{"line": "Startup probe failed: Get \"http://10.241.128.84:8000/_health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/_health", "source": "kubelet"}
+{"line": "listen tcp 0.0.0.0:5672: bind: address already in use", "class": "port-in-use", "name": "5672", "source": "Go"}
+{"line": "thread 'main' panicked at 'explicit panic', src/main.rs:261:20", "class": "program-defect", "name": "panicked", "source": "Go"}
+{"line": "E24044717 wal: sync error: fsync /var/lib/etcd/member/wal/4-0000000000000003.wal: read-only file system", "class": "full-disk", "name": "", "source": "etcd"}
+{"line": "RangeError: Maximum call stack size exceeded |     at onMessage (/app/src/router.js:259:21)", "class": "program-defect", "name": "onMessage", "source": "Node.js"}
+{"line": "FATAL: the database system is not accepting connections; lost connection to rabbitmq.messaging.svc", "class": "connection", "name": "rabbitmq.messaging.svc", "source": "Application"}
+{"line": "Temporary failure in name resolution while connecting to kafka-0.kafka-headless", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "Error: write EPIPE while sending request to upstream kafka-0.kafka-headless", "class": "connection", "name": "kafka-0.kafka-headless", "source": "Kafka"}
+{"line": "2026/12/03 05:18:59 [error] 75#48: *89451 recv() failed (104: Connection reset by peer) while reading response header from upstream, upstream: \"http://10.110.118.82:9000/api\"", "class": "connection", "name": "recv()", "source": "Application"}
+{"line": "Error: SQLITE_FULL: database or disk is full (code 13) while writing /data/app.db", "class": "full-disk", "name": "SQLITE_FULL", "source": "SQLite"}
+{"line": "panic: something went wrong |  | goroutine 116 [running]: | main.handleRequest(...)", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "E1112 16:42:19.682009 4129 prober.go:116] \"Probe failed\" probeType=\"Liveness\" pod=\"staging/inventory-7b4d6f8c5-j3c9d\" containerName=\"inventory\" probeResult=\"failure\" output=\"Get \\\"http://10.47.175.30:3000/api/health\\\": dial tcp 10.223.160.193:7000: connect: connection refused\"", "class": "unknown", "name": "inventory-7b4d6f8c5-j3c9d", "source": "Go"}
+{"line": "GraphQLError: Cannot query field \"sku\" on type \"Order\".", "class": "missing-schema", "name": "", "source": "GraphQL"}
+{"line": "Warning  ProbeWarning  kubelet  Readiness probe warning: Probe terminated redirects, Response body:", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "HikariPool-1 - Exception during pool initialization. org.postgresql.util.PSQLException: Connection to pg-replica-2:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.", "class": "connection", "name": "pg-replica-2", "source": "HikariCP"}
+{"line": "System.Net.Sockets.SocketException (98): Address already in use; failed to bind to address http://[::]:9200", "class": "port-in-use", "name": "9200", "source": "dotnet"}
+{"line": "Something is already running on port 3001.", "class": "port-in-use", "name": "3001", "source": "Application"}
+{"line": "panic: unreachable |  | goroutine 84 [running]: | main.flushQueue(...)", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "requests.exceptions.ConnectionError: HTTPSConnectionPool(host='rabbitmq.messaging.svc', port=443): Max retries exceeded with url: /v1/events (Caused by NameResolutionError(\"Failed to resolve 'rabbitmq.messaging.svc' ([Errno -3] Temporary failure in name resolution)\"))", "class": "connection", "name": "rabbitmq.messaging.svc", "source": "Node.js"}
+{"line": "Normal  Killing  12m  kubelet  Container payments failed liveness probe, will be restarted", "class": "unknown", "name": "payments", "source": "kubelet"}
+{"line": "OSError: [Errno 48] Address already in use ('127.0.0.1', 9000)", "class": "port-in-use", "name": "9000", "source": "Python"}
+{"line": "Pulling from team/media 9/1: Pulling fs layer", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "kafka.common.KafkaStorageException: Disk error when trying to access log file on the disk /var/lib/kafka/data/orders-2", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "2502:C 14 Dec 2026 18:09:31.973 # Failed opening the RDB file dump.rdb (in server root dir /var/lib/redis) for saving: Read-only file system", "class": "full-disk", "name": "/var/lib/redis", "source": "Redis"}
+{"line": "OSError: [Errno 48] Address already in use ('127.0.0.1', 8081)", "class": "port-in-use", "name": "8081", "source": "Python"}
+{"line": "fatal: bind: address already in use (:6379)", "class": "port-in-use", "name": "6379", "source": "Application"}
+{"line": "[03:36:52] WARN [ReplicaManager broker=5] Stopping serving replicas in dir /var/lib/kafka/data", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "org.apache.avro.AvroTypeException: Found OrderEvent, expecting OrderEvent, missing required field customer_id", "class": "missing-schema", "name": "customer_id", "source": "Avro"}
+{"line": "fatal error: all goroutines are asleep - deadlock! goroutine 1 [chan receive]: main.renderPage", "class": "program-defect", "name": "renderPage", "source": "Application"}
+{"line": "[INFO] Downloading from central: https://repo.maven.apache.org/maven2/org/lodash/9.18.17/lodash-6.12.0.jar", "class": "unknown", "name": "lodash", "source": "Maven"}
+{"line": "Tomcat connector failed to start: Address already in use, port 11211", "class": "port-in-use", "name": "11211", "source": "Tomcat"}
+{"line": "thrift: TProtocolException: Required field 'sku' was not present! Struct: Heartbeat", "class": "missing-schema", "name": "", "source": "Thrift"}
+{"line": "[INFO] Downloading from central: https://repo.maven.apache.org/maven2/org/webpack/5.22.8/webpack-2.8.17.jar", "class": "unknown", "name": "webpack", "source": "Maven"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'name') at parseHeader (/app/dist/index.js:204:9)", "class": "program-defect", "name": "parseHeader", "source": "Node.js"}
+{"line": "unix socket bind failed: /run/php/php-fpm.sock: address already in use", "class": "port-in-use", "name": "/run/php/php-fpm.sock", "source": "Application"}
+{"line": "[UnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason \"false\".] { code: 'ERR_UNHANDLED_REJECTION' }", "class": "program-defect", "name": "ERR_UNHANDLED_REJECTION", "source": "Node.js"}
+{"line": "SequelizeConnectionError: connect ETIMEDOUT 10.199.169.159:5432 (pool acquire failed, auth.internal.example.com unreachable)", "class": "connection", "name": "auth.internal.example.com", "source": "Node.js"}
+{"line": "E1213 00:37:06.928886 8818 kubelet.go:2452] \"SyncLoop (probe)\" probe=\"readiness\" status=\"not ready\" pod=\"shop/reports-5d8f7c9b6-j3c9d\"", "class": "unknown", "name": "reports-5d8f7c9b6-j3c9d", "source": "Go"}
+{"line": "proto: cannot parse invalid wire-format data while unmarshaling TraceSpan", "class": "missing-schema", "name": "TraceSpan", "source": "protobuf"}
+{"line": "INFO loading configuration from /config/settings.ini", "class": "unknown", "name": "/config/settings.ini", "source": "Application"}
+{"line": "Warning  Unhealthy  49s (x39 over 11m)  kubelet  Startup probe failed: HTTP probe failed with statuscode: 429", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "[AdminClient clientId=adminclient-2] Connection to node 1 (10.110.69.130) could not be established. Cluster unavailable", "class": "connection", "name": "", "source": "Application"}
+{"line": "sshd[5874]: Accepted publickey for ubuntu from 10.86.96.84 port 50275 ssh2: RSA SHA256:424723072", "class": "unknown", "name": "ubuntu", "source": "sshd"}
+{"line": "INFO TLS configured: min_version=TLS1.2 cipher_suites=default cert=/etc/tls/tls.crt", "class": "unknown", "name": "/etc/tls/tls.crt", "source": "Application"}
+{"line": "Task :api:compileJava Download https://repo.maven.apache.org/maven2/rails/6.30.11/rails-8.15.12.jar", "class": "unknown", "name": "rails", "source": "Maven"}
+{"line": "IndexError: list index out of range in processBatch", "class": "program-defect", "name": "processBatch", "source": "Node.js"}
+{"line": "json: cannot unmarshal string into Go struct field Order.status of type int64", "class": "missing-schema", "name": "status", "source": "Application"}
+{"line": "getaddrinfo ENOTFOUND rabbitmq.messaging.svc", "class": "connection", "name": "", "source": "Application"}
+{"line": "Warning  Unhealthy  43s (x36 over 30m)  kubelet  Liveness probe failed: HTTP probe failed with statuscode: 401", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "json: unknown field \"order_total\"", "class": "missing-schema", "name": "order_total", "source": "Application"}
+{"line": "[19:05:10] [26] [ERROR] Connection in use: ('0.0.0.0', 1883)", "class": "port-in-use", "name": "1883", "source": "Application"}
+{"line": "2026/12/09 18:43:29 [emerg] 17#65: bind() to 0.0.0.0:5000 failed (98: Address already in use)", "class": "port-in-use", "name": "5000", "source": "nginx"}
+{"line": "[10:24:10] database connection pool initialized (min=1, max=10)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "Error decoding event: invalid wire type 10 for field status", "class": "missing-schema", "name": "status", "source": "Application"}
+{"line": "msgpack.exceptions.ExtraData: unpack(b) received extra data. schema mismatch decoding UserCreated", "class": "missing-schema", "name": "", "source": "Application"}
+{"line": "assertion failed: left == right at src/cache.rs:22", "class": "program-defect", "name": "cache", "source": "Application"}
+{"line": "2026/12/08 20:19:03 [error] 74#82: *60863 upstream prematurely closed connection while reading response header from upstream, client: 10.143.87.134, upstream: \"http://10.13.162.80:3000/\"", "class": "connection", "name": "", "source": "Application"}
+{"line": "[Note] Aborted connection 24835 to db: 'unconnected' user: 'unauthenticated' host: '10.177.102.88' (CLOSE_CONNECTION)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "java.net.BindException: Address already in use (Bind failed) 0.0.0.0/0.0.0.0:5000", "class": "port-in-use", "name": "5000", "source": "Java"}
+{"line": "Fatal error: Uncaught Error: Call to a member function save() on null in /var/www/renderPage.php:91", "class": "program-defect", "name": "renderPage", "source": "Node.js"}
+{"line": "dial tcp: lookup mysql-0.mysql on 10.96.0.10:53: no such host", "class": "connection", "name": "mysql-0.mysql", "source": "Application"}
+{"line": "E1225 03:00:39.763319 5895 kubelet.go:2196] \"SyncLoop (probe)\" probe=\"startup\" status=\"unhealthy\" pod=\"platform/catalog-6c7d5f9b8-q9m4z\"", "class": "unknown", "name": "catalog-6c7d5f9b8-q9m4z", "source": "Go"}
+{"line": "ajv: schema validation failed: data must have required property 'status'", "class": "missing-schema", "name": "status", "source": "Ajv"}
+{"line": "Error: listen EADDRINUSE: address already in use :::8081", "class": "port-in-use", "name": "8081", "source": "Node.js"}
+{"line": "com.fasterxml.jackson.databind.exc.InvalidFormatException: Cannot deserialize value of type `java.util.UUID` from String \"616\": UUID has to be represented by standard 36-char representation (customer_id)", "class": "missing-schema", "name": "customer_id", "source": "Jackson"}
+{"line": "kafka.common.KafkaStorageException: Disk error when trying to access log file on the disk /var/lib/kafka/data/orders-6", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "Traceback (most recent call last): File \"/app/worker.py\", line 235, in <module> ZeroDivisionError: division by zero", "class": "program-defect", "name": "ZeroDivisionError", "source": "Python"}
+{"line": "org.apache.kafka.common.errors.SerializationException: Error deserializing Avro message for id 362", "class": "missing-schema", "name": "Avro", "source": "Kafka"}
+{"line": "goose: successfully migrated database to version: 331", "class": "unknown", "name": "goose", "source": "goose"}
+{"line": "Downloading rails-9.28.4-py3-none-any.whl (5963 kB)", "class": "unknown", "name": "rails", "source": "Application"}
+{"line": "Unknown enum value 30 for enum OrderStatus; dropping field", "class": "missing-schema", "name": "", "source": "Application"}
+{"line": "java.util.ConcurrentModificationException at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1013)", "class": "program-defect", "name": "ConcurrentModificationException", "source": "Java"}
+{"line": "Liveness probe failed: Get \"http://10.111.238.209:8000/api/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/api/health", "source": "kubelet"}
+{"line": "pydantic_core._pydantic_core.ValidationError: 1 validation error for Event sku Field required [type=missing, input_value={}, input_type=dict]", "class": "missing-schema", "name": "sku", "source": "Pydantic"}
+{"line": "serde_json::Error: unknown variant `archived`, expected one of `pending`, `paid`, `failed` at line 1 column 48", "class": "missing-schema", "name": "serde_json", "source": "serde"}
+{"line": "9737:M 22 Dec 2026 01:18:58.235 # Background saving error", "class": "unknown", "name": "", "source": "Application"}
+{"line": "[AdminClient clientId=adminclient-1] Connection to node 1 (10.38.0.143) could not be established. Cluster unavailable", "class": "connection", "name": "", "source": "Application"}
+{"line": "Resolving registry.npmjs.org (registry.npmjs.org)... 10.52.200.226, 2606:4700::2934", "class": "unknown", "name": "registry.npmjs.org", "source": "npm"}
+{"line": "LOG:  could not bind IPv4 address \"0.0.0.0\": Address already in use | HINT:  Is another postmaster already running on port 4000? If not, wait a few seconds and retry.", "class": "port-in-use", "name": "4000", "source": "Application"}
+{"line": "Failed to start metrics endpoint: listen tcp :3000: bind: address already in use", "class": "port-in-use", "name": "3000", "source": "Go"}
+{"line": "com.google.protobuf.InvalidProtocolBufferException: Protocol message contained an invalid tag (zero) while parsing UserCreated", "class": "missing-schema", "name": "UserCreated", "source": "protobuf"}
+{"line": "Error: listen EADDRINUSE: address already in use :::5000", "class": "port-in-use", "name": "5000", "source": "Node.js"}
+{"line": "09:33:44 [pool-1-thread-1] INFO  Client - connected to broker-2:6379", "class": "unknown", "name": "broker-2", "source": "Application"}
+{"line": "Normal  Killing  19m  kubelet  Container catalog failed startup probe, will be restarted", "class": "unknown", "name": "catalog", "source": "kubelet"}
+{"line": "# Could not create server TCP listening socket *:1883: bind: Address already in use", "class": "port-in-use", "name": "1883", "source": "Application"}
+{"line": "Readiness probe failed: Get \"http://10.207.97.12:5000/readyz\": dial tcp 10.172.203.35:5000: connect: connection refused", "class": "unknown", "name": "5000", "source": "kubelet"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'id' (in renderPage)", "class": "program-defect", "name": "renderPage", "source": "Node.js"}
+{"line": "assertion failed: left == right at src/state.rs:229", "class": "program-defect", "name": "state", "source": "Application"}
+{"line": "#7 24.9 Fetching https://deb.debian.org/lodash", "class": "unknown", "name": "lodash", "source": "Application"}
+{"line": "com.google.protobuf.InvalidProtocolBufferException: While parsing a protocol message, the input ended unexpectedly in the middle of a field. (InventoryUpdate)", "class": "missing-schema", "name": "InventoryUpdate", "source": "protobuf"}
+{"line": "pool: acquire timeout after 10000ms waiting for connection to search-es.logging.svc:5432 (dial tcp: i/o timeout)", "class": "connection", "name": "search-es.logging.svc", "source": "Application"}
+{"line": "Exception in thread main: java.net.BindException: Address already in use; JMX remote port 3001 unavailable", "class": "port-in-use", "name": "3001", "source": "Java"}
+{"line": "Warning  Unhealthy  27s (x3 over 12m)  kubelet  Readiness probe failed: HTTP probe failed with statuscode: 500", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "Readiness probe failed: HTTP probe failed with statuscode: 503 body={\"status\":\"starting\",\"port\":5000}", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "E1107 06:12:38.174975 1428 prober.go:121] \"Probe failed\" probeType=\"Startup\" pod=\"default/orders-64c9d8b7f-j3c9d\" podUID=\"11479415-aaaa-4bcd\" containerName=\"orders\" probeResult=\"failure\" output=\"HTTP probe failed with statuscode: 404\"", "class": "unknown", "name": "orders-64c9d8b7f-j3c9d", "source": "Go"}
+{"line": "(98)Address already in use: AH00072: make_sock: could not bind to address [::]:11211", "class": "port-in-use", "name": "11211", "source": "Apache"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'id') at renderPage (/app/dist/index.js:49:9)", "class": "program-defect", "name": "renderPage", "source": "Node.js"}
+{"line": "Startup probe failed: Get \"http://10.123.113.74:7000/_health\": dial tcp 10.162.18.79:7000: connect: connection refused", "class": "unknown", "name": "7000", "source": "kubelet"}
+{"line": "Failed opening the temp RDB file temp-9961.rdb (in server root dir /var/lib/redis) for saving: Read-only file system", "class": "full-disk", "name": "/var/lib/redis", "source": "Redis"}
+{"line": "[ERROR] Can't start server: Bind on TCP/IP port: Address already in use [ERROR] Do you already have another mysqld server running on port: 9000 ?", "class": "port-in-use", "name": "9000", "source": "MySQL"}
+{"line": "Resolving deb.debian.org (deb.debian.org)... 10.53.132.195, 2606:4700::3412", "class": "unknown", "name": "deb.debian.org", "source": "Application"}
+{"line": "Startup probe failed: Get \"https://10.3.58.125:8888/_health\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/_health", "source": "kubelet"}
+{"line": "cluster_block_exception: blocked by: [FORBIDDEN/12/index read-only / allow delete (api)]", "class": "full-disk", "name": "allow delete", "source": "Elasticsearch"}
+{"line": "Liveness probe failed: tcp probe failed: dial tcp 10.205.187.51:8443: i/o timeout", "class": "unknown", "name": "8443", "source": "kubelet"}
+{"line": "Error: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" } binding 0.0.0.0:443", "class": "port-in-use", "name": "443", "source": "Node.js"}
+{"line": "Startup probe failed: tcp probe failed: dial tcp 10.238.186.74:8080: i/o timeout", "class": "unknown", "name": "8080", "source": "kubelet"}
+{"line": "Error: write EPIPE while sending request to upstream db-primary.internal", "class": "connection", "name": "db-primary.internal", "source": "Node.js"}
+{"line": "panic: sync: negative WaitGroup counter in main.parseHeader", "class": "program-defect", "name": "parseHeader", "source": "Go"}
+{"line": "Warning  Unhealthy  kubelet  Liveness probe failed: command \"curl -sf localhost:8000\" timed out", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "Liveness probe failed: Get \"http://10.140.185.73:8000/ping\": read tcp 10.80.121.195:53694->10.88.43.242:8000: read: connection reset by peer", "class": "unknown", "name": "8000", "source": "kubelet"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV: segmentation violation code=0x1 addr=0xac pc=0x354969] in main.handleRequest", "class": "program-defect", "name": "handleRequest", "source": "Go"}
+{"line": "ERROR: could not write block 3022 of temporary file: Disk quota exceeded", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "E1104 01:20:56.398257 2647 prober.go:104] \"Probe failed\" probeType=\"Startup\" pod=\"shop/catalog-64c9d8b7f-b2n8v\" podUID=\"59103265-aaaa-4bcd\" containerName=\"catalog\" probeResult=\"failure\" output=\"HTTP probe failed with statuscode: 500\"", "class": "unknown", "name": "catalog-64c9d8b7f-b2n8v", "source": "Go"}
+{"line": "[21:16:44] ERROR [LogDirFailureChannel]: Error while writing to checkpoint file /var/lib/kafka/data/replication-offset-checkpoint", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "# Could not create server TCP listening socket *:8761: bind: Address already in use", "class": "port-in-use", "name": "8761", "source": "Application"}
+{"line": "Error: getaddrinfo EAI_AGAIN search-es.logging.svc", "class": "connection", "name": "search-es.logging.svc", "source": "Node.js"}
+{"line": "ERROR: could not extend file \"base/65402/41679\": wrote only 2148 of 8192 bytes at block 87685", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "System.Net.Sockets.SocketException (98): Address already in use; failed to bind to address http://[::]:27017", "class": "port-in-use", "name": "27017", "source": "dotnet"}
+{"line": "670:M 16 Dec 2026 21:01:52.884 # Background saving error", "class": "unknown", "name": "", "source": "Application"}
+{"line": "E1228 22:18:18.865707 4051 prober.go:116] \"Probe failed\" probeType=\"Readiness\" pod=\"prod/orders-6c7d5f9b8-h5t6w\" podUID=\"94137693-aaaa-4bcd\" containerName=\"orders\" probeResult=\"failure\" output=\"HTTP probe failed with statuscode: 503\"", "class": "unknown", "name": "orders-6c7d5f9b8-h5t6w", "source": "Go"}
+{"line": "DEBUG server-side: client closed connection (10.26.105.25:41874)", "class": "unknown", "name": "", "source": "Application"}
+{"line": "AMQPConnectionError: Connection to pg-replica-2:5672 failed: [Errno 111] Connection refused", "class": "connection", "name": "pg-replica-2", "source": "RabbitMQ"}
+{"line": "jsonschema.exceptions.ValidationError: 'customer_id' is a required property", "class": "missing-schema", "name": "customer_id", "source": "jsonschema"}
+{"line": "ERROR unable to persist to disk: write /var/lib/journal/segment-006574.log: read-only file system", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "(node:7345) UnhandledPromiseRejectionWarning: Error: undefined is not a function", "class": "program-defect", "name": "UnhandledPromiseRejectionWarning", "source": "Node.js"}
+{"line": "WARN connection to rabbitmq lost, retrying in 1s ... retry 2 succeeded", "class": "unknown", "name": "rabbitmq", "source": "Application"}
+{"line": "Schema evolution failed: field created_at type changed from int to string in avro file", "class": "missing-schema", "name": "created_at", "source": "Avro"}
+{"line": "proto: OrderEvent: illegal tag 0 (wire type 5)", "class": "missing-schema", "name": "OrderEvent", "source": "protobuf"}
+{"line": "fatal error: all goroutines are asleep - deadlock! goroutine 1 [chan receive]: main.flushQueue", "class": "program-defect", "name": "flushQueue", "source": "Application"}
+{"line": "E09081623 wal: sync error: fsync /var/lib/etcd/member/wal/7-000000000000000b.wal: read-only file system", "class": "full-disk", "name": "", "source": "etcd"}
+{"line": "sshd[6786]: pam_unix(sshd:session): session opened for user root(uid=0) by (uid=0)", "class": "unknown", "name": "root", "source": "sshd"}
+{"line": "Status: Downloaded newer image for postgres:1.25", "class": "unknown", "name": "", "source": "Application"}
+{"line": "Liveness probe failed: HTTP probe failed with statuscode: 503 body={\"status\":\"DOWN\",\"port\":8443}", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "Applying migration `20211117233202_backfill_accounts`", "class": "unknown", "name": "backfill_accounts", "source": "Application"}
+{"line": "Liveness probe errored: rpc error: code = DeadlineExceeded desc = context deadline exceeded", "class": "unknown", "name": "", "source": "gRPC"}
+{"line": "ajv: schema validation failed: data must have required property 'email'", "class": "missing-schema", "name": "email", "source": "Ajv"}
+{"line": "2026-12-04 01:54:23.217 UTC [6082] LOG:  unexpected EOF on client connection with an open transaction", "class": "unknown", "name": "", "source": "Application"}
+{"line": "[ERROR] Can't start server: Bind on TCP/IP port: Address already in use [ERROR] Do you already have another mysqld server running on port: 3306 ?", "class": "port-in-use", "name": "3306", "source": "MySQL"}
+{"line": "Unhandled promise rejection: undefined", "class": "program-defect", "name": "Unhandled promise rejection", "source": "Node.js"}
+{"line": "json: cannot unmarshal string into Go struct field Order.created_at of type int64", "class": "missing-schema", "name": "created_at", "source": "Application"}
+{"line": "Failed opening the temp RDB file temp-2318.rdb (in server root dir /var/lib/redis) for saving: Read-only file system", "class": "full-disk", "name": "/var/lib/redis", "source": "Redis"}
+{"line": "rpc error: code = Internal desc = grpc: error unmarshalling request for PaymentRequest: proto: wrong wireType = 5 for field email", "class": "missing-schema", "name": "PaymentRequest", "source": "gRPC"}
+{"line": "Schema evolution failed: field sku type changed from int to string in parquet file", "class": "missing-schema", "name": "sku", "source": "Application"}
+{"line": "npm http fetch GET 200 https://registry.npmjs.org/lodash 712ms (cache miss)", "class": "unknown", "name": "lodash", "source": "npm"}
+{"line": "Normal  Killing  1m  kubelet  Container notifier failed liveness probe, will be restarted", "class": "unknown", "name": "notifier", "source": "kubelet"}
+{"line": "pymongo.errors.ServerSelectionTimeoutError: mongo-1.mongo:27017: [Errno -2] Name or service not known, Timeout: 30s", "class": "connection", "name": "Name or service not known", "source": "MongoDB"}
+{"line": "org.apache.kafka.common.errors.TimeoutException: Failed to update metadata after 60000 ms.", "class": "connection", "name": "metadata", "source": "Kafka"}
+{"line": "pydantic.error_wrappers.ValidationError: 1 validation error for OrderModel status   field required (type=value_error.missing)", "class": "missing-schema", "name": "status", "source": "Pydantic"}
+{"line": "INFO  HikariPool-3 - Start completed.", "class": "unknown", "name": "HikariPool", "source": "HikariCP"}
+{"line": "double free or corruption (!prev)", "class": "program-defect", "name": "double free", "source": "Application"}
+{"line": "Segmentation fault (core dumped) in renderPage", "class": "program-defect", "name": "renderPage", "source": "Application"}
+{"line": "java.net.UnknownHostException: rabbitmq.messaging.svc", "class": "connection", "name": "rabbitmq.messaging.svc", "source": "Java"}
+{"line": "Error starting userland proxy: listen tcp4 0.0.0.0:7000: bind: address already in use", "class": "port-in-use", "name": "7000", "source": "Go"}
+{"line": "RedisCluster: CLUSTERDOWN The cluster is down; no nodes reachable at rabbitmq.messaging.svc:6379", "class": "connection", "name": "rabbitmq.messaging.svc", "source": "Redis"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV: segmentation violation code=0x1 addr=0xfe pc=0x7045fb] in main.handleRequest", "class": "program-defect", "name": "handleRequest", "source": "Go"}
+{"line": "NoMethodError: undefined method `id' for nil:NilClass (app/services/processBatch.rb:60)", "class": "program-defect", "name": "processBatch", "source": "Node.js"}
+{"line": "org.sqlite.SQLiteException: [SQLITE_FULL]  A write could not complete because the disk is full (database or disk is full)", "class": "full-disk", "name": "SQLITE_FULL", "source": "SQLite"}
+{"line": "pool: acquire timeout after 10000ms waiting for connection to db-primary.internal:5432 (dial tcp: i/o timeout)", "class": "connection", "name": "db-primary.internal", "source": "Application"}
+{"line": "google.protobuf.message.DecodeError: Error parsing message with type 'InventoryUpdate'", "class": "missing-schema", "name": "InventoryUpdate", "source": "protobuf"}
+{"line": "com.google.protobuf.InvalidProtocolBufferException: While parsing a protocol message, the input ended unexpectedly in the middle of a field. (Heartbeat)", "class": "missing-schema", "name": "Heartbeat", "source": "protobuf"}
+{"line": "ERR connect to mysql-0.mysql:9200 failed: Connection timed out after 21s", "class": "connection", "name": "mysql-0.mysql", "source": "Application"}
+{"line": "Web server failed to start. Port 9090 was already in use.", "class": "port-in-use", "name": "9090", "source": "Application"}
+{"line": "event: type=Warning reason=Unhealthy object=pod/catalog-64c9d8b7f-h5t6w namespace=shop message=\"Readiness probe failed: HTTP probe failed with statuscode: 503\"", "class": "unknown", "name": "catalog-64c9d8b7f-h5t6w", "source": "kubelet"}
+{"line": "Download pypi.org/express/3.7.17/express-6.24.14.jar", "class": "unknown", "name": "express", "source": "pip"}
+{"line": "[vite] Error: Port 8080 is already in use", "class": "port-in-use", "name": "8080", "source": "Vite"}
+{"line": "ERROR: could not write block 655741 of temporary file: Disk full", "class": "full-disk", "name": "", "source": "Application"}
+{"line": "2129:C 02 Dec 2026 13:09:54.461 # Failed opening the RDB file temp-4530.rdb (in server root dir /redis-master-data) for saving: Read-only file system", "class": "full-disk", "name": "/redis-master-data", "source": "Redis"}
+{"line": "panic: sync: negative WaitGroup counter in main.renderPage", "class": "program-defect", "name": "renderPage", "source": "Go"}
+{"line": "2026-12-06T11:33:25Z WARN  worker: upstream mongo-1.mongo.svc.cluster.local unavailable, giving up after 9 attempts: connection reset by peer", "class": "connection", "name": "mongo-1.mongo.svc.cluster.local", "source": "MongoDB"}
+{"line": "HikariPool-1 - Exception during pool initialization. org.postgresql.util.PSQLException: Connection to search-es.logging.svc:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.", "class": "connection", "name": "search-es.logging.svc", "source": "HikariCP"}
+{"line": "E1224 05:24:09.849898 3420 prober.go:104] \"Probe failed\" probeType=\"Liveness\" pod=\"staging/worker-64c9d8b7f-x7k2p\" containerName=\"worker\" probeResult=\"failure\" output=\"Get \\\"http://10.183.45.121:5000/api/health\\\": dial tcp 10.77.192.77:8443: connect: connection refused\"", "class": "unknown", "name": "worker-64c9d8b7f-x7k2p", "source": "Go"}
+{"line": "Warning  Unhealthy  20s  kubelet  Readiness probe failed: mysqld is not ready", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "npm http fetch GET 200 https://registry.npmjs.org/guava 197ms (cache revalidated)", "class": "unknown", "name": "guava", "source": "npm"}
+{"line": "Error: EROFS: read-only file system, open '/app/data/6441.tmp'", "class": "full-disk", "name": "EROFS", "source": "Node.js"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"s\" is null at com.example.parseHeader(Service.java:193)", "class": "program-defect", "name": "parseHeader", "source": "Java"}
+{"line": "Warning  Unhealthy  9s  kubelet  Readiness probe failed: curl: (7) Failed to connect to localhost port 8080: Connection refused", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "E1117 06:53:08.370921 1721 kubelet.go:2177] \"SyncLoop (probe)\" probe=\"startup\" status=\"unhealthy\" pod=\"prod/user-svc-86f5b9c4d-b2n8v\"", "class": "unknown", "name": "user-svc-86f5b9c4d-b2n8v", "source": "Go"}
+{"line": "E1114 07:10:40.403070 5753 kubelet.go:2168] \"SyncLoop (probe)\" probe=\"readiness\" status=\"not ready\" pod=\"platform/search-7b4d6f8c5-h5t6w\"", "class": "unknown", "name": "search-7b4d6f8c5-h5t6w", "source": "Go"}
+{"line": "fastavro._schema_common.UnknownType: Address", "class": "missing-schema", "name": "Address", "source": "Avro"}
+{"line": "[15:50:05] ERROR [Log partition=orders-6, dir=/kafka/logs] Error while appending records: java.io.IOException: Disk quota exceeded", "class": "full-disk", "name": "/kafka/logs", "source": "Kafka"}
+{"line": "MongoServerSelectionError: connect ECONNREFUSED 10.108.139.149:27017, Server selection timed out after 30000 ms", "class": "connection", "name": "27017", "source": "MongoDB"}
+{"line": "serde_json::Error: missing field `customer_id` at line 1 column 22", "class": "missing-schema", "name": "customer_id", "source": "serde"}
+{"line": "Tomcat connector failed to start: Address already in use, port 8761", "class": "port-in-use", "name": "8761", "source": "Tomcat"}
+{"line": "org.apache.kafka.common.errors.SerializationException: Unknown magic byte!", "class": "missing-schema", "name": "magic byte", "source": "Kafka"}
+{"line": "Readiness probe errored: rpc error: code = DeadlineExceeded desc = context deadline exceeded", "class": "unknown", "name": "", "source": "gRPC"}
+{"line": "ajv: schema validation failed: data/order_total must be integer", "class": "missing-schema", "name": "order_total", "source": "Ajv"}
+{"line": "upstream connect error or disconnect/reset before headers. reset reason: connection failure, transport failure reason: delayed connect error: 111 cluster=payments-api.prod.svc", "class": "connection", "name": "payments-api.prod.svc", "source": "Application"}
+{"line": "panic: sync: negative WaitGroup counter in main.processBatch", "class": "program-defect", "name": "processBatch", "source": "Go"}
+{"line": "redis.exceptions.ConnectionError: Error 111 connecting to redis-0.redis:6379. Connection refused.", "class": "connection", "name": "6379", "source": "Redis"}
+{"line": "proto: cannot parse invalid wire-format data while unmarshaling OrderEvent", "class": "missing-schema", "name": "OrderEvent", "source": "protobuf"}
+{"line": "docker: Error response from daemon: driver failed programming external connectivity on endpoint web: Bind for 0.0.0.0:5000 failed: port is already allocated.", "class": "port-in-use", "name": "5000", "source": "Docker"}
+{"line": "# Failed listening on port 5672 (tcp), aborting.", "class": "port-in-use", "name": "5672", "source": "Application"}
+{"line": "pymongo.errors.ServerSelectionTimeoutError: mongo-0.mongo:27017: [Errno -2] Name or service not known, Timeout: 30s", "class": "connection", "name": "Name or service not known", "source": "MongoDB"}
+{"line": "KeyError: 'meta' raised in resolveUser", "class": "program-defect", "name": "resolveUser", "source": "Node.js"}
+{"line": "Liveness probe failed: Get \"https://10.231.27.112:9000/api/health\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "/api/health", "source": "kubelet"}
+{"line": "HTTP request sent, awaiting response... 200 OK Length: 74170762 (32M) [application/octet-stream]", "class": "unknown", "name": "", "source": "Application"}
+{"line": "[16:44:54] [39] [ERROR] Connection in use: ('0.0.0.0', 4000)", "class": "port-in-use", "name": "4000", "source": "Application"}
+{"line": "Connecting to deb.debian.org (deb.debian.org)|10.41.20.29|:443... connected.", "class": "unknown", "name": "deb.debian.org", "source": "Application"}
+{"line": "WARN connection to redis-cache lost, retrying in 2s ... retry 3 succeeded", "class": "unknown", "name": "redis-cache", "source": "Redis"}
+{"line": "Startup probe failed: Get \"http://10.222.94.194:5000/ping\": dial tcp 10.168.130.10:5000: connect: connection refused", "class": "unknown", "name": "5000", "source": "kubelet"}
+{"line": "MySQL server has gone away (host mysql-0.mysql)", "class": "connection", "name": "mysql-0.mysql", "source": "MySQL"}
+{"line": "org.apache.avro.AvroTypeException: Found string, expecting int, missing required field currency", "class": "missing-schema", "name": "currency", "source": "Avro"}
+{"line": "event: type=Warning reason=Unhealthy object=pod/cart-7b4d6f8c5-b2n8v namespace=shop message=\"Readiness probe failed: HTTP probe failed with statuscode: 500\"", "class": "unknown", "name": "cart-7b4d6f8c5-b2n8v", "source": "kubelet"}
+{"line": "error: failed to write journal: read-only file system (journal: /var/lib/pgdata/wal)", "class": "full-disk", "name": "journal", "source": "Application"}
+{"line": "2026/12/05 16:59:56 [error] 93#67: *3752 upstream prematurely closed connection while reading response header from upstream, client: 10.95.213.63, upstream: \"http://10.43.124.108:3000/\"", "class": "connection", "name": "", "source": "Application"}
+{"line": "Warning  Unhealthy  kubelet  Liveness probe failed: command \"mysqladmin ping -h 127.0.0.1\" timed out", "class": "unknown", "name": "", "source": "kubelet"}
+{"line": "com.google.protobuf.InvalidProtocolBufferException: Protocol message contained an invalid tag (zero) while parsing OrderEvent", "class": "missing-schema", "name": "OrderEvent", "source": "protobuf"}
+{"line": "[engine] ERROR: disk is full, cannot flush memtable to /var/lib/db/sst", "class": "full-disk", "name": "", "source": "Application"}

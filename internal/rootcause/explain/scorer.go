@@ -37,6 +37,9 @@ type outcome struct {
 	edits        []inventory.FieldChange
 	text         string
 	veto         string
+	// capped marks a cause read from one log line by the log reader:
+	// it is worded as likely, never as certain (scorer_logline.go).
+	capped bool
 }
 
 // said reports whether the scorer found anything.
@@ -88,6 +91,7 @@ type scored struct {
 func (v *view) score(c *candidate) scored {
 	out := scored{c: c}
 	total := priorOf(c)
+	likely := false
 	for _, s := range scorers {
 		if v.s.Ablation.skips(s.name) {
 			continue
@@ -100,6 +104,7 @@ func (v *view) score(c *candidate) scored {
 			out.veto = o.veto
 		}
 		total += o.weight
+		likely = likely || o.capped && o.weight > 0
 		out.contributions = append(out.contributions, Contribution{
 			Scorer: s.name, Code: o.code, Count: o.count, Total: o.total,
 			Fields: o.fields, Edits: o.edits, Weight: o.weight,
@@ -128,6 +133,9 @@ func (v *view) score(c *candidate) scored {
 	}
 	if v.releaseUnclaimed(c) {
 		total = min(total, ReleaseUnclaimedMaxConfidence)
+	}
+	if likely {
+		total = min(total, rootcause.RivalCap)
 	}
 	out.raw = total
 	out.confidence = min(max(total, 0), 1)

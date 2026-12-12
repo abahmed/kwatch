@@ -1,0 +1,464 @@
+{"line": "[01-Mar-2026 10:00:00] NOTICE: ready to handle connections", "class": "unknown", "name": "", "source": "php-fpm"}
+{"line": "time=\"2026-03-01T10:00:00Z\" level=info msg=\"Configuration loaded from file: /etc/traefik/traefik.yml\"", "class": "unknown", "name": "/etc/traefik/traefik.yml", "source": "Traefik"}
+{"line": "2026-05-23T12:56:42Z pid=1 tid=gx1 ERROR: Redis::CommandError: NOAUTH Authentication required.", "class": "rejected-credentials", "name": "NOAUTH", "source": "Sidekiq"}
+{"line": "Errno::ENOSPC: No space left on device @ rb_sysopen - /rails/tmp/cache/bootsnap/load-path-cache", "class": "full-disk", "name": "/rails/tmp", "source": "Rails"}
+{"line": "[2026-07-07 07:07:08 +0000] [1] [ERROR] Retrying in 1 second. [2026-07-07 07:07:09 +0000] [1] [ERROR] Can't connect to ('0.0.0.0', 8080)", "class": "port-in-use", "name": "8080", "source": "gunicorn"}
+{"line": "Error: adapting config using caddyfile: /etc/caddy/Caddyfile:9 - Error during parsing: unrecognized directive: reverse_prox", "class": "invalid-setting", "name": "/etc/caddy/Caddyfile", "source": "caddy"}
+{"line": "com.mongodb.MongoTimeoutException: Timed out after 30000 ms while waiting to connect. Client view of cluster state is {type=UNKNOWN, servers=[{address=mongodb:27017, type=UNKNOWN, state=CONNECTING}]", "class": "connection", "name": "mongodb:27017", "source": "Quarkus"}
+{"line": "\"GET /healthz HTTP/1.1\" 200 2", "class": "unknown", "name": "/healthz", "source": "Django"}
+{"line": "time=\"2026-03-01T10:00:00Z\" level=info msg=\"Starting provider *docker.Provider\"", "class": "unknown", "name": "", "source": "Traefik"}
+{"line": "info  - Loaded env from /app/.env.production", "class": "unknown", "name": "/app/.env.production", "source": "Next.js"}
+{"line": "configmaps is forbidden: User \"system:anonymous\" cannot list resource \"configmaps\" in API group \"\" in the namespace \"kube-system\"", "class": "forbidden", "name": "configmaps", "source": "webhook"}
+{"line": "django.db.utils.ProgrammingError: relation \"app_user\" does not exist LINE 1: SELECT \"app_user\".\"id\" FROM \"app_user\" LIMIT 21", "class": "missing-schema", "name": "app_user", "source": "Django"}
+{"line": "SEVERE [main] org.apache.tomcat.util.digester.Digester.fatalError Parse Fatal Error at line 42 column 17: The element type \"Connector\" must be terminated by the matching end-tag \"</Connector>\". in /usr/local/tomcat/conf/server.xml", "class": "invalid-setting", "name": "server.xml", "source": "Tomcat"}
+{"line": "[2026-12-12 12:12:12.121][1][warning][config] failed to read file /var/run/secrets/tls/key.pem: Permission denied", "class": "forbidden", "name": "/var/run/secrets/tls", "source": "Envoy"}
+{"line": "ERROR: lost connection to upstream queue; lost its dependency on amqp-broker", "class": "connection", "name": "lost its dependency", "source": "Python"}
+{"line": "PermissionError: [Errno 1] Operation not permitted: '/etc/ssl/private/key.pem'", "class": "forbidden", "name": "/etc/ssl/private", "source": "requests"}
+{"line": "TypeError: unsupported operand type(s) for +: 'int' and 'str'", "class": "program-defect", "name": "TypeError", "source": "FastAPI"}
+{"line": "E0301 10:00:00.000001       1 reflector.go:138] pkg/mod/k8s.io/client-go/tools/cache/reflector.go:169: Failed to watch *v1.Pod: failed to list *v1.Pod: pods is forbidden: User \"system:serviceaccount:apps:ctrl\" cannot list resource \"pods\" in API group \"\" at the cluster scope", "class": "forbidden", "name": "pods", "source": "operator"}
+{"line": "2026-08-12T23:01:01Z DEBUG 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet : GET \"/actuator/health\", parameters={}", "class": "unknown", "name": "/actuator/health", "source": "Spring Boot"}
+{"line": "[2026-03-01T10:00:00.000Z] \"GET /api/v1/items HTTP/1.1\" 200 - 0 512 7 6 \"-\" \"curl/8.4.0\" \"a1b2\" \"api.example.com\" \"10.0.0.8:8080\"", "class": "unknown", "name": "", "source": "Envoy"}
+{"line": "[2026-03-01 10:00:05.000][1][info][upstream] cds: add 3 cluster(s), remove 0 cluster(s)", "class": "unknown", "name": "", "source": "Envoy"}
+{"line": "[2026-01-09 12:12:12 +0000] [14] [ERROR] Error handling request upstream timed out", "class": "connection", "name": "upstream", "source": "gunicorn"}
+{"line": "FailedScheduling: 0/5 nodes are available: 5 node(s) had untolerated taint {dedicated: gpu}", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Error: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" } binding 0.0.0.0:8443", "class": "port-in-use", "name": "8443", "source": "tokio"}
+{"line": "Not Found: /favicon.ico", "class": "unknown", "name": "/favicon.ico", "source": "Django"}
+{"line": "Error: Custom { kind: InvalidInput, error: \"no private keys found in key.pem\" }", "class": "certificate", "name": "key.pem", "source": "actix"}
+{"line": "npm ERR! signal SIGTERM", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "java.io.IOException: No space left on device at java.base/java.io.FileOutputStream.writeBytes(Native Method)", "class": "full-disk", "name": "", "source": "Spring Boot"}
+{"line": "[ALERT] 100/101010 (1) : config : 'bind :443' : unable to load SSL certificate from PEM file '/etc/haproxy/certs/site.pem'.", "class": "certificate", "name": "/etc/haproxy/certs/site.pem", "source": "HAProxy"}
+{"line": "2026/06/06 06:06:06 context canceled", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "2026/03/01 10:00:00 write /var/lib/data/wal-000231: no space left on device", "class": "full-disk", "name": "/var/lib/data", "source": "Go net"}
+{"line": "System.Security.Authentication.AuthenticationException: The remote certificate is invalid because of errors in the certificate chain: UntrustedRoot", "class": "certificate", "name": "AuthenticationException", "source": "ASP.NET Core"}
+{"line": "Error: ENOSPC: no space left on device, write", "class": "full-disk", "name": "ENOSPC", "source": "Express"}
+{"line": "failed calling webhook \"mutate.example.io\": failed to call webhook: Post \"https://hook.ns.svc:443/mutate?timeout=10s\": x509: certificate is valid for hook.other.svc, not hook.ns.svc", "class": "certificate", "name": "x509", "source": "webhook"}
+{"line": "/entrypoint.sh: line 4: 11 Killed java -jar app.jar", "class": "unknown", "name": "", "source": "bash"}
+{"line": "MongooseError: Schema hasn't been registered for model \"Order\".", "class": "missing-schema", "name": "", "source": "Express"}
+{"line": "bash: /usr/local/bin/start.sh: Permission denied", "class": "forbidden", "name": "/usr/local/bin/start.sh", "source": "bash"}
+{"line": "OOMKilled", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Errno::EDQUOT: Disk quota exceeded @ rb_sysopen - /tmp/sidekiq-4a1", "class": "full-disk", "name": "/tmp", "source": "Sidekiq"}
+{"line": "2026-03-12T07:34:34Z  WARN 1 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default", "class": "unknown", "name": "", "source": "Spring Boot"}
+{"line": "[01-Mar-2026 10:05:00] WARNING: [pool www] server reached pm.max_children setting (5), consider raising it", "class": "unknown", "name": "pm.max_children", "source": "php-fpm"}
+{"line": "System.NullReferenceException: Object reference not set to an instance of an object.", "class": "program-defect", "name": "NullReferenceException", "source": "ASP.NET Core"}
+{"line": "org.apache.kafka.common.errors.KafkaStorageException: Error while writing to checkpoint file /var/lib/kafka/data/recovery-point-offset-checkpoint: No space left on device", "class": "full-disk", "name": "/var/lib/kafka", "source": "Netty"}
+{"line": "fatal: unable to access 'https://git.corp.local/x.git/': server certificate verification failed. CAfile: /etc/ssl/certs/ca-bundle.crt CRLfile: none", "class": "certificate", "name": "ca-bundle.crt", "source": "sh"}
+{"line": "django.db.utils.OperationalError: (2006, 'MySQL server has gone away') mysql-0", "class": "connection", "name": "mysql-0", "source": "Django"}
+{"line": "ArgumentError: Missing `secret_key_base` for 'production' environment, set this string with `bin/rails credentials:edit` (SECRET_KEY_BASE)", "class": "invalid-setting", "name": "SECRET_KEY_BASE", "source": "Rails"}
+{"line": "npm ERR! Error: EACCES: permission denied, mkdir '/home/node/.npm/_cacache'", "class": "forbidden", "name": "/home/node/.npm", "source": "axios"}
+{"line": "error: failed to bind 0.0.0.0:3030: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" }", "class": "port-in-use", "name": "3030", "source": "axum"}
+{"line": "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "django.core.exceptions.ImproperlyConfigured: The SECRET_KEY setting must not be empty.", "class": "invalid-setting", "name": "SECRET_KEY", "source": "django"}
+{"line": "JsonWebTokenError: invalid signature", "class": "rejected-credentials", "name": "JsonWebTokenError", "source": "Express"}
+{"line": "SystemStackError: stack level too deep", "class": "program-defect", "name": "SystemStackError", "source": "Rails"}
+{"line": "[ALERT] 112/091522 (1) : parsing [/usr/local/etc/haproxy/haproxy.cfg:21] : unknown keyword 'bakend' in 'listen' section", "class": "invalid-setting", "name": "/usr/local/etc/haproxy/haproxy.cfg", "source": "haproxy"}
+{"line": "ssl.SSLError: [SSL] PEM lib (_ssl.c:3862) /certs/server.pem", "class": "certificate", "name": "PEM", "source": "Django"}
+{"line": "System.UnauthorizedAccessException: Access to the path '/var/lib/app/state' is denied. ---> System.IO.IOException: Permission denied", "class": "forbidden", "name": "/var/lib/app", "source": "ASP.NET Core"}
+{"line": "GET https://api.example.com/v1/items 200 OK", "class": "unknown", "name": "", "source": "axios"}
+{"line": "Error: Redis(AuthenticationFailed) WRONGPASS invalid username-password pair", "class": "rejected-credentials", "name": "", "source": "tokio"}
+{"line": "nodes is forbidden: User \"system:serviceaccount:monitoring:exporter\" cannot list resource \"nodes\" in API group \"\" at the cluster scope", "class": "forbidden", "name": "nodes", "source": "operator"}
+{"line": "[2026-07-08T04:05:11Z] production.ERROR: The stream or file \"/var/www/storage/logs/laravel.log\" could not be opened in append mode: Failed to open stream: Permission denied", "class": "forbidden", "name": "/var/www/storage", "source": "Laravel"}
+{"line": "System.Net.Sockets.SocketException (111): Connection refused 10.0.0.9:1433", "class": "connection", "name": "10.0.0.9:1433", "source": "Kestrel"}
+{"line": "[2026-03-03 03:03:03,333: ERROR/MainProcess] Pool callback raised exception: ProgrammingError('relation \"tasks_result\" does not exist')", "class": "missing-schema", "name": "tasks_result", "source": "celery"}
+{"line": "2026-12-09T15:53:44Z  INFO tower_http::trace::on_response: finished processing request latency=1 ms status=200", "class": "unknown", "name": "", "source": "axum"}
+{"line": "2026/05/05 05:05:05 grpc server stopped: graceful stop complete", "class": "unknown", "name": "", "source": "grpc-go"}
+{"line": "[UnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason \"TypeError: x is undefined\".]", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "redis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.", "class": "connection", "name": "redis", "source": "FastAPI"}
+{"line": "org.apache.avro.AvroTypeException: Found com.acme.Order, expecting com.acme.OrderV2, missing required field currency", "class": "missing-schema", "name": "avro", "source": "Java"}
+{"line": "ERROR sqlx::query: error returned from database: relation \"tenants\" does not exist", "class": "missing-schema", "name": "tenants", "source": "axum"}
+{"line": "Back-off pulling image \"registry.example.com/app:1.2.3\"", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Tomcat started on port 8080 (http) with context path ''", "class": "unknown", "name": "", "source": "Spring Boot"}
+{"line": "java.util.ConcurrentModificationException at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1096)", "class": "program-defect", "name": "ConcurrentModificationException", "source": "Spring Boot"}
+{"line": "Back-off restarting failed container", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Web server failed to start. Port 8081 was already in use. Action: Identify and stop the process that's listening on port 8081 or configure this application to listen on another port (management.server.port)", "class": "port-in-use", "name": "management.server.port", "source": "Spring Boot"}
+{"line": "AssertionError: expected non-empty batch", "class": "program-defect", "name": "AssertionError", "source": "Python"}
+{"line": "panic: assignment to entry in nil map", "class": "program-defect", "name": "panic", "source": "webhook"}
+{"line": "Container exited with exit code 143", "class": "unknown", "name": "", "source": "sh"}
+{"line": "[FATAL tini (1)] exec app failed: No such file or directory", "class": "unknown", "name": "", "source": "tini"}
+{"line": "level=info ts=2026-03-04T05:06:07Z caller=main.go:112 msg=\"Server is ready to receive web requests.\"", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "Waiting for postgres to be ready...", "class": "unknown", "name": "", "source": "bash"}
+{"line": "2026/03/01 10:00:00 server listening on :8080", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "ERROR app::store: failed to persist /var/lib/app/state.json: Disk quota exceeded (os error 122)", "class": "full-disk", "name": "/var/lib/app", "source": "axum"}
+{"line": "exec /usr/local/bin/app: exec format error", "class": "unknown", "name": "/usr/local/bin/app", "source": "sh"}
+{"line": "wait-for-it.sh: timeout occurred after waiting 60 seconds for db:5432", "class": "connection", "name": "db:5432", "source": "bash"}
+{"line": "[2026-08-08 01:01:01.001][22][debug][jwt] Jwt verification fails: Jwt is expired; responding 401 Jwt is not in the form of Header.Payload.Signature", "class": "rejected-credentials", "name": "", "source": "Envoy"}
+{"line": "[2026-08-15T15:30:19Z] production.INFO: Scheduled task started: reports:daily", "class": "unknown", "name": "", "source": "Laravel"}
+{"line": "2026-09-04T11:39:01Z  INFO 1 --- [           main] c.a.demo.DemoApplication : Started DemoApplication in 7.412 seconds (process running for 8.1)", "class": "unknown", "name": "", "source": "Spring Boot"}
+{"line": "nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)", "class": "port-in-use", "name": "0.0.0.0:80", "source": "nginx"}
+{"line": "[INFO  tini (1)] Spawned child process 7", "class": "unknown", "name": "", "source": "tini"}
+{"line": "requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='pay.example.org', port=443): Read timed out. (read timeout=10)", "class": "connection", "name": "pay.example.org", "source": "requests"}
+{"line": "Picked up JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0", "class": "unknown", "name": "", "source": "Java"}
+{"line": "KeyError: 'user_id'", "class": "program-defect", "name": "KeyError", "source": "Django"}
+{"line": "[next-auth][error][CALLBACK_CREDENTIALS_JWT_ERROR] CredentialsSignin", "class": "rejected-credentials", "name": "CredentialsSignin", "source": "Next.js"}
+{"line": "INFO [main] org.apache.coyote.AbstractProtocol.pause Pausing ProtocolHandler [\"http-nio-8080\"]", "class": "unknown", "name": "", "source": "Tomcat"}
+{"line": "10.0.0.5 - - [01/Mar/2026:10:00:00 +0000] \"GET /healthz HTTP/1.1\" 200 2 \"-\" \"kube-probe/1.29\"", "class": "unknown", "name": "/healthz", "source": "nginx"}
+{"line": "DEBUG:urllib3.connectionpool:Starting new HTTPS connection (1): api.example.com:443", "class": "unknown", "name": "", "source": "requests"}
+{"line": "sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column users.email_verified does not exist", "class": "missing-schema", "name": "users.email_verified", "source": "FastAPI"}
+{"line": "2026-06-11T22:22:38Z pid=1 tid=gp4 ERROR: PG::UndefinedColumn: ERROR:  column \"jobs.queue_name\" does not exist", "class": "missing-schema", "name": "jobs", "source": "Sidekiq"}
+{"line": "DEBUG io.netty.util.internal.PlatformDependent - Platform: Linux", "class": "unknown", "name": "", "source": "Netty"}
+{"line": "rpc error: code = Unauthenticated desc = invalid token", "class": "rejected-credentials", "name": "Unauthenticated", "source": "grpc-go"}
+{"line": "thread 'actix-rt|system:0|arbiter:0' error: table `posts` has no column named `slug`", "class": "missing-schema", "name": "", "source": "actix"}
+{"line": "2026/12/28 16:39:41 [emerg] 1#1: bind() to [::]:443 failed (98: Address already in use)", "class": "port-in-use", "name": "[::]:443", "source": "nginx"}
+{"line": "System.InvalidOperationException: The ConnectionString property has not been initialized. (ConnectionStrings:Default)", "class": "invalid-setting", "name": "ConnectionStrings:Default", "source": "ASP.NET Core"}
+{"line": "npm ERR! code E401 npm ERR! Unable to authenticate, your authentication token seems to be invalid.", "class": "rejected-credentials", "name": "npm", "source": "node-fetch"}
+{"line": "{\"level\":\"error\",\"ts\":1767268800.3,\"logger\":\"tls.obtain\",\"msg\":\"could not get certificate from issuer\",\"identifier\":\"app.example.com\",\"error\":\"x509: certificate signed by unknown authority\"}", "class": "certificate", "name": "tls.obtain", "source": "Caddy"}
+{"line": "Error: Invalid next.config.js options detected: \"images.domains\" should be array, in next.config.js", "class": "invalid-setting", "name": "next.config.js", "source": "Next.js"}
+{"line": "AxiosError: getaddrinfo ENOTFOUND api.partner.io { code: 'ENOTFOUND'}", "class": "connection", "name": "ENOTFOUND", "source": "axios"}
+{"line": "System.IndexOutOfRangeException: Index was outside the bounds of the array.", "class": "program-defect", "name": "IndexOutOfRangeException", "source": "ASP.NET Core"}
+{"line": "signal: killed", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "[Nest] 9  - 03/03/2026, 3:03:03 AM   ERROR [FileLogger] Error: EROFS: read-only file system, open '/usr/src/app/logs/app.log'", "class": "full-disk", "name": "/usr/src/app/logs", "source": "NestJS"}
+{"line": "MemoryError", "class": "unknown", "name": "", "source": "Python"}
+{"line": "Unhandled exception. System.ArgumentException: IDX10703: Unable to decode the header, configuration value Jwt:Key is null or empty.", "class": "invalid-setting", "name": "Jwt:Key", "source": "ASP.NET Core"}
+{"line": "gunicorn: error: argument -w/--workers: invalid int value: 'four'", "class": "invalid-setting", "name": "--workers", "source": "gunicorn"}
+{"line": "[2026-09-09 09:09:09 +0000] [1] [ERROR] Error: No space left on device: /tmp/wgunicorn-xx9a2c", "class": "full-disk", "name": "/tmp", "source": "gunicorn"}
+{"line": "[Nest] 5  - 04/04/2026, 4:04:04 PM   ERROR [FileService] Error: EACCES: permission denied, mkdir '/app/dist/tmp'", "class": "forbidden", "name": "/app/dist", "source": "NestJS"}
+{"line": "2026/01/25 16:19:41 [warn] 22#22: *7 an upstream response is buffered to a temporary file /var/cache/nginx/proxy_temp/1/00/0000000001 while reading upstream", "class": "unknown", "name": "", "source": "nginx"}
+{"line": "MongoServerError: Authentication failed.", "class": "rejected-credentials", "name": "MongoServerError", "source": "Express"}
+{"line": "Errno::EACCES: Permission denied @ dir_s_mkdir - /rails/storage/tmp", "class": "forbidden", "name": "/rails/storage", "source": "Rails"}
+{"line": "[Nest] 17  - 02/02/2026, 2:02:02 PM   ERROR [NestApplication] Error: listen EADDRINUSE: address already in use :::3001", "class": "port-in-use", "name": "3001", "source": "NestJS"}
+{"line": "warning envoy config StreamAggregatedResources gRPC config stream closed: 14, upstream connect error or disconnect/reset before headers. reset reason: connection failure, localhost:15020", "class": "connection", "name": "localhost:15020", "source": "sidecar"}
+{"line": "Error: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" } 127.0.0.1:8088", "class": "port-in-use", "name": "8088", "source": "actix"}
+{"line": "Error: listen EADDRINUSE: address already in use :::3000", "class": "port-in-use", "name": "EADDRINUSE", "source": "Express"}
+{"line": "SEVERE [main] org.apache.catalina.core.StandardService.initInternal Failed to initialize connector [Connector[AJP/1.3-8009]] LifecycleException: Protocol handler initialization failed: java.net.BindException: Address already in use", "class": "port-in-use", "name": "8009", "source": "Tomcat"}
+{"line": "OpenSSL::SSL::SSLError: SSL_connect returned=1 errno=0 peeraddr=10.0.1.9:443 state=error: certificate verify failed (certificate has expired)", "class": "certificate", "name": "OpenSSL::SSL::SSLError", "source": "Rails"}
+{"line": "x509: certificate is valid for ingress.local, not api.example.com", "class": "certificate", "name": "api.example.com", "source": "Go net"}
+{"line": "requests.exceptions.SSLError: HTTPSConnectionPool(host='api.internal.corp', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain')))", "class": "certificate", "name": "SSLError", "source": "requests"}
+{"line": "info xdsproxy connected to upstream XDS server: istiod.istio-system.svc:15012", "class": "unknown", "name": "", "source": "sidecar"}
+{"line": "operation error S3: PutObject, https response error StatusCode: 403, RequestID: 8F2C, api error InvalidAccessKeyId: The AWS Access Key Id you provided does not exist in our records.", "class": "rejected-credentials", "name": "InvalidAccessKeyId", "source": "Go net"}
+{"line": "thread 'tokio-runtime-worker' panicked at src/handlers.rs:58:17: called `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "panicked at", "source": "tokio"}
+{"line": "nginx: [warn] the \"user\" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:2", "class": "unknown", "name": "", "source": "nginx"}
+{"line": "requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://api.github.com/user", "class": "rejected-credentials", "name": "", "source": "requests"}
+{"line": "- Gracefully stopping, waiting for requests to finish", "class": "unknown", "name": "", "source": "Puma"}
+{"line": "[2026-07-07 07:07:07 +0000] [1] [ERROR] Connection in use: ('0.0.0.0', 8000)", "class": "port-in-use", "name": "", "source": "gunicorn"}
+{"line": "info: Microsoft.Hosting.Lifetime[0] Application started. Press Ctrl+C to shut down.", "class": "unknown", "name": "", "source": "Kestrel"}
+{"line": "ActiveRecord::AdapterNotSpecified: database configuration does not specify adapter (config/database.yml)", "class": "invalid-setting", "name": "config/database.yml", "source": "Rails"}
+{"line": "System.IO.IOException: Failed to bind to address http://[::]:5000: address already in use.", "class": "port-in-use", "name": "5000", "source": "Kestrel"}
+{"line": "F0301 10:10:00.000001       1 main.go:99] leaderelection lost", "class": "unknown", "name": "", "source": "leader election"}
+{"line": "[core] [Channel #3] Channel Connectivity change to TRANSIENT_FAILURE, last error: connection error: desc = \"transport: Error while dialing: dial tcp: lookup orders on 10.0.0.2:53: no such host\" orders:50051", "class": "connection", "name": "orders:50051", "source": "grpc-go"}
+{"line": "MySQLdb.OperationalError: (1045, \"Access denied for user 'webapp'@'172.18.0.5' (using password: YES)\")", "class": "rejected-credentials", "name": "", "source": "Django"}
+{"line": "[Nest] 28  - 03/01/2026, 10:00:12 AM   ERROR [ExceptionHandler] Config validation error: \"JWT_SECRET\" is required", "class": "invalid-setting", "name": "JWT_SECRET", "source": "NestJS"}
+{"line": "INFO:     10.1.1.1:50122 - \"GET /api/me HTTP/1.1\" 401 Unauthorized", "class": "rejected-credentials", "name": "401", "source": "FastAPI"}
+{"line": "{\"level\":\"error\",\"ts\":1767268800.2,\"logger\":\"tls\",\"msg\":\"unable to write cert to /data/caddy/certificates/x.crt: no space left on device\"}", "class": "full-disk", "name": "/data/caddy", "source": "Caddy"}
+{"line": "I0301 10:00:00.000001       1 handler.go:41] Admission review uid=2a1c allowed=true", "class": "unknown", "name": "", "source": "webhook"}
+{"line": "curl: (7) Failed to connect to 10.0.0.2 port 8443 after 1002 ms: Couldn't connect to server", "class": "connection", "name": "", "source": "TLS client"}
+{"line": "Error: invalid peer certificate: UnknownIssuer", "class": "certificate", "name": "", "source": "tokio"}
+{"line": "Error: Os { code: 28, kind: StorageFull, message: \"No space left on device\" } while writing /data/db/segment-17.log", "class": "full-disk", "name": "/data/db", "source": "tokio"}
+{"line": "Usage:   app serve [flags]", "class": "unknown", "name": "", "source": "cobra"}
+{"line": "{\"level\":\"error\",\"ts\":\"2026-01-08T01:35:54Z\",\"logger\":\"setup\",\"msg\":\"unable to get WatchNamespace, the environment variable WATCH_NAMESPACE must be set\"}", "class": "invalid-setting", "name": "WATCH_NAMESPACE", "source": "operator"}
+{"line": "Error: error:0480006C:PEM routines::no start line ERR_OSSL_PEM_NO_START_LINE", "class": "certificate", "name": "ERR_OSSL_PEM_NO_START_LINE", "source": "Express"}
+{"line": "System.Net.Http.HttpRequestException: The SSL connection could not be established. RemoteCertificateNameMismatch, RemoteCertificateChainErrors", "class": "certificate", "name": "RemoteCertificateNameMismatch", "source": "ASP.NET Core"}
+{"line": "Error: db error: FATAL: password authentication failed for user \"rustsvc\"", "class": "rejected-credentials", "name": "", "source": "actix"}
+{"line": "2026-06-15T18:59:29Z ERROR 1 --- [nio-8080-exec-4] HikariPool-1 - Connection is not available, request timed out after 30000ms.", "class": "connection", "name": "HikariPool-1", "source": "Spring Boot"}
+{"line": "[01-Mar-2026 10:00:00] NOTICE: fpm is running, pid 1", "class": "unknown", "name": "", "source": "php-fpm"}
+{"line": "info: Microsoft.AspNetCore.Hosting.Diagnostics[2] Request finished HTTP/1.1 GET http://10.0.0.4:8080/healthz - 200 - text/plain 1.2ms", "class": "unknown", "name": "/healthz", "source": "ASP.NET Core"}
+{"line": "[2026-03-01 10:00:00.123][1][critical][main] [source/server/server.cc:131] error initializing configuration '/etc/envoy/envoy.yaml': unable to read file: /etc/envoy/envoy.yaml", "class": "invalid-setting", "name": "/etc/envoy/envoy.yaml", "source": "envoy"}
+{"line": "sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) server closed the connection unexpectedly This probably means the server terminated abnormally before or while processing the request.", "class": "connection", "name": "sqlalchemy", "source": "Flask"}
+{"line": "System.InvalidOperationException: An error was generated for warning 'Microsoft.EntityFrameworkCore.Migrations.PendingModelChangesWarning': The model for context 'AppDbContext' has pending changes. Pending model changes", "class": "missing-schema", "name": "Pending model changes", "source": "Kestrel"}
+{"line": "AxiosError: self-signed certificate in certificate chain code: SELF_SIGNED_CERT_IN_CHAIN", "class": "certificate", "name": "SELF_SIGNED_CERT_IN_CHAIN", "source": "axios"}
+{"line": "2026/02/03 04:05:06 invalid HTTP_TIMEOUT \"10 seconds\": time: unknown unit \" seconds\" in duration \"10 seconds\"", "class": "invalid-setting", "name": "HTTP_TIMEOUT", "source": "net/http"}
+{"line": "* Listening on http://0.0.0.0:3000", "class": "unknown", "name": "", "source": "Puma"}
+{"line": "[05-Mar-2026 09:12:01] ERROR: [/usr/local/etc/php-fpm.d/www.conf:12] unknown entry 'pm.max_childern'", "class": "invalid-setting", "name": "/usr/local/etc/php-fpm.d/www.conf", "source": "php-fpm"}
+{"line": "time=\"2026-03-03T03:03:03Z\" level=error msg=\"Unable to save ACME data to /letsencrypt/acme.json: write /letsencrypt/acme.json: no space left on device\"", "class": "full-disk", "name": "/letsencrypt/acme.json", "source": "Traefik"}
+{"line": "[2026-03-01 10:00:00,200: INFO/MainProcess] celery@worker-1 ready.", "class": "unknown", "name": "", "source": "celery"}
+{"line": "ActiveModel::MissingAttributeError: missing attribute 'avatar_url' for User", "class": "missing-schema", "name": "avatar_url", "source": "Rails"}
+{"line": "(node:1) [DEP0040] DeprecationWarning: The `punycode` module is deprecated.", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "{\"level\":\"info\",\"ts\":\"2026-03-01T10:00:01Z\",\"msg\":\"Starting workers\",\"controller\":\"widget\",\"worker count\":1}", "class": "unknown", "name": "", "source": "operator"}
+{"line": "Error: class uri 'myapp.wsgi:applicaton' invalid or not found", "class": "invalid-setting", "name": "myapp.wsgi:applicaton", "source": "gunicorn"}
+{"line": "Server listening on port 3000", "class": "unknown", "name": "3000", "source": "Express"}
+{"line": "[ALERT] 100/101010 (1) : Starting frontend GLOBAL: cannot create UNIX socket (Permission denied) [/var/run/haproxy.sock]", "class": "forbidden", "name": "/var/run/haproxy.sock", "source": "HAProxy"}
+{"line": "Error: failed to parse LISTEN_ADDR \"0.0.0.0:80a\": invalid socket address syntax", "class": "invalid-setting", "name": "LISTEN_ADDR", "source": "tokio"}
+{"line": "Microsoft.Data.SqlClient.SqlException (0x80131904): Login failed for user 'appsvc'.", "class": "rejected-credentials", "name": "Login failed", "source": "ASP.NET Core"}
+{"line": "OSError: [Errno 98] Address already in use (port 5555)", "class": "port-in-use", "name": "", "source": "celery"}
+{"line": "initdb: error: could not write to file \"/var/lib/postgresql/data/base/1/1259\": No space left on device", "class": "full-disk", "name": "/var/lib/postgresql/data", "source": "sh"}
+{"line": "\u2a2f Failed to start server Error: listen EADDRINUSE: address already in use :::4000", "class": "port-in-use", "name": "4000", "source": "Next.js"}
+{"line": "org.springframework.boot.context.properties.bind.BindException: Failed to bind properties under 'server.port' to java.lang.Integer", "class": "invalid-setting", "name": "server.port", "source": "Spring Boot"}
+{"line": "/docker-entrypoint.sh: line 7: LICENSE_KEY: LICENSE_KEY must be set", "class": "invalid-setting", "name": "LICENSE_KEY", "source": "sh"}
+{"line": "io.netty.channel.unix.Errors$NativeIoException: bind(..) failed: Address already in use 0.0.0.0:9000", "class": "port-in-use", "name": "9000", "source": "Netty"}
+{"line": "nginx: [emerg] \"worker_connections\" directive is not allowed here in /etc/nginx/nginx.conf:3", "class": "invalid-setting", "name": "worker_connections", "source": "nginx"}
+{"line": "[Nest] 12  - 08/08/2026, 8:08:08 AM   WARN [ExceptionsHandler] UnauthorizedException: Unauthorized", "class": "rejected-credentials", "name": "UnauthorizedException", "source": "NestJS"}
+{"line": "Error: Database is uninitialized and superuser password is not specified. You must specify POSTGRES_PASSWORD to a non-empty value", "class": "invalid-setting", "name": "POSTGRES_PASSWORD", "source": "bash"}
+{"line": "INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)", "class": "unknown", "name": "", "source": "FastAPI"}
+{"line": "curl: (23) Failure writing output to destination, passed 1370 returned 0 /tmp/certs/ca.pem", "class": "full-disk", "name": "/tmp/certs", "source": "TLS client"}
+{"line": "RangeError: Maximum call stack size exceeded", "class": "program-defect", "name": "RangeError", "source": "axios"}
+{"line": "ERROR: Could not install packages due to an OSError: [Errno 28] No space left on device", "class": "full-disk", "name": "", "source": "requests"}
+{"line": "TypeError: Invalid URL: baseURL is \"undefined/api/v1/users\"", "class": "invalid-setting", "name": "baseURL", "source": "axios"}
+{"line": "I0301 10:00:00.000001       1 reconciler.go:77] Reconciling Widget default/w1", "class": "unknown", "name": "", "source": "operator"}
+{"line": "Errno::EROFS: Read-only file system @ rb_sysopen - /rails/log/production.log", "class": "full-disk", "name": "/rails/log", "source": "Rails"}
+{"line": "thread 'main' panicked at src/state.rs:12:30: already borrowed: BorrowMutError", "class": "program-defect", "name": "already borrowed", "source": "tokio"}
+{"line": "level=fatal msg=\"fatal error config file: open /etc/app/config.yaml: no such file or directory\"", "class": "invalid-setting", "name": "/etc/app/config.yaml", "source": "viper"}
+{"line": "kotlin.UninitializedPropertyAccessException: lateinit property repo has not been initialized", "class": "program-defect", "name": "", "source": "Kotlin"}
+{"line": "Failed to pull image \"ghcr.io/acme/api:latest\": rpc error: code = NotFound desc = failed to pull and unpack image", "class": "unknown", "name": "", "source": "sh"}
+{"line": "2026/05/01 04:26:34 [crit] 9#9: *71 SSL_do_handshake() failed (SSL: error:0A000412:SSL routines::sslv3 alert bad certificate:SSL alert number 42) while SSL handshaking, client: 10.2.3.4", "class": "certificate", "name": "SSL_do_handshake", "source": "nginx"}
+{"line": "[2026-06-02 03:03:03,041: ERROR/MainProcess] consumer: Cannot connect to redis://redis-broker:6379/0: Error -3 connecting to redis-broker:6379. Temporary failure in name resolution..", "class": "connection", "name": "redis-broker", "source": "celery"}
+{"line": "The node was low on resource: ephemeral-storage. Container app was using 2Gi", "class": "unknown", "name": "", "source": "sh"}
+{"line": "2026-07-02T06:04:13Z INFO starting kwatch-demo version=1.4.2 commit=9f3c2ab", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "[2026-10-04T15:03:13Z] production.ERROR: Unauthenticated. {\"exception\":\"[object] (Illuminate\\\\Auth\\\\AuthenticationException(code: 0): Unauthenticated.)\"}", "class": "rejected-credentials", "name": "Unauthenticated", "source": "Laravel"}
+{"line": "[WARNING] 100/101010 (7) : Server bk_web/web1 is DOWN, reason: Layer4 connection problem, info: \"Connection refused\", check duration: 0ms. 0 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.", "class": "connection", "name": "bk_web", "source": "HAProxy"}
+{"line": "botocore.exceptions.ClientError: An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation: The security token included in the request is invalid.", "class": "rejected-credentials", "name": "", "source": "Flask"}
+{"line": "ERROR reqwest::connect: tcp connect error: Connection timed out (os error 110) to 172.20.1.1:443", "class": "connection", "name": "tcp connect error", "source": "axum"}
+{"line": "UnboundLocalError: local variable 'resp' referenced before assignment", "class": "program-defect", "name": "UnboundLocalError", "source": "requests"}
+{"line": "nginx: [emerg] mkdir() \"/var/cache/nginx/client_temp\" failed (13: Permission denied)", "class": "forbidden", "name": "/var/cache/nginx/client_temp", "source": "nginx"}
+{"line": "E0301 10:00:00.000001       1 leaderelection.go:330] error retrieving resource lock ns/lock: leases.coordination.k8s.io \"lock\" is forbidden: User \"system:serviceaccount:ns:sa\" cannot get resource \"leases\" in API group \"coordination.k8s.io\" in the namespace \"ns\"", "class": "forbidden", "name": "leases", "source": "leader election"}
+{"line": "I0301 10:10:00.000001       1 leaderelection.go:285] failed to renew lease kube-system/my-operator: timed out waiting for the condition", "class": "unknown", "name": "", "source": "leader election"}
+{"line": "ERR command traefik error error=\"field not found, node: entryPoints\"", "class": "invalid-setting", "name": "entryPoints", "source": "traefik"}
+{"line": "level=info msg=\"Starting sidecar\" version=0.9.1", "class": "unknown", "name": "", "source": "sidecar"}
+{"line": "nginx: [emerg] open() \"/var/run/nginx.pid\" failed (13: Permission denied)", "class": "forbidden", "name": "/var/run/nginx.pid", "source": "nginx"}
+{"line": "PHP Fatal error:  Uncaught TypeError: Argument 1 passed to App\\Mailer::send() must be of the type array, null given in /var/www/app/Mailer.php:14", "class": "program-defect", "name": "", "source": "php-fpm"}
+{"line": "127.0.0.1 - - [01/Mar/2026 10:00:00] \"GET / HTTP/1.1\" 200 -", "class": "unknown", "name": "", "source": "Flask"}
+{"line": "javax.net.ssl.SSLHandshakeException: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target", "class": "certificate", "name": "PKIX", "source": "Spring Boot"}
+{"line": "Received SIGTERM, shutting down", "class": "unknown", "name": "", "source": "bash"}
+{"line": "2026-06-20T18:20:08Z ERROR failed to start metrics server: listen tcp 0.0.0.0:9090: bind: address already in use", "class": "port-in-use", "name": "0.0.0.0:9090", "source": "Go net"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'username'", "class": "program-defect", "name": "AttributeError", "source": "Django"}
+{"line": "nc: Address already in use 8125", "class": "port-in-use", "name": "8125", "source": "sh"}
+{"line": "touch: cannot touch '/data/.ready': Read-only file system", "class": "full-disk", "name": "touch", "source": "sh"}
+{"line": "nginx: [emerg] cannot load certificate \"/etc/nginx/ssl/site.crt\": PEM_read_bio_X509_AUX() failed (SSL: error:0480006C:PEM routines::no start line)", "class": "certificate", "name": "PEM_read_bio_X509_AUX", "source": "nginx"}
+{"line": "TokenExpiredError: jwt expired", "class": "rejected-credentials", "name": "TokenExpiredError", "source": "Express"}
+{"line": "OSError: [Errno 28] No space left on device: '/var/run/celery/worker1.pid'", "class": "full-disk", "name": "/var/run/celery", "source": "celery"}
+{"line": "[Nest] 1  - 03/01/2026, 10:00:01 AM     LOG [NestApplication] Nest application successfully started +4ms", "class": "unknown", "name": "", "source": "NestJS"}
+{"line": "2026/06/05 22:34:58 [notice] 1#1: signal 15 (SIGTERM) received, exiting", "class": "unknown", "name": "", "source": "nginx"}
+{"line": "2026-11-19T21:52:28Z error: Request failed with status code 401 Unauthorized on POST /oauth/token", "class": "rejected-credentials", "name": "Unauthorized", "source": "Express"}
+{"line": "Mysql2::Error: Table 'blog.comments' doesn't exist", "class": "missing-schema", "name": "", "source": "Puma"}
+{"line": "2026-02-09T15:44:42Z ERROR migrate: no migration found for version 9: read down for version 9 migrations/: file does not exist", "class": "missing-schema", "name": "", "source": "Go net"}
+{"line": "ValueError: too many values to unpack (expected 2)", "class": "program-defect", "name": "ValueError", "source": "celery"}
+{"line": "Error 1054 (42S22): Unknown column 'deleted_at' in 'where clause'", "class": "missing-schema", "name": "deleted_at", "source": "Go net"}
+{"line": "pq: password authentication failed for user \"app_user\"", "class": "rejected-credentials", "name": "app_user", "source": "Go net"}
+{"line": "__  ____  __  _____   ___  __ ____  ______    --/ __ \\/ / / / _ | / _ \\/ //_/ / / / __/", "class": "unknown", "name": "", "source": "Quarkus"}
+{"line": "fatal error: all goroutines are asleep - deadlock!", "class": "program-defect", "name": "deadlock", "source": "Go net"}
+{"line": "ERROR: Invalid REDIS_URL: bad URI(is not URI?): \"redis:/redis-master 6379\"", "class": "invalid-setting", "name": "REDIS_URL", "source": "Sidekiq"}
+{"line": "[WARNING] 100/101010 (1) : Exiting Master process...", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "OSError: [Errno 98] Address already in use", "class": "port-in-use", "name": "", "source": "Flask"}
+{"line": "[Error: SQLITE_ERROR: no such table: tokens] { errno: 1, code: 'SQLITE_ERROR' }", "class": "missing-schema", "name": "SQLITE_ERROR", "source": "Express"}
+{"line": "INFO [main] org.apache.catalina.startup.Catalina.start Server startup in [4321] milliseconds", "class": "unknown", "name": "", "source": "Tomcat"}
+{"line": "2026-03-08T21:14:00Z ERROR Post \"https://hooks.example.net/\": x509: certificate has expired or is not yet valid: current time 2026-03-01T10:00:00Z is after 2026-02-27T00:00:00Z", "class": "certificate", "name": "expired", "source": "Go net"}
+{"line": "io.quarkus.runtime.QuarkusBindException: Port(s) already bound: 8080: Address already in use", "class": "port-in-use", "name": "8080", "source": "Quarkus"}
+{"line": "2026-04-16T21:34:27Z [ERROR/MainProcess] consumer: Cannot connect to amqp://guest:**@rabbitmq:5672//: [Errno 111] Connection refused.", "class": "connection", "name": "rabbitmq", "source": "celery"}
+{"line": "[2026-01-01 01:01:01.001][14][debug][connection] TLS error: 268435581:SSL routines:OPENSSL_internal:CERTIFICATE_VERIFY_FAILED", "class": "certificate", "name": "CERTIFICATE_VERIFY_FAILED", "source": "Envoy"}
+{"line": "2026-01-04T00:36:09Z info: POST /api/orders 201 88ms", "class": "unknown", "name": "", "source": "Express"}
+{"line": "panic: runtime error: index out of range [3] with length 3", "class": "program-defect", "name": "index out of range", "source": "Go net"}
+{"line": "2026-02-02T23:44:19Z WARN upstream registry returned 401 Unauthorized for GET https://registry.example.com/v2/", "class": "rejected-credentials", "name": "401 Unauthorized", "source": "net/http"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [recovered]", "class": "program-defect", "name": "panic", "source": "Caddy"}
+{"line": "2026-02-28T06:39:24Z  INFO 1 --- [ionShutdownHook] o.s.b.w.e.tomcat.GracefulShutdown : Commencing graceful shutdown. Waiting for active requests to complete", "class": "unknown", "name": "", "source": "Spring Boot"}
+{"line": "[2026-03-01 10:00:00.000][1][info][main] [source/server/server.cc:868] starting main dispatch loop", "class": "unknown", "name": "", "source": "Envoy"}
+{"line": "ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1006)", "class": "certificate", "name": "CERTIFICATE_VERIFY_FAILED", "source": "Python"}
+{"line": "[2026-02-23T08:33:23Z] production.WARNING: Deprecated: Creation of dynamic property App\\Models\\User::$token is deprecated", "class": "unknown", "name": "", "source": "Laravel"}
+{"line": "level=error msg=\"cannot create temp file\" err=\"open /tmp/upload-8841: no space left on device\"", "class": "full-disk", "name": "/tmp", "source": "Go net"}
+{"line": "System.InvalidCastException: Unable to cast object of type 'System.String' to type 'System.Int32'.", "class": "program-defect", "name": "InvalidCastException", "source": "Kestrel"}
+{"line": "envconfig.Process: assigning PORT to Port: converting \"eighty\" to type int. details: strconv.ParseInt: parsing \"eighty\": invalid syntax", "class": "invalid-setting", "name": "PORT", "source": "envconfig"}
+{"line": "java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5", "class": "program-defect", "name": "ArrayIndexOutOfBoundsException", "source": "Quarkus"}
+{"line": "java.io.FileNotFoundException: /deployments/config/app.properties (Permission denied)", "class": "forbidden", "name": "/deployments", "source": "Quarkus"}
+{"line": "You have 3 unapplied migration(s). Your project may not work properly until you apply the migrations for app(s): admin, auth. django_migrations", "class": "missing-schema", "name": "django_migrations", "source": "Django"}
+{"line": "{\"level\":\"error\",\"msg\":\"secrets \\\"db-creds\\\" is forbidden: User \\\"system:serviceaccount:default:app\\\" cannot get resource \\\"secrets\\\" in API group \\\"\\\" in the namespace \\\"default\\\"\"}", "class": "forbidden", "name": "secrets", "source": "operator"}
+{"line": "info Envoy proxy is ready", "class": "unknown", "name": "", "source": "sidecar"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by '3f9a1c2b7d10' (alembic_version)", "class": "missing-schema", "name": "alembic_version", "source": "Flask"}
+{"line": "java.nio.file.FileSystemException: /work/data/index.lock: Disk quota exceeded", "class": "full-disk", "name": "/work/data", "source": "Quarkus"}
+{"line": "time=\"2026-07-07T07:07:07Z\" level=error msg=\"500 Internal Server Error\" error=\"dial tcp 10.42.0.9:80: connect: connection refused\"", "class": "connection", "name": "10.42.0.9:80", "source": "Traefik"}
+{"line": "OSError: [Errno 28] No space left on device: '/var/tmp/django_cache/1a2b.djcache'", "class": "full-disk", "name": "/var/tmp", "source": "Django"}
+{"line": "standard_init_linux.go:228: exec user process caused: exec format error", "class": "unknown", "name": "", "source": "sh"}
+{"line": "[ALERT] 100/101010 (1) : Starting frontend stats: cannot bind socket [0.0.0.0:8404]", "class": "port-in-use", "name": "0.0.0.0:8404", "source": "HAProxy"}
+{"line": "time=\"2026-03-03T03:03:03Z\" level=error msg=\"Panic recovered: runtime error: slice bounds out of range [5:3]\"", "class": "program-defect", "name": "", "source": "Traefik"}
+{"line": "Error: That port is already in use.", "class": "port-in-use", "name": "", "source": "Django"}
+{"line": "panic: runtime error: slice bounds out of range [:8] with capacity 5", "class": "program-defect", "name": "slice bounds", "source": "grpc-go"}
+{"line": "[2026-08-19T14:04:53Z] production.ERROR: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'app.migrations' doesn't exist", "class": "missing-schema", "name": "migrations", "source": "Laravel"}
+{"line": "warn  - You have enabled experimental feature (appDir) in next.config.js", "class": "unknown", "name": "", "source": "Next.js"}
+{"line": "curl: (28) Operation timed out after 5001 milliseconds with 0 bytes received", "class": "unknown", "name": "", "source": "TLS client"}
+{"line": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Integer", "class": "program-defect", "name": "ClassCastException", "source": "Spring Boot"}
+{"line": "I0301 10:00:15.000001       1 leaderelection.go:260] successfully acquired lease kube-system/my-operator", "class": "unknown", "name": "", "source": "leader election"}
+{"line": "java.io.IOException: keystore password was incorrect keystore.p12", "class": "certificate", "name": "keystore.p12", "source": "Spring Boot"}
+{"line": "PHP Warning:  mkdir(): Permission denied in /var/www/html/src/Cache.php on line 41", "class": "forbidden", "name": "", "source": "php-fpm"}
+{"line": "SEVERE [http-nio-8080-exec-6] org.apache.catalina.core.StandardWrapperValve.invoke Servlet.service() for servlet [dispatcherServlet] threw exception java.io.IOException: No space left on device /usr/local/tomcat/temp", "class": "full-disk", "name": "/usr/local/tomcat/temp", "source": "Tomcat"}
+{"line": "Error: EACCES: permission denied, open '/app/config/local.json'", "class": "forbidden", "name": "EACCES", "source": "Express"}
+{"line": "Liveness probe failed: HTTP probe failed with statuscode: 503", "class": "unknown", "name": "", "source": "Spring Boot"}
+{"line": "[2026-05-05 05:05:05,505: CRITICAL/MainProcess] Unrecoverable error: AccessRefused(403, 'ACCESS_REFUSED - Login was refused using authentication mechanism PLAIN.', (0, 0), '')", "class": "rejected-credentials", "name": "", "source": "celery"}
+{"line": "failed to listen: listen tcp :50051: bind: address already in use", "class": "port-in-use", "name": "50051", "source": "grpc-go"}
+{"line": "[2026-03-03 03:03:03.003][1][warning][config] gRPC config for type.googleapis.com/envoy.config.listener.v3.Listener rejected: error adding listener '0.0.0.0:10000': cannot bind '0.0.0.0:10000': Address already in use", "class": "port-in-use", "name": "0.0.0.0:10000", "source": "Envoy"}
+{"line": "I0301 10:00:00.000001       1 main.go:70] Received SIGTERM, shutting down webhook server", "class": "unknown", "name": "", "source": "webhook"}
+{"line": "2026-02-14T13:04:15Z [ERROR/MainProcess] Invalid broker URL: CELERY_BROKER_URL is empty", "class": "invalid-setting", "name": "CELERY_BROKER_URL", "source": "celery"}
+{"line": "entrypoint: running database migrations", "class": "unknown", "name": "", "source": "bash"}
+{"line": "[next-auth][warn][NEXTAUTH_URL] Please set NEXTAUTH_URL to the canonical URL of your site", "class": "invalid-setting", "name": "NEXTAUTH_URL", "source": "Next.js"}
+{"line": "PermissionError: [Errno 13] Permission denied: '/var/www/media/uploads/photo.png'", "class": "forbidden", "name": "/var/www/media", "source": "Django"}
+{"line": "error: You must be logged in to the server (Unauthorized)", "class": "rejected-credentials", "name": "Unauthorized", "source": "webhook"}
+{"line": "Exited with code 137", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Post \"https://api.stripe.com/v1/charges\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)", "class": "connection", "name": "api.stripe.com", "source": "net/http"}
+{"line": "chmod: changing permissions of '/var/lib/data': Operation not permitted", "class": "forbidden", "name": "chmod", "source": "sh"}
+{"line": "Proxy stats started.", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "s6-svscan: warning: unable to iopause: Interrupted system call", "class": "unknown", "name": "", "source": "s6"}
+{"line": "org.flywaydb.core.api.FlywayException: Found non-empty schema(s) \"public\" but no schema history table. Use baseline() or set baselineOnMigrate to true. V3__init.sql", "class": "missing-schema", "name": "V3__init.sql", "source": "Quarkus"}
+{"line": "TypeError: fetch is not a function", "class": "program-defect", "name": "TypeError", "source": "node-fetch"}
+{"line": "level=info msg=\"shutting down gracefully\" signal=terminated", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "[Nest] 31  - 02/02/2026, 2:20:20 PM   ERROR [ExceptionsHandler] QueryFailedError: column User.phone does not exist", "class": "missing-schema", "name": "", "source": "NestJS"}
+{"line": "2026/03/27 13:55:35 [crit] 5#5: *2 pwrite() \"/var/cache/nginx/proxy_temp/3/00/0000000003\" failed (28: No space left on device) while reading upstream", "class": "full-disk", "name": "/var/cache/nginx", "source": "nginx"}
+{"line": "2026-08-06T03:21:38Z INFO http request method=GET path=/healthz status=200 duration=410\u00b5s", "class": "unknown", "name": "/healthz", "source": "Go net"}
+{"line": "ssl.SSLError: [SSL: KEY_VALUES_MISMATCH] key values mismatch (_ssl.c:4109) --ssl-keyfile", "class": "certificate", "name": "--ssl-keyfile", "source": "uvicorn"}
+{"line": "info: Microsoft.Hosting.Lifetime[0] Application is shutting down...", "class": "unknown", "name": "", "source": "Kestrel"}
+{"line": "Errno::ENOSPC: No space left on device @ rb_sysopen - /tmp/puma.state", "class": "full-disk", "name": "/tmp/puma.state", "source": "Puma"}
+{"line": "Address already in use Port 5001 is in use by another program. Either identify and stop that program, or start the server with a different port.", "class": "port-in-use", "name": "Port 5001", "source": "Flask"}
+{"line": "System.UnauthorizedAccessException: Access to the path '/app/keys/key-9a.xml' is denied.", "class": "forbidden", "name": "/app/keys", "source": "ASP.NET Core"}
+{"line": "2026/03/17 00:13:33 [notice] 1#1: start worker processes", "class": "unknown", "name": "", "source": "nginx"}
+{"line": "django.db.utils.OperationalError: no such column: accounts_profile.last_login_ip", "class": "missing-schema", "name": "last_login_ip", "source": "Django"}
+{"line": "ERROR:    [Errno 98] error while attempting to bind on address ('0.0.0.0', 8001): address already in use", "class": "port-in-use", "name": "8001", "source": "uvicorn"}
+{"line": "no healthy upstream", "class": "connection", "name": "no healthy upstream", "source": "Envoy"}
+{"line": "[Consumer clientId=consumer-1, groupId=g1] Connection to node -1 (kafka-1/10.8.0.4:9092) could not be established. Broker may not be available.", "class": "connection", "name": "", "source": "Spring Boot"}
+{"line": "Error: unable to verify the first certificate code: UNABLE_TO_VERIFY_LEAF_SIGNATURE", "class": "certificate", "name": "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "source": "Node.js"}
+{"line": "SEVERE [main] org.apache.catalina.startup.HostConfig.deployWAR Error deploying web application archive [/usr/local/tomcat/webapps/app.war] java.io.FileNotFoundException: (Permission denied)", "class": "forbidden", "name": "/usr/local/tomcat/webapps", "source": "Tomcat"}
+{"line": "django.db.migrations.exceptions.InconsistentMigrationHistory: Migration admin.0001_initial is applied before its dependency auth.0042_add_index on database 'default'.", "class": "missing-schema", "name": "0042_add_index", "source": "Django"}
+{"line": "Liveness probe failed: HTTP probe failed with statuscode: 500", "class": "unknown", "name": "", "source": "sh"}
+{"line": "[2026-03-01 10:00:09 +0000] [1] [CRITICAL] WORKER TIMEOUT (pid:8)", "class": "unknown", "name": "", "source": "gunicorn"}
+{"line": "E0301 10:00:00.000001       1 runtime.go:79] Observed a panic: \"invalid memory address or nil pointer dereference\"", "class": "program-defect", "name": "panic", "source": "leader election"}
+{"line": "2026/05/23 13:22:43 [emerg] 1#1: open() \"/var/log/nginx/access.log\" failed (30: Read-only file system)", "class": "full-disk", "name": "/var/log/nginx", "source": "nginx"}
+{"line": "[2026-10-04T07:40:40Z] production.ERROR: Database connection [mysql] not configured: DB_HOST is empty", "class": "invalid-setting", "name": "DB_HOST", "source": "Laravel"}
+{"line": "[2026-04-04 04:04:04 +0000] [1] [ERROR] Retrying in 1 second. PermissionError: [Errno 13] Permission denied: /run/gunicorn.sock", "class": "forbidden", "name": "/run/gunicorn.sock", "source": "gunicorn"}
+{"line": "unable to set up health check endpoint: listen tcp :8081: bind: address already in use", "class": "port-in-use", "name": "8081", "source": "leader election"}
+{"line": "time=\"2026-06-06T06:06:06Z\" level=error msg=\"error while starting server: listen tcp :8080: bind: address already in use\" entryPointName=web", "class": "port-in-use", "name": ":8080", "source": "Traefik"}
+{"line": "FetchError: request to http://redis-cache:8080/get failed, reason: getaddrinfo EAI_AGAIN redis-cache", "class": "connection", "name": "redis-cache", "source": "node-fetch"}
+{"line": "Unhandled exception. System.IO.IOException: Failed to bind to address https://0.0.0.0:7001: address already in use.", "class": "port-in-use", "name": "7001", "source": "ASP.NET Core"}
+{"line": "[01-Mar-2026 10:00:00] ERROR: unable to bind listening socket for address '127.0.0.1:9000': Address already in use (98)", "class": "port-in-use", "name": "9000", "source": "php-fpm"}
+{"line": "panic: runtime error: integer divide by zero", "class": "program-defect", "name": "divide", "source": "Go net"}
+{"line": "System.IO.IOException: Read-only file system : '/home/app/.aspnet/DataProtection-Keys'", "class": "full-disk", "name": "/home/app/.aspnet", "source": "ASP.NET Core"}
+{"line": "2026-11-06T03:37:36Z ERROR ping failed: dial tcp 10.12.4.8:3306: i/o timeout", "class": "connection", "name": "10.12.4.8", "source": "Go net"}
+{"line": "2026-12-26T07:12:33Z pid=1 tid=gp8 WARN: Sidekiq is shutting down, waiting up to 25 seconds for jobs to finish", "class": "unknown", "name": "", "source": "Sidekiq"}
+{"line": "{\"level\":\"info\",\"ts\":1767268800.0,\"msg\":\"serving initial configuration\"}", "class": "unknown", "name": "", "source": "Caddy"}
+{"line": "rpc error: code = Unavailable desc = connection error: desc = \"transport: authentication handshake failed: tls: failed to verify certificate: x509: certificate signed by unknown authority\"", "class": "certificate", "name": "x509", "source": "grpc-go"}
+{"line": "PermissionError: [Errno 13] Permission denied: '/var/log/api/access.log'", "class": "forbidden", "name": "/var/log/api", "source": "FastAPI"}
+{"line": "level=error msg=\"open /etc/app/tls.key: permission denied\"", "class": "forbidden", "name": "/etc/app/tls.key", "source": "Go net"}
+{"line": "GET /health 200 3.412 ms - 15", "class": "unknown", "name": "/health", "source": "Express"}
+{"line": "[WARN  tini (1)] Tini is not running as PID 1 and isn't registered as a child subreaper.", "class": "unknown", "name": "", "source": "tini"}
+{"line": "time=\"2026-02-02T02:02:02Z\" level=debug msg=\"Authentication failed: 401 Unauthorized\" middlewareName=auth@file", "class": "rejected-credentials", "name": "", "source": "Traefik"}
+{"line": "*************************** APPLICATION FAILED TO START ***************************  Description:  Web server failed to start. Port 8080 was already in use.", "class": "port-in-use", "name": "8080", "source": "Spring Boot"}
+{"line": "[Nest] 4  - 06/06/2026, 6:06:06 PM   ERROR Error: Hostname/IP does not match certificate's altnames: Host: svc.internal. is not in the cert's altnames: DNS:svc.example.com", "class": "certificate", "name": "", "source": "NestJS"}
+{"line": "MongoServerSelectionError: connect ECONNREFUSED mongo-0.mongo:27017", "class": "connection", "name": "mongo-0.mongo:27017", "source": "Express"}
+{"line": "http: TLS handshake error from 10.1.2.3:54022: remote error: tls: unknown certificate", "class": "certificate", "name": "handshake", "source": "net/http"}
+{"line": "* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384", "class": "unknown", "name": "", "source": "TLS client"}
+{"line": "com.microsoft.sqlserver.jdbc.SQLServerException: Login failed for user 'sa'.", "class": "rejected-credentials", "name": "sa", "source": "Spring Boot"}
+{"line": "[Error: read ECONNRESET] { errno: -104, code: 'ECONNRESET', syscall: 'read' }", "class": "connection", "name": "ECONNRESET", "source": "Next.js"}
+{"line": "OSError: [Errno 28] No space left on device", "class": "full-disk", "name": "", "source": "Flask"}
+{"line": "Error: listen EADDRINUSE 127.0.0.1:5000", "class": "port-in-use", "name": "5000", "source": "Express"}
+{"line": "failed calling webhook \"validate.example.io\": failed to call webhook: Post \"https://webhook-svc.ns.svc:443/validate?timeout=10s\": dial tcp 10.0.7.7:443: connect: connection refused", "class": "connection", "name": "webhook-svc.ns.svc:443", "source": "webhook"}
+{"line": "PermissionError: [Errno 13] Permission denied: '/var/run/celery/beat-schedule'", "class": "forbidden", "name": "/var/run/celery", "source": "celery"}
+{"line": "ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'db.prod'.", "class": "certificate", "name": "", "source": "Flask"}
+{"line": "info: Microsoft.Hosting.Lifetime[14] Now listening on: http://[::]:8080", "class": "unknown", "name": "", "source": "ASP.NET Core"}
+{"line": "WARN  [io.qua.config] (main) Unrecognized configuration key \"quarkus.foo.bar\" was provided; it will be ignored", "class": "unknown", "name": "", "source": "Quarkus"}
+{"line": "org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ORDERS]", "class": "missing-schema", "name": "ORDERS", "source": "Spring Boot"}
+{"line": "2026/02/17 13:10:48 [error] 22#22: *4 upstream timed out (110: Operation timed out) while reading response header from upstream, upstream: \"http://10.9.9.9:3000/\"", "class": "connection", "name": "upstream timed out", "source": "nginx"}
+{"line": "Get \"https://vault.corp.local:8200/v1/sys/health\": tls: failed to verify certificate: x509: certificate signed by unknown authority", "class": "certificate", "name": "x509", "source": "Go net"}
+{"line": "Errno::EPERM: Operation not permitted @ apply2files - /tmp/sidekiq.pid", "class": "forbidden", "name": "/tmp/sidekiq.pid", "source": "Sidekiq"}
+{"line": "PHP Warning:  file_get_contents(): SSL operation failed with code 1. OpenSSL Error messages: error:0A000086:SSL routines::certificate verify failed", "class": "certificate", "name": "", "source": "php-fpm"}
+{"line": "[ALERT] 200/120000 (1) : Cannot write stats socket /var/lib/haproxy/stats: Read-only file system", "class": "full-disk", "name": "/var/lib/haproxy", "source": "HAProxy"}
+{"line": "PHP Warning:  session_start(): open(/var/lib/php/sessions/sess_abc, O_RDWR) failed: No space left on device (28)", "class": "full-disk", "name": "/var/lib/php/sessions", "source": "php-fpm"}
+{"line": "time=\"2026-05-05T11:11:11Z\" level=error msg=\"Error while reading configuration file: open /etc/traefik/traefik.yml: no such file or directory\"", "class": "invalid-setting", "name": "/etc/traefik/traefik.yml", "source": "traefik"}
+{"line": "2026/10/02 16:13:02 [emerg] 1#1: host not found in upstream \"api-backend\" in /etc/nginx/conf.d/app.conf:5", "class": "invalid-setting", "name": "upstream", "source": "nginx"}
+{"line": "System.IO.IOException: There is not enough space on the disk. : '/tmp/aspnet-20260101'", "class": "full-disk", "name": "/tmp", "source": "Kestrel"}
+{"line": "=> Booting Puma => Rails 7.1.3 application starting in production", "class": "unknown", "name": "", "source": "Rails"}
+{"line": "INFO:app.config:Loaded settings for environment=production", "class": "unknown", "name": "", "source": "pydantic settings"}
+{"line": "Caused by: java.security.cert.CertificateExpiredException: NotAfter: Tue Jan 13 09:00:00 UTC 2026 (server.ssl.key-store)", "class": "certificate", "name": "server.ssl.key-store", "source": "Spring Boot"}
+{"line": "java.nio.file.AccessDeniedException: /opt/app/data/lucene/write.lock", "class": "forbidden", "name": "/opt/app/data", "source": "Spring Boot"}
+{"line": "INFO: [core] [Server #1] Server created", "class": "unknown", "name": "", "source": "grpc-go"}
+{"line": "unable to write status file /var/run/secrets/ready: read-only file system", "class": "full-disk", "name": "/var/run/secrets", "source": "operator"}
+{"line": "org.apache.kafka.common.errors.SaslAuthenticationException: Authentication failed: Invalid username or password", "class": "rejected-credentials", "name": "", "source": "Spring Boot"}
+{"line": "E0412 05:06:07.123456       1 leaderelection.go:330] error retrieving resource lock kube-system/my-operator-lock: Get \"https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/kube-system/leases/my-operator-lock\": net/http: request canceled while waiting for connection (Client.Timeout exceeded)", "class": "connection", "name": "kube-system", "source": "leader election"}
+{"line": "PG::ConnectionBad: could not connect to server: Connection refused Is the server running on host \"pg-primary\" (10.3.2.1) and accepting TCP/IP connections on port 5432?", "class": "connection", "name": "PG::ConnectionBad", "source": "Rails"}
+{"line": "2026/12/15 09:38:04 [error] 31#31: *88 connect() failed (111: Connection refused) while connecting to upstream, client: 172.17.0.1, server: _, request: \"GET /api HTTP/1.1\", upstream: \"http://10.1.1.4:8080/api\"", "class": "connection", "name": "10.1.1.4:8080", "source": "nginx"}
+{"line": "requests.exceptions.ConnectionError: HTTPConnectionPool(host='internal-api', port=8000): Max retries exceeded with url: /v2/items (Caused by NewConnectionError(\"<urllib3.connection.HTTPConnection object at 0x7f3c>: Failed to establish a new connection: [Errno -2] Name or service not known\"))", "class": "connection", "name": "internal-api", "source": "requests"}
+{"line": "FetchError: request to https://dev.local/api failed, reason: self signed certificate DEPTH_ZERO_SELF_SIGNED_CERT", "class": "certificate", "name": "DEPTH_ZERO_SELF_SIGNED_CERT", "source": "Next.js"}
+{"line": "goose: failed to run SQL migration: failed to execute SQL query \"ALTER TABLE items ADD COLUMN sku text\": ERROR: column \"sku\" of relation \"items\" already exists (SQLSTATE 42701)", "class": "missing-schema", "name": "goose", "source": "Go net"}
+{"line": "ErrorException: file_put_contents(/var/www/storage/framework/views/9a1.php): Failed to open stream: Read-only file system", "class": "full-disk", "name": "storage/framework/views", "source": "Laravel"}
+{"line": "warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3] Failed to determine the https port for redirect.", "class": "unknown", "name": "", "source": "Kestrel"}
+{"line": "sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedTable) relation \"orders\" does not exist", "class": "missing-schema", "name": "orders", "source": "Flask"}
+{"line": "0/3 nodes are available: 3 Insufficient memory.", "class": "unknown", "name": "", "source": "sh"}
+{"line": "2026/02/03 04:05:06 failed to parse GRPC_ADDR: address \"localhost\" missing port", "class": "invalid-setting", "name": "GRPC_ADDR", "source": "grpc-go"}
+{"line": "WARNING:root:Slow query took 3.2s", "class": "unknown", "name": "", "source": "Python"}
+{"line": "ErrImagePull", "class": "unknown", "name": "", "source": "sh"}
+{"line": "thread 'actix-rt|system:0|arbiter:0' panicked at 'called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }', src/api.rs:77:40", "class": "program-defect", "name": "panicked at", "source": "actix"}
+{"line": "MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 listeners added", "class": "unknown", "name": "", "source": "Express"}
+{"line": "2026/05/17 15:56:21 [crit] 31#31: *1204 connect() to unix:/run/php/php8.2-fpm.sock failed (2: No such file or directory) while connecting to upstream", "class": "connection", "name": "unix:/run/php/php8.2-fpm.sock", "source": "php-fpm"}
+{"line": "WARN tower_http::trace::on_failure: response failed classification=Status code: 401 Unauthorized latency=2 ms", "class": "rejected-credentials", "name": "401", "source": "axum"}
+{"line": "org.flywaydb.core.exception.FlywayValidateException: Validate failed: Migrations have failed validation Detected failed migration to version 7 (add users index). flyway_schema_history", "class": "missing-schema", "name": "flyway_schema_history", "source": "Spring Boot"}
+{"line": "AxiosError: Request failed with status code 401", "class": "rejected-credentials", "name": "", "source": "axios"}
+{"line": "INFO [http-nio-8080-exec-3] 10.0.0.9 - admin [01/Mar/2026:10:00:00 +0000] \"GET /manager/html HTTP/1.1\" 401 2473", "class": "rejected-credentials", "name": "manager", "source": "Tomcat"}
+{"line": "Error: CrashLoopBackOff", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Illuminate\\Encryption\\MissingAppKeyException: No application encryption key has been specified. APP_KEY", "class": "invalid-setting", "name": "APP_KEY", "source": "Laravel"}
+{"line": "Received SIGTERM, closing http server", "class": "unknown", "name": "", "source": "Express"}
+{"line": "s6-svwait: fatal: timed out", "class": "unknown", "name": "", "source": "s6"}
+{"line": "System check identified no issues (0 silenced).", "class": "unknown", "name": "", "source": "Django"}
+{"line": "[1] ! Detected parent change, shutting down", "class": "unknown", "name": "", "source": "Puma"}
+{"line": "[2026-06-01T14:22:10Z] production.ERROR: SQLSTATE[HY000] [1045] Access denied for user 'forge'@'10.0.0.3' (using password: YES)", "class": "rejected-credentials", "name": "SQLSTATE[HY000] [1045]", "source": "Laravel"}
+{"line": "[Nest] 1  - 03/01/2026, 10:00:00 AM     LOG [RoutesResolver] AppController {/}: +2ms", "class": "unknown", "name": "", "source": "NestJS"}
+{"line": "Error: environment variable not found: DATABASE_URL", "class": "invalid-setting", "name": "DATABASE_URL", "source": "axum"}
+{"line": "Completed 200 OK in 12ms (Views: 9.1ms | ActiveRecord: 1.2ms | Allocations: 3021)", "class": "unknown", "name": "", "source": "Rails"}
+{"line": "chown /var/lib/app: operation not permitted", "class": "forbidden", "name": "operation not permitted", "source": "Go net"}
+{"line": "E0301 10:00:00.000001       1 reflector.go:138] Failed to watch *v1.Pod: failed to list *v1.Pod: Get \"https://10.96.0.1:443/api/v1/pods?limit=500\": dial tcp 10.96.0.1:443: i/o timeout", "class": "connection", "name": "10.96.0.1:443", "source": "operator"}
+{"line": "Error: ImagePullBackOff", "class": "unknown", "name": "", "source": "sh"}
+{"line": "tls: private key does not match public key tls.key", "class": "certificate", "name": "tls.key", "source": "Go net"}
+{"line": "crit: Microsoft.AspNetCore.Hosting.Diagnostics[6] Application startup exception: System.InvalidOperationException: Invalid URL given in ASPNETCORE_URLS: 'htp://+:80'", "class": "invalid-setting", "name": "ASPNETCORE_URLS", "source": "Kestrel"}
+{"line": "/usr/local/bundle/gems/puma/lib/puma/binder.rb:304:in `initialize': Address already in use - bind(2) for \"0.0.0.0\" port 3000 (Errno::EADDRINUSE)", "class": "port-in-use", "name": "3000", "source": "Rails"}
+{"line": "Pod sandbox changed, it will be killed and re-created.", "class": "unknown", "name": "", "source": "sh"}
+{"line": "http: panic serving 10.0.0.5:51234: runtime error: invalid memory address or nil pointer dereference", "class": "program-defect", "name": "http: panic serving", "source": "net/http"}
+{"line": "warning envoy connection TLS error: 268435612:SSL routines:OPENSSL_internal:SSLV3_ALERT_CERTIFICATE_UNKNOWN", "class": "certificate", "name": "CERTIFICATE_UNKNOWN", "source": "sidecar"}
+{"line": "error: Knex: run $ npm install pg Migration table is already locked knex_migrations", "class": "missing-schema", "name": "knex_migrations", "source": "Express"}
+{"line": "NoMethodError: undefined method `each' for nil:NilClass /app/app/services/sync.rb:31:in `call'", "class": "program-defect", "name": "NoMethodError", "source": "Puma"}
+{"line": "s6-rc: info: service legacy-services successfully started", "class": "unknown", "name": "", "source": "s6"}
+{"line": "Performing system checks...", "class": "unknown", "name": "", "source": "Django"}
+{"line": "10.2.2.2 - - [05/May/2026:05:05:05 +0000] \"GET /missing.js HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"", "class": "unknown", "name": "/missing.js", "source": "nginx"}
+{"line": "/bin/sh: 1: /entrypoint.sh: Permission denied", "class": "forbidden", "name": "/entrypoint.sh", "source": "sh"}
+{"line": "ActiveRecord::StatementInvalid: PG::UndefinedTable: ERROR:  relation \"users\" does not exist", "class": "missing-schema", "name": "users", "source": "Rails"}
+{"line": "[WARNING] 100/101010 (1) : Server bk_web/web2 is UP, reason: Layer7 check passed, code: 200, check duration: 2ms.", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "{\"level\":\"info\",\"ts\":\"2026-03-01T10:00:00Z\",\"logger\":\"controller-runtime.metrics\",\"msg\":\"Serving metrics server\",\"bindAddress\":\":8080\"}", "class": "unknown", "name": "", "source": "operator"}
+{"line": "[2026-10-10 10:10:10.010][1][error][admin] cannot write access log /tmp/envoy/access.log: no space left on device", "class": "full-disk", "name": "/tmp/envoy", "source": "Envoy"}
+{"line": "django.db.utils.OperationalError: connection to server at \"pg\" (10.2.2.2), port 5432 failed: FATAL:  password authentication failed for user \"django_user\"", "class": "rejected-credentials", "name": "django_user", "source": "Django"}
+{"line": "[FATAL tini (7)] exec /docker-entrypoint.sh failed: Permission denied", "class": "forbidden", "name": "/docker-entrypoint.sh", "source": "tini"}
+{"line": "[2026-03-01 10:00:00,100: INFO/MainProcess] Connected to redis://redis:6379/0", "class": "unknown", "name": "", "source": "celery"}
+{"line": "rpc error: code = Unimplemented desc = unknown method GetQuota for service billing.v1.Billing", "class": "missing-schema", "name": "", "source": "grpc-go"}
+{"line": "ActiveRecord::PendingMigrationError: Migrations are pending. To resolve this issue, run: bin/rails db:migrate RAILS_ENV=production", "class": "missing-schema", "name": "ActiveRecord::PendingMigrationError", "source": "Rails"}
+{"line": "Error: EACCES: permission denied, unlink '/app/.next/server/pages-manifest.json'", "class": "forbidden", "name": "/app/.next", "source": "Next.js"}
+{"line": "io.netty.handler.codec.DecoderException: javax.net.ssl.SSLHandshakeException: Received fatal alert: certificate_unknown", "class": "certificate", "name": "DecoderException", "source": "Netty"}
+{"line": "Error response from daemon: Head \"https://registry-1.docker.io/v2/library/alpine/manifests/latest\": unauthorized: incorrect username or password", "class": "rejected-credentials", "name": "registry", "source": "TLS client"}
+{"line": "2026-06-05T12:41:03Z ERROR failed to process config: required key DATABASE_URL missing value", "class": "invalid-setting", "name": "DATABASE_URL", "source": "envconfig"}
+{"line": "Error: ENOSPC: no space left on device, write /tmp/download.part", "class": "full-disk", "name": "/tmp/download.part", "source": "node-fetch"}
+{"line": "level=error msg=\"redis auth\" err=\"WRONGPASS invalid username-password pair or user is disabled.\"", "class": "rejected-credentials", "name": "redis", "source": "Go net"}
+{"line": "2026-04-26T07:52:25Z WARN retrying request attempt=2 backoff=2s", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "Startup probe failed: connection refused", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Starting development server at http://0.0.0.0:8000/", "class": "unknown", "name": "", "source": "Django"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV: segmentation violation code=0x1 addr=0x18 pc=0x4a2f1c]", "class": "program-defect", "name": "nil pointer", "source": "Go net"}
+{"line": "fatal error: runtime: out of memory", "class": "unknown", "name": "", "source": "Go net"}
+{"line": "2026/04/01 09:00:01 Received signal interrupt, draining connections", "class": "unknown", "name": "", "source": "net/http"}
+{"line": "/bin/sh: 1: ./app: not found", "class": "unknown", "name": "", "source": "sh"}
+{"line": "System.IO.IOException: No space left on device : '/app/data/keys/key-1.xml'", "class": "full-disk", "name": "/app/data", "source": "ASP.NET Core"}
+{"line": "Back-off restarting failed container app in pod api-7d9f_default", "class": "unknown", "name": "", "source": "sh"}
+{"line": "2026/03/01 10:00:00 listen tcp :8080: bind: address already in use", "class": "port-in-use", "name": "8080", "source": "Go net"}
+{"line": "[2026-03-01 10:00:00 +0000] [8] [INFO] Booting worker with pid: 8", "class": "unknown", "name": "", "source": "gunicorn"}
+{"line": "fatal: Authentication failed for 'https://github.com/acme/private.git/'", "class": "rejected-credentials", "name": "git", "source": "sh"}
+{"line": "OSError: [Errno 30] Read-only file system: '/app/media/avatars'", "class": "full-disk", "name": "/app/media", "source": "Django"}
+{"line": "Error: listen EADDRINUSE: address already in use 0.0.0.0:3000 - Port 3000 is already in use", "class": "port-in-use", "name": "3000", "source": "Next.js"}
+{"line": "2026/07/13 03:30:40 [alert] 1#1: worker process 24 exited on signal 11 (core dumped)", "class": "program-defect", "name": "worker process", "source": "nginx"}
+{"line": "jakarta.persistence.PersistenceException: [PersistenceUnit: <default>] Unable to build Hibernate SessionFactory: Schema-validation: missing column [created_at] in table [audit_log]", "class": "missing-schema", "name": "", "source": "Quarkus"}
+{"line": "migrate: error: Dirty database version 5. Fix and force version. entrypoint step: migrate up", "class": "missing-schema", "name": "migrate", "source": "bash"}
+{"line": "[2026-03-01 10:00:10 +0000] [1] [ERROR] Worker (pid:8) was sent SIGKILL! Perhaps out of memory?", "class": "unknown", "name": "", "source": "gunicorn"}
+{"line": "PG::ConnectionBad: FATAL:  password authentication failed for user \"rails\"", "class": "rejected-credentials", "name": "PG::ConnectionBad", "source": "Rails"}
+{"line": "django.db.utils.OperationalError: connection to server at \"postgres-primary\" (10.2.0.5), port 5432 failed: Connection refused", "class": "connection", "name": "postgres-primary", "source": "Django"}
+{"line": "QueryFailedError: ER_NO_SUCH_TABLE: Table 'shop.product_variants' doesn't exist", "class": "missing-schema", "name": "", "source": "NestJS"}
+{"line": "/docker-entrypoint.sh: Configuration complete; ready for start up", "class": "unknown", "name": "", "source": "nginx"}
+{"line": "ReferenceError: config is not defined at Object.<anonymous> (/app/index.js:9:1)", "class": "program-defect", "name": "ReferenceError", "source": "Express"}
+{"line": "Unable to connect to the server: x509: certificate has expired or is not yet valid: current time 2026-03-01T10:00:00Z is after 2026-01-01T00:00:00Z", "class": "certificate", "name": "x509", "source": "operator"}
+{"line": "INFO:     Shutting down", "class": "unknown", "name": "", "source": "uvicorn"}
+{"line": "[NOTICE] 100/101010 (1) : New worker (8) forked", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "Started GET \"/up\" for 10.0.0.1 at 2026-03-01 10:00:00 +0000", "class": "unknown", "name": "", "source": "Rails"}
+{"line": "Use \"app [command] --help\" for more information about a command.", "class": "unknown", "name": "", "source": "cobra"}
+{"line": "listen unix /tmp/app.sock: bind: address already in use", "class": "port-in-use", "name": "/tmp/app.sock", "source": "Go net"}
+{"line": "java.io.IOException: Broken pipe", "class": "connection", "name": "Broken pipe", "source": "Tomcat"}
+{"line": "ActiveRecord::StatementInvalid: Mysql2::Error: Unknown column 'archived_at' in 'where clause'", "class": "missing-schema", "name": "", "source": "Sidekiq"}
+{"line": "java.sql.SQLSyntaxErrorException: Unknown column 'customer_id' in 'field list'", "class": "missing-schema", "name": "customer_id", "source": "Spring Boot"}
+{"line": "ERR Provider connection error: permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock", "class": "forbidden", "name": "/var/run/docker.sock", "source": "Traefik"}
+{"line": "2026-09-11T20:14:39Z  WARN app::cache: cache miss for key=user:42", "class": "unknown", "name": "", "source": "axum"}
+{"line": "Error: migration 20240301000000 was previously applied but has been modified _sqlx_migrations", "class": "missing-schema", "name": "_sqlx_migrations", "source": "Rust sqlx"}
+{"line": "http2: server: error reading preface from client 10.0.0.4:5512: remote error: tls: bad certificate", "class": "certificate", "name": "tls: bad certificate", "source": "grpc-go"}
+{"line": "level=info msg=\"Using config file:\" file=/etc/app/config.yaml", "class": "unknown", "name": "/etc/app/config.yaml", "source": "viper"}
+{"line": "Errno::EADDRINUSE: Address already in use - bind(2) for \"0.0.0.0\" port 7433", "class": "port-in-use", "name": "7433", "source": "Sidekiq"}
+{"line": "[2026-03-01 10:03:00,200: WARNING/MainProcess] Restoring 3 unacknowledged message(s)", "class": "unknown", "name": "", "source": "celery"}
+{"line": "TypeError: Cannot read properties of null (reading 'map') at Page (/app/.next/server/app/page.js:1:2210)", "class": "program-defect", "name": "TypeError", "source": "Next.js"}
+{"line": "\u25b2 Next.js 14.2.3 - Local: http://localhost:3000 \u2713 Ready in 1912ms", "class": "unknown", "name": "", "source": "Next.js"}
+{"line": "System.Collections.Generic.KeyNotFoundException: The given key 'tenant' was not present in the dictionary.", "class": "program-defect", "name": "KeyNotFoundException", "source": "ASP.NET Core"}
+{"line": "[2026-03-01T10:00:00Z INFO  actix_server::server] starting service: \"actix-web-service-0.0.0.0:8080\", workers: 4, listening on: 0.0.0.0:8080", "class": "unknown", "name": "", "source": "actix"}
+{"line": "mkdir /data/state: permission denied", "class": "forbidden", "name": "/data", "source": "Go net"}
+{"line": "Microsoft.Data.SqlClient.SqlException: Invalid object name '__EFMigrationsHistory'.", "class": "missing-schema", "name": "__EFMigrationsHistory", "source": "ASP.NET Core"}
+{"line": "{\"level\":\"info\",\"ts\":1767268900.0,\"logger\":\"http.log.access\",\"msg\":\"handled request\",\"status\":200,\"duration\":0.0012}", "class": "unknown", "name": "", "source": "Caddy"}
+{"line": "Readiness probe failed: Get \"http://10.244.1.8:8080/ready\": dial tcp 10.244.1.8:8080: connect: connection refused", "class": "unknown", "name": "", "source": "sh"}
+{"line": "Unhandled exception. System.Net.Sockets.SocketException (13): Permission denied while binding 0.0.0.0:443", "class": "forbidden", "name": "443", "source": "Kestrel"}
+{"line": "io.quarkus.vertx.http.runtime.security: Authentication failed: 401 Unauthorized, invalid bearer token", "class": "rejected-credentials", "name": "401", "source": "Quarkus"}

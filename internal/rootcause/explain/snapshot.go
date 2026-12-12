@@ -55,6 +55,9 @@ type Snapshot struct {
 	// does not include them. The failures one would have explained are
 	// listed in Area.Withheld instead.
 	NoSharedFactors bool
+	// NoLogLines turns the log reader off: a cause is then named only
+	// by the markers (rootcause.logLines: false).
+	NoLogLines bool
 	// Ablation switches scorers or vetoes off for the scorecard's
 	// mutation check. The zero value, always used in production,
 	// changes nothing.

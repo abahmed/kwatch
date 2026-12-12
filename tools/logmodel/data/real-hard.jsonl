@@ -1,0 +1,451 @@
+{"line": "2026/03/01 10:00:01 [notice] 1#1: using the \"epoll\" event method", "class": "unknown", "name": "", "source": "nginx"}
+{"line": "I0301 10:00:02.114233 1 controller.go:162] \"certificate is valid, renewal not due\" logger=\"cert-manager.certificates-trigger\" key=\"default/web-tls\"", "class": "unknown", "name": "cert-manager", "source": "cert-manager"}
+{"line": "[2026-03-01 10:00:03.201][1][info][config] [source/server/listener_manager_impl.cc:830] all dependencies initialized. starting workers, tls inspector enabled", "class": "unknown", "name": "tls", "source": "Envoy"}
+{"line": "2026/03/01 10:00:04 [info] 12#12: loaded 142 trusted CA certificates from /etc/ssl/certs", "class": "unknown", "name": "/etc/ssl/certs", "source": "nginx"}
+{"line": "Readiness probe failed: Get \"http://10.1.4.7:8080/healthz\": dial tcp 10.1.4.7:8080: connect: connection refused", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Warning  Unhealthy  12s (x3 over 32s)  kubelet  Liveness probe failed: HTTP probe failed with statuscode: 503", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Startup probe failed: Get \"http://10.2.0.14:9000/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Warning  Unhealthy  kubelet  Readiness probe failed: dial tcp 10.244.1.9:6379: i/o timeout", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Liveness probe failed: command \"/bin/sh -c pg_isready -U postgres\" timed out after 1s", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "[WARN  tini (7)] Tini is not running as PID 1 and isn't registered as a child subreaper.", "class": "unknown", "name": "", "source": "tini"}
+{"line": "[INFO  tini (1)] Spawned child process 7 with signal handler installed; forwarding SIGTERM", "class": "unknown", "name": "", "source": "tini"}
+{"line": "dumb-init: forwarding signal 15 to process group 1", "class": "unknown", "name": "", "source": "dumb-init"}
+{"line": "[s6-init] making user provided files available at /var/run/s6/etc...exited 0.", "class": "unknown", "name": "", "source": "s6-overlay"}
+{"line": "[cont-init.d] 10-adduser: exited 0.", "class": "unknown", "name": "cont-init.d", "source": "s6-overlay"}
+{"line": "2026-03-01 10:00:05,411 INFO exited: nginx (exit status 0; expected)", "class": "unknown", "name": "nginx", "source": "supervisord"}
+{"line": "2026-03-01 10:00:06,002 INFO spawned: 'worker' with pid 41", "class": "unknown", "name": "worker", "source": "supervisord"}
+{"line": "2026-03-01 10:00:16,120 INFO success: celery entered RUNNING state, process has stayed up for > than 10 seconds (startsecs)", "class": "unknown", "name": "celery", "source": "supervisord"}
+{"line": "2026-03-01 10:00:08,332 WARN received SIGTERM indicating exit request", "class": "unknown", "name": "", "source": "supervisord"}
+{"line": "Downloading https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar (63 kB at 410 kB/s)", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "Downloading layer 3f4a9c2b1e0d [==========>                       ]  12.3MB/58.2MB", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "go: downloading golang.org/x/net v0.23.0", "class": "unknown", "name": "golang", "source": "Go"}
+{"line": "Applying migration 42 - add_orders_index (took 118ms)", "class": "unknown", "name": "", "source": "Flyway"}
+{"line": "Migrating schema \"public\" to version \"12 - create users\"", "class": "unknown", "name": "", "source": "Flyway"}
+{"line": "INFO  [alembic.runtime.migration] Running upgrade 3b1f2c -> 9a7d44, add invoices table", "class": "unknown", "name": "", "source": "Alembic"}
+{"line": "  Applying orders.0004_auto... OK", "class": "unknown", "name": "0004_auto", "source": "Django"}
+{"line": "Running Changeset: db/changelog/2026/add-index.xml::42::dev", "class": "unknown", "name": "", "source": "Liquibase"}
+{"line": "== 20260301100000 AddIndexToUsers: migrating ================================", "class": "unknown", "name": "", "source": "Rails"}
+{"line": "== 20260301100000 AddIndexToUsers: migrated (0.0412s) =======================", "class": "unknown", "name": "", "source": "Rails"}
+{"line": "Applying migration `20260301_init`", "class": "unknown", "name": "", "source": "Prisma"}
+{"line": "Checking for pending migrations... none found", "class": "unknown", "name": "", "source": "Checking"}
+{"line": "Checking disk space: 42 GB available, proceeding", "class": "unknown", "name": "", "source": "Checking"}
+{"line": "Checking TLS configuration... ok", "class": "unknown", "name": "TLS", "source": "Checking"}
+{"line": "Checking connectivity to registry.example.com... reachable", "class": "unknown", "name": "", "source": "Checking"}
+{"line": "TASK [Checking port 8443 is free] ********************************************", "class": "unknown", "name": "", "source": "Ansible"}
+{"line": "INFO: Lock owner: db-1; I am db-1", "class": "unknown", "name": "db-1", "source": "Patroni"}
+{"line": "[2026-03-01 10:00:09,100] WARN [Producer clientId=producer-1] Connection to node -1 (kafka-0/10.0.1.5:9092) could not be established. Broker may not be available.", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "[2026-03-01 10:00:09,988] INFO [Producer clientId=producer-1] Cluster ID: Xk3pQ1; retry 2 succeeded, connected to node 1", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@6d2a1b", "class": "unknown", "name": "db", "source": "Spring"}
+{"line": "WARNING urllib3.connectionpool: Retrying (Retry(total=2, connect=None, read=None)) after connection broken by 'ReadTimeoutError'; attempt succeeded", "class": "unknown", "name": "", "source": "Python"}
+{"line": "2026/03/01 10:00:11 redis: connection recovered after 2 retries", "class": "unknown", "name": "", "source": "Go"}
+{"line": "[amqp] reconnected to broker after 1 attempt", "class": "unknown", "name": "broker", "source": "Node.js"}
+{"line": "info: connection pool established, 10 idle clients", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "Container api failed liveness probe, will be restarted", "class": "unknown", "name": "api", "source": "Kubernetes"}
+{"line": "Last State: Terminated  Reason: OOMKilled  Exit Code: 137", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "java.lang.OutOfMemoryError: Java heap space", "class": "unknown", "name": "", "source": "Java"}
+{"line": "java.lang.OutOfMemoryError: GC overhead limit exceeded", "class": "unknown", "name": "", "source": "Java"}
+{"line": "java.lang.OutOfMemoryError: Metaspace", "class": "unknown", "name": "", "source": "Java"}
+{"line": "Out of memory: Killed process 4412 (java) total-vm:8123456kB, anon-rss:4012344kB", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "Memory cgroup out of memory: Killed process 913 (python3) score 1002 or sacrifice child", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "memory allocation of 17179869184 bytes failed", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "Container exited with code 137", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "process exited with code 143", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "Exit Code: 1", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "/entrypoint.sh: line 14: 27 Killed                  node server.js", "class": "unknown", "name": "", "source": "Bash"}
+{"line": "Received SIGTERM, shutting down gracefully", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "level=info msg=\"caught signal\" signal=interrupt", "class": "unknown", "name": "", "source": "Go"}
+{"line": "npm ERR! signal SIGKILL", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "Received SIGINT, shutting down", "class": "unknown", "name": "", "source": "Python"}
+{"line": "[2026-03-01 10:00:12 +0000] [8] [CRITICAL] WORKER TIMEOUT (pid:21)", "class": "unknown", "name": "", "source": "Gunicorn"}
+{"line": "The node was low on resource: ephemeral-storage. Container app was using 2Gi, request is 0.", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Warning  Evicted  kubelet  The node was low on resource: memory.", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Evicted: Pod was evicted due to node pressure DiskPressure", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "0/5 nodes are available: 5 Insufficient memory.", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Failed to pull image \"ghcr.io/acme/web:3.1.0\": rpc error: code = NotFound desc = failed to pull and unpack image", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "initdb: warning: enabling \"trust\" authentication for local connections", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "LOG:  database system is ready to accept connections", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "WARNING:  password authentication is disabled for role \"replicator\" in this pg_hba rule; skipping", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "LOG:  listening on IPv4 address \"0.0.0.0\", port 5432", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "[Note] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.0.36'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "[Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "[Note] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "* Ready to accept connections tcp", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "# WARNING overcommit_memory is set to 0! Background save may fail under low memory condition.", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "* DB loaded from disk: 0.114 seconds", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "* Background saving terminated with success", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:13.000+00:00\"},\"s\":\"I\",\"c\":\"NETWORK\",\"id\":23016,\"ctx\":\"listener\",\"msg\":\"Waiting for connections\",\"attr\":{\"port\":27017,\"ssl\":\"off\"}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:13.100+00:00\"},\"s\":\"W\",\"c\":\"CONTROL\",\"id\":22120,\"ctx\":\"initandlisten\",\"msg\":\"Access control is not enabled for the database.\"}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "time=\"2026-03-01T10:00:14Z\" level=info msg=\"Configuration loaded from file: /etc/traefik/traefik.yml\"", "class": "unknown", "name": "", "source": "Traefik"}
+{"line": "time=\"2026-03-01T10:00:15Z\" level=info msg=\"Renewing certificate from LE: [example.com]\" providerName=acme", "class": "unknown", "name": "acme", "source": "Traefik"}
+{"line": "{\"level\":\"info\",\"ts\":1772359215.1,\"msg\":\"certificate obtained successfully\",\"identifier\":\"example.com\"}", "class": "unknown", "name": "", "source": "Caddy"}
+{"line": "[NOTICE] (1) : New worker (8) forked", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "Server be_app/app1 is UP, reason: Layer7 check passed, code: 200, check duration: 3ms. 2 active and 0 backup servers online.", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "Server be_app/app2 is DOWN, reason: Layer4 connection problem, info: \"Connection refused\", check duration: 0ms. 1 active and 0 backup servers left.", "class": "unknown", "name": "", "source": "HAProxy"}
+{"line": "ts=2026-03-01T10:00:16.000Z caller=main.go:1200 level=info msg=\"Server is ready to receive web requests.\"", "class": "unknown", "name": "", "source": "Prometheus"}
+{"line": "ts=2026-03-01T10:00:17.000Z caller=scrape.go:1300 level=warn component=\"scrape manager\" msg=\"Scrape failed, will retry next interval\" target=http://node-exporter:9100/metrics", "class": "unknown", "name": "scrape", "source": "Prometheus"}
+{"line": "{\"@timestamp\":\"2026-03-01T10:00:18.000Z\",\"log.level\":\"INFO\",\"message\":\"Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started])\"}", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "{\"@timestamp\":\"2026-03-01T10:00:19.000Z\",\"log.level\":\"WARN\",\"message\":\"high disk watermark [90%] exceeded on [node-2], shards will be relocated away from this node\"}", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "{\"@timestamp\":\"2026-03-01T10:00:20.000Z\",\"log.level\":\"INFO\",\"message\":\"low disk watermark [85%] exceeded on node-1, free: 14.2gb\"}", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "Warning: WARNING! Your password will be stored unencrypted in /root/.docker/config.json.", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "Accepted publickey for deploy from 10.0.0.9 port 51122 ssh2: ED25519 SHA256:abc123", "class": "unknown", "name": "", "source": "sshd"}
+{"line": "Server listening on 0.0.0.0 port 22.", "class": "unknown", "name": "", "source": "sshd"}
+{"line": "pam_unix(sshd:session): session opened for user deploy(uid=1000) by (uid=0)", "class": "unknown", "name": "", "source": "sshd"}
+{"line": "deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/systemctl restart app", "class": "unknown", "name": "deploy", "source": "sudo"}
+{"line": "Started app.service - Application Server.", "class": "unknown", "name": "app.service", "source": "systemd"}
+{"line": "app.service: Main process exited, code=exited, status=1/FAILURE", "class": "unknown", "name": "app.service", "source": "systemd"}
+{"line": "app.service: Scheduled restart job, restart counter is at 3.", "class": "unknown", "name": "app.service", "source": "systemd"}
+{"line": "Acquiring state lock. This may take a few moments...", "class": "unknown", "name": "", "source": "Terraform"}
+{"line": "Release \"web\" has been upgraded. Happy Helming!", "class": "unknown", "name": "", "source": "Helm"}
+{"line": "error: timed out waiting for the condition on deployments/web", "class": "unknown", "name": "", "source": "kubectl"}
+{"line": "deployment \"web\" exceeded its progress deadline", "class": "unknown", "name": "web", "source": "Kubernetes"}
+{"line": "Warning  FailedScheduling  0/3 nodes are available: 3 pod has unbound immediate PersistentVolumeClaims.", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "WARNING: SSL certificate verification is disabled for this agent connection", "class": "unknown", "name": "", "source": "Jenkins"}
+{"line": "Checking for jobs... received  job=482913 repo_url=https://gitlab.example.com/acme/web.git runner=Zk3a", "class": "unknown", "name": "", "source": "GitLab Runner"}
+{"line": "Run actions/checkout@v4 -- Fetching the repository -- Setting up auth", "class": "unknown", "name": "", "source": "GitHub Actions"}
+{"line": "Step 4/9 : RUN chmod 600 /root/.ssh/id_rsa", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "#8 [4/6] RUN apt-get update && apt-get install -y ca-certificates openssl", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "npm warn deprecated request@2.88.2: request has been deprecated", "class": "unknown", "name": "", "source": "npm"}
+{"line": "WARNING: The directory '/root/.cache/pip' or its parent directory is not owned by the current user and the cache has been disabled.", "class": "unknown", "name": "", "source": "pip"}
+{"line": "/usr/lib/python3/dist-packages/urllib3/connectionpool.py:1045: InsecureRequestWarning: Unverified HTTPS request is being made to host 'internal.local'.", "class": "unknown", "name": "", "source": "Python"}
+{"line": "WARNING: An illegal reflective access operation has occurred", "class": "unknown", "name": "", "source": "Java"}
+{"line": "WARN  o.s.b.a.o.j.JpaBaseConfiguration - spring.jpa.open-in-view is enabled by default.", "class": "unknown", "name": "", "source": "Spring"}
+{"line": "INFO  o.a.catalina.startup.Catalina - Server startup in [4213] milliseconds on port 8080", "class": "unknown", "name": "", "source": "Spring"}
+{"line": "INFO [main] org.apache.coyote.http11.Http11NioProtocol.start Starting ProtocolHandler [\"http-nio-8080\"]", "class": "unknown", "name": "8080", "source": "Tomcat"}
+{"line": "Server listening on port 3000 (pid 18)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "2026/03/01 10:01:00 listening on :8080", "class": "unknown", "name": "", "source": "Go"}
+{"line": "INFO actix_server::server: starting service: \"actix-web-service-0.0.0.0:8080\", workers: 4", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "(node:18) [DEP0040] DeprecationWarning: The `punycode` module is deprecated.", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "init: removing stale lock file /var/run/app.pid", "class": "unknown", "name": "init", "source": "Docker"}
+{"line": "Creating user appuser with uid 10001", "class": "unknown", "name": "appuser", "source": "Docker"}
+{"line": "id: 'appuser': no such user", "class": "unknown", "name": "appuser", "source": "Docker"}
+{"line": "groupadd: GID '1001' already exists", "class": "unknown", "name": "1001", "source": "Docker"}
+{"line": "su-exec: node: no such user", "class": "unknown", "name": "node", "source": "Docker"}
+{"line": "chown: invalid user: 'postgres:postgres'", "class": "unknown", "name": "postgres", "source": "Docker"}
+{"line": "container has runAsNonRoot and image will run as root", "class": "unknown", "name": "", "source": "OpenShift"}
+{"line": "Error: container has runAsNonRoot and image has non-numeric user (appuser), cannot verify user is non-root", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Warning  FailedMount  MountVolume.SetUp failed for volume \"tls\" : secret \"web-tls\" not found", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Normal  Pulled  kubelet  Successfully pulled image \"redis:7\" in 2.1s", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "# Cluster state changed: ok", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "kernel: TCP: request_sock_TCP: Possible SYN flooding on port 443. Sending cookies.", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "kernel: EXT4-fs (nvme0n1p1): mounted filesystem with ordered data mode. Quota mode: none.", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "(root) CMD (/usr/local/bin/cleanup-disk.sh)", "class": "unknown", "name": "", "source": "cron"}
+{"line": "reading config file /etc/logrotate.d/nginx", "class": "unknown", "name": "", "source": "logrotate"}
+{"line": "Certificate not yet due for renewal; no action taken", "class": "unknown", "name": "", "source": "certbot"}
+{"line": "Saving debug log to /var/log/letsencrypt/letsencrypt.log", "class": "unknown", "name": "", "source": "certbot"}
+{"line": "Congratulations! Your certificate and chain have been saved at /etc/letsencrypt/live/example.com/fullchain.pem", "class": "unknown", "name": "", "source": "Let's Encrypt"}
+{"line": "panic: invariant violated: queue length negative after dequeue", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: assertion failed: len(buf) >= hdrSize", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: unreachable code reached in (*Scheduler).pick", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: runtime error: index out of range [5] with length 5", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: runtime error: slice bounds out of range [:12] with capacity 8", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: unexpected state: phase=Draining while handling Accept", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "fatal error: concurrent map writes", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: interface conversion: interface {} is string, not int", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: send on closed channel", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: sync: negative WaitGroup counter", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: internal error: unhandled opcode 0x7f", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "2026/03/01 10:02:00 BUG: refcount underflow on session 8841", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "ValueError: not enough values to unpack (expected 3, got 2)", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "AssertionError: unexpected state: job already finished", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "IndexError: list index out of range", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'strip'", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "RecursionError: maximum recursion depth exceeded while calling a Python object", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "ZeroDivisionError: division by zero", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "UnboundLocalError: local variable 'result' referenced before assignment", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "RuntimeError: dictionary changed size during iteration", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "NotImplementedError: unreachable branch in Handler.dispatch", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "TypeError: 'int' object is not subscriptable", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "StopIteration", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "RuntimeError: Event loop is closed", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "File \"/app/billing/calc.py\", line 88, in total", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"name\" is null", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.ArrayIndexOutOfBoundsException: Index 8 out of bounds for length 8", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.IllegalStateException: unexpected state: CLOSED", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.StackOverflowError", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.util.ConcurrentModificationException", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.AssertionError: invariant broken: offset > limit", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.IllegalArgumentException: bad argument in split(): start > end", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.UnsupportedOperationException: should never happen", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.ArithmeticException: / by zero", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.util.NoSuchElementException: No value present", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'map')", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "TypeError: undefined is not a function", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "ReferenceError: client is not defined", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "Error: unreachable: unknown message type 17", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "AssertionError [ERR_ASSERTION]: expected buffer length to be even", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "TypeError: Cannot destructure property 'id' of 'req.user' as it is undefined.", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "UnhandledPromiseRejection: TypeError: items is not iterable", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "thread 'main' panicked at src/parser.rs:211:9: internal error: entered unreachable code", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "thread 'tokio-runtime-worker' panicked at 'called `Option::unwrap()` on a `None` value', src/router.rs:57:14", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 3 but the index is 3'", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "thread 'main' panicked at 'assertion failed: left == right', src/ring.rs:90:5", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "thread 'main' panicked at 'attempt to subtract with overflow'", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "thread 'worker-2' panicked at 'already borrowed: BorrowMutError'", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "thread 'main' panicked at 'state machine in impossible state: Closed -> Reading'", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "Segmentation fault (core dumped)", "class": "program-defect", "name": "", "source": "C"}
+{"line": "malloc(): corrupted top size", "class": "program-defect", "name": "", "source": "C"}
+{"line": "double free or corruption (fasttop)", "class": "program-defect", "name": "", "source": "C"}
+{"line": "app: src/buf.c:204: buf_get: Assertion `idx < b->len' failed.", "class": "program-defect", "name": "", "source": "C"}
+{"line": "*** stack smashing detected ***: terminated", "class": "program-defect", "name": "", "source": "C"}
+{"line": "Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.", "class": "program-defect", "name": "", "source": "C#"}
+{"line": "System.InvalidOperationException: Sequence contains no elements", "class": "program-defect", "name": "", "source": "C#"}
+{"line": "System.InvalidCastException: Unable to cast object of type 'Foo' to type 'Bar'.", "class": "program-defect", "name": "", "source": "C#"}
+{"line": "NoMethodError: undefined method `id' for nil:NilClass", "class": "program-defect", "name": "", "source": "Ruby"}
+{"line": "ArgumentError: wrong number of arguments (given 3, expected 2)", "class": "program-defect", "name": "", "source": "Ruby"}
+{"line": "NameError: undefined local variable or method `tenant' for main:Object", "class": "program-defect", "name": "", "source": "Ruby"}
+{"line": "PHP Fatal error:  Uncaught TypeError: Argument 1 passed to render() must be of the type array, null given", "class": "program-defect", "name": "", "source": "PHP"}
+{"line": "PHP Fatal error:  Uncaught Error: Call to a member function getId() on null", "class": "program-defect", "name": "", "source": "PHP"}
+{"line": "** (FunctionClauseError) no function clause matching in Billing.total/1", "class": "program-defect", "name": "", "source": "Elixir"}
+{"line": "** (MatchError) no match of right hand side value: {:error, :unexpected}", "class": "program-defect", "name": "", "source": "Elixir"}
+{"line": "** exception error: bad argument in function element/2", "class": "program-defect", "name": "", "source": "Erlang"}
+{"line": "Fatal error: Unexpectedly found nil while unwrapping an Optional value", "class": "program-defect", "name": "", "source": "Swift"}
+{"line": "kotlin.KotlinNullPointerException", "class": "program-defect", "name": "", "source": "Kotlin"}
+{"line": "scala.MatchError: Pending (of class Status$Pending$)", "class": "program-defect", "name": "", "source": "Scala"}
+{"line": "panic: runtime error: makeslice: len out of range", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: reflect: call of reflect.Value.Int on string Value", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "panic: internal consistency check failed: tree depth 0 but node count 14", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "AssertionError: schema walker visited node twice", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "TypeError: 'NoneType' object is not iterable", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "ValueError: list.remove(x): x not in list", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "java.lang.IllegalStateException: Optional was empty after successful validation", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "java.lang.IndexOutOfBoundsException: Index: 3, Size: 3", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "Exception in thread \"pool-3-thread-1\" java.lang.ArrayStoreException: java.lang.Long", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "TypeError: Cannot set properties of null (setting 'value')", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "Error: Invariant failed: store is not initialized after boot", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "panic: bad state in reconcile loop: generation went backwards", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "thread 'main' panicked at 'internal error: entered unreachable code: unexpected state'", "class": "program-defect", "name": "", "source": "Rust"}
+{"line": "AssertionError: should not reach here", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "Exception: unexpected state 7 in decoder", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "IndexError: string index out of range", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "RuntimeError: invariant violated: balance < 0", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "Error: Missing required config: DB_PASSWORD is empty", "class": "invalid-setting", "name": "DB_PASSWORD", "source": "Node.js"}
+{"line": "Error: Database is uninitialized and superuser password is not specified. You must specify POSTGRES_PASSWORD", "class": "invalid-setting", "name": "POSTGRES_PASSWORD", "source": "Docker"}
+{"line": "[ERROR] Database is uninitialized and password option is not specified. You need to specify one of MYSQL_ROOT_PASSWORD, MYSQL_ALLOW_EMPTY_PASSWORD and MYSQL_RANDOM_ROOT_PASSWORD", "class": "invalid-setting", "name": "MYSQL_ROOT_PASSWORD", "source": "Docker"}
+{"line": "level=fatal msg=\"config: REDIS_PASSWORD must be set when REDIS_TLS=true\"", "class": "invalid-setting", "name": "REDIS_PASSWORD", "source": "Go"}
+{"line": "pydantic.error_wrappers.ValidationError: 1 validation error for Settings api_key field required (type=value_error.missing)", "class": "invalid-setting", "name": "api_key", "source": "Python"}
+{"line": "botocore.exceptions.NoCredentialsError: Unable to locate credentials; AWS_SECRET_ACCESS_KEY not set in environment", "class": "invalid-setting", "name": "AWS_SECRET_ACCESS_KEY", "source": "Python"}
+{"line": "java.lang.IllegalStateException: Property 'SMTP_PASSWORD' is not configured", "class": "invalid-setting", "name": "SMTP_PASSWORD", "source": "Java"}
+{"line": "Binding to target failed: Property: spring.datasource.password Value: \"\" Reason: must not be blank", "class": "invalid-setting", "name": "password", "source": "Spring"}
+{"line": "error: no token provided; set --token or KWATCH_TOKEN", "class": "invalid-setting", "name": "token", "source": "Go"}
+{"line": "Error: JWT_SECRET is required but was not provided", "class": "invalid-setting", "name": "JWT_SECRET", "source": "Node.js"}
+{"line": "[2026/03/01 10:03:00] [main.go:56] invalid configuration: missing setting: client-secret", "class": "invalid-setting", "name": "", "source": "OAuth2 Proxy"}
+{"line": "logger=settings level=error msg=\"admin password is empty; set GRAFANA_ADMIN_PASSWORD\"", "class": "invalid-setting", "name": "GRAFANA_ADMIN_PASSWORD", "source": "Grafana"}
+{"line": "FATAL:  password authentication failed for user \"svc\"", "class": "rejected-credentials", "name": "svc", "source": "PostgreSQL"}
+{"line": "ERROR 1045 (28000): Access denied for user 'root'@'10.0.0.8' (using password: YES)", "class": "rejected-credentials", "name": "root", "source": "MySQL"}
+{"line": "redis.exceptions.AuthenticationError: invalid username-password pair or user is disabled.", "class": "rejected-credentials", "name": "", "source": "Redis"}
+{"line": "WRONGPASS invalid username-password pair or user is disabled.", "class": "rejected-credentials", "name": "", "source": "Redis"}
+{"line": "An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation: The security token included in the request is invalid.", "class": "rejected-credentials", "name": "", "source": "AWS"}
+{"line": "An error occurred (SignatureDoesNotMatch) when calling the PutObject operation: The request signature we calculated does not match the signature you provided.", "class": "rejected-credentials", "name": "", "source": "AWS"}
+{"line": "Error response from daemon: Get \"https://ghcr.io/v2/\": denied: denied", "class": "rejected-credentials", "name": "ghcr.io", "source": "Docker"}
+{"line": "Error response from daemon: Head \"https://registry-1.docker.io/v2/acme/web/manifests/latest\": unauthorized: incorrect username or password", "class": "rejected-credentials", "name": "", "source": "Docker"}
+{"line": "ACCESS_REFUSED - Login was refused using authentication mechanism PLAIN", "class": "rejected-credentials", "name": "", "source": "RabbitMQ"}
+{"line": "535 5.7.8 Username and Password not accepted. Learn more at https://support.google.com/mail", "class": "rejected-credentials", "name": "", "source": "SMTP"}
+{"line": "remote: Invalid username or password. fatal: Authentication failed for 'https://github.com/acme/web.git/'", "class": "rejected-credentials", "name": "", "source": "Git"}
+{"line": "{\"error\":{\"root_cause\":[{\"type\":\"security_exception\",\"reason\":\"unable to authenticate user [elastic] for REST request [/]\"}]},\"status\":401}", "class": "rejected-credentials", "name": "", "source": "Elasticsearch"}
+{"line": "HTTP/1.1 401 Unauthorized  WWW-Authenticate: Bearer error=\"invalid_token\"", "class": "rejected-credentials", "name": "", "source": "HTTP"}
+{"line": "level=error msg=\"request failed\" status=401 body=\"token expired or revoked\"", "class": "rejected-credentials", "name": "", "source": "Go"}
+{"line": "Invalid API Key provided: sk_test_****abcd", "class": "rejected-credentials", "name": "", "source": "Stripe"}
+{"line": "Code: 516. DB::Exception: default: Authentication failed: password is incorrect, or there is no user with such name.", "class": "rejected-credentials", "name": "", "source": "ClickHouse"}
+{"line": "nginx: [emerg] bind() to 0.0.0.0:80 failed (13: Permission denied)", "class": "forbidden", "name": "0.0.0.0:80", "source": "nginx"}
+{"line": "listen tcp :443: bind: permission denied", "class": "forbidden", "name": ":443", "source": "Go"}
+{"line": "Error: listen EACCES: permission denied 0.0.0.0:443", "class": "forbidden", "name": "", "source": "Node.js"}
+{"line": "java.net.SocketException: Permission denied (Bind failed)", "class": "forbidden", "name": "", "source": "Java"}
+{"line": "PermissionError: [Errno 13] Permission denied: cannot bind to port 80", "class": "forbidden", "name": "port 80", "source": "Python"}
+{"line": "PermissionError: [Errno 13] Permission denied: '/var/log/app/app.log'", "class": "forbidden", "name": "/var/log/app", "source": "Python"}
+{"line": "Error: EACCES: permission denied, mkdir '/data/cache'", "class": "forbidden", "name": "/data", "source": "Node.js"}
+{"line": "[ERROR] [MY-010187] Could not open file '/var/lib/mysql/ibdata1' (errno: 13 - Permission denied)", "class": "forbidden", "name": "/var/lib/mysql", "source": "MySQL"}
+{"line": "open /etc/ssl/private/key.pem: permission denied", "class": "forbidden", "name": "/etc/ssl/private", "source": "Go"}
+{"line": "Error from server (Forbidden): pods is forbidden: User \"system:serviceaccount:default:app\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\"", "class": "forbidden", "name": "pods", "source": "Kubernetes"}
+{"line": "secrets \"db\" is forbidden: User \"system:anonymous\" cannot get resource \"secrets\" in API group \"\" in the namespace \"prod\"", "class": "forbidden", "name": "secrets", "source": "Kubernetes"}
+{"line": "chown: changing ownership of '/data': Operation not permitted", "class": "forbidden", "name": "", "source": "Linux"}
+{"line": "listen unix /run/app.sock: bind: permission denied", "class": "forbidden", "name": "/run/app.sock", "source": "Go"}
+{"line": "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock", "class": "forbidden", "name": "/var/run/docker.sock", "source": "Docker"}
+{"line": "/entrypoint.sh: line 8: /data/lock: Permission denied", "class": "forbidden", "name": "/data", "source": "Bash"}
+{"line": "403 Forbidden: svc@proj.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object", "class": "forbidden", "name": "", "source": "GCS"}
+{"line": "listen tcp :8080: bind: address already in use", "class": "port-in-use", "name": ":8080", "source": "Go"}
+{"line": "Web server failed to start. Port 8080 was already in use.", "class": "port-in-use", "name": "8080", "source": "Spring"}
+{"line": "LOG:  could not bind IPv4 address \"0.0.0.0\": Address already in use", "class": "port-in-use", "name": "", "source": "PostgreSQL"}
+{"line": "OSError: [Errno 98] Address already in use: ('0.0.0.0', 8000)", "class": "port-in-use", "name": "8000", "source": "Python"}
+{"line": "java.net.BindException: Address already in use (Bind failed) at port 9092", "class": "port-in-use", "name": "9092", "source": "Java"}
+{"line": "# Could not create server TCP listening socket *:6379: bind: Address already in use", "class": "port-in-use", "name": "6379", "source": "Redis"}
+{"line": "Address already in use. Port 5000 is in use by another program.", "class": "port-in-use", "name": "5000", "source": "Flask"}
+{"line": "cp: error writing '/var/lib/data/dump.sql': No space left on device", "class": "full-disk", "name": "/var/lib/data", "source": "Bash"}
+{"line": "Error: ENOSPC: no space left on device, write /tmp/upload-81", "class": "full-disk", "name": "/tmp", "source": "Node.js"}
+{"line": "touch: cannot touch '/data/x': Read-only file system", "class": "full-disk", "name": "", "source": "Linux"}
+{"line": "open /data/wal/000012: read-only file system", "class": "full-disk", "name": "/data", "source": "Go"}
+{"line": "OSError: [Errno 30] Read-only file system: '/app/cache'", "class": "full-disk", "name": "", "source": "Python"}
+{"line": "Error: EROFS: read-only file system, open '/usr/src/app/.env.local'", "class": "full-disk", "name": "", "source": "Node.js"}
+{"line": "java.io.IOException: No space left on device", "class": "full-disk", "name": "", "source": "Java"}
+{"line": "java.io.IOException: Disk quota exceeded", "class": "full-disk", "name": "", "source": "Java"}
+{"line": "rsyslogd: file '/var/log/syslog' write error - suspending [v8.2102.0 try https://www.rsyslog.com/e/2027 ]: No space left on device", "class": "full-disk", "name": "/var/log", "source": "Linux"}
+{"line": "MISCONF Redis is configured to save RDB snapshots, but it's currently unable to persist to disk. Commands that may modify the data set are disabled", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "# Failed opening the temp RDB file temp-1234.rdb (in server root dir /data) for saving: No space left on device", "class": "full-disk", "name": "", "source": "Redis"}
+{"line": "# Write error saving DB on disk: No space left on device", "class": "full-disk", "name": "", "source": "Redis"}
+{"line": "# Error writing to the AOF file: No space left on device", "class": "full-disk", "name": "", "source": "Redis"}
+{"line": "PANIC:  could not write to file \"pg_wal/xlogtemp.88\": No space left on device", "class": "full-disk", "name": "", "source": "PostgreSQL"}
+{"line": "[ERROR] [MY-000035] [Server] Disk is full writing './binlog.000042' (OS errno 28 - No space left on device). Waiting for someone to free space...", "class": "full-disk", "name": "", "source": "MySQL"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:04:00.000+00:00\"},\"s\":\"F\",\"c\":\"STORAGE\",\"msg\":\"Write to journal failed: No space left on device\"}", "class": "full-disk", "name": "", "source": "MongoDB"}
+{"line": "{\"log.level\":\"WARN\",\"message\":\"flood stage disk watermark [95%] exceeded on [node-1], all indices on this node will be marked read-only\"}", "class": "full-disk", "name": "", "source": "Elasticsearch"}
+{"line": "ClusterBlockException: index [logs-2026.03] blocked by: [TOO_MANY_REQUESTS/12/disk usage exceeded flood-stage watermark, index has read-only-allow-delete block]", "class": "full-disk", "name": "", "source": "Elasticsearch"}
+{"line": "write /var/lib/docker/tmp/GetImageBlob: no space left on device", "class": "full-disk", "name": "", "source": "Docker"}
+{"line": "java.io.IOException: No space left on device at sun.nio.ch.FileDispatcherImpl.write0", "class": "full-disk", "name": "", "source": "Kafka"}
+{"line": "write /var/log/app.log: disk quota exceeded", "class": "full-disk", "name": "", "source": "Go"}
+{"line": "df: /mnt/data: filesystem is read-only", "class": "full-disk", "name": "", "source": "Linux"}
+{"line": "java.io.IOException: keystore password was incorrect", "class": "certificate", "name": "", "source": "Java"}
+{"line": "java.security.UnrecoverableKeyException: Cannot recover key", "class": "certificate", "name": "", "source": "Java"}
+{"line": "java.io.IOException: Invalid keystore format", "class": "certificate", "name": "", "source": "Java"}
+{"line": "java.io.IOException: Is a directory when loading truststore /etc/pki/truststore.jks", "class": "certificate", "name": "", "source": "Java"}
+{"line": "javax.net.ssl.SSLException: Unrecognized SSL message, plaintext connection?", "class": "certificate", "name": "", "source": "Java"}
+{"line": "org.apache.kafka.common.KafkaException: Failed to load SSL keystore /etc/kafka/secrets/kafka.keystore.jks of type JKS", "class": "certificate", "name": "", "source": "Kafka"}
+{"line": "Caused by: java.security.UnrecoverableKeyException: Password verification failed", "class": "certificate", "name": "", "source": "Kafka"}
+{"line": "Caused by: java.io.IOException: Keystore was tampered with, or password was incorrect", "class": "certificate", "name": "", "source": "Spring"}
+{"line": "tls: failed to find any PEM data in certificate input", "class": "certificate", "name": "", "source": "Go"}
+{"line": "tls: failed to parse private key: x509: failed to parse private key", "class": "certificate", "name": "", "source": "Go"}
+{"line": "tls: private key does not match public key", "class": "certificate", "name": "", "source": "Go"}
+{"line": "x509: certificate has expired or is not yet valid: current time 2026-03-01T10:05:00Z is after 2026-02-28T00:00:00Z", "class": "certificate", "name": "", "source": "Go"}
+{"line": "error:0909006C:PEM routines:get_name:no start line:crypto/pem/pem_lib.c:745:Expecting: TRUSTED CERTIFICATE", "class": "certificate", "name": "", "source": "OpenSSL"}
+{"line": "error:1C800064:Provider routines::bad decrypt", "class": "certificate", "name": "", "source": "OpenSSL"}
+{"line": "Enter PEM pass phrase: unable to load Private Key: bad decrypt", "class": "certificate", "name": "", "source": "OpenSSL"}
+{"line": "nginx: [emerg] SSL_CTX_use_PrivateKey(\"/etc/nginx/key.pem\") failed (SSL: error:0B080074:x509 certificate routines:X509_check_private_key:key values mismatch)", "class": "certificate", "name": "", "source": "nginx"}
+{"line": "nginx: [emerg] cannot load certificate \"/etc/nginx/cert.pem\": BIO_new_file() failed (SSL: error:80000002:system library::No such file or directory)", "class": "certificate", "name": "", "source": "nginx"}
+{"line": "ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain", "class": "certificate", "name": "", "source": "Python"}
+{"line": "ssl.SSLError: [SSL] PEM lib (_ssl.c:3862)", "class": "certificate", "name": "", "source": "Python"}
+{"line": "Error: error:1E08010C:DECODER routines::unsupported", "class": "certificate", "name": "", "source": "Node.js"}
+{"line": "Error: unable to verify the first certificate  code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'", "class": "certificate", "name": "", "source": "Node.js"}
+{"line": "curl: (60) SSL certificate problem: unable to get local issuer certificate", "class": "certificate", "name": "", "source": "curl"}
+{"line": "FATAL:  could not load private key file \"server.key\": bad decrypt", "class": "certificate", "name": "", "source": "PostgreSQL"}
+{"line": "TLS error: 268435703:SSL routines:OPENSSL_internal:WRONG_VERSION_NUMBER", "class": "certificate", "name": "", "source": "Envoy"}
+{"line": "Failed to load certificate: /tls/redis.crt: error:0480006C:PEM routines::no start line", "class": "certificate", "name": "", "source": "Redis"}
+{"line": "TLS server: In state certify received CLIENT ALERT: Fatal - Certificate Expired", "class": "certificate", "name": "", "source": "RabbitMQ"}
+{"line": "org.apache.avro.AvroTypeException: Found string, expecting int", "class": "missing-schema", "name": "", "source": "Avro"}
+{"line": "org.apache.avro.SchemaParseException: Undefined name: \"com.acme.Order\"", "class": "missing-schema", "name": "", "source": "Avro"}
+{"line": "org.apache.avro.AvroRuntimeException: Malformed data. Length is negative: -52", "class": "missing-schema", "name": "", "source": "Avro"}
+{"line": "org.apache.kafka.common.errors.SerializationException: Error retrieving Avro schema for id 114", "class": "missing-schema", "name": "", "source": "Kafka"}
+{"line": "Schema being registered is incompatible with an earlier schema for subject \"orders-value\"; error code: 409", "class": "missing-schema", "name": "", "source": "Schema Registry"}
+{"line": "com.google.protobuf.InvalidProtocolBufferException: Protocol message contained an invalid tag (zero).", "class": "missing-schema", "name": "", "source": "Protobuf"}
+{"line": "google.protobuf.message.DecodeError: Error parsing message with type 'acme.v2.Order'", "class": "missing-schema", "name": "", "source": "Protobuf"}
+{"line": "rpc error: code = Unimplemented desc = unknown service acme.v3.OrderService", "class": "missing-schema", "name": "", "source": "gRPC"}
+{"line": "proto: cannot parse invalid wire-format data", "class": "missing-schema", "name": "", "source": "Protobuf"}
+{"line": "proto: required field \"acme.Order.id\" not set", "class": "missing-schema", "name": "", "source": "Protobuf"}
+{"line": "io.debezium.DebeziumException: Schema for table 'inventory.orders' is not known; run schema history recovery", "class": "missing-schema", "name": "", "source": "Debezium"}
+{"line": "org.apache.flink.table.api.ValidationException: Column types of query result and sink do not match", "class": "missing-schema", "name": "", "source": "Flink"}
+{"line": "org.apache.parquet.io.InvalidRecordException: Parquet column not found: user_id", "class": "missing-schema", "name": "", "source": "Parquet"}
+{"line": "ERROR:  relation \"invoices\" does not exist at character 15", "class": "missing-schema", "name": "", "source": "PostgreSQL"}
+{"line": "ERROR:  column \"plan_id\" of relation \"accounts\" does not exist", "class": "missing-schema", "name": "", "source": "PostgreSQL"}
+{"line": "ERROR 1146 (42S02): Table 'shop.carts' doesn't exist", "class": "missing-schema", "name": "", "source": "MySQL"}
+{"line": "ERROR 1054 (42S22): Unknown column 'deleted_at' in 'field list'", "class": "missing-schema", "name": "", "source": "MySQL"}
+{"line": "sqlite3.OperationalError: no such table: sessions", "class": "missing-schema", "name": "", "source": "SQLite"}
+{"line": "error: Dirty database version 17. Fix and force version.", "class": "missing-schema", "name": "", "source": "golang-migrate"}
+{"line": "org.flywaydb.core.api.FlywayException: Validate failed: Detected failed migration to version 9 (add accounts)", "class": "missing-schema", "name": "", "source": "Flyway"}
+{"line": "Migration checksum mismatch for migration version 5 -> Applied to database : 1021 -> Resolved locally : 2044", "class": "missing-schema", "name": "", "source": "Flyway"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by '7c1d2e'", "class": "missing-schema", "name": "", "source": "Alembic"}
+{"line": "django.db.utils.ProgrammingError: relation \"orders_item\" does not exist", "class": "missing-schema", "name": "", "source": "Django"}
+{"line": "django.db.migrations.exceptions.InconsistentMigrationHistory: Migration admin.0001_initial is applied before its dependency auth.0001_initial", "class": "missing-schema", "name": "", "source": "Django"}
+{"line": "ActiveRecord::PendingMigrationError: Migrations are pending. To resolve this issue, run: bin/rails db:migrate", "class": "missing-schema", "name": "", "source": "Rails"}
+{"line": "PG::UndefinedTable: ERROR:  relation \"schema_migrations\" does not exist", "class": "missing-schema", "name": "", "source": "Rails"}
+{"line": "Error: P2021 The table `public.User` does not exist in the current database.", "class": "missing-schema", "name": "", "source": "Prisma"}
+{"line": "liquibase.exception.MigrationFailedException: Migration failed for change set db/changelog/add-orders.xml::7::dev", "class": "missing-schema", "name": "", "source": "Liquibase"}
+{"line": "{\"error\":{\"type\":\"index_not_found_exception\",\"reason\":\"no such index [events-2026]\"},\"status\":404}", "class": "missing-schema", "name": "", "source": "Elasticsearch"}
+{"line": "MongoServerError: ns not found", "class": "missing-schema", "name": "", "source": "MongoDB"}
+{"line": "InvalidRequest: Error from server: code=2200 [Invalid query] message=\"unconfigured table orders\"", "class": "missing-schema", "name": "", "source": "Cassandra"}
+{"line": "java.lang.NumberFormatException: For input string: \"80a\" while parsing config LISTEN_PORT", "class": "invalid-setting", "name": "LISTEN_PORT", "source": "Java"}
+{"line": "Failed to bind properties under 'server.port' to java.lang.Integer: Reason: failed to convert java.lang.String to java.lang.Integer; NumberFormatException: For input string: \"eighty\"", "class": "invalid-setting", "name": "server.port", "source": "Spring"}
+{"line": "Exception in thread \"main\" java.lang.NumberFormatException: For input string: \"\" (env MAX_CONNS)", "class": "invalid-setting", "name": "MAX_CONNS", "source": "Java"}
+{"line": "RangeError [ERR_SOCKET_BAD_PORT]: options.port should be >= 0 and < 65536. Received type string ('http') from env PORT", "class": "invalid-setting", "name": "PORT", "source": "Node.js"}
+{"line": "strconv.Atoi: parsing \"5s\": invalid syntax (env TIMEOUT)", "class": "invalid-setting", "name": "TIMEOUT", "source": "Go"}
+{"line": "ValueError: invalid literal for int() with base 10: 'four' (from env WORKERS)", "class": "invalid-setting", "name": "WORKERS", "source": "Python"}
+{"line": "invalid value \"3x\" for flag -timeout: parse error", "class": "invalid-setting", "name": "timeout", "source": "Go"}
+{"line": "flag provided but not defined: -listen-adress", "class": "invalid-setting", "name": "", "source": "Go"}
+{"line": "KeyError: 'DATABASE_URL'", "class": "invalid-setting", "name": "DATABASE_URL", "source": "Python"}
+{"line": "error parsing DATABASE_URL: parse \"postgres//u:p@db/x\": invalid URI for request", "class": "invalid-setting", "name": "DATABASE_URL", "source": "Go"}
+{"line": "yaml.scanner.ScannerError: mapping values are not allowed here in \"/etc/app/config.yaml\", line 12, column 9", "class": "invalid-setting", "name": "config.yaml", "source": "Python"}
+{"line": "could not read config: open /etc/app/app.toml: no such file or directory", "class": "invalid-setting", "name": "/etc/app/app.toml", "source": "Go"}
+{"line": "nginx: [emerg] unknown directive \"proxy_pas\" in /etc/nginx/nginx.conf:41", "class": "invalid-setting", "name": "nginx.conf", "source": "nginx"}
+{"line": "*** FATAL CONFIG FILE ERROR (Redis 7.2.4) *** Bad directive or wrong number of arguments", "class": "invalid-setting", "name": "", "source": "Redis"}
+{"line": "ValueError: Unknown level: 'verbose' (log_level in settings.ini)", "class": "invalid-setting", "name": "log_level", "source": "Python"}
+{"line": "2026-03-01T10:06:00.123Z INFO retrying database connection (attempt 3/5), connected after 412ms", "class": "unknown", "name": "", "source": "Go"}
+{"line": "10.0.0.4 - - [01/Mar/2026:10:06:01 +0000] \"GET /healthz HTTP/1.1\" 403 153 \"-\" \"kube-probe/1.29\"", "class": "unknown", "name": "", "source": "Nginx"}
+{"line": "Readiness probe failed: Get \"https://10.2.3.4:8443/readyz\": remote error: tls: bad certificate", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Readiness probe errored: rpc error: code = Unknown desc = command error: exec failed: unable to start container process: permission denied", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Liveness probe failed: Get \"http://10.2.3.9:3000/\": net/http: request canceled (Client.Timeout exceeded)", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "LOG:  skipping missing configuration file \"/var/lib/postgresql/data/postgresql.auto.conf\"", "class": "unknown", "name": "postgres", "source": "Docker"}
+{"line": "systemd[1]: Starting Cleanup of Temporary Directories... disk space reclaimed: 2.1G", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "# Can't save in background: fork: Cannot allocate memory", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "# Server initialized", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "[2026-03-01 10:06:10,001] INFO SSL: ssl.endpoint.identification.algorithm is empty, hostname verification disabled", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "[Sun Mar 01 10:06:11.001 2026] [ssl:warn] [pid 1] AH01909: www.example.com:443:0 server certificate does NOT include an ID which matches the server name", "class": "unknown", "name": "", "source": "Apache"}
+{"line": "[mpm_event:notice] [pid 1] AH00489: Apache/2.4.58 (Unix) OpenSSL/3.0.13 configured -- resuming normal operations", "class": "unknown", "name": "", "source": "Apache"}
+{"line": "logger=migrator t=2026-03-01T10:06:12Z level=info msg=\"Executing migration\" id=\"create user table\"", "class": "unknown", "name": "", "source": "Grafana"}
+{"line": "logger=migrator t=2026-03-01T10:06:13Z level=info msg=\"migrations completed\" performed=3 skipped=410", "class": "unknown", "name": "", "source": "Grafana"}
+{"line": "2026/03/01 10:06:14 ...routers/init.go:67:syncAppConfForGit() [I] AppPath not changed; schema up to date", "class": "unknown", "name": "", "source": "Gitea"}
+{"line": "2026-03-01 10:06:15,000 INFO  [org.keycloak.quarkus.runtime.KeycloakMain] (main) Listening on: http://0.0.0.0:8080", "class": "unknown", "name": "", "source": "Keycloak"}
+{"line": "INFO  c.z.h.HikariDataSource - HikariPool-1 - Start completed.", "class": "unknown", "name": "", "source": "Spring"}
+{"line": "warn: password hashing rounds below recommended (8 < 12)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "sshd[912]: Failed password for invalid user admin from 203.0.113.9 port 40122 ssh2", "class": "unknown", "name": "", "source": "OpenSSH"}
+{"line": "fail2ban.actions [201]: NOTICE [sshd] Ban 203.0.113.9", "class": "unknown", "name": "", "source": "Fail2ban"}
+{"line": "I0301 10:06:20.000000 1 proxier.go:906] \"Syncing iptables rules\" port 30080", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "DeprecationWarning: ssl.wrap_socket() is deprecated; use SSLContext.wrap_socket", "class": "unknown", "name": "", "source": "Python"}
+{"line": "time=\"2026-03-01T10:06:22Z\" level=warning msg=\"Your kernel does not support swap limit capabilities\"", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "docker: Error response from daemon: OCI runtime create failed: exec: \"/app/run\": no such file or directory: unknown", "class": "unknown", "name": "", "source": "Docker"}
+{"line": "Warning  BackOff  kubelet  Back-off pulling image \"ghcr.io/acme/api:3.2\"", "class": "unknown", "name": "api", "source": "Kubernetes"}
+{"line": "level=warn msg=\"timeout waiting for response, retried and succeeded\" attempt=2", "class": "unknown", "name": "", "source": "Go"}
+{"line": "INFO  o.a.k.c.NetworkClient - [Consumer clientId=c1] Node 2 disconnected. Reconnecting.", "class": "unknown", "name": "", "source": "Java"}
+{"line": "LOG:  checkpoint starting: wal; disk usage 71%", "class": "unknown", "name": "", "source": "Postgres"}
+{"line": "level=warn msg=\"TSDB: low disk space, 8% free; retention will be trimmed\"", "class": "unknown", "name": "", "source": "Prometheus"}
+{"line": "kernel: Out of memory: Killed process 2211 (chrome) total-vm:5201212kB", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "Normal  Killing  kubelet  Stopping container web", "class": "unknown", "name": "", "source": "Kubernetes"}
+{"line": "Error: Error acquiring the state lock: ConditionalCheckFailedException", "class": "unknown", "name": "", "source": "Terraform"}
+{"line": "Notice: /Stage[main]/Ssl/File[/etc/ssl/app.pem]/mode: mode changed '0644' to '0600'", "class": "unknown", "name": "", "source": "Puppet"}
+{"line": "adduser: user 'www' in use; skipping, entry already present in /etc/passwd", "class": "unknown", "name": "/etc/passwd", "source": "Docker"}
+{"line": "systemd[1]: app.service: Failed with result 'signal'.", "class": "unknown", "name": "", "source": "Linux"}
+{"line": "2026/03/01 10:07:00 [info] 7#7: *14 client closed connection while waiting for request, client: 10.0.0.2, server: 0.0.0.0:443", "class": "unknown", "name": "", "source": "Nginx"}
+{"line": "Traceback (most recent call last): ... TypeError: object of type 'NoneType' has no len()", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "ValueError: too many values to unpack (expected 3) in parse_header", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "panic: unexpected state: conn is nil in (*Pool).release", "class": "program-defect", "name": "", "source": "Go"}
+{"line": "java.lang.NullPointerException at com.acme.cart.PriceCalculator.apply(PriceCalculator.java:77)", "class": "program-defect", "name": "", "source": "Java"}
+{"line": "TypeError: Cannot read properties of null (reading 'password')", "class": "program-defect", "name": "", "source": "Node.js"}
+{"line": "KeyError: 'ssl'", "class": "program-defect", "name": "", "source": "Python"}
+{"line": "level=fatal msg=\"TLS_CERT_PATH is required when TLS_ENABLED=true\"", "class": "invalid-setting", "name": "TLS_CERT_PATH", "source": "Go"}
+{"line": "tls: failed to verify certificate: x509: certificate signed by unknown authority", "class": "certificate", "name": "", "source": "Go"}
+{"line": "sqlite3.OperationalError: database or disk is full", "class": "full-disk", "name": "", "source": "Python"}
+{"line": "PermissionError: [Errno 13] Permission denied: '/etc/app/secrets.json'", "class": "forbidden", "name": "", "source": "Python"}
+{"line": "2026/03/01 10:08:00 [error] 9#9: *3 user \"admin\" was not found in \"/etc/nginx/.htpasswd\", client: 10.0.0.2", "class": "rejected-credentials", "name": "", "source": "Nginx"}
+{"line": "dial tcp: lookup db.internal on 10.96.0.10:53: no such host", "class": "connection", "name": "", "source": "Go"}
+{"line": "java.io.IOException: Failed to bind to 0.0.0.0/0.0.0.0:8081", "class": "port-in-use", "name": "8081", "source": "Jetty"}
+{"line": "OSError: [Errno 48] Address already in use: port 9000", "class": "port-in-use", "name": "9000", "source": "Python"}
+{"line": "java.net.BindException: Address already in use at port 2181 in NIOServerCnxnFactory", "class": "port-in-use", "name": "2181", "source": "ZooKeeper"}
+{"line": "[error] Failed to start Ranch listener MyApp.Endpoint.HTTP: listen error: :eaddrinuse (port 4000)", "class": "port-in-use", "name": "4000", "source": "Elixir"}
+{"line": "listen udp 0.0.0.0:8125: bind: address already in use", "class": "port-in-use", "name": "8125", "source": "Go"}
+{"line": "[ERROR] [MY-010273] [Server] Do you already have another mysqld server running on port: 3306 ?", "class": "port-in-use", "name": "3306", "source": "MySQL"}
+{"line": "Error: Port 5173 is already in use", "class": "port-in-use", "name": "5173", "source": "Vite"}
+{"line": "Error starting agent: Failed to start Consul server: Failed to start RPC layer: listen tcp 0.0.0.0:8300: bind: address already in use", "class": "port-in-use", "name": "", "source": "Consul"}
+{"line": "dial tcp 10.0.3.5:5432: connect: connection refused", "class": "connection", "name": "", "source": "Go"}
+{"line": "psycopg2.OperationalError: could not connect to server: Connection timed out Is the server running on host \"db-1\" (10.0.3.5) and accepting TCP/IP connections on port 5432?", "class": "connection", "name": "", "source": "Python"}
+{"line": "java.net.UnknownHostException: kafka-0.kafka-headless", "class": "connection", "name": "", "source": "Java"}
+{"line": "Error: getaddrinfo ENOTFOUND redis-master", "class": "connection", "name": "", "source": "Node.js"}
+{"line": "Error: connect ECONNREFUSED 127.0.0.1:5432", "class": "connection", "name": "", "source": "Node.js"}
+{"line": "ERROR 2013 (HY000): Lost connection to MySQL server during query", "class": "connection", "name": "", "source": "MySQL"}
+{"line": "rpc error: code = Unavailable desc = connection error: desc = \"transport: Error while dialing dial tcp 10.1.1.2:50051: i/o timeout\"", "class": "connection", "name": "", "source": "Go"}
+{"line": "requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='api.example.com', port=443): Max retries exceeded", "class": "connection", "name": "", "source": "Python"}
+{"line": "pq: password authentication failed for user \"app\"", "class": "rejected-credentials", "name": "", "source": "Go"}
+{"line": "MongoServerError: bad auth : Authentication failed.", "class": "rejected-credentials", "name": "", "source": "Node.js"}
+{"line": "botocore.exceptions.ClientError: An error occurred (InvalidAccessKeyId) when calling the ListBuckets operation: The AWS Access Key Id you provided does not exist in our records.", "class": "rejected-credentials", "name": "", "source": "Python"}
+{"line": "logger=context level=error msg=\"Invalid username or password\" error=\"invalid username or password\"", "class": "rejected-credentials", "name": "", "source": "Grafana"}
+{"line": "cat: /var/run/secrets/kubernetes.io/serviceaccount/token: Permission denied", "class": "forbidden", "name": "/var/run/secrets", "source": "Kubernetes"}
+{"line": "Error from server (Forbidden): deployments.apps \"web\" is forbidden: User \"ci\" cannot patch resource \"deployments\" in API group \"apps\" in the namespace \"prod\"", "class": "forbidden", "name": "", "source": "Kubernetes"}
+{"line": "mkdir: cannot create directory '/opt/app': Permission denied", "class": "forbidden", "name": "", "source": "Linux"}
+{"line": "Cannot open TUN/TAP dev /dev/net/tun: Operation not permitted (errno=1)", "class": "forbidden", "name": "/dev/net/tun", "source": "OpenVPN"}
+{"line": "mkdir /sys/fs/cgroup/memory/app: permission denied", "class": "forbidden", "name": "/sys/fs/cgroup", "source": "Docker"}
+{"line": "mvcc: database space exceeded; no space quota left on the backend", "class": "full-disk", "name": "", "source": "etcd"}
+{"line": "fatal: write error: No space left on device", "class": "full-disk", "name": "", "source": "Git"}
+{"line": "npm ERR! nospc ENOSPC: no space left on device, write", "class": "full-disk", "name": "", "source": "Node.js"}
+{"line": "urllib3.exceptions.SSLError: HTTPSConnectionPool: certificate verify failed: certificate has expired", "class": "certificate", "name": "", "source": "Python"}
+{"line": "java.security.cert.CertificateExpiredException: NotAfter: Fri Feb 27 00:00:00 UTC 2026", "class": "certificate", "name": "", "source": "Java"}
+{"line": "x509: certificate is not valid for any names, but wanted to match example.com", "class": "certificate", "name": "example.com", "source": "Go"}
+{"line": "ValueError: invalid PORT value \"$PORT\" in environment", "class": "invalid-setting", "name": "PORT", "source": "Python"}
+{"line": "invalid configuration: both --tls-cert-file and --tls-private-key-file must be set", "class": "invalid-setting", "name": "", "source": "Go"}
+{"line": "ERROR:  type \"order_status\" does not exist", "class": "missing-schema", "name": "", "source": "Postgres"}
+{"line": "Caused by: org.apache.avro.AvroTypeException: Unknown union branch com.acme.OrderV2", "class": "missing-schema", "name": "", "source": "Avro"}

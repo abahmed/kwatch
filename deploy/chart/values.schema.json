@@ -762,6 +762,15 @@
           },
           "additionalProperties": false
         },
+        "rootcause": {
+          "type": "object",
+          "properties": {
+            "logLines": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
         "maintenance": {
           "type": "object",
           "properties": {

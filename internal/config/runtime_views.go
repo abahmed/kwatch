@@ -145,6 +145,10 @@ func (o LifecycleRuntime) OldProblem() time.Duration {
 	return o.values.oldProblem
 }
 
+// LogLines reports whether a likely cause may be named from the last
+// error line (rootcause.logLines).
+func (o LifecycleRuntime) LogLines() bool { return o.values.logLines }
+
 // Scope returns the scope policy. Accessors copy on read.
 func (r RuntimeConfig) Scope() ScopeRuntime {
 	return ScopeRuntime{values: r.scope}

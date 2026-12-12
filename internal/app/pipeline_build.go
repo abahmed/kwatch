@@ -190,6 +190,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Notify:          p.notify,
 		Restart:         p.gap.restart,
 		Audit:           p.recordAudit,
+		NoLogLines:      !deps.runtime.Lifecycle().LogLines(),
 	})
 }
 

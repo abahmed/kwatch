@@ -309,6 +309,8 @@ podLabels: {}
 #   config:
 #     telemetry:
 #       enabled: false
+#     rootcause:
+#       logLines: false   # default true: a likely cause from the last error line
 #     upgrader:
 #       disableUpdateCheck: true
 #
