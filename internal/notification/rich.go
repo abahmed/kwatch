@@ -54,6 +54,9 @@ type Block struct {
 	// sentence): a bounded render cuts the blocks before it, never it.
 	// It is a rendering hint and is not part of any payload.
 	Pinned bool `json:"-"`
+	// Apart sets the block off from the one before it by a blank line.
+	// It is a rendering hint and is not part of any payload.
+	Apart bool `json:"-"`
 }
 
 // Text is the block's text without any markup. A link is its label
@@ -206,6 +209,8 @@ func separator(prev, next Block, d Dialect) string {
 	case prev.Kind == Bullet && next.Kind == Bullet:
 		return "\n"
 	case next.Kind == Heading || prev.Kind == Bullet:
+		return "\n\n"
+	case next.Apart:
 		return "\n\n"
 	case prev.Kind == Heading:
 		return "\n"

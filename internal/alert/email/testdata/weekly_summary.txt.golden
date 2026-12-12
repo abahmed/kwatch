@@ -3,6 +3,7 @@ kwatch, prod-eu, Mon 1 Dec to Mon 8 Dec
 
 Open now (1)
 api, FailedScheduling, since Sat 14:03 UTC
+
 Open dashboard: https://kwatch.example.com/issues
 
 You get this because weekly summary is on in kwatch. Turn it off with weeklySummary.enabled: false.

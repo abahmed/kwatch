@@ -30,7 +30,7 @@ func weeklyMessage() notification.Message {
 			{Kind: notification.Heading,
 				Spans: []notification.Span{{Text: "Open now (1)"}}},
 			text("api, FailedScheduling, since Sat 14:03 UTC"),
-			{Spans: []notification.Span{link}},
+			{Apart: true, Spans: []notification.Span{link}},
 		},
 	}
 }

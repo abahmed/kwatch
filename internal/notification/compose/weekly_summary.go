@@ -65,7 +65,7 @@ func weeklyBody(
 	}
 	if link != "" {
 		blocks = append(blocks, notification.Block{
-			Kind: notification.Para, Spans: []notification.Span{
+			Kind: notification.Para, Apart: true, Spans: []notification.Span{
 				notification.LinkSpan(listLinkLabel, link)}})
 		text = append(text, "", listLinkLabel+": "+link)
 	}

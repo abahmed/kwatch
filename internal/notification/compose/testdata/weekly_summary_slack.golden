@@ -11,4 +11,5 @@ payments, ImagePullBackOff, 2d 4h, resolved Thu 09:12 UTC.
 *Open now (2)*
 api, FailedScheduling, since Sat 14:03 UTC
 worker, CrashLoopBackOff, since Sun 02:40 UTC
+
 <https://kwatch.example.com/issues|Open dashboard>
