@@ -1,0 +1,14 @@
+{
+  "name": "netpol-blocks-service-port",
+  "description": "A NetworkPolicy on one service admits only another caller; the real caller logs connection timeouts while every pod stays Ready and no event is raised.",
+  "root": "networkpolicy/shop/payments-ingress",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/payments",
+    "deployment/shop/web",
+    "service/shop/payments",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

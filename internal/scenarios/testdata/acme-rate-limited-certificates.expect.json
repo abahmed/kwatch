@@ -1,0 +1,16 @@
+{
+  "name": "acme-rate-limited-certificates",
+  "description": "Several Certificates request the same domain and the ACME server answers rateLimited; the Ingress's TLS Secret stays missing.",
+  "root": "certificate.cert-manager.io/shop/shop-tls-1",
+  "otherRoots": [
+    "certificate.cert-manager.io/shop/shop-tls-2",
+    "certificate.cert-manager.io/shop/shop-tls-3"
+  ],
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/service-a",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}
