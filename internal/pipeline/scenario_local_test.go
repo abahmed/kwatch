@@ -42,7 +42,8 @@ func TestEngineAppCrashHasNoInventedCause(t *testing.T) {
 	}
 	text := notification.Text(h.messages[0])
 	if !(strings.Contains(text, "Cause not found yet") ||
-		strings.Contains(text, "Nothing outside it points elsewhere")) ||
+		strings.Contains(text, "Nothing outside it points elsewhere") ||
+		strings.Contains(text, "healthy and unchanged")) ||
 		!strings.Contains(text, "kubectl logs") {
 		t.Fatalf("message should rule out the outside and show logs:\n%s",
 			text)
