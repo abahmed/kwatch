@@ -104,7 +104,7 @@ func (v *view) score(c *candidate) scored {
 			out.veto = o.veto
 		}
 		total += o.weight
-		likely = likely || o.capped && o.weight > 0
+		likely = likelyOf(likely, o)
 		out.contributions = append(out.contributions, Contribution{
 			Scorer: s.name, Code: o.code, Count: o.count, Total: o.total,
 			Fields: o.fields, Edits: o.edits, Weight: o.weight,
@@ -125,21 +125,39 @@ func (v *view) score(c *candidate) scored {
 	if v.changeOnlyDependency(c, out.contributions) {
 		total = min(total, ChangeOnlyMaxConfidence)
 	}
-	if v.blindToHiddenCause(c, out.contributions) {
-		total = min(total, HiddenCauseMaxConfidence)
-	}
-	if v.blindToHiddenDNSConfig(c) {
-		total = min(total, HiddenCauseMaxConfidence)
-	}
+	total = v.capHidden(c, out.contributions, total)
 	if v.releaseUnclaimed(c) {
 		total = min(total, ReleaseUnclaimedMaxConfidence)
 	}
-	if likely {
-		total = min(total, rootcause.RivalCap)
-	}
+	total = capLikely(total, likely)
 	out.raw = total
 	out.confidence = min(max(total, 0), 1)
 	return out
+}
+
+// capHidden caps the score of a candidate that is blind to a cause it
+// hides.
+func (v *view) capHidden(
+	c *candidate, contributions []Contribution, total float64,
+) float64 {
+	if v.blindToHiddenCause(c, contributions) ||
+		v.blindToHiddenDNSConfig(c) {
+		return min(total, HiddenCauseMaxConfidence)
+	}
+	return total
+}
+
+// likelyOf is whether a cause read from a log line has spoken by o.
+func likelyOf(before bool, o outcome) bool {
+	return before || o.capped && o.weight > 0
+}
+
+// capLikely keeps a cause read from a log line below High.
+func capLikely(total float64, likely bool) float64 {
+	if likely {
+		return min(total, rootcause.RivalCap)
+	}
+	return total
 }
 
 // sharedFactorOnly reports a candidate covering its effects only as

@@ -156,15 +156,24 @@ func scoreErrorClass(v *view, c *candidate) outcome {
 		return out
 	}
 	// No marker names a class: the last error line is read instead.
-	if class, ok := v.logLineClass(effects); ok {
-		out := v.classOutcome(class, c)
-		out.capped = true
-		if self && out.veto == "" {
-			return outcome{}
-		}
-		return out
+	return v.readLogLine(effects, c, self)
+}
+
+// readLogLine is the outcome of the class the log reader names for the
+// effects' error lines, marked capped so it is told as likely.
+func (v *view) readLogLine(
+	effects []inventory.EntityID, c *candidate, self bool,
+) outcome {
+	class, ok := v.logLineClass(effects)
+	if !ok {
+		return outcome{}
 	}
-	return outcome{}
+	out := v.classOutcome(class, c)
+	out.capped = true
+	if self && out.veto == "" {
+		return outcome{}
+	}
+	return out
 }
 
 func (v *view) classOutcome(class errorClass, c *candidate) outcome {

@@ -92,8 +92,8 @@ func (w Writer) write(
 	}
 	f := gatherFacts(d, now, fix)
 	f.cluster = w.Cluster
-	f.community, f.inList = w.Community, w.inList
-	f.noLogLines = w.NoLogLines
+	f.community, f.inList, f.noLogLines = w.Community, w.inList,
+		w.NoLogLines
 	f.changeSeen = note.changeSeen
 	p := f.p
 	msg := notification.Message{
