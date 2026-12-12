@@ -81,6 +81,9 @@ const (
 	SummaryKeyPrefix = "startup/"
 	RollupKeyPrefix  = "rollup/"
 	DigestKeyPrefix  = "digest/"
+	// WeeklyKeyPrefix starts the key of every weekly summary: a message
+	// of its own kind with no thread, page or reminder.
+	WeeklyKeyPrefix = "weekly/"
 )
 
 // IsSummary reports whether the message is a startup summary, a roll-up,
@@ -90,7 +93,15 @@ const (
 func (m Message) IsSummary() bool {
 	return strings.HasPrefix(m.Key, SummaryKeyPrefix) ||
 		strings.HasPrefix(m.Key, RollupKeyPrefix) ||
-		strings.HasPrefix(m.Key, DigestKeyPrefix)
+		strings.HasPrefix(m.Key, DigestKeyPrefix) ||
+		m.IsWeeklySummary()
+}
+
+// IsWeeklySummary reports the weekly summary: one message a week to one
+// channel. Like every summary it is informational, so paging providers
+// and issue trackers skip it, and it never has a thread or a reminder.
+func (m Message) IsWeeklySummary() bool {
+	return strings.HasPrefix(m.Key, WeeklyKeyPrefix)
 }
 
 // IsInformational reports whether the message only informs: a plain

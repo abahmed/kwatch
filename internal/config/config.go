@@ -26,6 +26,10 @@ type Config struct {
 	// HeartbeatMonitor pings an external dead man's switch.
 	HeartbeatMonitor HeartbeatMonitor `yaml:"heartbeatMonitor"`
 
+	// WeeklySummary sends one short message a week to one channel. Off
+	// by default.
+	WeeklySummary WeeklySummary `yaml:"weeklySummary"`
+
 	// HealthCheck configuration
 	HealthCheck HealthCheck `yaml:"healthCheck"`
 

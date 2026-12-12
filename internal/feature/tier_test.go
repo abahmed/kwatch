@@ -5,7 +5,7 @@ import "testing"
 func TestTierOf(t *testing.T) {
 	community := []ID{
 		PodDetection, PodScheduling, PodOOM, PodRestarts, NodeDetection,
-		RootCause, NoiseControl, Scope, RBACAudit,
+		RootCause, NoiseControl, Scope, RBACAudit, WeeklySummary,
 	}
 	want := map[ID]Tier{}
 	for _, id := range community {

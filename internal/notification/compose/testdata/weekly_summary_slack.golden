@@ -1,0 +1,15 @@
+kwatch, prod-eu, Mon 1 Dec to Mon 8 Dec
+9 incidents opened, 7 resolved.
+
+*Repeated*
+checkout, OOMKilled at the 256Mi limit: 4 times. Fixed by raising the limit (3), recovered without change (1).
+ingest, readiness probe failing after rollout: 2 times. Rolled back (2).
+
+*Longest*
+payments, ImagePullBackOff, 2d 4h, resolved Thu 09:12 UTC.
+
+*Open now (2)*
+api, FailedScheduling, since Sat 14:03 UTC
+worker, CrashLoopBackOff, since Sun 02:40 UTC
+
+<https://kwatch.example.com/issues|Open dashboard>

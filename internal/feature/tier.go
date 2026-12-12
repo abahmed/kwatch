@@ -20,6 +20,9 @@ var tiers = map[ID]Tier{
 	NoiseControl:  Community,
 	Scope:         Community,
 	RBACAudit:     Community,
+	// The weekly summary is a message to the channel Community has; Pro
+	// adds only the dashboard link and the choice among channels.
+	WeeklySummary: Community,
 }
 
 // TierOf returns the tier of a capability. Unlisted IDs are Pro.

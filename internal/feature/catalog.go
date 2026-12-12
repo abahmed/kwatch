@@ -204,6 +204,10 @@ var definitions = []Definition{
 		Runtime, nil,
 	},
 	{
+		WeeklySummary, "Send one short summary of the week to a channel",
+		Runtime, nil,
+	},
+	{
 		Heartbeat, "Ping an external monitor so it notices when kwatch stops",
 		Runtime, nil,
 	},

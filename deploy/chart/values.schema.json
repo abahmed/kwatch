@@ -524,6 +524,37 @@
             }
           }
         },
+        "weeklySummary": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Send the weekly summary. Off unless you turn it on."
+            },
+            "day": {
+              "type": "string",
+              "enum": [
+                "monday", "tuesday", "wednesday", "thursday", "friday",
+                "saturday", "sunday"
+              ],
+              "description": "Day of the week to send, in timezone."
+            },
+            "hour": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23,
+              "description": "Hour of the day to send, 0 to 23, in timezone."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "IANA zone for day and hour, for example Europe/Berlin. Times inside the message stay UTC."
+            },
+            "channel": {
+              "type": "string",
+              "description": "Name of the one alert channel that gets it; empty is the first configured channel."
+            }
+          }
+        },
         "healthCheck": {
           "type": "object",
           "properties": {

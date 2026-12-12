@@ -131,6 +131,11 @@ func (o LifecycleRuntime) Heartbeat() HeartbeatMonitor {
 	return o.values.heartbeat
 }
 
+// WeeklySummary returns the weekly summary settings.
+func (o LifecycleRuntime) WeeklySummary() WeeklySummary {
+	return o.values.weekly
+}
+
 // CRDEnabled reports whether KwatchConfig resources overlay the config.
 func (o LifecycleRuntime) CRDEnabled() bool { return o.values.crdEnabled }
 
