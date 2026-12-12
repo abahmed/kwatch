@@ -7,6 +7,7 @@ import (
 	"github.com/abahmed/kwatch/internal/delivery"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/notification/compose"
 	"github.com/abahmed/kwatch/internal/pipeline"
 )
 
@@ -16,7 +17,8 @@ import (
 func dashboardDetail(
 	d incident.Decision, m notification.Message,
 ) incident.Detail {
-	out := incident.Detail{Headline: m.Title, DocsLink: runbookLink(m)}
+	out := incident.Detail{Headline: m.Title, DocsLink: runbookLink(m),
+		Likely: likelyLine(m)}
 	out.Facts = append(out.Facts, d.Facts.Output...)
 	for _, f := range d.Facts.Evidence {
 		out.Facts = append(out.Facts, f.Text)
@@ -108,4 +110,15 @@ func dashboardDeliveryDetail(
 		}
 		return out
 	}
+}
+
+// likelyLine is the sentence of a cause read from the error line, empty
+// when the message has none.
+func likelyLine(m notification.Message) string {
+	for _, line := range m.Lines {
+		if strings.HasPrefix(line, compose.LikelyCausePrefix) {
+			return line
+		}
+	}
+	return ""
 }

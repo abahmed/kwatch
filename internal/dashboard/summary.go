@@ -5,6 +5,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/incident"
+	"github.com/abahmed/kwatch/internal/redact"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
@@ -32,6 +33,10 @@ type SummaryWhy struct {
 	Text       string `json:"text"`
 	Confidence string `json:"confidence"`
 	CauseKnown bool   `json:"causeKnown"`
+	// Hint and HintLink come with a cause read from the error line:
+	// one line under it, and where kwatch explains it.
+	Hint     string `json:"hint,omitempty"`
+	HintLink string `json:"hintLink,omitempty"`
 	// Checked is what kwatch checked for this issue when it has no
 	// sure cause (summary_checked.go); absent when nothing was.
 	Checked *SummaryChecked `json:"checked,omitempty"`
@@ -116,8 +121,21 @@ func summaryOf(d *IncidentDetail, p incident.Incident) *IncidentSummary {
 	return out
 }
 
+// likelyHint is the line under a cause read from the error line, and
+// likelyHintLink the docs page "How kwatch reads log lines" opens.
+const (
+	likelyHint = "Likely: read from the error line below. " +
+		"Check the line, then the fix."
+	likelyHintLink = "https://docs.kwatch.dev/likely-causes"
+)
+
 // whyText is the cause sentence and how sure kwatch is of it.
 func whyText(d *IncidentDetail, p incident.Incident) SummaryWhy {
+	if p.Cause == nil && p.Likely != "" {
+		return SummaryWhy{Text: redact.Evidence(p.Likely),
+			Confidence: "likely", Hint: likelyHint,
+			HintLink: likelyHintLink}
+	}
 	if p.Cause == nil || d.RootCause == "" {
 		return SummaryWhy{}
 	}

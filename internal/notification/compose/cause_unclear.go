@@ -18,7 +18,7 @@ import (
 func unclearSentences(f caseFacts) []sentence {
 	p := f.p
 	if p.Cause != nil || f.possible != nil || !p.CauseUnclear ||
-		toldCause(f) ||
+		toldCause(f) || readCause(f) ||
 		rootFinding(p, f.members) == nil {
 		return nil
 	}
@@ -94,7 +94,7 @@ func checkedSaysMore(f caseFacts) bool {
 	if _, _, byNode := nodeKill(f.members); byNode {
 		return false
 	}
-	if toldCause(f) || f.p.Root.Kind == kube.KindNode {
+	if toldCause(f) || readCause(f) || f.p.Root.Kind == kube.KindNode {
 		return false
 	}
 	if _, ok := f.fixPlace(); ok {

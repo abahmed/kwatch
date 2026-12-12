@@ -1,6 +1,7 @@
 package logclass
 
 import (
+	"strings"
 	"sync"
 )
 
@@ -79,6 +80,10 @@ var (
 // that cannot be read says nothing, so a broken build never invents a
 // cause.
 func Classify(line string) (Class, float32, bool) {
+	// Only the first maxLine characters count, and only they are kept
+	// as the cache key, so a huge line holds no more memory than a long
+	// one.
+	line = clip(line)
 	cacheMu.Lock()
 	a, hit := cached[line]
 	cacheMu.Unlock()
@@ -97,4 +102,18 @@ func Classify(line string) (Class, float32, bool) {
 	cached[line] = a
 	cacheMu.Unlock()
 	return a.class, a.score, a.ok
+}
+
+// clip cuts a line to its first maxLine characters, at a word end like
+// the thin gate does, so the cut never makes a new word.
+func clip(line string) string {
+	r := []rune(line)
+	if len(r) <= maxLine {
+		return line
+	}
+	cut := string(r[:maxLine])
+	if i := strings.LastIndex(cut, " "); i >= 0 {
+		cut = cut[:i]
+	}
+	return cut
 }

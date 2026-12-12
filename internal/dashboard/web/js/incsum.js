@@ -177,7 +177,14 @@
     var known = w.causeKnown === undefined ? !!text : !!w.causeKnown && !!text;
     var dd = KW.summaryRow(root, "why", T.ask.why, true);
     var verdict = checkVerdict(inc);
-    if (known) {
+    if (w.hint && !w.causeKnown) {
+      dd.appendChild(KW.el("p", "ds-why-t", text));
+      var hint = dd.appendChild(KW.el("p", "ds-sub", w.hint + " "));
+      if (/^https:\/\/docs\.kwatch\.dev\//.test(w.hintLink || "")) {
+        var a = hint.appendChild(KW.el("a", "ds-link", "How kwatch reads log lines"));
+        a.href = w.hintLink; a.target = "_blank"; a.rel = "noopener";
+      }
+    } else if (known) {
       KW.hideMarks(dd.appendChild(KW.el("p", "ds-why-t")), causeText(inc, text));
       if (verdict) dd.appendChild(KW.el("p", "ds-why-check", verdict));
       if (CONF[w.confidence]) dd.appendChild(KW.el("p", "ds-sub", CONF[w.confidence]));

@@ -42,6 +42,8 @@ type Writer struct {
 	// GitOpsLinks maps a GitOps tool to the link template of its service-a
 	// page for one application (app.gitOpsLinks); see source_links.go.
 	GitOpsLinks map[string]string
+	// NoLogLines drops the likely cause read from the error line.
+	NoLogLines bool
 	// inList writes the line a list gives an incident (listWriter).
 	inList bool
 }
@@ -91,6 +93,7 @@ func (w Writer) write(
 	f := gatherFacts(d, now, fix)
 	f.cluster = w.Cluster
 	f.community, f.inList = w.Community, w.inList
+	f.noLogLines = w.NoLogLines
 	f.changeSeen = note.changeSeen
 	p := f.p
 	msg := notification.Message{

@@ -31,9 +31,10 @@ func errorSentences(f caseFacts) []sentence {
 		quotedByProbeLead(f, said) || quotedBySelfLead(f, said)):
 		return nil
 	case said != "" && !restartNoise.MatchString(said):
-		return []sentence{{part: partProof, weight: weightError,
-			text: errorIntro(f) + " " + namedError(f, said) +
-				quoted(said) + "."}}
+		out := likelyCause(f, said)
+		return append(out, sentence{part: partProof, weight: weightError,
+			text: errorIntro(f) + " " + namedError(f, said, out) +
+				quoted(said) + "."})
 	}
 	if first := investigatedError(f); first != nil {
 		return first
@@ -48,8 +49,8 @@ func errorSentences(f caseFacts) []sentence {
 // namedError says what kind of error the text is ("a rejected
 // password: ") when the message has no cause to say it. With a cause
 // the cause sentence already tells what the error means.
-func namedError(f caseFacts, said string) string {
-	if f.p.Cause != nil || f.possible != nil {
+func namedError(f caseFacts, said string, likely []sentence) string {
+	if f.p.Cause != nil || f.possible != nil || len(likely) > 0 {
 		return ""
 	}
 	if kind, ok := explain.ErrorKind(said); ok {
@@ -156,4 +157,33 @@ func consequenceSentences(f caseFacts) []sentence {
 		return nil
 	}
 	return []sentence{{part: partConsequence, weight: 1, text: text}}
+}
+
+// likelyCause words what the log reader names from the error line when
+// no marker does and the incident has no cause of its own: "Likely
+// cause: credentials the server rejects." A cause the markers give is
+// told as "Cause" by the sentences that state it.
+func likelyCause(f caseFacts, said string) []sentence {
+	if f.noLogLines || f.p.Cause != nil || f.possible != nil {
+		return nil
+	}
+	name, ok := explain.LikelyCause(said)
+	if !ok {
+		return nil
+	}
+	return []sentence{{part: partCause, weight: 100,
+		text: LikelyCausePrefix + name + "."}}
+}
+
+// LikelyCausePrefix starts the sentence of a cause read from a log
+// line; the dashboard keys its hint on it.
+const LikelyCausePrefix = "Likely cause: "
+
+// readCause reports a likely cause read from the error line, which the
+// sentences that say no cause is known then stay silent for.
+func readCause(f caseFacts) bool {
+	if !f.ok {
+		return false
+	}
+	return len(likelyCause(f, evidence(f.lead, "error", "message"))) > 0
 }

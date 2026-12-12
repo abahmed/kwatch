@@ -161,6 +161,7 @@ type Record struct {
 	// older records have neither and restore without them.
 	Headline string `json:",omitempty"`
 	DocsLink string `json:",omitempty"`
+	Likely   string `json:",omitempty"`
 	// Problem is the incident's stable problem title; older records
 	// restore without it and get one when their findings are back.
 	Problem     string `json:",omitempty"`
@@ -327,7 +328,7 @@ func restored(r Record) *Incident {
 		Ack: r.Ack, Subject: r.Subject, formerRoot: r.FormerRoot,
 		rerootedAt: r.RerootedAt, rejectionAt: r.RejectionSeenAt,
 		rejectionSeen: !r.RejectionSeenAt.IsZero(), Merged: r.Merged,
-		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink,
+		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink, Likely: r.Likely,
 		Alerts: r.Alerts, FromAlert: r.FromAlert,
 		Problem: r.Problem, ProblemFull: r.ProblemFull, Steps: r.Steps,
 		Attempt: r.Attempt, attemptLate: r.AttemptLate,

@@ -219,6 +219,7 @@ func (p *pipelineBuild) newWriter() compose.Writer {
 	w := compose.NewWriter(p.deps.clusterName(), runbooks).
 		ForEdition(p.deps.entitlements, app.HideProHints)
 	w.GitOpsLinks = p.deps.runtime.Policy().GitOpsLinks()
+	w.NoLogLines = !p.deps.runtime.Lifecycle().LogLines()
 	if p.deps.dashboardServer != nil {
 		p.links = &dashboardLinks{
 			target: newDashboardTarget(

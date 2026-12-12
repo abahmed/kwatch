@@ -18,7 +18,10 @@ const maxFactLength = 512
 type Detail struct {
 	Headline string
 	DocsLink string
-	Facts    []string
+	// Likely is the sentence of a cause read from the error line
+	// ("Likely cause: ..."); empty keeps the earlier one.
+	Likely string
+	Facts  []string
 	// Steps are what the last message told the reader to do. Empty
 	// keeps the earlier steps.
 	Steps []FixStep
@@ -53,6 +56,9 @@ func (m *Manager) StoreDetail(id string, d Detail) {
 	}
 	if d.DocsLink != "" {
 		p.DocsLink = d.DocsLink
+	}
+	if d.Likely != "" {
+		p.Likely = d.Likely
 	}
 	p.Facts = mergeFacts(p.Facts, d.Facts)
 	if len(d.Steps) > 0 {

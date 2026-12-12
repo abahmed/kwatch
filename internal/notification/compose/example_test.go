@@ -44,8 +44,7 @@ func ExampleWriter_Write() {
 	fmt.Println(lines.Replace(message.Note))
 	// Output:
 	// 🔴 service-b in shop is crash looping.
-	// Cause not found yet: nothing outside it points to one,
-	// so look at the app itself.
+	// Likely cause: a configuration value the program cannot read.
 	// It fails with "panic: STRIPE_KEY is not set".
 	// To read the output of the last crash,
 	// run kubectl logs deploy/service-b -c app -n shop --previous

@@ -34,6 +34,7 @@ var factualWording = map[string]string{
 	"might be related":    "confidence wording of a diagnosis",
 	"the likely cause":    "confidence wording of a diagnosis",
 	"Likely caused by: ":  "a related incident blamed without a cause",
+	"Likely cause: ":      "a cause read from the error line",
 	"Most likely cause: ": "confidence wording of a diagnosis",
 	// A hypothesis about a state kwatch cannot observe now.
 	" (it may run outside the cluster)": "a provisioner kwatch cannot see",

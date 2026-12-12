@@ -59,7 +59,7 @@ func recordOf(p Incident) Record {
 		AckIgnored: p.ackIgnored, AckAll: p.ackAll, PastRoots: p.pastRoots,
 		FormerRoot: p.formerRoot, RerootedAt: p.rerootedAt,
 		RejectionSeenAt: p.rejectionAt, Merged: p.Merged,
-		Facts: p.Facts, Headline: p.Headline, DocsLink: p.DocsLink,
+		Facts: p.Facts, Headline: p.Headline, DocsLink: p.DocsLink, Likely: p.Likely,
 		Alerts: p.Alerts, FromAlert: p.FromAlert,
 		Problem: p.Problem, ProblemFull: p.ProblemFull,
 		TitledFor: titledKeys(&p),
