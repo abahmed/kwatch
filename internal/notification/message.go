@@ -110,6 +110,10 @@ type Message struct {
 	// conversation. A threading provider keeps the thread that long, so
 	// the "failing again" update replies in it.
 	ReopenWithin time.Duration `json:",omitempty"`
+	// Target is the lookup name of the one provider that gets the message;
+	// empty means every provider that wants it. Only the weekly summary
+	// sets it.
+	Target string `json:",omitempty"`
 	// Members is set on a roll-up: the conversation keys of the incidents
 	// it announced. A provider that threads uses it to reply to the
 	// roll-up when one of them updates or resolves.

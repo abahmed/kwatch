@@ -27,7 +27,8 @@ func (m *Manager) NotifyIncident(msg notification.Message) {
 	klog.V(2).InfoS("queue incident", "component", "delivery",
 		"conversation", msg.Key, "revision", msg.Revision)
 	incident := msg
-	m.enqueue(deliverJob{kind: jobIncident, incident: &incident})
+	m.enqueue(deliverJob{kind: jobIncident, incident: &incident,
+		target: msg.Target})
 }
 
 // bulkCarrier reports a carrier that takes in hundreds of decisions at

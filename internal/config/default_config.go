@@ -23,6 +23,10 @@ func DefaultConfig() *Config {
 			FailureThreshold: 3,
 		},
 		Upgrader: Upgrader{DisableUpdateCheck: false},
+		WeeklySummary: WeeklySummary{
+			Day: DefaultWeeklySummaryDay, Hour: DefaultWeeklySummaryHour,
+			Timezone: DefaultWeeklySummaryTimezone,
+		},
 		HealthCheck: HealthCheck{
 			Enabled: true,
 			Port:    8060,

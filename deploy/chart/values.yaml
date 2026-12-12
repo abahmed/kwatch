@@ -327,9 +327,26 @@ podLabels: {}
 #
 #   config:
 #     oldProblemDays: 60
+#
+# Weekly summary: one short message a week to one alert channel, listing
+# what opened and resolved in the last 7 days. Off unless you turn it on;
+# nothing is sent in a week when nothing opened or resolved. Community and
+# Pro both get it; Pro adds the dashboard link and the choice of channel.
+#   enabled   send it (default false)
+#   day       day of the week, in timezone (default monday)
+#   hour      hour of that day, 0 to 23 (default 9)
+#   timezone  IANA zone for day and hour, e.g. Europe/Berlin (default UTC)
+#   channel   name of the one alert channel that gets it; empty is the
+#             first configured channel. A name that matches no configured
+#             channel fails config validation.
 config:
   crd:
     enabled: true
+  weeklySummary:
+    enabled: false
+    day: monday
+    hour: 9
+    timezone: UTC
 
 # /metrics bearer token. Unset leaves /metrics open (default). Set
 # tokenSecret to a Secret you created and /metrics needs
