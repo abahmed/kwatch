@@ -72,10 +72,19 @@ func checkedSentences(f caseFacts) []sentence {
 		}
 		next = ", so look at " + subject + " itself."
 	}
-	text := "Cause not found yet: nothing outside it points to one" + next
+	lead, none := "Cause not found yet: ", "nothing outside it points to one"
+	if readCause(f) {
+		// A likely cause is told before: this line only rules out the
+		// outside.
+		lead, none = "", "Nothing outside it points elsewhere"
+	}
+	text := lead + none + next
 	if words := checkedWordsFor(p.Checked); len(words) > 0 {
-		text = "Cause not found yet: its " + joinWords(words) + " " +
+		text = lead + "its " + joinWords(words) + " " +
 			verb(len(words), "is", "are") + " healthy and unchanged" + next
+		if lead == "" {
+			text = "Its" + text[3:]
+		}
 	}
 	out := []sentence{{part: partCause, text: text}}
 	if exit, ok := podsExit(f); ok {
