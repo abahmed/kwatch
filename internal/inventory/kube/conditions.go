@@ -49,7 +49,7 @@ func setConditions(attrs map[string]inventory.Value, conditions []condition) {
 		}
 		if c.Message != "" && ConditionFailing(c.Type, c.Status) {
 			attrs[key+AttrConditionMessage] = inventory.Text(
-				evidenceText(c.Message))
+				conditionText(c.Message))
 		}
 		if !c.Since.IsZero() {
 			attrs[key+AttrConditionSince] = inventory.Time(c.Since)
@@ -121,14 +121,49 @@ func truncateTo(value string, limit int) string {
 // names the object an error is about, and half to the end, which gives
 // its reason, on rune boundaries.
 func clipMiddle(value string, limit int) string {
-	if len(value) <= limit {
+	return clipEnds(value, limit, limit/2)
+}
+
+// conditionText is evidenceText for the message of a status condition.
+// Controllers nest errors, so the cause sits at the end: a long message
+// keeps a short beginning and most of its end. Only a message that
+// nests errors with " :: " says its cause last; any other keeps its
+// beginning, where schedulers and kubelets put theirs.
+func conditionText(value string) string {
+	if !strings.Contains(value, " :: ") {
+		return evidenceText(value)
+	}
+	value = redact.Credentials(value)
+	if len(value) <= maxMessageLength {
 		return value
 	}
-	head := limit / 2
+	head := maxMessageLength / 4
+	if i := strings.LastIndexByte(value[:head], ' '); i > 0 {
+		head = i
+	}
 	for head > 0 && value[head]&0xC0 == 0x80 {
 		head--
 	}
-	tail := len(value) - (limit - limit/2)
+	tail := len(value) - (maxMessageLength - maxMessageLength/4)
+	for tail < len(value) && value[tail]&0xC0 == 0x80 {
+		tail++
+	}
+	if i := strings.IndexByte(value[tail:], ' '); i >= 0 {
+		tail += i + 1
+	}
+	return value[:head] + " … " + value[tail:]
+}
+
+// clipEnds cuts the middle of value to fit limit bytes, keeping head
+// bytes at the start and the rest at the end.
+func clipEnds(value string, limit, head int) string {
+	if len(value) <= limit {
+		return value
+	}
+	for head > 0 && value[head]&0xC0 == 0x80 {
+		head--
+	}
+	tail := len(value) - (limit - head)
 	for tail < len(value) && value[tail]&0xC0 == 0x80 {
 		tail++
 	}

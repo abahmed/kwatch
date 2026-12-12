@@ -1,12 +1,12 @@
 10:05:15 roll-up
-🟠 kwatch (prod-eu-1) found three new problems at the same time. Certificate shop-tls-1 in shop is not ready: "The certificate request has failed to complete and will be retried: Failed to wait for order resource "shop-tls-1-2819"…". Certificate shop-tls-2 in shop is not ready: "The certificate request has failed to complete and will be retried: Failed to wait for order resource "shop-tls-1-2819"…". Certificate shop-tls-3 in shop is not ready: "The certificate request has failed to complete and will be retried: Failed to wait for order resource "shop-tls-1-2819"…". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found three new problems at the same time. Certificate shop-tls-1 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Certificate shop-tls-2 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Certificate shop-tls-3 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Each one alerts on its own when it changes or resolves.
 🟠 kwatch (prod-eu-1) found three new problems at the same time.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
 |
 | **Problems**
-| - Certificate **shop-tls-1** (**shop**) — not ready (`The certificate request has failed to complete and will be retried: Failed to wait for order resource "shop-tls-1-2819"…`)
-| - Certificate **shop-tls-2** (**shop**) — not ready (`The certificate request has failed to complete and will be retried: Failed to wait for order resource "shop-tls-1-2819"…`)
-| - Certificate **shop-tls-3** (**shop**) — not ready (`The certificate request has failed to complete and will be retried: Failed to wait for order resource "shop-tls-1-2819"…`)
+| - Certificate **shop-tls-1** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
+| - Certificate **shop-tls-2** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
+| - Certificate **shop-tls-3** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
 |
 | *Each one alerts on its own when it changes or resolves.*
 10:11:15 settled

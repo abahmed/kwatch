@@ -4,6 +4,7 @@
 ack-annotation found-high
 ack-at-announce found-high
 ack-stale-ignored found-high
+acme-rate-limited-certificates self,self,self
 admission-policy-denies-pods found-high
 admission-policy-expression-error-denies-all found-high
 admission-policy-param-deleted-denies-all found-high
