@@ -82,6 +82,22 @@ func (w Writer) WriteResolvedBy(
 	return w.linked(w.write(d, now, &fix))
 }
 
+// resolvedMessage fills msg as the note of a resolved incident.
+func (w Writer) resolvedMessage(
+	msg notification.Message, d incident.Decision, f caseFacts,
+	now time.Time,
+) notification.Message {
+	msg.Status = notification.StatusResolved
+	mark, sentences := resolveNote(f)
+	fill(&msg, mark, w.shape(
+		respell(arrange(sentences), d.Facts.KindNames), proLine{}))
+	boldNames(msg.Doc, incidentNames(f.p, w.Cluster))
+	msg.Steps = stillSteps(f)
+	msg.Opening = w.opening(d, now)
+	msg.ReopenWithin = f.p.ThreadKept()
+	return msg
+}
+
 func (w Writer) write(
 	d incident.Decision, now time.Time, fix *inventory.Change,
 ) notification.Message {
@@ -105,15 +121,7 @@ func (w Writer) write(
 		return w.alertOnlyMessage(msg, d, f, now)
 	}
 	if d.Action == incident.Resolve {
-		msg.Status = notification.StatusResolved
-		mark, sentences := resolveNote(f)
-		fill(&msg, mark, w.shape(
-			respell(arrange(sentences), d.Facts.KindNames), proLine{}))
-		boldNames(msg.Doc, incidentNames(p, w.Cluster))
-		msg.Steps = stillSteps(f)
-		msg.Opening = w.opening(d, now)
-		msg.ReopenWithin = p.ThreadKept()
-		return msg
+		return w.resolvedMessage(msg, d, f, now)
 	}
 	msg.Status = status(p)
 	msg.Output = d.Facts.Output
