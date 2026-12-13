@@ -1,0 +1,14 @@
+{
+  "name": "netpol-blocks-service-port-long-outage",
+  "description": "A NetworkPolicy blocks a call and the caller logs timeouts for ninety minutes, past the history the sampler keeps.",
+  "root": "networkpolicy/shop/payments-ingress",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/payments",
+    "deployment/shop/web",
+    "service/shop/payments",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

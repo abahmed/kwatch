@@ -31,14 +31,12 @@ func (LogCallsFailing) Detect(
 	if line == "" || !servingFully(e) {
 		return nil
 	}
-	samples, _ := number(e, kube.AttrLogCallSamples)
 	return []detection.Finding{{
 		Reason: reasons.LogCallsFailing, Severity: detection.Warning,
 		Since:   timestamp(e, kube.AttrLogCallSince),
 		Summary: "its log keeps reporting calls that time out or are refused",
 		Evidence: []detection.Evidence{
 			{Label: detection.EvidenceLogLine, Value: line},
-			{Label: detection.EvidenceLogSamples, Value: itoa(samples)},
 		},
 	}}
 }

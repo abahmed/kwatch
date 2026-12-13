@@ -56,7 +56,7 @@ var workloadReasons = []ReasonInfo{
 	reason(reasons.ImageDigestDrift, ModeImageDrift),
 	reason(reasons.ReleaseRegression, ModeReleaseRegression),
 	reason(reasons.LogErrorBurst, ModeErrorBurst),
-	reason(reasons.LogCallsFailing, ModeLogCallFailing).trial(),
+	reason(reasons.LogCallsFailing, ModeLogCallFailing),
 	// Pods stay Ready: worth a look, never a page.
 	reason(reasons.LogServiceMissing, ModeLogServiceMissing).digest().
 		trial(),

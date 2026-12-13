@@ -58,31 +58,54 @@ func callFailureIn(lines []string) string {
 	return ""
 }
 
-// addCallFailure records the failing call on attrs when the windows,
-// oldest first, end in a run of failing windows that is long enough and
-// spread over enough time, after clean windows: a call that failed from
-// the start, or that fails now and then, is not news.
-func addCallFailure(
-	attrs map[string]inventory.Value, windows []windowCount,
-) {
-	start := len(windows)
-	for start > 0 && windows[start-1].callFailure != "" {
-		start--
-	}
-	run := len(windows) - start
-	if run < minCallSamples || start < minCleanBefore ||
-		windows[len(windows)-1].at.Sub(windows[start].at) < minCallSpan {
+// markCallRun settles whether w, the newest window after earlier,
+// continues a failing call that is news. A run that has been recognised
+// is carried from window to window, so it outlasts the history the
+// recognising needs; a clean window ends it. A run is first recognised
+// when its failing windows are long enough and spread over enough time,
+// after clean windows: a call that failed from the start, or fails now
+// and then, is not news.
+func markCallRun(earlier []windowCount, w *windowCount) {
+	if w.callFailure == "" {
 		return
 	}
-	for _, w := range windows[start-minCleanBefore : start] {
-		if w.callFailure != "" {
+	if n := len(earlier); n > 0 && !earlier[n-1].callSince.IsZero() {
+		w.callSince, w.callRun = earlier[n-1].callSince,
+			earlier[n-1].callRun+1
+		return
+	}
+	start := len(earlier)
+	for start > 0 && earlier[start-1].callFailure != "" {
+		start--
+	}
+	run := len(earlier) - start + 1
+	if run < minCallSamples || start < minCleanBefore ||
+		w.at.Sub(earlier[start].at) < minCallSpan {
+		return
+	}
+	for _, c := range earlier[start-minCleanBefore : start] {
+		if c.callFailure != "" {
 			return
 		}
 	}
+	w.callSince, w.callRun = earlier[start].at, run
+}
+
+// addCallFailure records the failing call on attrs when the newest
+// window belongs to a recognised run.
+func addCallFailure(
+	attrs map[string]inventory.Value, windows []windowCount,
+) {
+	if len(windows) == 0 {
+		return
+	}
 	newest := windows[len(windows)-1]
+	if newest.callSince.IsZero() {
+		return
+	}
 	attrs[AttrLogCallLine] = inventory.Text(newest.callFailure)
-	attrs[AttrLogCallSamples] = inventory.Number(float64(run))
-	attrs[AttrLogCallSince] = inventory.Time(windows[start].at)
+	attrs[AttrLogCallSamples] = inventory.Number(float64(newest.callRun))
+	attrs[AttrLogCallSince] = inventory.Time(newest.callSince)
 }
 
 // clipEnds120 cuts a long line to maxQuotedLine runes from the middle:

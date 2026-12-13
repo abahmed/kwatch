@@ -195,6 +195,7 @@ func (r *LogSampleRound) record(
 	now := r.cfg.Now()
 	last := countErrors(lines, now, w.Namespace)
 	earlier := recentWindows(r.history[w], now)
+	markCallRun(earlier, &last)
 	o := sampleObservation(w, now, last, earlier)
 	last.burst = judgeBurst(last, earlier)
 	r.history[w] = append(earlier, last)

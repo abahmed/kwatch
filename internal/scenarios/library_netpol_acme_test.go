@@ -17,7 +17,8 @@ import (
 // Ready: a policy that cuts one service from another, and a certificate
 // issuer that refuses new orders.
 func netpolAcmeScenarios() []scenario {
-	return []scenario{netpolBlocksServicePort(), acmeRateLimited(),
+	return []scenario{netpolBlocksServicePort(), netpolLongOutage(),
+		acmeRateLimited(),
 		netpolSilentDNSBlocked()}
 }
 
@@ -40,11 +41,25 @@ func netpolBlocksServicePort() scenario {
 				"node//n1"},
 			Tail: duration(10 * time.Minute),
 		},
-		build: buildNetpolBlocksService,
+		build: func(c *cluster) { buildNetpolBlocksService(c, 10) },
 	}
 }
 
-func buildNetpolBlocksService(c *cluster) {
+// netpolLongOutage: the same blocked call for ninety minutes and more,
+// longer than the hour of windows the sampler keeps. The policy stays
+// the root and the incident stays open the whole time.
+func netpolLongOutage() scenario {
+	s := netpolBlocksServicePort()
+	s.expect.Name = "netpol-blocks-service-port-long-outage"
+	s.expect.Description = "A NetworkPolicy blocks a call and the " +
+		"caller logs timeouts for ninety minutes, past the history the " +
+		"sampler keeps."
+	s.expect.Tail = duration(10 * time.Minute)
+	s.build = func(c *cluster) { buildNetpolBlocksService(c, 50) }
+	return s
+}
+
+func buildNetpolBlocksService(c *cluster, failing int) {
 	c.list(c.node("n1", "zone-a"))
 	payments := c.deployment("shop", "payments",
 		"registry.example.com/payments:6", 2)
@@ -70,7 +85,7 @@ func buildNetpolBlocksService(c *cluster) {
 	c.after(20 * time.Second)
 	line := "error: POST http://" + c.n("payments") + ":8080/charge: " +
 		"dial tcp 10.96.22.7:8080: i/o timeout"
-	for range 10 {
+	for range failing {
 		sampled = append(sampled, []string{"info: request received", line,
 			"error: dial tcp 10.96.22.7:8080: connect: connection refused"})
 		c.emit(kube.LogSampleObservation(id, c.now, sampled))
@@ -92,8 +107,8 @@ func adminOnlyIngress(c *cluster, w *workload) *networkingv1.NetworkPolicy {
 				networkingv1.PolicyTypeIngress},
 			Ingress: []networkingv1.NetworkPolicyIngressRule{{
 				From: []networkingv1.NetworkPolicyPeer{{
-					PodSelector: &metav1.LabelSelector{MatchLabels: map[string]string{
-						"app": "admin"}},
+					PodSelector: &metav1.LabelSelector{
+						MatchLabels: map[string]string{"app": "admin"}},
 				}},
 				Ports: []networkingv1.NetworkPolicyPort{
 					{Protocol: &tcp, Port: &port}},

@@ -431,6 +431,7 @@ namespace-stuck-on-unavailable-apiservice found-likely
 namespace-stuck-terminating self
 namespace-two-failures-stay-separate self,self
 netpol-blocks-service-port found-high
+netpol-blocks-service-port-long-outage found-high
 netpol-silent-dns-blocked found-likely
 network-packet-loss-to-node unknown
 networkpolicy-blocks-api-server-to-webhook-backend found-high

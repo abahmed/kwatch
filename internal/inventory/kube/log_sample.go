@@ -76,6 +76,11 @@ type windowCount struct {
 	// callFailure is the first error line of the window that reports a
 	// call that timed out or was refused (log_callfail.go).
 	callFailure string
+	// callSince and callRun say the window belongs to a failing call
+	// that began after clean windows: when its run began and how many
+	// windows long it is (markCallRun). Zero when it does not.
+	callSince time.Time
+	callRun   int
 	// burst is set when the window was judged a burst against the ones
 	// before it: it is then left out of later baselines.
 	burst bool
@@ -224,9 +229,11 @@ func LogSampleObservation(
 		w := countErrors(lines, at.Add(-back), workload.Namespace)
 		earlier = recentWindows(earlier, w.at)
 		w.burst = judgeBurst(w, earlier)
+		markCallRun(earlier, &w)
 		earlier = append(earlier, w)
 	}
 	last := countErrors(windows[len(windows)-1], at, workload.Namespace)
-	return sampleObservation(workload, at, last,
-		recentWindows(earlier, at))
+	earlier = recentWindows(earlier, at)
+	markCallRun(earlier, &last)
+	return sampleObservation(workload, at, last, earlier)
 }

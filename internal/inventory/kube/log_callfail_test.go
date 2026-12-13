@@ -27,19 +27,21 @@ func TestCallFailureInReadsFailedCalls(t *testing.T) {
 	assert.True(t, strings.HasSuffix(got, "i/o timeout"), got)
 }
 
-func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
+func callWindows(pattern string) []windowCount {
 	t0 := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
-	build := func(pattern string) []windowCount {
-		var out []windowCount
-		for i, c := range pattern {
-			w := windowCount{at: t0.Add(time.Duration(i) * 2 * time.Minute)}
-			if c == 'x' {
-				w.callFailure = "error: dial tcp: i/o timeout"
-			}
-			out = append(out, w)
+	var out []windowCount
+	for i, c := range pattern {
+		w := windowCount{at: t0.Add(time.Duration(i) * 2 * time.Minute)}
+		if c == 'x' {
+			w.callFailure = "error: dial tcp: i/o timeout"
 		}
-		return out
+		markCallRun(out, &w)
+		out = append(out, w)
 	}
+	return out
+}
+
+func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
 	cases := map[string]bool{
 		"..xxx":    true,
 		"...xxxx":  true,
@@ -53,8 +55,44 @@ func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
 	}
 	for pattern, want := range cases {
 		attrs := map[string]inventory.Value{}
-		addCallFailure(attrs, build(pattern))
+		addCallFailure(attrs, callWindows(pattern))
 		_, got := attrs[AttrLogCallLine]
 		assert.Equal(t, want, got, pattern)
 	}
+}
+
+// A run recognised once stays recognised through the history, which
+// holds an hour of windows, until clean windows return.
+func TestCallRunOutlastsTheHistoryAndEndsOnRecovery(t *testing.T) {
+	t0 := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+	id := inventory.EntityID{Kind: KindDeployment, Namespace: "shop",
+		Name: "web"}
+	var windows [][]string
+	observe := func() map[string]inventory.Value {
+		at := t0.Add(time.Duration(len(windows)-1) * logSampleWindow)
+		return LogSampleObservation(id, at, windows).Attributes
+	}
+	windows = append(windows, []string{"info: ok"}, []string{"info: ok"})
+	for range 50 { // 100 minutes of an unbroken outage
+		windows = append(windows, []string{
+			"error: dial tcp 10.0.0.1:8080: i/o timeout"})
+		attrs := observe()
+		if len(windows) < 5 {
+			continue
+		}
+		assert.Contains(t, attrs, AttrLogCallLine, len(windows))
+	}
+	attrs := observe()
+	since := attrs[AttrLogCallSince].AsTime()
+	assert.True(t, since.Equal(t0.Add(2*logSampleWindow)), since)
+	assert.Equal(t, 50.0, callNumber(t, attrs[AttrLogCallSamples]))
+
+	windows = append(windows, []string{"info: ok"})
+	assert.NotContains(t, observe(), AttrLogCallLine)
+}
+
+func callNumber(t *testing.T, v inventory.Value) float64 {
+	t.Helper()
+	n, _ := v.AsNumber()
+	return n
 }
