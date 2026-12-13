@@ -31,7 +31,7 @@ const (
 	// minCallSpan is how far apart the first and last must be.
 	minCallSpan = 2 * time.Minute
 	// minCleanBefore is how many windows without it must come before.
-	minCleanBefore = 2
+	minCleanBefore = 3
 )
 
 // callFailureHints are the words of a call that got no answer.

@@ -43,16 +43,16 @@ func callWindows(pattern string) []windowCount {
 
 func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
 	cases := map[string]bool{
-		"..xxx":    true,
-		"...xxxx":  true,
-		"..x":      false, // too few windows
-		"..xx":     true,
-		"xxxxx":    false, // failing from the start
-		".xxxx":    false, // one clean window is not a baseline
-		"..xxx.":   false, // the newest window is clean
-		"..x.xxx":  false, // only one clean window before the run
-		"..x..xxx": true,
-		"..xxx..x": false,
+		"...xxx":     true,
+		"....xxxx":   true,
+		"...x":       false, // too few windows
+		"...xx":      true,
+		"xxxxx":      false, // failing from the start
+		"..xxxx":     false, // two clean windows are not a baseline
+		"...xxx.":    false, // the newest window is clean
+		"...x..xxx":  false, // only two clean windows before the run
+		"...x...xxx": true,
+		"...xxx..x":  false,
 	}
 	for pattern, want := range cases {
 		attrs := map[string]inventory.Value{}
@@ -73,19 +73,20 @@ func TestCallRunOutlastsTheHistoryAndEndsOnRecovery(t *testing.T) {
 		at := t0.Add(time.Duration(len(windows)-1) * logSampleWindow)
 		return LogSampleObservation(id, at, windows).Attributes
 	}
-	windows = append(windows, []string{"info: ok"}, []string{"info: ok"})
+	windows = append(windows, []string{"info: ok"}, []string{"info: ok"},
+		[]string{"info: ok"})
 	for range 50 { // 100 minutes of an unbroken outage
 		windows = append(windows, []string{
 			"error: dial tcp 10.0.0.1:8080: i/o timeout"})
 		attrs := observe()
-		if len(windows) < 5 {
+		if len(windows) < 6 {
 			continue
 		}
 		assert.Contains(t, attrs, AttrLogCallLine, len(windows))
 	}
 	attrs := observe()
 	since := attrs[AttrLogCallSince].AsTime()
-	assert.True(t, since.Equal(t0.Add(2*logSampleWindow)), since)
+	assert.True(t, since.Equal(t0.Add(3*logSampleWindow)), since)
 	assert.Equal(t, 50.0, callNumber(t, attrs[AttrLogCallSamples]))
 
 	windows = append(windows, []string{"info: ok"})
