@@ -23,7 +23,7 @@ type Entry struct {
 // registry evaluates them, with default thresholds, each with the
 // capability that entitles it.
 func Entries() []Entry {
-	return []Entry{
+	return append([]Entry{
 		{Feature: feature.PodDetection, Detector: Container{},
 			Governs: containerGoverns,
 			Also:    []feature.ID{feature.PodReadiness}},
@@ -70,6 +70,12 @@ func Entries() []Entry {
 		{Feature: feature.ControlPlane, Detector: APIServerLoad{}},
 		{Feature: feature.AdmissionDetection, Detector: WebhookCalls{}},
 		{Feature: feature.ChangeCorrelation, Detector: ReleaseWatch{}},
+	}, logEntries()...)
+}
+
+// logEntries are the detectors that read sampled container log lines.
+func logEntries() []Entry {
+	return []Entry{
 		{Feature: feature.Investigation, Detector: LogErrors{}},
 		{Feature: feature.Investigation, Detector: LogServiceMissing{}},
 		{Feature: feature.Investigation, Detector: LogCallsFailing{}},
