@@ -59,6 +59,9 @@ func classOfLine(line string) (errorClass, bool) {
 	if !ok {
 		return errorClass{}, false
 	}
+	if !hasContext(name, strings.ToLower(line)) {
+		return errorClass{}, false
+	}
 	switch name {
 	case logclass.Connection:
 		return connectionClass, true
@@ -81,4 +84,37 @@ func classOfLine(line string) (errorClass, bool) {
 		return rejectedCertificateClass, true
 	}
 	return errorClass{}, false
+}
+
+// hasContext reports a line that carries the words its class needs to
+// be told safely. A class that names a Kubernetes API request needs the
+// API in the line, a missing database object needs a database, and a
+// setting is not a Kubernetes object that cannot be found; a file
+// that cannot be opened is none of them.
+func hasContext(name logclass.Class, line string) bool {
+	switch name {
+	case logclass.Forbidden:
+		return hasAnyWord(line, "serviceaccount", "rbac", "clusterrole",
+			"system:", "apiserver", "api server", "kubernetes",
+			"cannot get resource", "cannot list resource",
+			"cannot watch resource", "cannot create resource",
+			"cannot update resource", "cannot patch resource",
+			"cannot delete resource")
+	case logclass.MissingSchema:
+		return hasAnyWord(line, "relation", "table", "column", "sql",
+			"postgres", "mysql", "database", "migration", "orm")
+	case logclass.InvalidSetting:
+		return !(strings.Contains(line, "not found") &&
+			hasAnyWord(line, "configmap", "secret", "serviceaccount"))
+	}
+	return true
+}
+
+func hasAnyWord(line string, words ...string) bool {
+	for _, w := range words {
+		if strings.Contains(line, w) {
+			return true
+		}
+	}
+	return false
 }

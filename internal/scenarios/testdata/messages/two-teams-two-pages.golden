@@ -9,10 +9,11 @@
 |
 | *Each one alerts on its own when it changes or resolves.*
 10:02:15 settled
-🔴 api in service-c (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: validator lost its own dependency". Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n service-c --previous
+🔴 api in service-c (prod-eu-1) keeps crashing. Likely cause: a connection that does not arrive. Its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: validator lost its own dependency". Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n service-c --previous
 🔴 api in service-c (prod-eu-1) keeps crashing.
 | 🔴 **api** in **service-c** (**prod-eu-1**) keeps crashing.
-| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Likely cause: a connection that does not arrive.
+| Its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `fatal: validator lost its own dependency`.
 | Its last run lasted ten seconds.
 | It runs a single replica.
@@ -21,10 +22,11 @@
 | kubectl logs deploy/api -c app -n service-c --previous
 | ```
 10:02:15 settled
-🔴 api in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: uploader lost its own dependency". Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🔴 api in shop (prod-eu-1) keeps crashing. Likely cause: a connection that does not arrive. Its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: uploader lost its own dependency". Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
 🔴 api in shop (prod-eu-1) keeps crashing.
 | 🔴 **api** in **shop** (**prod-eu-1**) keeps crashing.
-| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Likely cause: a connection that does not arrive.
+| Its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `fatal: uploader lost its own dependency`.
 | Its last run lasted ten seconds.
 | It runs a single replica.

@@ -66,11 +66,26 @@ func TestScoreErrorClassKeepsTheMarkerClassOverTheLogLine(t *testing.T) {
 	}
 }
 
-// A cause read from a line is told as likely: its score never reaches
-// High, so it cannot pair "Likely" with a High confidence.
-func TestLogLineCauseNeverReachesHighConfidence(t *testing.T) {
+// A cause read from a line is told as likely: it lifts a score no
+// higher than the cap, and never lowers what the other scorers gave.
+func TestLogLineCauseLiftStaysBelowHighAndNeverLowersAScore(t *testing.T) {
 	f, id := logLineConfig(t, unsetSetting)
-	s := f.snapshot()
+	with := confidenceOf(t, f.snapshot(), id)
+	off := f.snapshot()
+	off.NoLogLines = true
+	without := confidenceOf(t, off, id)
+
+	if with < without {
+		t.Fatalf("reading the line lowered %.2f to %.2f", without, with)
+	}
+	if with > rootcause.RivalCap && with > without {
+		t.Fatalf("the line lifted %.2f to %.2f, above the cap %.2f",
+			without, with, rootcause.RivalCap)
+	}
+}
+
+func confidenceOf(t *testing.T, s Snapshot, id inventory.EntityID) float64 {
+	t.Helper()
 	v := newView(s)
 	cs := v.candidates(failures(s.Findings))
 	v.rank(cs)
@@ -78,13 +93,5 @@ func TestLogLineCauseNeverReachesHighConfidence(t *testing.T) {
 	if !ok {
 		t.Fatal("the changed ConfigMap is not a candidate")
 	}
-	scoredCause := v.score(c)
-
-	if scoredCause.confidence > rootcause.RivalCap {
-		t.Fatalf("confidence %.2f is above the cap %.2f",
-			scoredCause.confidence, rootcause.RivalCap)
-	}
-	if rootcause.LevelOf(scoredCause.confidence) == rootcause.LevelHigh {
-		t.Fatal("a log line cause reads as High")
-	}
+	return v.score(c).confidence
 }

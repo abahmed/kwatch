@@ -91,7 +91,7 @@ type scored struct {
 func (v *view) score(c *candidate) scored {
 	out := scored{c: c}
 	total := priorOf(c)
-	likely := false
+	lift := 0.0
 	for _, s := range scorers {
 		if v.s.Ablation.skips(s.name) {
 			continue
@@ -104,7 +104,7 @@ func (v *view) score(c *candidate) scored {
 			out.veto = o.veto
 		}
 		total += o.weight
-		likely = likelyOf(likely, o)
+		lift += liftOf(o)
 		out.contributions = append(out.contributions, Contribution{
 			Scorer: s.name, Code: o.code, Count: o.count, Total: o.total,
 			Fields: o.fields, Edits: o.edits, Weight: o.weight,
@@ -129,7 +129,7 @@ func (v *view) score(c *candidate) scored {
 	if v.releaseUnclaimed(c) {
 		total = min(total, ReleaseUnclaimedMaxConfidence)
 	}
-	total = capLikely(total, likely)
+	total = capLikely(total, lift)
 	out.raw = total
 	out.confidence = min(max(total, 0), 1)
 	return out
@@ -147,17 +147,23 @@ func (v *view) capHidden(
 	return total
 }
 
-// likelyOf is whether a cause read from a log line has spoken by o.
-func likelyOf(before bool, o outcome) bool {
-	return before || o.capped && o.weight > 0
+// liftOf is what a cause read from a log line adds to a score.
+func liftOf(o outcome) float64 {
+	if o.capped && o.weight > 0 {
+		return o.weight
+	}
+	return 0
 }
 
-// capLikely keeps a cause read from a log line below High.
-func capLikely(total float64, likely bool) float64 {
-	if likely {
-		return min(total, rootcause.RivalCap)
+// capLikely keeps the lift of a cause read from a log line below High:
+// the score is at most RivalCap, and never less than it was without
+// the line, so reading a line never lowers a cause the other scorers
+// already ranked and never changes which root is named.
+func capLikely(total, lift float64) float64 {
+	if lift == 0 {
+		return total
 	}
-	return total
+	return min(total, max(total-lift, rootcause.RivalCap))
 }
 
 // sharedFactorOnly reports a candidate covering its effects only as
