@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestClassifyKeepsOnlyTheFirstCharactersOfALongLineInTheCache(t *testing.T) {
+func TestClassifyCachesOnlyTheStartOfALongLine(t *testing.T) {
 	line := "Error: required environment variable STRIPE_KEY is not set " +
 		strings.Repeat("x", 50*maxLine)
 
