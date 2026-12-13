@@ -302,6 +302,9 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_delivery_outbox_dropped_total` | counter | none | Persisted delivery jobs dropped by the outbox size or age bound |
 | `kwatch_delivery_outbox_write_failures_total` | counter | none | Failed writes of the persisted delivery outbox |
 | `kwatch_audit_dropped_total` | counter | none | Audit entries dropped because the audit queue was full |
+| `kwatch_pipeline_observations_total` | counter | none | Observations the sources submitted to the decision loop |
+| `kwatch_pipeline_steps_total` | counter | none | Decision loop iterations completed |
+| `kwatch_pipeline_last_step_timestamp_seconds` | gauge | none | Unix time the decision loop last completed an iteration |
 | `kwatch_license_state` | gauge | `state` = `community`, `invalid`, `pending`, `active`, `grace`, `expired`, `revoked`, `conflict` | 1 for the current licensing state, 0 for the others (leader only) |
 | `kwatch_license_expiry_timestamp_seconds` | gauge | none | License expiry as a Unix timestamp; 0 without a license |
 | `kwatch_license_renewals_total` | counter | `result` = `success`, `rejected`, `error` | License activation and renewal attempts |

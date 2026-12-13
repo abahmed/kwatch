@@ -12,6 +12,7 @@ import (
 	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/metrics"
 	"github.com/abahmed/kwatch/internal/notification"
 	"github.com/abahmed/kwatch/internal/notification/compose"
 	"github.com/abahmed/kwatch/internal/pipeline/announce"
@@ -259,6 +260,9 @@ func (e *Engine) step(
 	e.endWarm(now)
 	next, decided := e.tick(ctx, now)
 	e.observeLag()
+	reg := metrics.DefaultRegistry()
+	reg.PipelineSteps.Add(1)
+	reg.PipelineLastStepUnix.Store(now.Unix())
 	return next, decided
 }
 

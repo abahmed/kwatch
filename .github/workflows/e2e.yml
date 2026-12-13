@@ -241,9 +241,9 @@ jobs:
           SCENARIO_FAMILY: "${{ inputs.family }}"
           SCENARIO_SHARD: "${{ inputs.shard || matrix.shard }}"
           SUITE_TIMEOUT: "${{ inputs.suite_timeout || '60m' }}"
-          # A run filtered to some scenarios is a debugging run: log every
-          # finding and incident membership change.
-          KWATCH_VERBOSITY: "${{ inputs.scenario != '' && '4' || '' }}"
+          # Log every finding and incident membership change, so a stall
+          # shows what Kwatch last decided. The logs are gzipped below.
+          KWATCH_VERBOSITY: "4"
           REPORTED_REF: "${{ inputs.reported_ref }}"
           REPORTED_VERSION: "${{ inputs.reported_version }}"
           COMPARE_WITH_MAIN: "${{ inputs.compare_with_main || false }}"
@@ -255,11 +255,19 @@ jobs:
             ./scripts/test-kind-scenarios.sh
           fi
 
+      - name: Compress scenario logs
+        if: always()
+        run: |
+          find "${RUNNER_TEMP}/kwatch-e2e" -type f \
+            \( -name '*.log' -o -name '*.prom' \) -size +64k \
+            -exec gzip -f {} + || true
+
       - name: Upload scenario diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kwatch-e2e-${{ github.run_id }}-${{ strategy.job-index }}
+          # The attempt keeps a re-run from overwriting a failed attempt.
+          name: kwatch-e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: |
             ${{ runner.temp }}/kwatch-e2e
             ${{ runner.temp }}/kwatch-source.txt

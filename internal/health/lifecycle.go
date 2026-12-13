@@ -94,6 +94,7 @@ func newServeMux(h *HealthServer) *http.ServeMux {
 		mux.HandleFunc("/status", h.statusHandler)
 	}
 	mux.Handle("/metrics", h.metricsHandler())
+	registerDebug(mux)
 	return mux
 }
 
