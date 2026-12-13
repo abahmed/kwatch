@@ -92,6 +92,9 @@ type Dependencies struct {
 	// Restart is how this start followed the previous session, for the
 	// note that replaces a repeated restored listing. Optional.
 	Restart announce.Restart
+	// NoLogLines turns off the likely cause read from the last error
+	// line (rootcause.logLines: false). The zero value keeps it on.
+	NoLogLines bool
 	// Audit records an audit line that is no message: a close or reopen
 	// without a decision, and the daily list of open incidents. Optional.
 	Audit func(audit.Entry)

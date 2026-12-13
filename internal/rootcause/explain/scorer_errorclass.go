@@ -53,13 +53,7 @@ var (
 // errorClasses are tried in order: the first class that names half of
 // the failures decides.
 var errorClasses = []errorClass{
-	{name: "a configuration value the program cannot read",
-		kind: "an invalid setting",
-		markers: slices.Concat([]string{"parsing ", "invalid syntax",
-			"unmarshal", "strconv.", "invalid character",
-			"failed to parse", "cannot parse", "yaml:"},
-			configDictionary),
-		fits: configKinds},
+	invalidSettingClass,
 	programDefect,
 	{name: "an API server that fails its own request",
 		markers: []string{"internal error occurred: failed to decrypt",
@@ -78,11 +72,23 @@ var errorClasses = []errorClass{
 	missingSchemaClass,
 	fullDiskClass,
 	forbiddenClass,
-	{name: "a connection that does not arrive",
-		markers: slices.Concat(connectionMarkers, connectionDictionary),
-		fits:    networkKinds, misfits: configKinds, addressKeys: true,
-		newMisfits: codeKinds},
+	connectionClass,
 }
+
+var invalidSettingClass = errorClass{
+	name: "a configuration value the program cannot read",
+	kind: "an invalid setting",
+	markers: slices.Concat([]string{"parsing ", "invalid syntax",
+		"unmarshal", "strconv.", "invalid character",
+		"failed to parse", "cannot parse", "yaml:"},
+		configDictionary),
+	fits: configKinds}
+
+var connectionClass = errorClass{
+	name:    "a connection that does not arrive",
+	markers: slices.Concat(connectionMarkers, connectionDictionary),
+	fits:    networkKinds, misfits: configKinds, addressKeys: true,
+	newMisfits: codeKinds}
 
 // connectionMarkers are the words of a call to another address that
 // does not arrive.
@@ -149,7 +155,25 @@ func scoreErrorClass(v *view, c *candidate) outcome {
 		}
 		return out
 	}
-	return outcome{}
+	// No marker names a class: the last error line is read instead.
+	return v.readLogLine(effects, c, self)
+}
+
+// readLogLine is the outcome of the class the log reader names for the
+// effects' error lines, marked capped so it is told as likely.
+func (v *view) readLogLine(
+	effects []inventory.EntityID, c *candidate, self bool,
+) outcome {
+	class, ok := v.logLineClass(effects)
+	if !ok {
+		return outcome{}
+	}
+	out := v.classOutcome(class, c)
+	out.capped = true
+	if self && out.veto == "" {
+		return outcome{}
+	}
+	return out
 }
 
 func (v *view) classOutcome(class errorClass, c *candidate) outcome {
@@ -215,6 +239,19 @@ func ErrorKind(text string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// LikelyCause is the class text of a line no marker names but the log
+// reader does ("credentials the server rejects"), which a message
+// words as a likely cause. It is false when a marker names the line.
+func LikelyCause(line string) (string, bool) {
+	for _, class := range errorClasses {
+		if hasMarker(line, class.markers) {
+			return "", false
+		}
+	}
+	class, ok := classOfLine(line)
+	return class.name, ok
 }
 
 func hasMarker(text string, markers []string) bool {

@@ -27,13 +27,16 @@ func TestScenarioDaemonSetFailure(t *testing.T) {
 }
 
 // A budget that cannot be met is raised only after ten minutes, counted
-// from when Kwatch first sees it, so the scenario starts early.
+// from when Kwatch first sees it, so the scenario starts early. The
+// budget's status only turns blocking after the pods exist and fail, so
+// the wait adds one more slack time to the sustain.
 func TestScenarioPDBDisruption(t *testing.T) {
 	inNamespaceEarly(t, "workload.pdb-disruption", func(s *Scenario) {
 		s.CreateDeployment("protected", "crash")
 		s.CreatePodDisruptionBudget(
 			podDisruptionBudget("protected", "protected"))
-		s.ExpectIncident("protected", "PdbViolation", 10*time.Minute)
+		s.ExpectIncident("protected", "PdbViolation",
+			10*time.Minute+slackTime)
 	})
 }
 

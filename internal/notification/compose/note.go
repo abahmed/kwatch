@@ -64,6 +64,9 @@ type caseFacts struct {
 	// community writes the Community message: the lead stops before the
 	// cause and causeTeaser tells only its category.
 	community bool
+	// noLogLines drops the likely cause read from the error line
+	// (rootcause.logLines: false).
+	noLogLines bool
 	// inList: the lead is one line of a list, which stays short.
 	inList bool
 	// changeSeen is set when the decision before its Community copy

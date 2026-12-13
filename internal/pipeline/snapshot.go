@@ -16,6 +16,7 @@ func (e *Engine) snapshot(now time.Time) explain.Snapshot {
 	s.Started = e.started
 	s.NoSharedFactors = !feature.OrCommunity(
 		e.deps.Entitlements).Has(feature.SharedFactors)
+	s.NoLogLines = e.deps.NoLogLines
 	return s
 }
 

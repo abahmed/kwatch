@@ -194,6 +194,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Notify:          p.notify,
 		Restart:         p.gap.restart,
 		Audit:           p.recordAudit,
+		NoLogLines:      !deps.runtime.Lifecycle().LogLines(),
 	})
 }
 
@@ -222,6 +223,7 @@ func (p *pipelineBuild) newWriter() compose.Writer {
 	w := compose.NewWriter(p.deps.clusterName(), runbooks).
 		ForEdition(p.deps.entitlements, app.HideProHints)
 	w.GitOpsLinks = p.deps.runtime.Policy().GitOpsLinks()
+	w.NoLogLines = !p.deps.runtime.Lifecycle().LogLines()
 	if p.deps.dashboardServer != nil {
 		p.links = &dashboardLinks{
 			target: newDashboardTarget(

@@ -1,0 +1,400 @@
+{"line": "axios error: Request failed with status code 503 (recs)", "class": "connection", "name": "recs", "source": "Node.js"}
+{"line": "IndexError: list index out of range in buildReport", "class": "program-defect", "name": "IndexError", "source": "Python"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function applyDiscount, file ledger.c, line 99.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "[2026-02-02T14:28:32] [error] 28#25: *89890 upstream prematurely closed connection, got 502 from inventory", "class": "connection", "name": "upstream", "source": "nginx"}
+{"line": "upstream request timeout: orders answered 502 after 21s", "class": "connection", "name": "orders", "source": "Traefik"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=14)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "cannot decode event: unknown field \"region\" in payments payload", "class": "missing-schema", "name": "unknown field", "source": "Go"}
+{"line": "unexpected message schema version 9 on topic sessions-events, consumer supports up to 8", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "Flyway: Detected resolved migration not applied to database: 11.2 (validate failed)", "class": "missing-schema", "name": "Flyway", "source": "Flyway"}
+{"line": "template: invoice.tmpl:31: unexpected EOF", "class": "program-defect", "name": "unexpected EOF", "source": "Go"}
+{"line": "sqlite3.OperationalError: no such column: events.tenant_id", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "2026-08-03 18:07:07 fatal: shutting down", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "database schema version 14 behind expected 17, run migrations first", "class": "missing-schema", "name": "migrations", "source": "Knex"}
+{"line": "goose: no migrations applied, database at version 18 but binary requires 23", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "psycopg2.OperationalError: connection pool exhausted (maxconn=79) while acquiring connection for recs", "class": "connection", "name": "maxconn", "source": "Python"}
+{"line": "thread 'main' panicked at src/main.rs:432:24:\ncalled `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "unwrap", "source": "Rust"}
+{"line": "ArrayIndexOutOfBoundsException: Index 27 out of bounds for length 2", "class": "program-defect", "name": "ArrayIndexOutOfBoundsException", "source": "Java"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"tenant\" (class com.acme.UsersEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "time=\"2026-08-03T20:41:03Z\" level=fatal msg=\"panic: worker stopped\"", "class": "unknown", "name": "", "source": "Go"}
+{"line": "sqlite3.OperationalError: no such column: payments.deleted_at", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "time=\"2026-09-18T15:13:56Z\" level=fatal msg=\"error: process terminated unexpectedly\"", "class": "unknown", "name": "", "source": "Go"}
+{"line": "time=\"2026-05-02T05:59:01Z\" level=fatal msg=\"panic: supervisor gave up\"", "class": "unknown", "name": "", "source": "Java"}
+{"line": "\tat com.acme.orders.Router.process(Router.java:311)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 0 but the index is 45'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "    #14      Client.run (package:shipping/src/client.dart:579:1)", "class": "unknown", "name": "", "source": "Dart"}
+{"line": "template: index.html:47: function \"formatDate\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "2026-03-19T19:06:47Z WARN  circuit breaker open for inventory, rejecting calls for 24s", "class": "connection", "name": "inventory", "source": "Resilience4j"}
+{"line": "[2026-04-16T17:04:47][warning][upstream] cluster 'orders' has no healthy upstream", "class": "connection", "name": "orders", "source": "Envoy"}
+{"line": "ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 1", "class": "program-defect", "name": "ArrayIndexOutOfBoundsException", "source": "Java"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 4 but the index is 20'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "gobreaker: circuit breaker 'catalog' is open", "class": "connection", "name": "gobreaker", "source": "Go"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal SIGSEGV: segmentation violation]", "class": "program-defect", "name": "nil pointer", "source": "Go"}
+{"line": "2026-04-11T13:48:58Z ERROR HikariPool-1 - Connection is not available, request timed out after 26000ms (total=176, active=176, idle=0, waiting=61)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 1 but the index is 38'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "panic: assignment to entry in nil map\n\ngoroutine 64 [running]:", "class": "program-defect", "name": "nil map", "source": "Go"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'fe30abc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "2026-02-14T22:38:49Z ERROR HikariPool-1 - Connection is not available, request timed out after 21000ms (total=96, active=96, idle=0, waiting=50)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "table 'audit_log' is locked by schema migration in progress, try again later", "class": "missing-schema", "name": "audit_log", "source": "gh-ost"}
+{"line": "FATAL: sorry, too many clients already (host elastic-2.es.svc)", "class": "connection", "name": "too many clients", "source": "PostgreSQL"}
+{"line": "ERR max number of clients reached (kafka-1.kafka:9092)", "class": "connection", "name": "max number of clients", "source": "Redis"}
+{"line": "RangeError: Maximum call stack size exceeded in renderPage", "class": "program-defect", "name": "RangeError", "source": "Node.js"}
+{"line": "panic: runtime error: index out of range [26] with length 0", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "goose: no migrations applied, database at version 19 but binary requires 23", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "#0 0x8371790378 in run_loop (shipping+0x1368)", "class": "unknown", "name": "", "source": "C"}
+{"line": "template: invoice.tmpl:49: unexpected EOF", "class": "program-defect", "name": "unexpected EOF", "source": "Go"}
+{"line": "goroutine 282 [running]:", "class": "unknown", "name": "", "source": "Go"}
+{"line": "2026-10-09T14:33:47Z ERROR database schema is older than the code: expected version 8, found 3", "class": "missing-schema", "name": "schema", "source": "Goose"}
+{"line": "goose: no migrations applied, database at version 3 but binary requires 4", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "serde: cannot deserialize message, unsupported schema version 12 (max 10)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 21 overflow 23 reached, connection timed out, timeout 37.00", "class": "connection", "name": "QueuePool", "source": "Python"}
+{"line": "cannot decode event: unknown field \"region\" in sessions payload", "class": "missing-schema", "name": "unknown field", "source": "Go"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'id'", "class": "program-defect", "name": "NoneType", "source": "Python"}
+{"line": "axios error: Request failed with status code 503 (inventory)", "class": "connection", "name": "inventory", "source": "Node.js"}
+{"line": "panic: unexpected state", "class": "unknown", "name": "", "source": "Go"}
+{"line": "\tat com.acme.core.Handler.process(Handler.java:744)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "FATAL: sorry, too many clients already (host rabbitmq.mq.svc)", "class": "connection", "name": "too many clients", "source": "PostgreSQL"}
+{"line": "        from /usr/lib/ruby/gems/3.2.0/gems/sidekiq-7.1/lib/run.rb:371:in `call'", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "#6 0xb86bb35a45 in run_loop (geo+0x12c7)", "class": "unknown", "name": "", "source": "C"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"flags\" (class com.acme.InvoicesEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "[auth-service-1]  panic: listener failed", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "avro: schema ID 2401 not found in registry for subject payments-value", "class": "missing-schema", "name": "schema ID", "source": "Avro"}
+{"line": "2026-01-17T17:47:45Z ERROR HikariPool-1 - Connection is not available, request timed out after 15000ms (total=98, active=98, idle=0, waiting=10)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "Error: no endpoints available for service \"fraud-check\"", "class": "connection", "name": "fraud-check", "source": "Kubernetes"}
+{"line": "2026-08-23T09:36:47Z WARN  circuit breaker open for user-profile, rejecting calls for 33s", "class": "connection", "name": "user-profile", "source": "Resilience4j"}
+{"line": "time=\"2026-10-19T05:21:55Z\" level=fatal msg=\"fatal: startup check failed\"", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "goose: no migrations applied, database at version 3 but binary requires 7", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 0 but the index is 49'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "template: index.html:80: function \"formatDate\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'bf3cabc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "panic: runtime error: index out of range [14] with length 2", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "database schema version 3 behind expected 8, run migrations first", "class": "missing-schema", "name": "migrations", "source": "Goose"}
+{"line": "goose: no migrations applied, database at version 16 but binary requires 17", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "psycopg2.OperationalError: connection pool exhausted (maxconn=102) while acquiring connection for search-api", "class": "connection", "name": "maxconn", "source": "Python"}
+{"line": "panic: runtime error: index out of range [37] with length 1", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "upstream request timeout: inventory answered 504 after 9s", "class": "connection", "name": "inventory", "source": "Traefik"}
+{"line": "IndexError: list index out of range in flushBatch", "class": "program-defect", "name": "IndexError", "source": "Python"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'name')", "class": "program-defect", "name": "undefined", "source": "Node.js"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'c6e3abc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "Liquibase: Validation Failed: 2 change sets check sum; database is behind changelog", "class": "missing-schema", "name": "changelog", "source": "Liquibase"}
+{"line": "ERROR 1040 (HY000): Too many connections to kafka-2.kafka:9092", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "gobreaker: circuit breaker 'user-profile' is open", "class": "connection", "name": "gobreaker", "source": "Go"}
+{"line": "time=\"2026-02-03T10:55:37Z\" level=fatal msg=\"panic: scheduler failed\"", "class": "unknown", "name": "", "source": ".NET"}
+{"line": "gobreaker: circuit breaker 'ledger' is open", "class": "connection", "name": "gobreaker", "source": "Go"}
+{"line": "template: index.html:54: function \"money\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "thread 'main' panicked at src/parser.rs:375:34:\ncalled `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "unwrap", "source": "Rust"}
+{"line": "time=\"2026-04-28T21:56:46Z\" level=fatal msg=\"panic: worker stopped\"", "class": "unknown", "name": "", "source": ".NET"}
+{"line": "unexpected message schema version 20 on topic payments-events, consumer supports up to 16", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "AssertionError: assert len(order) == 3", "class": "program-defect", "name": "AssertionError", "source": "Python"}
+{"line": "serde: cannot deserialize message, unsupported schema version 21 (max 18)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "FATAL: sorry, too many clients already (host pg-primary.db.svc)", "class": "connection", "name": "too many clients", "source": "PostgreSQL"}
+{"line": "  9: inventory::spawn\n             at ./src/main.rs:196:23", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "panic: runtime error: index out of range [5] with length 3", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "Exception in thread \"main\" java.lang.NullPointerException at com.acme.searchapi.Main.handleRequest(Main.java:361)", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "thread 'main' panicked at src/lib.rs:451:13:\ncalled `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "unwrap", "source": "Rust"}
+{"line": "    at Module._compile (node:internal/modules/cjs/loader:1067:40)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "ArrayIndexOutOfBoundsException: Index 43 out of bounds for length 3", "class": "program-defect", "name": "ArrayIndexOutOfBoundsException", "source": "Java"}
+{"line": "unexpected message schema version 21 on topic users-events, consumer supports up to 18", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "serde: cannot deserialize message, unsupported schema version 16 (max 11)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "ERROR 1040 (HY000): Too many connections to kafka-1.kafka:9092", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "unexpected message schema version 10 on topic events-events, consumer supports up to 8", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "thread 'main' panicked at src/lib.rs:444:26:\ncalled `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "unwrap", "source": "Rust"}
+{"line": "template: index.html:23: function \"formatDate\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "Segmentation fault (core dumped) in parseHeader", "class": "program-defect", "name": "Segmentation fault", "source": "C"}
+{"line": "(FunctionClauseError) no function clause matching in Geo.renderPage/1", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "goose: no migrations applied, database at version 14 but binary requires 19", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "database schema version 3 behind expected 5, run migrations first", "class": "missing-schema", "name": "migrations", "source": "Goose"}
+{"line": "panic: runtime error: integer divide by zero in parseHeader", "class": "program-defect", "name": "divide by zero", "source": "Go"}
+{"line": "ERROR: schema registry: incompatible schema for subject orders-value, writer schema is newer than reader", "class": "missing-schema", "name": "subject", "source": "Schema Registry"}
+{"line": "2026-03-02 09:47:01 fatal: bootstrap aborted", "class": "unknown", "name": "", "source": "Go"}
+{"line": "2026-12-22T02:53:33Z ERROR HikariPool-1 - Connection is not available, request timed out after 59000ms (total=157, active=157, idle=0, waiting=90)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "Error: Migration 10_invoices_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"error: main loop exited\",\"ts\":1716506883}", "class": "unknown", "name": "", "source": "Go"}
+{"line": "template: index.html:2: function \"formatDate\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "org.apache.http.conn.ConnectionPoolTimeoutException: Timeout waiting for connection from pool (orders)", "class": "connection", "name": "ConnectionPoolTimeoutException", "source": "Java"}
+{"line": "urllib3.exceptions.MaxRetryError: HTTPConnectionPool(host='auth-service', port=6114): Max retries exceeded: too many 504 error responses", "class": "connection", "name": "auth-service", "source": "Python"}
+{"line": "2026-08-27T14:31:24Z ERROR database schema is older than the code: expected version 12, found 8", "class": "missing-schema", "name": "schema", "source": "Diesel"}
+{"line": "    at Object.<anonymous> (/app/pricing/index.js:163:32)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "[2026-12-14T20:33:11][warning][upstream] cluster 'shipping' has no healthy upstream", "class": "connection", "name": "shipping", "source": "Envoy"}
+{"line": "Exception in thread \"main\" java.lang.NullPointerException at com.acme.searchapi.Main.applyDiscount(Main.java:743)", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "protobuf: unknown schema version 20 for message SessionsEvent; upgrade consumer", "class": "missing-schema", "name": "schema version", "source": "Protobuf"}
+{"line": "panic: runtime error: index out of range [37] with length 2", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "org.apache.http.conn.ConnectionPoolTimeoutException: Timeout waiting for connection from pool (notifier)", "class": "connection", "name": "ConnectionPoolTimeoutException", "source": "Java"}
+{"line": "gobreaker: circuit breaker 'geo' is open", "class": "connection", "name": "gobreaker", "source": "Go"}
+{"line": "Uncaught TypeError: Cannot read properties of null (reading 'status') at handleRequest", "class": "program-defect", "name": "null", "source": "Node.js"}
+{"line": "(FunctionClauseError) no function clause matching in Shipping.handleRequest/1", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'fdb4abc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "2026-10-27T08:15:27Z ERROR database schema is older than the code: expected version 19, found 14", "class": "missing-schema", "name": "schema", "source": "Flyway"}
+{"line": "2026-11-23 15:06:09 fatal error: startup aborted", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "Liquibase: Validation Failed: 4 change sets check sum; database is behind changelog", "class": "missing-schema", "name": "changelog", "source": "Liquibase"}
+{"line": "HTTP 504 Gateway Timeout: search-api.default.svc.cluster.local", "class": "connection", "name": "search-api.default.svc.cluster.local", "source": "Istio"}
+{"line": "panic: runtime error: index out of range [26] with length 1", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "[2026-09-21T23:16:16][warning][upstream] cluster 'auth-service' has no healthy upstream", "class": "connection", "name": "auth-service", "source": "Envoy"}
+{"line": "ArrayIndexOutOfBoundsException: Index 39 out of bounds for length 3", "class": "program-defect", "name": "ArrayIndexOutOfBoundsException", "source": "Java"}
+{"line": "panic: supervisor gave up", "class": "unknown", "name": "", "source": "Java"}
+{"line": "   at App.Client.Execute(String[] args) in /src/pricing/Client.cs:line 394", "class": "unknown", "name": "", "source": "C#"}
+{"line": "        from /usr/lib/ruby/gems/3.2.0/gems/sidekiq-7.1/lib/run.rb:156:in `call'", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "Pending migrations detected (2 unapplied); run migrations first", "class": "missing-schema", "name": "Pending migrations", "source": "Liquibase"}
+{"line": "2026-09-02T11:17:04Z ERROR HikariPool-1 - Connection is not available, request timed out after 7000ms (total=107, active=107, idle=0, waiting=13)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function parseHeader, file recs.c, line 640.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "    #15      Router.run (package:user_profile/src/router.dart:199:1)", "class": "unknown", "name": "", "source": "Dart"}
+{"line": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 16 overflow 27 reached, connection timed out, timeout 42.00", "class": "connection", "name": "QueuePool", "source": "Python"}
+{"line": "time=\"2026-01-10T14:46:26Z\" level=fatal msg=\"panic: scheduler failed\"", "class": "unknown", "name": "", "source": "Python"}
+{"line": "psycopg2.OperationalError: connection pool exhausted (maxconn=13) while acquiring connection for orders", "class": "connection", "name": "maxconn", "source": "Python"}
+{"line": "    #8      Loader.run (package:catalog/src/loader.dart:791:6)", "class": "unknown", "name": "", "source": "Dart"}
+{"line": "IndexError: list index out of range in handleRequest", "class": "program-defect", "name": "IndexError", "source": "Python"}
+{"line": "upstream request timeout: inventory answered 504 after 15s", "class": "connection", "name": "inventory", "source": "Traefik"}
+{"line": "    at Module._compile (node:internal/modules/cjs/loader:1053:24)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "ERR max number of clients reached (elastic-0.es.svc)", "class": "connection", "name": "max number of clients", "source": "Redis"}
+{"line": "Error: got 502 from billing: Bad Gateway", "class": "connection", "name": "billing", "source": "Node.js"}
+{"line": "  File \"/app/catalog/utils.py\", line 852, in main", "class": "unknown", "name": "", "source": "Python"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=45)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "ERR max number of clients reached (10.0.0.244)", "class": "connection", "name": "max number of clients", "source": "Redis"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=28)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"com.acme.User.getId()\" because \"user\" is null", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "avro: schema ID 8101 not found in registry for subject events-value", "class": "missing-schema", "name": "schema ID", "source": "Avro"}
+{"line": "[recs-2]  panic: pipeline halted", "class": "unknown", "name": "", "source": ".NET"}
+{"line": "2026-06-16T09:14:23Z error client=inventory dependency returned 502, retries exhausted after 8 attempts", "class": "connection", "name": "inventory", "source": "Spring Boot"}
+{"line": "avro: schema ID 9955 not found in registry for subject events-value", "class": "missing-schema", "name": "schema ID", "source": "Avro"}
+{"line": "template: email.tmpl:24: unexpected EOF", "class": "program-defect", "name": "unexpected EOF", "source": "Go"}
+{"line": "2026-01-11T16:58:45Z error client=fraud-check dependency returned 503, retries exhausted after 2 attempts", "class": "connection", "name": "fraud-check", "source": "Spring Boot"}
+{"line": "time=\"2026-01-03T01:19:40Z\" level=fatal msg=\"error: process terminated unexpectedly\"", "class": "unknown", "name": "", "source": "Go"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'a029abc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "unexpected message schema version 14 on topic payments-events, consumer supports up to 11", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "2026-12-03T04:43:11Z error client=recs dependency returned 503, retries exhausted after 2 attempts", "class": "connection", "name": "recs", "source": "Spring Boot"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function parseHeader, file payments.c, line 795.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"panic: pipeline halted\",\"ts\":1710943579}", "class": "unknown", "name": "", "source": "Python"}
+{"line": "\t2: init at /opt/ledger/lib/client.ex:433", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"panic: runtime failure\",\"ts\":1701154890}", "class": "unknown", "name": "", "source": "Java"}
+{"line": "System.NullReferenceException: Object reference not set to an instance of an object in handleRequest", "class": "program-defect", "name": "NullReferenceException", "source": "C#"}
+{"line": "time=\"2026-09-08T09:17:02Z\" level=fatal msg=\"panic: runtime failure\"", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "Error: Migration 4_orders_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "axios error: Request failed with status code 503 (auth-service)", "class": "connection", "name": "auth-service", "source": "Node.js"}
+{"line": "redis.exceptions.ConnectionError: Too many connections (max_connections=71) to mysql-0.mysql.prod", "class": "connection", "name": "max_connections", "source": "redis-py"}
+{"line": "    at processTicksAndRejections (node:internal/process/task_queues:89:10)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "thread 'main' panicked at src/parser.rs:235:40:\ncalled `Option::unwrap()` on a `None` value", "class": "program-defect", "name": "unwrap", "source": "Rust"}
+{"line": "sqlite3.OperationalError: no such column: invoices.tenant_id", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "2026-05-26T10:37:24Z ERROR HikariPool-1 - Connection is not available, request timed out after 12000ms (total=14, active=14, idle=0, waiting=12)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "protobuf: unknown schema version 19 for message InvoicesEvent; upgrade consumer", "class": "missing-schema", "name": "schema version", "source": "Protobuf"}
+{"line": "panic: runtime error: integer divide by zero in applyDiscount", "class": "program-defect", "name": "divide by zero", "source": "Go"}
+{"line": "Error: got 504 from ledger: Gateway Timeout", "class": "connection", "name": "ledger", "source": "Node.js"}
+{"line": "protobuf: unknown schema version 9 for message UsersEvent; upgrade consumer", "class": "missing-schema", "name": "schema version", "source": "Protobuf"}
+{"line": "panic: runtime error: index out of range [10] with length 1", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "Flyway: Detected resolved migration not applied to database: 16.0 (validate failed)", "class": "missing-schema", "name": "Flyway", "source": "Flyway"}
+{"line": "time=\"2026-02-12T12:49:21Z\" level=fatal msg=\"error: service exited\"", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function flushBatch, file fraud-check.c, line 398.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "time=\"2026-12-13T20:59:48Z\" level=error msg=\"recs answered 504\" upstream=kafka-1.kafka:9092", "class": "connection", "name": "recs", "source": "Go"}
+{"line": "Hibernate: Schema-validation: missing column [plan] in table [carts]", "class": "missing-schema", "name": "carts", "source": "Hibernate"}
+{"line": "(FunctionClauseError) no function clause matching in Orders.flushBatch/1", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "table 'carts' is locked by schema migration in progress, try again later", "class": "missing-schema", "name": "carts", "source": "gh-ost"}
+{"line": "time=\"2026-04-27T01:32:01Z\" level=fatal msg=\"fatal error: startup aborted\"", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "panic: interface conversion: interface {} is nil, not string", "class": "program-defect", "name": "interface conversion", "source": "Go"}
+{"line": "[2026-09-11T00:35:30][warning][upstream] cluster 'payments' has no healthy upstream", "class": "connection", "name": "payments", "source": "Envoy"}
+{"line": "   at System.Threading.Tasks.Task.Execute() in /_/src/Task.cs:line 3", "class": "unknown", "name": "", "source": "C#"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"region\" (class com.acme.EventsEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "database schema version 11 behind expected 13, run migrations first", "class": "missing-schema", "name": "migrations", "source": "Knex"}
+{"line": "2026-02-12T19:07:24Z WARN  [billing] bulkhead 'db' full, no permits available for acquiring connection", "class": "connection", "name": "billing", "source": "Resilience4j"}
+{"line": "2026-07-23T04:34:10Z ERROR database schema is older than the code: expected version 19, found 15", "class": "missing-schema", "name": "schema", "source": "Prisma"}
+{"line": "   at App.Client.Execute(String[] args) in /src/search_api/Client.cs:line 191", "class": "unknown", "name": "", "source": "C#"}
+{"line": "goroutine 157 [select]:", "class": "unknown", "name": "", "source": "Go"}
+{"line": "\t/app/cmd/recs/main.go:714 +0x356", "class": "unknown", "name": "", "source": "Go"}
+{"line": "\tat com.acme.jobs.Loader.process(Loader.java:107)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "Uncaught TypeError: Cannot read properties of null (reading 'data') at renderPage", "class": "program-defect", "name": "null", "source": "Node.js"}
+{"line": "\tat java.base/java.lang.Thread.run(Thread.java:814)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "2026-12-01T08:49:28Z ERROR database schema is older than the code: expected version 25, found 20", "class": "missing-schema", "name": "schema", "source": "Goose"}
+{"line": "upstream returned 503 Service Unavailable from ledger.internal:7995", "class": "connection", "name": "ledger.internal", "source": "Envoy"}
+{"line": "panic: runtime error: index out of range [29] with length 1", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "panic: assignment to entry in nil map\n\ngoroutine 17 [running]:", "class": "program-defect", "name": "nil map", "source": "Go"}
+{"line": "Error: Migration 12_users_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "[fraud-check-2]  fatal: startup check failed", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "error: component failed to start", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "[catalog-1]  panic: pipeline halted", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "[2026-06-08T12:03:26] [error] 28#21: *47238 upstream prematurely closed connection, got 502 from recs", "class": "connection", "name": "upstream", "source": "nginx"}
+{"line": "    at processTicksAndRejections (node:internal/process/task_queues:68:13)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "Segmentation fault (core dumped) in buildReport", "class": "program-defect", "name": "Segmentation fault", "source": "C"}
+{"line": "    #8      Router.run (package:catalog/src/router.dart:361:6)", "class": "unknown", "name": "", "source": "Dart"}
+{"line": "        from /usr/lib/ruby/gems/3.2.0/gems/rack-3.0/lib/run.rb:806:in `call'", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "2026-11-02T07:03:48Z error client=notifier dependency returned 504, retries exhausted after 4 attempts", "class": "connection", "name": "notifier", "source": "Spring Boot"}
+{"line": "[payments-2]  panic: runtime failure", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "ERROR 1040 (HY000): Too many connections to 10.0.12.151", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "2026-08-04T11:25:53Z WARN  [auth-service] bulkhead 'db' full, no permits available for acquiring connection", "class": "connection", "name": "auth-service", "source": "Resilience4j"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 0 but the index is 15'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 4 but the index is 35'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"panic: scheduler failed\",\"ts\":1774780651}", "class": "unknown", "name": "", "source": "Java"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=122)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "template: index.html:66: function \"formatDate\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "protobuf: unknown schema version 14 for message OrdersEvent; upgrade consumer", "class": "missing-schema", "name": "schema version", "source": "Protobuf"}
+{"line": "ERROR 1040 (HY000): Too many connections to redis-cache.default.svc", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"tenant\" (class com.acme.Audit_LogEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 4 but the index is 7'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "axios error: Request failed with status code 504 (fraud-check)", "class": "connection", "name": "fraud-check", "source": "Node.js"}
+{"line": "unexpected message schema version 6 on topic sessions-events, consumer supports up to 4", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "(FunctionClauseError) no function clause matching in Notifier.buildReport/3", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "sqlite3.OperationalError: no such column: invoices.deleted_at", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"flags\" (class com.acme.PaymentsEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "Segmentation fault (core dumped) in flushBatch", "class": "program-defect", "name": "Segmentation fault", "source": "C"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"fatal: init error\",\"ts\":1729328645}", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "Flyway: Detected resolved migration not applied to database: 20.1 (validate failed)", "class": "missing-schema", "name": "Flyway", "source": "Flyway"}
+{"line": "Pending migrations detected (1 unapplied); run migrations first", "class": "missing-schema", "name": "Pending migrations", "source": "Knex"}
+{"line": "[search-api-3]  fatal: could not start", "class": "unknown", "name": "", "source": "Java"}
+{"line": "gobreaker: circuit breaker 'billing' is open", "class": "connection", "name": "gobreaker", "source": "Go"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=113)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'items'", "class": "program-defect", "name": "NoneType", "source": "Python"}
+{"line": "template: index.html:62: function \"upper\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by '397dabc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=96)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "(FunctionClauseError) no function clause matching in Notifier.flushBatch/3", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "panic: runtime error: integer divide by zero in handleRequest", "class": "program-defect", "name": "divide by zero", "source": "Go"}
+{"line": "FATAL: sorry, too many clients already (host redis-cache.default.svc)", "class": "connection", "name": "too many clients", "source": "PostgreSQL"}
+{"line": "(FunctionClauseError) no function clause matching in Search_Api.parseHeader/1", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "Error: Migration 11_payments_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=94)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "(FunctionClauseError) no function clause matching in Ledger.flushBatch/2", "class": "program-defect", "name": "FunctionClauseError", "source": "Elixir"}
+{"line": "upstream returned 502 Bad Gateway from pricing.internal:7453", "class": "connection", "name": "pricing.internal", "source": "Envoy"}
+{"line": "    at processTicksAndRejections (node:internal/process/task_queues:87:10)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "   at App.Handler.Execute(String[] args) in /src/recs/Handler.cs:line 168", "class": "unknown", "name": "", "source": "C#"}
+{"line": "2026-07-02T13:03:53Z ERROR HikariPool-1 - Connection is not available, request timed out after 30000ms (total=151, active=151, idle=0, waiting=60)", "class": "connection", "name": "HikariPool-1", "source": "Java"}
+{"line": "django.db.utils.OperationalError: table invoices is locked by migration 008", "class": "missing-schema", "name": "migration", "source": "Django"}
+{"line": "\tat com.acme.core.Runner.process(Runner.java:490)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "avro: schema ID 5881 not found in registry for subject orders-value", "class": "missing-schema", "name": "schema ID", "source": "Avro"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"tenant\" (class com.acme.EventsEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "upstream returned 502 Bad Gateway from recs.internal:3526", "class": "connection", "name": "recs.internal", "source": "Envoy"}
+{"line": "ERROR 1040 (HY000): Too many connections to kafka-3.kafka:9092", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "MongoWaitQueueFullException: The wait queue for acquiring a connection to server mongo-5.mongo.svc is full (maxWaitQueueSize=413)", "class": "connection", "name": "mongo-5.mongo.svc", "source": "MongoDB"}
+{"line": "2026-07-04T10:21:22Z ERROR database schema is older than the code: expected version 10, found 7", "class": "missing-schema", "name": "schema", "source": "Flyway"}
+{"line": "panic: assignment to entry in nil map\n\ngoroutine 21 [running]:", "class": "program-defect", "name": "nil map", "source": "Go"}
+{"line": "Error: got 504 from auth-service: Gateway Timeout", "class": "connection", "name": "auth-service", "source": "Node.js"}
+{"line": "\tat java.base/java.lang.Thread.run(Thread.java:811)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"com.acme.Items.getId()\" because \"items\" is null", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "avro: schema ID 6293 not found in registry for subject sessions-value", "class": "missing-schema", "name": "schema ID", "source": "Avro"}
+{"line": "serde: cannot deserialize message, unsupported schema version 13 (max 8)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "    at Module._compile (node:internal/modules/cjs/loader:1078:38)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "axios error: Request failed with status code 504 (auth-service)", "class": "connection", "name": "auth-service", "source": "Node.js"}
+{"line": "goose: no migrations applied, database at version 10 but binary requires 15", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "fatal: bootstrap aborted", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "  File \"/app/recs/server.py\", line 451, in _loop", "class": "unknown", "name": "", "source": "Python"}
+{"line": "Hibernate: Schema-validation: missing column [plan] in table [invoices]", "class": "missing-schema", "name": "invoices", "source": "Hibernate"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function applyDiscount, file inventory.c, line 197.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "time=\"2026-11-13T06:07:06Z\" level=fatal msg=\"panic: runtime failure\"", "class": "unknown", "name": "", "source": ".NET"}
+{"line": "Error: Migration 15_events_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "panic: runtime failure", "class": "unknown", "name": "", "source": "Python"}
+{"line": "[pricing-7]  fatal: startup check failed", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function parseHeader, file billing.c, line 12.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "org.apache.http.conn.ConnectionPoolTimeoutException: Timeout waiting for connection from pool (search-api)", "class": "connection", "name": "ConnectionPoolTimeoutException", "source": "Java"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"com.acme.Cfg.getId()\" because \"cfg\" is null", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"com.acme.Session.getId()\" because \"session\" is null", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "    #2      Router.run (package:ledger/src/router.dart:29:27)", "class": "unknown", "name": "", "source": "Dart"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"panic: pipeline halted\",\"ts\":1725543407}", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "unexpected message schema version 20 on topic users-events, consumer supports up to 16", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "\tat com.acme.core.Worker.process(Worker.java:607)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "System.NullReferenceException: Object reference not set to an instance of an object in applyDiscount", "class": "program-defect", "name": "NullReferenceException", "source": "C#"}
+{"line": "redis.exceptions.ConnectionError: Too many connections (max_connections=19) to 10.0.11.61", "class": "connection", "name": "max_connections", "source": "redis-py"}
+{"line": "    at processTicksAndRejections (node:internal/process/task_queues:97:4)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 1 but the index is 25'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "template: index.html:64: function \"money\" not defined", "class": "program-defect", "name": "function", "source": "Go"}
+{"line": "template: email.tmpl:58: unexpected EOF", "class": "program-defect", "name": "unexpected EOF", "source": "Go"}
+{"line": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 30 overflow 19 reached, connection timed out, timeout 48.00", "class": "connection", "name": "QueuePool", "source": "Python"}
+{"line": "        from /usr/lib/ruby/gems/3.2.0/gems/puma-6.4/lib/run.rb:642:in `call'", "class": "unknown", "name": "", "source": "Ruby"}
+{"line": "template: report.tmpl:2: unexpected EOF", "class": "program-defect", "name": "unexpected EOF", "source": "Go"}
+{"line": "Error: Migration 19_carts_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"fatal: startup check failed\",\"ts\":1795853897}", "class": "unknown", "name": "", "source": "Python"}
+{"line": "2026-05-14 21:42:18 fatal: bootstrap aborted", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "table 'sessions' is locked by schema migration in progress, try again later", "class": "missing-schema", "name": "sessions", "source": "gh-ost"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by '8507abc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "2026-06-05 00:38:00 error: main loop exited", "class": "unknown", "name": "", "source": "Python"}
+{"line": "2026-12-15 06:10:35 fatal: server stopped", "class": "unknown", "name": "", "source": "Java"}
+{"line": "2026-05-05T05:07:49Z error client=fraud-check dependency returned 504, retries exhausted after 5 attempts", "class": "connection", "name": "fraud-check", "source": "Spring Boot"}
+{"line": "gobreaker: circuit breaker 'inventory' is open", "class": "connection", "name": "gobreaker", "source": "Go"}
+{"line": "ERROR: schema registry: incompatible schema for subject carts-value, writer schema is newer than reader", "class": "missing-schema", "name": "subject", "source": "Schema Registry"}
+{"line": "panic: assignment to entry in nil map\n\ngoroutine 41 [running]:", "class": "program-defect", "name": "nil map", "source": "Go"}
+{"line": "panic: runtime error: index out of range [20] with length 1", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "    #5      Worker.run (package:notifier/src/worker.dart:290:23)", "class": "unknown", "name": "", "source": "Dart"}
+{"line": "goroutine 230 [chan receive]:", "class": "unknown", "name": "", "source": "Go"}
+{"line": "panic: runtime error: integer divide by zero in renderPage", "class": "program-defect", "name": "divide by zero", "source": "Go"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"fatal: init error\",\"ts\":1710760169}", "class": "unknown", "name": "", "source": "Rust"}
+{"line": "com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field \"flags\" (class com.acme.UsersEvent)", "class": "missing-schema", "name": "UnrecognizedPropertyException", "source": "Java"}
+{"line": "   at App.Runner.Execute(String[] args) in /src/pricing/Runner.cs:line 368", "class": "unknown", "name": "", "source": "C#"}
+{"line": "Error: no endpoints available for service \"search-api\"", "class": "connection", "name": "search-api", "source": "Kubernetes"}
+{"line": "time=\"2026-03-04T18:27:15Z\" level=error msg=\"billing answered 502\" upstream=redis-cache.default.svc", "class": "connection", "name": "billing", "source": "Go"}
+{"line": "panic: runtime error: index out of range [30] with length 0", "class": "program-defect", "name": "index out of range", "source": "Go"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 3 but the index is 21'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "upstream request timeout: payments answered 502 after 29s", "class": "connection", "name": "payments", "source": "Traefik"}
+{"line": "[notifier-3]  panic: unexpected state", "class": "unknown", "name": "", "source": "Python"}
+{"line": "thread 'main' panicked at 'index out of bounds: the len is 0 but the index is 37'", "class": "program-defect", "name": "index out of bounds", "source": "Rust"}
+{"line": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 9 overflow 18 reached, connection timed out, timeout 54.00", "class": "connection", "name": "QueuePool", "source": "Python"}
+{"line": "ERROR 1040 (HY000): Too many connections to mongo-0.mongo.svc", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "Assertion failed: (ptr != NULL && len > 0), function buildReport, file fraud-check.c, line 349.", "class": "program-defect", "name": "Assertion failed", "source": "C"}
+{"line": "goose: no migrations applied, database at version 6 but binary requires 11", "class": "missing-schema", "name": "goose", "source": "Goose"}
+{"line": "Flyway: Detected resolved migration not applied to database: 17.1 (validate failed)", "class": "missing-schema", "name": "Flyway", "source": "Flyway"}
+{"line": "    at Module._compile (node:internal/modules/cjs/loader:1232:14)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "serde: cannot deserialize message, unsupported schema version 10 (max 7)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "2026-12-09T16:49:41Z WARN  [ledger] bulkhead 'db' full, no permits available for acquiring connection", "class": "connection", "name": "ledger", "source": "Resilience4j"}
+{"line": "panic: invariant violated", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "  File \"/app/search_api/tasks.py\", line 359, in main", "class": "unknown", "name": "", "source": "Python"}
+{"line": "table 'users' is locked by schema migration in progress, try again later", "class": "missing-schema", "name": "users", "source": "gh-ost"}
+{"line": "time=\"2026-12-09T03:48:09Z\" level=fatal msg=\"panic: listener failed\"", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "ERR max number of clients reached (10.0.9.218)", "class": "connection", "name": "max number of clients", "source": "Redis"}
+{"line": "2026-12-26 08:57:35 panic: listener failed", "class": "unknown", "name": "", "source": ".NET"}
+{"line": "serde: cannot deserialize message, unsupported schema version 17 (max 12)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "    at Object.<anonymous> (/app/auth_service/index.js:15:2)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "Hibernate: Schema-validation: missing column [updated_at] in table [events]", "class": "missing-schema", "name": "events", "source": "Hibernate"}
+{"line": "sqlite3.OperationalError: no such column: sessions.tenant_id", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "Error: Migration 8_payments_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "    at Object.<anonymous> (/app/search_api/index.js:130:8)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "2026-01-13T06:04:54Z error client=geo dependency returned 504, retries exhausted after 7 attempts", "class": "connection", "name": "geo", "source": "Spring Boot"}
+{"line": "sqlite3.OperationalError: no such column: orders.deleted_at", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "ERROR 1040 (HY000): Too many connections to db-replica-5.internal", "class": "connection", "name": "1040", "source": "MySQL"}
+{"line": "Error: Migration 3_orders_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "Prisma: The database schema is not in sync with the migrations (3 pending). Run prisma migrate deploy", "class": "missing-schema", "name": "prisma", "source": "Prisma"}
+{"line": "serde: cannot deserialize message, unsupported schema version 22 (max 20)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "thread 'tokio-runtime-worker' panicked at 'called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }'", "class": "program-defect", "name": "unwrap", "source": "Rust"}
+{"line": "NoMethodError: undefined method `map' for nil:NilClass", "class": "program-defect", "name": "NilClass", "source": "Ruby"}
+{"line": "urllib3.exceptions.MaxRetryError: HTTPConnectionPool(host='payments', port=4309): Max retries exceeded: too many 504 error responses", "class": "connection", "name": "payments", "source": "Python"}
+{"line": "upstream request timeout: billing answered 502 after 3s", "class": "connection", "name": "billing", "source": "Traefik"}
+{"line": "goroutine 199 [select]:", "class": "unknown", "name": "", "source": "Go"}
+{"line": "assertion failed: self.queue.len() <= self.capacity", "class": "program-defect", "name": "assertion failed", "source": "Rust"}
+{"line": "goroutine 82 [sleep]:", "class": "unknown", "name": "", "source": "Go"}
+{"line": "axios error: Request failed with status code 502 (fraud-check)", "class": "connection", "name": "fraud-check", "source": "Node.js"}
+{"line": "time=\"2026-05-20T00:45:41Z\" level=error msg=\"user-profile answered 504\" upstream=db-replica-1.internal", "class": "connection", "name": "user-profile", "source": "Go"}
+{"line": "    at Object.<anonymous> (/app/geo/index.js:87:29)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "sqlite3.OperationalError: no such column: orders.tenant_id", "class": "missing-schema", "name": "no such column", "source": "SQLite"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'b387abc'", "class": "missing-schema", "name": "revision", "source": "Alembic"}
+{"line": "Hibernate: Schema-validation: missing column [owner_id] in table [payments]", "class": "missing-schema", "name": "payments", "source": "Hibernate"}
+{"line": "database schema version 8 behind expected 13, run migrations first", "class": "missing-schema", "name": "migrations", "source": "EF Core"}
+{"line": "panic: runtime error: integer divide by zero in buildReport", "class": "program-defect", "name": "divide by zero", "source": "Go"}
+{"line": "axios error: Request failed with status code 502 (geo)", "class": "connection", "name": "geo", "source": "Node.js"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"fatal: server stopped\",\"ts\":1748806082}", "class": "unknown", "name": "", "source": "Go"}
+{"line": "#16 0xe83f22f56c in run_loop (geo+0x1fe9)", "class": "unknown", "name": "", "source": "C"}
+{"line": "AssertionError: assert len(user) == 1", "class": "program-defect", "name": "AssertionError", "source": "Python"}
+{"line": "\t/app/cmd/inventory/main.go:800 +0xedf", "class": "unknown", "name": "", "source": "Go"}
+{"line": "[2026-02-14T15:43:54][warning][upstream] cluster 'inventory' has no healthy upstream", "class": "connection", "name": "inventory", "source": "Envoy"}
+{"line": "Error: Migration 11_audit_log_add_index has not been applied; schema out of date", "class": "missing-schema", "name": "schema", "source": "Knex"}
+{"line": "\tat org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:744)", "class": "unknown", "name": "", "source": "Java"}
+{"line": "Segmentation fault (core dumped) in handleRequest", "class": "program-defect", "name": "Segmentation fault", "source": "C"}
+{"line": "MongoWaitQueueFullException: The wait queue for acquiring a connection to server redis-cache.default.svc is full (maxWaitQueueSize=382)", "class": "connection", "name": "redis-cache.default.svc", "source": "MongoDB"}
+{"line": "{\"level\":\"fatal\",\"msg\":\"error: service exited\",\"ts\":1714248859}", "class": "unknown", "name": "", "source": "Java"}
+{"line": "protobuf: unknown schema version 10 for message OrdersEvent; upgrade consumer", "class": "missing-schema", "name": "schema version", "source": "Protobuf"}
+{"line": "ERR max number of clients reached (rabbitmq.mq.svc)", "class": "connection", "name": "max number of clients", "source": "Redis"}
+{"line": "[shipping-9]  panic: worker stopped", "class": "unknown", "name": "", "source": ".NET"}
+{"line": "panic: worker stopped", "class": "unknown", "name": "", "source": "Python"}
+{"line": "unexpected message schema version 17 on topic sessions-events, consumer supports up to 16", "class": "missing-schema", "name": "schema version", "source": "Kafka"}
+{"line": "serde: cannot deserialize message, unsupported schema version 13 (max 10)", "class": "missing-schema", "name": "schema version", "source": "Rust"}
+{"line": "\t6: start at /opt/geo/lib/handler.ex:432", "class": "unknown", "name": "", "source": "Elixir"}
+{"line": "pgx: failed to acquire connection: timeout acquiring connection from pool (max_conns=166)", "class": "connection", "name": "max_conns", "source": "pgx"}
+{"line": "ArrayIndexOutOfBoundsException: Index 22 out of bounds for length 1", "class": "program-defect", "name": "ArrayIndexOutOfBoundsException", "source": "Java"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"com.acme.Cart.getId()\" because \"cart\" is null", "class": "program-defect", "name": "NullPointerException", "source": "Java"}
+{"line": "NoMethodError: undefined method `each' for nil:NilClass", "class": "program-defect", "name": "NilClass", "source": "Ruby"}
+{"line": "java.lang.ClassCastException: class com.acme.Session cannot be cast to class com.acme.Order", "class": "program-defect", "name": "ClassCastException", "source": "Java"}
+{"line": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 18 overflow 17 reached, connection timed out, timeout 17.00", "class": "connection", "name": "QueuePool", "source": "Python"}
+{"line": "MongoWaitQueueFullException: The wait queue for acquiring a connection to server elastic-5.es.svc is full (maxWaitQueueSize=134)", "class": "connection", "name": "elastic-5.es.svc", "source": "MongoDB"}
+{"line": "template: email.tmpl:45: unexpected EOF", "class": "program-defect", "name": "unexpected EOF", "source": "Go"}
+{"line": "Pending migrations detected (3 unapplied); run migrations first", "class": "missing-schema", "name": "Pending migrations", "source": "Alembic"}
+{"line": "[2026-03-22T05:30:11] [error] 10#15: *64904 upstream prematurely closed connection, got 502 from payments", "class": "connection", "name": "upstream", "source": "nginx"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'get'", "class": "program-defect", "name": "NoneType", "source": "Python"}
+{"line": "database schema version 12 behind expected 17, run migrations first", "class": "missing-schema", "name": "migrations", "source": "Diesel"}
+{"line": "time=\"2026-04-04T20:29:24Z\" level=error msg=\"payments answered 503\" upstream=redis-cache.default.svc", "class": "connection", "name": "payments", "source": "Go"}
+{"line": "    at Module._compile (node:internal/modules/cjs/loader:1194:7)", "class": "unknown", "name": "", "source": "Node.js"}
+{"line": "2026-07-07T21:06:58Z WARN  circuit breaker open for catalog, rejecting calls for 12s", "class": "connection", "name": "catalog", "source": "Resilience4j"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'id')", "class": "program-defect", "name": "undefined", "source": "Node.js"}
+{"line": "   at App.Router.Execute(String[] args) in /src/orders/Router.cs:line 302", "class": "unknown", "name": "", "source": "C#"}

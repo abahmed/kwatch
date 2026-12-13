@@ -1,0 +1,450 @@
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.1234.0> Error on AMQP connection <0.1234.0>: access to vhost 'prod' refused for user 'svc'", "class": "forbidden", "name": "vhost", "source": "RabbitMQ"}
+{"line": "{\"level\":\"fatal\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"wal/wal.go:772\",\"msg\":\"failed to write to WAL\",\"path\":\"/var/lib/etcd/member/wal\",\"error\":\"write /var/lib/etcd/member/wal/0.tmp: no space left on device\"}", "class": "full-disk", "name": "/var/lib/etcd", "source": "etcd"}
+{"line": "2026-03-01 10:00:00,123 [myid:2] - WARN  [QuorumPeer[myid=2](plain=0.0.0.0:2181)(secure=disabled):QuorumCnxManager@774] - Cannot open channel to 1 at election address zk-1/10.0.2.1:3888", "class": "connection", "name": "", "source": "ZooKeeper"}
+{"line": "2026-03-01 10:00:00.221 ERROR 1 --- [main] com.zaxxer.hikari.pool.HikariPool : HikariPool-1 - Exception during pool initialization. org.postgresql.util.PSQLException: FATAL: password authentication failed for user \"hikari\"", "class": "rejected-credentials", "name": "hikari", "source": "Hibernate/HikariCP"}
+{"line": "Applying migration `20260301100000_add_orders`", "class": "unknown", "name": "", "source": "Prisma migrate"}
+{"line": "[2026-03-01 10:00:00,456] WARN [Consumer clientId=c1, groupId=g1] Offset commit failed on partition orders-0 at offset 120: The coordinator is not aware of this member.", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "*** FATAL CONFIG FILE ERROR (Redis 6.2.6) *** >>> 'bind 0.0.0.0 ::: 1' Bad directive or wrong number of arguments", "class": "invalid-setting", "name": "", "source": "Redis"}
+{"line": "redpanda: failed to bind admin API to 0.0.0.0:9644: Address already in use", "class": "port-in-use", "name": "9644", "source": "Kafka"}
+{"line": "ActiveRecord::Deadlocked: PG::TRDeadlockDetected: ERROR:  deadlock detected", "class": "unknown", "name": "", "source": "ActiveRecord"}
+{"line": "FATAL:  remaining connection slots are reserved for non-replication superuser connections", "class": "connection", "name": "remaining connection slots", "source": "PostgreSQL"}
+{"line": "Error: etcdserver: request timed out", "class": "unknown", "name": "", "source": "etcd"}
+{"line": "### OpenSearch 2.12+ requires a custom admin password: set OPENSEARCH_INITIAL_ADMIN_PASSWORD", "class": "invalid-setting", "name": "OPENSEARCH_INITIAL_ADMIN_PASSWORD", "source": "OpenSearch"}
+{"line": "UnboundLocalError: local variable 'cur' referenced before assignment", "class": "program-defect", "name": "UnboundLocalError", "source": "psycopg2"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - WARN  [SyncThread:1:FileTxnLog@284] - fsync-ing the write ahead log in SyncThread:1 took 1521ms which will adversely effect operation latency.", "class": "unknown", "name": "", "source": "ZooKeeper"}
+{"line": "2026-03-01  9:00:00 0 [Warning] Aborted connection 512 to db: 'app' user: 'web' host: '10.0.0.5' (Got timeout reading communication packets)", "class": "unknown", "name": "", "source": "MariaDB"}
+{"line": "[ERR] 10.0.0.7:49812 - cid:12 - Publish Violation - User \"svc\", Subject \"billing.>\" Permissions Violation", "class": "forbidden", "name": "Permissions Violation", "source": "NATS"}
+{"line": "[INF] JetStream cluster new metadata leader: nats-1/prod", "class": "unknown", "name": "", "source": "NATS"}
+{"line": "1:S 01 Mar 2026 10:00:00.123 # Error condition on socket for SYNC: Connection refused from master", "class": "connection", "name": "master", "source": "Redis"}
+{"line": "ERROR 1054 (42S22): Unknown column 'nickname' in 'field list'", "class": "missing-schema", "name": "nickname", "source": "MySQL"}
+{"line": "prisma:info Starting a postgresql pool with 9 connections.", "class": "unknown", "name": "", "source": "Prisma"}
+{"line": "2026-03-01 10:00:00.221  INFO 1 --- [main] com.zaxxer.hikari.HikariDataSource : HikariPool-1 - Start completed.", "class": "unknown", "name": "", "source": "Hibernate/HikariCP"}
+{"line": "Schema \"public\" is up to date. No migration necessary.", "class": "unknown", "name": "", "source": "Flyway"}
+{"line": "SequelizeConnectionError: connect ETIMEDOUT 10.0.0.4:5432", "class": "connection", "name": "ETIMEDOUT", "source": "Sequelize"}
+{"line": "{\"level\":\"info\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"mvcc/index.go:214\",\"msg\":\"compact tree index\",\"revision\":104220}", "class": "unknown", "name": "", "source": "etcd"}
+{"line": "ActiveRecord::RecordNotFound: Couldn't find User with 'id'=42", "class": "unknown", "name": "", "source": "ActiveRecord"}
+{"line": "[2026-03-01 10:00:00,456] INFO [BrokerServer id=1] shutting down (kafka.server.BrokerServer)", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "Unexpected error running Liquibase: javax.net.ssl.SSLException: Received fatal alert: handshake_failure", "class": "certificate", "name": "SSL", "source": "Liquibase"}
+{"line": "kazoo.exceptions.ConnectionLoss: Connection dropped: socket connection error: Connection refused zookeeper:2181", "class": "connection", "name": "zookeeper:2181", "source": "ZooKeeper"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV: segmentation violation code=0x1 addr=0x18 pc=0x9a8b5c] goroutine 233 [running]: go.etcd.io/etcd/server/v3/etcdserver.(*EtcdServer).applyEntries", "class": "program-defect", "name": "panic", "source": "etcd"}
+{"line": "org.postgresql.util.PSQLException: The connection url is invalid. jdbc:postgresql:/db", "class": "invalid-setting", "name": "jdbc:postgresql", "source": "Hibernate/HikariCP"}
+{"line": "org.flywaydb.core.internal.exception.FlywaySqlException: Unable to obtain connection from database: Connection to db-primary:5432 refused. ", "class": "connection", "name": "db-primary", "source": "Flyway"}
+{"line": "ERROR:  could not extend file \"base/16384/2619\": No space left on device", "class": "full-disk", "name": "base/16384/2619", "source": "PostgreSQL"}
+{"line": "2026-03-02 08:14:22.481 UTC [1432] FATAL:  password authentication failed for user \"reporting\"", "class": "rejected-credentials", "name": "reporting", "source": "PostgreSQL"}
+{"line": "SequelizeConnectionError: self signed certificate DEPTH_ZERO_SELF_SIGNED_CERT", "class": "certificate", "name": "DEPTH_ZERO_SELF_SIGNED_CERT", "source": "Sequelize"}
+{"line": "2026-03-02 11:00:01.100 UTC [310] FATAL:  terminating walreceiver due to timeout; primary pg-primary unreachable", "class": "connection", "name": "pg-primary", "source": "PostgreSQL"}
+{"line": "2026-03-01T10:00:00Z ERROR Unable to load certs: tls: failed to find any PEM data in certificate input /root/.minio/certs/public.crt", "class": "certificate", "name": "public.crt", "source": "MinIO"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - INFO  [ProcessThread(sid:1 cport:2181)::PrepRequestProcessor@737] - Got user-level KeeperException when processing sessionid:0x1000a3 type:create: NodeExists for /brokers/ids/1", "class": "unknown", "name": "", "source": "ZooKeeper"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # Write error saving DB on disk: No space left on device temp-1.rdb", "class": "full-disk", "name": "temp-1.rdb", "source": "Redis"}
+{"line": "elastic_transport.TlsError: TLS error caused by: SSLError([SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1007))", "class": "certificate", "name": "", "source": "Elasticsearch"}
+{"line": "FATAL:  lock file \"postmaster.pid\" already exists HINT:  Is another postmaster (PID 41) running in data directory \"/var/lib/postgresql/data\"?", "class": "port-in-use", "name": "postmaster.pid", "source": "PostgreSQL"}
+{"line": "MinIO Object Storage Server API: http://10.0.0.30:9000 http://127.0.0.1:9000", "class": "unknown", "name": "", "source": "MinIO"}
+{"line": "redis.exceptions.ResponseError: LOADING Redis is loading the dataset in memory", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "{\"t\":{\"$date\":\"2026-03-05T03:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"NETWORK\",\"id\":22943,\"ctx\":\"listener\",\"msg\":\"Connection accepted\",\"attr\":{\"remote\":\"10.0.0.5:50412\",\"connectionCount\":18}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "# Time: 2026-03-01T10:00:00.123456Z # Query_time: 4.532101  Lock_time: 0.000123 Rows_sent: 1  Rows_examined: 2831044 SELECT COUNT(*) FROM events;", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "pymongo.errors.DuplicateKeyError: E11000 duplicate key error collection: app.users index: email_1", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "org.apache.kafka.common.config.ConfigException: Invalid url in bootstrap.servers: kafka-0:abc", "class": "invalid-setting", "name": "bootstrap.servers", "source": "Kafka"}
+{"line": "level=fatal msg=\"missing required env var DATABASE_URL\"", "class": "invalid-setting", "name": "DATABASE_URL", "source": "lib/pq"}
+{"line": "QueryFailedError: relation \"user_entity\" does not exist", "class": "missing-schema", "name": "", "source": "TypeORM"}
+{"line": "2026-03-01  9:00:00 0 [Note] InnoDB: Buffer pool(s) load completed at 260301  9:00:00", "class": "unknown", "name": "", "source": "MariaDB"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"NETWORK\",\"id\":23016,\"ctx\":\"listener\",\"msg\":\"Waiting for connections\",\"attr\":{\"port\":27017,\"ssl\":\"off\"}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "failed to connect to `host=db.prod user=app database=app`: tls error (failed to verify certificate: x509: certificate is valid for pg-1.internal, not db.prod)", "class": "certificate", "name": "x509", "source": "pgx"}
+{"line": "redis.exceptions.BusyLoadingError: Redis is loading the dataset in memory", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "INFO  [main] 2026-03-01 10:00:00,123 CassandraDaemon.java:650 - Startup complete", "class": "unknown", "name": "", "source": "Cassandra"}
+{"line": "Liquibase: Update has been successful. Rows affected: 4", "class": "unknown", "name": "", "source": "Liquibase"}
+{"line": "cassandra.Unauthorized: Error from server: code=2100 [Unauthorized] message=\"User app has no SELECT permission on <table shop.orders> or any of its parents\"", "class": "forbidden", "name": "Unauthorized", "source": "Cassandra"}
+{"line": "{\"level\":\"warn\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"embed/config_logging.go:169\",\"msg\":\"rejected connection\",\"remote-addr\":\"10.0.0.3:48122\",\"server-name\":\"\",\"error\":\"tls: failed to verify certificate: x509: certificate signed by unknown authority\"}", "class": "certificate", "name": "x509", "source": "etcd"}
+{"line": "django.db.utils.OperationalError: no such table: django_session", "class": "missing-schema", "name": "django_session", "source": "Django ORM"}
+{"line": "2026-03-01 10:00:00 0 [ERROR] SSL error: Unable to get certificate from '/etc/mysql/server-cert.pem'", "class": "certificate", "name": "/etc/mysql/server-cert.pem", "source": "MariaDB"}
+{"line": "sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) could not connect to server: Connection refused host db", "class": "connection", "name": "db", "source": "Alembic"}
+{"line": "System.InvalidOperationException: The ConnectionString property has not been initialized. ConnectionStrings__Default", "class": "invalid-setting", "name": "ConnectionStrings__Default", "source": "EF Core"}
+{"line": "2026-03-05 03:00:00.000 UTC [1] LOG:  background worker \"logical replication launcher\" (PID 30) exited with exit code 1", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "com.datastax.oss.driver.api.core.auth.AuthenticationException: Authentication error on node /10.0.5.4:9042: Provided username cassandra and/or password are incorrect", "class": "rejected-credentials", "name": "cassandra", "source": "Cassandra"}
+{"line": "django.db.utils.OperationalError: connection already closed", "class": "unknown", "name": "", "source": "Django ORM"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # Can't open the append-only file /data/appendonly.aof: Permission denied", "class": "forbidden", "name": "/data", "source": "Redis"}
+{"line": "java.lang.IllegalArgumentException: requirement failed: advertised.listeners cannot use the nonroutable meta-address 0.0.0.0. Use a routable IP address.", "class": "invalid-setting", "name": "advertised.listeners", "source": "Kafka"}
+{"line": "FATAL:  data directory \"/var/lib/postgresql/data\" has invalid permissions DETAIL:  Permissions should be u=rwx (0700) or u=rwx,g=rx (0750).", "class": "forbidden", "name": "", "source": "PostgreSQL"}
+{"line": "Migration checksum mismatch for migration version 3 -> Applied to database : 1234567 -> Resolved locally : 7654321", "class": "missing-schema", "name": "checksum mismatch", "source": "Flyway"}
+{"line": "Fatal error, can't open config file '/etc/redis/redis.conf': No such file or directory", "class": "invalid-setting", "name": "redis.conf", "source": "Redis"}
+{"line": "MongoNetworkError: not authorized on admin to execute command { listDatabases: 1 } user admin (Unauthorized)", "class": "rejected-credentials", "name": "admin", "source": "MongoDB"}
+{"line": "org.apache.kafka.common.errors.RecordTooLargeException: The message is 1048700 bytes when serialized which is larger than 1048576, which is the value of the max.request.size configuration.", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.e.c.r.a.AllocationService] [es-node-1] failing shard [orders][2] due to allocation failure, OOM", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "dial tcp 10.0.0.3:6380: tls: failed to verify certificate: x509: certificate signed by unknown authority", "class": "certificate", "name": "x509", "source": "Redis"}
+{"line": "Error: P1010: User `app` was denied access on the database `prod.public`", "class": "forbidden", "name": "P1010", "source": "Prisma"}
+{"line": "Flyway Community Edition 10.8.1 by Redgate", "class": "unknown", "name": "", "source": "Flyway"}
+{"line": "ERROR [COMMIT-LOG-ALLOCATOR] 2026-03-01 10:00:00,123 JVMStabilityInspector.java:68 - Exiting due to error while processing commit log during initialization. No space left on device commitlog", "class": "full-disk", "name": "commitlog", "source": "Cassandra"}
+{"line": "org.postgresql.util.PSQLException: ERROR: could not extend file \"base/16384/2619\": No space left on device", "class": "full-disk", "name": "", "source": "Hibernate/HikariCP"}
+{"line": "[2026-03-01 10:00:00,456] WARN [Consumer clientId=consumer-grp-1, groupId=grp] Bootstrap broker broker-2:9092 (id: -2 rack: null) disconnected (org.apache.kafka.clients.NetworkClient)", "class": "connection", "name": "broker-2", "source": "Kafka"}
+{"line": "Error: listen EADDRINUSE: address already in use :::5432 (prisma dev)", "class": "port-in-use", "name": "5432", "source": "Prisma"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [ERROR] [MY-011300] [Server] Plugin mysqlx reported: 'Setup of socket: '/var/run/mysqld/mysqlx.sock' failed, can't create lock file /var/run/mysqld/mysqlx.sock.lock'", "class": "port-in-use", "name": "mysqlx", "source": "MySQL"}
+{"line": "ERROR 1205 (HY000): Lock wait timeout exceeded; try restarting transaction", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException: The database operation was expected to affect 1 row(s), but actually affected 0 row(s)", "class": "unknown", "name": "", "source": "EF Core"}
+{"line": "[WRN] 10.0.0.7:49812 - cid:12 - Slow Consumer Detected: WriteDeadline of 10s exceeded with 8 chunks of 524288 total bytes.", "class": "unknown", "name": "", "source": "NATS"}
+{"line": "redis.exceptions.AuthenticationError: WRONGPASS invalid username-password pair or user is disabled.", "class": "rejected-credentials", "name": "WRONGPASS", "source": "Redis"}
+{"line": "pika.exceptions.ChannelClosedByBroker: (406, \"PRECONDITION_FAILED - inequivalent arg 'durable' for queue 'jobs' in vhost '/': received 'false' but current is 'true'\")", "class": "missing-schema", "name": "PRECONDITION_FAILED", "source": "RabbitMQ"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [info] <0.200.0> Stopping RabbitMQ", "class": "unknown", "name": "", "source": "RabbitMQ"}
+{"line": "django.db.utils.OperationalError: connection to server at \"db\", port 5432 failed: root certificate file \"/etc/ssl/certs/ca.pem\" does not exist", "class": "certificate", "name": "", "source": "Django ORM"}
+{"line": "Error: unknown flag: --endpionts", "class": "invalid-setting", "name": "", "source": "etcd"}
+{"line": "operation error S3: PutObject, https response error StatusCode: 503, RequestID: 5E1, HostID: , api error SlowDown: Please reduce your request rate.", "class": "unknown", "name": "", "source": "aws-sdk-go"}
+{"line": "2026-03-03 02:00:02.000 UTC [1] LOG:  checkpoints are occurring too frequently (12 seconds apart)", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.e.i.s.IndexShard] [es-node-1] [orders][0] slow query: took[5.2s], took_millis[5201], search_type[QUERY_THEN_FETCH]", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "2026-03-01T10:00:00Z INFO Healing: started background heal routine", "class": "unknown", "name": "", "source": "MinIO"}
+{"line": "ERROR: relation \"sessions\" does not exist (SQLSTATE 42P01)", "class": "missing-schema", "name": "sessions", "source": "pgx"}
+{"line": "2026/03/01 10:00:00 no change", "class": "unknown", "name": "", "source": "golang-migrate"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [ERROR] [MY-010119] [Server] Aborting", "class": "port-in-use", "name": "", "source": "MySQL"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.300.0> Failed to write to /var/lib/rabbitmq/mnesia/rabbit@node1/msg_store_persistent: enospc", "class": "full-disk", "name": "/var/lib/rabbitmq", "source": "RabbitMQ"}
+{"line": "ActiveRecord::PendingMigrationError: Migrations are pending. To resolve this issue, run: bin/rails db:migrate RAILS_ENV=development", "class": "missing-schema", "name": "PendingMigrationError", "source": "ActiveRecord"}
+{"line": "[2026-03-01 10:00:00,456] INFO [Controller id=1] Newly added brokers: 3, deleted brokers: , bounced brokers: , all live brokers: 1,2,3", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "Error: P1001: Can't reach database server at `db:5432` Please make sure your database server is running at `db:5432`.", "class": "connection", "name": "db", "source": "Prisma"}
+{"line": "[2026-03-01 10:00:00,456] ERROR Failed to create or validate data directory /var/lib/kafka/data (kafka.server.LogDirFailureChannel) java.nio.file.AccessDeniedException: /var/lib/kafka/data", "class": "forbidden", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "Error: context deadline exceeded: failed to dial 127.0.0.1:2379 (etcdctl)", "class": "connection", "name": "127.0.0.1:2379", "source": "etcd"}
+{"line": "WARN  [Native-Transport-Requests-1] 2026-03-01 10:00:00,123 BatchStatement.java:365 - Batch for [ks1.events] is of size 7.100KiB, exceeding specified threshold of 5.000KiB by 2.100KiB.", "class": "unknown", "name": "", "source": "Cassandra"}
+{"line": "etcd: error verifying flags, expected IP in URL for binding (etcd-0:2379). See 'etcd --help'. --listen-client-urls", "class": "invalid-setting", "name": "--listen-client-urls", "source": "etcd"}
+{"line": "System.ArgumentException: Format of the initialization string does not conform to specification starting at index 0. ConnectionString", "class": "invalid-setting", "name": "ConnectionString", "source": "EF Core"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # Could not create server TCP listening socket *:6379: bind: Address already in use", "class": "port-in-use", "name": "6379", "source": "Redis"}
+{"line": "2026-03-03 02:00:03.000 UTC [2420] LOG:  could not receive data from client: Connection reset by peer", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "org.hibernate.exception.SQLGrammarException: could not extract ResultSet; Caused by: java.sql.SQLSyntaxErrorException: Unknown column 'price_cents' in 'field list'", "class": "missing-schema", "name": "price_cents", "source": "Hibernate/HikariCP"}
+{"line": "1:C 01 Mar 2026 10:00:00.100 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "level=error msg=\"pq: password authentication failed for user \\\"billing\\\"\" component=store", "class": "rejected-credentials", "name": "billing", "source": "lib/pq"}
+{"line": "Microsoft.Data.SqlClient.SqlException (0x80131904): A network-related or instance-specific error occurred while establishing a connection to SQL Server (10.0.0.4,1433).", "class": "connection", "name": "10.0.0.4,1433", "source": "EF Core"}
+{"line": "2026-03-02 11:00:01.100 UTC [310] LOG:  waiting for WAL from primary pg-standby: connection lost", "class": "connection", "name": "pg-standby", "source": "PostgreSQL"}
+{"line": "dial tcp: lookup nats-1 on 10.96.0.10:53: no such host nats-1:4222", "class": "connection", "name": "nats-1:4222", "source": "NATS"}
+{"line": "pq: column \"last_login\" does not exist", "class": "missing-schema", "name": "last_login", "source": "lib/pq"}
+{"line": "pymongo.errors.ServerSelectionTimeoutError: mongo-0:27017: [Errno 111] Connection refused, Timeout: 30s, Topology Description: <TopologyDescription id: 65e1, topology_type: Unknown, servers: [<ServerDescription ('mongo-0', 27017) server_type: Unknown, rtt: None>]>", "class": "connection", "name": "mongo-0:27017", "source": "MongoDB"}
+{"line": "javax.net.ssl.SSLHandshakeException: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target", "class": "certificate", "name": "SSLHandshakeException", "source": "Hibernate/HikariCP"}
+{"line": "NoMethodError: undefined method `email' for nil:NilClass (app/models/user.rb:21)", "class": "program-defect", "name": "NoMethodError", "source": "ActiveRecord"}
+{"line": "D, [2026-03-01T10:00:00.123456 #1] DEBUG -- :   User Load (0.8ms)  SELECT \"users\".* FROM \"users\" WHERE \"users\".\"id\" = $1 LIMIT $2", "class": "unknown", "name": "", "source": "ActiveRecord"}
+{"line": "{\"level\":\"warn\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"wal/wal.go:805\",\"msg\":\"slow fdatasync\",\"took\":\"1.2s\",\"expected-duration\":\"1s\"}", "class": "unknown", "name": "", "source": "etcd"}
+{"line": "2026-03-02 08:00:00.000 UTC [88] LOG:  automatic vacuum of table \"app.public.events\": index scans: 1, pages: 0 removed, 4120 remain", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "error: parse \"postgres://user:pass@host:5432/db%\": invalid URL escape \"%\"", "class": "invalid-setting", "name": "", "source": "golang-migrate"}
+{"line": "ClusterBlockException: index [orders] blocked by: [TOO_MANY_REQUESTS/12/disk usage exceeded flood-stage watermark, index has read-only-allow-delete block read_only_allow_delete];", "class": "full-disk", "name": "read_only_allow_delete", "source": "Elasticsearch"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [Warning] [MY-010069] [Server] Failed to set up SSL because of the following SSL library error: SSL_CTX_use_PrivateKey_file failed server-key.pem", "class": "certificate", "name": "server-key.pem", "source": "MySQL"}
+{"line": "KAFKA_BROKER_ID is not set; KAFKA_ZOOKEEPER_CONNECT is required", "class": "invalid-setting", "name": "KAFKA_BROKER_ID", "source": "Kafka"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # WARNING: The TCP backlog setting of 511 cannot be enforced because /proc/sys/net/core/somaxconn is set to the lower value of 128.", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.0.36).", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV] aws-sdk-go/service/s3.(*S3).PutObjectRequest", "class": "program-defect", "name": "nil pointer", "source": "aws-sdk-go"}
+{"line": "mongo: no reachable servers (mongo-1)", "class": "connection", "name": "mongo-1", "source": "MongoDB"}
+{"line": "[2026-03-01T10:00:00,123][INFO ][o.e.n.Node] [es-node-1] stopping ...", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "pika.exceptions.AMQPConnectionError: SSLError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1129)", "class": "certificate", "name": "SSL", "source": "RabbitMQ"}
+{"line": "[2026-03-02T09:00:00,100][WARN ][c.a.o.s.a.BackendRegistry] [os-node-0] Authentication finally failed for elastic from 10.0.0.9:50122", "class": "rejected-credentials", "name": "elastic", "source": "OpenSearch"}
+{"line": "OpenSearchStatusException[OpenSearch exception [type=index_not_found_exception, reason=no such index [logs-2026.03]]]", "class": "missing-schema", "name": "logs-2026.03", "source": "OpenSearch"}
+{"line": "2026-03-01 10:05:31.822 UTC [27] LOG:  checkpoint complete: wrote 312 buffers (1.9%); 0 WAL file(s) added, 0 removed, 0 recycled; write=29.9 s, sync=0.012 s, total=30.5 s", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "alembic.util.exc.CommandError: Can't locate revision identified by 'a1b2c3d4e5f6'", "class": "missing-schema", "name": "Can't locate revision", "source": "Alembic"}
+{"line": "write /tmp/download-6a1b.part: no space left on device", "class": "full-disk", "name": "", "source": "aws-sdk-go"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - INFO  [NIOWorkerThread-1:NIOServerCnxn@507] - Closed socket connection for client /10.0.0.7:50122 (no session established for client)", "class": "unknown", "name": "", "source": "ZooKeeper"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 * Ready to accept connections tcp", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "time=2026-03-01T10:00:00Z level=ERROR msg=\"write /var/lib/postgresql/data/pg_wal/0000000100000001: ENOSPC\"", "class": "full-disk", "name": "ENOSPC", "source": "pgx"}
+{"line": "fatal error: all goroutines are asleep - deadlock! goroutine 1 [chan receive]: main.main()", "class": "program-defect", "name": "fatal error", "source": "NATS"}
+{"line": "[2026-03-01 10:00:00,456] ERROR Error while appending records to orders-0 in dir /var/lib/kafka/data (kafka.server.LogDirFailureChannel) java.io.IOException: No space left on device", "class": "full-disk", "name": "/var/lib/kafka", "source": "Kafka"}
+{"line": "org.apache.zookeeper.server.quorum.QuorumPeerConfig$ConfigException: Error processing /conf/zoo.cfg", "class": "invalid-setting", "name": "zoo.cfg", "source": "ZooKeeper"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV] migrate.(*Migrate).Run", "class": "program-defect", "name": "panic", "source": "golang-migrate"}
+{"line": "[FTL] Can't start monitoring on 8222: listen tcp 0.0.0.0:8222: bind: address already in use", "class": "port-in-use", "name": "8222", "source": "NATS"}
+{"line": "java.net.BindException: Address already in use at sun.nio.ch.Net.bind0 (clientPort 2181)", "class": "port-in-use", "name": "2181", "source": "ZooKeeper"}
+{"line": "sqlalchemy.exc.NoSuchModuleError: Can't load plugin: sqlalchemy.dialects:postgres", "class": "invalid-setting", "name": "postgres", "source": "SQLAlchemy"}
+{"line": "elastic_transport.ConnectionError: Connection error caused by: ConnectionError(Cannot connect to host elasticsearch:9200 ssl:default [Connect call failed ('10.0.0.5', 9200)])", "class": "connection", "name": "elasticsearch:9200", "source": "Elasticsearch"}
+{"line": "error: no scheme DATABASE_URL", "class": "invalid-setting", "name": "DATABASE_URL", "source": "golang-migrate"}
+{"line": "query is slow: SELECT * FROM \"order\" WHERE \"status\" = $1 -- execution time: 2301", "class": "unknown", "name": "", "source": "TypeORM"}
+{"line": "[2026-03-01T10:00:00,123][INFO ][o.o.c.m.MetadataIndexTemplateService] [os-node-0] adding index template [ism_history_indices]", "class": "unknown", "name": "", "source": "OpenSearch"}
+{"line": "ERROR Unable to start console: listen tcp :9001: bind: address already in use", "class": "port-in-use", "name": "9001", "source": "MinIO"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.e.c.r.a.DiskThresholdMonitor] [es-node-1] flood stage disk watermark [95%] exceeded on [abc][es-node-1][/usr/share/elasticsearch/data] free: 1.2gb[4.8%], all indices on this node will be marked read-only flood stage", "class": "full-disk", "name": "flood stage", "source": "Elasticsearch"}
+{"line": "org.elasticsearch.bootstrap.StartupException: java.lang.IllegalStateException: failed to obtain node locks, tried [/usr/share/elasticsearch/data]; maybe these locations are not writable or multiple nodes were started on the same data path? Caused by: java.nio.file.AccessDeniedException: /usr/share/elasticsearch/data/nodes", "class": "forbidden", "name": "/usr/share/elasticsearch/data", "source": "Elasticsearch"}
+{"line": "PrismaClientKnownRequestError: Invalid `prisma.user.findMany()` invocation: The table `public.User` does not exist in the current database. code P2021", "class": "missing-schema", "name": "P2021", "source": "Prisma"}
+{"line": "panic: runtime error: index out of range [3] with length 3 goroutine 12 [running]:", "class": "program-defect", "name": "index out of range", "source": "lib/pq"}
+{"line": "ERROR: Elasticsearch did not exit normally - check the logs; ELASTIC_PASSWORD is not set", "class": "invalid-setting", "name": "ELASTIC_PASSWORD", "source": "Elasticsearch"}
+{"line": "error: no migration found for version 23: read down for version 23 migrations/: file does not exist", "class": "missing-schema", "name": "no migration found", "source": "golang-migrate"}
+{"line": "%3|1709287200.123|FAIL|rdkafka#producer-1| [thrd:kafka-2:9092/bootstrap]: kafka-2:9092/bootstrap: Connect to ipv4#10.0.1.7:9092 failed: Connection refused (after 1ms in state CONNECT)", "class": "connection", "name": "kafka-2:9092", "source": "Kafka"}
+{"line": "{\"level\":\"fatal\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdmain/etcd.go:204\",\"msg\":\"discovery failed\",\"error\":\"mkdir /var/lib/etcd/member: read-only file system (EROFS)\"}", "class": "full-disk", "name": "EROFS", "source": "etcd"}
+{"line": "{\"level\":\"fatal\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdmain/etcd.go:204\",\"msg\":\"discovery failed\",\"error\":\"--initial-cluster has etcd-0=http://etcd-0:2380 but missing from --initial-advertise-peer-urls ETCD_INITIAL_CLUSTER\"}", "class": "invalid-setting", "name": "ETCD_INITIAL_CLUSTER", "source": "etcd"}
+{"line": "sqlalchemy.exc.ArgumentError: Could not parse rfc1738 URL from string '' DATABASE_URL", "class": "invalid-setting", "name": "DATABASE_URL", "source": "Alembic"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [info] <0.1234.0> closing AMQP connection <0.1234.0> (10.0.0.8:51522 -> 10.0.0.2:5672, vhost: '/', user: 'app')", "class": "unknown", "name": "", "source": "RabbitMQ"}
+{"line": "psycopg2.errors.UndefinedTable: relation \"invoices\" does not exist", "class": "missing-schema", "name": "invoices", "source": "psycopg2"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.250.0> Failed to start Ranch listener rabbit_tcp_listener_sup on 0.0.0.0:5672: eaddrinuse", "class": "port-in-use", "name": "5672", "source": "RabbitMQ"}
+{"line": "1:M 01 Mar 2026 10:05:00.123 * 100 changes in 300 seconds. Saving...", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "*** FATAL CONFIG FILE ERROR (Redis 7.0.11) *** Reading the configuration file, at line 91 >>> 'maxmemory-policy allkeys-lruu' Invalid maxmemory policy", "class": "invalid-setting", "name": "", "source": "Redis"}
+{"line": "2026-03-01T10:00:00Z WARN Detected default credentials 'minioadmin:minioadmin', we recommend that you change these values with 'MINIO_ROOT_USER' and 'MINIO_ROOT_PASSWORD' environment variables", "class": "unknown", "name": "", "source": "MinIO"}
+{"line": "ERROR [MutationStage-3] 2026-03-01 10:00:00,123 StorageProxy.java:1590 - Write timeout; received 1 of 2 required replies", "class": "unknown", "name": "", "source": "Cassandra"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.280.0> Distribution port 25672 already in use: eaddrinuse", "class": "port-in-use", "name": "25672", "source": "RabbitMQ"}
+{"line": "sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column projects.tenant_id does not exist", "class": "missing-schema", "name": "tenant_id", "source": "SQLAlchemy"}
+{"line": "INFO:botocore.credentials:Found credentials in environment variables.", "class": "unknown", "name": "", "source": "boto3"}
+{"line": "sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) SSL error: certificate verify failed", "class": "certificate", "name": "", "source": "SQLAlchemy"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # Server initialized", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"STORAGE\",\"id\":22430,\"ctx\":\"Checkpointer\",\"msg\":\"WiredTiger message\",\"attr\":{\"message\":\"[1709287200:123][1:0x7f][WT_SESSION.checkpoint] saving checkpoint snapshot min: 37, snapshot max: 37\"}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "OSError: [Errno 28] No space left on device: '/tmp/tmpk3j2h1_s3upload'", "class": "full-disk", "name": "Errno 28", "source": "boto3"}
+{"line": "sqlalchemy.exc.IntegrityError: (psycopg2.errors.NotNullViolation) null value in column \"name\" of relation \"projects\" violates not-null constraint", "class": "unknown", "name": "", "source": "SQLAlchemy"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"CONTROL\",\"id\":23377,\"ctx\":\"SignalHandler\",\"msg\":\"Received signal\",\"attr\":{\"signal\":15,\"error\":\"Terminated\"}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "redis.exceptions.ConnectionError: Error 111 connecting to redis-master:6379. Connection refused.", "class": "connection", "name": "redis-master", "source": "Redis"}
+{"line": "Error: SQLite database error: database or disk is full", "class": "full-disk", "name": "", "source": "Prisma"}
+{"line": "ERROR Invalid command line arguments: MINIO_VOLUMES is empty", "class": "invalid-setting", "name": "MINIO_VOLUMES", "source": "MinIO"}
+{"line": "AttributeError: 'NoneType' object has no attribute 'execute'", "class": "program-defect", "name": "AttributeError", "source": "SQLAlchemy"}
+{"line": "[2026-03-05T03:00:00,123][INFO ][o.e.c.m.MetadataMappingService] [es-node-1] [orders/abc] update_mapping [_doc]", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "TypeError: expected str, bytes or os.PathLike object, not NoneType at upload_file", "class": "program-defect", "name": "TypeError", "source": "boto3"}
+{"line": "org.apache.kafka.common.errors.SaslAuthenticationException: Authentication failed: Invalid username or password for svc-ingest", "class": "rejected-credentials", "name": "svc-ingest", "source": "Kafka"}
+{"line": "redis.exceptions.ResponseError: OOM command not allowed when used memory > 'maxmemory'.", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "TypeError [ERR_INVALID_URL]: Invalid URL REDIS_URL", "class": "invalid-setting", "name": "REDIS_URL", "source": "Redis"}
+{"line": "Error: etcdserver: leader changed", "class": "unknown", "name": "", "source": "etcd"}
+{"line": "botocore.exceptions.SSLError: SSL validation failed for https://minio.example.internal:9000/data [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1007)", "class": "certificate", "name": "certificate", "source": "boto3"}
+{"line": "mc: <ERROR> Unable to initialize new alias from the provided credentials. Get \"http://minio:9000/probe-bsign-abc/?location=\": dial tcp 10.0.0.30:9000: i/o timeout", "class": "connection", "name": "minio:9000", "source": "MinIO"}
+{"line": "2026-03-01T10:00:00Z ERROR Unable to read the TLS certificate: x509: certificate has expired or is not yet valid /root/.minio/certs/public.crt certs", "class": "certificate", "name": "certs", "source": "MinIO"}
+{"line": "PrismaClientInitializationError: Can't reach database server at `db`:`5432` Please make sure your database server is running at `db`:`5432`.", "class": "connection", "name": "db", "source": "Prisma"}
+{"line": "opensearchpy.exceptions.ConnectionError: ConnectionError(HTTPConnectionPool(host='opensearch', port=9200): Max retries exceeded with url: / (Caused by NewConnectionError('Failed to establish a new connection: [Errno 111] Connection refused')))", "class": "connection", "name": "opensearch", "source": "OpenSearch"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.e.m.j.JvmGcMonitorService] [es-node-1] [gc][1234] overhead, spent [1.2s] collecting in the last [1.5s]", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "2026-03-01 10:00:00.123 E | embed: listen tcp 10.0.0.2:2380: bind: address already in use", "class": "port-in-use", "name": "2380", "source": "etcd"}
+{"line": "[INF] Starting nats-server version 2.10.12", "class": "unknown", "name": "", "source": "NATS"}
+{"line": "[ERR] 10.0.0.9:6222 - rid:3 - Error trying to connect to route (attempt 5): dial tcp 10.0.0.9:6222: connect: connection refused", "class": "connection", "name": "10.0.0.9", "source": "NATS"}
+{"line": "{\"level\":\"fatal\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdmain/etcd.go:204\",\"msg\":\"discovery failed\",\"error\":\"open /etc/etcd/pki/peer.crt: no such file or directory (peer.crt)\"}", "class": "certificate", "name": "peer.crt", "source": "etcd"}
+{"line": "{\"level\":\"warn\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdserver/util.go:170\",\"msg\":\"apply request took too long\",\"took\":\"312.4ms\",\"expected-duration\":\"100ms\",\"prefix\":\"read-only range \"}", "class": "unknown", "name": "", "source": "etcd"}
+{"line": "amqp.exceptions.AccessRefused: (0, 0): (403) ACCESS_REFUSED - Login was refused using authentication mechanism PLAIN. For details see the broker logfile. user app", "class": "rejected-credentials", "name": "app", "source": "RabbitMQ"}
+{"line": "org.flywaydb.core.api.exception.FlywayValidateException: Validate failed: Migrations have failed validation Detected failed migration to version 7 (add orders index).", "class": "missing-schema", "name": "Validate failed", "source": "Flyway"}
+{"line": "Caused by: java.net.BindException: Address already in use: bind 5432 embedded postgres", "class": "port-in-use", "name": "5432", "source": "Hibernate/HikariCP"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.e.x.c.s.t.n.SecurityNetty4Transport] [es-node-1] client did not trust this server's certificate, closing connection Netty4TcpChannel{localAddress=/10.0.0.2:9300, remoteAddress=/10.0.0.3:41234}", "class": "certificate", "name": "", "source": "Elasticsearch"}
+{"line": "INFO  [CompactionExecutor:3] 2026-03-01 10:00:00,123 CompactionTask.java:241 - Compacted (a1b2) 4 sstables to [/var/lib/cassandra/data/ks1/events-1/nb-17-big,]", "class": "unknown", "name": "", "source": "Cassandra"}
+{"line": "FATAL:  lock file \"/var/run/postgresql/.s.PGSQL.5432.lock\" already exists", "class": "port-in-use", "name": ".s.PGSQL.5432", "source": "PostgreSQL"}
+{"line": "ERROR: permission denied to create role (SQLSTATE 42501)", "class": "forbidden", "name": "permission denied to create", "source": "pgx"}
+{"line": "2026-03-01T10:00:00Z INFO Waiting for all MinIO sub-systems to be initialized.. possible cause (one or more drives are offline at)", "class": "unknown", "name": "", "source": "MinIO"}
+{"line": "2026-03-01 10:00:00.123 UTC [1] LOG:  server process (PID 2201) was terminated by signal 11: Segmentation fault", "class": "program-defect", "name": "", "source": "PostgreSQL"}
+{"line": "ERROR: Migration V12__add_index.sql failed", "class": "missing-schema", "name": "V12__add_index.sql", "source": "Flyway"}
+{"line": "Failed to set up listener: SocketException: Address already in use 27017", "class": "port-in-use", "name": "27017", "source": "MongoDB"}
+{"line": "bootstrap check failure [1] of [1]: max virtual memory areas vm.max_map_count [65530] is too low, increase to at least [262144]", "class": "invalid-setting", "name": "vm.max_map_count", "source": "Elasticsearch"}
+{"line": "django.core.exceptions.ImproperlyConfigured: The SECRET_KEY setting must not be empty.", "class": "invalid-setting", "name": "SECRET_KEY", "source": "Django ORM"}
+{"line": "ERROR 1213 (40001): Deadlock found when trying to get lock; try restarting transaction", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "java.lang.IllegalArgumentException: Could not resolve placeholder 'DB_PASSWORD' in value \"${DB_PASSWORD}\"", "class": "invalid-setting", "name": "DB_PASSWORD", "source": "Hibernate/HikariCP"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.0.36) starting as process 1", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "org.flywaydb.core.internal.exception.FlywaySqlException: Migration V3__grant.sql failed: ERROR: permission denied to create extension \"pg_trgm\"", "class": "forbidden", "name": "permission denied", "source": "Flyway"}
+{"line": "Unexpected error running Liquibase: The file liquibase.properties was not found", "class": "invalid-setting", "name": "liquibase.properties", "source": "Liquibase"}
+{"line": "thread 'main' panicked at 'called `Option::unwrap()` on a `None` value', migration-engine/core/src/commands/apply_migrations.rs:42", "class": "program-defect", "name": "panic", "source": "Prisma migrate"}
+{"line": "Microsoft.Data.SqlClient.SqlException (0x80131904): A connection was successfully established with the server, but then an error occurred during the login process. (provider: SSL Provider, error: 0 - The certificate chain was issued by an authority that is not trusted.)", "class": "certificate", "name": "certificate", "source": "EF Core"}
+{"line": "ValueError: Invalid URL: amqp:/rabbit amqp://", "class": "invalid-setting", "name": "amqp://", "source": "RabbitMQ"}
+{"line": "org.flywaydb.core.api.FlywayException: Unable to connect to the database. Configure the url, user and password! flyway.url", "class": "invalid-setting", "name": "flyway.url", "source": "Flyway"}
+{"line": "mc: <ERROR> Unable to list folder. Access Denied. (AccessDenied) minio/uploads", "class": "forbidden", "name": "AccessDenied", "source": "MinIO"}
+{"line": "2026-03-01T10:00:00Z INFO Stopping MinIO server: signal terminated", "class": "unknown", "name": "", "source": "MinIO"}
+{"line": "2026-03-01 10:00:00 0 [ERROR] mysqld: Disk is full writing '/var/lib/mysql/binlog.000042' (Errcode: 28 \"No space left on device\"). Waiting for someone to free space...", "class": "full-disk", "name": "/var/lib/mysql", "source": "MariaDB"}
+{"line": "2026-03-01 10:00:00.221  WARN 1 --- [main] org.hibernate.orm.deprecation : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect'", "class": "unknown", "name": "", "source": "Hibernate/HikariCP"}
+{"line": "org.apache.kafka.common.errors.UnknownTopicOrPartitionException: This server does not host this topic-partition. payments", "class": "missing-schema", "name": "payments", "source": "Kafka"}
+{"line": "botocore.exceptions.ClientError: An error occurred (403) when calling the HeadObject operation: Forbidden", "class": "forbidden", "name": "403", "source": "boto3"}
+{"line": "MongooseError: The `uri` parameter to `openUri()` must be a string, got \"undefined\". Make sure the first parameter to `mongoose.connect()` or `mongoose.createConnection()` is a string. MONGO_URL", "class": "invalid-setting", "name": "MONGO_URL", "source": "MongoDB"}
+{"line": "SequelizeDatabaseError: relation \"Teams\" does not exist", "class": "missing-schema", "name": "SequelizeDatabaseError", "source": "Sequelize"}
+{"line": "[01/Mar/2026 10:00:00] \"GET /api/orders/ HTTP/1.1\" 200 5123", "class": "unknown", "name": "", "source": "Django ORM"}
+{"line": "MongoServerError: Authentication failed. (code 18, codeName: AuthenticationFailed) user admin", "class": "rejected-credentials", "name": "admin", "source": "MongoDB"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "2026-03-01T10:05:11.221934Z 12 [Warning] [MY-010055] [Server] Access denied for user 'root'@'10.42.0.8' (using password: YES)", "class": "rejected-credentials", "name": "root", "source": "MySQL"}
+{"line": "FATAL:  no pg_hba.conf entry for host \"10.1.4.22\", user \"deploy\", database \"orders\", no encryption", "class": "rejected-credentials", "name": "deploy", "source": "PostgreSQL"}
+{"line": "SequelizeDatabaseError: permission denied for table Accounts", "class": "forbidden", "name": "permission denied", "source": "Sequelize"}
+{"line": "com.datastax.oss.driver.api.core.connection.ConnectionInitException: SSL handshake failed javax.net.ssl.SSLHandshakeException: PKIX path building failed", "class": "certificate", "name": "SSLHandshakeException", "source": "Cassandra"}
+{"line": "error: RABBITMQ_DEFAULT_PASS is not set", "class": "invalid-setting", "name": "RABBITMQ_DEFAULT_PASS", "source": "RabbitMQ"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [ERROR] [MY-012592] [InnoDB] Operating system error number 28 in a file operation. ib_logfile0 No space left on device", "class": "full-disk", "name": "ib_logfile0", "source": "MySQL"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - WARN  [NIOWorkerThread-2:NIOServerCnxn@366] - Exception causing close of session 0x0: ZooKeeperServer not running", "class": "unknown", "name": "", "source": "ZooKeeper"}
+{"line": "[2026-03-01 10:00:00,456] INFO [SocketServer listenerType=ZK_BROKER, nodeId=1] Failed authentication with /10.0.1.9 (channelId=10.0.1.5:9093-10.0.1.9:51234-7) (Authentication failed during authentication due to invalid credentials with SASL mechanism SCRAM-SHA-256) (org.apache.kafka.common.network.Selector)", "class": "rejected-credentials", "name": "SCRAM-SHA-256", "source": "Kafka"}
+{"line": "sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) FATAL:  password authentication failed for user \"etl\"", "class": "rejected-credentials", "name": "etl", "source": "SQLAlchemy"}
+{"line": "pika.exceptions.ChannelClosedByBroker: (403, \"ACCESS_REFUSED - access to queue 'jobs' in vhost '/' refused for user 'app'\")", "class": "forbidden", "name": "ACCESS_REFUSED", "source": "RabbitMQ"}
+{"line": "mysqld: Can't create/write to file '/var/lib/mysql/is_writable' (OS error 13 - Permission denied)", "class": "forbidden", "name": "/var/lib/mysql", "source": "MySQL"}
+{"line": "pika.exceptions.AMQPConnectionError: Connection to rabbitmq:5672 failed: [Errno 111] Connection refused", "class": "connection", "name": "rabbitmq", "source": "RabbitMQ"}
+{"line": "System.Net.Sockets.SocketException (98): Address already in use 0.0.0.0:1433", "class": "port-in-use", "name": "1433", "source": "EF Core"}
+{"line": "2026-03-01 10:00:00,123 [myid:] - ERROR [main:QuorumPeerMain@101] - Invalid config, exiting abnormally org.apache.zookeeper.server.quorum.QuorumPeerConfig$ConfigException: dataDir is not set", "class": "invalid-setting", "name": "dataDir", "source": "ZooKeeper"}
+{"line": "2026-03-03 02:00:00.000 UTC [2410] ERROR:  canceling statement due to statement timeout", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "ERROR 3 (HY000): Error writing file './app/orders.ibd' (OS error 122 - Disk quota exceeded)", "class": "full-disk", "name": "Disk quota exceeded", "source": "MySQL"}
+{"line": "FATAL:  sorry, too many clients already", "class": "connection", "name": "too many clients", "source": "PostgreSQL"}
+{"line": "[2026-03-01T10:00:00,123][ERROR][o.o.b.Bootstrap] [os-node-0] BindHttpException[Failed to bind to [9200-9300]] caused by BindException[Address already in use]", "class": "port-in-use", "name": "9200", "source": "OpenSearch"}
+{"line": "cassandra.cluster.NoHostAvailable: ('Unable to connect to any servers', {'10.0.5.4:9042': AuthenticationFailed('Failed to authenticate to 10.0.5.4:9042: Error from server: code=0100 [Bad credentials] message=\"Provided username cassandra and/or password are incorrect\"')})", "class": "rejected-credentials", "name": "cassandra", "source": "Cassandra"}
+{"line": "2026-03-03 02:00:00.000 UTC [2412] ERROR:  duplicate key value violates unique constraint \"users_email_key\"", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "2026-03-05T03:00:00Z INFO Client 10.0.0.9 closed the request before completion", "class": "unknown", "name": "", "source": "MinIO"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.e.c.r.a.DiskThresholdMonitor] [es-node-1] high disk watermark [90%] exceeded on [abc][es-node-1][/usr/share/elasticsearch/data] free: 8.1gb[8.8%], shards will be relocated away from this node", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "Error: Database is uninitialized and superuser password is not specified. You must specify POSTGRES_PASSWORD to a non-empty value for the superuser.", "class": "invalid-setting", "name": "POSTGRES_PASSWORD", "source": "PostgreSQL"}
+{"line": "Datasource \"db\": PostgreSQL database \"app\", schema \"public\" at \"db:5432\"", "class": "unknown", "name": "", "source": "Prisma migrate"}
+{"line": "2026-03-01T10:00:00Z ERROR 2006 (HY000): MySQL server has gone away", "class": "connection", "name": "MySQL server has gone away", "source": "MySQL"}
+{"line": "{\"level\":\"warn\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"auth/store.go:1241\",\"msg\":\"invalid user name or password\",\"user\":\"root\"}", "class": "rejected-credentials", "name": "root", "source": "etcd"}
+{"line": "KeyError: 'DB_PASSWORD'", "class": "invalid-setting", "name": "DB_PASSWORD", "source": "Django ORM"}
+{"line": "org.hibernate.StaleObjectStateException: Row was updated or deleted by another transaction (or unsaved-value mapping was incorrect): [com.acme.Order#42]", "class": "unknown", "name": "", "source": "Hibernate/HikariCP"}
+{"line": "{\"level\":\"warn\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"logger\":\"etcd-client\",\"caller\":\"v3@v3.5.9/retry_interceptor.go:62\",\"msg\":\"retrying of unary invoker failed\",\"error\":\"rpc error: code = DeadlineExceeded desc = latency etcd-0:2379\"}", "class": "connection", "name": "etcd-0:2379", "source": "etcd"}
+{"line": "2026-03-01T10:00:00Z ERROR Storage resources are insufficient for the write operation bucket/object.bin (XMinioStorageFull)", "class": "full-disk", "name": "XMinioStorageFull", "source": "MinIO"}
+{"line": "django.core.exceptions.ImproperlyConfigured: settings.DATABASES is improperly configured. Please supply the ENGINE value.", "class": "invalid-setting", "name": "DATABASES", "source": "Django ORM"}
+{"line": "ZOO_MY_ID is not set; set ZOO_MY_ID in the environment", "class": "invalid-setting", "name": "ZOO_MY_ID", "source": "ZooKeeper"}
+{"line": "2026-03-01 10:00:00.123 UTC [2201] PANIC:  could not write to file \"pg_wal/xlogtemp.2201\": No space left on device", "class": "full-disk", "name": "No space left on device", "source": "PostgreSQL"}
+{"line": "2026-03-01 10:00:00 0 [ERROR] Can't start server: Bind on TCP/IP port: Address already in use", "class": "port-in-use", "name": "", "source": "MariaDB"}
+{"line": "2026-03-02 11:00:01.100 UTC [2201] LOG:  could not receive data from client: Connection reset by peer 10.0.4.9", "class": "connection", "name": "10.0.4.9", "source": "PostgreSQL"}
+{"line": "cassandra.cluster.NoHostAvailable: ('Unable to connect to any servers', {'10.0.5.4': ConnectionRefusedError(111, \"Tried connecting to [('10.0.5.4', 9042)]. Last error: Connection refused\")})", "class": "connection", "name": "10.0.5.4", "source": "Cassandra"}
+{"line": "pymongo.errors.ServerSelectionTimeoutError: SSL handshake failed: mongo-0:27017: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1007)", "class": "certificate", "name": "SSL", "source": "MongoDB"}
+{"line": "psycopg2.errors.InsufficientPrivilege: permission denied for relation invoices", "class": "forbidden", "name": "", "source": "psycopg2"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - ERROR [nioEventLoopGroup-7-1:NettyServerCnxnFactory$CertificateVerifier@417] - Unsuccessful handshake with session 0x0 PKIX path validation failed", "class": "certificate", "name": "", "source": "ZooKeeper"}
+{"line": "2026-03-01 10:00:00,123 [myid:] - ERROR [main:ZooKeeperServerMain@66] - Unable to start AdminServer, exiting abnormally java.net.BindException: Address already in use 2181", "class": "port-in-use", "name": "2181", "source": "ZooKeeper"}
+{"line": "org.apache.kafka.common.errors.SaslAuthenticationException: Authentication failed during authentication due to invalid credentials with SASL mechanism SCRAM-SHA-512", "class": "rejected-credentials", "name": "", "source": "Kafka"}
+{"line": "io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: Schema being registered is incompatible with an earlier schema for subject \"orders-value\"; error code: 409", "class": "missing-schema", "name": "Schema being registered is incompatible", "source": "Kafka"}
+{"line": "[2026-03-02T09:00:00,100][ERROR][o.e.b.ElasticsearchUncaughtExceptionHandler] [es-node-1] fatal exception: java.io.IOException: Disk quota exceeded", "class": "full-disk", "name": "", "source": "Elasticsearch"}
+{"line": "psycopg2.OperationalError: connection to server at \"pg.internal\" (10.2.0.5), port 5432 failed: SSL error: tlsv1 alert unknown ca", "class": "certificate", "name": "", "source": "psycopg2"}
+{"line": "PG::ConnectionBad: connection to server at \"127.0.0.1\", port 5432 failed: Connection refused", "class": "connection", "name": "127.0.0.1", "source": "ActiveRecord"}
+{"line": "error: pq: permission denied for schema public", "class": "forbidden", "name": "permission denied", "source": "golang-migrate"}
+{"line": "Error: P1011: Error opening a TLS connection: error:0A000086:SSL routines::certificate verify failed", "class": "certificate", "name": "SSL", "source": "Prisma"}
+{"line": "FATAL:  data directory \"/var/lib/postgresql/data\" has wrong ownership", "class": "forbidden", "name": "ownership", "source": "PostgreSQL"}
+{"line": "org.elasticsearch.bootstrap.StartupException: ElasticsearchParseException: malformed, expected settings to start with 'object', instead was [VALUE_STRING] elasticsearch.yml", "class": "invalid-setting", "name": "elasticsearch.yml", "source": "Elasticsearch"}
+{"line": "[2026-03-01T10:00:00,123][WARN ][o.o.c.c.ClusterBootstrapService] [os-node-0] this node is not bootstrapped yet", "class": "unknown", "name": "", "source": "OpenSearch"}
+{"line": "[2026-03-01 10:00:00,456] ERROR Exiting Kafka due to fatal exception (kafka.Kafka$) java.lang.IllegalArgumentException: requirement failed: broker.id must be equal or greater than 0 server.properties", "class": "invalid-setting", "name": "server.properties", "source": "Kafka"}
+{"line": "ERROR:  must be owner of table accounts", "class": "forbidden", "name": "must be owner", "source": "PostgreSQL"}
+{"line": "error: pq: SSL is not enabled on the server", "class": "certificate", "name": "", "source": "golang-migrate"}
+{"line": "com.datastax.oss.driver.api.core.AllNodesFailedException: Could not reach any contact point, make sure you've provided valid addresses (showing first 1 nodes, use getAllErrors() for more): Node(endPoint=/10.0.5.4:9042, hostId=null, hashCode=5f1): [com.datastax.oss.driver.api.core.connection.ConnectionInitException: [s0|control|id: 0x1, L:/10.0.0.2:51234 - R:/10.0.5.4:9042] Protocol initialization request, step 1 (OPTIONS): failed to send request]", "class": "connection", "name": "10.0.5.4:9042", "source": "Cassandra"}
+{"line": "[INF] Listening for client connections on 0.0.0.0:4222", "class": "unknown", "name": "", "source": "NATS"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [ERROR] [MY-013183] [Server] Assertion failure: row0sel.cc:1234 thread 140231 InnoDB: We intentionally generate a memory trap. mysqld got signal 11 ;", "class": "program-defect", "name": "signal 11", "source": "MySQL"}
+{"line": "2026-03-01T10:00:00.000000Z 7 [ERROR] [MY-010584] [Repl] Replica I/O for channel '': Fatal error: Access denied for user 'repl'@'10.0.0.3' (using password: YES) Error_code: MY-001045", "class": "rejected-credentials", "name": "repl", "source": "MySQL"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # Failed listening on port 6379 (tcp), aborting.", "class": "port-in-use", "name": "6379", "source": "Redis"}
+{"line": "2026-03-04T11:02:03Z ERROR failed to connect to `host=db-primary user=pguser database=app`: server error (FATAL: password authentication failed for user \"pguser\" (SQLSTATE 28P01))", "class": "rejected-credentials", "name": "pguser", "source": "pgx"}
+{"line": "django.db.utils.IntegrityError: duplicate key value violates unique constraint \"auth_user_username_key\"", "class": "unknown", "name": "", "source": "Django ORM"}
+{"line": "ERROR: [1] bootstrap checks failed. You must configure at least one of [discovery.seed_hosts, discovery.seed_providers, cluster.initial_master_nodes] discovery.seed_hosts", "class": "invalid-setting", "name": "discovery.seed_hosts", "source": "Elasticsearch"}
+{"line": "2026/03/01 10:00:00 Finished 20260301_add_orders (read 3.2ms, ran 18.1ms)", "class": "unknown", "name": "", "source": "golang-migrate"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.1234.0> TLS server: In state certify at ssl_handshake.erl:2111 generated SERVER ALERT: Fatal - Unknown CA", "class": "certificate", "name": "", "source": "RabbitMQ"}
+{"line": "redis.exceptions.AuthenticationError: NOAUTH Authentication required.", "class": "rejected-credentials", "name": "NOAUTH", "source": "Redis"}
+{"line": "Could not connect to Redis at 127.0.0.1:6379: bind: Address already in use sentinel 6379", "class": "port-in-use", "name": "6379", "source": "Redis"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"NETWORK\",\"id\":22573,\"ctx\":\"ReplicaSetMonitor\",\"msg\":\"Connection failed\",\"attr\":{\"error\":\"HostUnreachable: Error connecting to 10.0.0.11:27017 :: caused by :: Connection refused\"}}", "class": "connection", "name": "10.0.0.11:27017", "source": "MongoDB"}
+{"line": "ERROR:  permission denied for table orders", "class": "forbidden", "name": "permission denied for table", "source": "PostgreSQL"}
+{"line": "MissingRegion: could not find region configuration AWS_REGION", "class": "invalid-setting", "name": "AWS_REGION", "source": "aws-sdk-go"}
+{"line": "2026-03-03 02:00:00.000 UTC [88] WARNING:  there is no transaction in progress", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "com.zaxxer.hikari.HikariConfig : HikariPool-1 - dataSource or dataSourceClassName or jdbcUrl is required.", "class": "invalid-setting", "name": "HikariPool-1", "source": "Hibernate/HikariCP"}
+{"line": "org.hibernate.LazyInitializationException: could not initialize proxy [com.acme.User#42] - no Session", "class": "program-defect", "name": "LazyInitializationException", "source": "Hibernate/HikariCP"}
+{"line": "ActiveRecord::StatementInvalid: PG::UndefinedTable: ERROR:  relation \"schema_migrations\" does not exist", "class": "missing-schema", "name": "PG::UndefinedTable", "source": "ActiveRecord"}
+{"line": "org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [order_items]", "class": "missing-schema", "name": "", "source": "Hibernate/HikariCP"}
+{"line": "org.apache.kafka.clients.consumer.CommitFailedException: Commit cannot be completed since the group has already rebalanced and assigned the partitions to another member.", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "ERROR [MutationStage-4] 2026-03-01 10:00:00,123 AbstractLocalAwareExecutorService.java:169 - Uncaught exception on thread Thread[MutationStage-4,5,main] java.lang.NullPointerException: null", "class": "program-defect", "name": "NullPointerException", "source": "Cassandra"}
+{"line": "INFO  [alembic.runtime.migration] Running upgrade 3f2a1b -> 9c8d7e, add orders index", "class": "unknown", "name": "", "source": "Alembic"}
+{"line": "query: SELECT * FROM \"user\" \"User\" WHERE \"User\".\"id\" = $1 -- PARAMETERS: [42]", "class": "unknown", "name": "", "source": "TypeORM"}
+{"line": "[INF] Initiating Shutdown...", "class": "unknown", "name": "", "source": "NATS"}
+{"line": "2026-03-01 10:00:00.002 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"E\",\"c\":\"CONTROL\",\"id\":20557,\"ctx\":\"initandlisten\",\"msg\":\"DBException in initAndListen, terminating\",\"attr\":{\"error\":\"Location28596: Unable to determine status of lock file in the data directory /data/db: boost::filesystem::status: Permission denied [system:13]: \\\"/data/db/mongod.lock\\\"\"}}", "class": "forbidden", "name": "/data/db", "source": "MongoDB"}
+{"line": "org.apache.cassandra.exceptions.ConfigurationException: Invalid yaml. Please remove properties [num_tokenz] from your cassandra.yaml", "class": "invalid-setting", "name": "cassandra.yaml", "source": "Cassandra"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"E\",\"c\":\"NETWORK\",\"id\":23170,\"ctx\":\"main\",\"msg\":\"The provided SSL certificate is expired or not yet valid.\",\"attr\":{\"file\":\"/etc/ssl/mongodb.pem\"}}", "class": "certificate", "name": "SSL", "source": "MongoDB"}
+{"line": "sqlalchemy.exc.ProgrammingError: (psycopg2.errors.InsufficientPrivilege) permission denied to create extension \"uuid-ossp\"", "class": "forbidden", "name": "permission denied", "source": "Alembic"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'create') at UserService.add (/app/src/user.service.js:31:22)", "class": "program-defect", "name": "TypeError", "source": "Sequelize"}
+{"line": "Error: P1001: Can't reach database server at `db:5432` (prisma migrate deploy)", "class": "connection", "name": "db", "source": "Prisma migrate"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'findMany')", "class": "program-defect", "name": "TypeError", "source": "Prisma"}
+{"line": "INFO [liquibase.lockservice] Successfully acquired change log lock", "class": "unknown", "name": "", "source": "Liquibase"}
+{"line": "(error) NOAUTH Authentication required.", "class": "rejected-credentials", "name": "NOAUTH", "source": "Redis"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - INFO  [QuorumPeer[myid=1]:Leader@464] - LEADING - LEADER ELECTION TOOK - 413 MS", "class": "unknown", "name": "", "source": "ZooKeeper"}
+{"line": "error: password authentication failed for user \"postgres\" at Parser.parseErrorMessage (/app/node_modules/pg-protocol/dist/parser.js:287:98)", "class": "rejected-credentials", "name": "postgres", "source": "TypeORM"}
+{"line": "2026-03-03 02:00:00.000 UTC [310] LOG:  started streaming WAL from primary at 0/3000000 on timeline 1", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "Npgsql.PostgresException (0x80004005): 42P01: relation \"Posts\" does not exist", "class": "missing-schema", "name": "Posts", "source": "EF Core"}
+{"line": "2026-03-05 03:00:00.000 UTC [2500] LOG:  unexpected EOF on client connection with an open transaction", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "botocore.exceptions.ClientError: An error occurred (SignatureDoesNotMatch) when calling the PutObject operation: The request signature we calculated does not match the signature you provided. Check your key and signing method.", "class": "rejected-credentials", "name": "SignatureDoesNotMatch", "source": "boto3"}
+{"line": "2026-03-01T10:00:00Z FATAL DATABASE_URL is not set", "class": "invalid-setting", "name": "DATABASE_URL", "source": "pgx"}
+{"line": "java.io.FileNotFoundException: /var/lib/zookeeper/version-2/currentEpoch.tmp (Permission denied)", "class": "forbidden", "name": "/var/lib/zookeeper", "source": "ZooKeeper"}
+{"line": "[2026-03-01 10:00:00,456] ERROR [KafkaServer id=1] Fatal error during KafkaServer startup. Prepare to shutdown (kafka.server.KafkaServer) org.apache.kafka.common.KafkaException: Socket server failed to bind to 0.0.0.0:9092: Address already in use.", "class": "port-in-use", "name": "9092", "source": "Kafka"}
+{"line": "org.apache.kafka.common.errors.TopicAuthorizationException: Not authorized to access topics: [payments]", "class": "forbidden", "name": "TopicAuthorizationException", "source": "Kafka"}
+{"line": "2026-03-03 02:00:01.000 UTC [1] LOG:  server process (PID 2400) was terminated by signal 9: Killed", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "PG::ConnectionBad: connection to server at \"10.0.0.4\", port 5432 failed: SSL error: certificate verify failed (ActiveRecord::DatabaseConnectionError)", "class": "certificate", "name": "SSL", "source": "ActiveRecord"}
+{"line": "KeyError: 'Contents' at list_objects handler (app/s3util.py, line 17)", "class": "program-defect", "name": "KeyError", "source": "boto3"}
+{"line": "org.elasticsearch.transport.BindTransportException: Failed to bind to 9300-9400 Caused by: java.net.BindException: Address already in use", "class": "port-in-use", "name": "9300", "source": "Elasticsearch"}
+{"line": "PrismaClientKnownRequestError: Timed out fetching a new connection from the connection pool. (Current connection pool timeout: 10, connection limit: 5)", "class": "unknown", "name": "", "source": "Prisma"}
+{"line": "pika.exceptions.ChannelClosedByBroker: (406, \"PRECONDITION_FAILED - delivery acknowledgement on channel 1 timed out. Timeout value used: 1800000 ms.\")", "class": "unknown", "name": "", "source": "RabbitMQ"}
+{"line": "2026-03-01T10:00:00Z ERROR Unable to connect to peer 10.0.0.30:9000: Post \"http://10.0.0.30:9000/minio/peer/v33/verify\": dial tcp 10.0.0.30:9000: connect: no route to host", "class": "connection", "name": "10.0.0.30", "source": "MinIO"}
+{"line": "org.elasticsearch.index.IndexNotFoundException: no such index [logs-2026.03]", "class": "missing-schema", "name": "logs-2026.03", "source": "Elasticsearch"}
+{"line": "2026-03-01 10:00:00.001 UTC [1] LOG:  starting PostgreSQL 16.2 (Debian 16.2-1.pgdg120+2) on x86_64-pc-linux-gnu, compiled by gcc, 64-bit", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "java.rmi.server.ExportException: Port already in use: 7199; nested exception is: java.net.BindException: Address already in use", "class": "port-in-use", "name": "7199", "source": "Cassandra"}
+{"line": "{\"level\":\"info\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdserver/server.go:2740\",\"msg\":\"published local member to cluster through raft\",\"local-member-id\":\"8e9e\",\"cluster-id\":\"cdf8\"}", "class": "unknown", "name": "", "source": "etcd"}
+{"line": "pq: unsupported sslmode \"requre\"; only \"require\" (default), \"verify-full\", \"verify-ca\", and \"disable\" supported", "class": "invalid-setting", "name": "sslmode", "source": "lib/pq"}
+{"line": "time=2026-03-04T12:00:00Z level=INFO msg=\"pool connected\" max_conns=10 min_conns=2", "class": "unknown", "name": "", "source": "pgx"}
+{"line": "2026-03-01 10:05:01.321 UTC [27] LOG:  checkpoint starting: time", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "You have 3 unapplied migration(s). Your project may not work properly until you apply the migrations for app(s): admin, auth.", "class": "missing-schema", "name": "unapplied migration", "source": "Django ORM"}
+{"line": "java.net.BindException: Address already in use (Bind failed) election port 3888", "class": "port-in-use", "name": "3888", "source": "ZooKeeper"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"REPL\",\"id\":21358,\"ctx\":\"ReplCoord-0\",\"msg\":\"Replica set state transition\",\"attr\":{\"newState\":\"SECONDARY\",\"oldState\":\"STARTUP2\"}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"F\",\"c\":\"CONTROL\",\"id\":6384300,\"ctx\":\"conn88\",\"msg\":\"Writing fatal message\",\"attr\":{\"message\":\"Invalid access at address: 0x0\"}}", "class": "program-defect", "name": "", "source": "MongoDB"}
+{"line": "Executing (default): SELECT \"id\", \"name\" FROM \"Users\" AS \"User\" LIMIT 10;", "class": "unknown", "name": "", "source": "Sequelize"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [info] <0.1234.0> accepting AMQP connection <0.1234.0> (10.0.0.8:51522 -> 10.0.0.2:5672)", "class": "unknown", "name": "", "source": "RabbitMQ"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"E\",\"c\":\"CONTROL\",\"id\":20568,\"ctx\":\"initandlisten\",\"msg\":\"Error setting up listener\",\"attr\":{\"error\":{\"code\":9001,\"codeName\":\"SocketException\",\"errmsg\":\"Address already in use\"}}}", "class": "port-in-use", "name": "", "source": "MongoDB"}
+{"line": "2026-03-01T10:00:00.000000Z 5 [Warning] [MY-010055] [Server] IP address '10.0.0.8' could not be resolved: Name or service not known", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "ERROR [ReadStage-2] 2026-03-01 10:00:00,123 JVMStabilityInspector.java:68 - Exception in thread Thread[ReadStage-2,5,main] java.lang.AssertionError: null", "class": "program-defect", "name": "AssertionError", "source": "Cassandra"}
+{"line": "django.db.utils.OperationalError: could not write block 5 of temporary file: No space left on device", "class": "full-disk", "name": "", "source": "Django ORM"}
+{"line": "2026-03-02 08:00:00.000 UTC [2201] ERROR:  relation \"public.orders\" does not exist", "class": "missing-schema", "name": "orders", "source": "PostgreSQL"}
+{"line": "nats: JetStream.Error stream not found ORDERS", "class": "missing-schema", "name": "stream not found", "source": "NATS"}
+{"line": "failed to parse as DSN: cannot parse `postgres://user:xxxxx@host:abc/db`: failed to parse as URL (parse \"postgres://user:xxxxx@host:abc/db\": invalid port \":abc\" after host) DB_URL", "class": "invalid-setting", "name": "DB_URL", "source": "pgx"}
+{"line": "2026-03-01 10:00:00.123 UTC [88] LOG:  could not write to log file pg_wal: No space left on device", "class": "full-disk", "name": "pg_wal", "source": "PostgreSQL"}
+{"line": "ERROR 1045 (28000): Access denied for user 'appuser'@'192.168.1.20' (using password: YES)", "class": "rejected-credentials", "name": "appuser", "source": "MySQL"}
+{"line": "org.hibernate.HibernateException: Access to DialectResolutionInfo cannot be null when 'hibernate.dialect' not set", "class": "invalid-setting", "name": "hibernate.dialect", "source": "Hibernate/HikariCP"}
+{"line": "[2026-03-01T10:00:00,123][INFO ][o.e.c.r.a.AllocationService] [es-node-1] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-2026.03][0]]]).", "class": "unknown", "name": "", "source": "Elasticsearch"}
+{"line": "1:M 05 Mar 2026 03:00:00.123 # Client id=44 addr=10.0.0.8:50122 closed for overcoming of output buffer limits.", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "psycopg2.errors.UniqueViolation: duplicate key value violates unique constraint \"accounts_pkey\"", "class": "unknown", "name": "", "source": "psycopg2"}
+{"line": "2026-03-01  9:10:00 0 [Note] Slow query: Query_time: 12.004 SELECT * FROM audit_log ORDER BY id DESC", "class": "unknown", "name": "", "source": "MariaDB"}
+{"line": "info: Microsoft.EntityFrameworkCore.Database.Command[20101] Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']", "class": "unknown", "name": "", "source": "EF Core"}
+{"line": "urllib3.exceptions.ReadTimeoutError: AWSHTTPSConnectionPool(host='s3.amazonaws.com', port=443): Read timed out. (read timeout=60) s3.amazonaws.com", "class": "connection", "name": "", "source": "boto3"}
+{"line": "pymongo.errors.OperationFailure: Authentication failed., full error: {'ok': 0.0, 'errmsg': 'Authentication failed.', 'code': 18, 'codeName': 'AuthenticationFailed'} db appdb", "class": "rejected-credentials", "name": "appdb", "source": "MongoDB"}
+{"line": "MongoServerError: WriteConflict error: this operation conflicted with another operation. Please retry your operation or multi-document transaction.", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "Warning: Could not create server TCP listening socket 0.0.0.0:6379: bind: Address already in use", "class": "port-in-use", "name": "6379", "source": "Redis"}
+{"line": "opensearchpy.exceptions.SSLError: ConnectionError([SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1129)) caused by: SSLError", "class": "certificate", "name": "", "source": "OpenSearch"}
+{"line": "PG::ConnectionBad: FATAL:  password authentication failed for user \"rails\" (ActiveRecord::DatabaseConnectionError)", "class": "rejected-credentials", "name": "rails", "source": "ActiveRecord"}
+{"line": "nats-server: /etc/nats/nats.conf:12:5: unknown field \"jetstreem\"", "class": "invalid-setting", "name": "nats.conf", "source": "NATS"}
+{"line": "pq: SSL is not enabled on the server", "class": "certificate", "name": "", "source": "lib/pq"}
+{"line": "mc: <ERROR> Unable to stat `play/backups`. Bucket `backups` does not exist. (NoSuchBucket)", "class": "missing-schema", "name": "backups", "source": "MinIO"}
+{"line": "org.apache.zookeeper.server.admin.AdminServer$AdminServerException: Problem starting AdminServer on address 0.0.0.0, port 8080 and command URL /commands", "class": "port-in-use", "name": "8080", "source": "ZooKeeper"}
+{"line": "2026-03-01 10:00:00.221  INFO 1 --- [main] org.hibernate.Version : HHH000412: Hibernate ORM core version 6.4.4.Final", "class": "unknown", "name": "", "source": "Hibernate/HikariCP"}
+{"line": "NoCredentialProviders: no valid providers in chain. Deprecated. For verbose messaging see aws.Config.CredentialsChainVerboseErrors AWS_SECRET_ACCESS_KEY", "class": "invalid-setting", "name": "AWS_SECRET_ACCESS_KEY", "source": "aws-sdk-go"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # WARNING overcommit_memory is set to 0! Background save may fail under low memory condition.", "class": "unknown", "name": "", "source": "Redis"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [ERROR] [MY-012271] [InnoDB] The innodb_system data file './ibdata1' must be writable: Permission denied /var/lib/mysql/ibdata1", "class": "forbidden", "name": "/var/lib/mysql/ibdata1", "source": "MySQL"}
+{"line": "# Failed listening on port 26379 (tcp), aborting. sentinel", "class": "port-in-use", "name": "26379", "source": "Redis"}
+{"line": "level=info msg=\"listening for notifications\" channel=jobs", "class": "unknown", "name": "", "source": "lib/pq"}
+{"line": "security_exception: action [indices:data/read/search] is unauthorized for user [reader] with effective roles [] on indices [orders], this action is granted by the index privileges [read,all]", "class": "forbidden", "name": "security_exception", "source": "Elasticsearch"}
+{"line": "ParamValidationError: Parameter validation failed: Invalid bucket name \"\": Bucket name must match the regex \"^[a-zA-Z0-9.\\-_]{1,255}$\" S3_BUCKET", "class": "invalid-setting", "name": "S3_BUCKET", "source": "boto3"}
+{"line": "ERROR [main] 2026-03-01 10:00:00,123 CassandraDaemon.java:897 - Exception encountered during startup: java.nio.file.AccessDeniedException: /var/lib/cassandra/commitlog", "class": "forbidden", "name": "/var/lib/cassandra", "source": "Cassandra"}
+{"line": "dial tcp 10.0.0.3:6379: connect: connection refused", "class": "connection", "name": "10.0.0.3:6379", "source": "Redis"}
+{"line": "Error: etcdserver: permission denied", "class": "forbidden", "name": "permission denied", "source": "etcd"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"I\",\"c\":\"COMMAND\",\"id\":51803,\"ctx\":\"conn20\",\"msg\":\"Slow query\",\"attr\":{\"type\":\"command\",\"ns\":\"shop.orders\",\"durationMillis\":1204}}", "class": "unknown", "name": "", "source": "MongoDB"}
+{"line": "pika.exceptions.AMQPConnectionError: unparsable AMQP URL AMQP_URL", "class": "invalid-setting", "name": "AMQP_URL", "source": "RabbitMQ"}
+{"line": "cassandra.WriteTimeout: Error from server: code=1100 [Coordinator node timed out waiting for replica nodes' responses] message=\"Operation timed out - received only 1 responses.\"", "class": "unknown", "name": "", "source": "Cassandra"}
+{"line": "MongoServerError: Error: boost::filesystem::create_directory: No space left on device: \"/data/db/_tmp\"", "class": "full-disk", "name": "/data/db", "source": "MongoDB"}
+{"line": "ValueError: Invalid endpoint: minio:9000 endpoint_url", "class": "invalid-setting", "name": "endpoint_url", "source": "boto3"}
+{"line": "ERROR 1062 (23000): Duplicate entry 'bob@example.com' for key 'users.email'", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "[ERR] JetStream resource limits exceeded for server: insufficient storage /data/jetstream", "class": "full-disk", "name": "/data/jetstream", "source": "NATS"}
+{"line": "TypeError: 'NoneType' object is not subscriptable at models.py line 88", "class": "program-defect", "name": "TypeError", "source": "SQLAlchemy"}
+{"line": "[2026-03-05 03:00:00,456] WARN [Producer clientId=p1] Got error produce response with correlation id 7 on topic-partition orders-0, retrying (2 attempts left). Error: NOT_LEADER_OR_FOLLOWER", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "PermissionError: [Errno 13] Permission denied: '/tmp/s3-download.part'", "class": "forbidden", "name": "/tmp", "source": "boto3"}
+{"line": "2026-03-02 08:00:00.000 UTC [2201] LOG:  duration: 1532.201 ms  statement: SELECT * FROM orders WHERE created_at > now() - interval '30 days'", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.1501.0> ** Reason for termination ==  ** {function_clause,[{rabbit_amqqueue_process,handle_info,2,[{file,\"rabbit_amqqueue_process.erl\"},{line,1034}]}]}", "class": "program-defect", "name": "function_clause", "source": "RabbitMQ"}
+{"line": "time=2026-03-01T10:00:00Z level=ERROR msg=\"failed to connect: tls error (failed to verify certificate: x509: certificate signed by unknown authority)\"", "class": "certificate", "name": "x509", "source": "pgx"}
+{"line": "{\"level\":\"panic\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdserver/server.go:2300\",\"msg\":\"unexpected panic in applier\",\"stacktrace\":\"go.etcd.io/etcd/server/v3/etcdserver.(*EtcdServer).apply\"}", "class": "program-defect", "name": "panic", "source": "etcd"}
+{"line": "All migrations have been successfully applied.", "class": "unknown", "name": "", "source": "Prisma migrate"}
+{"line": "sqlalchemy.exc.ArgumentError: Could not parse SQLAlchemy URL from string 'postgres//user@host/db'", "class": "invalid-setting", "name": "", "source": "SQLAlchemy"}
+{"line": "ReplyError: WRONGPASS invalid username-password pair or user is disabled.", "class": "rejected-credentials", "name": "WRONGPASS", "source": "Redis"}
+{"line": "ERROR:  could not write to temporary file: No space left on device", "class": "full-disk", "name": "temporary file", "source": "PostgreSQL"}
+{"line": "{\"level\":\"warn\",\"ts\":\"2026-03-01T10:00:00.123Z\",\"caller\":\"etcdserver/server.go:2065\",\"msg\":\"failed to publish local member to cluster through raft\",\"local-member-id\":\"d4e5\",\"error\":\"etcdserver: request timed out; peer etcd-2 unreachable\"}", "class": "connection", "name": "etcd-2", "source": "etcd"}
+{"line": "2026-03-05 03:00:00.123456+00:00 [warning] <0.1234.0> Channel error on connection <0.1234.0>: operation basic.publish caused a channel exception no_route", "class": "unknown", "name": "", "source": "RabbitMQ"}
+{"line": "ActiveRecord::AdapterNotSpecified: database configuration does not specify adapter", "class": "invalid-setting", "name": "", "source": "ActiveRecord"}
+{"line": "botocore.exceptions.ClientError: An error occurred (404) when calling the HeadObject operation: Not Found", "class": "unknown", "name": "", "source": "boto3"}
+{"line": "2026-03-06T10:00:00Z ERROR Error while reading from redis-master:6379 : NOAUTH Authentication required.", "class": "rejected-credentials", "name": "redis-master", "source": "Redis"}
+{"line": "PrismaClientKnownRequestError: Unique constraint failed on the fields: (`email`)", "class": "unknown", "name": "", "source": "Prisma"}
+{"line": "1:M 01 Mar 2026 10:00:00.123 # Failed opening the temp RDB file temp-4.rdb (in server root dir /data) for saving: No space left on device", "class": "full-disk", "name": "", "source": "Redis"}
+{"line": "Unexpected error running Liquibase: The changeLogFile 'db/changelog.xml' could not be found", "class": "invalid-setting", "name": "changeLogFile", "source": "Liquibase"}
+{"line": "INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.", "class": "unknown", "name": "", "source": "Alembic"}
+{"line": "2026-03-01T10:00:00Z ERROR unable to initialize backend /data: file access denied, drive may be faulty", "class": "forbidden", "name": "/data", "source": "MinIO"}
+{"line": "psql: error: connection to server at \"db.prod\" (10.0.0.4), port 5432 failed: SSL error: certificate verify failed", "class": "certificate", "name": "SSL error", "source": "PostgreSQL"}
+{"line": "org.apache.kafka.common.config.ConfigException: Missing required configuration \"process.roles\" which has no default value.", "class": "invalid-setting", "name": "process.roles", "source": "Kafka"}
+{"line": "com.datastax.oss.driver.api.core.servererrors.InvalidQueryException: Keyspace 'ks1' does not exist", "class": "missing-schema", "name": "ks1", "source": "Cassandra"}
+{"line": "Error: connect ECONNREFUSED rabbitmq:5672 amqplib", "class": "connection", "name": "rabbitmq:5672", "source": "RabbitMQ"}
+{"line": "java.net.BindException: Address already in use at kafka.network.Acceptor.openServerSocket 9093", "class": "port-in-use", "name": "9093", "source": "Kafka"}
+{"line": "ActiveRecord::StatementInvalid: PG::InsufficientPrivilege: ERROR:  permission denied for table users", "class": "forbidden", "name": "PG::InsufficientPrivilege", "source": "ActiveRecord"}
+{"line": "mysqld: [ERROR] Found option without preceding group in config file /etc/mysql/my.cnf at line 3!", "class": "invalid-setting", "name": "my.cnf", "source": "MariaDB"}
+{"line": "2026-03-01T10:00:00.000000Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.0.36'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306  MySQL Community Server - GPL.", "class": "unknown", "name": "", "source": "MySQL"}
+{"line": "2026-03-01  9:00:01 0 [Note] mariadbd: ready for connections. Version: '10.11.6-MariaDB-1:10.11.6+maria~ubu2204'  socket: '/run/mysqld/mysqld.sock'  port: 3306", "class": "unknown", "name": "", "source": "MariaDB"}
+{"line": "{\"t\":{\"$date\":\"2026-03-01T10:00:00.123+00:00\"},\"s\":\"F\",\"c\":\"STORAGE\",\"id\":4671205,\"ctx\":\"journal\",\"msg\":\"Write failed: No space left on device\"}", "class": "full-disk", "name": "No space left on device", "source": "MongoDB"}
+{"line": "mc: <ERROR> Invalid arguments provided, please refer mc mb --help for relevant documentation. bucket", "class": "invalid-setting", "name": "bucket", "source": "MinIO"}
+{"line": "django.core.exceptions.ImproperlyConfigured: Set the DATABASE_URL environment variable", "class": "invalid-setting", "name": "DATABASE_URL", "source": "Django ORM"}
+{"line": "2026-03-01 10:00:00,123 [myid:1] - INFO  [main:QuorumPeerMain@154] - Starting quorum peer", "class": "unknown", "name": "", "source": "ZooKeeper"}
+{"line": "ERROR 1114 (HY000): The table 'orders' is full", "class": "full-disk", "name": "1114", "source": "MySQL"}
+{"line": "io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: Subject 'orders-value' not found.; error code: 40401", "class": "missing-schema", "name": "Subject 'orders-value'", "source": "Kafka"}
+{"line": "ERROR Unable to validate credentials inherited from the shell environment: Invalid credentials, MINIO_ROOT_PASSWORD length must be at least 8 characters", "class": "invalid-setting", "name": "MINIO_ROOT_PASSWORD", "source": "MinIO"}
+{"line": "security_exception: unable to authenticate user [kibana_system] for REST request [/_security/_authenticate]", "class": "rejected-credentials", "name": "kibana_system", "source": "Elasticsearch"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.300.0> Failed to start HTTP listener on port 15672: eaddrinuse", "class": "port-in-use", "name": "15672", "source": "RabbitMQ"}
+{"line": "[2026-03-01 10:00:00,456] WARN [ReplicaManager broker=1] Stopping serving replicas in dir /var/lib/kafka/data (kafka.server.ReplicaManager) No space left on device", "class": "full-disk", "name": "/var/lib/kafka/data", "source": "Kafka"}
+{"line": "FATAL:  unrecognized configuration parameter \"max_wal_size_mb\" in file \"/etc/postgresql/postgresql.conf\" line 12", "class": "invalid-setting", "name": "unrecognized configuration parameter", "source": "PostgreSQL"}
+{"line": "initdb: error: could not change permissions of directory \"/var/lib/postgresql/data\": Operation not permitted", "class": "forbidden", "name": "/var/lib/postgresql/data", "source": "PostgreSQL"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [error] <0.1500.0> CRASH REPORT Process <0.1500.0> with 0 neighbours exited with reason: bad argument in call to ets:lookup(rabbit_queue, nil)", "class": "program-defect", "name": "", "source": "RabbitMQ"}
+{"line": "[2026-03-01 10:00:00,456] INFO [GroupCoordinator 1]: Preparing to rebalance group billing in state PreparingRebalance with old generation 12 (reason: Adding new member consumer-billing-1)", "class": "unknown", "name": "", "source": "Kafka"}
+{"line": "botocore.exceptions.ClientError: An error occurred (ExpiredToken) when calling the GetObject operation: The provided token has expired.", "class": "rejected-credentials", "name": "ExpiredToken", "source": "boto3"}
+{"line": "2026-03-01 10:00:00.123456+00:00 [warning] <0.1234.0> closing AMQP connection <0.1234.0> (10.0.0.8:51522 -> 10.0.0.2:5672): missed heartbeats from client, timeout: 60s", "class": "connection", "name": "10.0.0.8:51522", "source": "RabbitMQ"}
+{"line": "Error: getaddrinfo ENOTFOUND postgres", "class": "connection", "name": "ENOTFOUND", "source": "TypeORM"}
+{"line": "2026-03-02 08:00:00.000 UTC [1] LOG:  received fast shutdown request", "class": "unknown", "name": "", "source": "PostgreSQL"}
+{"line": "ActiveRecord::ConnectionTimeoutError: could not obtain a connection from the pool within 5.000 seconds (waited 5.001 seconds); all pooled connections were in use", "class": "unknown", "name": "", "source": "ActiveRecord"}
+{"line": "liquibase.exception.LockException: Could not acquire change log lock. Currently locked by app-7d9 (10.0.0.12) since 3/1/26 10:00 AM", "class": "missing-schema", "name": "", "source": "Liquibase"}
+{"line": "MongoServerError: not authorized on shop to execute command { find: \"orders\", filter: {} } (Unauthorized, code 13)", "class": "forbidden", "name": "not authorized on", "source": "MongoDB"}
+{"line": "django.db.utils.OperationalError: could not translate host name \"db\" to address: Temporary failure in name resolution", "class": "connection", "name": "db", "source": "Django ORM"}
+{"line": "Error: Environment variable not found: DATABASE_URL.", "class": "invalid-setting", "name": "DATABASE_URL", "source": "Prisma"}
+{"line": "2026-03-05  9:12:44 18 [Warning] Access denied for user 'wp'@'172.17.0.4' (using password: NO)", "class": "rejected-credentials", "name": "wp", "source": "MariaDB"}
+{"line": "Successfully applied 3 migrations to schema \"public\", now at version v7 (execution time 00:00.112s)", "class": "unknown", "name": "", "source": "Flyway"}
+{"line": "MongoParseError: Invalid scheme, expected connection string to start with \"mongodb://\" or \"mongodb+srv://\" MONGODB_URI", "class": "invalid-setting", "name": "MONGODB_URI", "source": "MongoDB"}
+{"line": "OpenSearchSecurityException: Unauthorized: invalid credentials for user elastic", "class": "rejected-credentials", "name": "elastic", "source": "OpenSearch"}
+{"line": "kafka.errors.NoBrokersAvailable: NoBrokersAvailable kafka:9092", "class": "connection", "name": "kafka:9092", "source": "Kafka"}
+{"line": "java.util.ConcurrentModificationException: KafkaConsumer is not safe for multi-threaded access", "class": "program-defect", "name": "ConcurrentModificationException", "source": "Kafka"}
+{"line": "[2026-03-01T10:00:00,123][INFO ][o.o.n.Node] [os-node-0] started", "class": "unknown", "name": "", "source": "OpenSearch"}
+{"line": "TypeError: upgrade() takes 0 positional arguments but 1 was given in versions/3f2a_add_col.py", "class": "program-defect", "name": "TypeError", "source": "Alembic"}

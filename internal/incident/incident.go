@@ -133,6 +133,9 @@ type Incident struct {
 	// DocsLink is the configured runbook link the last message named,
 	// empty when none was configured.
 	DocsLink string
+	// Likely is the sentence of a cause read from the last error line,
+	// empty when the incident has none. Persisted.
+	Likely string
 	// Steps are what the last message told the reader to do, already
 	// redacted. Persisted.
 	Steps []FixStep
