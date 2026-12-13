@@ -98,8 +98,6 @@ func (m *Model) members0(p []byte, seeds int) error {
 	return nil
 }
 
-// Classes are the class names in the model's output order.
-func (m *Model) Classes() []Class { return m.classes }
 
 // Probabilities are the mean softmax of the networks for the buckets of
 // one line.
