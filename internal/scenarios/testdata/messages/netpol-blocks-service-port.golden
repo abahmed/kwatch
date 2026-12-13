@@ -1,4 +1,4 @@
-10:11:35 settled
+10:09:35 settled
 🟠 web in shop (prod-eu-1) can't reach payments:8080: network policy payments-ingress (created 10:06 UTC) admits ingress only from pods app=admin, which excludes web. To see the object's state and events, run kubectl describe deployment web -n shop
 🟠 web in shop (prod-eu-1) can't reach payments:8080: network policy payments-ingress (created 10:06 UTC) admits ingress only from pods app=admin, which excludes web.
 | 🟠 **web** in **shop** (**prod-eu-1**) can't reach payments:8080: network policy **payments-ingress** (created 10:06 UTC) admits ingress only from pods app=admin, which excludes **web**.

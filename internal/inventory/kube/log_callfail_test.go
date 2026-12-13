@@ -45,7 +45,8 @@ func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
 	cases := map[string]bool{
 		"..xxx":    true,
 		"...xxxx":  true,
-		"..xx":     false, // too few windows
+		"..x":      false, // too few windows
+		"..xx":     true,
 		"xxxxx":    false, // failing from the start
 		".xxxx":    false, // one clean window is not a baseline
 		"..xxx.":   false, // the newest window is clean

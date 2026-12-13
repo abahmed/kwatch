@@ -590,24 +590,24 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.4% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 481 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 483 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (466 of 466 right) | pass |
-| Calibration: likely confidence | 50-95% (at least 10 cases) | 92.1% (58 of 63 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (468 of 468 right) | pass |
+| Calibration: likely confidence | 50-95% (at least 10 cases) | 92.2% (59 of 64 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (466 of 466 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (468 of 468 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 16 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (72 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (662 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (666 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (8 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
 | Notifications per hour (staging day peak) | <= 30/h | 25/h | pass |
 | Unchanged updates | <= 0% | 0% | pass |
-| Re-created incidents | <= 5% | 2.2% | pass |
+| Re-created incidents | <= 5% | 2.1% | pass |
 | Repeated recoveries | <= 0 | 0 | pass |
 | Storm messages in 2 minutes (shared node) | <= 3 | 1 | pass |
 | Storm messages in 2 minutes (shared registry) | <= 3 | 1 | pass |
@@ -621,18 +621,18 @@ here verbatim and checked by `TestScorecardGates`.
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 
-32 of 32 gates pass. 889 labelled root cases in 935 scenarios; first-incident tier matches in 935 of 935 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 519 of 889 labelled cases (58.4%); 0 wrong. Correct root also counts 335 right fallbacks to the failing entity and 30 right "no cause" answers.
-Staging day: 1939 notifications in 156h34m0s (12.4/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+32 of 32 gates pass. 895 labelled root cases in 939 scenarios; first-incident tier matches in 939 of 939 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 522 of 895 labelled cases (58.3%); 0 wrong. Correct root also counts 338 right fallbacks to the failing entity and 30 right "no cause" answers.
+Staging day: 1943 notifications in 156h34m0s (12.4/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 519 with a stated cause, 335 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
-Wrong cause stated: 0 of 889 labelled cases.
-No cause stated: 370 of 889 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 807 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Right roots: 522 with a stated cause, 338 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 16 scenarios, 10 of them labelled as legitimate revisions.
+Wrong cause stated: 0 of 895 labelled cases.
+No cause stated: 373 of 895 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 811 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
 
 ## Scenarios
 
@@ -1527,6 +1527,10 @@ Time to first correct root: p95 4m15s, max 47m0s over 807 scenarios; slowest: sp
 | udp-only-blocked-by-policy | quiet | - | - | -/- | 0 (0) | pass |
 | readiness-gate-unmet-on-some-pods | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (1) | pass |
 | local-traffic-policy-unhealthy-nodes-quiet | quiet | - | - | -/digest | 0 (0) | pass |
+| netpol-blocks-service-port | `networkpolicy/shop/payments-ingress` | `networkpolicy/shop/payments-ingress` | high 0.90 | notify/notify | 1 (2) | pass |
+| netpol-blocks-service-port-long-outage | `networkpolicy/shop/payments-ingress` | `networkpolicy/shop/payments-ingress` | high 0.90 | notify/notify | 1 (2) | pass |
+| acme-rate-limited-certificates | `certificate.cert-manager.io/shop/shop-tls-1`, `certificate.cert-manager.io/shop/shop-tls-2`, `certificate.cert-manager.io/shop/shop-tls-3` | `certificate.cert-manager.io/shop/shop-tls-1 (no cause)`, `certificate.cert-manager.io/shop/shop-tls-2 (no cause)`, `certificate.cert-manager.io/shop/shop-tls-3 (no cause)` | none | notify/notify | 2 (2) | pass |
+| netpol-silent-dns-blocked | `networkpolicy/orders/own-namespace-only` | `networkpolicy/orders/own-namespace-only` | likely 0.60 | notify/notify | 1 (2) | pass |
 | shared-postgres-down-three-namespaces | `statefulset/data/pg` | `statefulset/data/pg` | high 0.80 | notify/notify | 1 (2) | pass |
 | shared-cache-no-endpoints-cross-namespace | `unknown` | `deployment/jobs/render (no cause)` | none | notify/notify | 1 (1) | pass |
 | ingress-controller-down-four-namespaces | `deployment/ingress-nginx/controller` | `deployment/ingress-nginx/controller (no cause)` | none | page/page | 1 (2) | pass |

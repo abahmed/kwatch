@@ -27,9 +27,9 @@ const (
 // Persistence of a failing call.
 const (
 	// minCallSamples is how many sample windows must show it.
-	minCallSamples = 3
+	minCallSamples = 2
 	// minCallSpan is how far apart the first and last must be.
-	minCallSpan = 4 * time.Minute
+	minCallSpan = 2 * time.Minute
 	// minCleanBefore is how many windows without it must come before.
 	minCleanBefore = 2
 )
