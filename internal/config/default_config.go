@@ -7,6 +7,7 @@ func DefaultConfig() *Config {
 		// Official builds report a small anonymous adoption heartbeat once a
 		// week. Development builds and CI remain suppressed.
 		Telemetry: Telemetry{Enabled: true},
+		RootCause: RootCause{LogLines: true},
 		License:   License{Endpoint: DefaultLicenseEndpoint},
 		// Informers are event-driven; a periodic resync is a cheap safety net
 		// for a watch event lost during an API server disruption.
@@ -23,6 +24,10 @@ func DefaultConfig() *Config {
 			FailureThreshold: 3,
 		},
 		Upgrader: Upgrader{DisableUpdateCheck: false},
+		WeeklySummary: WeeklySummary{
+			Day: DefaultWeeklySummaryDay, Hour: DefaultWeeklySummaryHour,
+			Timezone: DefaultWeeklySummaryTimezone,
+		},
 		HealthCheck: HealthCheck{
 			Enabled: true,
 			Port:    8060,

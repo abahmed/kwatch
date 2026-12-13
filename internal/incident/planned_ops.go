@@ -11,18 +11,24 @@ import (
 // every evening (many workloads scaled to zero, nodes switched off and
 // removed) and woken at the same time every morning. kwatch keeps a
 // short, bounded history of the mass scale-downs and scale-ups it saw.
-// One that happens within PlannedTolerance of the time of day of the
-// same kind of operation on at least PlannedMinDays of the previous
-// PlannedDays days is a scheduled operation: what it explains is held
-// without a message (planned_hold.go), and the digest carries one line
-// for it. Nothing is predicted: only operations seen are compared, and
-// the first ones, with no history, are treated as before.
+// A run of an operation is an earlier one of the same kind (both
+// scale-downs or both scale-ups) begun within PlannedTolerance of its
+// time of day, on an earlier day. One with at least PlannedMinDays runs
+// among its previous PlannedRuns, no older than PlannedDays days, is a
+// scheduled operation: what it explains is held without a message
+// (planned_hold.go), and the digest carries one line for it. Days
+// without a run are skipped, so a schedule that leaves some days out
+// (a cluster kept off on some days of the week) is still learnt from
+// the runs before them. Nothing is predicted: only operations seen are
+// compared, and the first ones, with no history, are treated as before.
 const (
-	// PlannedDays is how many previous days are compared.
-	PlannedDays = 3
-	// PlannedMinDays is how many of them must have had the same kind
-	// of operation at about the same time.
+	// PlannedRuns is how many previous runs are compared.
+	PlannedRuns = 3
+	// PlannedMinDays is how many earlier runs, each on its own day, a
+	// scheduled operation needs.
 	PlannedMinDays = 2
+	// PlannedDays caps how many days back runs are looked for.
+	PlannedDays = 7
 	// PlannedTolerance is how far apart in time of day two operations
 	// may start and still count as the same schedule.
 	PlannedTolerance = 30 * time.Minute
@@ -33,9 +39,11 @@ const (
 	// plannedMaxHold caps the hold of a scheduled scale-down when no
 	// scale-up follows it.
 	plannedMaxHold = 24 * time.Hour
-	// plannedKeep is how long an operation is remembered.
+	// plannedKeep is how long an operation is remembered: past the
+	// lookback, so a run PlannedDays days back is still there.
 	plannedKeep = (PlannedDays + 2) * 24 * time.Hour
-	// plannedMaxOps bounds the history; plannedMaxNames bounds the
+	// plannedMaxOps bounds the history (a scale-down and a scale-up a
+	// day over plannedKeep is 18); plannedMaxNames bounds the
 	// workloads one operation remembers.
 	plannedMaxOps   = 32
 	plannedMaxNames = 256
@@ -143,28 +151,39 @@ func (h plannedHistory) prune(now time.Time) plannedHistory {
 	return kept
 }
 
-// recurs counts the previous PlannedDays days on which an operation of
-// the same kind began within PlannedTolerance of op's time of day.
-func (h plannedHistory) recurs(op PlannedOp) int {
-	seen := 0
-	for day := 1; day <= PlannedDays; day++ {
-		want := op.At.Add(-time.Duration(day) * 24 * time.Hour)
-		for _, past := range h {
-			gap := past.At.Sub(want)
-			if past.Down == op.Down && gap <= PlannedTolerance &&
-				gap >= -PlannedTolerance {
-				seen++
-				break
-			}
+// recurs finds the previous runs of op: the earlier days, nearest
+// first and at most PlannedDays back, on which an operation of the same
+// kind began within PlannedTolerance of op's time of day. It stops at
+// PlannedRuns of them, and returns how many it found and how many days
+// back the oldest was.
+func (h plannedHistory) recurs(op PlannedOp) (runs, days int) {
+	for day := 1; day <= PlannedDays && runs < PlannedRuns; day++ {
+		if h.ranOn(op, day) {
+			runs, days = runs+1, day
 		}
 	}
-	return seen
+	return runs, days
 }
 
-// scheduled reports an operation that recurs on enough earlier days.
+// ranOn reports an operation of op's kind begun within PlannedTolerance
+// of op's time of day, day days before it.
+func (h plannedHistory) ranOn(op PlannedOp, day int) bool {
+	want := op.At.Add(-time.Duration(day) * 24 * time.Hour)
+	for _, past := range h {
+		gap := past.At.Sub(want)
+		if past.Down == op.Down && gap <= PlannedTolerance &&
+			gap >= -PlannedTolerance {
+			return true
+		}
+	}
+	return false
+}
+
+// scheduled reports an operation with enough previous runs, and how
+// many it has.
 func (h plannedHistory) scheduled(op PlannedOp) (int, bool) {
-	seen := h.recurs(op)
-	return seen, seen >= PlannedMinDays
+	runs, _ := h.recurs(op)
+	return runs, runs >= PlannedMinDays
 }
 
 // upAfter is the first scale-up that began after the scale-down down.
@@ -194,15 +213,17 @@ func wakeEnd(op PlannedOp) time.Time {
 }
 
 // ScheduledOp is a scheduled operation that is over, for the one
-// digest line that tells it: Seen of the last PlannedDays days had the
-// same kind of operation at about the same time.
+// digest line that tells it: Seen of the last Days days had the same
+// kind of operation at about the same time. Days is PlannedRuns, or
+// more when the oldest run compared is older.
 type ScheduledOp struct {
 	PlannedOp
 	Seen int
+	Days int
 }
 
 // LatestScheduled is the newest operation of ops that is over at now
-// and recurs on enough earlier days. A scale-down is over
+// and has enough previous runs. A scale-down is over
 // kube.ScaleDownSpan after its latest change; a scale-up when its
 // wake-up is.
 func LatestScheduled(ops []PlannedOp, now time.Time) (ScheduledOp, bool) {
@@ -216,15 +237,16 @@ func LatestScheduled(ops []PlannedOp, now time.Time) (ScheduledOp, bool) {
 		if now.Before(over) {
 			continue
 		}
-		if seen, ok := h.scheduled(op); ok {
-			return ScheduledOp{PlannedOp: op, Seen: seen}, true
+		if seen, days := h.recurs(op); seen >= PlannedMinDays {
+			return ScheduledOp{PlannedOp: op, Seen: seen,
+				Days: max(days, PlannedRuns)}, true
 		}
 	}
 	return ScheduledOp{}, false
 }
 
-// ScheduledUp reports a scale-up of ops begun at start that recurs on
-// enough earlier days: its digest line replaces the wake-up's.
+// ScheduledUp reports a scale-up of ops begun at start that has enough
+// previous runs: its digest line replaces the wake-up's.
 func ScheduledUp(ops []PlannedOp, start time.Time) bool {
 	h := plannedHistory(ops)
 	for _, op := range h {

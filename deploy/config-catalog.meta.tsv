@@ -24,6 +24,7 @@ upgrader.notifyProviders|Operations|Configured alert provider names that receive
 license.key|Operations|kwatch Pro license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Empty runs the Community edition.|active|
 clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor (Pro) to learn when kwatch stops.|deprecated|heartbeatMonitor
 telemetry.enabled|Operations|Send anonymous usage stats (at most weekly).|active|
+rootcause.logLines|Operations|Name a likely cause from the last error line when no other signal names one.|active|
 maintenance.enabled|Operations|Pro only. Honor maintenance annotations while preserving cluster-level alerts.|active|
 maintenance.annotation|Operations|Pro only. Annotation that marks deliberate maintenance on a resource.|active|
 maintenance.untilAnnotation|Operations|Pro only. Optional annotation containing the maintenance expiry timestamp.|active|
@@ -82,3 +83,8 @@ state.maxSizeMiB|Operations|Size in MiB the state file is kept under, between 25
 redact.entropy|Security|Redact tokens that look random, such as keys in formats no pattern knows; on in every edition. KWATCH_REDACT_ENTROPY overrides it.|active|
 redact.allow|Security|Patterns (whole-token match) whose tokens the entropy rule keeps; never overrides a key or format rule.|active|
 redact.extraPatterns|Security|Your own redaction patterns as name and pattern pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup.|active|
+weeklySummary.enabled|Operations|Send one short weekly summary of what opened and resolved to one alert channel. Off unless you turn it on.|active|
+weeklySummary.day|Operations|Day of the week the weekly summary is sent, in weeklySummary.timezone.|active|
+weeklySummary.hour|Operations|Hour of the day the weekly summary is sent, 0 to 23, in weeklySummary.timezone.|active|
+weeklySummary.timezone|Operations|IANA zone for the weekly summary day and hour, for example Europe/Berlin; times inside the message stay UTC.|active|
+weeklySummary.channel|Operations|Name of the one configured alert channel that gets the weekly summary; empty uses the first configured channel.|active|

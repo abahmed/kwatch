@@ -161,6 +161,7 @@ type Record struct {
 	// older records have neither and restore without them.
 	Headline string `json:",omitempty"`
 	DocsLink string `json:",omitempty"`
+	Likely   string `json:",omitempty"`
 	// Problem is the incident's stable problem title; older records
 	// restore without it and get one when their findings are back.
 	Problem     string `json:",omitempty"`
@@ -169,6 +170,9 @@ type Record struct {
 	// bounded like Members (problem_members.go). Older records restore
 	// without them and take their members as the baseline.
 	TitledFor []detection.Key `json:",omitempty"`
+	// TitleSubject is the object Problem leads with. Older records
+	// restore without it and are checked by their title's words.
+	TitleSubject inventory.EntityID `json:",omitzero"`
 	// Steps are the suggested steps of the last message; older records
 	// restore without them.
 	Steps []FixStep `json:",omitempty"`
@@ -264,6 +268,7 @@ func restoreSets(p *Incident, r Record) {
 	p.ackAll, p.marks.Reported = r.AckAll, 0
 	p.Moved = Moved{Into: r.MovedInto, From: r.MovedFrom}
 	p.Pending.titledFor = restoredTitleSet(r)
+	p.titleSubject = r.TitleSubject
 	for _, mode := range r.Modes {
 		if p.modes == nil {
 			p.modes = map[detection.Mode]struct{}{}
@@ -327,7 +332,7 @@ func restored(r Record) *Incident {
 		Ack: r.Ack, Subject: r.Subject, formerRoot: r.FormerRoot,
 		rerootedAt: r.RerootedAt, rejectionAt: r.RejectionSeenAt,
 		rejectionSeen: !r.RejectionSeenAt.IsZero(), Merged: r.Merged,
-		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink,
+		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink, Likely: r.Likely,
 		Alerts: r.Alerts, FromAlert: r.FromAlert,
 		Problem: r.Problem, ProblemFull: r.ProblemFull, Steps: r.Steps,
 		Attempt: r.Attempt, attemptLate: r.AttemptLate,

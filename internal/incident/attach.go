@@ -223,7 +223,7 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 			p.Tier = m.ownStartTier(p, p.Tier, now)
 			m.tierChanged(p, was, now, "members")
 			m.observe(p, now)
-			m.noteProblem(p)
+			m.noteProblem(p, now)
 		}
 	}
 	clear(m.changed)

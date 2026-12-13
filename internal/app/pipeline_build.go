@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"k8s.io/klog/v2"
@@ -49,6 +50,9 @@ type pipelineBuild struct {
 	gap startNotice
 	// withheld counts the Pro findings Community does not show.
 	withheld *feature.Withheld
+	// allSynced is set once every source synced, so the weekly summary reads
+	// incidents as they are and not as they were saved.
+	allSynced atomic.Bool
 	// stats is the kubelet stats poller once it runs (Pro); the
 	// dashboard reads its usage history.
 	stats *kube.StatsPoller
@@ -190,6 +194,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Notify:          p.notify,
 		Restart:         p.gap.restart,
 		Audit:           p.recordAudit,
+		NoLogLines:      !deps.runtime.Lifecycle().LogLines(),
 	})
 }
 
@@ -218,6 +223,7 @@ func (p *pipelineBuild) newWriter() compose.Writer {
 	w := compose.NewWriter(p.deps.clusterName(), runbooks).
 		ForEdition(p.deps.entitlements, app.HideProHints)
 	w.GitOpsLinks = p.deps.runtime.Policy().GitOpsLinks()
+	w.NoLogLines = !p.deps.runtime.Lifecycle().LogLines()
 	if p.deps.dashboardServer != nil {
 		p.links = &dashboardLinks{
 			target: newDashboardTarget(
@@ -283,6 +289,9 @@ func (p *pipelineBuild) newRunners(
 	if p.flight != nil {
 		runners = append(runners, p.flight.Run)
 	}
+	if run := p.weeklyRunner(); run != nil {
+		runners = append(runners, run)
+	}
 	probeModel := scopedServices{Reader: p.model, scope: p.scope}
 	if active, ok := newActiveProber(deps, probeModel, submit); ok {
 		runners = append(runners, active.Run)
@@ -333,7 +342,11 @@ func (p *pipelineBuild) waitForSync(
 		return false
 	}
 	engine.SourcesSynced()
-	return p.source.WaitForSync(ctx)
+	ok := p.source.WaitForSync(ctx)
+	if ok {
+		p.allSynced.Store(true)
+	}
+	return ok
 }
 
 // entitiesOf lists the entities of a kind the model has now.

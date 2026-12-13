@@ -12,6 +12,9 @@ type Config struct {
 	// Telemetry configures the minimal adoption heartbeat.
 	Telemetry Telemetry `yaml:"telemetry"`
 
+	// RootCause tunes how causes are named.
+	RootCause RootCause `yaml:"rootcause"`
+
 	// License holds the kwatch Pro license key.
 	License License `yaml:"license"`
 
@@ -25,6 +28,10 @@ type Config struct {
 
 	// HeartbeatMonitor pings an external dead man's switch.
 	HeartbeatMonitor HeartbeatMonitor `yaml:"heartbeatMonitor"`
+
+	// WeeklySummary sends one short message a week to one channel. Off
+	// by default.
+	WeeklySummary WeeklySummary `yaml:"weeklySummary"`
 
 	// HealthCheck configuration
 	HealthCheck HealthCheck `yaml:"healthCheck"`
@@ -162,6 +169,13 @@ type Config struct {
 // the endpoint and effective setting without exposing the payload.
 type Telemetry struct {
 	Enabled bool `yaml:"enabled"`
+}
+
+// RootCause tunes how kwatch names a cause.
+type RootCause struct {
+	// LogLines names a likely cause from the last error line when no
+	// other signal names one. On by default.
+	LogLines bool `yaml:"logLines"`
 }
 
 // License configures the kwatch Pro license. The key is a credential:

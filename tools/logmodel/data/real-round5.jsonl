@@ -1,0 +1,423 @@
+{"line": "2026-10-04T00:04:33.414Z [info] <0.628.0> accepting AMQP connection <0.648.0> (10.21.33.21:48026 -> 10.2.0.4:5672)", "class": "unknown", "name": "rabbit-accept", "source": "rabbitmq"}
+{"line": "2026-07-20T07:26:55.044Z 1 of 4 OK created sql table model analytics.fct_orders ..... [SELECT 107146 in 41.61s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "Traceback (most recent call last): KeyError: 'user_id'", "class": "program-defect", "name": "fail-program-defect", "source": "python"}
+{"line": "dial tcp 10.0.0.5:5432: connect: connection established after retry", "class": "unknown", "name": "near-neg", "source": "go"}
+{"line": "> Task :compileJava FROM-CACHE", "class": "unknown", "name": "gradle-task", "source": "gradle"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-02-06T23:54:52.516Z\", \"msg\": \"TLS config loaded\", \"cert\": \"/etc/tls/tls.crt\", \"key\": \"/etc/tls/tls.key\", \"min_version\": \"1.2\"}", "class": "unknown", "name": "tls-loaded", "source": "go"}
+{"line": "ValueError: invalid literal for int() with base 10: '8o80' (env PORT)", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "python"}
+{"line": "{\"t\": {\"$date\": \"2026-02-02T18:10:04.356Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22944, \"ctx\": \"conn71\", \"msg\": \"Connection ended\", \"attr\": {\"remote\": \"10.2.6.228:46198\", \"connectionCount\": 8}}", "class": "unknown", "name": "mongo-ended", "source": "mongo"}
+{"line": "Started GET \"/up\" for 10.30.161.233 at 2026-11-21 10:11:12 +0000", "class": "unknown", "name": "rails-up", "source": "rails"}
+{"line": "2026-04-12T11:34:31.012Z UTC [708] LOG:  connection received: host=10.2.78.243 port=46507", "class": "unknown", "name": "pg-connrecv", "source": "postgres"}
+{"line": "2026-09-17T14:58:49.307Z INFO  com.zaxxer.hikari.HikariDataSource : HikariPool-1 - Start completed.", "class": "unknown", "name": "hikari", "source": "spring"}
+{"line": "time=2026-07-13T20:17:50.501Z level=info msg=\"http request\" method=GET path=/metrics status=200 dur=187ms", "class": "unknown", "name": "logfmt-http", "source": "go"}
+{"line": "Connected to postgres at payments:5432", "class": "unknown", "name": "db-connected", "source": "go"}
+{"line": "2026-04-06T06:42:15.614Z UTC [413] LOG:  connection authorized: user=app database=orders SSL enabled (protocol=TLSv1.3)", "class": "unknown", "name": "pg-auth-ok", "source": "postgres"}
+{"line": "Server running at http://localhost:3000/ | ready in 416 ms", "class": "unknown", "name": "vite", "source": "node"}
+{"line": "Started GET \"/up\" for 10.4.4.134 at 2026-11-25 10:11:12 +0000", "class": "unknown", "name": "rails-up", "source": "rails"}
+{"line": "2026-09-04T20:42:45.911Z INFO  accepting AMQP connection on 0.0.0.0:5672", "class": "unknown", "name": "amqp-accept", "source": "rabbitmq"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-09-27T06:49:29.899Z\", \"msg\": \"connected to database\", \"host\": \"auth-svc\", \"port\": 5672, \"took_ms\": 411}", "class": "unknown", "name": "json-dbconn", "source": "go"}
+{"line": "403 Forbidden: access denied for s3://backups/db.tar.gz", "class": "forbidden", "name": "fail-forbidden", "source": "go"}
+{"line": "java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"s\" is null", "class": "program-defect", "name": "fail-program-defect", "source": "java"}
+{"line": "[2026-05-06T17:52:31.376Z][INFO ][o.e.n.Node               ] [es-6] started", "class": "unknown", "name": "es-started", "source": "elasticsearch"}
+{"line": "ssl_mode=require; certificate verified against /etc/ssl/ca.pem", "class": "unknown", "name": "near-neg", "source": "python"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-01-12T13:17:02.769Z\", \"msg\": \"connected to database\", \"host\": \"kafka-0.kafka-headless\", \"port\": 4222, \"took_ms\": 219}", "class": "unknown", "name": "json-dbconn", "source": "go"}
+{"line": "ERR invalid password", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "redis"}
+{"line": "2026-01-09T02:50:34.230Z 1 of 5 OK created sql table model analytics.fct_events ..... [SELECT 60440 in 50.42s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "Flyway: Successfully applied 2 migrations to schema \"public\", now at version v8.2", "class": "unknown", "name": "flyway", "source": "java"}
+{"line": "login ok for user admin from 10.4.121.81", "class": "unknown", "name": "login-ok", "source": "java"}
+{"line": "dependency payments:4222 is up", "class": "unknown", "name": "dep-up", "source": "shell"}
+{"line": "Initialized leader election; acquired lease kube-system/ctrl-lock", "class": "unknown", "name": "leader", "source": "go"}
+{"line": "Web server failed to start. Port 8080 was already in use.", "class": "port-in-use", "name": "fail-port-in-use", "source": "spring"}
+{"line": "new connection from 10.2.187.136:51696", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "added 835 packages in 28s", "class": "unknown", "name": "npm", "source": "node"}
+{"line": "Prometheus scrape OK from 10.7.150.192: 525 series, 44ms", "class": "unknown", "name": "scrape", "source": "go"}
+{"line": "2026-08-20T03:59:53.430Z UTC [179] LOG:  connection received: host=10.6.184.66 port=41724", "class": "unknown", "name": "pg-connrecv", "source": "postgres"}
+{"line": "2026-04-20T18:46:09.940Z INFO  retrying connection to payments:6379 in 2s (attempt 2) ... connected", "class": "unknown", "name": "retry-connected", "source": "java"}
+{"line": "[Consumer clientId=consumer-8] Resetting offset for partition events-6 to position FetchPosition{offset=45545}", "class": "unknown", "name": "kafka-offset", "source": "kafka"}
+{"line": "NATS connected to nats://10.33.180.130:4222 (server nats-0)", "class": "unknown", "name": "nats", "source": "go"}
+{"line": "API: http://10.8.220.144:9000", "class": "unknown", "name": "api-url", "source": "go"}
+{"line": "certificate loaded OK: /etc/ssl/certs/server.pem (expires in 87 days)", "class": "unknown", "name": "cert-ok", "source": "shell"}
+{"line": "progress: 21% (7964/16287) rows copied", "class": "unknown", "name": "progress", "source": "shell"}
+{"line": "consumer lag 25 on topic events partition 7", "class": "unknown", "name": "lag", "source": "kafka"}
+{"line": "asset main.2760713.js 707 KiB [emitted] [immutable] (name: main)", "class": "unknown", "name": "webpack-asset", "source": "webpack"}
+{"line": "pods is forbidden: User \"system:serviceaccount:default:app\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\"", "class": "forbidden", "name": "fail-forbidden", "source": "go"}
+{"line": "webpack compiled successfully in 8142 ms", "class": "unknown", "name": "webpack", "source": "webpack"}
+{"line": "waiting for auth-svc:8080 ...", "class": "unknown", "name": "wait-for", "source": "shell"}
+{"line": "INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)", "class": "unknown", "name": "uvicorn", "source": "python"}
+{"line": "2026-07-26T12:47:54.968Z [info] <0.312.0> accepting AMQP connection <0.322.0> (10.9.5.7:51698 -> 10.2.0.4:5672)", "class": "unknown", "name": "rabbit-accept", "source": "rabbitmq"}
+{"line": "listen tcp :8080: bind: address already in use", "class": "port-in-use", "name": "fail-port-in-use", "source": "go"}
+{"line": "Flyway: Successfully applied 5 migrations to schema \"public\", now at version v3.5", "class": "unknown", "name": "flyway", "source": "java"}
+{"line": "init: db mysql:8443 not ready yet, sleeping 2s", "class": "unknown", "name": "init-wait", "source": "shell"}
+{"line": "Access denied for user 'root'@'10.0.3.2' (using password: YES)", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "mysql"}
+{"line": "auth: 14 successful logins, 0 failed", "class": "unknown", "name": "near-neg", "source": "java"}
+{"line": "upstream cache:8080 keepalive_timeout 65s proxy_read_timeout 60s loaded", "class": "unknown", "name": "timeout-cfg", "source": "nginx"}
+{"line": "Done. PASS=10 WARN=0 ERROR=0 SKIP=0 TOTAL=10", "class": "unknown", "name": "dbt-done", "source": "dbt"}
+{"line": "GET /ready 200 331ms", "class": "unknown", "name": "health-ok", "source": "express"}
+{"line": "new connection from 10.27.123.31:39603", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "waiting for mongo-0.mongo:27017 ...", "class": "unknown", "name": "wait-for", "source": "shell"}
+{"line": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Integer", "class": "program-defect", "name": "fail-program-defect", "source": "java"}
+{"line": "wait-for-it.sh: elasticsearch-master:15672 is available after 2 seconds", "class": "unknown", "name": "wait-for-it", "source": "shell"}
+{"line": "I0119 22:13:14.420637       1 reflector.go:437] Caches populated for *v1.Pod", "class": "unknown", "name": "klog-cache", "source": "go"}
+{"line": "2026-03-15T07:05:03.132Z WARN  retry 2/5 succeeded: connected to mysql:6379", "class": "unknown", "name": "retry-ok", "source": "python"}
+{"line": "2026-09-28T02:11:06.378Z INFO  AuthService: token validated for sub=svc-b scope=read", "class": "unknown", "name": "token-ok", "source": "java"}
+{"line": "metrics server listening on :2112/metrics", "class": "unknown", "name": "metrics-listen", "source": "go"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-02-11T11:27:22.265Z\", \"msg\": \"connection established\", \"peer\": \"10.39.105.149:11211\", \"tls\": true}", "class": "unknown", "name": "conn-est", "source": "go"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-04-01T06:40:19.079Z\", \"msg\": \"connection established\", \"peer\": \"10.24.159.240:4222\", \"tls\": true}", "class": "unknown", "name": "conn-est", "source": "go"}
+{"line": "[INFO] BUILD SUCCESS | [INFO] Total time:  17.705 s", "class": "unknown", "name": "maven", "source": "maven"}
+{"line": "{\"t\": {\"$date\": \"2026-06-06T18:37:42.189Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "dependency redis-master:9200 is up", "class": "unknown", "name": "dep-up", "source": "shell"}
+{"line": "write /data/wal/000001: no space left on device", "class": "full-disk", "name": "fail-full-disk", "source": "go"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-07-06T09:21:53.008Z\", \"msg\": \"server started\", \"addr\": \":9090\", \"version\": \"5.5.5\"}", "class": "unknown", "name": "json-start", "source": "go"}
+{"line": "reconnected to broker after 5 attempts", "class": "unknown", "name": "reconnected", "source": "java"}
+{"line": "2026-03-25T20:46:26.028Z INFO  o.s.b.w.e.tomcat.TomcatWebServer : Tomcat started on port(s): 8081 (http) with context path ''", "class": "unknown", "name": "spring-tomcat", "source": "spring"}
+{"line": "Error: listen EADDRINUSE: address already in use :::3000", "class": "port-in-use", "name": "fail-port-in-use", "source": "node"}
+{"line": "2026-02-23T02:36:12.734Z UTC [528] LOG:  connection authorized: user=app database=orders SSL enabled (protocol=TLSv1.3)", "class": "unknown", "name": "pg-auth-ok", "source": "postgres"}
+{"line": "{\"t\": {\"$date\": \"2026-10-19T04:50:14.084Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22944, \"ctx\": \"conn19\", \"msg\": \"Connection ended\", \"attr\": {\"remote\": \"10.3.56.79:47864\", \"connectionCount\": 5}}", "class": "unknown", "name": "mongo-ended", "source": "mongo"}
+{"line": "time=2026-08-17T10:47:11.752Z level=info msg=\"http request\" method=GET path=/healthz status=200 dur=248ms", "class": "unknown", "name": "logfmt-http", "source": "go"}
+{"line": "Done. PASS=16 WARN=0 ERROR=0 SKIP=0 TOTAL=24", "class": "unknown", "name": "dbt-done", "source": "dbt"}
+{"line": "recovered from panic in handler; request retried ok", "class": "unknown", "name": "near-neg", "source": "go"}
+{"line": "progress: 65% (8521/12652) rows copied", "class": "unknown", "name": "progress", "source": "shell"}
+{"line": "[2026-10-20T02:25:37.774Z][INFO ][o.e.c.r.a.AllocationService] [es-4] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-17][0]]]).", "class": "unknown", "name": "es-green", "source": "elasticsearch"}
+{"line": "2026-01-09T20:47:26.608Z [info] <0.817.0> accepting AMQP connection <0.543.0> (10.20.58.136:32561 -> 10.2.0.4:5672)", "class": "unknown", "name": "rabbit-accept", "source": "rabbitmq"}
+{"line": "dependency vault:3306 is up", "class": "unknown", "name": "dep-up", "source": "shell"}
+{"line": "INFO:     10.32.56.94:47248 - \"GET /health HTTP/1.1\" 200 OK", "class": "unknown", "name": "uvicorn-health", "source": "python"}
+{"line": "java.net.BindException: Address already in use (Bind failed)", "class": "port-in-use", "name": "fail-port-in-use", "source": "java"}
+{"line": "Done. PASS=23 WARN=0 ERROR=0 SKIP=0 TOTAL=39", "class": "unknown", "name": "dbt-done", "source": "dbt"}
+{"line": "403 responses: 0, 200 responses: 1243", "class": "unknown", "name": "near-neg", "source": "nginx"}
+{"line": "[2026-12-28T23:30:39.524Z][INFO ][o.e.n.Node               ] [es-8] started", "class": "unknown", "name": "es-started", "source": "elasticsearch"}
+{"line": "java.io.IOException: No space left on device", "class": "full-disk", "name": "fail-full-disk", "source": "java"}
+{"line": "2026-06-28T17:41:46.091Z UTC [36] LOG:  connection authorized: user=app database=orders SSL enabled (protocol=TLSv1.3)", "class": "unknown", "name": "pg-auth-ok", "source": "postgres"}
+{"line": "Started Application in 7.837 seconds (process running for 9.530)", "class": "unknown", "name": "spring-started", "source": "spring"}
+{"line": "ssl.SSLCertVerificationError: certificate verify failed: Hostname mismatch, certificate is not valid for 'db.internal'", "class": "certificate", "name": "fail-certificate", "source": "python"}
+{"line": "password authentication succeeded for user \"app\"", "class": "unknown", "name": "near-neg", "source": "postgres"}
+{"line": "ERROR: column \"deleted_at\" of relation \"items\" does not exist", "class": "missing-schema", "name": "fail-missing-schema", "source": "postgres"}
+{"line": "2026-07-06T12:27:09.132Z INFO  accepting AMQP connection on 0.0.0.0:5672", "class": "unknown", "name": "amqp-accept", "source": "rabbitmq"}
+{"line": "added 341 packages in 8s", "class": "unknown", "name": "npm", "source": "node"}
+{"line": "FATAL: unrecognized configuration parameter \"max_conections\"", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "postgres"}
+{"line": "2026-07-24T02:34:57.213Z [info] nginx: configuration file /etc/nginx/nginx.conf test is successful", "class": "unknown", "name": "nginx-test", "source": "nginx"}
+{"line": "[INFO] BUILD SUCCESS | [INFO] Total time:  44.906 s", "class": "unknown", "name": "maven", "source": "maven"}
+{"line": "failed to parse duration \"30 seconds\" for request_timeout: time: unknown unit \" seconds\" in duration", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "go"}
+{"line": "webpack compiled successfully in 830 ms", "class": "unknown", "name": "webpack", "source": "webpack"}
+{"line": "2026-11-15T09:44:56.139Z 0 [Note] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. port: 3306", "class": "unknown", "name": "mysql-note", "source": "mysql"}
+{"line": "{\"t\": {\"$date\": \"2026-01-25T12:50:43.561Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22944, \"ctx\": \"conn71\", \"msg\": \"Connection ended\", \"attr\": {\"remote\": \"10.9.57.143:45601\", \"connectionCount\": 3}}", "class": "unknown", "name": "mongo-ended", "source": "mongo"}
+{"line": "{\"t\": {\"$date\": \"2026-01-22T19:35:13.434Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22944, \"ctx\": \"conn37\", \"msg\": \"Connection ended\", \"attr\": {\"remote\": \"10.35.153.90:54615\", \"connectionCount\": 9}}", "class": "unknown", "name": "mongo-ended", "source": "mongo"}
+{"line": "NOAUTH Authentication required.", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "redis"}
+{"line": "I1202 14:00:21.911849       1 controller.go:460] Successfully synced 'kube-system/api'", "class": "unknown", "name": "klog-sync", "source": "go"}
+{"line": "Prometheus scrape OK from 10.28.77.82: 249 series, 78ms", "class": "unknown", "name": "scrape", "source": "go"}
+{"line": "port 8080 was free; binding 0.0.0.0:8080", "class": "unknown", "name": "near-neg", "source": "spring"}
+{"line": "2026-08-22T00:10:55.467Z INFO  AuthService: token validated for sub=svc-a scope=read", "class": "unknown", "name": "token-ok", "source": "java"}
+{"line": "2026-10-09T18:23:07.020Z INFO  o.s.b.w.e.tomcat.TomcatWebServer : Tomcat started on port(s): 8080 (http) with context path ''", "class": "unknown", "name": "spring-tomcat", "source": "spring"}
+{"line": "asset main.31a5ff4.js 285 KiB [emitted] [immutable] (name: main)", "class": "unknown", "name": "webpack-asset", "source": "webpack"}
+{"line": "NoMethodError (undefined method `name' for nil:NilClass)", "class": "program-defect", "name": "fail-program-defect", "source": "rails"}
+{"line": "webpack compiled successfully in 885 ms", "class": "unknown", "name": "webpack", "source": "webpack"}
+{"line": "[2026-06-18T12:33:57.801Z] [1] [INFO] Booting worker with pid: 293", "class": "unknown", "name": "gunicorn", "source": "python"}
+{"line": "cron: job vacuum finished with exit code 0", "class": "unknown", "name": "cron-ok", "source": "shell"}
+{"line": "flood stage disk watermark [95%] exceeded on [es-2], all indices on this node will be marked read-only", "class": "full-disk", "name": "fail-full-disk", "source": "elasticsearch"}
+{"line": "I0906 21:57:35.914638       1 reflector.go:170] Caches populated for *v1.Pod", "class": "unknown", "name": "klog-cache", "source": "go"}
+{"line": "dial tcp: lookup db on 10.96.0.10:53: no such host", "class": "connection", "name": "fail-connection", "source": "go"}
+{"line": "[2026-03-04T20:12:50.072Z] INFO [GroupCoordinator 4]: Stabilized group billing-consumers generation 13", "class": "unknown", "name": "kafka-group", "source": "kafka"}
+{"line": "MongoServerSelectionError: connect ECONNREFUSED 10.3.1.2:27017", "class": "connection", "name": "fail-connection", "source": "node"}
+{"line": "2026-03-01T01:43:55.398Z INFO  com.zaxxer.hikari.HikariDataSource : HikariPool-1 - Start completed.", "class": "unknown", "name": "hikari", "source": "spring"}
+{"line": "javax.net.ssl.SSLHandshakeException: PKIX path building failed: unable to find valid certification path to requested target", "class": "certificate", "name": "fail-certificate", "source": "java"}
+{"line": "WARN  slow request: GET /api/search took 2048ms (threshold 800ms)", "class": "unknown", "name": "slow-req", "source": "java"}
+{"line": "Server running at http://localhost:5173/ | ready in 358 ms", "class": "unknown", "name": "vite", "source": "node"}
+{"line": "request timeout set to 5s, idle timeout 60s", "class": "unknown", "name": "timeout-info", "source": "node"}
+{"line": "[2026-09-19T18:02:40.249Z][INFO ][o.e.n.Node               ] [es-3] started", "class": "unknown", "name": "es-started", "source": "elasticsearch"}
+{"line": "[INFO] BUILD SUCCESS | [INFO] Total time:  33.863 s", "class": "unknown", "name": "maven", "source": "maven"}
+{"line": "pq: relation \"orders\" does not exist", "class": "missing-schema", "name": "fail-missing-schema", "source": "go"}
+{"line": "2026-02-22T22:06:12.493Z 1 * Ready to accept connections tcp", "class": "unknown", "name": "redis-ready2", "source": "redis"}
+{"line": "== 20205883431647 AddIndexToUsers: migrated (0.3345s)", "class": "unknown", "name": "rails-migrated", "source": "rails"}
+{"line": "{\"t\": {\"$date\": \"2026-10-05T02:42:51.512Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22943, \"ctx\": \"listener\", \"msg\": \"Connection accepted\", \"attr\": {\"remote\": \"10.36.107.57:51189\", \"connectionCount\": 6}}", "class": "unknown", "name": "mongo-accept", "source": "mongo"}
+{"line": "2026-12-04T07:40:10.127Z 1 of 1 START sql view model analytics.stg_users ..... [RUN]", "class": "unknown", "name": "dbt-start", "source": "dbt"}
+{"line": "TLS handshake ok with mongo-0.mongo:6443 cipher=TLS_AES_128_GCM_SHA256", "class": "unknown", "name": "tls-ok", "source": "go"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-11-18T16:40:12.525Z\", \"msg\": \"connection established\", \"peer\": \"10.9.153.194:9200\", \"tls\": true}", "class": "unknown", "name": "conn-est", "source": "go"}
+{"line": "{\"t\": {\"$date\": \"2026-10-27T16:00:58.054Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "2026-01-11T13:03:18.520Z [notice] 1#1: start worker process 52", "class": "unknown", "name": "nginx-worker", "source": "nginx"}
+{"line": "2026-11-05T22:32:49.793Z [info] connection closed by client 10.26.197.243:36436", "class": "unknown", "name": "conn-closed", "source": "nginx"}
+{"line": "psycopg2.OperationalError: could not connect to server: Connection timed out Is the server running on host \"pg\" (10.0.2.8) and accepting TCP/IP connections on port 5432?", "class": "connection", "name": "fail-connection", "source": "python"}
+{"line": "> Task :compileJava UP-TO-DATE", "class": "unknown", "name": "gradle-task", "source": "gradle"}
+{"line": "added 338 packages in 17s", "class": "unknown", "name": "npm", "source": "node"}
+{"line": "GET /ready 200 218ms", "class": "unknown", "name": "health-ok", "source": "express"}
+{"line": "GET /ready 200 312ms", "class": "unknown", "name": "health-ok", "source": "express"}
+{"line": "Table 'app.accounts' doesn't exist", "class": "missing-schema", "name": "fail-missing-schema", "source": "mysql"}
+{"line": "1:M 6 Nov 2026 10:00:02.123 * DB loaded from disk: 0.008 seconds", "class": "unknown", "name": "redis-load", "source": "redis"}
+{"line": "Redis client ready 10.15.177.167:6379", "class": "unknown", "name": "redis-ready", "source": "node"}
+{"line": "health check OK: db=kafka-0.kafka-headless:6379 latency=335ms", "class": "unknown", "name": "health-db", "source": "go"}
+{"line": "OSError: [Errno 98] Address already in use", "class": "port-in-use", "name": "fail-port-in-use", "source": "python"}
+{"line": "2026-04-28T03:23:59.000Z INFO  accepting AMQP connection on 0.0.0.0:5672", "class": "unknown", "name": "amqp-accept", "source": "rabbitmq"}
+{"line": "request timeout set to 60s, idle timeout 60s", "class": "unknown", "name": "timeout-info", "source": "node"}
+{"line": "x509 verification enabled; 2 certificates in pool", "class": "unknown", "name": "near-neg", "source": "go"}
+{"line": "ActiveRecord::PendingMigrationError: Migrations are pending. To resolve this issue, run: bin/rails db:migrate", "class": "missing-schema", "name": "fail-missing-schema", "source": "rails"}
+{"line": "time=2026-03-21T05:04:51.825Z level=info msg=\"http request\" method=GET path=/healthz status=200 dur=317ms", "class": "unknown", "name": "logfmt-http", "source": "go"}
+{"line": "Done. PASS=37 WARN=0 ERROR=0 SKIP=0 TOTAL=38", "class": "unknown", "name": "dbt-done", "source": "dbt"}
+{"line": "2026-02-21T04:11:12.390Z INFO  com.zaxxer.hikari.HikariDataSource : HikariPool-1 - Start completed.", "class": "unknown", "name": "hikari", "source": "spring"}
+{"line": "(error) NOPERM this user has no permissions to run the 'config' command", "class": "forbidden", "name": "fail-forbidden", "source": "redis"}
+{"line": "amqp connection error: dial tcp 10.0.4.4:5672: i/o timeout", "class": "connection", "name": "fail-connection", "source": "go"}
+{"line": "added 431 packages in 39s", "class": "unknown", "name": "npm", "source": "node"}
+{"line": "consumer lag 2 on topic events partition 8", "class": "unknown", "name": "lag", "source": "kafka"}
+{"line": "Connected to postgres at rabbitmq:5432", "class": "unknown", "name": "db-connected", "source": "go"}
+{"line": "nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)", "class": "port-in-use", "name": "fail-port-in-use", "source": "nginx"}
+{"line": "2026-07-19T15:34:08.952Z INFO  permissions synced for 164 roles", "class": "unknown", "name": "perms-synced", "source": "java"}
+{"line": "x509: certificate has expired or is not yet valid: current time 2026-12-01T00:00:00Z is after 2026-11-20T00:00:00Z", "class": "certificate", "name": "fail-certificate", "source": "go"}
+{"line": "2026-03-14T00:39:09.540Z INFO  AuthService: token validated for sub=svc-a scope=read", "class": "unknown", "name": "token-ok", "source": "java"}
+{"line": "upstream timed out (110: Connection timed out) while connecting to upstream, upstream: \"http://10.2.3.4:8080/\"", "class": "connection", "name": "fail-connection", "source": "nginx"}
+{"line": "10.6.216.108 - - [8/Nov/2026:10:51:36 +0000] \"GET /healthz HTTP/1.1\" 200 2 \"-\" \"kube-probe/1.29\"", "class": "unknown", "name": "nginx-probe", "source": "nginx"}
+{"line": "== 20220249637450 CreateOrders: migrated (1.0832s)", "class": "unknown", "name": "rails-migrated", "source": "rails"}
+{"line": "2026-11-08T03:23:53.838Z [info] <0.748.0> accepting AMQP connection <0.560.0> (10.19.184.78:56529 -> 10.2.0.4:5672)", "class": "unknown", "name": "rabbit-accept", "source": "rabbitmq"}
+{"line": "BUILD SUCCESSFUL in 46s | 7 actionable tasks: 8 executed, 1 up-to-date", "class": "unknown", "name": "gradle", "source": "gradle"}
+{"line": "metrics server listening on :9090/metrics", "class": "unknown", "name": "metrics-listen", "source": "go"}
+{"line": "wait-for-it.sh: orders-db:2181 is available after 5 seconds", "class": "unknown", "name": "wait-for-it", "source": "shell"}
+{"line": "TLS handshake ok with vault:443 cipher=TLS_AES_128_GCM_SHA256", "class": "unknown", "name": "tls-ok", "source": "go"}
+{"line": "Job cleanup-4002 completed: processed 50356 records in 6.4s", "class": "unknown", "name": "job-done", "source": "python"}
+{"line": "new connection from 10.13.14.53:55464", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "[2026-05-22T10:05:49.855Z] INFO [GroupCoordinator 1]: Stabilized group billing-consumers generation 2", "class": "unknown", "name": "kafka-group", "source": "kafka"}
+{"line": "2026-07-05T14:13:19.513Z [info] <0.673.0> closing AMQP connection <0.735.0> (10.20.28.135:41514 -> 10.2.0.4:5672, vhost: '/', user: 'app')", "class": "unknown", "name": "rabbit-close", "source": "rabbitmq"}
+{"line": "ERR_CONNECTION handlers registered (0 errors)", "class": "unknown", "name": "near-neg", "source": "node"}
+{"line": "{\"t\": {\"$date\": \"2026-03-12T17:10:35.960Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22944, \"ctx\": \"conn63\", \"msg\": \"Connection ended\", \"attr\": {\"remote\": \"10.37.245.72:32328\", \"connectionCount\": 9}}", "class": "unknown", "name": "mongo-ended", "source": "mongo"}
+{"line": "I0725 16:19:08.684812       1 reflector.go:273] Caches populated for *v1.Pod", "class": "unknown", "name": "klog-cache", "source": "go"}
+{"line": "new connection from 10.0.28.18:31284", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "[2026-08-17T01:03:40.552Z][INFO ][o.e.c.r.a.AllocationService] [es-2] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-28][0]]]).", "class": "unknown", "name": "es-green", "source": "elasticsearch"}
+{"line": "2026-12-15T12:24:25.377Z [notice] 1#1: start worker process 31", "class": "unknown", "name": "nginx-worker", "source": "nginx"}
+{"line": "Error: connect ECONNREFUSED 10.1.4.7:6379", "class": "connection", "name": "fail-connection", "source": "node"}
+{"line": "ERROR: permission denied for table users", "class": "forbidden", "name": "fail-forbidden", "source": "postgres"}
+{"line": "{\"t\": {\"$date\": \"2026-06-23T07:38:37.390Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22944, \"ctx\": \"conn43\", \"msg\": \"Connection ended\", \"attr\": {\"remote\": \"10.40.23.148:50969\", \"connectionCount\": 5}}", "class": "unknown", "name": "mongo-ended", "source": "mongo"}
+{"line": "2026-09-13T21:00:35.578Z [info] <0.281.0> closing AMQP connection <0.286.0> (10.2.249.2:56105 -> 10.2.0.4:5672, vhost: '/', user: 'app')", "class": "unknown", "name": "rabbit-close", "source": "rabbitmq"}
+{"line": "memcached: server 10.22.16.3:11211 added to pool (4 servers)", "class": "unknown", "name": "memcached", "source": "java"}
+{"line": "Invalid value for 'log.level': 'verbose' (expected one of debug, info, warn, error)", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "java"}
+{"line": "webpack compiled successfully in 2857 ms", "class": "unknown", "name": "webpack", "source": "webpack"}
+{"line": "2026-11-20T03:47:36.868Z [info] <0.687.0> accepting AMQP connection <0.231.0> (10.17.207.235:36136 -> 10.2.0.4:5672)", "class": "unknown", "name": "rabbit-accept", "source": "rabbitmq"}
+{"line": "2026-07-12T09:21:21.611Z 1 * Ready to accept connections tcp", "class": "unknown", "name": "redis-ready2", "source": "redis"}
+{"line": "Started GET \"/up\" for 10.25.89.156 at 2026-11-13 10:11:12 +0000", "class": "unknown", "name": "rails-up", "source": "rails"}
+{"line": "[2026-08-12T00:27:48.051Z] INFO [GroupCoordinator 0]: Stabilized group ingest-consumers generation 45", "class": "unknown", "name": "kafka-group", "source": "kafka"}
+{"line": "Listening on http://0.0.0.0:5000", "class": "unknown", "name": "listen-url", "source": "node"}
+{"line": "pool stats: active=2 idle=7 waiting=0 max=20", "class": "unknown", "name": "pool-stats", "source": "java"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-09-09T16:04:14.877Z\", \"msg\": \"gRPC server listening\", \"addr\": \"0.0.0.0:7777\"}", "class": "unknown", "name": "grpc-listen", "source": "go"}
+{"line": "certificate loaded OK: /etc/ssl/certs/ingress.pem (expires in 70 days)", "class": "unknown", "name": "cert-ok", "source": "shell"}
+{"line": "1:M 20 Nov 2026 10:00:04.123 * DB loaded from disk: 0.003 seconds", "class": "unknown", "name": "redis-load", "source": "redis"}
+{"line": "certificate loaded OK: /etc/ssl/certs/ingress.pem (expires in 115 days)", "class": "unknown", "name": "cert-ok", "source": "shell"}
+{"line": "no pending migrations; schema is up to date", "class": "unknown", "name": "near-neg", "source": "rails"}
+{"line": "disk space check passed: 61% used on /data", "class": "unknown", "name": "near-neg", "source": "shell"}
+{"line": "mysqld: ready for connections. Version: '8.0.37'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306", "class": "unknown", "name": "mysql-ready", "source": "mysql"}
+{"line": "AccessDeniedException: user lacks privilege cluster:admin/snapshot/create", "class": "forbidden", "name": "fail-forbidden", "source": "elasticsearch"}
+{"line": "health check OK: db=nats:15672 latency=379ms", "class": "unknown", "name": "health-db", "source": "go"}
+{"line": "panic: runtime error: index out of range [3] with length 3", "class": "program-defect", "name": "fail-program-defect", "source": "go"}
+{"line": "wait-for-it.sh: memcached:8080 is available after 4 seconds", "class": "unknown", "name": "wait-for-it", "source": "shell"}
+{"line": "s3: uploaded backup-9335.tar.gz (286 MiB) to bucket backups in 25.2s", "class": "unknown", "name": "s3-ok", "source": "go"}
+{"line": "TypeError: Cannot read properties of undefined (reading 'id')", "class": "program-defect", "name": "fail-program-defect", "source": "node"}
+{"line": "MongoServerError: Authentication failed.", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "node"}
+{"line": "dependency postgres:3306 is up", "class": "unknown", "name": "dep-up", "source": "shell"}
+{"line": "[Consumer clientId=consumer-2, groupId=g3] Successfully joined group with generation Generation{generationId=34}", "class": "unknown", "name": "kafka-join", "source": "kafka"}
+{"line": "Completed 200 OK in 285ms (Views: 8.6ms | ActiveRecord: 0.6ms)", "class": "unknown", "name": "rails-done", "source": "rails"}
+{"line": "2026-10-28T05:05:28.966Z 0 [Note] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. port: 3306", "class": "unknown", "name": "mysql-note", "source": "mysql"}
+{"line": "init container finished: schema app up to date, nothing to migrate", "class": "unknown", "name": "init-schema-ok", "source": "shell"}
+{"line": "I0223 11:21:13.725531       1 leaderelection.go:229] successfully acquired lease default/operator-lock", "class": "unknown", "name": "klog-lease", "source": "go"}
+{"line": "1:C 7 Dec 2026 03:00:01.001 * Background saving terminated with success", "class": "unknown", "name": "redis-bgsave", "source": "redis"}
+{"line": "2026-03-05T03:23:03.163Z 1 of 4 OK created sql table model analytics.dim_users ..... [SELECT 54983 in 46.11s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "API: http://10.26.167.71:3001", "class": "unknown", "name": "api-url", "source": "go"}
+{"line": "{\"t\": {\"$date\": \"2026-12-03T06:04:26.813Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "1:C 1 Dec 2026 03:00:01.001 * Background saving terminated with success", "class": "unknown", "name": "redis-bgsave", "source": "redis"}
+{"line": "certificate loaded OK: /etc/ssl/certs/ingress.pem (expires in 310 days)", "class": "unknown", "name": "cert-ok", "source": "shell"}
+{"line": "disk usage 100%: refusing writes on /var/lib/data", "class": "full-disk", "name": "fail-full-disk", "source": "shell"}
+{"line": "Error: invalid value \"abc\" for flag --port: parse error", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "go"}
+{"line": "[Consumer clientId=consumer-6] Resetting offset for partition events-7 to position FetchPosition{offset=98204}", "class": "unknown", "name": "kafka-offset", "source": "kafka"}
+{"line": "health check OK: db=nats:8443 latency=94ms", "class": "unknown", "name": "health-db", "source": "go"}
+{"line": "2026-12-23T00:40:26.568Z [info] <0.311.0> connection <0.846.0> (10.8.88.103:46165 -> 10.2.0.4:5672): user 'app' authenticated and granted access to vhost '/'", "class": "unknown", "name": "rabbit-authed", "source": "rabbitmq"}
+{"line": "2026-10-09T06:31:38.906Z [info] <0.759.0> accepting AMQP connection <0.878.0> (10.31.157.72:41735 -> 10.2.0.4:5672)", "class": "unknown", "name": "rabbit-accept", "source": "rabbitmq"}
+{"line": "progress: 42% (3116/19847) rows copied", "class": "unknown", "name": "progress", "source": "shell"}
+{"line": "I0402 09:39:59.517331       1 leaderelection.go:249] successfully acquired lease default/controller", "class": "unknown", "name": "klog-lease", "source": "go"}
+{"line": "BUILD SUCCESSFUL in 10s | 18 actionable tasks: 7 executed, 4 up-to-date", "class": "unknown", "name": "gradle", "source": "gradle"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-12-15T18:51:49.122Z\", \"msg\": \"TLS config loaded\", \"cert\": \"/etc/tls/tls.crt\", \"key\": \"/etc/tls/tls.key\", \"min_version\": \"1.2\"}", "class": "unknown", "name": "tls-loaded", "source": "go"}
+{"line": "java.net.ConnectException: Connection refused (Connection refused) to kafka:9092", "class": "connection", "name": "fail-connection", "source": "java"}
+{"line": "2026-03-27T06:08:47.982Z INFO  permissions synced for 83 roles", "class": "unknown", "name": "perms-synced", "source": "java"}
+{"line": "login ok for user admin from 10.13.197.2", "class": "unknown", "name": "login-ok", "source": "java"}
+{"line": "{\"t\": {\"$date\": \"2026-03-19T18:08:11.925Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "{\"level\": \"debug\", \"ts\": \"2026-06-17T16:13:59.684Z\", \"msg\": \"dialing upstream\", \"addr\": \"payments:6379\", \"timeout\": \"5s\"}", "class": "unknown", "name": "dial-debug", "source": "go"}
+{"line": "2026-01-28T12:58:24.298Z INFO  AuthService: token validated for sub=svc-a scope=read", "class": "unknown", "name": "token-ok", "source": "java"}
+{"line": "Connected to postgres at cache:5432", "class": "unknown", "name": "db-connected", "source": "go"}
+{"line": "webpack compiled successfully in 1597 ms", "class": "unknown", "name": "webpack", "source": "webpack"}
+{"line": "TLS handshake ok with api-gateway:6443 cipher=TLS_AES_128_GCM_SHA256", "class": "unknown", "name": "tls-ok", "source": "go"}
+{"line": "2026-12-26T18:53:02.895Z [info] <0.432.0> connection <0.271.0> (10.10.200.186:54968 -> 10.2.0.4:5672): user 'app' authenticated and granted access to vhost '/'", "class": "unknown", "name": "rabbit-authed", "source": "rabbitmq"}
+{"line": "BUILD SUCCESSFUL in 22s | 9 actionable tasks: 7 executed, 14 up-to-date", "class": "unknown", "name": "gradle", "source": "gradle"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-03-10T14:10:45.108Z\", \"msg\": \"connected to database\", \"host\": \"memcached\", \"port\": 5432, \"took_ms\": 344}", "class": "unknown", "name": "json-dbconn", "source": "go"}
+{"line": "upstream nats:3000 keepalive_timeout 65s proxy_read_timeout 60s loaded", "class": "unknown", "name": "timeout-cfg", "source": "nginx"}
+{"line": "connection refused count: 0 in last 5m", "class": "unknown", "name": "near-neg", "source": "go"}
+{"line": "{\"level\": \"debug\", \"ts\": \"2026-09-10T02:31:32.367Z\", \"msg\": \"dialing upstream\", \"addr\": \"memcached:9000\", \"timeout\": \"5s\"}", "class": "unknown", "name": "dial-debug", "source": "go"}
+{"line": "upstream redis-master:3000 keepalive_timeout 65s proxy_read_timeout 60s loaded", "class": "unknown", "name": "timeout-cfg", "source": "nginx"}
+{"line": "2026-07-19T19:36:15.657Z INFO  o.s.b.w.e.tomcat.TomcatWebServer : Tomcat started on port(s): 8081 (http) with context path ''", "class": "unknown", "name": "spring-tomcat", "source": "spring"}
+{"line": "added 295 packages in 31s", "class": "unknown", "name": "npm", "source": "node"}
+{"line": "BUILD SUCCESSFUL in 43s | 18 actionable tasks: 5 executed, 16 up-to-date", "class": "unknown", "name": "gradle", "source": "gradle"}
+{"line": "> Task :compileJava", "class": "unknown", "name": "gradle-task", "source": "gradle"}
+{"line": "I1118 01:19:18.708279       1 leaderelection.go:234] successfully acquired lease default/controller", "class": "unknown", "name": "klog-lease", "source": "go"}
+{"line": "[WARN] Connection to node -1 (kafka-0/10.0.1.9:9092) could not be established. Broker may not be available.", "class": "connection", "name": "fail-connection", "source": "kafka"}
+{"line": "Started GET \"/up\" for 10.35.223.9 at 2026-11-24 10:11:12 +0000", "class": "unknown", "name": "rails-up", "source": "rails"}
+{"line": "2026-02-11T08:32:51.014Z 1 of 1 START sql view model analytics.stg_events ..... [RUN]", "class": "unknown", "name": "dbt-start", "source": "dbt"}
+{"line": "2026-11-01T17:10:06.224Z 1 of 1 START sql view model analytics.stg_events ..... [RUN]", "class": "unknown", "name": "dbt-start", "source": "dbt"}
+{"line": "2026-06-15T19:58:21.345Z 1 of 8 OK created sql table model analytics.fct_orders ..... [SELECT 591390 in 29.32s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "EACCES: permission denied, open '/app/config/secret.json'", "class": "forbidden", "name": "fail-forbidden", "source": "node"}
+{"line": "memcached: server 10.22.50.104:11211 added to pool (7 servers)", "class": "unknown", "name": "memcached", "source": "java"}
+{"line": "[2026-04-16T09:31:09.148Z][INFO ][o.e.c.r.a.AllocationService] [es-5] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-26][0]]]).", "class": "unknown", "name": "es-green", "source": "elasticsearch"}
+{"line": "2026-11-07T01:11:53.096Z INFO  accepting AMQP connection on 0.0.0.0:5672", "class": "unknown", "name": "amqp-accept", "source": "rabbitmq"}
+{"line": "[Consumer clientId=consumer-5, groupId=g2] Successfully joined group with generation Generation{generationId=27}", "class": "unknown", "name": "kafka-join", "source": "kafka"}
+{"line": "{\"t\": {\"$date\": \"2026-01-17T12:03:23.722Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "memcached: server 10.14.148.192:11211 added to pool (7 servers)", "class": "unknown", "name": "memcached", "source": "java"}
+{"line": "dependency vault:3000 is up", "class": "unknown", "name": "dep-up", "source": "shell"}
+{"line": "2026-11-10T02:48:11.750Z [info] <0.487.0> connection <0.261.0> (10.15.198.170:36408 -> 10.2.0.4:5672): user 'app' authenticated and granted access to vhost '/'", "class": "unknown", "name": "rabbit-authed", "source": "rabbitmq"}
+{"line": "Started Application in 3.413 seconds (process running for 4.210)", "class": "unknown", "name": "spring-started", "source": "spring"}
+{"line": "permission granted to role app on schema public", "class": "unknown", "name": "near-neg", "source": "postgres"}
+{"line": "new connection from 10.12.225.200:42805", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "2026-05-13T04:35:06.172Z INFO  AuthService: token validated for sub=svc-a scope=read", "class": "unknown", "name": "token-ok", "source": "java"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-02-28T17:58:02.384Z\", \"msg\": \"http client configured\", \"timeout\": \"30s\", \"retries\": 3, \"base_url\": \"http://mongo-0.mongo:15672\"}", "class": "unknown", "name": "json-timeout-cfg", "source": "go"}
+{"line": "health check OK: db=elasticsearch-master:9042 latency=4ms", "class": "unknown", "name": "health-db", "source": "go"}
+{"line": "dependency minio:27017 is up", "class": "unknown", "name": "dep-up", "source": "shell"}
+{"line": "Server running at http://localhost:5173/ | ready in 475 ms", "class": "unknown", "name": "vite", "source": "node"}
+{"line": "dial tcp 10.0.0.5:5432: connect: connection refused", "class": "connection", "name": "fail-connection", "source": "go"}
+{"line": "2026-09-01T04:14:44.417Z [info] nginx: configuration file /etc/nginx/nginx.conf test is successful", "class": "unknown", "name": "nginx-test", "source": "nginx"}
+{"line": "INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)", "class": "unknown", "name": "uvicorn", "source": "python"}
+{"line": "{\"t\": {\"$date\": \"2026-07-11T23:23:44.913Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22943, \"ctx\": \"listener\", \"msg\": \"Connection accepted\", \"attr\": {\"remote\": \"10.31.152.8:33063\", \"connectionCount\": 6}}", "class": "unknown", "name": "mongo-accept", "source": "mongo"}
+{"line": "ERROR: could not extend file \"base/16384/2619\": No space left on device", "class": "full-disk", "name": "fail-full-disk", "source": "postgres"}
+{"line": "flag --port=8080 parsed ok", "class": "unknown", "name": "near-neg", "source": "go"}
+{"line": "Completed 200 OK in 238ms (Views: 8.6ms | ActiveRecord: 0.3ms)", "class": "unknown", "name": "rails-done", "source": "rails"}
+{"line": "2026-02-27T04:00:15.656Z 1 of 5 OK created sql table model analytics.dim_users ..... [SELECT 398024 in 38.42s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "2026-11-10T06:16:18.417Z INFO  accepting AMQP connection on 0.0.0.0:5672", "class": "unknown", "name": "amqp-accept", "source": "rabbitmq"}
+{"line": "chmod -R 0755 /var/lib/app done; permissions OK", "class": "unknown", "name": "perm-ok", "source": "shell"}
+{"line": "waiting for db:11211 ...", "class": "unknown", "name": "wait-for", "source": "shell"}
+{"line": "certificate loaded OK: /etc/ssl/certs/ingress.pem (expires in 192 days)", "class": "unknown", "name": "cert-ok", "source": "shell"}
+{"line": "I0309 07:49:51.489730       1 leaderelection.go:240] successfully acquired lease default/operator-lock", "class": "unknown", "name": "klog-lease", "source": "go"}
+{"line": "Done. PASS=8 WARN=0 ERROR=0 SKIP=0 TOTAL=23", "class": "unknown", "name": "dbt-done", "source": "dbt"}
+{"line": "[2026-12-13T08:08:49.448Z] [main] INFO  kafka.server.KafkaServer - [KafkaServer id=1] started", "class": "unknown", "name": "kafka-started", "source": "kafka"}
+{"line": "401 Unauthorized: invalid API key supplied for registry.example.com", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "go"}
+{"line": "Started Application in 5.201 seconds (process running for 9.438)", "class": "unknown", "name": "spring-started", "source": "spring"}
+{"line": "10.38.40.249 - - [13/Nov/2026:10:41:49 +0000] \"GET /healthz HTTP/1.1\" 200 2 \"-\" \"kube-probe/1.29\"", "class": "unknown", "name": "nginx-probe", "source": "nginx"}
+{"line": "added 690 packages in 2s", "class": "unknown", "name": "npm", "source": "node"}
+{"line": "{\"level\": \"debug\", \"ts\": \"2026-02-01T07:13:02.491Z\", \"msg\": \"dialing upstream\", \"addr\": \"redis-master:8080\", \"timeout\": \"5s\"}", "class": "unknown", "name": "dial-debug", "source": "go"}
+{"line": "login ok for user reporter from 10.19.131.14", "class": "unknown", "name": "login-ok", "source": "java"}
+{"line": "2026-10-20T12:29:40.498Z INFO  com.zaxxer.hikari.HikariDataSource : HikariPool-1 - Start completed.", "class": "unknown", "name": "hikari", "source": "spring"}
+{"line": "API: http://10.22.45.94:9000", "class": "unknown", "name": "api-url", "source": "go"}
+{"line": "[2026-09-21T10:21:14.352Z][INFO ][o.e.c.r.a.AllocationService] [es-7] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-11][0]]]).", "class": "unknown", "name": "es-green", "source": "elasticsearch"}
+{"line": "2026-03-14T13:32:55.117Z INFO  o.s.b.w.e.tomcat.TomcatWebServer : Tomcat started on port(s): 8443 (http) with context path ''", "class": "unknown", "name": "spring-tomcat", "source": "spring"}
+{"line": "2026-01-02T03:44:54.592Z 1 of 5 OK created sql table model analytics.fct_events ..... [SELECT 20630 in 50.47s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "Redis client ready 10.20.148.8:6379", "class": "unknown", "name": "redis-ready", "source": "node"}
+{"line": "mkdir /data/cache: permission denied", "class": "forbidden", "name": "fail-forbidden", "source": "go"}
+{"line": "Job cleanup-3817 completed: processed 60761 records in 260.7s", "class": "unknown", "name": "job-done", "source": "python"}
+{"line": "I0220 18:05:20.324573       1 reflector.go:235] Caches populated for *v1.Pod", "class": "unknown", "name": "klog-cache", "source": "go"}
+{"line": "new connection from 10.26.195.13:43058", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "panic: runtime error: invalid memory address or nil pointer dereference", "class": "program-defect", "name": "fail-program-defect", "source": "go"}
+{"line": "Job report-60878 completed: processed 17721 records in 210.2s", "class": "unknown", "name": "job-done", "source": "python"}
+{"line": "chmod -R 0755 /var/lib/cache done; permissions OK", "class": "unknown", "name": "perm-ok", "source": "shell"}
+{"line": "2026-07-08T10:33:25.709Z INFO  permissions synced for 167 roles", "class": "unknown", "name": "perms-synced", "source": "java"}
+{"line": "RangeError: Maximum call stack size exceeded", "class": "program-defect", "name": "fail-program-defect", "source": "node"}
+{"line": "[2026-03-08T19:34:08.890Z][INFO ][o.e.c.r.a.AllocationService] [es-5] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-1][0]]]).", "class": "unknown", "name": "es-green", "source": "elasticsearch"}
+{"line": "index_not_found_exception: no such index [logs-2026.12]", "class": "missing-schema", "name": "fail-missing-schema", "source": "elasticsearch"}
+{"line": "Flyway: Successfully applied 6 migrations to schema \"public\", now at version v9.6", "class": "unknown", "name": "flyway", "source": "java"}
+{"line": "Connected to postgres at auth-svc:5432", "class": "unknown", "name": "db-connected", "source": "go"}
+{"line": "NATS connected to nats://10.20.215.164:4222 (server nats-1)", "class": "unknown", "name": "nats", "source": "go"}
+{"line": "{\"t\": {\"$date\": \"2026-07-24T10:28:07.034Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "OSError: [Errno 28] No space left on device: '/tmp/upload.part'", "class": "full-disk", "name": "fail-full-disk", "source": "python"}
+{"line": "2026-07-14T16:16:46.753Z [info] connection closed by client 10.36.95.185:49550", "class": "unknown", "name": "conn-closed", "source": "nginx"}
+{"line": "new connection from 10.4.16.67:41272", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "1:C 22 Dec 2026 03:00:01.001 * Background saving terminated with success", "class": "unknown", "name": "redis-bgsave", "source": "redis"}
+{"line": "FATAL: password authentication failed for user \"app\"", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "postgres"}
+{"line": "new connection from 10.32.227.235:35181", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "Connected to postgres at redis-master:5432", "class": "unknown", "name": "db-connected", "source": "go"}
+{"line": "2026-05-22T00:05:26.072Z 1 * Ready to accept connections tcp", "class": "unknown", "name": "redis-ready2", "source": "redis"}
+{"line": "[2026-07-20T04:21:43.429Z] [20] [INFO] Booting worker with pid: 298", "class": "unknown", "name": "gunicorn", "source": "python"}
+{"line": "org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [invoices]", "class": "missing-schema", "name": "fail-missing-schema", "source": "java"}
+{"line": "Puma starting in single mode... | * Listening on http://0.0.0.0:3000", "class": "unknown", "name": "puma", "source": "rails"}
+{"line": "created table users; relation \"users\" ready", "class": "unknown", "name": "near-neg", "source": "postgres"}
+{"line": "login ok for user svc-app from 10.6.101.90", "class": "unknown", "name": "login-ok", "source": "java"}
+{"line": "vault: unsealed, cluster active, listening on 0.0.0.0:8200", "class": "unknown", "name": "vault", "source": "vault"}
+{"line": "progress: 55% (3122/18326) rows copied", "class": "unknown", "name": "progress", "source": "shell"}
+{"line": "init container finished: schema public up to date, nothing to migrate", "class": "unknown", "name": "init-schema-ok", "source": "shell"}
+{"line": "2026-12-21T00:50:14.188Z 1 of 1 START sql view model analytics.stg_orders ..... [RUN]", "class": "unknown", "name": "dbt-start", "source": "dbt"}
+{"line": "I1023 04:44:10.221860       1 reflector.go:300] Caches populated for *v1.Pod", "class": "unknown", "name": "klog-cache", "source": "go"}
+{"line": "[2026-10-09T08:47:13.814Z] INFO [GroupCoordinator 5]: Stabilized group ingest-consumers generation 49", "class": "unknown", "name": "kafka-group", "source": "kafka"}
+{"line": "[2026-05-19T00:27:09.955Z][INFO ][o.e.c.r.a.AllocationService] [es-8] Cluster health status changed from [YELLOW] to [GREEN] (reason: [shards started [[logs-8][0]]]).", "class": "unknown", "name": "es-green", "source": "elasticsearch"}
+{"line": "WARN  slow request: GET /api/search took 1792ms (threshold 800ms)", "class": "unknown", "name": "slow-req", "source": "java"}
+{"line": "webpack compiled successfully in 7102 ms", "class": "unknown", "name": "webpack", "source": "webpack"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-04-15T01:13:17.766Z\", \"msg\": \"gRPC server listening\", \"addr\": \"0.0.0.0:50051\"}", "class": "unknown", "name": "grpc-listen", "source": "go"}
+{"line": "{\"t\": {\"$date\": \"2026-09-20T12:08:35.331Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "2026-08-19T05:22:27.178Z INFO  AuthService: token validated for sub=svc-a scope=read", "class": "unknown", "name": "token-ok", "source": "java"}
+{"line": "Started Application in 2.231 seconds (process running for 3.734)", "class": "unknown", "name": "spring-started", "source": "spring"}
+{"line": "login ok for user admin from 10.24.4.21", "class": "unknown", "name": "login-ok", "source": "java"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-11-12T20:52:11.654Z\", \"msg\": \"server started\", \"addr\": \":8443\", \"version\": \"8.2.5\"}", "class": "unknown", "name": "json-start", "source": "go"}
+{"line": "[2026-05-24T09:20:47.211Z] INFO [GroupCoordinator 1]: Stabilized group billing-consumers generation 16", "class": "unknown", "name": "kafka-group", "source": "kafka"}
+{"line": "Server running at http://localhost:3000/ | ready in 297 ms", "class": "unknown", "name": "vite", "source": "node"}
+{"line": "2026-11-19T02:36:34.378Z [info] nginx: configuration file /etc/nginx/nginx.conf test is successful", "class": "unknown", "name": "nginx-test", "source": "nginx"}
+{"line": "Job report-10059 completed: processed 21259 records in 112.0s", "class": "unknown", "name": "job-done", "source": "python"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-07-03T08:42:15.153Z\", \"msg\": \"gRPC server listening\", \"addr\": \"0.0.0.0:9000\"}", "class": "unknown", "name": "grpc-listen", "source": "go"}
+{"line": "INFO:     10.14.238.250:34491 - \"GET /health HTTP/1.1\" 200 OK", "class": "unknown", "name": "uvicorn-health", "source": "python"}
+{"line": "certificate loaded OK: /etc/ssl/certs/ingress.pem (expires in 354 days)", "class": "unknown", "name": "cert-ok", "source": "shell"}
+{"line": "2026-08-16T04:10:31.957Z WARN  retry 1/5 succeeded: connected to mysql:6379", "class": "unknown", "name": "retry-ok", "source": "python"}
+{"line": "2026-01-10T08:10:08.330Z [info] connection closed by client 10.1.34.237:32791", "class": "unknown", "name": "conn-closed", "source": "nginx"}
+{"line": "2026-12-20T04:15:36.735Z INFO  c.z.hikari.pool.HikariPool : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@4272a2d", "class": "unknown", "name": "hikari-add", "source": "spring"}
+{"line": "2026-12-18T17:12:22.724Z INFO  com.zaxxer.hikari.HikariDataSource : HikariPool-1 - Start completed.", "class": "unknown", "name": "hikari", "source": "spring"}
+{"line": "WARN  slow request: GET /api/search took 1585ms (threshold 800ms)", "class": "unknown", "name": "slow-req", "source": "java"}
+{"line": "Started Application in 7.085 seconds (process running for 7.976)", "class": "unknown", "name": "spring-started", "source": "spring"}
+{"line": "[2026-09-05T19:30:09.718Z] [main] INFO  kafka.server.KafkaServer - [KafkaServer id=1] started", "class": "unknown", "name": "kafka-started", "source": "kafka"}
+{"line": "I0708 11:15:33.485194       1 leaderelection.go:299] successfully acquired lease default/operator-lock", "class": "unknown", "name": "klog-lease", "source": "go"}
+{"line": "health check OK: db=mysql:5432 latency=396ms", "class": "unknown", "name": "health-db", "source": "go"}
+{"line": "2026-05-01T00:21:54.317Z [info] nginx: configuration file /etc/nginx/nginx.conf test is successful", "class": "unknown", "name": "nginx-test", "source": "nginx"}
+{"line": "retrying connection refused errors is disabled; connect_timeout=5s", "class": "unknown", "name": "near-neg", "source": "go"}
+{"line": "[2026-05-18T13:43:11.378Z] [20] [INFO] Booting worker with pid: 1", "class": "unknown", "name": "gunicorn", "source": "python"}
+{"line": "{\"t\": {\"$date\": \"2026-04-14T20:58:35.049Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22943, \"ctx\": \"listener\", \"msg\": \"Connection accepted\", \"attr\": {\"remote\": \"10.31.238.224:35912\", \"connectionCount\": 4}}", "class": "unknown", "name": "mongo-accept", "source": "mongo"}
+{"line": "2026-02-22T03:17:19.132Z LOG:  database system is ready to accept connections", "class": "unknown", "name": "pg-ready", "source": "postgres"}
+{"line": "wait-for-it.sh: postgres:5672 is available after 2 seconds", "class": "unknown", "name": "wait-for-it", "source": "shell"}
+{"line": "Successfully installed gunicorn-22.0.0", "class": "unknown", "name": "pip", "source": "python"}
+{"line": "2026-02-01T04:56:31.916Z UTC [767] LOG:  checkpoint complete: wrote 4106 buffers (26.2%)", "class": "unknown", "name": "pg-checkpoint", "source": "postgres"}
+{"line": "tls: failed to verify certificate: x509: certificate is valid for ingress.local, not api.example.com", "class": "certificate", "name": "fail-certificate", "source": "go"}
+{"line": "ACCESS_REFUSED - Login was refused using authentication mechanism PLAIN", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "rabbitmq"}
+{"line": "{\"level\": \"debug\", \"ts\": \"2026-09-03T07:04:27.041Z\", \"msg\": \"dialing upstream\", \"addr\": \"mysql:8080\", \"timeout\": \"5s\"}", "class": "unknown", "name": "dial-debug", "source": "go"}
+{"line": "NATS connected to nats://10.37.51.139:4222 (server nats-0)", "class": "unknown", "name": "nats", "source": "go"}
+{"line": "ERROR: relation \"users\" does not exist at character 15", "class": "missing-schema", "name": "fail-missing-schema", "source": "postgres"}
+{"line": "BUILD SUCCESSFUL in 37s | 16 actionable tasks: 3 executed, 8 up-to-date", "class": "unknown", "name": "gradle", "source": "gradle"}
+{"line": "2026-03-09T00:32:05.029Z INFO  permissions synced for 87 roles", "class": "unknown", "name": "perms-synced", "source": "java"}
+{"line": "2026-06-17T12:27:08.005Z 1 of 1 START sql view model analytics.stg_users ..... [RUN]", "class": "unknown", "name": "dbt-start", "source": "dbt"}
+{"line": "s3: uploaded backup-7728.tar.gz (525 MiB) to bucket archive in 28.1s", "class": "unknown", "name": "s3-ok", "source": "go"}
+{"line": "asset main.3a0aa6d.js 429 KiB [emitted] [immutable] (name: main)", "class": "unknown", "name": "webpack-asset", "source": "webpack"}
+{"line": "progress: 93% (2272/18544) rows copied", "class": "unknown", "name": "progress", "source": "shell"}
+{"line": "Error: unable to verify the first certificate", "class": "certificate", "name": "fail-certificate", "source": "node"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-04-12T23:45:27.550Z\", \"msg\": \"TLS config loaded\", \"cert\": \"/etc/tls/tls.crt\", \"key\": \"/etc/tls/tls.key\", \"min_version\": \"1.2\"}", "class": "unknown", "name": "tls-loaded", "source": "go"}
+{"line": "[INFO] BUILD SUCCESS | [INFO] Total time:  47.233 s", "class": "unknown", "name": "maven", "source": "maven"}
+{"line": "2026-06-27T10:24:36.300Z 1 of 6 OK created sql table model analytics.fct_orders ..... [SELECT 851887 in 14.10s]", "class": "unknown", "name": "dbt-ok", "source": "dbt"}
+{"line": "asset main.51eb7eb.js 400 KiB [emitted] [immutable] (name: main)", "class": "unknown", "name": "webpack-asset", "source": "webpack"}
+{"line": "== 20248723934681 AddIndexToUsers: migrated (1.8824s)", "class": "unknown", "name": "rails-migrated", "source": "rails"}
+{"line": "2026-05-28T15:09:22.896Z LOG:  database system is ready to accept connections", "class": "unknown", "name": "pg-ready", "source": "postgres"}
+{"line": "disk usage 21% on /data (6Gi of 142Gi)", "class": "unknown", "name": "disk-ok", "source": "shell"}
+{"line": "SSL_do_handshake() failed (SSL: error:0A000086:SSL routines::certificate verify failed)", "class": "certificate", "name": "fail-certificate", "source": "nginx"}
+{"line": "I0111 04:45:21.440646       1 leaderelection.go:245] successfully acquired lease default/controller", "class": "unknown", "name": "klog-lease", "source": "go"}
+{"line": "BUILD SUCCESSFUL in 12s | 30 actionable tasks: 7 executed, 18 up-to-date", "class": "unknown", "name": "gradle", "source": "gradle"}
+{"line": "{\"level\": \"info\", \"ts\": \"2026-12-22T19:14:36.022Z\", \"msg\": \"gRPC server listening\", \"addr\": \"0.0.0.0:7777\"}", "class": "unknown", "name": "grpc-listen", "source": "go"}
+{"line": "SASL authentication failed: Invalid username or password", "class": "rejected-credentials", "name": "fail-rejected-credentials", "source": "kafka"}
+{"line": "new connection from 10.0.176.247:34373", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "2026-10-24T02:59:59.434Z INFO  accepting AMQP connection on 0.0.0.0:5672", "class": "unknown", "name": "amqp-accept", "source": "rabbitmq"}
+{"line": "[2026-04-13T17:00:24.027Z][INFO ][o.e.x.s.a.s.FileRolesStore] [es-7] parsed [5] roles from file [/usr/share/elasticsearch/config/roles.yml]", "class": "unknown", "name": "es-roles", "source": "elasticsearch"}
+{"line": "[celery@worker-8] Connected to amqp://app:**@rabbitmq:5672//", "class": "unknown", "name": "celery-conn", "source": "python"}
+{"line": "Initialized leader election; acquired lease kube-system/scheduler-lock", "class": "unknown", "name": "leader", "source": "go"}
+{"line": "Config error: DATABASE_POOL_SIZE must be a positive integer, got '-5'", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "node"}
+{"line": "vault: unsealed, cluster standby, listening on 0.0.0.0:8200", "class": "unknown", "name": "vault", "source": "vault"}
+{"line": "{\"t\": {\"$date\": \"2026-01-07T07:08:00.973Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}
+{"line": "2026-10-27T09:02:36.454Z [info] nginx: configuration file /etc/nginx/nginx.conf test is successful", "class": "unknown", "name": "nginx-test", "source": "nginx"}
+{"line": "2026-10-28T17:33:43.908Z 1 of 1 START sql view model analytics.stg_users ..... [RUN]", "class": "unknown", "name": "dbt-start", "source": "dbt"}
+{"line": "[2026-02-27T10:03:43.423Z][INFO ][o.e.x.s.a.s.FileRolesStore] [es-3] parsed [6] roles from file [/usr/share/elasticsearch/config/roles.yml]", "class": "unknown", "name": "es-roles", "source": "elasticsearch"}
+{"line": "nginx: [emerg] unknown directive \"proxy_pas\" in /etc/nginx/conf.d/default.conf:12", "class": "invalid-setting", "name": "fail-invalid-setting", "source": "nginx"}
+{"line": "Successfully installed celery-5.4.0", "class": "unknown", "name": "pip", "source": "python"}
+{"line": "cron: job rotate-logs finished with exit code 0", "class": "unknown", "name": "cron-ok", "source": "shell"}
+{"line": "2026-06-16T14:09:39.593Z UTC [722] LOG:  checkpoint complete: wrote 6318 buffers (21.0%)", "class": "unknown", "name": "pg-checkpoint", "source": "postgres"}
+{"line": "2026-03-06T04:07:38.882Z UTC [179] LOG:  checkpoint complete: wrote 2698 buffers (3.8%)", "class": "unknown", "name": "pg-checkpoint", "source": "postgres"}
+{"line": "{\"t\": {\"$date\": \"2026-04-18T12:45:34.586Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22943, \"ctx\": \"listener\", \"msg\": \"Connection accepted\", \"attr\": {\"remote\": \"10.11.60.135:35321\", \"connectionCount\": 9}}", "class": "unknown", "name": "mongo-accept", "source": "mongo"}
+{"line": "2026-12-23T11:37:36.946Z 0 [Note] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. port: 3306", "class": "unknown", "name": "mysql-note", "source": "mysql"}
+{"line": "Started GET \"/up\" for 10.25.95.2 at 2026-11-19 10:11:12 +0000", "class": "unknown", "name": "rails-up", "source": "rails"}
+{"line": "consumer lag 24 on topic events partition 5", "class": "unknown", "name": "lag", "source": "kafka"}
+{"line": "2026-10-08T14:16:34.380Z INFO  config reloaded: pool_size=20 request_timeout=30s", "class": "unknown", "name": "reload", "source": "go"}
+{"line": "consumer lag 3 on topic events partition 5", "class": "unknown", "name": "lag", "source": "kafka"}
+{"line": "2026-02-27T16:23:34.201Z INFO  permissions synced for 6 roles", "class": "unknown", "name": "perms-synced", "source": "java"}
+{"line": "2026-07-09T02:46:22.388Z INFO  o.s.b.w.e.tomcat.TomcatWebServer : Tomcat started on port(s): 8081 (http) with context path ''", "class": "unknown", "name": "spring-tomcat", "source": "spring"}
+{"line": "Server running at http://localhost:4000/ | ready in 602 ms", "class": "unknown", "name": "vite", "source": "node"}
+{"line": "2026-11-18T19:47:49.623Z LOG:  database system is ready to accept connections", "class": "unknown", "name": "pg-ready", "source": "postgres"}
+{"line": "{\"t\": {\"$date\": \"2026-05-21T20:22:33.506Z\"}, \"s\": \"I\", \"c\": \"NETWORK\", \"id\": 22943, \"ctx\": \"listener\", \"msg\": \"Connection accepted\", \"attr\": {\"remote\": \"10.28.232.40:47358\", \"connectionCount\": 3}}", "class": "unknown", "name": "mongo-accept", "source": "mongo"}
+{"line": "Error: ENOSPC: no space left on device, write", "class": "full-disk", "name": "fail-full-disk", "source": "node"}
+{"line": "2026-06-20T20:41:56.777Z UTC [501] LOG:  checkpoint complete: wrote 4479 buffers (10.4%)", "class": "unknown", "name": "pg-checkpoint", "source": "postgres"}
+{"line": "x509: certificate signed by unknown authority", "class": "certificate", "name": "fail-certificate", "source": "go"}
+{"line": "Could not bind to 0.0.0.0:6379: Address already in use", "class": "port-in-use", "name": "fail-port-in-use", "source": "redis"}
+{"line": "new connection from 10.16.241.57:53434", "class": "unknown", "name": "new-conn", "source": "go"}
+{"line": "{\"t\": {\"$date\": \"2026-10-01T08:42:05.105Z\"}, \"s\": \"I\", \"c\": \"CONTROL\", \"id\": 23016, \"ctx\": \"listener\", \"msg\": \"Waiting for connections\", \"attr\": {\"port\": 27017, \"ssl\": \"off\"}}", "class": "unknown", "name": "mongo-wait", "source": "mongo"}

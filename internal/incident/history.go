@@ -293,8 +293,15 @@ func nodeReplaced(model inventory.HistoryReader, p *Incident) bool {
 	if p.Root.Kind != kube.KindNode || !hadNodeFailure(p) {
 		return false
 	}
-	if !model.Exists(p.Root) {
+	node, ok := model.Entity(p.Root)
+	if !ok {
 		return true
+	}
+	// A node still ready and in use was not replaced by a neighbour
+	// that joined beside it, as a scale-up adds while one node is out
+	// of pod addresses.
+	if !nodeLeaving(node) {
+		return false
 	}
 	for _, set := range model.RecentChangeSets(p.Opened) {
 		for _, change := range set.Changes {

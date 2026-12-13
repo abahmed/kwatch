@@ -65,9 +65,11 @@ type runtimeLifecycle struct {
 	alertmanager Alertmanager
 	auditLog     AuditLogConfig
 	heartbeat    HeartbeatMonitor
+	weekly       WeeklySummary
 	crdEnabled   bool
 	resync       time.Duration
 	oldProblem   time.Duration
+	logLines     bool
 }
 
 type runtimeScope struct {
@@ -125,9 +127,11 @@ func CompileRuntimeConfig(c *Config) RuntimeConfig {
 			alertmanager: cloneAlertmanager(c.Alertmanager),
 			auditLog:     c.AuditLog,
 			heartbeat:    c.HeartbeatMonitor,
+			weekly:       c.WeeklySummary,
 			crdEnabled:   c.CrdConfig.Enabled,
 			resync:       time.Duration(c.ResyncSeconds) * time.Second,
 			oldProblem:   oldProblemHorizon(c.OldProblemDays),
+			logLines:     c.RootCause.LogLines,
 		},
 		scope: runtimeScope{
 			allowedNamespaces:   cloneStrings(c.AllowedNamespaces),

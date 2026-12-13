@@ -125,6 +125,11 @@ const (
 	AttrDesiredReplicas      = "replicas.desired"
 	AttrMinReplicas          = "replicas.min"
 	AttrMaxReplicas          = "replicas.max"
+
+	// AttrProgressDeadlineSeconds is a Deployment's
+	// spec.progressDeadlineSeconds: how long a rollout may go without
+	// progress before the controller reports ProgressDeadlineExceeded.
+	AttrProgressDeadlineSeconds = "progress.deadline.seconds"
 )
 
 // AttrTemplateLabels are the labels of the pods a workload creates, in

@@ -1,0 +1,115 @@
+{"line": "/bin/sh: 1: /scripts/start.sh: Permission denied", "scenario": "release-script-not-executable.jsonl"}
+{"line": "Allocate failed due to no healthy devices present; cannot allocate unhealthy devices nvidia.com/gpu, which is unexpected", "scenario": "device-plugin-down-gpu-unavailable.jsonl"}
+{"line": "ERROR: relation \"orders\" already exists", "scenario": "job-failed-then-deleted-with-pods.jsonl"}
+{"line": "ERROR: relation \"orders_v2\" already exists", "scenario": "init-container-fails.jsonl"}
+{"line": "Error: model download failed: timed out", "scenario": "init-crash-loop-pages-for-hours.jsonl"}
+{"line": "Error: parse LOG_LEVEL: unknown level \"verbose\"", "scenario": "rbac-change-unrelated-crash.jsonl"}
+{"line": "Error: queue consumer: unexpected message schema version 7", "scenario": "cordoned-node-app-crash.jsonl"}
+{"line": "Error: required environment variable STRIPE_KEY is not set", "scenario": "missing-env-var-never-declared.jsonl"}
+{"line": "Error: tls: failed to load serving certificate", "scenario": "metrics-api-hpas.jsonl"}
+{"line": "FATAL: config key \"MODE\" has no value \"fast\"", "scenario": "release-crash-loop-reduced-backoff.jsonl"}
+{"line": "FATAL: could not open database connection", "scenario": "dependency-answers.jsonl"}
+{"line": "FATAL: could not open file \"/etc/postgresql/postgresql.conf\": No such file or directory", "scenario": "release-volume-hides-image-files.jsonl"}
+{"line": "FATAL: data directory has wrong ownership", "scenario": "init-waits-on-broken-service.jsonl"}
+{"line": "Failed to apply default image tag \"registry.example.com/Shop/API:2.6\": couldn't parse image name \"registry.example.com/Shop/API:2.6\": invalid reference format: repository name must be lowercase", "scenario": "release-invalid-image-name.jsonl"}
+{"line": "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'", "scenario": "crash-loop-during-node-replacement.jsonl"}
+{"line": "Pod ephemeral local storage usage exceeds the total limit of containers 64Mi.", "scenario": "pod-evicted-over-ephemeral-limit.jsonl"}
+{"line": "Startup probe failed: Get \"http://10.244.0.12:8080/healthz\": context deadline exceeded", "scenario": "startup-budget-too-short.jsonl"}
+{"line": "The node was low on resource: ephemeral-storage. Threshold quantity: 10%, available: 3%. Container app was using 40Gi, request is 0, has larger consumption of ephemeral-storage.", "scenario": "disk-hog-moves-nodes.jsonl"}
+{"line": "The node was low on resource: ephemeral-storage. Threshold quantity: 10%, available: 3%. Container app was using 41Gi, request is 0, has larger consumption of ephemeral-storage.", "scenario": "disk-hog-moves-nodes.jsonl"}
+{"line": "The node was low on resource: inodes. Threshold quantity: 5%, available: 1%.", "scenario": "crash-looping-pods-exhaust-node-inodes.jsonl"}
+{"line": "The node was low on resource: memory. Threshold quantity: 100Mi, available: 62Mi. Container app was using 7340032Ki, request is 200Mi, has larger consumption of memory.", "scenario": "page-cache-memory-pressure-evicts-reader.jsonl"}
+{"line": "Unhandled exception. Config.ConfigurationException: The configuration is invalid: setting 'Queue:License' must be specified.", "scenario": "start-error-release-liveness-137.jsonl"}
+{"line": "Unhandled exception. System.InvalidOperationException: connection string 'Default' not found", "scenario": "fix-rollout-also-fails.jsonl"}
+{"line": "Unhandled exception. System.InvalidOperationException: persistence requires connection string 'OrdersDb'.", "scenario": "release-previous-version-fails.jsonl"}
+{"line": "Unhandled exception. System.InvalidOperationException: persistence requires connection string 'ReportDb'.", "scenario": "crash-loop-before-node-drain.jsonl"}
+{"line": "chown: changing ownership of '/var/lib/api': Operation not permitted", "scenario": "release-drops-all-capabilities-chown-fails.jsonl"}
+{"line": "command '/bin/sh -c /app/warmup.sh' exited with 1: , message: \"warmup: cache host unreachable\\n\"", "scenario": "release-post-start-hook-fails.jsonl"}
+{"line": "config key DATABASE_URL is missing", "scenario": "kwatch-restart-mid-incident-no-second-page.jsonl"}
+{"line": "config key missing", "scenario": "wording-first-message-ongoing-chronic.jsonl"}
+{"line": "configuration error: DATABASE_URL is not set", "scenario": "job-pod-failure-policy-fail-job.jsonl"}
+{"line": "csi-attacher: failed to run: leader election lost", "scenario": "csi-attacher-down-pods-wait-for-attach.jsonl"}
+{"line": "database files are corrupt", "scenario": "statefulset-one-ordinal-data-corrupt.jsonl"}
+{"line": "exec /app/api: exec format error", "scenario": "exec-format-error-arm64.jsonl"}
+{"line": "exec /app/run: exec format error", "scenario": "crash-looping-pods-exhaust-node-inodes.jsonl"}
+{"line": "exec /app/warehouse: exec format error", "scenario": "exec-format-error-through-scale-down.jsonl"}
+{"line": "exec /usr/bin/sh: exec format error", "scenario": "crash-loop-pod-replaced-keeps-service.jsonl"}
+{"line": "failed to bind :443", "scenario": "ingress-controller-down-four-namespaces.jsonl"}
+{"line": "failed to dial the kubelet registration socket", "scenario": "csi-node-plugin-failing.jsonl"}
+{"line": "failed to open /var/log/pods: permission denied", "scenario": "node-agent-beside-lone-workload.jsonl"}
+{"line": "failed to serve: listen unix /var/lib/kubelet/plugins/gpu.example.com/dra.sock: bind: address already in use", "scenario": "dra-driver-down-prepare-fails.jsonl"}
+{"line": "failed to start device plugin: could not load NVML: Driver/library version mismatch", "scenario": "device-plugin-down-gpu-unavailable.jsonl"}
+{"line": "fatal: archiver lost its own dependency", "scenario": "namespace-outage-pages-once.jsonl"}
+{"line": "fatal: balancer lost its own dependency", "scenario": "namespace-outage-pages-once.jsonl"}
+{"line": "fatal: broker lost its own dependency", "scenario": "namespace-outage-pages-once.jsonl"}
+{"line": "fatal: cache lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: cannot load license from licensing.internal", "scenario": "zone-separates-replicas.jsonl"}
+{"line": "fatal: cannot reach the cloud API", "scenario": "lease-holder-crash-loops.jsonl"}
+{"line": "fatal: cannot reach the relay", "scenario": "namespace-delete-crashing-pods.jsonl"}
+{"line": "fatal: cart worker lost its socket", "scenario": "adv-co-onset-pair-minutes-apart.jsonl"}
+{"line": "fatal: connection pool exhausted", "scenario": "flapping-workload.jsonl"}
+{"line": "fatal: exporter lost its own dependency", "scenario": "namespace-outage-with-services.jsonl"}
+{"line": "fatal: flag --listen-port is required", "scenario": "new-namespace-crash-before-root-ca.jsonl"}
+{"line": "fatal: gateway lost its own dependency", "scenario": "namespace-outage-with-services.jsonl"}
+{"line": "fatal: geocoder lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: importer lost its own dependency", "scenario": "namespace-outage-with-services.jsonl"}
+{"line": "fatal: indexer lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: initialization failed (exit 1)", "scenario": "release-after-completed-rollout.jsonl"}
+{"line": "fatal: ledger lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: lost connection to journal", "scenario": "crash-loop-ready-between-crashes.jsonl"}
+{"line": "fatal: mailer lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: mapper lost its own dependency", "scenario": "namespace-outage-pages-once.jsonl"}
+{"line": "fatal: notifier lost its own dependency", "scenario": "namespace-outage-with-services.jsonl"}
+{"line": "fatal: orders worker lost its socket", "scenario": "adv-co-onset-pair-minutes-apart.jsonl"}
+{"line": "fatal: queue lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: renderer lost its own dependency", "scenario": "namespace-outage-with-services.jsonl"}
+{"line": "fatal: resolver lost its own dependency", "scenario": "namespace-outage-with-services.jsonl"}
+{"line": "fatal: sampler lost its own dependency", "scenario": "namespace-outage-pages-once.jsonl"}
+{"line": "fatal: scheduler lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "fatal: service-b worker lost its socket", "scenario": "separate-nodes-not-suspected.jsonl"}
+{"line": "fatal: startup failed (exit status 1)", "scenario": "coupled-silent-image-fault-secret.jsonl"}
+{"line": "fatal: tracker lost its own dependency", "scenario": "namespace-outage-pages-once.jsonl"}
+{"line": "fatal: unknown flag --legacy-mode", "scenario": "watch-gap-hides-rollout-start.jsonl"}
+{"line": "fatal: unsupported schema v4", "scenario": "canary-five-percent-bad-image.jsonl"}
+{"line": "fatal: uploader lost its own dependency", "scenario": "two-teams-two-pages.jsonl"}
+{"line": "fatal: validator lost its own dependency", "scenario": "two-teams-two-pages.jsonl"}
+{"line": "fatal: vault lost its own dependency", "scenario": "namespace-outage-groups.jsonl"}
+{"line": "forbidden sysctl: \"kernel.msgmax\" not allowlisted", "scenario": "release-sysctl-forbidden.jsonl"}
+{"line": "import failed: schema mismatch at row 1", "scenario": "job-on-failure-restarts-in-place-forever.jsonl"}
+{"line": "initdb: error: could not look up effective user ID 1001: user does not exist", "scenario": "release-run-as-user-without-passwd-entry.jsonl"}
+{"line": "invalid record: schema version 9 is not supported", "scenario": "job-max-failed-indexes-exceeded.jsonl"}
+{"line": "java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached (pthread_create failed: Resource temporarily unavailable)", "scenario": "workload-hits-pod-pids-limit.jsonl"}
+{"line": "level=fatal msg=\"startup check failed\"", "scenario": "adv-secret-rotated-but-invisible.jsonl"}
+{"line": "listen tcp :8080: bind: address already in use", "scenario": "release-sidecar-port-conflict.jsonl"}
+{"line": "listen tcp :80: bind: permission denied", "scenario": "release-bind-low-port-non-root.jsonl"}
+{"line": "migration 0042 failed: duplicate key value violates unique constraint", "scenario": "bare-pod-restart-never-failed.jsonl"}
+{"line": "panic: assignment to entry in nil map", "scenario": "adv-dependency-rolled-unrelated-panic.jsonl"}
+{"line": "panic: cannot reach the database", "scenario": "wake-up-crash-loop.jsonl"}
+{"line": "panic: cart cache is full", "scenario": "service-backend-flip.jsonl"}
+{"line": "panic: config: listen address is empty", "scenario": "internal-only-down.jsonl"}
+{"line": "panic: failed to join cluster: cluster id mismatch", "scenario": "crash-looping-statefulset-blocks-drain.jsonl"}
+{"line": "panic: invalid configuration value", "scenario": "scale-down-crash-loop-pages.jsonl"}
+{"line": "panic: invalid probe configuration", "scenario": "image-and-env-change-ranking.jsonl"}
+{"line": "panic: invariant violated: queue not empty at startup", "scenario": "coupled-silent-image-fault-state.jsonl"}
+{"line": "panic: listener failed", "scenario": "removed-mesh-beside-live-failure.jsonl"}
+{"line": "panic: mailer: smtp relay rejected credentials", "scenario": "spot-reclaim-after-notify.jsonl"}
+{"line": "panic: mailer: smtp relay rejected the credentials", "scenario": "notify-flap-reopens.jsonl"}
+{"line": "panic: missing key DB_PASSWORD", "scenario": "page-unchanged-for-weeks.jsonl"}
+{"line": "panic: missing key DB_PASSWORD_V2", "scenario": "ack-annotation.jsonl"}
+{"line": "panic: missing key DB_URL", "scenario": "helm-old-failure-workload-down.jsonl"}
+{"line": "panic: missing setting SERVICE_B_ADDR", "scenario": "rollout-drops-service-dependency.jsonl"}
+{"line": "panic: nil pointer", "scenario": "crash-on-arm64-node-other-error.jsonl"}
+{"line": "panic: rollup table is locked", "scenario": "cron-run-failed-then-recovered.jsonl"}
+{"line": "panic: service-a: stock service answered 503", "scenario": "hpa-resolve-while-workload-broken.jsonl"}
+{"line": "panic: service-i: ledger schema is older than the code", "scenario": "crashloop-after-announce.jsonl"}
+{"line": "panic: sync: batch window is closed", "scenario": "known-crashloop-past-boot.jsonl"}
+{"line": "panic: sync: cursor table is locked", "scenario": "known-boot-still-demotes.jsonl"}
+{"line": "panic: template: report.tmpl:14: unexpected EOF", "scenario": "pull-secret-absent-own-crash.jsonl"}
+{"line": "panic: unable to load in-cluster configuration: open /var/run/secrets/kubernetes.io/serviceaccount/token: no such file or directory", "scenario": "release-token-automount-disabled.jsonl"}
+{"line": "panic: unknown flag --queue-size", "scenario": "daemonset-gitops-release.jsonl"}
+{"line": "panic: unsupported schema version 7", "scenario": "bad-image-everywhere.jsonl"}
+{"line": "panic: worker: template cache is corrupt", "scenario": "cause-flip-stable.jsonl"}
+{"line": "refusing to start: previous cluster state found on disk, not safe to bootstrap; rejoin required", "scenario": "statefulset-ordinal-refuses-restart-after-drain.jsonl"}
+{"line": "the runtime is waiting on something new", "scenario": "unknown-waiting-reason.jsonl"}
+{"line": "warn: readiness check failed: search index not loaded", "scenario": "readiness-error-logged.jsonl"}
+{"line": "warn: request failed: Name or service not known (servce-b-api:80)", "scenario": "log-missing-service.jsonl"}

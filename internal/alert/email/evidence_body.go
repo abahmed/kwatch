@@ -18,6 +18,9 @@ const (
 // evidence, the HTML alternative; html is "" otherwise. SMTP and every
 // mail API provider send the same bodies.
 func Bodies(m notification.Message) (text, html string) {
+	if m.IsWeeklySummary() {
+		return weeklyText(m), weeklyHTML(m)
+	}
 	if m.Evidence == nil {
 		return m.MailBody(), ""
 	}

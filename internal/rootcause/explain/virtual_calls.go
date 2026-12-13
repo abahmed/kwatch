@@ -99,8 +99,12 @@ var calledRows = []Row{
 		// No Signal on the effect's text: calledModes already holds the
 		// call to the failure its own words name (endpointIn's class),
 		// and an unready pod's words are its containers' log lines,
-		// which the effect's text does not carry.
-		Effect: Side{Kind: kube.KindPod, Modes: unreadyCallers},
+		// which the effect's text does not carry. The modes are those
+		// of a shared signature: a pod liveness kills while it waits
+		// on the endpoint names it in its own log as a crash does, and
+		// the endpoint its callers fail on is a more specific cause
+		// than the words they share.
+		Effect: Side{Kind: kube.KindPod, Modes: signatureFailures},
 		// Under the cluster DNS rows: when name resolution fails for
 		// everyone, the DNS outage is the better cause.
 		Prior: 0.65, MinWorkloads: EndpointMinWorkloads,
@@ -164,7 +168,9 @@ func (v *view) calledModes(
 // address is the kubelet's call to the pod, never one the pod makes.
 const probeEvidenceLabel = "probe"
 
-// callOf is the endpoint the failing pod of id names in its errors.
+// callOf is the endpoint the failing pod of id names in its errors,
+// in any mode that may share a signature (signatureFailures): a pod
+// killed by liveness while it starts names its call in its own log.
 func (v *view) callOf(id inventory.EntityID) (endpointCall, bool) {
 	unit, ok := v.unitOf(id)
 	if !ok {
@@ -174,7 +180,7 @@ func (v *view) callOf(id inventory.EntityID) (endpointCall, bool) {
 		return cached, cached.endpoint != ""
 	}
 	var found endpointCall
-	for _, f := range v.unitFindingsIn(unit, unreadyCallers) {
+	for _, f := range v.unitFindingsIn(unit, signatureFailures) {
 		for _, text := range v.callTexts(f) {
 			call, ok := endpointIn(text)
 			if ok && !v.inCluster(endpointHost(call.endpoint), unit) {

@@ -18,6 +18,7 @@ activeProbeMonitor.tcp|json|[]|Monitors|Pro only. JSON array of TCP probe target
 activeProbeMonitor.dns|json|[]|Monitors|Pro only. JSON array of DNS probe targets.|active|
 upgrader.disableUpdateCheck|boolean|false|Operations|Disable the update notification.|active|
 telemetry.enabled|boolean|true|Operations|Send anonymous usage stats (at most weekly).|active|
+rootcause.logLines|boolean|true|Operations|Name a likely cause from the last error line when no other signal names one.|active|
 maintenance.enabled|boolean|true|Operations|Pro only. Honor maintenance annotations while preserving cluster-level alerts.|active|
 maintenance.annotation|string|kwatch.dev/maintenance|Operations|Pro only. Annotation that marks deliberate maintenance on a resource.|active|
 maintenance.untilAnnotation|string|kwatch.dev/maintenance-until|Operations|Pro only. Optional annotation containing the maintenance expiry timestamp.|active|
@@ -82,3 +83,8 @@ alertmanager.namespaces|list|null|Scope|Namespaces the receiver accepts alerts f
 alertmanager.tls.certFile|string|empty|Security|Certificate file kwatch serves on the receiver port itself (with keyFile).|active|
 alertmanager.tls.keyFile|string|empty|Security|Key file for alertmanager.tls.certFile.|active|
 alertmanager.rateLimit.perMinute|integer|60|Operations|Requests per minute the receiver accepts from one source address.|active|
+weeklySummary.enabled|boolean|false|Operations|Send one short weekly summary of what opened and resolved to one alert channel. Off unless you turn it on.|active|
+weeklySummary.day|string|monday|Operations|Day of the week the weekly summary is sent, in weeklySummary.timezone.|active|
+weeklySummary.hour|integer|9|Operations|Hour of the day the weekly summary is sent, 0 to 23, in weeklySummary.timezone.|active|
+weeklySummary.timezone|string|UTC|Operations|IANA zone for the weekly summary day and hour, for example Europe/Berlin; times inside the message stay UTC.|active|
+weeklySummary.channel|string|empty|Operations|Name of the one configured alert channel that gets the weekly summary; empty uses the first configured channel.|active|

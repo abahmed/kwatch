@@ -51,7 +51,7 @@ func titled(t *testing.T) (*Manager, *Incident) {
 		p.Members[k] = f
 	}
 	m.incidents = map[string]*Incident{"a": p}
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 	require.Len(t, m.TakeUntitled(), 1)
 	return m, p
 }
@@ -64,7 +64,7 @@ func TestRecoveryNeverRetitles(t *testing.T) {
 	delete(p.Members, k)
 	p.Mode = "FailedPreStopHook"
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Empty(t, m.TakeUntitled())
 }
@@ -75,7 +75,7 @@ func TestNewFailureRetitles(t *testing.T) {
 	k, f := titleMember("CrashLoopBackOff", detection.ModeCrashLoop)
 	p.Members[k] = f
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Len(t, m.TakeUntitled(), 1)
 }
@@ -89,7 +89,7 @@ func TestRestoredTitleIsTheBaseline(t *testing.T) {
 		Members: map[detection.Key]detection.Finding{k: f}}
 	m.incidents = map[string]*Incident{"a": p}
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Empty(t, m.TakeUntitled())
 }
@@ -103,12 +103,12 @@ func TestNamingEvidenceRetitles(t *testing.T) {
 	f.Evidence = []detection.Evidence{{Label: "node", Value: "n1"}}
 	p.Members[k] = f
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 	require.Len(t, m.TakeUntitled(), 1)
 
 	f.Evidence = nil
 	p.Members[k] = f
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 	assert.Empty(t, m.TakeUntitled(), "evidence that went away")
 }
 
@@ -120,7 +120,7 @@ func TestMovedMemberRetitles(t *testing.T) {
 	delete(p.Members, k)
 	p.Pending.reshaped = true
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Len(t, m.TakeUntitled(), 1)
 	assert.False(t, p.Pending.reshaped, "titled once")

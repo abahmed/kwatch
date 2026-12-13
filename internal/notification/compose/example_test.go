@@ -44,7 +44,8 @@ func ExampleWriter_Write() {
 	fmt.Println(lines.Replace(message.Note))
 	// Output:
 	// 🔴 service-b in shop is crash looping.
-	// Cause not found yet: nothing outside it points to one,
+	// Likely cause: a configuration value the program cannot read.
+	// Nothing outside it points elsewhere,
 	// so look at the app itself.
 	// It fails with "panic: STRIPE_KEY is not set".
 	// To read the output of the last crash,

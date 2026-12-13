@@ -131,6 +131,11 @@ func (o LifecycleRuntime) Heartbeat() HeartbeatMonitor {
 	return o.values.heartbeat
 }
 
+// WeeklySummary returns the weekly summary settings.
+func (o LifecycleRuntime) WeeklySummary() WeeklySummary {
+	return o.values.weekly
+}
+
 // CRDEnabled reports whether KwatchConfig resources overlay the config.
 func (o LifecycleRuntime) CRDEnabled() bool { return o.values.crdEnabled }
 
@@ -144,6 +149,10 @@ func (o LifecycleRuntime) ResyncInterval() time.Duration {
 func (o LifecycleRuntime) OldProblem() time.Duration {
 	return o.values.oldProblem
 }
+
+// LogLines reports whether a likely cause may be named from the last
+// error line (rootcause.logLines).
+func (o LifecycleRuntime) LogLines() bool { return o.values.logLines }
 
 // Scope returns the scope policy. Accessors copy on read.
 func (r RuntimeConfig) Scope() ScopeRuntime {

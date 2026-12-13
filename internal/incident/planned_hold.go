@@ -26,16 +26,21 @@ const plannedOwnerHops = 4
 // scaling (scaleSideModes) on one. The hold lasts until PlannedGrace
 // after the scale-up that followed was over: what still fails then did
 // not come back, and is told as usual. One that clears meanwhile
-// closes without a message.
+// closes without a message. A scheduled scale-up holds the same way
+// what it explains, the nodes it added included (planned_wake.go).
 func (m *Manager) plannedHoldEnd(p *Incident) (time.Time, bool) {
 	if p.State != Settling || m.model == nil {
 		return time.Time{}, false
 	}
-	down, end, ok := m.plannedDown(p.Opened)
-	if !ok || !m.plannedExplains(p, down) {
-		return time.Time{}, false
+	if down, end, ok := m.plannedDown(p.Opened); ok &&
+		m.plannedExplains(p, down) {
+		return end, true
 	}
-	return end, true
+	if up, end, ok := m.plannedUp(p.Opened); ok &&
+		m.plannedExplains(p, up) {
+		return end, true
+	}
+	return time.Time{}, false
 }
 
 // plannedSettle is how long a settling incident a scheduled scale-down
@@ -79,10 +84,10 @@ func (m *Manager) plannedDown(
 }
 
 // plannedExplains reports an incident whose every failure the
-// scale-down down explains.
-func (m *Manager) plannedExplains(p *Incident, down PlannedOp) bool {
-	rooted := m.plannedSubject(p.Root, down) ||
-		(p.Cause != nil && m.plannedSubject(p.Cause.Root, down))
+// scheduled operation op explains.
+func (m *Manager) plannedExplains(p *Incident, op PlannedOp) bool {
+	rooted := m.plannedRoot(p.Root, op) ||
+		(p.Cause != nil && m.plannedRoot(p.Cause.Root, op))
 	found := false
 	for _, s := range p.Members {
 		if s.Advisory {
@@ -90,26 +95,38 @@ func (m *Manager) plannedExplains(p *Incident, down PlannedOp) bool {
 		}
 		found = true
 		if s.Entity.Kind == kube.KindNode {
-			if !m.plan.down[s.Entity] {
+			if !m.plannedNode(s.Entity, op) {
 				return false
 			}
 			continue
 		}
-		if !rooted && !m.plannedSide(s, down) {
+		if !rooted && !m.plannedSide(s, op) {
 			return false
 		}
 	}
 	return found
 }
 
-// plannedSubject reports a node the scale-down removed or a workload it
-// scaled, or a pod or ReplicaSet of one.
-func (m *Manager) plannedSubject(id inventory.EntityID, down PlannedOp) bool {
+// plannedRoot reports a root that explains every failure of its
+// incident: any subject of a scale-down, but only a node a scale-up
+// added. A workload a scale-up started that fails for itself, a crash
+// loop say, is no effect of the scale-up and is told as usual.
+func (m *Manager) plannedRoot(id inventory.EntityID, op PlannedOp) bool {
+	if !op.Down && id.Kind != kube.KindNode {
+		return false
+	}
+	return m.plannedSubject(id, op)
+}
+
+// plannedSubject reports a node the operation removed or added or a
+// workload it scaled, or a pod or ReplicaSet of one.
+func (m *Manager) plannedSubject(id inventory.EntityID, op PlannedOp) bool {
 	if id.Kind == kube.KindNode {
-		return m.plan.down[id]
+		return m.plannedNode(id, op)
 	}
 	for range plannedOwnerHops {
-		if m.plan.down[id] || slices.Contains(down.Workloads, id.String()) {
+		if (op.Down && m.plan.down[id]) ||
+			slices.Contains(op.Workloads, id.String()) {
 			return true
 		}
 		owner, ok := inventory.Owner(m.model, id)
@@ -122,9 +139,9 @@ func (m *Manager) plannedSubject(id inventory.EntityID, down PlannedOp) bool {
 }
 
 // plannedSide reports a scaling side effect (scaleSideModes) on what
-// the scale-down touched: its own subject, or pods on a node it
-// removed.
-func (m *Manager) plannedSide(s detection.Finding, down PlannedOp) bool {
+// the operation touched: its own subject, or pods on a node it removed
+// or added.
+func (m *Manager) plannedSide(s detection.Finding, op PlannedOp) bool {
 	mode := s.Mode
 	if mode == "" {
 		mode = detection.ModeFor(s.Reason)
@@ -132,13 +149,13 @@ func (m *Manager) plannedSide(s detection.Finding, down PlannedOp) bool {
 	if !scaleSideModes[mode] {
 		return false
 	}
-	if m.plannedSubject(s.Entity, down) {
+	if m.plannedSubject(s.Entity, op) {
 		return true
 	}
 	for _, pod := range podsBehind(m.model, s.Entity) {
 		for _, node := range m.model.Related(pod, inventory.RunsOn,
 			inventory.Outgoing) {
-			if m.plan.down[node] {
+			if m.plannedNode(node, op) {
 				return true
 			}
 		}

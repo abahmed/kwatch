@@ -35,9 +35,11 @@ func (m *Manager) logOpened() {
 
 // sendsAt says when p's first message is due, or "never" for a silent
 // incident: after its settle window, or after the restore grace that
-// holds it (restore_hold.go). p was opened in this Apply, so its
-// opening time is now. A later finding can still change the tier and
-// the time.
+// holds it (restore_hold.go). p was opened or revived in this Apply
+// (reopen.go): the settle counts from p.Opened, which is now unless a
+// crash loop's return revived it, which keeps its earlier opening
+// (revive.go), so the time can already be past. A later finding can
+// still change the tier and the time.
 func (m *Manager) sendsAt(p *Incident) string {
 	if p.Tier == Silent {
 		return "never"

@@ -65,6 +65,7 @@ func (m *Manager) tickOne(id string, now time.Time) (d Decision, ok bool) {
 		clampToNow(p, now)
 		p.causes.note(causeIdentity(p), now)
 		d, ok = m.advance(p, now)
+		m.subjectAfterGrace(p, now)
 		m.observe(p, now)
 		if p.State == Resolved && m.incidents[id] == p {
 			m.markResolved(p)

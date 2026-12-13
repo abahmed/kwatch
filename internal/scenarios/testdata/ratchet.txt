@@ -239,6 +239,7 @@ encryption-key-dropped-old-secrets-unreadable unknown
 encryption-provider-down-secret-reads-fail unknown
 endpoint-answers-probe-three-workloads unknown
 endpoint-slice-lists-pods-that-are-gone unknown
+endpoint-start-liveness-first found-high
 endpointslice-writes-refused-by-quota self
 ephemeral-debug-container-fails-quiet quiet
 ephemeral-volume-claim-refused-by-quota self

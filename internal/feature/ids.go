@@ -50,6 +50,7 @@ const (
 	CustomTemplates      ID = "delivery.templates"
 	AuditLog             ID = "delivery.audit-log"
 	Heartbeat            ID = "delivery.heartbeat"
+	WeeklySummary        ID = "delivery.weekly-summary"
 	RBACAudit            ID = "security.rbac-audit"
 	AlertmanagerReceiver ID = "alertmanager-receiver"
 	DashboardMCP         ID = "dashboard.mcp"

@@ -52,7 +52,7 @@ var workloadConfigRows = []Row{
 		Prior: 0.8, Inside: true, Refutable: true,
 	},
 	{
-		Name: "startup-budget-too-short",
+		Name: RuleStartupBudgetTooShort,
 		Cause: Side{Group: AnyGroup, Kind: AnyKind,
 			Modes: []detection.Mode{ModeStartupBudgetShort}},
 		Link: LinkSelf,
@@ -61,6 +61,7 @@ var workloadConfigRows = []Row{
 			detection.ModeRestarting, detection.ModeNotReady),
 		Prior: 0.75, Inside: true,
 	},
+	deadlineConfigRow,
 }
 
 // selfConfigModes are the pseudo modes of effect's own configuration.
@@ -75,6 +76,7 @@ func (v *view) selfConfigModes(effect inventory.EntityID) []modeHealth {
 	modes := v.podConfigModes(effect)
 	modes = append(modes, v.claimConfigModes(effect)...)
 	modes = append(modes, v.dependencyModes(effect)...)
+	modes = append(modes, v.deadlineConfigModes(effect)...)
 	for _, id := range containers {
 		modes = append(modes, v.containerConfigModes(id, effect)...)
 	}
@@ -194,7 +196,11 @@ func (v *view) readyStartup(effect inventory.EntityID) (time.Duration, bool) {
 // workloadPods lists the pods of pod's top owner: its own ReplicaSet's
 // pods and those of the owner's other ReplicaSets, sampled.
 func (v *view) workloadPods(pod inventory.EntityID) []inventory.EntityID {
-	root := rootcause.TopOwner(v.s.Model, pod)
+	return v.podsUnder(rootcause.TopOwner(v.s.Model, pod))
+}
+
+// podsUnder lists the pods of root and of its ReplicaSets, sampled.
+func (v *view) podsUnder(root inventory.EntityID) []inventory.EntityID {
 	var out []inventory.EntityID
 	frontier := []inventory.EntityID{root}
 	for depth := 0; depth < 2 && len(frontier) > 0; depth++ {
