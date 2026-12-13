@@ -162,6 +162,13 @@ type Pending struct {
 	// again (deleted_failing.go). Both in memory only.
 	titledFor   *titleSet
 	goneFailing inventory.EntityID
+	// subjectChecked: the title's subject was set in this session or
+	// checked once since the restore (problem_subject.go).
+	// subjectDeferred: the check waits for the restore grace to end.
+	// savedBack are the saved members back in this run. In memory only.
+	subjectChecked  bool
+	subjectDeferred bool
+	savedBack       map[inventory.EntityID]bool
 }
 
 // ScheduleReopenUpdate owes a "failing again" update, due after the

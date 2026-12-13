@@ -190,13 +190,6 @@
     if (KW.go && location.pathname + location.search !== url) KW.go(url);
   }
 
-  // A click on a notification while a tab is open moves that tab.
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.addEventListener("message", function (e) {
-      if (e.data && e.data.kwatch === "open") open(e.data.url);
-    });
-  }
-
   KW.push = { supported: supported, subscribe: subscribe,
     unsubscribe: unsubscribe, forget: forget, check: check, test: test, show: show,
     close: close,

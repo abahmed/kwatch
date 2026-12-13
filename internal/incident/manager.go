@@ -254,6 +254,9 @@ func (inc *Incident) note(at time.Time, text string) {
 func (inc *Incident) noteAbout(
 	at time.Time, text string, about *inventory.EntityID,
 ) {
+	if inc.notedAt(at, text, about) {
+		return
+	}
 	inc.Timeline = append(inc.Timeline,
 		Event{At: at, Text: text, Entity: about})
 	inc.sent.noted++

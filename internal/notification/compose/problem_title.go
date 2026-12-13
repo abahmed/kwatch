@@ -43,6 +43,33 @@ func (w Writer) ProblemTitles(
 	if len(p.Members) == 0 {
 		return "", ""
 	}
+	w.Cluster, w.Dashboard = "", nil
+	d := problemDecision(p, names)
+	title := strings.TrimSpace(w.write(d, now, nil).Title)
+	return clipTo(title, maxProblemTitle), clipTo(title, maxFullTitle)
+}
+
+// ProblemSubject is the object ProblemTitles leads with: the entity
+// leadSubject picks for the same announcement. The incident keeps it to
+// write the title again once that object is no longer part of it. Zero
+// for an incident with no member to lead with.
+func (w Writer) ProblemSubject(
+	p incident.Incident, names map[inventory.Kind]string, now time.Time,
+) inventory.EntityID {
+	if len(p.Members) == 0 {
+		return inventory.EntityID{}
+	}
+	d := problemDecision(p, names)
+	if w.Community {
+		d, _ = w.communityOf(d, now)
+	}
+	return leadSubject(gatherFacts(d, now, nil))
+}
+
+// problemDecision is the announcement a problem title is the lead of.
+func problemDecision(
+	p incident.Incident, names map[inventory.Kind]string,
+) incident.Decision {
 	if p.State != incident.Open && p.State != incident.Flapping {
 		// Written as it is while open: a settling incident has the
 		// same lead, a resolved one would read as a recovery. A
@@ -52,9 +79,7 @@ func (w Writer) ProblemTitles(
 	}
 	d := incident.Decision{Action: incident.Announce, Incident: p}
 	d.Facts.KindNames = names
-	w.Cluster, w.Dashboard = "", nil
-	title := strings.TrimSpace(w.write(d, now, nil).Title)
-	return clipTo(title, maxProblemTitle), clipTo(title, maxFullTitle)
+	return d
 }
 
 // clipTitle cuts title to at most maxProblemTitle characters on a word

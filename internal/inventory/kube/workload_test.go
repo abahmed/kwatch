@@ -60,6 +60,24 @@ func TestDeploymentWithReplicasRecordsNoSpecWrite(t *testing.T) {
 	assert.False(t, found)
 }
 
+// A Deployment's progress deadline is kept when the spec sets it, so a
+// deadline shorter than the workload's starts can be told apart from a
+// rollout that does not progress.
+func TestDeploymentRecordsItsProgressDeadline(t *testing.T) {
+	d := deployment("d1")
+	deadline := int32(60)
+	d.Spec.ProgressDeadlineSeconds = &deadline
+
+	desc, _ := kube.DeploymentSchema().Describe(d)
+
+	got, ok := desc.Attributes[kube.AttrProgressDeadlineSeconds].AsNumber()
+	assert.True(t, ok)
+	assert.Equal(t, 60.0, got)
+	desc, _ = kube.DeploymentSchema().Describe(deployment("d2"))
+	_, found := desc.Attributes[kube.AttrProgressDeadlineSeconds]
+	assert.False(t, found, "an unset deadline is not invented")
+}
+
 func TestStatefulSetSchemaDescribe(t *testing.T) {
 	ss := statefulSet("ss1")
 	schema := kube.StatefulSetSchema()

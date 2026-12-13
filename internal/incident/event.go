@@ -25,3 +25,26 @@ type Event struct {
 	// reworded, and did not recover.
 	StillFailing bool `json:",omitempty"`
 }
+
+// notedAt reports an event that says text about the same entity at the
+// same instant already on the timeline. Several members moving together
+// each wrote "cause revised: now explained by X" at one instant, so one
+// revision showed as six identical lines and crowded out history.
+func (inc *Incident) notedAt(
+	at time.Time, text string, about *inventory.EntityID,
+) bool {
+	for i := len(inc.Timeline) - 1; i >= 0; i-- {
+		e := inc.Timeline[i]
+		if !e.At.Equal(at) {
+			return false
+		}
+		if e.Text == text && sameEntity(e.Entity, about) {
+			return true
+		}
+	}
+	return false
+}
+
+func sameEntity(a, b *inventory.EntityID) bool {
+	return a == b || a != nil && b != nil && *a == *b
+}

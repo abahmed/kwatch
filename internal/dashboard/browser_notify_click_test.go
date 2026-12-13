@@ -38,13 +38,12 @@ const swClickScript = `(async (url, tabs, mode) => {
   return log.join("\n");
 })`
 
-// A click on a notification closes it and brings kwatch forward on the
-// notification's page: a new tab when none is open, the open kwatch tab
-// (which moves there itself) otherwise, the tab already on that page
-// as it is, and a new tab when the open one can't be focused, or when
-// the browser stays behind another app after the focus (a new tab is
-// what brings it forward). A link that leaves the dashboard opens the
-// Overview instead.
+// A click on a notification closes it and opens the notification's
+// page in a new tab, whatever kwatch tabs are open: only a new tab is
+// sure to bring the browser forward (focusing an open tab can leave it
+// behind another app while it reports the tab focused). No open tab is
+// focused or moved. A link that leaves the dashboard opens the Overview
+// instead.
 func TestBrowserNotificationClickOpensKwatch(t *testing.T) {
 	ctx, srv := browserSetup(t)
 	tab, _ := browserTab(t, ctx)
@@ -66,17 +65,15 @@ func TestBrowserNotificationClickOpensKwatch(t *testing.T) {
 		{"no tab", "/issues/inc-001", "[]", "",
 			"close\nopen " + o + "/issues/inc-001"},
 		{"a tab elsewhere", "/issues/inc-001", `["/activity"]`, "",
-			"close\nfocus /activity\nmessage open /issues/inc-001"},
+			"close\nopen " + o + "/issues/inc-001"},
 		{"a tab on it", "/issues/inc-001",
 			`["/activity", "/issues/inc-001"]`, "",
-			"close\nfocus /issues/inc-001"},
+			"close\nopen " + o + "/issues/inc-001"},
 		{"the test one", "/", `["/issues"]`, "",
-			"close\nfocus /issues\nmessage open /"},
-		{"focus refused", "/", `["/issues"]`, "fails",
-			"close\nfocus /issues\nopen " + o + "/"},
+			"close\nopen " + o + "/"},
 		{"browser behind another app", "/issues/inc-001",
 			`["/activity"]`, "behind",
-			"close\nfocus /activity\nopen " + o + "/issues/inc-001"},
+			"close\nopen " + o + "/issues/inc-001"},
 		{"another site", "//example.com/x", "[]", "",
 			"close\nopen " + o + "/"},
 	}

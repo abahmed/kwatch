@@ -49,7 +49,7 @@ var placeRules = []placeRule{
 	{"memory-limit-too-low", Snapshot.memoryLimitPlace},
 	{"ephemeral-limit-too-low", Snapshot.ephemeralLimitPlace},
 	{"probe-port-mismatch", Snapshot.probePortPlace},
-	{"startup-budget-too-short", Snapshot.startupBudgetPlace},
+	{RuleStartupBudgetTooShort, Snapshot.startupBudgetPlace},
 	{RuleLivenessShorterThanStart, Snapshot.livenessPlace},
 	{RuleLivenessKillsBeforeReady, Snapshot.livenessPlace},
 	{"autoscaling-limit-unavailable", Snapshot.hpaMaxPlace},

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 )
@@ -73,14 +74,21 @@ func appendNew(list []string, s string) []string {
 // earlier session (restored, so without the key it was titled for)
 // takes its current key as the baseline and keeps the members its
 // title was saved for: one of them now in another incident re-titles
-// it. Only a live incident with a failing member is titled: the
-// composer has nothing to say about one without.
-func (m *Manager) noteProblem(p *Incident) {
+// it. A title whose subject is no longer part of the incident is
+// written again, once (subjectLeft). Only a live incident with a
+// failing member is titled: the composer has nothing to say about one
+// without.
+func (m *Manager) noteProblem(p *Incident, now time.Time) {
+	noteSavedBack(p)
 	if p.State == Resolved || !hasFailingMember(p) {
 		return
 	}
 	// Failing again: a deletion noted before ended nothing.
 	p.Pending.goneFailing = inventory.EntityID{}
+	if subjectLeft(p, m.inGrace(p, now)) {
+		m.queueTitle(p.ID)
+		return
+	}
 	key := problemKey(p)
 	if p.problemKey == "" && p.Problem != "" && !p.Pending.reshaped {
 		was := p.Pending.titledFor
@@ -184,14 +192,11 @@ func (m *Manager) SetSteps(id string, steps []FixStep) {
 }
 
 // SetProblem stores the problem title of incident id, bounded for a
-// list, and full, the same title uncut. An empty title keeps the earlier
-// ones. No-op for an unknown incident.
+// list, and full, the same title uncut, with no known subject (see
+// SetProblemAbout). An empty title keeps the earlier ones. No-op for an
+// unknown incident.
 func (m *Manager) SetProblem(id, title, full string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if p := m.incidents[id]; p != nil && title != "" {
-		p.Problem, p.ProblemFull = title, full
-	}
+	m.SetProblemAbout(id, title, full, inventory.EntityID{})
 }
 
 // Title is the incident's problem title, or, for a record saved before

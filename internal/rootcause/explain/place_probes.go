@@ -50,8 +50,12 @@ func (s Snapshot) livenessPlace(c Cause) *detection.Place {
 
 // startupBudgetPlace is the probe whose budget is shorter than the
 // start: the startup probe when there is one, else the readiness probe,
-// the same one the budget attribute adds up.
+// the same one the budget attribute adds up; or, for a rollout that
+// missed its deadline, the Deployment's progress deadline.
 func (s Snapshot) startupBudgetPlace(c Cause) *detection.Place {
+	if place := s.deadlinePlace(c); place != nil {
+		return place
+	}
 	for _, container := range s.containersOf(c) {
 		if _, ok := attrNumber(container, kube.AttrProbeBudget); !ok {
 			continue

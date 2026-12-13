@@ -137,13 +137,16 @@ another that closed), and then nobody would be told.
   scale-downs (five workloads set to 0 and/or three nodes that stopped
   reporting or were removed, each within `kube.ScaleDownSpan` of the one
   before) and mass scale-ups (wake-ups) it saw: at most
-  `plannedMaxOps` (32) of them, for at most five days, saved with the
+  `plannedMaxOps` (32) of them, for at most nine days, saved with the
   digest state (`DigestState.Planned`) so a restart keeps it
-  (`incident/planned_ops.go`). One that begins within `PlannedTolerance`
-  (30m) of the time of day of the same kind of operation on at least
-  `PlannedMinDays` (2) of the previous `PlannedDays` (3) days is
-  scheduled: a cluster put to sleep every evening and woken every
-  morning. Nothing is predicted: only operations seen are compared, so
+  (`incident/planned_ops.go`). A run of an operation is an earlier one
+  of the same kind begun within `PlannedTolerance` (30m) of its time of
+  day, on an earlier day. One with at least `PlannedMinDays` (2) runs
+  among its previous `PlannedRuns` (3), none older than `PlannedDays`
+  (7) days, is scheduled: a cluster put to sleep every evening and
+  woken every morning, including one left off on some days, whose
+  first wake-up after them is compared with the runs before (days
+  without a run are skipped). Nothing is predicted: only operations seen are compared, so
   the first days (and a schedule that moves by more than the tolerance,
   such as a local-time schedule on the day clocks change) are treated as
   before. While a scheduled scale-down's effect lasts, until
@@ -159,7 +162,8 @@ another that closed), and then nobody would be told.
   morning's wake-up hold is unchanged. Each scheduled operation costs one
   low-priority digest line, instead of the wake-up line for a scale-up:
   "Scheduled scale-down at 18:02 UTC (seen at this time on 3 of the last
-  3 days): 27 workloads, 4 nodes." The dashboard shows a held incident
+  3 days): 27 workloads, 4 nodes.", counting back further when the
+  oldest run compared is older. The dashboard shows a held incident
   as held while the cluster scales (`Timers.ScalingHeld`). Community
   keeps the history only while kwatch runs.
 - **Restart.** Incidents are saved and restored. Until its model is

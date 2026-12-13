@@ -127,6 +127,9 @@ type Incident struct {
 	Problem, ProblemFull string
 	// problemKey is what Problem was written for; see problemKey.
 	problemKey string
+	// titleSubject is the object Problem leads with, while it is part
+	// of the incident (problem_subject.go). Persisted.
+	titleSubject inventory.EntityID
 	// DocsLink is the configured runbook link the last message named,
 	// empty when none was configured.
 	DocsLink string
@@ -275,6 +278,9 @@ type Incident struct {
 	causeFindings map[string]struct{}
 	// causes keeps a flip-flopping cause from being news (cause_told.go).
 	causes causeMemory
+	// causeFlips are the cause switches noted lately (cause_set.go).
+	// Not persisted: a restart notes each switch once more.
+	causeFlips []causeFlip
 	// impactPeak is the largest impact size seen. The fingerprint reads it,
 	// so impact that shrinks while failures churn is not news.
 	impactPeak int
