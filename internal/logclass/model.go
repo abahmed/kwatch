@@ -98,7 +98,6 @@ func (m *Model) members0(p []byte, seeds int) error {
 	return nil
 }
 
-
 // Probabilities are the mean softmax of the networks for the buckets of
 // one line.
 func (m *Model) probabilities(buckets []uint32) []float32 {
