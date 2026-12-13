@@ -230,7 +230,7 @@ func library() []scenario {
 		gap2Scenarios(), gap3Scenarios(),
 		gap4aScenarios(), gap4bScenarios(),
 		gap5aScenarios(), gap5bScenarios(), gap67Scenarios(),
-		gap10Scenarios(),
+		gap10Scenarios(), netpolAcmeScenarios(),
 		gap17Scenarios(), gap24Scenarios(),
 		removedControllerScenarios(), removedInstallScenarios(),
 		slowRecurrenceScenarios(), poolLateOnsetScenarios(),

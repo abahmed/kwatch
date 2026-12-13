@@ -47,6 +47,7 @@ func (v *view) virtualHops(id inventory.EntityID) []hop {
 		out = append(out, v.allAdmitHops(id)...)
 	}
 	out = append(out, v.isolationHops(id)...)
+	out = append(out, v.loggedCallHops(id)...)
 	if id.Kind == kube.KindService {
 		out = append(out, v.backendHops(id)...)
 		out = append(out, v.webhookHops(id)...)

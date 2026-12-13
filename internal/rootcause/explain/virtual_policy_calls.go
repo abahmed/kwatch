@@ -75,6 +75,11 @@ func (v *view) policyCallHops(pod inventory.EntityID) []hop {
 	if !v.unitGate(pod) {
 		return nil
 	}
+	return v.blockHops(pod)
+}
+
+// blockHops are the policies that stop a call the pod makes.
+func (v *view) blockHops(pod inventory.EntityID) []hop {
 	if v.blocks == nil {
 		v.blocks = map[blockKey]blockedCall{}
 	}
@@ -109,6 +114,9 @@ func (v *view) blockModes(
 	policy, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
 	pod, ok := v.unitOf(effect)
+	if !ok {
+		pod, ok = v.loggedCaller(effect)
+	}
 	if !ok || link != LinkDenies || len(v.changesOf(policy)) == 0 {
 		return nil
 	}

@@ -1,0 +1,20 @@
+10:05:15 roll-up
+🟠 kwatch (prod-eu-1) found three new problems at the same time. Certificate shop-tls-1 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Certificate shop-tls-2 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Certificate shop-tls-3 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found three new problems at the same time.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
+|
+| **Problems**
+| - Certificate **shop-tls-1** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
+| - Certificate **shop-tls-2** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
+| - Certificate **shop-tls-3** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
+|
+| *Each one alerts on its own when it changes or resolves.*
+10:11:15 settled
+🟠 Ingress shop in shop (prod-eu-1) is failing because secret shop-tls does not exist. Fix: renew or replace the TLS secret of ingress/shop (now shop-tls). To see where the pods use the Secret and which keys they expect from it, run kubectl get pods -o yaml -n shop | grep -n -B2 -E '(name|secretName): shop-tls$'
+🟠 Ingress shop in shop (prod-eu-1) is failing because secret shop-tls does not exist.
+| 🟠 Ingress **shop** in **shop** (**prod-eu-1**) is failing because secret **shop-tls** does not exist.
+| Fix: renew or replace the TLS secret of ingress/shop (now **shop-tls**).
+| To see where the pods use the Secret and which keys they expect from it, run
+| ```
+| kubectl get pods -o yaml -n shop | grep -n -B2 -E '(name|secretName): shop-tls$'
+| ```

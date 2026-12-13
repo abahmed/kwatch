@@ -193,6 +193,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | LeaseStale | degraded | `LeaseStale` | `lease` |
 | LoadBalancer.SyncFailed | degraded | `LoadBalancerSyncFailed` | `loadbalancer` |
 | LoadBalancerPending | degraded | `LoadBalancerProvisioning` | `loadbalancer_wait` |
+| LogCallFailing | degraded | `LogCallsFailing` | `log_calls_failing` |
 | LogServiceMissing | degraded | `LogServiceMissing` | `log_missing_service` |
 | MemoryHigh | varies | `ContainerMemoryUsageHigh` | `resources` |
 | MemoryOvercommitted | degraded | `NodeMemoryOvercommitted` | `node_commitment` |

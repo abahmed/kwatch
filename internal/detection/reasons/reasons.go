@@ -206,6 +206,10 @@ const (
 	// LogServiceMissing is a workload whose log keeps failing to resolve
 	// the name of a Service of the cluster that does not exist.
 	LogServiceMissing = "LogServiceMissing"
+	// LogCallsFailing is a workload whose pods are Running and Ready
+	// while their log keeps reporting calls that time out or are
+	// refused.
+	LogCallsFailing = "LogCallsFailing"
 	// ReleaseRegression is a Deployment whose new revision restarts far
 	// more often than the revision it replaced did.
 	ReleaseRegression = "ReleaseRegression"

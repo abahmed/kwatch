@@ -1,0 +1,8 @@
+10:09:35 settled
+🟠 checkout is failing in orders (prod-eu-1), likely caused by the 10:06 UTC creation of network policy own-namespace-only. To see the object's state and events, run kubectl describe deployment checkout -n orders
+🟠 checkout is failing in orders (prod-eu-1), likely caused by the 10:06 UTC creation of network policy own-namespace-only.
+| 🟠 **checkout** is failing in **orders** (**prod-eu-1**), likely caused by the 10:06 UTC creation of network policy **own-namespace-only**.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment checkout -n orders
+| ```

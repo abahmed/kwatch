@@ -1,0 +1,15 @@
+{
+  "name": "netpol-silent-dns-blocked",
+  "description": "An egress NetworkPolicy allows only its own namespace, so checkout cannot reach CoreDNS; its pods stay Ready and only the log shows lookup timeouts.",
+  "root": "networkpolicy/orders/own-namespace-only",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "cluster-dns//cluster-dns",
+    "deployment/kube-system/coredns",
+    "deployment/orders/checkout",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

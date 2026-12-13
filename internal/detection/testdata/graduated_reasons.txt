@@ -190,6 +190,7 @@ LivenessKilled
 LivenessProbeFailed
 LoadBalancerProvisioning
 LoadBalancerSyncFailed
+LogCallsFailing
 LogErrorBurst
 MaxFailedIndexesExceeded
 MemoryPressure

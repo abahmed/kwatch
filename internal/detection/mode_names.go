@@ -86,6 +86,7 @@ const (
 	ModeReleaseRegression      Mode = "ReleaseRegression"
 	ModeErrorBurst             Mode = "ErrorBurst"
 	ModeLogServiceMissing      Mode = "LogServiceMissing"
+	ModeLogCallFailing         Mode = "LogCallFailing"
 	ModeLeaseStale             Mode = "LeaseStale"
 	ModeDeprecatedAPI          Mode = "DeprecatedAPI"
 	ModeAPIServerErrors        Mode = "APIServer.Errors"
