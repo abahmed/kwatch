@@ -1,0 +1,18 @@
+{
+  "name": "endpoint-start-liveness-first",
+  "description": "Services killed by liveness at start-up, then others crash-looping, all log one error line naming the host outside the cluster they cannot reach.",
+  "root": "external-endpoint//state.example.internal:7700",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "failure-signature//unhandled exception. connectionexception: it was not possible to connect to the",
+    "deployment/shop/cart",
+    "deployment/shop/orders",
+    "deployment/media/thumbs",
+    "deployment/service-c/ledger",
+    "deployment/service-c/invoicer"
+  ],
+  "tail": "10m0s"
+}

@@ -41,7 +41,7 @@ read the header there for how they relate.
 | `kube.WakeQuiet` / `WakeMax` | 10m / 30m | a wake-up ends this long after its last start, or at most this long after its first |
 | `kube.ScaleDownSpan` | 15m | workloads set to 0 this close together are one planned scale-down |
 | `kube.LeftBehindGrace` | 15m | a routed workload a planned scale-down set to 0 and the following wake-up left at 0 is told this long after that wake-up was over |
-| incident `PlannedDays` / `PlannedMinDays` / `PlannedTolerance` | 3 / 2 / 30m | a mass scale-down or scale-up seen at the same time of day (± the tolerance) on this many of the previous days is a scheduled operation |
+| incident `PlannedRuns` / `PlannedMinDays` / `PlannedDays` / `PlannedTolerance` | 3 / 2 / 7 / 30m | a mass scale-down or scale-up with at least `PlannedMinDays` of its previous `PlannedRuns` runs (the same kind begun at the same time of day, ± the tolerance, on an earlier day; days without one are skipped) at most `PlannedDays` days old is a scheduled operation |
 | incident `PlannedGrace` | 15m | what a scheduled scale-down explains stays held until this long after the scale-up that followed it was over (24h when none does) |
 | announce `OngoingEvery` | 6h | an open digest problem that came back is listed again after this long, even when no other digest is due |
 

@@ -49,11 +49,9 @@ func (s Snapshot) Record(c Cause) rootcause.CauseRecord {
 		change := latestEdit(blamed)
 		out.Change = &change
 		out.ChangeGap = changeGap(change, c.Onset)
-		if w, ok := blamedWorkload(s.Model, change, c.Covers); ok {
-			out.RollbackRevision = rollbackRevision(s.Model, w)
-			out.PreviousServed = s.previousServed(w)
+		if s.undoable(c, blamed) {
+			s.rollbackFacts(&out, c, change)
 		}
-		out.HelmRollbackRevision = helmGoodRevision(s.Model, change)
 		if s.previousFails(change, c.Covers) {
 			out.Change, out.RollbackRevision = nil, ""
 			out.PreviousServed, out.PreviousFails = false, true
@@ -87,4 +85,21 @@ func recordHops(hops []Hop) []rootcause.Hop {
 		out = append(out, rootcause.Hop{Entity: h.Entity, Began: h.Began})
 	}
 	return out
+}
+
+// undoable reports a cause whose blamed release is worth undoing: not a
+// progress deadline the release did not set (BudgetUnchanged).
+func (s Snapshot) undoable(c Cause, blamed []inventory.Change) bool {
+	return s.deadlinePlace(c) == nil || !BudgetUnchanged(c.Row, blamed)
+}
+
+// rollbackFacts fill in where undoing change would return to.
+func (s Snapshot) rollbackFacts(
+	out *rootcause.CauseRecord, c Cause, change inventory.Change,
+) {
+	if w, ok := blamedWorkload(s.Model, change, c.Covers); ok {
+		out.RollbackRevision = rollbackRevision(s.Model, w)
+		out.PreviousServed = s.previousServed(w)
+	}
+	out.HelmRollbackRevision = helmGoodRevision(s.Model, change)
 }

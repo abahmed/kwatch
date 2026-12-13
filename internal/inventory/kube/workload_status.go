@@ -27,6 +27,10 @@ func deploymentStatus(d *appsv1.Deployment, attrs map[string]inventory.Value) {
 		})
 	}
 	setConditions(attrs, conditions)
+	// Unset only in objects the API server never defaulted.
+	if deadline := d.Spec.ProgressDeadlineSeconds; deadline != nil {
+		attrs[AttrProgressDeadlineSeconds] = number(*deadline)
+	}
 }
 
 func replicaSetStatus(r *appsv1.ReplicaSet, attrs map[string]inventory.Value) {

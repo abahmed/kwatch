@@ -123,3 +123,18 @@ func TestProblemTitlesAgreeWhenShort(t *testing.T) {
 
 	assert.Equal(t, short, full)
 }
+
+// The problem subject is what the title leads with, whatever the
+// incident's state; none without a member to lead with.
+func TestProblemSubjectIsTheLeadOfTheTitle(t *testing.T) {
+	p := crashIncident()
+	w := NewWriter("", nil)
+	subject := w.ProblemSubject(p, nil, revisionNow)
+
+	assert.False(t, subject.IsZero())
+	assert.Contains(t, w.ProblemTitle(p, nil, revisionNow), subject.Name)
+	p.State = incident.Resolved
+	assert.Equal(t, subject, w.ProblemSubject(p, nil, revisionNow))
+	p.Members = nil
+	assert.True(t, w.ProblemSubject(p, nil, revisionNow).IsZero())
+}

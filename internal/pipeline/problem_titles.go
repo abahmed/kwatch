@@ -16,7 +16,8 @@ func (a *announcer) titleProblems(now time.Time) {
 	for _, p := range a.incidents.TakeUntitled() {
 		contain("compose", "problem title", func() {
 			short, full := a.problemTitle(p, now)
-			a.incidents.SetProblem(p.ID, short, full)
+			a.incidents.SetProblemAbout(p.ID, short, full,
+				a.messages.ProblemSubject(p, a.kindNames(p), now))
 		})
 		if p.StepsStale() {
 			contain("compose", "steps", func() {

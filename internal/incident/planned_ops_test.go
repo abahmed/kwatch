@@ -103,3 +103,81 @@ func TestLatestScheduledIsOverAndRecurs(t *testing.T) {
 	assert.Equal(t, today.At, got.At)
 	assert.Equal(t, 2, got.Seen, fmt.Sprint(got))
 }
+
+// runUp is a scale-up begun at hh:mm on the day-th day after
+// plannedBase's.
+func runUp(day, hour, minute int) PlannedOp {
+	d := plannedBase.AddDate(0, 0, day)
+	at := time.Date(d.Year(), d.Month(), d.Day(), hour, minute, 0, 0,
+		time.UTC)
+	return PlannedOp{At: at, Last: at.Add(2 * time.Minute), Nodes: 4}
+}
+
+// recordRuns records a scale-up at 06:45 on each of days, each at its
+// own time.
+func recordRuns(h plannedHistory, days ...int) plannedHistory {
+	for _, day := range days {
+		op := runUp(day, 6, 45)
+		h = h.record(op, op.Last)
+	}
+	return h
+}
+
+// A cluster woken five days in a row and left off for two: the first
+// two wake-ups after the days off are scheduled from the runs before
+// them, not from the calendar days that had none.
+func TestPlannedRunsSkipDaysWithout(t *testing.T) {
+	h := recordRuns(nil, -7, -6, -5, -4, -3)
+	first := runUp(0, 6, 50)
+	seen, ok := h.scheduled(first)
+	assert.True(t, ok, "the first wake-up after the days off")
+	assert.Equal(t, PlannedRuns, seen)
+
+	h = h.record(first, first.Last)
+	second := runUp(1, 6, 40)
+	seen, ok = h.scheduled(second)
+	assert.True(t, ok, "the second wake-up after the days off")
+	assert.Equal(t, PlannedRuns, seen)
+
+	h = h.record(second, second.Last)
+	got, ok := LatestScheduled(h, second.Last.Add(time.Hour))
+	require.True(t, ok)
+	assert.Equal(t, second.At, got.At)
+	assert.Equal(t, 5, got.Days, "its oldest run compared was "+
+		"five days before")
+
+	oneOff := runUp(1, 14, 0)
+	_, ok = h.scheduled(oneOff)
+	assert.False(t, ok, "a scale-up at another time of day")
+}
+
+// One earlier run is never enough, however far back it is.
+func TestPlannedOneEarlierRunIsNotEnough(t *testing.T) {
+	h := recordRuns(nil, -6)
+	today := runUp(0, 6, 45)
+	seen, ok := h.scheduled(today)
+	assert.False(t, ok)
+	assert.Equal(t, 1, seen)
+
+	h = recordRuns(h, -5)
+	_, ok = h.scheduled(today)
+	assert.True(t, ok, "a second run within the lookback")
+}
+
+// Runs older than PlannedDays days are not compared.
+func TestPlannedRunsPastTheLookbackDoNotCount(t *testing.T) {
+	today := runUp(0, 6, 45)
+	h := recordRuns(nil, -9, -8)
+	_, ok := h.scheduled(today)
+	assert.False(t, ok, "both runs are past the lookback")
+
+	h = recordRuns(h, -7)
+	seen, ok := h.scheduled(today)
+	assert.False(t, ok, "only one run is inside the lookback")
+	assert.Equal(t, 1, seen)
+
+	h = recordRuns(h, -6)
+	seen, ok = h.scheduled(today)
+	assert.True(t, ok, "two runs inside the lookback")
+	assert.Equal(t, 2, seen)
+}

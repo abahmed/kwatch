@@ -149,6 +149,7 @@ func library() []scenario {
 		loadBalancerScenarios(),
 		trafficBackendScenarios(),
 		autoscalingScenarios(), sharedErrorScenarios(),
+		endpointStartScenarios(),
 		logsOnlyScenarios(), dependencyLogScenarios(),
 		commonFactorScenarios(), coOnsetScenarios(), dependencyScenarios(),
 		dependencyConfigScenarios(), logBurstScenarios(),

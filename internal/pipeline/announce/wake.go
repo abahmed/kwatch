@@ -79,7 +79,7 @@ func (c *Collector) notePlanned(now time.Time) {
 	c.plannedDone = op.At
 	c.wake = &compose.WakeLine{
 		Started: op.Scaled, From: op.At, To: op.Last, Nodes: op.Nodes,
-		Down: op.Down, Seen: op.Seen, Days: incident.PlannedDays,
+		Down: op.Down, Seen: op.Seen, Days: op.Days,
 	}
 	if c.Low.Since.IsZero() {
 		c.Low.Since = now

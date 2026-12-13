@@ -169,6 +169,9 @@ type Record struct {
 	// bounded like Members (problem_members.go). Older records restore
 	// without them and take their members as the baseline.
 	TitledFor []detection.Key `json:",omitempty"`
+	// TitleSubject is the object Problem leads with. Older records
+	// restore without it and are checked by their title's words.
+	TitleSubject inventory.EntityID `json:",omitzero"`
 	// Steps are the suggested steps of the last message; older records
 	// restore without them.
 	Steps []FixStep `json:",omitempty"`
@@ -264,6 +267,7 @@ func restoreSets(p *Incident, r Record) {
 	p.ackAll, p.marks.Reported = r.AckAll, 0
 	p.Moved = Moved{Into: r.MovedInto, From: r.MovedFrom}
 	p.Pending.titledFor = restoredTitleSet(r)
+	p.titleSubject = r.TitleSubject
 	for _, mode := range r.Modes {
 		if p.modes == nil {
 			p.modes = map[detection.Mode]struct{}{}

@@ -70,6 +70,25 @@ func TestHelmReleaseStuckAfterHold(t *testing.T) {
 		"stuck in pending-upgrade at revision 12 since")
 }
 
+// A release stuck since an earlier day says that day, and its year
+// when it is not this one, not only a time of day.
+func TestHelmReleaseStuckSinceSaysItsDate(t *testing.T) {
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	for since, want := range map[time.Time]string{
+		time.Date(2026, 12, 13, 8, 5, 0, 0, time.UTC): "08:05 UTC",
+		time.Date(2026, 11, 2, 8, 5, 0, 0, time.UTC):  "Nov 2 08:05 UTC",
+		time.Date(2025, 7, 2, 14, 42, 0, 0, time.UTC): "Jul 2, 2025 " +
+			"14:42 UTC",
+	} {
+		assert.Equal(t, want, clockSince(since, now))
+	}
+	m, id := helmModel("uninstalling", 400*24*time.Hour)
+	got := detectHelm(m, id)
+	require.Len(t, got, 1)
+	assert.Contains(t, got[0].Summary, "since "+
+		t0.Add(-400*24*time.Hour).UTC().Format("Jan 2, 2006"))
+}
+
 func TestHelmReleaseQuietCases(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

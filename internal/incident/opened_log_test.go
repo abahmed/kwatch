@@ -53,6 +53,27 @@ func TestIncidentOpenLoggedOncePerIncident(t *testing.T) {
 		`sendsAt="`+at(DefaultSettle).UTC().Format(time.RFC3339)+`"`)
 }
 
+// An incident that recovered while settling and fails again is revived
+// under its ID. It is logged as opened again, so a log that said it
+// resolved does not go on to show it sent with nothing between.
+func TestRevivedIncidentLoggedAsOpenedAgain(t *testing.T) {
+	out := captureKlog(t)
+	r := newRig(t, Config{})
+	pod := podSig("service-a")
+
+	r.raise(at(0), pod)
+	r.clear(at(time.Second), pod)
+	r.tick(at(2 * time.Second))
+	r.raise(at(3*time.Second), pod)
+	klog.Flush()
+
+	logged := out.String()
+	id := r.idOf(pod.Entity)
+	assert.Equal(t, 2, strings.Count(logged,
+		`"incident opened" component="incident" operation="open" `+
+			`incident="`+id+`"`), logged)
+}
+
 func lineWith(logged, needle string) string {
 	for _, line := range strings.Split(logged, "\n") {
 		if strings.Contains(line, "incident opened") &&

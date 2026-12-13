@@ -1,6 +1,6 @@
 /* kwatch dashboard: the service worker. It shows the notifications
    kwatch pushes (push_run.go), with or without a kwatch tab open, and
-   opens the issue when one is clicked. A new version takes over at
+   opens the issue in a new tab when one is clicked. A new version takes over at
    once (skipWaiting, clients.claim): nobody has to subscribe again. Every notification stays until
    it is closed: on some computers (macOS among them) a notification
    that leaves on its own is never shown. It caches nothing and handles
@@ -62,20 +62,6 @@ self.addEventListener("pushsubscriptionchange", function (e) {
   }).catch(function () { /* the next sign-in subscribes again */ }));
 });
 
-/* pick: the kwatch tab to bring forward: the focused one, else a
-   visible one, else any; null when none is open. */
-function pick(tabs) {
-  var best = null;
-  for (var i = 0; i < tabs.length; i++) {
-    var t = tabs[i];
-    if (!("focus" in t)) continue;
-    if (t.focused) return t;
-    if (!best || (t.visibilityState === "visible" &&
-        best.visibilityState !== "visible")) best = t;
-  }
-  return best;
-}
-
 /* address: the notification's page as a full address inside the
    dashboard: the worker's scope (the dashboard's root, so a dashboard
    served under a path prefix keeps it) plus the page. */
@@ -84,31 +70,13 @@ function address(n) {
   return new URL(path.slice(1), self.registration.scope).href;
 }
 
-/* A click brings kwatch to the front and opens the page of the
-   notification (the issue; the Overview for the test one): a kwatch
-   tab already on it, else another kwatch tab, which moves there itself
-   (push.js), else a new tab. A tab that can't be brought forward gets
-   a new one too. So does a tab whose browser stays behind another app
-   after the focus: focus picks the tab but does not raise the browser
-   (macOS), while opening a tab does. */
+/* A click opens the page of the notification (the issue; the Overview
+   for the test one) in a new tab. Only opening a tab is sure to bring
+   the browser forward: focusing a kwatch tab already open picks the
+   tab but can leave the browser behind another app (macOS), while the
+   browser still reports the tab as focused, so the click seemed to do
+   nothing. */
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  var url = address(e.notification);
-  e.waitUntil(self.clients.matchAll({ type: "window",
-    includeUncontrolled: true }).then(function (tabs) {
-    var on = tabs.filter(function (t) {
-      return t.url.split("#")[0] === url && "focus" in t;
-    });
-    var tab = on[0] || pick(tabs);
-    if (!tab) return self.clients.openWindow(url);
-    return tab.focus().then(function (t) {
-      var to = t || tab;
-      if (to.focused === false) return self.clients.openWindow(url);
-      if (to.url.split("#")[0] !== url) {
-        var u = new URL(url);
-        to.postMessage({ kwatch: "open", url: u.pathname + u.search });
-      }
-      return to;
-    }).catch(function () { return self.clients.openWindow(url); });
-  }));
+  e.waitUntil(self.clients.openWindow(address(e.notification)));
 });

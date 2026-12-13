@@ -92,7 +92,7 @@ func (h HelmRelease) Detect(
 		f = detection.Finding{Reason: reasons.HelmReleaseStuck,
 			Severity: uninstallSeverity(ctx, e.ID, status, since),
 			Summary: "Helm release has been stuck in " + status + at +
-				" since " + since.UTC().Format("15:04 MST") +
+				" since " + clockSince(since, ctx.Now) +
 				"; Helm refuses another upgrade of it while it is " +
 				status}
 	default:
@@ -101,6 +101,20 @@ func (h HelmRelease) Detect(
 	f.Since = since
 	f.Evidence = helmEvidence(ctx, e, status, revision)
 	return []detection.Finding{f}
+}
+
+// clockSince writes since as a time of day when it is today, with its
+// date when not, and with its year when that is not now's: a release
+// stuck for a year read "since 14:42 UTC", as if it began today.
+func clockSince(since, now time.Time) string {
+	s, n := since.UTC(), now.UTC()
+	switch {
+	case s.Year() == n.Year() && s.YearDay() == n.YearDay():
+		return s.Format("15:04 MST")
+	case s.Year() == n.Year():
+		return s.Format("Jan 2 15:04 MST")
+	}
+	return s.Format("Jan 2, 2006 15:04 MST")
 }
 
 // failedSeverity is Warning, or Low (Info) for a failure older than the

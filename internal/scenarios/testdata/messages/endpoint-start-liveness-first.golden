@@ -1,0 +1,26 @@
+10:02:15 settled
+🟠 thumbs in media (prod-eu-1) keeps failing its liveness probe because external endpoint state.example.internal:7700 cannot be reached. It fails with "Unhandled exception. ConnectionException: It was not possible to connect to the server(s). UnableToConnect on…". Every error mentions it. All three failing apps use it. Affected: cart and orders in shop. To read the output of the last crash, run kubectl logs deploy/thumbs -c app -n media --previous
+🟠 thumbs in media (prod-eu-1) keeps failing its liveness probe because external endpoint state.example.internal:7700 cannot be reached.
+| 🟠 **thumbs** in **media** (**prod-eu-1**) keeps failing its liveness probe because external endpoint **state.example.internal:7700** cannot be reached.
+| It fails with
+| ```
+| Unhandled exception. ConnectionException: It was not possible to connect to the server(s). UnableToConnect on…
+| ```
+| Every error mentions it.
+| All three failing apps use it.
+| Affected: **cart** and **orders** in **shop**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/thumbs -c app -n media --previous
+| ```
+10:05:00 material change
+🟠 thumbs in media (prod-eu-1) is getting worse: invoicer and ledger in service-c now crash-loop. All five failing apps use it.
+🟠 thumbs in media (prod-eu-1) is getting worse: invoicer and ledger in service-c now crash-loop.
+| 🟠 **thumbs** in **media** (**prod-eu-1**) is getting worse: **invoicer** and **ledger** in **service-c** now crash-loop.
+| All five failing apps use it.
+10:15:40 healthy for 3m0s
+✅ thumbs in media (prod-eu-1) is healthy again. It was failing for 12 minutes because external endpoint state.example.internal:7700 could not be reached. Five pods were affected.
+✅ thumbs in media (prod-eu-1) is healthy again.
+| ✅ thumbs in media (**prod-eu-1**) is healthy again.
+| It was failing for 12 minutes because external endpoint **state.example.internal:7700** could not be reached.
+| Five pods were affected.

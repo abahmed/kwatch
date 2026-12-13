@@ -145,6 +145,10 @@ func (m *Manager) incident(
 	if previous != nil && previous.Root == root &&
 		m.revivable(previous, now) {
 		m.revive(previous, now)
+		// Logged like a new open: the line before it said this
+		// incident resolved, and its first message may follow.
+		m.fresh = append(m.fresh,
+			freshIncident{id: previous.ID, reason: s.Reason})
 		return previous
 	}
 	p := &Incident{

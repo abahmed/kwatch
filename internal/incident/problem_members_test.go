@@ -20,7 +20,7 @@ func TestJoinedMemberRetitles(t *testing.T) {
 		Mode: detection.ModeProbeLiveness, Health: detection.Failing}
 	p.Members[f.Key()] = f
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Len(t, m.TakeUntitled(), 1)
 }
@@ -33,7 +33,7 @@ func TestMemberInAnotherIncidentRetitles(t *testing.T) {
 	delete(p.Members, k)
 	m.byMember = map[detection.Key]string{k: "b"}
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Len(t, m.TakeUntitled(), 1)
 }
@@ -43,10 +43,10 @@ func TestRegroupedRootRetitles(t *testing.T) {
 	m, p := titled(t)
 	p.Merged = append(p.Merged, inventory.CoreID(kube.KindNode, "", "n2"))
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	require.Len(t, m.TakeUntitled(), 1)
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 	assert.Empty(t, m.TakeUntitled(), "titled once per change")
 }
 

@@ -110,7 +110,7 @@ func TestFailingAgainForgetsTheDeletion(t *testing.T) {
 	p.Pending.goneFailing = inventory.CoreID("job", "shop", "migrate")
 	m.incidents = map[string]*Incident{"a": p}
 
-	m.noteProblem(p)
+	m.noteProblem(p, at(0))
 
 	assert.Zero(t, p.Pending.goneFailing)
 }

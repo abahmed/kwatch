@@ -35,9 +35,11 @@
 
 ### Dashboard
 
-- Clicking a browser alert while another app is in front now brings the
-  browser forward on the issue. Before, on macOS, it only picked the
-  kwatch tab behind the other app, so nothing seemed to happen.
+- Clicking a browser notification now always opens the issue in a new
+  tab, which brings the browser to the front. Before, when a kwatch tab
+  was already open, the click only focused that tab and moved it to the
+  issue; on macOS the browser often stayed behind other apps (while
+  reporting the tab as focused), so the click seemed to do nothing.
 - **What kwatch is watching no longer makes a least-privilege install
   look broken.** Kinds kwatch's checks don't need, such as custom
   resources the default role leaves out, are counted as "optional, not
@@ -141,6 +143,44 @@
 
 ### Incidents and messages
 
+- A scheduled scale-up now holds what it explains, like a scheduled
+  scale-down. Before, only a scale-down kwatch had seen held anything,
+  so a cluster that is switched off every night, kwatch included,
+  still sent short-lived alerts each morning, such as a new node out of
+  pod IP addresses for five minutes while every pod landed on it. Now,
+  once the wake-up recurs at the same time of day (as kwatch learns it
+  at its own start or sees it live), the new nodes' own failures and
+  the waiting, pending or not-ready pods on them are held until 15 minutes after the wake-up is over: what clears
+  meanwhile closes without a message, and what still fails then is
+  told as usual. A crash, a failed image pull or a bad configuration is
+  never held.
+  A scale-down or scale-up is now scheduled when at least 2 of its
+  previous 3 runs, each on its own day and within 30 minutes of its time
+  of day, are at most 7 days old. Before, it needed 2 of the previous 3
+  calendar days, so a cluster left off on some days of the week never
+  had the first wake-ups after those days count. The digest line then
+  counts back far enough to cover the oldest run compared ("seen at this
+  time on 3 of the last 5 days"), and the history is kept nine days instead of five,
+  still at most 32 operations; history already saved is read as is.
+- A cause that alternates between two explanations of the same failure,
+  such as a service crashing on its own and a backend another app waits
+  on, notes each switch on the timeline and in the log at most once
+  every six hours. Before, it noted every switch, a pair of lines every
+  few minutes, and the timeline lost its history to them. A switch that
+  comes back hours later is noted again, so the timeline's last cause
+  line names the cause the issue has now.
+- A node that ran out of pod IP addresses and is still in use resolves
+  as "has free pod IP addresses again". Before, if a new node joined its
+  group meanwhile, as in every scale-up, it said the node "was replaced
+  and its pods were rescheduled" while it still ran them.
+- One cause revision that moves several failures at once is one line on
+  the timeline. Before, it wrote the same line once per failure.
+- A Helm release stuck since an earlier day says that day ("since Jul 2,
+  2025 14:42 UTC"). Before, it gave only the time of day, as if it
+  started today.
+- An incident that recovered before it was sent and fails again is
+  logged as opened again. Before, the log said it resolved and then
+  showed it sent, with nothing in between.
 - When kwatch stops watching an incident that is still not healthy, its
   closing message starts with ⚪ instead of ✅, so it no longer looks
   fixed at a glance. The alert still closes as before.
@@ -274,6 +314,16 @@
 - An issue's title is written again when a failure it was written for
   now belongs to another issue, also when that failure recovered first
   and failed again later, or moved while kwatch was restarting.
+- An issue's title is written again, once, when the object it leads
+  with stops failing in the issue while others still fail. Before, an
+  issue of two webhooks whose Service has no endpoints could keep a
+  title about an expired Secret that had left it long ago. Issues saved
+  by an earlier version are checked the same way after the upgrade, by
+  the objects their title names. Other members recovering still keep
+  the title. After a restart, a failure saved with the issue counts as
+  still in it until kwatch has rebuilt its view, so a title is not
+  written again only because its object came back a moment after the
+  others.
 - The audit log can rebuild which issues are open. An issue that has
   audit lines now gets a "resolved" line when it ends without a message
   ("settled before alerting", moved, merged, retired as an old
@@ -321,6 +371,27 @@
 
 ### Root cause
 
+- A Deployment whose progress deadline is shorter than the time its
+  pods take to become ready now gets "the start budget is too short"
+  as its cause once a ready pod shows how long a start takes, and
+  keeps it until the rollout finishes. Before, a slow release that
+  missed its deadline and then finished on its own flipped back to
+  "the release" two seconds later, and the messages advised reverting
+  it in Git. Now the cause stays put, points at the Deployment's
+  progressDeadlineSeconds, and no revert or rollback is offered unless
+  the release itself changed a probe. Until a ready pod has been seen,
+  nothing changes: the release is still named. A pod that restarted is
+  not used to measure a start, and a release whose new pods crash on
+  their own is never called slow.
+- When pods that fail at start-up share one error line, and that line
+  names an external host (a database, queue or API) the pods cannot
+  reach, the host is now the cause of all of them, including pods a
+  liveness probe kills while they wait on it. Before, the pods killed
+  by liveness could only be grouped by the shared error text, so one
+  outage opened two incidents: a page that named the error line and a
+  separate one for the unreachable host. Now it is one incident that
+  names the host and quotes the shared error as its evidence. If
+  kwatch's own check reaches the host, nothing changes.
 - An init container that gives up and exits after calling a Service
   whose pods fail is blamed on the workload behind that Service, as
   its crash loop already was, when its log names the Service's

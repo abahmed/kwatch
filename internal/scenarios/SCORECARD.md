@@ -590,18 +590,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.4% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 480 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 481 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (465 of 465 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (466 of 466 right) | pass |
 | Calibration: likely confidence | 50-95% (at least 10 cases) | 92.1% (58 of 63 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (465 of 465 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (466 of 466 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 16 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (72 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (661 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (662 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (8 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -621,18 +621,18 @@ here verbatim and checked by `TestScorecardGates`.
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 
-32 of 32 gates pass. 888 labelled root cases in 934 scenarios; first-incident tier matches in 934 of 934 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 518 of 888 labelled cases (58.3%); 0 wrong. Correct root also counts 335 right fallbacks to the failing entity and 30 right "no cause" answers.
-Staging day: 1936 notifications in 156h34m0s (12.4/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+32 of 32 gates pass. 889 labelled root cases in 935 scenarios; first-incident tier matches in 935 of 935 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 519 of 889 labelled cases (58.4%); 0 wrong. Correct root also counts 335 right fallbacks to the failing entity and 30 right "no cause" answers.
+Staging day: 1939 notifications in 156h34m0s (12.4/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 518 with a stated cause, 335 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
-Wrong cause stated: 0 of 888 labelled cases.
-No cause stated: 370 of 888 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 806 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Right roots: 519 with a stated cause, 335 by falling back to the failing entity with no stated cause, 30 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 15 scenarios, 10 of them labelled as legitimate revisions.
+Wrong cause stated: 0 of 889 labelled cases.
+No cause stated: 370 of 889 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 807 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
 
 ## Scenarios
 
@@ -793,6 +793,7 @@ Time to first correct root: p95 4m15s, max 47m0s over 806 scenarios; slowest: sp
 | stack-frame-not-endpoint | `deployment/orders/api`, `deployment/service-c/ledger` | `deployment/orders/api (no cause)`, `deployment/service-c/ledger (no cause)` | none | notify/notify | 1 (4) | pass |
 | redis-down-storm | `failure-signature//dial tcp <ip>:6379: connect: connection refused` | `failure-signature//dial tcp <ip>:6379: connect: connection refused` | high 0.75 | notify/notify | 1 (3) | pass |
 | different-errors-stay-apart | `deployment/shop/cart`, `deployment/shop/search`, `deployment/service-c/ledger` | `deployment/shop/cart (no cause)`, `deployment/shop/search (no cause)`, `deployment/service-c/ledger (no cause)` | none | notify/notify | 1 (6) | pass |
+| endpoint-start-liveness-first | `external-endpoint//state.example.internal:7700` | `external-endpoint//state.example.internal:7700` | high 1.00 | notify/notify | 3 (3) | pass |
 | redis-storm-logs-only | `failure-signature//unhandled exception. stackexchange.redis.redisconnectionexception: it was not po` | `failure-signature//unhandled exception. stackexchange.redis.redisconnectionexception: it was not po` | high 0.75 | notify/notify | 1 (3) | pass |
 | redis-storm-logs-late | `failure-signature//unhandled exception. stackexchange.redis.redisconnectionexception: it was not po` | `failure-signature//unhandled exception. stackexchange.redis.redisconnectionexception: it was not po` | high 0.75 | notify/notify | 1 (1) | pass |
 | cronjob-last-run-failed | `cronjob/reports/weekly-export` | `cronjob/reports/weekly-export` | likely 0.55 | digest/digest | 0 (2) | pass |

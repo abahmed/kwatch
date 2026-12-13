@@ -42,6 +42,7 @@ const (
 	RuleWebhookRejects               = "webhook-rejects"
 	RuleLivenessShorterThanStart     = "liveness-shorter-than-start"
 	RuleLivenessKillsBeforeReady     = "liveness-kills-before-ready"
+	RuleStartupBudgetTooShort        = "startup-budget-too-short"
 	RuleHelmReleaseFailed            = "helm-release-failed"
 	RuleNodeRefusesPods              = "node-refuses-pods"
 	RuleNodeEndedPod                 = "node-ended-pod"
