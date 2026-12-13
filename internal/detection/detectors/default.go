@@ -72,6 +72,7 @@ func Entries() []Entry {
 		{Feature: feature.ChangeCorrelation, Detector: ReleaseWatch{}},
 		{Feature: feature.Investigation, Detector: LogErrors{}},
 		{Feature: feature.Investigation, Detector: LogServiceMissing{}},
+		{Feature: feature.Investigation, Detector: LogCallsFailing{}},
 	}
 }
 

@@ -61,13 +61,15 @@ func buildNetpolBlocksService(c *cluster) {
 	})
 	c.list(web.objects())
 	c.list(web.pod(0, "n1"), web.pod(1, "n1"))
-	c.after(5 * time.Minute)
+	id := inventory.CoreID(kube.KindDeployment, "shop", web.deployment.Name)
+	var sampled [][]string
+	for range 3 {
+		sampled = cleanWindow(c, id, sampled)
+	}
 	c.create(adminOnlyIngress(c, payments))
 	c.after(20 * time.Second)
 	line := "error: POST http://" + c.n("payments") + ":8080/charge: " +
 		"dial tcp 10.96.22.7:8080: i/o timeout"
-	id := inventory.CoreID(kube.KindDeployment, "shop", web.deployment.Name)
-	var sampled [][]string
 	for range 10 {
 		sampled = append(sampled, []string{"info: request received", line,
 			"error: dial tcp 10.96.22.7:8080: connect: connection refused"})
@@ -204,7 +206,12 @@ func buildSilentDNSBlocked(c *cluster) {
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 	}
 	c.probe(kube.ClusterDNS, "")
-	c.after(2 * time.Minute)
+	id := inventory.CoreID(kube.KindDeployment, "orders",
+		checkout.deployment.Name)
+	var sampled [][]string
+	for range 3 {
+		sampled = cleanWindow(c, id, sampled)
+	}
 	c.create(&networkingv1.NetworkPolicy{
 		ObjectMeta: clusterMeta(c, "orders", "own-namespace-only", "netpol"),
 		Spec: networkingv1.NetworkPolicySpec{
@@ -217,9 +224,6 @@ func buildSilentDNSBlocked(c *cluster) {
 		},
 	})
 	c.after(20 * time.Second)
-	id := inventory.CoreID(kube.KindDeployment, "orders",
-		checkout.deployment.Name)
-	var sampled [][]string
 	for range 10 {
 		sampled = append(sampled, []string{"info: order accepted",
 			"error: dial tcp: lookup cart.shop.svc.cluster.local on " +
@@ -231,4 +235,13 @@ func buildSilentDNSBlocked(c *cluster) {
 		c.probe(kube.ClusterDNS, "")
 		c.after(2 * time.Minute)
 	}
+}
+
+// cleanWindow samples one window with no failing call and moves on.
+func cleanWindow(c *cluster, id inventory.EntityID, sampled [][]string,
+) [][]string {
+	sampled = append(sampled, []string{"info: request received"})
+	c.emit(kube.LogSampleObservation(id, c.now, sampled))
+	c.after(2 * time.Minute)
+	return sampled
 }

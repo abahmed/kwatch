@@ -430,6 +430,8 @@ namespace-outage-with-services found-likely,found-likely,found-likely,found-like
 namespace-stuck-on-unavailable-apiservice found-likely
 namespace-stuck-terminating self
 namespace-two-failures-stay-separate self,self
+netpol-blocks-service-port found-high
+netpol-silent-dns-blocked found-likely
 network-packet-loss-to-node unknown
 networkpolicy-blocks-api-server-to-webhook-backend found-high
 networkpolicy-blocks-apiserver-access found-high

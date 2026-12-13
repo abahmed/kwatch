@@ -73,6 +73,9 @@ type windowCount struct {
 	// unresolved holds the Service-shaped names the window failed to
 	// resolve, with a line for each (log_unresolved.go).
 	unresolved map[string]string
+	// callFailure is the first error line of the window that reports a
+	// call that timed out or was refused (log_callfail.go).
+	callFailure string
 	// burst is set when the window was judged a burst against the ones
 	// before it: it is then left out of later baselines.
 	burst bool
@@ -82,8 +85,9 @@ type windowCount struct {
 // namespace and groups repeats.
 func countErrors(lines []string, at time.Time, namespace string) windowCount {
 	w := windowCount{at: at, lines: map[string]int{},
-		shown:      map[string]string{},
-		unresolved: unresolvedIn(lines, namespace)}
+		shown:       map[string]string{},
+		unresolved:  unresolvedIn(lines, namespace),
+		callFailure: callFailureIn(lines)}
 	for _, line := range lines {
 		if !IsSampledErrorLine(line) {
 			continue
@@ -160,6 +164,8 @@ func sampleObservation(
 	}
 	addUnresolved(attrs, append(append([]windowCount(nil), earlier...),
 		last), now)
+	addCallFailure(attrs, append(append([]windowCount(nil), earlier...),
+		last))
 	if count > 0 {
 		attrs[AttrLogTopLine] = inventory.Text(last.shown[key])
 		attrs[AttrLogTopCount] = inventory.Number(float64(count))

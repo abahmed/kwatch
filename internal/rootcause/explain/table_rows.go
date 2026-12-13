@@ -314,7 +314,7 @@ var specificRows = concatRows(nodeRows, workloadRows, clusterRows,
 	serviceCallRows, policyCallRows, livenessStartRows, dependencyLogRows,
 	scalingRows, sharedRows, agentRows, preemptionRows, leaseRows, runConfigRows,
 	missingServiceRows, removedServiceRows, peerRows, serviceDefectRows,
-	isolationRows,
+	isolationRows, loggedCallRows,
 	addressHolderRows, initWaitRows,
 	finalizerRows, storageRows, policyAdmitRows, nodeDegradedRows,
 	componentRows, claimRows, helmRows)

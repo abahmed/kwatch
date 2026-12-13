@@ -1,0 +1,68 @@
+package explain
+
+import (
+	"slices"
+
+	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
+)
+
+// A workload whose pods stay Ready while its log keeps reporting calls
+// that time out or are refused has no failing pod to walk from. Its
+// replicas run one template, so one pod stands for them: the policies
+// that block the calls that pod makes, and those that select it, are the
+// candidates, as for a crashing pod.
+
+var loggedCalls = []detection.Mode{detection.ModeLogCallFailing}
+
+// loggedCallRows say that a policy that blocks a call, or that selects
+// the caller and changed lately, explains a Ready workload whose log
+// reports calls that failed to connect.
+var loggedCallRows = []Row{
+	{
+		Name: RulePolicyBlocksCall,
+		Cause: Side{Kind: kube.KindNetworkPolicy,
+			Modes: []detection.Mode{ModeBlocksCall}},
+		Link: LinkDenies,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls, Signal: SignalConnection},
+		Prior: 0.8,
+	},
+	{
+		Name: "policy-restricts",
+		Cause: Side{Kind: kube.KindNetworkPolicy,
+			Modes: []detection.Mode{ModeChanged}},
+		Link: LinkRestricts,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls, Signal: SignalConnection},
+		Prior: 0.6,
+	},
+}
+
+// loggedCaller is the pod that stands for a workload whose log reports
+// failing calls.
+func (v *view) loggedCaller(id inventory.EntityID) (inventory.EntityID, bool) {
+	if !slices.Contains(kube.WorkloadKinds, id.Kind) ||
+		!v.hasMode(id, loggedCalls) {
+		return inventory.EntityID{}, false
+	}
+	pods := v.ownedPods(id)
+	if len(pods) == 0 {
+		return inventory.EntityID{}, false
+	}
+	sortIDs(pods)
+	return pods[0], true
+}
+
+// loggedCallHops lead from such a workload to the policies that block
+// its calls or select its pods.
+func (v *view) loggedCallHops(id inventory.EntityID) []hop {
+	pod, ok := v.loggedCaller(id)
+	if !ok {
+		return nil
+	}
+	// The pod is Ready: only its containers gate the hop.
+	v.unitGate(pod)
+	return append(v.blockHops(pod), v.policyHops(pod)...)
+}
