@@ -53,7 +53,7 @@ func (e *Engine) Submit(
 ) {
 	submitted := e.deps.Clock.Now()
 	in := e.inbox
-	metrics.DefaultRegistry().PipelineObservations.Add(
+	metrics.DefaultRegistry().Pipeline.Observations.Add(
 		int64(len(observations)))
 	for {
 		in.mu.Lock()

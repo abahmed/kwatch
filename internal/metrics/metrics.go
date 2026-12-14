@@ -61,9 +61,7 @@ type Registry struct {
 	Unexplained              [2]atomic.Int64
 	Panics                   [len(panicStages)]atomic.Int64
 	AuditDropped             atomic.Int64
-	PipelineObservations     atomic.Int64
-	PipelineSteps            atomic.Int64
-	PipelineLastStepUnix     atomic.Int64
+	Pipeline                 PipelineMetrics
 	LicenseStateIndex        atomic.Int64
 	LicenseExpiry            atomic.Int64
 	LicenseRenewals          [len(licenseRenewalResults)]atomic.Int64
@@ -284,15 +282,6 @@ var scalarMetrics = []scalarMetric{
 	counter("kwatch_audit_dropped_total",
 		"Audit entries dropped because the audit queue was full",
 		func(r *Registry) int64 { return r.AuditDropped.Load() }),
-	counter("kwatch_pipeline_observations_total",
-		"Observations the sources submitted to the decision loop",
-		func(r *Registry) int64 { return r.PipelineObservations.Load() }),
-	counter("kwatch_pipeline_steps_total",
-		"Decision loop iterations completed",
-		func(r *Registry) int64 { return r.PipelineSteps.Load() }),
-	gauge("kwatch_pipeline_last_step_timestamp_seconds",
-		"Unix time the decision loop last completed an iteration",
-		func(r *Registry) int64 { return r.PipelineLastStepUnix.Load() }),
 }
 
 // IncIncident records one lifecycle decision using a bounded action label.

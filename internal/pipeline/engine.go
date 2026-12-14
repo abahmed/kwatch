@@ -261,8 +261,8 @@ func (e *Engine) step(
 	next, decided := e.tick(ctx, now)
 	e.observeLag()
 	reg := metrics.DefaultRegistry()
-	reg.PipelineSteps.Add(1)
-	reg.PipelineLastStepUnix.Store(now.Unix())
+	reg.Pipeline.Steps.Add(1)
+	reg.Pipeline.LastStepUnix.Store(now.Unix())
 	return next, decided
 }
 
