@@ -61,6 +61,7 @@ type Registry struct {
 	Unexplained              [2]atomic.Int64
 	Panics                   [len(panicStages)]atomic.Int64
 	AuditDropped             atomic.Int64
+	Pipeline                 PipelineMetrics
 	LicenseStateIndex        atomic.Int64
 	LicenseExpiry            atomic.Int64
 	LicenseRenewals          [len(licenseRenewalResults)]atomic.Int64

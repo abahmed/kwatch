@@ -48,6 +48,7 @@ kind_pid=""
 warm_pid=""
 metrics_pid=""
 images_pid=""
+sampler_pid=""
 
 require_tool() {
 	if ! command -v "$1" >/dev/null 2>&1; then
@@ -166,6 +167,10 @@ EOF
 			sanitize_to "$ARTIFACTS/kwatch-${resource}.describe" || true
 	done
 	capture_http_diagnostics
+	if [ "${status:-2}" -ne 0 ]; then
+		diag_scrape
+		diag_dump
+	fi
 	kind export logs "$ARTIFACTS/kind-logs" \
 		--name "$KIND_CLUSTER_NAME" >/dev/null 2>&1 || true
 	if ! "$harness_root/scripts/check-e2e-artifacts.sh" "$ARTIFACTS"; then
@@ -278,7 +283,7 @@ cleanup() {
 	if [ -n "$kind_pid" ]; then
 		wait "$kind_pid" >/dev/null 2>&1 || true
 	fi
-	for background in $warm_pid $metrics_pid $images_pid; do
+	for background in $warm_pid $metrics_pid $images_pid $sampler_pid; do
 		kill "$background" >/dev/null 2>&1 || true
 	done
 	collect_diagnostics
@@ -315,6 +320,9 @@ if [ -n "${SCENARIO_FAMILY:-}" ]; then
 		exit 2
 	fi
 fi
+
+# shellcheck source=scripts/kind-diagnostics.sh
+. "$harness_root/scripts/kind-diagnostics.sh"
 
 require_tool docker
 require_tool kind
@@ -466,7 +474,8 @@ kubectl apply -f "$kwatch_manifest"
 # audit log and many detectors the scenarios exercise are Pro features.
 # Test runs must not send adoption telemetry to api.kwatch.dev.
 kubectl --namespace kwatch set env deployment/kwatch \
-	KWATCH_EDITION_OVERRIDE=pro KWATCH_TELEMETRY=false
+	KWATCH_EDITION_OVERRIDE=pro KWATCH_TELEMETRY=false \
+	KWATCH_DEBUG_GOROUTINES=true
 # KWATCH_VERBOSITY=4 makes Kwatch log every finding and incident membership
 # change, which explains an incident that does not resolve.
 if [ -n "${KWATCH_VERBOSITY:-}" ]; then
@@ -535,6 +544,8 @@ if [ -n "$warm_pid" ]; then
 	wait "$warm_pid" || true
 	warm_pid=""
 fi
+diag_sampler &
+sampler_pid=$!
 set +e
 KWATCH_E2E="$KWATCH_E2E" \
 	KWATCH_EXTENDED=true \
