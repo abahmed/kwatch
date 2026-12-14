@@ -29,6 +29,9 @@ func TestValidateWeeklySummary(t *testing.T) {
 			Hour: 24}, "weeklySummary.hour"},
 		"bad zone": {WeeklySummary{Enabled: true, Day: "monday",
 			Timezone: "Mars/Base"}, "weeklySummary.timezone"},
+		"paging channel is rejected": {WeeklySummary{
+			Enabled: true, Day: "monday", Channel: "pagerduty"},
+			"pages a person"},
 		"unknown channel lists valid names": {WeeklySummary{
 			Enabled: true, Day: "monday", Channel: "teams"},
 			"configured: email, slack"},

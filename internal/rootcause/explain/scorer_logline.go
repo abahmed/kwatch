@@ -95,14 +95,14 @@ func hasContext(name logclass.Class, line string) bool {
 	switch name {
 	case logclass.Forbidden:
 		return hasAnyWord(line, "serviceaccount", "rbac", "clusterrole",
-			"system:", "apiserver", "api server", "kubernetes",
+			"apiserver", "api server",
 			"cannot get resource", "cannot list resource",
 			"cannot watch resource", "cannot create resource",
 			"cannot update resource", "cannot patch resource",
 			"cannot delete resource")
 	case logclass.MissingSchema:
 		return hasAnyWord(line, "relation", "table", "column", "sql",
-			"postgres", "mysql", "database", "migration", "orm")
+			"postgres", "postgresql", "mysql", "database", "migration", "orm")
 	case logclass.InvalidSetting:
 		return !(strings.Contains(line, "not found") &&
 			hasAnyWord(line, "configmap", "secret", "serviceaccount"))
@@ -110,11 +110,32 @@ func hasContext(name logclass.Class, line string) bool {
 	return true
 }
 
+// hasAnyWord reports a whole word or phrase of words in line: "orm"
+// is not in "format", "table" is not in "unstable".
 func hasAnyWord(line string, words ...string) bool {
 	for _, w := range words {
-		if strings.Contains(line, w) {
-			return true
+		for at := 0; ; {
+			i := strings.Index(line[at:], w)
+			if i < 0 {
+				break
+			}
+			start, end := at+i, at+i+len(w)
+			if !wordChar(line, start-1) && !wordChar(line, end) {
+				return true
+			}
+			at = start + 1
 		}
 	}
 	return false
+}
+
+// wordChar reports a letter, digit or underscore at i; out of range is
+// none.
+func wordChar(s string, i int) bool {
+	if i < 0 || i >= len(s) {
+		return false
+	}
+	c := s[i]
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' ||
+		c >= 'A' && c <= 'Z'
 }

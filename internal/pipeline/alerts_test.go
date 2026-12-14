@@ -11,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/pipeline/investigate"
 )
 
 var alertStart = time.Date(2026, 9, 29, 3, 0, 0, 0, time.UTC)
@@ -207,5 +208,31 @@ func TestAlertSinkDropsWhenTheQueueIsFull(t *testing.T) {
 	}
 	if sink.Submit(b) != 0 {
 		t.Fatal("a full queue must refuse, not block")
+	}
+}
+
+func TestAlertIncompleteCheckIsNeverSaidToBeHealthy(t *testing.T) {
+	for name, res := range map[string]investigationResult{
+		"empty": {id: "a1"},
+		"incomplete": {id: "a1", incomplete: true,
+			result: investigate.Result{Output: []string{"x"}}},
+	} {
+		r := newAlertRig(t)
+		r.engine.announcer.pool = newInvestigationPool(&workerStats{})
+		r.engine.announcer.pool.inFlight = 1
+		released := 0
+		r.engine.alerts.pending = map[string]*alertJob{"a1": {root: r.deploy,
+			release: func(alertmanager.Event) { released++ },
+			events:  []alertmanager.Event{r.event("A", "firing")}}}
+		r.engine.finishAlertJob(res)
+		if len(r.notes) != 1 || r.notes[0].Reason != notCheckedIncomplete {
+			t.Fatalf("%s: notes: %+v", name, r.notes)
+		}
+		if got := r.results(); len(got) != 1 || got[0] == "investigated" {
+			t.Fatalf("%s: audit: %v", name, got)
+		}
+		if released != 1 {
+			t.Fatalf("%s: a not-checked alert must be re-evaluable", name)
+		}
 	}
 }

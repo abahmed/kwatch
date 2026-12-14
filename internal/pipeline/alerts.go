@@ -184,6 +184,13 @@ func (e *Engine) finishAlertJob(r investigationResult) {
 	job := e.alerts.pending[r.id]
 	delete(e.alerts.pending, r.id)
 	res := r.result
+	if r.incomplete || emptyResult(res) {
+		// A check that did not finish proves nothing: never "healthy".
+		job.skipped = notCheckedIncomplete
+		e.finishAlerts(job, nil, e.deps.Clock.Now())
+		notify(e.inbox.wake)
+		return
+	}
 	e.finishAlerts(job, &res, e.deps.Clock.Now())
 	notify(e.inbox.wake)
 }
@@ -206,14 +213,14 @@ func (e *Engine) finishAlerts(
 	case e.seesFailure(first.Chain):
 	default:
 		for _, ev := range job.events {
-			e.recordUnopened(ev, res != nil, job.skipped, now)
+			e.recordUnopened(job, ev, res != nil, now)
 		}
 		return
 	}
 	id := e.deps.Incidents.OpenFromAlert(open, now)
 	for i, ev := range job.events {
 		if id == "" {
-			e.recordUnopened(ev, res != nil, job.skipped, now)
+			e.recordUnopened(job, ev, res != nil, now)
 			continue
 		}
 		if i > 0 {
@@ -221,6 +228,12 @@ func (e *Engine) finishAlerts(
 		}
 		e.alertLine(ev, alertmanager.ResultOpened, id, now)
 	}
+}
+
+// emptyResult reports a result with nothing in it: no read succeeded.
+func emptyResult(r investigate.Result) bool {
+	return len(r.Output) == 0 && len(r.Evidence) == 0 &&
+		len(r.Report) == 0 && r.Correlation == nil
 }
 
 // seesFailure reports a failing, non-advisory finding on the chain.
@@ -241,6 +254,8 @@ const checkedHealthy = "kwatch checked pod, node, image and config: " +
 const (
 	notCheckedRecent = "Not checked again: kwatch checked this " +
 		"workload less than 5 minutes ago."
+	notCheckedIncomplete = "Not checked: the check did not finish " +
+		"(timed out or could not read the workload)."
 	notCheckedNoPlan = "Not checked: kwatch could not start a check " +
 		"for this workload."
 )
@@ -249,8 +264,9 @@ const (
 // investigation that ran may say "checked"; otherwise it names why none
 // ran, or attaches when an incident has since been opened for the root.
 func (e *Engine) recordUnopened(
-	ev alertmanager.Event, ran bool, why string, now time.Time,
+	job *alertJob, ev alertmanager.Event, ran bool, now time.Time,
 ) {
+	why := job.skipped
 	if ran {
 		e.recordChecked(ev, now)
 		return
@@ -264,6 +280,11 @@ func (e *Engine) recordUnopened(
 		e.alerts.note(alertmanager.Activity{At: now,
 			Alertname: ev.Alertname, Reason: why,
 			Fingerprint: ev.Fingerprint})
+	}
+	if job.release != nil {
+		// Not checked: forget the alert so a later resend is looked at
+		// again. The per-root check interval bounds the work.
+		job.release(ev)
 	}
 	e.alertLine(ev, alertmanager.ResultSkipped, "", now)
 }

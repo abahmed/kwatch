@@ -48,6 +48,8 @@ func setTemplateEnv(
 	sort.Strings(names)
 	if len(names) > maxTemplateEnv {
 		names = names[:maxTemplateEnv]
+		// The list is cut: it can no longer say a variable is absent.
+		fromSource = true
 	}
 	if fromSource {
 		names = append(names, EnvFromMark)
@@ -80,7 +82,8 @@ func TemplateDeclaresEnv(
 // missingEnvLine finds the variable a start error says is missing:
 // "required environment variable STRIPE_KEY is not set", "STRIPE_KEY is
 // required", "missing env var: STRIPE_KEY". Only an upper-case name is
-// taken, as variables are written.
+// taken, as variables are written; the bare form ("X is required")
+// needs an underscore too.
 var missingEnvLine = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(?:environment variable|env(?:ironment)? ` +
 		`var(?:iable)?)s?:?\s+['"` + "`" + `]?([A-Z][A-Z0-9_]{2,})\b` +
@@ -96,8 +99,13 @@ var missingEnvLine = []*regexp.Regexp{
 // MissingEnvName is the environment variable a start error line says is
 // not set, or "".
 func MissingEnvName(line string) string {
-	for _, re := range missingEnvLine {
+	for i, re := range missingEnvLine {
 		if m := re.FindStringSubmatch(line); m != nil {
+			if i == len(missingEnvLine)-1 && !strings.Contains(m[1], "_") {
+				// "TLS is required" names no variable: the bare form
+				// has no env context, so the name must look like one.
+				continue
+			}
 			// The (?i) flag also lets the name match lower case; a
 			// variable name is upper case.
 			if m[1] == strings.ToUpper(m[1]) {

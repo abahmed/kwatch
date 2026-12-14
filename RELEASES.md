@@ -143,6 +143,26 @@
 
 ### Incidents and messages
 
+- Review fixes before the next release candidate:
+  - An alert check that timed out, panicked or read nothing is no longer
+    recorded as "healthy and unchanged"; the dashboard says the check did
+    not finish, and the alert is looked at again on its next resend. An
+    incident an alert opened because kwatch sees a failure no longer says
+    everything checked out healthy.
+  - Alertmanager fingerprints, group keys and label values are clipped
+    before they are stored or shown, and the webhook token is trimmed
+    before it is compared.
+  - A weekly summary is kept in the outbox until a provider takes it, so a
+    restart before delivery no longer loses it, and a paging-only provider
+    (PagerDuty, Rootly, and so on) is rejected as `weeklySummary.channel`.
+  - A cause read from an error line matches whole words, and such a line
+    can lift a cause but never lowers or rules one out. "Cause not found
+    yet" is no longer dropped when the error line is quoted elsewhere.
+  - "TLS is required" is no longer taken for a missing environment
+    variable, and a workload with more than 128 variables is not reported
+    as missing one.
+  - The Artifact Hub changes list holds at most 20 entries.
+
 - A scheduled scale-up now holds what it explains, like a scheduled
   scale-down. Before, only a scale-down kwatch had seen held anything,
   so a cluster that is switched off every night, kwatch included,

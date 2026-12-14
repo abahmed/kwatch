@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"k8s.io/klog/v2"
@@ -46,6 +47,9 @@ type investigationResult struct {
 	seq    int
 	kind   string
 	result investigate.Result
+	// incomplete is set when the check did not finish: it panicked or
+	// was abandoned.
+	incomplete bool
 }
 
 // investigationPool runs investigations off the decision loop. The loop
@@ -118,6 +122,7 @@ func (p *investigationPool) run(
 	defer cancel()
 	finished := make(chan investigate.Result, 1)
 	left := &leftBehind{}
+	var panicked atomic.Bool
 	go func() {
 		defer p.returned(job.plan.Kind, left)
 		defer func() {
@@ -125,12 +130,14 @@ func (p *investigationPool) run(
 				klog.ErrorS(nil, "pipeline: investigation panicked",
 					"component", "pipeline", "kind", job.plan.Kind,
 					"panic", fmt.Sprint(r))
+				panicked.Store(true)
 				finished <- investigate.Result{}
 			}
 		}()
 		finished <- job.plan.Run(jobCtx)
 	}()
 	var result investigate.Result
+	abandoned := false
 	select {
 	case result = <-finished:
 	case <-jobCtx.Done():
@@ -140,6 +147,7 @@ func (p *investigationPool) run(
 		case result = <-finished:
 		case <-time.After(p.grace):
 			p.abandon(job.plan.Kind, left)
+			abandoned = true
 		}
 	}
 	p.stats.investigated.Add(1)
@@ -150,7 +158,8 @@ func (p *investigationPool) run(
 		metrics.DefaultRegistry().IncInvestigation("done")
 	}
 	return investigationResult{id: job.id, seq: job.seq,
-		kind: job.plan.Kind, result: investigate.Bounded(result)}
+		kind: job.plan.Kind, result: investigate.Bounded(result),
+		incomplete: panicked.Load() || abandoned}
 }
 
 // leftBehind tells the goroutine of a job whether its worker gave up on it.

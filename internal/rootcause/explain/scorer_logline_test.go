@@ -5,6 +5,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/logclass"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
@@ -94,4 +95,40 @@ func confidenceOf(t *testing.T, s Snapshot, id inventory.EntityID) float64 {
 		t.Fatal("the changed ConfigMap is not a candidate")
 	}
 	return v.score(c).confidence
+}
+
+// A line read without a marker may lift a cause, never lower or rule
+// one out: a ConfigMap is a misfit of a connection class, yet the read
+// line says nothing against it.
+func TestLogLineClassNeverPenalisesOrVetoes(t *testing.T) {
+	f, id := logLineConfig(t,
+		"Error: failed to connect to redis at cache:6379")
+
+	got := scoreOf(t, f, id, scoreErrorClass)
+
+	if got.weight < 0 || got.veto != "" {
+		t.Fatalf("a read line lowered or vetoed a cause: %+v", got)
+	}
+}
+
+func TestHasContextMatchesWholeWords(t *testing.T) {
+	cases := []struct {
+		class logclass.Class
+		line  string
+		want  bool
+	}{
+		{logclass.MissingSchema, "failed to format the platform", false},
+		{logclass.MissingSchema, "service is unstable, normal", false},
+		{logclass.MissingSchema, "relation \"users\" does not exist", true},
+		{logclass.MissingSchema, "orm: no such table", true},
+		{logclass.Forbidden, "open: read-only file system: denied", false},
+		{logclass.Forbidden, "forbidden: kubernetes", false},
+		{logclass.Forbidden,
+			"system:serviceaccount:shop:api cannot list pods", true},
+	}
+	for _, tc := range cases {
+		if got := hasContext(tc.class, tc.line); got != tc.want {
+			t.Errorf("hasContext(%q) = %v, want %v", tc.line, got, tc.want)
+		}
+	}
 }

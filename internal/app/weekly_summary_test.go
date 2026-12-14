@@ -135,6 +135,18 @@ func TestWeeklySummaryChannelFollowsConfigWhenActive(t *testing.T) {
 	assert.Equal(t, "slack", name, "an inactive channel falls back")
 }
 
+func TestWeeklySummaryNeverPicksAPagingProvider(t *testing.T) {
+	w := newHarness(utc(8, 9, 5)).summary()
+	w.providers = func() []string { return []string{"pagerduty", "slack"} }
+	w.cfg.Channel = "pagerduty"
+	name, ok := w.channel()
+	assert.True(t, ok)
+	assert.Equal(t, "slack", name)
+	w.providers = func() []string { return []string{"pagerduty"} }
+	_, ok = w.channel()
+	assert.False(t, ok)
+}
+
 func TestWeeklySummaryWaitsForSync(t *testing.T) {
 	h := newHarness(utc(8, 9, 5))
 	h.incidents = []incident.Incident{resolvedWeekIncident()}

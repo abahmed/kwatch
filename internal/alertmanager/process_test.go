@@ -221,3 +221,25 @@ func TestClipCutsOnARuneBoundary(t *testing.T) {
 		t.Fatalf("clip: %q", got)
 	}
 }
+
+func TestProcessClipsLongIdentifiersAndNames(t *testing.T) {
+	r := newRig(Options{})
+	long := strings.Repeat("x", 5000)
+	a := firing(apiLabels)
+	a.Fingerprint = long
+	pl := group(a)
+	pl.GroupKey = long
+	r.proc.Process(pl)
+	ev := r.sink.events()[0]
+	if len(ev.Fingerprint) > maxFingerprint ||
+		len(ev.GroupKey) > maxGroupKey {
+		t.Fatalf("unbounded: %d %d", len(ev.Fingerprint), len(ev.GroupKey))
+	}
+	r.proc.Process(group(firing(map[string]string{"alertname": "X",
+		"namespace": "shop", "deployment": long})))
+	for _, act := range r.track.Activity() {
+		if len(act.Reason) > 400 {
+			t.Fatalf("reason unbounded: %d", len(act.Reason))
+		}
+	}
+}

@@ -40,6 +40,32 @@ func TestOutboxResendsJobQueuedBeforeCrash(t *testing.T) {
 	assert.Equal(t, "disk full", provider.receive(t))
 }
 
+func TestOutboxResendsTargetedJobQueuedBeforeCrash(t *testing.T) {
+	stuck := newScriptedProvider(func(ctx context.Context, _ int, _ string) error {
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	store := newMemOutbox()
+	first := outboxManager(t, stuck, store)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(func() {
+		cancel()
+		ended, end := context.WithCancel(context.Background())
+		end()
+		_ = first.Stop(ended)
+	})
+	require.NoError(t, first.Start(ctx))
+	first.NotifyProviders("weekly summary", []string{"slack"})
+	store.waitForRecords(t, 1)
+
+	provider := newScriptedProvider(nil)
+	second := outboxManager(t, provider, store.copy())
+	require.NoError(t, second.Start(context.Background()))
+	t.Cleanup(func() { shutdownManager(second) })
+
+	assert.Equal(t, "weekly summary", provider.receive(t))
+}
+
 func TestOutboxForgetsAcceptedJob(t *testing.T) {
 	provider := newScriptedProvider(nil)
 	store := newMemOutbox()

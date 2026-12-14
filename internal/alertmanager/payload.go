@@ -62,6 +62,13 @@ func parsePayload(body []byte) (Payload, error) {
 // identity is the key an alert keeps one record under: the group and the
 // alert's fingerprint, or a hash of its sorted labels when Alertmanager
 // sent none.
+// maxFingerprint and maxGroupKey bound the identifiers Alertmanager
+// sends before kwatch stores or shows them.
+const (
+	maxFingerprint = 128
+	maxGroupKey    = 256
+)
+
 func identity(groupKey string, a Alert) string {
 	return groupKey + "|" + fingerprintOf(a)
 }
@@ -70,6 +77,10 @@ func identity(groupKey string, a Alert) string {
 // from its labels.
 func fingerprintOf(a Alert) string {
 	if f := strings.TrimSpace(a.Fingerprint); f != "" {
+		if len(f) > maxFingerprint {
+			// Keep distinct long fingerprints distinct after the clip.
+			return clip(f, maxFingerprint-17) + "-" + hashHex(f)
+		}
 		return f
 	}
 	keys := make([]string, 0, len(a.Labels))
