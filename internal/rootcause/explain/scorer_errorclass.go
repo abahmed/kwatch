@@ -169,8 +169,13 @@ func (v *view) readLogLine(
 		return outcome{}
 	}
 	out := v.classOutcome(class, c)
+	if out.weight < 0 || out.veto != "" {
+		// A line read without a marker may lift a cause, never lower
+		// or rule one out: reading it never changes which root is named.
+		return outcome{}
+	}
 	out.capped = true
-	if self && out.veto == "" {
+	if self {
 		return outcome{}
 	}
 	return out

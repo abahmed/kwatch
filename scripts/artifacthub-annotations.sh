@@ -15,7 +15,7 @@ range=${3:?git range}
 entries=$(mktemp)
 trap 'rm -f "$entries"' EXIT
 
-git log --no-merges --format='%s' "$range" | while IFS= read -r subject; do
+git log --no-merges --max-count=200 --format='%s' "$range" | while IFS= read -r subject; do
   case "$subject" in chore:*|"") continue ;; esac
   case "$subject" in
     🐛*|🩹*|🚑*) kind=fixed ;;
@@ -32,6 +32,14 @@ git log --no-merges --format='%s' "$range" | while IFS= read -r subject; do
   [ -n "$text" ] || continue
   printf '    - kind: %s\n      description: "%s"\n' "$kind" "$text" >> "$entries"
 done
+
+# Cap the list (two lines an entry): a missing previous tag makes the
+# range the whole history.
+max_entries=20
+capped=$(mktemp)
+head -n $((max_entries * 2)) "$entries" > "$capped"
+cat "$capped" > "$entries"
+rm -f "$capped"
 
 if [ ! -s "$entries" ]; then
   printf '    - kind: changed\n      description: "Maintenance release."\n' > "$entries"

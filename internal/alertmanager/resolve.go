@@ -3,6 +3,8 @@ package alertmanager
 import (
 	"fmt"
 
+	"github.com/abahmed/kwatch/internal/redact"
+
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -100,7 +102,8 @@ func (r *Resolver) notFound(t Target) string {
 	if name == "" {
 		return ReasonNoLabels
 	}
-	ns := t.Namespace
+	name = clip(redact.Evidence(name), maxName)
+	ns := clip(redact.Evidence(t.Namespace), maxName)
 	if ns == "" {
 		return fmt.Sprintf(reasonNotFound, name)
 	}

@@ -15,20 +15,14 @@ func errorSentences(f caseFacts) []sentence {
 	if !f.ok || hasProof(nodeWhySentences(f)) {
 		return nil
 	}
-	said := evidence(f.lead, "error", "message")
-	if kube.IsRuntimeLogFailure(said) {
-		// The kubelet failing to read the log is not the app's error.
-		said = ""
-	}
+	said := errorSaid(f)
 	switch {
 	case pullNoise.MatchString(said):
 		if !strings.Contains(leadText(f), " pull") {
 			return []sentence{{part: partProof, weight: weightError,
 				text: pullSentence(f)}}
 		}
-	case said != "" && (quotedByMissingService(f, said) ||
-		quotedByStartLead(f, said) || quotedByCustomDetail(f, said) ||
-		quotedByProbeLead(f, said) || quotedBySelfLead(f, said)):
+	case said != "" && quotedElsewhere(f, said):
 		return nil
 	case said != "" && !restartNoise.MatchString(said):
 		out := likelyCause(f, said)
@@ -44,6 +38,24 @@ func errorSentences(f caseFacts) []sentence {
 			text: "Its last output was " + quoted(last) + "."}}
 	}
 	return nil
+}
+
+// errorSaid is the failure's own error line, empty when it is the
+// kubelet failing to read the log: that is not the app's error.
+func errorSaid(f caseFacts) string {
+	said := evidence(f.lead, "error", "message")
+	if kube.IsRuntimeLogFailure(said) {
+		return ""
+	}
+	return said
+}
+
+// quotedElsewhere reports an error line another sentence of the
+// message already quotes.
+func quotedElsewhere(f caseFacts, said string) bool {
+	return quotedByMissingService(f, said) || quotedByStartLead(f, said) ||
+		quotedByCustomDetail(f, said) || quotedByProbeLead(f, said) ||
+		quotedBySelfLead(f, said)
 }
 
 // namedError says what kind of error the text is ("a rejected
@@ -182,8 +194,13 @@ const LikelyCausePrefix = "Likely cause: "
 // readCause reports a likely cause read from the error line, which the
 // sentences that say no cause is known then stay silent for.
 func readCause(f caseFacts) bool {
-	if !f.ok {
+	if !f.ok || hasProof(nodeWhySentences(f)) {
 		return false
 	}
-	return len(likelyCause(f, evidence(f.lead, "error", "message"))) > 0
+	said := errorSaid(f)
+	if said == "" || pullNoise.MatchString(said) ||
+		quotedElsewhere(f, said) || restartNoise.MatchString(said) {
+		return false
+	}
+	return len(likelyCause(f, said)) > 0
 }

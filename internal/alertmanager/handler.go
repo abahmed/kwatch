@@ -34,7 +34,8 @@ func NewHandler(
 	token string, perMinute int, proc *Processor,
 	now func() time.Time, enabled func() bool,
 ) *Handler {
-	return &Handler{token: sha256.Sum256([]byte(token)), proc: proc,
+	sum := sha256.Sum256([]byte(strings.TrimSpace(token)))
+	return &Handler{token: sum, proc: proc,
 		limit: newLimiter(now, perMinute), enabled: enabled}
 }
 

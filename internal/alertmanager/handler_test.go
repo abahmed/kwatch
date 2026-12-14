@@ -114,3 +114,11 @@ func TestHandlerRateLimitsRequestsPerAddress(t *testing.T) {
 		t.Fatalf("after refill: %d", rec.Code)
 	}
 }
+
+func TestHandlerTokenWhitespaceIsIgnored(t *testing.T) {
+	r := newRig(Options{})
+	h := NewHandler(" "+testToken+"\n", 60, r.proc, r.clock.Now, nil)
+	if rec := post(h, oneAlert, testToken); rec.Code != http.StatusOK {
+		t.Fatalf("status %d", rec.Code)
+	}
+}

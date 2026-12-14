@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // Weekly summary defaults.
@@ -84,7 +86,11 @@ func validateWeeklySummary(cfg *Config) []error {
 				"weeklySummary.timezone %q is not an IANA zone", zone))
 		}
 	}
-	if w.Channel != "" {
+	if catalog.PagesPerson(w.Channel) {
+		errs = append(errs, fmt.Errorf(
+			"weeklySummary.channel %q pages a person and takes no plain "+
+				"messages; name a chat or mail provider", w.Channel))
+	} else if w.Channel != "" {
 		if _, ok := cfg.Alert[w.Channel]; !ok {
 			errs = append(errs, fmt.Errorf(
 				"weeklySummary.channel names %q, which is not a "+

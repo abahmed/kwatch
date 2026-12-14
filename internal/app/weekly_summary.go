@@ -11,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
 	"github.com/abahmed/kwatch/internal/notification/compose"
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // weeklyCheckInterval is how often the summary checks the clock.
@@ -21,8 +22,12 @@ const weeklyTickSave = 5 * time.Minute
 
 // weeklySummary sends the weekly summary: one message a week to one
 // channel, from the incident view. It runs only on the leader, inside
-// the pipeline, so one replica sends; the record in the state file keeps
-// a restart or a new leader from sending a week twice.
+// the pipeline, so one replica sends. The record lives in the state file
+// on the data volume, which is one ReadWriteOnce claim the next leader
+// mounts, so a restart or a new leader does not send a week twice. With
+// persistence.emptyDir the record goes with the Pod, and a new Pod may
+// send a week again; a silence the next leader finds in the record is a
+// real gap (the volume moves), not a false one.
 type weeklySummary struct {
 	cfg   config.WeeklySummary
 	now   func() time.Time
@@ -123,10 +128,17 @@ func (w *weeklySummary) channel() (string, bool) {
 	if len(names) == 0 {
 		return "", false
 	}
-	if w.cfg.Channel != "" && slices.Contains(names, w.cfg.Channel) {
+	// A paging provider skips plain messages, so it never gets the summary.
+	if w.cfg.Channel != "" && slices.Contains(names, w.cfg.Channel) &&
+		!catalog.PagesPerson(w.cfg.Channel) {
 		return w.cfg.Channel, true
 	}
-	return names[0], true
+	for _, name := range names {
+		if !catalog.PagesPerson(name) {
+			return name, true
+		}
+	}
+	return "", false
 }
 
 func (w *weeklySummary) persist(now time.Time, force bool) {

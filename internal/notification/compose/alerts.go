@@ -152,8 +152,8 @@ func (w Writer) alertOnlyNote(
 			text: alertWord(len(names)) + " " + alertNames(names) +
 				" fired for " + subject + "."},
 			sentence{part: partCause, text: "The cause is not clear yet."},
-			sentence{part: partConsequence, text: "kwatch checked: " +
-				"pods, node, image and config are healthy and unchanged."})
+			sentence{part: partConsequence, text: "kwatch sees it " +
+				"failing too."})
 	}
 	out = append(out, sentence{part: partAction, text: "To see the " +
 		"object's state and events, run " + describeCommand(p.Root)})

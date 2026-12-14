@@ -33,6 +33,12 @@ func (m *Manager) fanOut(job deliverJob) {
 			m.outbox.Load().remove(job.outboxID)
 			return
 		}
+		if job.outboxID == "" {
+			// A targeted job (a weekly summary, a provider notice) is as
+			// lossy as any other without its record: a restart before
+			// delivery would drop it.
+			job.outboxID = m.outbox.Load().add(job, name)
+		}
 		m.offerMarked(entry, name, job)
 		return
 	}

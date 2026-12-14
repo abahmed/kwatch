@@ -58,6 +58,7 @@ func NewProcessor(
 // Process handles one group.
 func (p *Processor) Process(pl Payload) Counts {
 	now := p.now()
+	pl.GroupKey = clip(pl.GroupKey, maxGroupKey)
 	p.tracker.heartbeat()
 	var c Counts
 	batch := Batch{At: now, TruncatedAlerts: pl.TruncatedAlerts,
