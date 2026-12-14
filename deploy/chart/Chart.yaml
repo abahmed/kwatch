@@ -1,7 +1,7 @@
 apiVersion: v2
 name: kwatch
-version: "1.4.1"
-appVersion: "v1.4.1"
+version: "1.5.0"
+appVersion: "v1.5.0"
 description: >-
   kwatch finds the root cause of a Kubernetes failure and sends your team
   one incident with the evidence and the command to fix it, instead of fifty
@@ -43,10 +43,32 @@ annotations:
   artifacthub.io/category: monitoring-logging
   artifacthub.io/images: |
     - name: kwatch
-      image: ghcr.io/abahmed/kwatch:v1.4.1
+      image: ghcr.io/abahmed/kwatch:v1.5.0
   artifacthub.io/screenshots: |
     - title: The Overview of a cluster, with the issue that needs you first
       url: https://raw.githubusercontent.com/abahmed/kwatch/main/assets/screenshots/dashboard-overview-light.png
   artifacthub.io/changes: |
+    - kind: fixed
+      description: "Fix alert, summary, log-line and env-var review findings"
     - kind: changed
-      description: "Release notes are listed on the GitHub release page."
+      description: "Capture goroutine dumps and engine progress in e2e artifacts"
+    - kind: changed
+      description: "Add silent NetworkPolicy and ACME rate-limit scenarios"
+    - kind: added
+      description: "Name a likely cause from the last error line when no marker names one"
+    - kind: fixed
+      description: "fix alert noise, wrong causes"
+    - kind: changed
+      description: "Send an opt-in weekly summary to one channel"
+    - kind: fixed
+      description: "Keep a webhook alert open when its backend's EndpointSlices vanish"
+    - kind: fixed
+      description: "Judge a webhook's rule reach only once its backend is dead"
+    - kind: changed
+      description: "Tell people when a rollout fails and why"
+    - kind: changed
+      description: "Send incidents to Rootly and polish the chart, README and release notes"
+    - kind: changed
+      description: "Cover an autoscaler aimed at a missing workload in e2e"
+    - kind: added
+      description: "Report failed rollouts, keep evidence, widen detectors, explain Alertmanager alerts and add MCP and recurrence"
