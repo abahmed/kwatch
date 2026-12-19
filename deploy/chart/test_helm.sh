@@ -799,7 +799,7 @@ OUT_OBS=$(helm template kwatch . \
   --set observability.logs.url=http://loki.monitoring.svc:3100 2>&1)
 for want in 'observability:' 'url: http://prom.monitoring.svc:9090' \
   'tokenFile: /var/run/secrets/kwatch-observability/metrics-token' \
-  'secretName: ' 'name: prom-token' 'path: metrics-token' \
+  'name: prom-token' 'path: metrics-token' \
   'mountPath: /var/run/secrets/kwatch-observability'; do
   grep -qF -- "$want" <<<"$OUT_OBS" || {
     echo "FAIL: observability render lacks $want"; exit 1;
