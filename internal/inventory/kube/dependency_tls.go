@@ -128,8 +128,17 @@ func (p *ActiveProber) stampDependencyLimits(
 	if p.cfg.DependencyTLS {
 		observation.Attributes[AttrTLSState] = inventory.Text(state)
 	}
-	if p.cfg.SlowConnect > 0 {
+	if p.slowDetection() {
 		observation.Attributes[AttrLatencySlowMS] = inventory.Number(
 			float64(p.cfg.SlowConnect / time.Millisecond))
 	}
+}
+
+// slowDetection reports whether the slow limit can be told apart from a
+// timeout: a limit at or above the probe timeout is never reached (the
+// connect fails first), so detection is off, as it is for a limit of
+// zero. This keeps the one-second default valid beside a short timeout.
+func (p *ActiveProber) slowDetection() bool {
+	return p.cfg.SlowConnect > 0 &&
+		(p.cfg.Timeout <= 0 || p.cfg.SlowConnect < p.cfg.Timeout)
 }

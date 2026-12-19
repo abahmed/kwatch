@@ -12,12 +12,13 @@ func TestValidateDependencySlowLimit(t *testing.T) {
 		timeout int
 		wantErr string
 	}{
-		"default":        {1000, 5, ""},
-		"off":            {0, 5, ""},
-		"negative":       {-1, 5, "must be >= 0"},
-		"at the timeout": {5000, 5, "below activeProbeMonitor.timeoutSeconds"},
-		"beyond":         {9000, 5, "below activeProbeMonitor.timeoutSeconds"},
-		"just under":     {4999, 5, ""},
+		"default":             {1000, 5, ""},
+		"off":                 {0, 5, ""},
+		"negative":            {-1, 5, "must be >= 0"},
+		"at the timeout":      {5000, 5, ""},
+		"beyond":              {9000, 5, ""},
+		"default, 1s timeout": {1000, 1, ""},
+		"just under":          {4999, 5, ""},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

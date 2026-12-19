@@ -275,3 +275,14 @@ func TestDependencyTLSIPHostChecksChainNotName(t *testing.T) {
 	assert.Equal(t, kube.FailureTLSExpired,
 		o.Attributes[kube.AttrProbeFailureKind].AsText())
 }
+
+func TestDependencySlowLimitAtTheTimeoutIsOff(t *testing.T) {
+	p := startPeer(t, certOptions{names: []string{"api.example.com"}})
+
+	o := probeTLS(t, "api.example.com:443", kube.ActiveProbeConfig{
+		DependencyTLS: true, TLSRoots: p.roots,
+		SlowConnect: time.Second, Timeout: time.Second}, p.addr)
+
+	_, set := o.Attributes[kube.AttrLatencySlowMS]
+	assert.False(t, set, "a limit the timeout cuts short is never reached")
+}

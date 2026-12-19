@@ -149,17 +149,14 @@ func validateProbes(cfg *Config) []error {
 		validateActiveProbeMonitor(cfg)...)
 }
 
-// validateDependencySlow checks the slow-connect limit: zero is off, and
-// a limit the probe timeout cuts short could never be reached.
+// validateDependencySlow checks the slow-connect limit: zero is off. A
+// limit at or above the probe timeout is not an error, because the
+// default must stay valid beside a short timeout; the probe then leaves
+// slow detection off (see ActiveProber.slowDetection).
 func validateDependencySlow(m ActiveProbeMonitor) []error {
-	switch {
-	case m.DependencySlowMs < 0:
+	if m.DependencySlowMs < 0 {
 		return []error{errors.New(
 			"activeProbeMonitor.dependencySlowMs must be >= 0")}
-	case m.TimeoutSeconds > 0 &&
-		m.DependencySlowMs >= m.TimeoutSeconds*1000:
-		return []error{errors.New("activeProbeMonitor.dependencySlowMs " +
-			"must be below activeProbeMonitor.timeoutSeconds")}
 	}
 	return nil
 }
