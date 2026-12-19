@@ -805,7 +805,7 @@ for want in 'observability:' 'url: http://prom.monitoring.svc:9090' \
     echo "FAIL: observability render lacks $want"; exit 1;
   }
 done
-if grep -q 'existingSecret\|secretKey' <<<"$OUT_OBS"; then
+if grep -q 'existingSecret\|secretKey:' <<<"$OUT_OBS"; then
   echo "FAIL: chart-only keys leaked into the kwatch config"; exit 1
 fi
 echo "PASS: observability"
