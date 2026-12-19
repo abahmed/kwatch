@@ -1,0 +1,12 @@
+{
+  "name": "dependency-probe-untrusted-callers-reject",
+  "description": "A partner HTTPS API presents a certificate from an authority neither kwatch's pod nor the checkout replicas trust.",
+  "root": "external-endpoint//api.partner.example.com:8443",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "ambiguous": true
+}

@@ -1,0 +1,16 @@
+10:12:15 settled
+🟠 api in shop (prod-eu-1) has no ready replicas (0 of 2). Cause not found yet: its registry is healthy and unchanged. The failing pods run on nodes n1 and n2, which joined 3 minutes before they began failing. Service api can't serve traffic. To see the object's state and events, run kubectl describe deployment api -n shop
+🟠 api in shop (prod-eu-1) has no ready replicas (0 of 2).
+| 🟠 **api** in **shop** (**prod-eu-1**) has no ready replicas (0 of 2).
+| Cause not found yet: its registry is healthy and unchanged.
+| The failing pods run on nodes n1 and n2, which joined 3 minutes before they began failing.
+| Service **api** can't serve traffic.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment api -n shop
+| ```
+10:14:00 material change
+🟠 api in shop (prod-eu-1) is now also affecting mutating webhook policy: it has no ready pods behind service api. It is also affecting service api: it has no ready backends.
+🟠 api in shop (prod-eu-1) is now also affecting mutating webhook policy: it has no ready pods behind service api.
+| 🟠 **api** in **shop** (**prod-eu-1**) is now also affecting mutating webhook policy: it has no ready pods behind service **api**.
+| It is also affecting service api: it has no ready backends.

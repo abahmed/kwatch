@@ -5,14 +5,40 @@ Part of [The life of an incident](../incident-lifecycle.md).
 When the last member is gone the incident is `Recovering`. It resolves only
 after the hold: `Hold` (3m) doubled for each recovery in the last
 `FlapWindow`, at most `MaxHold` (30m), and multiplied by `ChronicFactor` when
-it reopened within `ChronicWindow`. An incident whose failure came back
-within `ReopenWindow` of a told resolve waits `MaxHold` (`returnedSoon`), as
+it reopened within `ChronicWindow`. A notification whose failure came back
+within `ReopenWindow` of a told resolve waits as a recurring incident does,
+twice `MaxHold`, at most `ReopenWindow` (`returnedSoon`, `returnHold`), as
 long as it keeps coming back: its last return must be within `ReopenWindow`
-of when the recovery began. A failure back every 45 minutes for 20 minutes
-is never a flap, and its earlier opening has left `ChronicWindow` by the
-time it recovers, so before this each cycle said "healthy again" after 3 or
-6 minutes and "failing again" soon after; a hold doubled per return (24
-minutes after one) would still be shorter than its gaps. It is read from
+of when the recovery began. A page, or a notification whose page is held,
+waits `MaxHold`, so whoever was paged hears the recovery sooner. A failure
+back every 25 to 40 minutes is never a flap, and its earlier opening has
+left `ChronicWindow` by the time it recovers, so before this each cycle said
+"healthy again" and "failing again" soon after; a hold doubled per return
+(24 minutes after one), or `MaxHold`, is still shorter than such gaps. The
+same failure back inside the hold continues the incident without a message:
+the thread's last word is still that it fails. A return that fails another
+way than people were last told (a reason none of the findings of its latest
+decision had, `failsAnotherWay`) is news and is told as "failing again"
+(`holdReturn`). The same failure coming back is counted (`heldReturn`, saved
+with the incident). Each such return of an incident that already came back
+is a real failure, so it also counts in `RepeatCount`: a "failing again"
+told after three silent returns says "6th time", not "3rd", in a window
+that reaches the latest return (`LatestRepeatWindow`). Once the count has
+run for a day
+(`ChronicRemindEvery`), a told notification gets one digest line,
+"keeps coming back: N times in one day" (`ReasonStillReturning`), never a
+message of its own, and the count starts over. A resolve clears it. The
+line is a count, not a telling of the incident: deciding it records
+nothing as told (`returnsLine`), so a new cause, a worse stage or a
+higher tier on the same tick is still told as an update on the next one.
+It routes at info, whatever the incident's tier, so it never makes the
+digest a page. Any other decision of the incident (a resolve or a new
+cause told in its thread, a rise) takes a pending line out of the digest
+(`dropReturnsLine`). The digest state keeps the count the line told
+(`DigestLine.Times`, `Window`), since the incident starts a new count
+with its next return, so a restart before the digest says the same
+number. A tick that panics takes the count back with the rest
+(`undoTick`). It is read from
 `History`, `Opened`, `Cycles` and `RecoveringSince`, so it survives a
 restart. A one-off failure keeps `Hold`. A workload that is still below its
 desired replicas with failing pods, or that has a container that is
@@ -29,6 +55,18 @@ after 2h; coverage check continues` (`StoppedTrackingPrefix`,
 crashing container held it. A workload that is really down is handed back by
 the coverage check, and a failure inside `ReopenWindow` reopens the same
 incident.
+
+A told incident that a silence, maintenance annotation or acknowledgement
+held back afterwards still posts its resolve to the same thread, labelled
+"(it was silenced at 14:10 UTC)", "(it was under maintenance ...)" or "(it was
+acknowledged: ...)". The pipeline asks the scope about every told incident at
+most every 30 seconds (`noteHolds`, `pipeline/held_back.go`), keeps what it
+saw until the resolve (`Facts.HeldBack`) and forgets it when the hold ends;
+the resolve of an incident nobody was told about is dropped as before, and a
+resolve always closes the page its incident opened.
+
+A recurring incident (see [Reopen and supersede](./reopen.md)) waits twice
+`MaxHold`, at most `ReopenWindow`, instead.
 
 A failure inside the hold returns the incident to `Open` and the manager says
 nothing. There is one exception. Each such failure is a recovery that counts
@@ -190,6 +228,34 @@ never opened one. That catches incidents opened before the rule existed
 and ones restored from the state file. A quietly closed incident is not
 reopened as "failing again": a failure that gets worse opens a new one,
 which is announced as usual.
+
+## Fix confirmed
+
+A recovery that stays healthy for `ConfirmWindow` (30m) after its resolve
+is marked confirmed (`confirmFixes`, `Recovery.ConfirmedAt`), which the
+dashboard shows. When the resolve also reached chat as the incident's own
+message (`Recovery.Told`, set by `NoteResolveTold`), the thread hears it
+once, quietly, with `ReasonFixConfirmed` and a message marked
+`Confirmation`: "Fix confirmed: healthy for 30 minutes. Rollback to revision 13
+held." The fix is credited only when kwatch saw
+what fixed it, and only in Pro: who fixed it is a fix fact, so Community
+says nothing, like "did not hold".
+
+The follow-up is never a message of its own. Slack with a bot token edits
+the reply that said the incident resolved, so nobody is notified, or, when
+that reply is not known, replies in the thread; with no thread it posts
+nothing. An issue tracker (GitHub, GitLab, Gitea, Jira, ClickUp,
+ServiceNow) adds one comment to the incident's issue, closed or not, and
+never reopens or creates one; with no known issue it adds nothing. Email
+(SMTP) sends one more mail in the incident's thread. Each provider opts in with
+`ConfirmationReceiver`; pagers, webhooks, chats that cannot edit or reply
+in an incident's own thread, and Discord (its webhook has no
+per-incident thread) take nothing. An incident only a digest, listing or roll-up carried has no
+thread, and an incident that failed again inside the window was never
+confirmed. The confirmation is stamped on the saved record when it is
+made, so a restart does not send it again. There is no setting for it:
+silences and maintenance windows apply as for any message, and a
+provider's routes and the edition's native threads decide who hears it.
 
 ## Closes without a message
 

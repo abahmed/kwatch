@@ -1,0 +1,3 @@
+# Message-invariant violations known today, one "scenario rule" per line.
+# See invariants_scenarios_test.go: the list only shrinks.
+

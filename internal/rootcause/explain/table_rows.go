@@ -39,7 +39,11 @@ var genericRows = []Row{
 		Name: "owner-failing",
 		Cause: Side{Group: AnyGroup, Kind: AnyKind, NotModes: summaryModes,
 			Health: []detection.Health{detection.Failing}},
-		Link: LinkOwns, Effect: anything, Prior: 0.6,
+		// An evicted pod's exit is the eviction (evictedVerdicts).
+		Link: LinkOwns,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Unless: []detection.Mode{detection.ModeEvicted}},
+		Prior: 0.6,
 	},
 	{
 		// A missing or failing object explains the objects that name
@@ -170,6 +174,7 @@ var nodeRows = []Row{
 			detection.ModeKilled),
 		Prior: 0.7,
 	},
+	nodeAllocationRow,
 	{
 		// Under memory pressure probes time out and pods turn
 		// unready before anything is evicted. Weaker than an
@@ -247,8 +252,13 @@ var workloadRows = []Row{
 		Name: RuleRollout,
 		Cause: Side{Group: AnyGroup, Kind: AnyKind,
 			Modes: []detection.Mode{ModeSpecChanged, ModeCreated}},
-		Link: LinkOwns, Effect: podSide(podFailures...), Prior: 0.7,
+		Link: LinkOwns,
+		// An evicted pod's exit is the eviction (evictedVerdicts).
+		Effect: Side{Kind: kube.KindPod, Modes: podFailures,
+			Unless: []detection.Mode{detection.ModeEvicted}},
+		Prior: 0.7,
 	},
+	rolloutStartRow,
 	{
 		// A new template explains the new pod that cannot be placed:
 		// what it asks for or how it spreads is what the release set.
@@ -310,14 +320,15 @@ var specificRows = concatRows(nodeRows, workloadRows, clusterRows,
 	controlPlaneRows, apiLatencyRows, accessRows, dnsConfigRows,
 	dnsServingRows, trafficRows,
 	nodeLifecycleRows,
-	operatorRows, workloadConfigRows, containerRows, calledRows,
+	operatorRows, workloadConfigRows, containerRows, calledRows, probeDegradedRows,
+	unreadyCallerRows,
 	serviceCallRows, policyCallRows, livenessStartRows, dependencyLogRows,
 	scalingRows, sharedRows, agentRows, preemptionRows, leaseRows, runConfigRows,
 	missingServiceRows, removedServiceRows, peerRows, serviceDefectRows,
 	isolationRows, loggedCallRows,
-	addressHolderRows, initWaitRows,
+	addressHolderRows, initWaitRows, ownLogRows,
 	finalizerRows, storageRows, policyAdmitRows, nodeDegradedRows,
-	componentRows, claimRows, helmRows)
+	componentRows, claimRows, helmRows, toolRows, toolChainRows)
 
 func concatRows(groups ...[]Row) []Row {
 	var out []Row

@@ -1,0 +1,12 @@
+{
+  "name": "own-log-port-already-in-use",
+  "description": "Both replicas of a new Deployment exit at start because the process cannot bind a port it opened twice.",
+  "root": "deployment/data/exporter",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "zone//zone-a"
+  ]
+}

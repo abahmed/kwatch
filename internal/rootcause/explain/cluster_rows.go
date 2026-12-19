@@ -11,12 +11,12 @@ import (
 var clusterRows = concatRows(
 	schedulerNamesRows(), memoryHogRows, resolverWorkloadRows, []Row{
 		pullWithoutSecretRow, diskHogRow, accountNoGrantRow, roleShortRow,
-		accountReplacedRow,
+		accountReplacedRow, apiThrottledRow, podSlotRow,
 		{
 			Name: RuleRegistryRefuses,
 			Cause: Side{Kind: kube.KindRegistry, Modes: []detection.Mode{
 				pullAuth, pullRateLimit, pullServer, pullNetwork,
-				pullStatus, pullUnexplained, pullRemoved}},
+				pullStatus, pullRemoved, pullSilent}},
 			Link: LinkPulls, Effect: podSide(detection.ModeImagePull), Prior: 0.7,
 			MinCovered: 2,
 		},

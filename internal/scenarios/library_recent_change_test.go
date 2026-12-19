@@ -3,6 +3,7 @@ package scenarios
 import (
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -15,12 +16,22 @@ func recentChangeScenarios() []scenario {
 }
 
 // editedBy marks obj as last written by manager at the cluster's time.
+// A Secret or ConfigMap is written in its values, as the API server
+// records it, so the observer can date the edit (kube.AttrDataEdited).
 func editedBy(c *cluster, obj metav1.Object, manager string) {
 	at := metav1.NewTime(c.now)
-	obj.SetManagedFields([]metav1.ManagedFieldsEntry{{
+	entry := metav1.ManagedFieldsEntry{
 		Manager: manager, Time: &at,
 		Operation: metav1.ManagedFieldsOperationUpdate,
-	}})
+	}
+	switch obj.(type) {
+	case *corev1.Secret, *corev1.ConfigMap:
+		entry.FieldsType = "FieldsV1"
+		entry.FieldsV1 = &metav1.FieldsV1{
+			Raw: []byte(`{"f:data":{".":{},"f:key":{}}}`),
+		}
+	}
+	obj.SetManagedFields([]metav1.ManagedFieldsEntry{entry})
 }
 
 // unknownCrash builds a crash loop of reports in shop that no object

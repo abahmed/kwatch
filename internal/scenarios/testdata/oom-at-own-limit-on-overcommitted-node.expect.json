@@ -1,0 +1,11 @@
+{
+  "name": "oom-at-own-limit-on-overcommitted-node",
+  "description": "A container is OOM-killed at its own limit on a node whose pods' limits add up to far more than its memory and whose kernel reports a system OOM.",
+  "root": "deployment/service-a/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

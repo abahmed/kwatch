@@ -38,6 +38,10 @@ type errorClass struct {
 	// vetoes are kinds the class rules out: the words are the
 	// cluster's own answer, so what the failures share is no cause.
 	vetoes []inventory.Kind
+	// peerKinds are kinds the class rules out while the failed calls
+	// name an endpoint kwatch's own probe finds failing: the words are
+	// the peer's certificate, not one this workload mounts.
+	peerKinds []inventory.Kind
 }
 
 var (
@@ -183,6 +187,10 @@ func (v *view) readLogLine(
 
 func (v *view) classOutcome(class errorClass, c *candidate) outcome {
 	switch {
+	case slices.Contains(class.peerKinds, c.id.Kind) && v.callsFailingPeer(c):
+		return outcome{code: rootcause.ProofErrorMisfits,
+			veto: "the errors describe " + class.name + " of the " +
+				"endpoint the calls name, which fails its own probe"}
 	case slices.Contains(class.vetoes, c.id.Kind):
 		return outcome{code: rootcause.ProofErrorMisfits,
 			veto: "the errors describe " + class.name +

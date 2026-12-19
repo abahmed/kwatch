@@ -39,6 +39,12 @@ type announcer struct {
 	// pending and waiting: see scope_pending.go.
 	pending func(incident.Incident) bool
 	waiting map[string]bool
+	// heldBy says what holds a told incident back (held_back.go); nil
+	// keeps every resolve unlabelled. holds is what it said, heldAt when
+	// it last asked.
+	heldBy func(incident.Incident) (incident.HeldWhy, bool)
+	holds  map[string]heldState
+	heldAt time.Time
 	// rescopedAt is when backInScope last asked about every unheard
 	// incident (rescopeEvery).
 	rescopedAt time.Time
@@ -76,6 +82,7 @@ func newAnnouncer(
 		sink:         deps.Sink,
 		scope:        deps.InScope,
 		pending:      deps.ScopePending,
+		heldBy:       deps.HeldBy,
 		waiting:      map[string]bool{},
 		investigator: deps.Investigator,
 		evidence:     map[string]*evidenceState{},
@@ -120,6 +127,7 @@ func (a *announcer) announce(
 	a.collect.NoteQuietResolves(quiet)
 	a.auditLifecycle(now)
 	a.collect.NoteDecisions(decisions)
+	a.noteHolds(now)
 	decisions = a.inScope(decisions)
 	for i := range decisions {
 		decisions[i] = a.withReplicas(decisions[i])
@@ -127,7 +135,7 @@ func (a *announcer) announce(
 	c := a.collect
 	decisions, summarised := a.collected(ctx, now, "startup", decisions,
 		c.CollectStartup)
-	decisions, digested := a.collected(ctx, now, "digest", decisions,
+	decisions, digested := a.collected(ctx, now, digestStage, decisions,
 		c.CollectDigest)
 	listable := decisions
 	decisions, grouped := a.collected(ctx, now, "outage", decisions,
@@ -139,6 +147,7 @@ func (a *announcer) announce(
 	contain("announce", "held", func() { expired = a.expireHeld(ctx, now) })
 	a.deliver(ctx, now, a.splitRecoveries(decisions))
 	contain("announce", "joint", func() { a.flushJoint(ctx, now) })
+	contain("announce", "confirm", func() { a.confirmFixes(ctx, now) })
 	var introduced bool
 	contain("announce", "introduce",
 		func() { introduced = a.introduceDue(ctx, now) })
@@ -159,9 +168,15 @@ type collectingStep func(
 	context.Context, time.Time, []incident.Decision,
 ) ([]incident.Decision, bool)
 
+// digestStage is the collecting step of the digest.
+const digestStage = "digest"
+
 // collected runs one collecting step, contained. A step that panics is
 // counted and logged, and reports that it did nothing: the decisions it
-// was given are returned unchanged.
+// was given are returned unchanged. Only the daily count of returns
+// (incident.ReasonStillReturning) a panicking digest step leaves is
+// dropped: it is a digest line, and delivered on its own it would
+// interrupt.
 func (a *announcer) collected(
 	ctx context.Context, now time.Time, stage string,
 	decisions []incident.Decision, step collectingStep,
@@ -170,9 +185,23 @@ func (a *announcer) collected(
 	if !contain("announce", stage, func() {
 		rest, did = step(ctx, now, decisions)
 	}) {
+		if stage == digestStage {
+			return withoutReturnLines(decisions), false
+		}
 		return decisions, false
 	}
 	return rest, did
+}
+
+// withoutReturnLines is decisions without the daily counts of returns.
+func withoutReturnLines(decisions []incident.Decision) []incident.Decision {
+	out := decisions[:0:0]
+	for _, d := range decisions {
+		if d.Reason != incident.ReasonStillReturning {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 // outputs is the channel finished investigations arrive on; nil, which

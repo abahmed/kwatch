@@ -1,0 +1,12 @@
+{
+  "name": "dependency-probe-slow-callers-time-out",
+  "description": "A database outside the cluster takes 2.4 seconds to accept a connection from kwatch's pod and the checkout replicas time out connecting to it.",
+  "root": "external-endpoint//db.orders.example.com:5432",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "ambiguous": true
+}

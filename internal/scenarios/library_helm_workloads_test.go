@@ -31,7 +31,9 @@ func helmUpgradeBreaksWorkload() scenario {
 				"crash-loop and then fails: the release and its " +
 				"workload are one incident.",
 			Root: "helmrelease/shop/service-b", Tier: "notify",
-			MaxMessages: 3, MustNotBlame: []string{"node//n1"},
+			MaxMessages: 3, MustNotBlame: []string{
+				"node//n1", "deployment/shop/service-b",
+			},
 			Tail: duration(20 * time.Minute),
 		},
 		build: func(c *cluster) {

@@ -42,12 +42,14 @@ func restoreRelist(entries []replay.Entry, at time.Time) []replay.Entry {
 
 // relistKey names one piece of state a later observation replaces: an
 // entity's attributes from one source, one relation type, or one note.
+// A note is keyed by its message too: events of one reason with
+// different messages are different events in the API.
 type relistKey struct {
 	kind     inventory.ObservationKind
 	entity   inventory.EntityID
 	source   string
 	relation inventory.RelationType
-	note     [3]string
+	note     [4]string
 }
 
 // relistState folds a log into the latest observation of each key.
@@ -71,8 +73,8 @@ func (s *relistState) fold(i int, obs inventory.Observation) {
 	case inventory.Related:
 		key.relation = obs.Relation
 	case inventory.Noted:
-		key.note = [3]string{obs.Note.Source, obs.Note.Reason,
-			obs.Note.Topic}
+		key.note = [4]string{obs.Note.Source, obs.Note.Reason,
+			obs.Note.Topic, obs.Note.Message}
 	case inventory.Gone:
 		s.gone[obs.Entity] = i
 		return

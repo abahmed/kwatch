@@ -215,6 +215,7 @@ func (a *announcer) send(
 ) {
 	d = a.withWake(a.withKindNames(a.withChanges(d, at)), at)
 	d = a.withShape(a.withReach(a.withCauseState(d)))
+	d = a.withHeldBack(d)
 	spoke := a.collect.SpokeOnItsOwn(d.Incident.ID)
 	written := a.collect.Follow(d)
 	listedBy := a.listedOnly(written, spoke)
@@ -261,6 +262,7 @@ func (a *announcer) noteSent(d incident.Decision, msg notification.Message) {
 	own := msg.Carrier == "" && !msg.PagingOnly
 	if d.Action == incident.Resolve && own {
 		a.collect.NoteResolveDelivered(d.Incident.ID)
+		a.noteResolveTold(d, msg)
 	}
 	if d.Action != incident.Resolve && own {
 		a.incidents.NoteSaid(d.Incident.ID, d.Incident.Digest)

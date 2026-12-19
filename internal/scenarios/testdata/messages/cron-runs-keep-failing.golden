@@ -17,7 +17,7 @@ To see the pod's state and events, run kubectl describe pod stats-rollup-292510-
 | 🟠 Cron job **stats-rollup** in **ops** (**prod-eu-1**) now has a last run that failed less than a minute ago: it ran out of retries.
 | Its last run, job **stats-rollup-292510**, failed after 3 pod failures.
 11:30:01 material change
-🟠 Cron job stats-rollup in ops (prod-eu-1) is now failing: the last 3 scheduled runs failed. It is now also affecting pods stats-rollup-292511-a, stats-rollup-292511-b and stats-rollup-292511-c: they have failed.
+🟠 Cron job stats-rollup in ops (prod-eu-1) is now failing: the last 3 scheduled runs failed. Its last run, job stats-rollup-292511, failed after 3 pod failures.
 🟠 Cron job stats-rollup in ops (prod-eu-1) is now failing: the last 3 scheduled runs failed.
 | 🟠 Cron job **stats-rollup** in **ops** (**prod-eu-1**) is now failing: the last 3 scheduled runs failed.
-| It is now also affecting pods **stats-rollup-292511-a**, **stats-rollup-292511-b** and stats-rollup-292511-c: they have failed.
+| Its last run, job **stats-rollup-292511**, failed after 3 pod failures.

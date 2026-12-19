@@ -44,6 +44,14 @@ type ActiveProbeMonitor struct {
 	// database URL, a queue address). A dependency that refuses
 	// connections then explains the pods that call it.
 	AutoDependencies bool `yaml:"autoDependencies"`
+	// DependencyTLS also starts a TLS handshake (the ClientHello and what
+	// answers it, never application bytes or credentials) with the
+	// dependencies AutoDependencies probes on a TLS port, so an expired,
+	// mismatched or untrusted certificate is seen from kwatch's pod.
+	DependencyTLS bool `yaml:"dependencyTLS"`
+	// DependencySlowMs is the connect time, in milliseconds, past which
+	// a probed dependency counts as slow from kwatch. Zero turns it off.
+	DependencySlowMs int `yaml:"dependencySlowMs"`
 }
 
 // HTTPProbeTarget is one HTTP endpoint the probe monitor checks.

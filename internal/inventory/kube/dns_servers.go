@@ -33,9 +33,8 @@ func DNSServerPods(model inventory.Reader) []inventory.EntityID {
 	seen := map[inventory.EntityID]bool{}
 	var out []inventory.EntityID
 	for _, svc := range dnsServices(model) {
-		for _, pod := range model.Related(svc, inventory.Selects,
-			inventory.Outgoing) {
-			if pod.Kind == KindPod && !seen[pod] {
+		for _, pod := range SelectedPodsOf(model, svc) {
+			if !seen[pod] {
 				seen[pod] = true
 				out = append(out, pod)
 			}

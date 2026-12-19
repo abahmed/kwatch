@@ -1,0 +1,10 @@
+10:05:15 settled
+🟠 K8sRequiredLabels require-team is failing (prod-eu-1) after the 10:03 UTC change. It was created shortly before. Affected: service-d in mailing. To see the object's state and events, run kubectl describe replicaset service-d-79b5129f -n mailing
+🟠 K8sRequiredLabels require-team is failing (prod-eu-1) after the 10:03 UTC change.
+| 🟠 K8sRequiredLabels **require-team** is failing (**prod-eu-1**) after the 10:03 UTC change.
+| It was created shortly before.
+| Affected: **service-d** in **mailing**.
+| To see the object's state and events, run
+| ```
+| kubectl describe replicaset service-d-79b5129f -n mailing
+| ```

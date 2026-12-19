@@ -147,7 +147,8 @@ func (m *Manager) recovering(p *Incident, now time.Time) (Decision, bool) {
 		return Decision{}, false
 	}
 	if len(p.Members) > 0 {
-		// Failed again inside the hold: same incident, no new message.
+		// Failed again inside the hold: same incident, no new message
+		// but the daily count of such returns (held_returns.go).
 		p.Cycles = recent(append(p.Cycles, now), now, m.cfg.FlapWindow)
 		if m.flaps(len(p.Cycles)) {
 			m.enterFlapping(p, now, len(p.Cycles), "recoveries")
@@ -157,7 +158,7 @@ func (m *Manager) recovering(p *Incident, now time.Time) (Decision, bool) {
 			return m.decide(p, Update, ReasonFlapping), true
 		}
 		p.State = Open
-		return Decision{}, false
+		return m.holdReturn(p, now)
 	}
 	if m.holdRecovery(p, now) {
 		return Decision{}, false
@@ -243,6 +244,7 @@ func (m *Manager) flappingNews(p *Incident, now time.Time) (Decision, bool) {
 func (m *Manager) resolve(p *Incident, now time.Time, why Reason) Decision {
 	p.State, p.Resolved = Resolved, now
 	p.heldSince = time.Time{}
+	p.clearReturns()
 	p.Pending.ClearReopen()
 	p.Pending.ClearRevised()
 	// Only a change made before the failure ended can have fixed it: the
@@ -254,6 +256,7 @@ func (m *Manager) resolve(p *Incident, now time.Time, why Reason) Decision {
 		p.FixedBy = fixingChange(m.model, p, recovered)
 		why = m.noteRemoved(p, why)
 	}
+	p.Recovery = m.recoveryOf(p, recovered, why)
 	p.note(now, "resolved: "+string(why))
 	m.keepLevel(p)
 	logResolved(p, now, why, false)
@@ -267,6 +270,7 @@ func (m *Manager) resolve(p *Incident, now time.Time, why Reason) Decision {
 func (m *Manager) resolveQuietly(p *Incident, now time.Time) {
 	p.State, p.Resolved, p.quiet = Resolved, now, true
 	p.Held = false
+	p.clearReturns()
 	p.Pending.ClearReopen()
 	p.Pending.ClearRevised()
 	m.quietIDs = append(m.quietIDs, p.ID)
@@ -293,7 +297,8 @@ func (m *Manager) decide(p *Incident, action Action, why Reason) Decision {
 	delivered := p.Scope != ScopeOut && !p.Held
 	p.noteRoute(action, p.Scope != ScopeOut)
 	d := Decision{Action: action, Incident: p.Snapshot(), Reason: why,
-		Thread: p.Delivery.Demoted() && p.Tier == Digest && p.sent.told}
+		Thread:    p.Delivery.Demoted() && p.Tier == Digest && p.sent.told,
+		Recurring: p.Delivery.recurring}
 	// An announcement of an incident whose alert is already open (a
 	// restored held page) must not page again.
 	d.PagedAlready = action == Announce && p.Delivery.OpenAtPagers()

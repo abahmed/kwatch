@@ -12,6 +12,8 @@ listed where a dependency contains a separately licensed fork or subpackage.
 ## Apache-2.0
 
 - [github.com/prometheus/client_golang](https://github.com/prometheus/client_golang/blob/v1.24.1/LICENSE)
+- [github.com/coreos/go-oidc/v3](https://github.com/coreos/go-oidc/blob/v3.22.0/LICENSE)
+- [github.com/go-jose/go-jose/v4](https://github.com/go-jose/go-jose/blob/v4.1.9/LICENSE)
 - [github.com/go-logr/logr](https://github.com/go-logr/logr/blob/v1.4.4/LICENSE)
 - [github.com/go-openapi/jsonpointer](https://github.com/go-openapi/jsonpointer/blob/v1.0.0/LICENSE)
 - [github.com/go-openapi/jsonreference](https://github.com/go-openapi/jsonreference/blob/v1.0.1/LICENSE)
@@ -46,7 +48,7 @@ listed where a dependency contains a separately licensed fork or subpackage.
 - [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto/+/v0.55.0:LICENSE)
 - [golang.org/x/exp](https://cs.opensource.google/go/x/exp/+/e88cd736:LICENSE)
 - [golang.org/x/net](https://cs.opensource.google/go/x/net/+/v0.58.0:LICENSE)
-- [golang.org/x/oauth2](https://cs.opensource.google/go/x/oauth2/+/v0.36.0:LICENSE)
+- [golang.org/x/oauth2](https://cs.opensource.google/go/x/oauth2/+/v0.38.0:LICENSE)
 - [golang.org/x/sys](https://cs.opensource.google/go/x/sys/+/v0.47.0:LICENSE)
 - [golang.org/x/term](https://cs.opensource.google/go/x/term/+/v0.45.0:LICENSE)
 - [golang.org/x/text](https://cs.opensource.google/go/x/text/+/v0.41.0:LICENSE)

@@ -21,7 +21,7 @@ func DefaultConfig() *Config {
 		},
 		ActiveProbeMonitor: ActiveProbeMonitor{
 			IntervalSeconds: 30, TimeoutSeconds: 5,
-			FailureThreshold: 3,
+			FailureThreshold: 3, DependencySlowMs: 1000,
 		},
 		Upgrader: Upgrader{DisableUpdateCheck: false},
 		WeeklySummary: WeeklySummary{

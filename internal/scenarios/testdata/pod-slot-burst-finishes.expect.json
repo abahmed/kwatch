@@ -1,0 +1,7 @@
+{
+  "name": "pod-slot-burst-finishes",
+  "description": "A Job's burst of pods fills every node's pod limit for a few minutes; two waiting replicas are placed once it completes.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "10m0s"
+}

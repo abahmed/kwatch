@@ -1,0 +1,11 @@
+{
+  "name": "provisioner-pods-on-lost-node-then-new-claim",
+  "description": "Both pods of a volume driver's controller run on a node that stops reporting; a new claim then waits for a volume.",
+  "root": "node//n1",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/kube-system/ebs-csi-controller"
+  ],
+  "tail": "20m0s"
+}

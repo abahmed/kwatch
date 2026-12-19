@@ -246,6 +246,32 @@ incident rooted at the first one. The chain is `Cause.Hops` (and
 `Trace.Chain`), and the message ends with "Chain: postgres (10:00) → api
 (10:01) → service api (10:01)."
 
+Four more sources of cause sit beside the table, each read through one
+entry point and each silent when it has nothing:
+
+- **The workload's own log.** When every pod of a workload fails and the
+  quoted log line is about its own setup (`log-names-own-setup`: an invalid
+  setting, a port already in use, a failed migration), the line is a likely
+  cause, never a high one. A line with upstream words (refused, timeout, tls,
+  auth, a remote address) is not read this way, a unit that disagrees with
+  the others cancels it, and an upstream change or rollout still wins. The
+  invalid-setting class is not read while Secrets or ConfigMaps are unreadable.
+- **A dependency's load.** A metrics backend can add evidence about the
+  workload behind a Service that failing pods call (`MetricEvidence`, read
+  by the `metrics` scorer and the `called-service-backends-saturated` row).
+  It lifts a cause, capped below high, or lowers one whose error rate stayed
+  normal; a signal already high before the incident, or no metric, changes
+  nothing. The engine never queries the backend.
+- **Node events.** Node problem detector events with no condition, and a
+  kernel OOM of the node that no container kill explains, become
+  `NodeCondition.<reason>` findings of the node (`node_signal_events`); clock
+  events are advisory.
+- **Kinds kwatch cannot read.** A candidate whose every cover rests on a row
+  that needs a kind kwatch does not sync (`hiddenUpstream` table) is capped
+  below the floor and the area names the kind. The failures it covered stay
+  under their root, and the page tier follows the observed outage, not the
+  held cause.
+
 A cause can also arrive too late. Once an incident has been announced, a
 cause that began more than ten minutes afterwards (`Cause.Began`) does not
 take it over: people were told about something that cause cannot have

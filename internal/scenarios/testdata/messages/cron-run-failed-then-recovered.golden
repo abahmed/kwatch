@@ -22,3 +22,7 @@ To see the pod's state and events, run kubectl describe pod rollup-292510-a -n b
 | ✅ Cron job **rollup** in **batch** (**prod-eu-1**) is healthy again.
 | It was failing for six minutes and recovered on its own.
 | Three pods were affected.
+10:45:01 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.

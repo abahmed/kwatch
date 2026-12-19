@@ -42,6 +42,35 @@ Reminders say `still open` when nothing else changed (`reminderEvery` in
 
 A flapping incident also gets its reminder when it is due.
 
+## Notifications still failing
+
+A notification that stays failing (a crash loop at startup nobody fixed)
+is told once and reminded only a week later: the days between were
+silent. Now the digest lists each such incident as one line a day, in
+its reminder wording: `mailer in shop keeps crashing; still failing, for
+three days now` (`announce/ongoing_failing.go`). It is listed when it is
+open and failing, a notification (a page has its own reminders), not
+acknowledged, announced to people (not out of scope), told nothing for
+`FailingAfter` (a day, counted from its announcement or its latest
+reminder), still wanted by the scope (a silence or a maintenance window
+quiets it), and reminders are on. A failure that keeps coming back
+inside its hold has its own daily count (see
+[resolve](resolve.md)) and is not listed; nor is one told on each return
+in its thread. The line sits with the ongoing problems, capped with them
+(`+N more still failing`), at most once in `FailingAfter` (24 hours)
+per incident, and routes at info: it never interrupts.
+
+It rides along a digest that goes out anyway. When no digest is pending
+as one falls due, it opens the digest window itself, at most once in 24
+hours (`noteFailing`): a quiet cluster still hears of it. The window
+opens at the moment the line falls due, and the loop wakes for it
+(`NextFailing`), so how often kwatch happens to run changes nothing. One that falls due within those 24 hours waits for a digest
+that goes out anyway, or for them to pass. Both limits are rolling
+intervals, not calendar days, so what is said depends only on how long
+ago things happened. When each line was listed and when a window last
+opened for them are saved with the digest state (`DigestState.Failing`,
+`FailingWoke`), so a restart says nothing twice.
+
 ## Ongoing digest problems
 
 A digest lists a problem once, and the reminder above comes only
@@ -66,9 +95,24 @@ An idle webhook (a fail-closed webhook whose backend is gone and that
 refused nothing) is announced once, falls to the digest quietly and is not
 reminded: its daily "still failing" is the digest line.
 An ongoing problem that came back since its last listing also opens a
-digest window on its own, but no sooner than `OngoingEvery` (6h) after
-the last listing, so a quiet cluster still hears about a problem that
-never goes away (`announce/ongoing.go`).
+digest window on its own, so a quiet cluster still hears about a problem
+that never goes away (`announce/ongoing.go`). One that is the same as a
+digest last listed it in full waits a day after its last listing
+(`DigestReportEvery`, `ongoingDue`): a failure that keeps coming back
+unchanged costs one digest of its own a day, as a return listed lately does
+below, and that digest would only count it as unchanged. One that changed
+since (it flaps now, fails for another reason or in more places, or has
+another cause) waits `OngoingEvery` (6h). A worse stage or a page leaves the
+digest tier and is told at once.
+
+A digest-tier failure that a digest listed within the last day and that
+comes back (`incident.DigestWorthy`) opens no digest window of its own: its
+return joins the pending digest and goes out with one that is sent anyway,
+and its recovery is left out. Once a day has passed since it was last
+listed, its pending entry opens the window itself, so a failure back every
+couple of hours costs one digest a day, not one per return. The line reads
+`api in shop keeps coming back: 12 times in one day`
+(`announce/digest_returns.go`).
 
 ## Acknowledged incidents
 

@@ -60,6 +60,21 @@ var fetchLogTail = []string{
 }
 
 func buildInitFetchUnpullable(c *cluster) {
+	buildInitFetch(c, func(c *cluster, b *workload) waiter {
+		return &pullRetry{c: c, b: b, next: c.now.Add(4 * time.Minute)}
+	})
+}
+
+// waiter moves the clock on while the builder's pull goes on.
+type waiter interface {
+	wait(d time.Duration)
+}
+
+// buildInitFetch builds the cluster of initFetchFromUnpullableBackend;
+// newPulls says how the builder's pull behaves.
+func buildInitFetch(
+	c *cluster, newPulls func(*cluster, *workload) waiter,
+) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	w := c.deployment("shop", "api",
 		"registry.example.com/api:6", 2)
@@ -81,7 +96,7 @@ func buildInitFetchUnpullable(c *cluster) {
 		trafficUnreadySlice(c, "api", pods...),
 		trafficIngress(c, "api", ""),
 		clusterHPA(c, "shop", "api", "True", "ValidMetricFound", ""))
-	pulls := &pullRetry{c: c, b: b, next: c.now.Add(4 * time.Minute)}
+	pulls := newPulls(c, b)
 	pulls.wait(20 * time.Second)
 	fetchLogRead(c, pods)
 	pulls.wait(4*time.Minute + 40*time.Second)
@@ -96,7 +111,7 @@ func buildInitFetchUnpullable(c *cluster) {
 // the error line twenty seconds later, the kubelet backs off for five
 // minutes, and the next run retries for five minutes before it exits.
 func fetchTurn(
-	c *cluster, w *workload, pods []*corev1.Pod, pulls *pullRetry,
+	c *cluster, w *workload, pods []*corev1.Pod, pulls waiter,
 	restarts int32,
 ) {
 	born := createdAt(c.start.Add(-4 * time.Hour))

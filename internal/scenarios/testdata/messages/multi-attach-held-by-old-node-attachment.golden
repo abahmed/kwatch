@@ -1,0 +1,11 @@
+11:03:45 settled
+🟠 api in shop (prod-eu-1) can't start: its volume pvc-data is still attached to node n1.
+Related alerts: 1 not-ready pod
+To check the node's conditions and recent events, run kubectl describe node n1
+🟠 api in shop (prod-eu-1) can't start: its volume pvc-data is still attached to node n1.
+| 🟠 **api** in **shop** (**prod-eu-1**) can't start: its volume pvc-data is still attached to node n1.
+| Related alerts: 1 not-ready pod
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```

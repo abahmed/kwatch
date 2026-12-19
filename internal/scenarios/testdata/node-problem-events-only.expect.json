@@ -1,0 +1,13 @@
+{
+  "name": "node-problem-events-only",
+  "description": "A node problem detector logs TaskHung and DockerHung on a node that is Ready and sets no condition; the pods on it time out their probes, their replicas on other nodes work.",
+  "root": "node//n2",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/orders",
+    "deployment/shop/service-b",
+    "deployment/shop/cart"
+  ],
+  "tail": "10m0s"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "coredns-single-replica-never-ready",
+  "description": "The only CoreDNS pod runs but never becomes ready after an add-on reinstall; the probe of cluster names fails.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

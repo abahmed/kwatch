@@ -100,6 +100,9 @@ type Options struct {
 	// SignInHelp is plain text the sign-in page shows above the link to
 	// the docs on getting the password; empty shows the link alone.
 	SignInHelp string
+	// Auth adds single sign-on to the shared password (sso.go). The
+	// zero value changes nothing.
+	Auth AuthOptions
 }
 
 // sources holds what the running pipeline provides. The listener serves
@@ -183,6 +186,7 @@ func newServerAuth(opts Options, now clock.Clock) *Auth {
 		klog.ErrorS(err, "ignored", "component", "dashboard-server")
 	}
 	a.trusted = trusted
+	a.setupSSO(opts.Auth, now)
 	return a
 }
 
@@ -349,6 +353,7 @@ func (s *Server) Handler() http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("/api/incidents", s.incidentsHandler)
 	api.HandleFunc("/api/incidents/", s.incidentDetailHandler)
+	api.HandleFunc("/api/me", s.auth.meHandler)
 	api.HandleFunc("/api/status", s.statusHandler)
 	api.HandleFunc("/api/activity", s.activityHandler)
 	api.HandleFunc("/api/coverage", s.coverageHandler)
@@ -371,6 +376,12 @@ func (s *Server) Handler() http.Handler {
 	if s.opts.MCP {
 		mux.Handle("/mcp", s.auth.Middleware(s.recordScheme(
 			mcp.Handler(api, mcp.Info{Version: version.Short()}))))
+	}
+	if a := s.auth; a.sso != nil && a.sso.oidc != nil {
+		mux.Handle(oidcLoginPath, a.requireHTTPS(
+			http.HandlerFunc(a.oidcLogin)))
+		mux.Handle(oidcCallbackPath, a.requireHTTPS(
+			http.HandlerFunc(a.oidcCallback)))
 	}
 	mux.HandleFunc("/login", s.auth.loginHandler)
 	mux.HandleFunc("/logout", s.auth.logoutHandler)

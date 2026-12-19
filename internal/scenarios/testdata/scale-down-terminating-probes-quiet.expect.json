@@ -1,0 +1,7 @@
+{
+  "name": "scale-down-terminating-probes-quiet",
+  "description": "A Deployment scales from six replicas to two; the four pods being stopped fail readiness and liveness probes and are killed.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

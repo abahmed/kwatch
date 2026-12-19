@@ -18,7 +18,9 @@ func provisionerScaledToZero() scenario {
 				"Deployment that serves its provisioner has no pods.",
 			Root: "deployment/kube-system/ebs-csi-controller",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"storageclass//gp"},
+			MustNotBlame: []string{
+				"storageclass//gp", "persistentvolumeclaim/data/orders-db",
+			},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))

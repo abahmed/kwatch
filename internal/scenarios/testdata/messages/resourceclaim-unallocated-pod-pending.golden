@@ -1,14 +1,13 @@
 10:03:15 settled
-🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (cannot allocate all claims). The scheduler says "0/1 nodes are available: 1 cannot allocate all claims." To see the pods' state and events, run kubectl describe pods trainer- -n ml
-🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (cannot allocate all claims).
-| 🟠 **trainer** in ml (**prod-eu-1**) has waited two minutes for a node because the scheduler rejects every node (**cannot allocate all claims**).
+🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because ResourceClaim gpu-claim has no device allocated, so its pod cannot start. The scheduler says "0/1 nodes are available: 1 cannot allocate all claims." To see the pods' state and events, run kubectl describe pods trainer- -n ml
+🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because ResourceClaim gpu-claim has no device allocated, so its pod cannot start.
+| 🟠 **trainer** in ml (**prod-eu-1**) has waited two minutes for a node because ResourceClaim **gpu-claim** has no device allocated, so its pod cannot start.
 | The scheduler says `0/1 nodes are available: 1 cannot allocate all claims.`
 | To see the pods' state and events, run
 | ```
 | kubectl describe pods trainer- -n ml
 | ```
-10:05:30 cause revised
-🟠 Cause changed: ResourceClaim gpu-claim in ml (prod-eu-1) is failing; kwatch could not confirm a cause. The scheduler says "0/1 nodes are available: 1 cannot allocate all claims."
-🟠 Cause changed: ResourceClaim gpu-claim in ml (prod-eu-1) is failing; kwatch could not confirm a cause.
-| 🟠 Cause changed: ResourceClaim **gpu-claim** in ml (**prod-eu-1**) is failing; kwatch could not confirm a cause.
-| The scheduler says `0/1 nodes are available: 1 cannot allocate all claims.`
+10:05:00 material change
+🟠 ResourceClaim gpu-claim in ml (prod-eu-1) is now failing: no device has been allocated for five minutes.
+🟠 ResourceClaim gpu-claim in ml (prod-eu-1) is now failing: no device has been allocated for five minutes.
+| 🟠 ResourceClaim **gpu-claim** in ml (**prod-eu-1**) is now failing: no device has been allocated for five minutes.

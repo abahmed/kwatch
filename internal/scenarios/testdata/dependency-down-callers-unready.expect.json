@@ -1,0 +1,12 @@
+{
+  "name": "dependency-down-callers-unready",
+  "description": "The database a Deployment's environment names stops answering kwatch's probe, and the Deployment's pods keep running and take turns being unready.",
+  "root": "external-endpoint//db.example.com:5432",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/orders/api",
+    "node//n1"
+  ],
+  "tail": "2m0s"
+}

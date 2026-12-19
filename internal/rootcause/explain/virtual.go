@@ -39,6 +39,10 @@ func (v *view) virtualHops(id inventory.EntityID) []hop {
 	} else if id.Kind == kube.KindPod {
 		out = append(out, v.clientHops(id)...)
 	}
+	if id.Kind == KindExternalEndpoint {
+		// kwatch's probe resolves the endpoint through cluster DNS.
+		out = append(out, hop{link: LinkResolvesVia, to: kube.ClusterDNS})
+	}
 	out = append(out, v.errorNamedHops(id)...)
 	if id.Kind == kube.KindContainer {
 		out = append(out, v.initWaitHops(id)...)
@@ -58,6 +62,7 @@ func (v *view) virtualHops(id inventory.EntityID) []hop {
 		out = append(out, v.memoryHogHops(id)...)
 	}
 	out = append(out, v.scalerHops(id)...)
+	out = append(out, v.unreadyCallHops(id)...)
 	out = append(out, v.injectedImageHops(id)...)
 	out = append(out, v.finalizerHops(id)...)
 	if id.Kind == kube.KindHPA && len(v.s.Findings[id]) > 0 {
@@ -204,6 +209,10 @@ func (v *view) schedulingHops(pod inventory.EntityID) []hop {
 		// The claim, not the scheduler, pins the pod; its mount
 		// relation is the hop (storedHops).
 		return nil
+	case v.claimNamed(pod):
+		// The scheduler says the pod's device claim has no device: the
+		// claim, not the scheduler, is the cause (claimHops).
+		return nil
 	}
 	return []hop{{link: LinkSchedules, to: inventory.CoreID(
 		KindScheduling, "", reason)}}
@@ -211,13 +220,16 @@ func (v *view) schedulingHops(pod inventory.EntityID) []hop {
 
 // policyHops lead from a pod to the network policies selecting it, and
 // to those that stopped selecting it lately (endedPolicyHops).
+// A policy that only added allowed traffic after another isolated the
+// pod is left out (withoutAddedPolicies).
 func (v *view) policyHops(pod inventory.EntityID) []hop {
-	var out []hop
+	var selecting []inventory.EntityID
 	for _, policy := range v.policiesIn(pod.Namespace) {
 		if v.selected(policy)[pod] {
-			out = append(out, hop{link: LinkRestricts, to: policy})
+			selecting = append(selecting, policy)
 		}
 	}
+	out := hopsTo(LinkRestricts, v.withoutAddedPolicies(selecting)...)
 	return append(out, v.endedPolicyHops(pod)...)
 }
 

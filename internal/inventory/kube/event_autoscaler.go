@@ -38,8 +38,26 @@ var autoscalerNormalReasons = []string{
 	ReasonTriggeredScaleUp, ReasonNotTriggerScaleUp, ReasonNominated,
 }
 
+// keptNormalReasons are every Normal reason EventNote keeps: the
+// autoscalers' scale-up decisions and the DisruptionEvents.
+var keptNormalReasons = uniqueReasons(append(
+	append([]string(nil), autoscalerNormalReasons...),
+	disruptionReasons()...))
+
+func uniqueReasons(in []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, r := range in {
+		if !seen[r] {
+			seen[r] = true
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 func autoscalerReason(reason string) bool {
-	for _, r := range autoscalerNormalReasons {
+	for _, r := range keptNormalReasons {
 		if r == reason {
 			return true
 		}
@@ -55,7 +73,7 @@ func scaleEventFactories(
 	cfg SourceConfig, handler cache.ResourceEventHandler,
 ) ([]informers.SharedInformerFactory, error) {
 	var out []informers.SharedInformerFactory
-	for _, reason := range autoscalerNormalReasons {
+	for _, reason := range keptNormalReasons {
 		selector := fields.OneTermEqualSelector("reason", reason).String()
 		factory := informers.NewSharedInformerFactoryWithOptions(
 			kubernetes.Interface(cfg.Client), cfg.Resync,

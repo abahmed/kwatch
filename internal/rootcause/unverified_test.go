@@ -30,7 +30,7 @@ func TestUnverifiedScopeNamesTheKindAndNamespace(t *testing.T) {
 			"ingresses in shop"},
 		"class kinds": {
 			inventory.CoreID(kube.KindStorageClass, "", "fast"),
-			"storageclasses"},
+			"storage classes"},
 		"priority class": {
 			inventory.CoreID(kube.KindPriorityClass, "", "high"),
 			"priorityclasses"},

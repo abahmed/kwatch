@@ -1,10 +1,10 @@
 10:06:15 settled
-🟠 api in shop (prod-eu-1) has been Pending since it was scheduled. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in shop: api: volume model unset → other at 10:02 UTC. To see the pods' state and events, run kubectl describe pods api- -n shop
-🟠 api in shop (prod-eu-1) has been Pending since it was scheduled.
-| 🟠 **api** in **shop** (**prod-eu-1**) has been Pending since it was scheduled.
-| Cause not found yet: its node and registry are healthy and unchanged.
-| In the last 30 minutes in shop: api: volume model unset → other at 10:02 UTC.
-| To see the pods' state and events, run
+🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release. The release changed the volumes[model] to other. Only the new revision fails; the previous one stays healthy. To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release.
+| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release.
+| The release changed the volumes\[model\] to other.
+| Only the new revision fails; the previous one stays healthy.
+| To see the rollout state, run
 | ```
-| kubectl describe pods api- -n shop
+| kubectl rollout status deployment/api -n shop
 | ```

@@ -1,0 +1,13 @@
+{
+  "name": "zone-one-of-two-nodes-lost-replicas-split",
+  "description": "One of the two nodes of zone-b stops reporting; the replicas of three workloads on it go unready while those on the zone's other node serve.",
+  "root": "node//n3",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "zone//zone-b",
+    "node//n4",
+    "deployment/shop/api"
+  ],
+  "tail": "10m0s"
+}

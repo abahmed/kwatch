@@ -10,6 +10,10 @@
   "mustNotBlame": [
     "deployment/shop/api",
     "deployment/shop/gateway",
-    "deployment/shop/service-a"
+    "deployment/shop/service-a",
+    "pod/shop/edge-d32aa5be-a",
+    "pod/shop/edge-d32aa5be-b",
+    "pod/shop/service-a-58cde454-a",
+    "pod/shop/service-a-58cde454-b"
   ]
 }

@@ -207,11 +207,15 @@ func digestCounts(
 	extras DigestExtras,
 ) []string {
 	var counts []string
-	if len(opened) > 0 {
+	fresh := NewProblems(opened)
+	if fresh > 0 {
 		counts = append(counts,
-			plural(len(opened), "new low-priority problem"))
+			plural(fresh, "new low-priority problem"))
 	}
-	if n := len(extras.Ongoing) + len(extras.Unchanged); n > 0 {
+	// A reminder or a return in the window is a problem already told, so
+	// it counts as still open, as the audit's Listed.Ongoing does.
+	n := len(extras.Ongoing) + len(extras.Unchanged) + len(opened) - fresh
+	if n > 0 {
 		counts = append(counts, plural(n, "problem")+" still open")
 	}
 	if len(resolved) > 0 {
@@ -225,6 +229,20 @@ func digestCounts(
 		counts = append(counts, extras.Wake.Kind())
 	}
 	return counts
+}
+
+// NewProblems counts the decisions that announce an incident for the
+// first time. The others are reminders and returns of problems already
+// told. The digest's lead sentence and its audit's Listed.Opened both
+// count this way.
+func NewProblems(decisions []incident.Decision) int {
+	count := 0
+	for _, d := range decisions {
+		if d.Action == incident.Announce {
+			count++
+		}
+	}
+	return count
 }
 
 // digestTitles lists up to maxSummaryNamed incidents by their title,

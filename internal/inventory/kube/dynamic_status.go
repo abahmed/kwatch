@@ -40,6 +40,8 @@ type DynamicStatus struct {
 	// Complete is false when the last discovery was partial; it only
 	// means something when Ran is set.
 	Complete bool
+	// Tools are the known tools the cluster has (toolStates).
+	Tools []ToolState
 }
 
 // DynamicKind is one dynamic resource type that is skipped, unavailable

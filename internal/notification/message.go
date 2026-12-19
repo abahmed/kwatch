@@ -88,6 +88,11 @@ type Message struct {
 	// incident, its resolve too: they go to the PageKeySuffix alert,
 	// and the resolve closes both.
 	PageKeyed bool `json:",omitempty"`
+	// Confirmation marks the quiet follow-up of a resolve that held for
+	// incident.ConfirmWindow. It is only ever added to the thread the
+	// resolve went to: a provider that cannot do that ignores it, and
+	// it never opens a conversation, pages or reopens a ticket.
+	Confirmation bool `json:",omitempty"`
 	// Listed describes what a digest holds, for the audit log: counts and
 	// the first incidents named. Nil for every other message.
 	Listed *Listed `json:",omitempty"`
@@ -141,7 +146,7 @@ type Listed struct {
 
 // IsOpening reports whether the message announces its conversation.
 func (m Message) IsOpening() bool {
-	if m.Resolved() {
+	if m.Resolved() || m.Confirmation {
 		return false
 	}
 	return m.Opens || m.Revision <= 1

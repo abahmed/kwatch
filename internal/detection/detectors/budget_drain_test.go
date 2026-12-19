@@ -43,6 +43,55 @@ func TestBudgetBlocksDrain(t *testing.T) {
 	}
 }
 
+// TestBudgetBlocksAnAutoscalerDrain: Karpenter and the Cluster
+// Autoscaler drain a node by tainting it, without cordoning it, so the
+// taint alone starts the drain a budget can block. A node only marked
+// as a candidate for later removal is not being drained.
+func TestBudgetBlocksAnAutoscalerDrain(t *testing.T) {
+	cases := map[string]struct {
+		taints string
+		blocks bool
+	}{
+		"karpenter disrupts the node": {
+			"karpenter.sh/disrupted:NoSchedule", true},
+		"cluster autoscaler removes the node": {
+			"ToBeDeletedByClusterAutoscaler=1700000000:NoSchedule", true},
+		"a candidate for later removal": {
+			"DeletionCandidateOfClusterAutoscaler=1700000000:" +
+				"PreferNoSchedule", false},
+		"another taint": {"dedicated=gpu:NoSchedule", false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			m := newTestModel()
+			pod := labelledPod(m, "ledger-1", "app=ledger")
+			node := newID(kube.KindNode, "", "n2")
+			put(m, node, t0, map[string]inventory.Value{
+				kube.AttrUnschedulable: inventory.Bool(false),
+				kube.AttrTaints:        inventory.Text(c.taints),
+			})
+			link(m, pod, inventory.RunsOn, node)
+			id := budget(m, "ledger", "app=ledger", 1)
+			put(m, id, t0, map[string]inventory.Value{
+				kube.AttrSelector:           inventory.Text("app=ledger"),
+				kube.AttrExpectedPods:       inventory.Number(1),
+				kube.AttrDisruptionsAllowed: inventory.Number(0),
+			})
+
+			late := evaluate(Budget{}, m, t0.Add(11*time.Minute), id, nil)
+
+			if !c.blocks {
+				assert.Empty(t, late.Findings)
+				return
+			}
+			require.Len(t, late.Findings, 1)
+			assert.Equal(t, "Budget.BlocksDrain",
+				string(late.Findings[0].Mode))
+			assert.Contains(t, late.Findings[0].Summary, "n2")
+		})
+	}
+}
+
 // TestBudgetTooStrictBlocksDrainSoon: a budget that allows no eviction
 // while every pod it expects is healthy can never let the drain go on,
 // so it is reported after DefaultBudgetTooStrict, not after the full

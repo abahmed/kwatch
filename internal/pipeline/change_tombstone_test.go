@@ -110,3 +110,22 @@ func TestRestartKeepsADeletionSavedWithoutAttributes(t *testing.T) {
 	_, ok := model.GoneAttribute(restartBinding, kube.AttrRBACAccounts)
 	assert.False(t, ok)
 }
+
+// A custom resource's spec edit is kept across a restart: an operator's
+// object that fails after the edit is its own cause. Its creations and
+// status writes churn, so they are not kept, and neither is an edit of
+// a built-in bookkeeping kind.
+func TestPersistsCustomResourceEdits(t *testing.T) {
+	id := inventory.NewEntityID("example.com", "widget", "shop", "x")
+	specEdit := inventory.Change{Entity: id,
+		Fields: []inventory.FieldChange{{Path: "spec"}}}
+	assert.True(t, persistsChange(specEdit), "a spec edit is kept")
+	created := inventory.Change{Entity: id, Created: true}
+	assert.False(t, persistsChange(created), "a creation is not kept")
+	status := inventory.Change{Entity: id}
+	assert.False(t, persistsChange(status), "a status write is not kept")
+	builtIn := inventory.Change{
+		Entity: inventory.CoreID(kube.KindPod, "shop", "x"),
+		Fields: []inventory.FieldChange{{Path: "spec"}}}
+	assert.False(t, persistsChange(builtIn), "pod churn is not kept")
+}

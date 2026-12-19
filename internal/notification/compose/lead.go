@@ -59,6 +59,9 @@ func leadText(f caseFacts) string {
 		return groupLead(f)
 	case selfCause(p.Cause):
 		return selfLead(f)
+	case ownLogCause(p.Cause):
+		// The cause is told by its own sentence, not in the lead.
+		return ownLead(f)
 	case ownCause(p.Cause):
 		return ownCauseLead(f)
 	case blamedChange(f) != nil:

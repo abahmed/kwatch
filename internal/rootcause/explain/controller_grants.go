@@ -117,8 +117,8 @@ func (v *view) roleOf(
 
 // failingUnitModes are the modes of a pod or workload as seen from the
 // failure it explains through its pods: a node agent, the workload that
-// fills a node's disk, or a controller whose own record shows nothing
-// yet.
+// fills a node's disk or its pod slots, or a controller whose own
+// record shows nothing yet.
 func (v *view) failingUnitModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
@@ -126,6 +126,9 @@ func (v *view) failingUnitModes(
 		return modes
 	}
 	if modes := v.hogModes(id, effect, link); len(modes) > 0 {
+		return modes
+	}
+	if modes := v.podSlotModes(id, effect, link); len(modes) > 0 {
 		return modes
 	}
 	if modes := v.resolverWorkloadModes(id, effect, link); len(modes) > 0 {

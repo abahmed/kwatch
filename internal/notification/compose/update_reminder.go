@@ -28,18 +28,26 @@ func failingAgainSentences(f caseFacts) []sentence {
 	if left(f) {
 		return leftSentences(f)
 	}
+	if f.keepsComing {
+		return keepsComingSentences(f)
+	}
+	if f.recurring && f.p.Tier == incident.Digest {
+		// A return that rose above the quiet tier (another failure, a
+		// worse one) is told in full, as any return is.
+		return recurringReturnSentences(f)
+	}
 	subject := leadSubject(f)
-	text := f.leadName(subject) + " is failing again"
+	text := f.leadName(subject) + " is failing again" + returnWords(f)
 	if f.p.RepeatCount > 0 {
-		window := incident.RepeatWindow(f.p, f.p.Opened)
+		window := incident.LatestRepeatWindow(f.p)
 		text += ": " + humanizeText(
 			incident.RepeatPhrase(f.p.RepeatCount, window))
 	}
 	out := append([]sentence{{part: partLead,
 		text: capitalName(subject, endSentence(text))}},
 		causedBySentences(f)...)
-	return append(append(out, strongestProof(f)...),
-		repeatSentences(f)...)
+	out = append(append(out, strongestProof(f)...), repeatSentences(f)...)
+	return append(out, fixDidNotHoldSentences(f)...)
 }
 
 // stillWords say what is still so: "still failing", "still down", or,

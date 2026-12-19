@@ -84,6 +84,9 @@ type Manager struct {
 	// quietIDs are the incidents that resolved without a decision, until
 	// TakeQuietResolves reports them.
 	quietIDs []string
+	// confirmed are the told incidents whose recovery was confirmed,
+	// until TakeConfirmed hands them over.
+	confirmed []string
 	// events are the closes and reopens made without a decision, until
 	// TakeLifecycleEvents reports them (audit_events.go).
 	events []LifecycleEvent

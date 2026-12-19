@@ -1,0 +1,11 @@
+{
+  "name": "kyverno-policy-denies-pods",
+  "description": "A Kyverno ClusterPolicy denies pods without a team label; a scale-up of a Deployment is refused and the denial lists the policy.",
+  "root": "clusterpolicy.kyverno.io//require-team",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/mailing/service-d"
+  ]
+}

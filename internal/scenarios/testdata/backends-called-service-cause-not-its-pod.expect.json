@@ -1,0 +1,13 @@
+{
+  "name": "backends-called-service-cause-not-its-pod",
+  "description": "Callers fail on a Service whose pod is the real fault: the callee's Deployment is the root, not its pod or the Service.",
+  "root": "deployment/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "deployment/shop/worker",
+    "node//n1",
+    "pod/shop/db-4f3043ec-a"
+  ]
+}

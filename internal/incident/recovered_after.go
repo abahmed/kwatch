@@ -1,0 +1,105 @@
+package incident
+
+import (
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/abahmed/kwatch/internal/format"
+	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
+)
+
+// RecoveryLead is how long before an incident recovered a change may
+// fall and still be named as what the recovery followed.
+const RecoveryLead = 10 * time.Minute
+
+// maxAfterWhat bounds the words of RecoveredAfter.
+const maxAfterWhat = 120
+
+// RecoveredAfter is the change that came just before an incident
+// recovered, in words. It fills what the existing fix record
+// (fixedWhat, the Occurrence's FixWhat and the "Last fixed by" line)
+// lacks: a GitOps deploy with its commit, and a change to an object the
+// failure depends on rather than the root itself.
+type RecoveredAfter struct {
+	What string
+	At   time.Time
+}
+
+// recoveredAfter finds the change made in the RecoveryLead before
+// recovered, after the failures began, that a person or a tool made to
+// the root or to what its failures depend on: the fixing change, the
+// change the cause blames, or one the journal linked. It is the latest
+// such change, with the commit its GitOps tool deployed when the object
+// records none. Nil when there is none.
+func recoveredAfter(
+	model inventory.Reader, p *Incident, recovered time.Time,
+) *RecoveredAfter {
+	from := recovered.Add(-RecoveryLead)
+	if onset := p.Onset(); onset.After(from) {
+		from = onset
+	}
+	var latest *inventory.Change
+	for _, c := range afterCandidates(p) {
+		if c.At.Before(from) || c.At.After(recovered) || notAFix(c) {
+			continue
+		}
+		if latest == nil || c.At.After(latest.At) {
+			found := c
+			latest = &found
+		}
+	}
+	if latest == nil {
+		return nil
+	}
+	if model != nil {
+		explain.WithDeploySource(model, latest)
+	}
+	what := changeWords(*latest)
+	if what == "" {
+		return nil
+	}
+	return &RecoveredAfter{What: clip(what, maxAfterWhat), At: latest.At}
+}
+
+// afterCandidates are the changes recoveredAfter chooses from.
+func afterCandidates(p *Incident) []inventory.Change {
+	out := append([]inventory.Change(nil), p.Journal.Changes...)
+	if p.FixedBy != nil {
+		out = append(out, *p.FixedBy)
+	}
+	if p.Cause != nil && p.Cause.Change != nil {
+		out = append(out, *p.Cause.Change)
+	}
+	return out
+}
+
+// changeWords says what a change was, to read after "fixed by" or
+// "recovered after", or "" for a plain edit: "deploy of commit 952c55b
+// to api", "creation of Secret db-creds".
+func changeWords(c inventory.Change) string {
+	name := c.Entity.Name
+	switch {
+	case c.Commit != "" && format.ValidRevision(c.Commit):
+		return "deploy of " + format.RevisionLabel(c.Commit) + " to " + name
+	case c.Created:
+		return "creation of " + upperKind(c.Entity) + " " + name
+	case c.Deleted:
+		return "deletion of " + upperKind(c.Entity) + " " + name
+	}
+	// A plain edit is worded by the existing fix record (FixChange,
+	// FixConfig), not here.
+	return ""
+}
+
+// upperKind is the entity's kind with a capital: "Secret".
+func upperKind(id inventory.EntityID) string {
+	kind := strings.TrimSpace(string(id.Kind))
+	if kind == "" {
+		return "Object"
+	}
+	runes := []rune(kind)
+	runes[0] = unicode.ToUpper(runes[0])
+	return string(runes)
+}

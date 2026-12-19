@@ -1,0 +1,12 @@
+{
+  "name": "dependency-probe-slow-one-node",
+  "description": "Only the replicas on n3 time out on an external database that connects slowly from kwatch's pod; the replicas on other nodes work.",
+  "root": "node//n3",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "external-endpoint//ext-db.corp.example:5432",
+    "zone//zone-a"
+  ],
+  "ambiguous": true
+}

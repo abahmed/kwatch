@@ -12,7 +12,7 @@ import (
 // Messages and the dashboard link it with format.SourceLinks.
 func SourceOf(change inventory.Change) format.ChangeSource {
 	src := format.ChangeSource{App: change.App, Repo: change.Repo,
-		Commit: change.Commit}
+		Commit: change.Commit, Previous: change.Previous}
 	for _, f := range change.Fields {
 		if strings.HasSuffix(f.Path, ".image") && f.After != "" {
 			src.Image = f.After

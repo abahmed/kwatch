@@ -93,6 +93,7 @@ type IncidentDetail struct {
 	Onset      time.Time      `json:"onset,omitzero"`
 	FixedBy    *ChangeItem    `json:"fixedBy,omitempty"`
 	Fix        string         `json:"fix,omitempty"`
+	Recovery   *RecoveryInfo  `json:"recovery,omitempty"`
 	SeenBefore *SeenBefore    `json:"seenBefore,omitempty"`
 	Recurrence *Recurrence    `json:"recurrence,omitempty"`
 	Containers []ContainerRow `json:"containers,omitempty"`

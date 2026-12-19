@@ -74,6 +74,16 @@ type CoverageSummary struct {
 	Complete bool `json:"complete"`
 	// Ran is set once a discovery finished. It is not published.
 	Ran bool `json:"-"`
+	// Tools are the known tools installed in the cluster and whether
+	// kwatch reads them, by name.
+	Tools []CoverageTool `json:"tools,omitempty"`
+}
+
+// CoverageTool is one installed tool: its name and "read" or
+// "not_readable".
+type CoverageTool struct {
+	Name  string `json:"name"`
+	State string `json:"state"`
 }
 
 // SetCoverage publishes a detached, bounded copy of the summary. Unknown
@@ -125,6 +135,7 @@ func boundCoverage(in CoverageSummary) CoverageSummary {
 		kinds[i].Reason = coverageReason(kinds[i].Reason)
 	}
 	out.UnavailableKinds = kinds
+	out.Tools = append([]CoverageTool(nil), in.Tools...)
 	return out
 }
 

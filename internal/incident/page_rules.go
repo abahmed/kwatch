@@ -148,9 +148,10 @@ func admissionBlocked(model inventory.Reader, p *Incident) bool {
 	if isolationBlocksAdmission(model, p) {
 		return true
 	}
-	if !hasKind(webhookKinds, p.Root.Kind) || p.Cause == nil ||
-		p.Cause.Root != p.Root || p.Cause.Rule != webhookRejectsRule ||
-		p.Cause.Mode == explain.ModeWebhookDenied {
+	blamed := blamedWebhook(p)
+	if !hasKind(webhookKinds, p.Root.Kind) || blamed == nil ||
+		blamed.root != p.Root || blamed.rule != webhookRejectsRule ||
+		blamed.mode == explain.ModeWebhookDenied {
 		return false
 	}
 	e, ok := model.Entity(p.Root)

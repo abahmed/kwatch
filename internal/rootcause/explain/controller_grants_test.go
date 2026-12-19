@@ -43,7 +43,7 @@ func controllerCase(
 	gadget = inventory.NewEntityID(gadgetGroup, "gadget", "team-a", "main")
 	f.add(gadget)
 	f.setAttrs(gadget, attrs{kube.AttrManagedBy: inventory.Text("manager")})
-	f.fail(gadget, detection.ModeCondition, degradedH, 3, "")
+	f.fail(gadget, detection.ModeNotReconciling, degradedH, 3, "")
 	return controller, gadget
 }
 
@@ -54,8 +54,8 @@ func TestControllerGrantsLinkACustomResourceToItsWriter(t *testing.T) {
 	controller, gadget := controllerCase(f, gadgetGroup)
 
 	c := requireCause(t, f.explain(), gadget, controller.String())
-	if c.Row != "controller-failing-condition" {
-		t.Fatalf("row = %s, want controller-failing-condition", c.Row)
+	if c.Row != "controller-failing" {
+		t.Fatalf("row = %s, want controller-failing", c.Row)
 	}
 }
 
@@ -81,14 +81,6 @@ func TestControllerGrantsHealthyWriterIsNotBlamed(t *testing.T) {
 	}
 }
 
-var controllerRowCases = []rowCase{
-	{row: "controller-failing-condition", want: "deployment/gadget-system/ctl",
-		build: func(f *fixture) inventory.EntityID {
-			_, gadget := controllerCase(f, gadgetGroup)
-			return gadget
-		}},
-}
-
 // A route of the Gateway API is a custom resource like any other: the
 // workload whose account may update its group is the gateway controller,
 // and its failure explains the routes that report a failed condition.
@@ -98,7 +90,7 @@ func TestControllerGrantsLinkAGatewayRouteToItsController(t *testing.T) {
 	controller, _ := controllerCase(f, group)
 	route := inventory.NewEntityID(group, "httproute", "shop", "service-a")
 	f.add(route)
-	f.fail(route, detection.ModeCondition, degradedH, 3, "")
+	f.fail(route, detection.ModeNotReconciling, degradedH, 3, "")
 
 	requireCause(t, f.explain(), route, controller.String())
 }

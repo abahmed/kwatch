@@ -48,6 +48,10 @@ func sentencesFor(
 		return changeSentencesFor, true
 	case incident.ReasonTierLowered:
 		return loweredSentences, true
+	case incident.ReasonFixConfirmed:
+		return fixConfirmedSentences, true
+	case incident.ReasonStillReturning:
+		return stillReturningSentences, true
 	case incident.ReasonSettled, incident.ReasonSuperseded:
 		// Announce and Resolve decisions never reach updateSentences.
 		return changeSentencesFor, true
@@ -113,7 +117,7 @@ func revisedSentences(f caseFacts) []sentence {
 	lead := leadSentences(f)
 	label := "Cause now known: "
 	if f.p.Pending.CauseReplaced() {
-		label = "Cause changed" + formerWords(f) + ": "
+		label = "Cause changed" + changeWords(f) + ": "
 	}
 	labeled := &lead[0]
 	if last := &lead[len(lead)-1]; last.fact == factCauseTeaser {
@@ -125,17 +129,25 @@ func revisedSentences(f caseFacts) []sentence {
 	return append(lead, formerRootSentences(f)...)
 }
 
-// formerWords name what the thread was told before a revision, so the
-// reader knows which diagnosis it replaces: " (earlier: api in shop)".
-// The Community message never names a cause, so it says nothing.
-func formerWords(f caseFacts) string {
+// changeWords say what a revision that replaces a told cause is made
+// of, so the reader knows why it changed and which diagnosis it replaces:
+// " (new evidence; earlier: api in shop)". The Community message never
+// names a cause, so it names no earlier one.
+func changeWords(f caseFacts) string {
+	var parts []string
+	if why := f.p.CauseWhy(); why != "" {
+		parts = append(parts, why)
+	}
 	former := f.p.FormerRoot()
-	if f.community || former == (inventory.EntityID{}) ||
-		former == leadSubject(f) || former.Kind == rootcause.KindScheduling {
+	if !f.community && former != (inventory.EntityID{}) &&
+		former != leadSubject(f) && former.Kind != rootcause.KindScheduling {
 		// The scheduler's reason is no object a reader was told about.
+		parts = append(parts, "earlier: "+f.objectName(former))
+	}
+	if len(parts) == 0 {
 		return ""
 	}
-	return " (earlier: " + f.objectName(former) + ")"
+	return " (" + strings.Join(parts, "; ") + ")"
 }
 
 func strongestProof(f caseFacts) []sentence {

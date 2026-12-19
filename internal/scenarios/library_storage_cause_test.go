@@ -142,7 +142,10 @@ func provisionerDown() scenario {
 				"has no ready pods.",
 			Root: "deployment/kube-system/ebs-csi-controller",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"node//n1", "storageclass//gp"},
+			MustNotBlame: []string{
+				"node//n1", "storageclass//gp", "deployment/data/orders-db",
+				"persistentvolumeclaim/data/orders-db",
+			},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))

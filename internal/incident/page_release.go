@@ -57,7 +57,8 @@ func (m *Manager) pageAcknowledged(p *Incident) bool {
 }
 
 // pagedBeside reports another live incident whose page is open and that
-// was announced with this one, or is of its story: the outage was paged,
+// was announced with this one, is of its story, or holds this one's
+// root while its own is unreadable (pagedCover): the outage was paged,
 // and this incident is its other half.
 func (m *Manager) pagedBeside(p *Incident) bool {
 	for _, q := range m.incidents {
@@ -66,7 +67,8 @@ func (m *Manager) pagedBeside(p *Incident) bool {
 		}
 		if (p.Root.Namespace == q.Root.Namespace &&
 			absGap(p.Announced, q.Announced) <= m.cfg.Settle) ||
-			m.model != nil && sameChain(m.model, q.Root, p.Root) {
+			m.model != nil && sameChain(m.model, q.Root, p.Root) ||
+			m.rootBlind(q) && q.holds(p.Root) {
 			return true
 		}
 	}

@@ -123,6 +123,9 @@ func tierWhy(p *Incident) (Tier, string) {
 	if chronicLow(p, worst) {
 		return Digest, chronicLevel(p)
 	}
+	if recurringLow(p) {
+		return Digest, levelRecurring
+	}
 	return Notify, levelNotify
 }
 

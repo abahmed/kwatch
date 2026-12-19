@@ -239,7 +239,7 @@
       main.textContent = "";
       main.hidden = !add(main, [causes(ins.causes), trouble(ins.namespaces, tr && tr.namespaces)]);
       rest.textContent = "";
-      var cards = [tr && tr.noisiest && tr.noisiest.length ? KW.keptComingBack(tr.noisiest) : null,
+      var cards = [KW.noisyCard(ins.noisyWeek), tr && tr.noisiest && tr.noisiest.length ? KW.keptComingBack(tr.noisiest) : null,
         nodes(ins.nodes)].filter(Boolean);
       rest.hidden = !add(rest, cards);
       pat.hidden = main.hidden && rest.hidden;

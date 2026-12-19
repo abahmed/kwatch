@@ -1,0 +1,7 @@
+{
+  "name": "healthy-warning-failedmount-quiet",
+  "description": "A single FailedMount Warning on a workload that stays ready.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

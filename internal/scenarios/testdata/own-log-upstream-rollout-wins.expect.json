@@ -1,0 +1,11 @@
+{
+  "name": "own-log-upstream-rollout-wins",
+  "description": "A release of the settings service crashes it; the API that loads its configuration from the Service exits with \"invalid configuration\".",
+  "root": "deployment/shop/settings",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "node//n1"
+  ]
+}

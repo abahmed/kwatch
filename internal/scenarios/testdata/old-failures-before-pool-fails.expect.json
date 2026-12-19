@@ -9,5 +9,12 @@
   "tier": "notify",
   "maxMessages": 3,
   "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/web/api-service",
+    "deployment/web/job-runner",
+    "deployment/web/report"
+  ],
   "tail": "10m0s"
 }

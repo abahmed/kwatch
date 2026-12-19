@@ -135,6 +135,7 @@
       app.appendChild(KW.clone("tpl-shell"));
       shellEl = app.firstElementChild;
       KW.$("[data-signout]", shellEl).addEventListener("click", signOut);
+      showWho(shellEl);
       KW.$$("[data-tz]", shellEl).forEach(function (b) {
         b.addEventListener("click", function () {
           KW.setUTC(b.dataset.tz === "utc");
@@ -200,8 +201,67 @@
       .then(go);
   }
 
+  /* showWho names the signed-in person (single sign-on) in place of
+     "Read-only dashboard", and hides Sign out where kwatch holds no
+     session to end (a proxy signs people out). The shared password and
+     the token have no name: the shell stays as it was. */
+  function showWho(el) {
+    KW.api("/api/me").then(function (res) {
+      if (res.status !== 200 || !res.data || !el.isConnected) return;
+      var who = KW.$("[data-who]", el);
+      if (who && res.data.email) {
+        who.textContent = res.data.email;
+        who.title = (res.data.name ? res.data.name + " · " : "") +
+          "signed in with " + res.data.method;
+      }
+      if (res.data.canSignOut === false) KW.$("[data-signout]", el).hidden = true;
+    });
+  }
+
+  /* The sign-in page says why single sign-on did not let the person in. */
+  var SSO_NOTES = {
+    sso_denied: "Your account is not allowed to see this dashboard. Ask the person who runs kwatch to add you.",
+    sso_failed: "Single sign-on did not work. Try again, or ask the person who runs kwatch to check its log.",
+    sso_expired: "That sign-in took too long or was started in another browser. Try again."
+  };
+
+  /* signinMethods shows the single sign-on button and/or the password
+     form, as /api/session said (auth). Without it, the password form
+     alone, as before. */
+  function signinMethods(app, params) {
+    var auth = KW.authMethods;
+    var sso = auth && auth.sso;
+    var pw = !auth || auth.password !== false;
+    KW.$("[data-pw]", app).hidden = !pw;
+    KW.$("[data-or]", app).hidden = !(sso && pw);
+    var btn = KW.$("[data-sso]", app);
+    btn.hidden = !sso;
+    if (sso) {
+      KW.$("[data-sso-name]", btn).textContent = sso.name;
+      var next = safeNext(params.get("next"));
+      btn.setAttribute("href", sso.url + (next !== "/" ? "?next=" + encodeURIComponent(next) : ""));
+    }
+    var note = SSO_NOTES[params.get("reason")];
+    KW.$("[data-sso-note]", app).hidden = !note;
+    if (note) KW.$("[data-sso-note-text]", app).textContent = note;
+    return pw;
+  }
+
   /* ---- sign in ---- */
   function showSignin() {
+    // How to sign in is asked once per page load; a session that ended
+    // later asks again here.
+    if (KW.authMethods === undefined) {
+      KW.api("/api/session").then(function (res) {
+        KW.authMethods = (res.status === 200 && res.data && res.data.auth) || null;
+        if (location.pathname === "/signin") showSignin();
+      });
+      return;
+    }
+    showSigninPage();
+  }
+
+  function showSigninPage() {
     // The cluster's name is for signed-in readers only: it may say
     // more than the address does (see KW.clusterTitle).
     KW.cluster = null;
@@ -214,6 +274,7 @@
     var reason = params.get("reason");
     KW.$("[data-restarted]", app).hidden = reason !== "restarted";
     KW.$("[data-expired]", app).hidden = reason !== "expired";
+    var pwOn = signinMethods(app, params);
     var form = KW.$("form", app);
     var input = KW.$("#pw", app);
     var err = KW.$("[data-error]", app);
@@ -272,7 +333,7 @@
           fail("Something went wrong inside kwatch. Try again.");
         });
     });
-    input.focus();
+    if (pwOn) input.focus();
   }
 
   function showHTTPS() {
@@ -341,6 +402,9 @@
         return showHTTPS();
       }
       var signedIn = res.status === 204;
+      // How this server signs people in (single sign-on); null is the
+      // password alone.
+      KW.authMethods = res.status === 200 ? (res.data && res.data.auth) || null : undefined;
       // A cookie from before kwatch restarted: say so on the sign-in page.
       var restarted = res.status === 200 && !!res.data && res.data.reason === "restarted";
       if (location.pathname === "/signin") {

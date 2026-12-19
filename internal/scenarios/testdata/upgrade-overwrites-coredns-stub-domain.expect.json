@@ -8,7 +8,8 @@
     "node//n1",
     "node//n2",
     "deployment/shop/cart",
-    "deployment/service-c/invoices"
+    "deployment/service-c/invoices",
+    "external-endpoint//service-c-db.corp.internal"
   ],
   "tail": "10m0s"
 }

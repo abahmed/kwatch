@@ -6,7 +6,8 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n1",
-    "deployment/shop/db"
+    "deployment/shop/db",
+    "scheduling//didn't find available persistent volumes to bind"
   ],
   "tail": "10m0s"
 }

@@ -94,3 +94,22 @@ func TestEmailNoticesAndSummariesGetNoMessageID(t *testing.T) {
 	assert.Equal(t, "kwatch.invalid", idDomain("no-domain"))
 	assert.Equal(t, "example.test", idDomain("bot@Example.test"))
 }
+
+// The fix confirmation is one more mail under the opening. Even at
+// revision 1 it must not take the opening's own Message-ID.
+func TestEmailConfirmationAnswersTheOpening(t *testing.T) {
+	opening := threadHeaders(t, providertest.Announce())
+	msg := providertest.Resolve()
+	msg.Status = notification.StatusLow
+	msg.Confirmation = true
+	msg.Revision = 1
+	msg.Short = "✅ Fix confirmed: healthy for 30 minutes."
+	confirm := threadHeaders(t, msg)
+
+	root := opening["Message-ID"]
+	assert.Equal(t, root, confirm["In-Reply-To"])
+	assert.Equal(t, root, confirm["References"])
+	assert.NotEmpty(t, confirm["Message-ID"])
+	assert.NotEqual(t, root, confirm["Message-ID"])
+	assert.True(t, (&Email{}).TakesConfirmations())
+}

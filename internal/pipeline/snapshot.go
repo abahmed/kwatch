@@ -14,6 +14,9 @@ func (e *Engine) snapshot(now time.Time) explain.Snapshot {
 	s := explain.NewSnapshot(e.deps.Model, e.activeFindings(),
 		e.deps.Synced, now)
 	s.Started = e.started
+	if e.deps.Resynced != nil {
+		s.Resynced = e.deps.Resynced()
+	}
 	s.NoSharedFactors = !feature.OrCommunity(
 		e.deps.Entitlements).Has(feature.SharedFactors)
 	s.NoLogLines = e.deps.NoLogLines

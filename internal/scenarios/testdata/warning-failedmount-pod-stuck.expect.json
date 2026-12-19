@@ -1,0 +1,10 @@
+{
+  "name": "warning-failedmount-pod-stuck",
+  "description": "A pod stays in ContainerCreating with FailedMount repeating.",
+  "root": "deployment/shop/service-a",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}

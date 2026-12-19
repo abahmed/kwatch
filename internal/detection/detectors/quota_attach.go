@@ -77,12 +77,28 @@ func quotaRefusedCreate(
 		for _, id := range ctx.Model.EntitiesIn(kind, namespace) {
 			for _, note := range ctx.Model.Notes(id, since) {
 				if IsQuotaRefusal(note) &&
-					namesQuota(note.Message, quota) {
+					namesQuota(note.Message, quota) &&
+					!admittedSince(ctx, id, note.At) {
 					ctx.RecheckAfter(note.At.Add(EventWindow).
 						Sub(ctx.Now) + time.Nanosecond)
 					return true
 				}
 			}
+		}
+	}
+	return false
+}
+
+// admittedSince reports whether a pod the refused controller owns was
+// created after its last refusal: the retry was admitted, so the refusal
+// is history and not why pods are missing.
+func admittedSince(
+	ctx detection.Context, controller inventory.EntityID, refused time.Time,
+) bool {
+	for _, pod := range kube.OwnedPods(ctx.Model, controller) {
+		e, ok := ctx.Model.Entity(pod)
+		if ok && timestamp(e, kube.AttrCreated).After(refused) {
+			return true
 		}
 	}
 	return false

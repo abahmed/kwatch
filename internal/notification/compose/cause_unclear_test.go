@@ -170,3 +170,20 @@ func TestCommunityWriterDropsTheCausedByLine(t *testing.T) {
 		}
 	}
 }
+
+// A root finding that carries its own evidence says why the object
+// fails, so the message does not add that the cause is not clear.
+func TestUnclearCauseIsDroppedWhenTheFindingNamesItsReason(t *testing.T) {
+	p := unclearIncident(true)
+	for key, f := range p.Members {
+		if f.Entity == p.Root {
+			f.Evidence = []detection.Evidence{{Label: "event",
+				Value: "progress deadline exceeded"}}
+			p.Members[key] = f
+		}
+	}
+	text := notification.Text(Writer{}.Write(announce(p), at(6, 0)))
+	if strings.Contains(text, unclearText) {
+		t.Fatalf("the finding names its reason already:\n%s", text)
+	}
+}

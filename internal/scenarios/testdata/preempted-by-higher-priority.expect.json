@@ -6,7 +6,8 @@
   "maxMessages": 4,
   "mustNotBlame": [
     "node//n1",
-    "node//n2"
+    "node//n2",
+    "scheduling//Insufficient cpu"
   ],
   "tail": "10m0s"
 }

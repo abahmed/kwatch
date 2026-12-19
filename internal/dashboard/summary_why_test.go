@@ -155,3 +155,18 @@ func TestLastSeenFollowsTheNewestTimelineEntry(t *testing.T) {
 	p.Timeline = append(p.Timeline, incident.Event{At: later})
 	assert.Equal(t, later, lastSeen(p))
 }
+
+// A member that waits for something outside the workload (an init
+// container waiting for a Service) is an outside dependency: the page
+// never says kwatch found no outside cause.
+func TestCauseSentenceOfAnInitWaitDoesNotDenyAnOutsideCause(t *testing.T) {
+	p, d := ownCauseIncident()
+	init := inventory.EntityID{Kind: "container", Namespace: "shop",
+		Name: "api-7d9f-x1/wait-for-redis"}
+	p.Members[detection.Key{Entity: init, Reason: "c"}] = detection.Finding{
+		Entity: init, Mode: detection.ModeInitWaiting}
+	d.CapturedLogLines = []string{"Error: dial tcp redis:6379: " +
+		"connect: connection refused"}
+
+	assert.NotContains(t, whyText(&d, p).Text, noOutsideCause)
+}

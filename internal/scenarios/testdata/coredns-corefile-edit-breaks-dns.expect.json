@@ -8,6 +8,9 @@
     "node//n1",
     "node//n2",
     "deployment/shop/cart",
-    "deployment/service-c/invoices"
+    "deployment/service-c/invoices",
+    "service/shop/db",
+    "service/service-c/service-b-api",
+    "cluster-dns//cluster-dns"
   ]
 }

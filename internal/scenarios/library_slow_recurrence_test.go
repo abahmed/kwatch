@@ -27,7 +27,7 @@ func oomEvery45Minutes() scenario {
 			Root: "deployment/shop/api-service", Tier: "notify",
 			MaxMessages:  4,
 			MustNotBlame: []string{"node//n1"},
-			Tail:         duration(45 * time.Minute),
+			Tail:         duration(75 * time.Minute),
 		},
 		build: buildOOMEvery45Minutes,
 	}

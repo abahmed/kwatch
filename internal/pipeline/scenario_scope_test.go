@@ -18,10 +18,11 @@ func scopedHarness(t *testing.T, start time.Time) *harness {
 func wantAnnounceThenResolve(t *testing.T, h *harness) {
 	t.Helper()
 	// Digests and summaries are messages of their own, not decisions
-	// about the incident.
+	// about the incident. The fix confirmation is the quiet follow-up of
+	// the resolve, not a decision about the incident either.
 	var decisions []incident.Decision
 	for _, d := range h.decisions {
-		if d.Incident.ID != "" {
+		if d.Incident.ID != "" && d.Reason != incident.ReasonFixConfirmed {
 			decisions = append(decisions, d)
 		}
 	}

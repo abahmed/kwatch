@@ -58,9 +58,16 @@ type Dependencies struct {
 	// incident is still tracked so reasoning keeps its evidence. Optional.
 	// ScopePending: a refusal is only for now (scope_pending.go).
 	InScope, ScopePending func(incident.Incident) bool
+	// HeldBy says what holds a told incident back (a silence or
+	// maintenance), so its resolve can say so. Optional.
+	HeldBy func(incident.Incident) (incident.HeldWhy, bool)
 	// Synced reports whether a kind is fully watched, so rules conclude
 	// that an object is missing only when its kind is known. Optional.
 	Synced func(inventory.Kind) bool
+	// Resynced, when set, lists the times a stale watch got through
+	// again, for the explainer (explain.Snapshot.Resynced). Nil means
+	// none.
+	Resynced func() []time.Time
 	// SyncGate, when set, is advanced before every drain; Synced and
 	// the detectors then read its Synced, so a kind counts as synced
 	// only once its first list is in the model. Optional.
@@ -277,8 +284,10 @@ func (e *Engine) timer(
 	now := e.deps.Clock.Now()
 	wait := heartbeat
 	deadlines := []time.Time{checks.next(), nextTick, e.announcer.nextHeld(),
-		e.announcer.collect.NextDigest(), e.announcer.collect.NextOutage(),
-		e.announcer.collect.NextWarm(), e.announcer.collect.NextStartup()}
+		e.announcer.collect.NextDigest(), e.announcer.collect.NextFailing(),
+		e.announcer.collect.NextOutage(),
+		e.announcer.collect.NextWarm(), e.announcer.collect.NextStartup(),
+		e.links.nextDue()}
 	for _, at := range deadlines {
 		if !at.IsZero() {
 			wait = min(wait, max(at.Sub(now), 0))

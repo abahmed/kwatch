@@ -12,8 +12,9 @@ import (
 // A Deployment OOMKilled about every 45 minutes is one incident. Each
 // failure lasts so long that its return has left the flap and chronic
 // windows by the time it recovers; only the longer hold of an incident
-// back soon after a told resolve stops a "healthy again" and a "failing
-// again" for every cycle (before: 5 resolves and 4 "failing again").
+// back soon after a told resolve (an hour of health) stops a "healthy
+// again" and a "failing again" for every cycle (before: 5 resolves and
+// 4 "failing again").
 // After the first return the incident stays open until the failures
 // stop.
 func TestSlowRecurrenceStopsChurning(t *testing.T) {
@@ -33,6 +34,6 @@ func TestSlowRecurrenceStopsChurning(t *testing.T) {
 	require.Len(t, resolves, 2, "resolves")
 	assert.Equal(t, incident.Reason("healthy for 3m0s"), resolves[0].Reason,
 		"the first resolve is not delayed")
-	assert.Equal(t, incident.Reason("healthy for 30m0s"), resolves[1].Reason)
+	assert.Equal(t, incident.Reason("healthy for 1h0m0s"), resolves[1].Reason)
 	assert.Len(t, result.Messages, 4)
 }

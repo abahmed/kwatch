@@ -26,7 +26,8 @@ func resolveNote(f caseFacts) (string, []sentence) {
 		incident.StoppedTrackingPrefix); ok {
 		return notification.MarkerStopped, stoppedTracking(f, subject, rest)
 	}
-	lead := sentence{part: partLead, text: resolveLead(f, subject)}
+	lead := sentence{part: partLead,
+		text: withHeldBack(resolveLead(f, subject), f.heldBack)}
 	out := []sentence{lead}
 	out = append(out, alertResolvedSentences(f)...)
 	out = append(out, causeStateSentences(f, subject)...)

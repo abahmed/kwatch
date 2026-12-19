@@ -22,23 +22,11 @@ func (a *announcer) withReach(d incident.Decision) incident.Decision {
 }
 
 // reachOf lists the public addresses of the incident's Ingresses and
-// routes, and of any address that leads to an affected Service, worst
-// first: no ready endpoint, then the more specific path.
+// routes, and of any address that leads to an affected Service or to a
+// Service in front of the incident's pods, worst first: no ready
+// endpoint, then the more specific path.
 func reachOf(model inventory.Reader, p incident.Incident) []incident.Reach {
-	sources := map[inventory.EntityID]bool{}
-	services := map[inventory.EntityID]bool{}
-	namespaces := map[string]bool{}
-	for _, id := range append([]inventory.EntityID{p.Root}, p.Impact...) {
-		switch id.Kind {
-		case kube.KindIngress, kube.KindHTTPRoute:
-			sources[id] = true
-		case kube.KindService:
-			services[id] = true
-		default:
-			continue
-		}
-		namespaces[id.Namespace] = true
-	}
+	sources, services, namespaces := reachTargets(model, p)
 	var out []incident.Reach
 	seen := map[string]bool{}
 	for namespace := range namespaces {
@@ -57,6 +45,79 @@ func reachOf(model inventory.Reader, p incident.Incident) []incident.Reach {
 		out = out[:incident.MaxReach]
 	}
 	return out
+}
+
+// reachTargets are the Ingresses and routes (sources) and the Services
+// the incident affects, and the namespaces they are in. A pod, a
+// container or a workload affects the Services in front of its pods.
+func reachTargets(model inventory.Reader, p incident.Incident) (
+	sources, services map[inventory.EntityID]bool,
+	namespaces map[string]bool,
+) {
+	sources = map[inventory.EntityID]bool{}
+	services = map[inventory.EntityID]bool{}
+	namespaces = map[string]bool{}
+	ids := append([]inventory.EntityID{p.Root}, p.Impact...)
+	for _, m := range p.Members {
+		ids = append(ids, m.Entity)
+	}
+	for _, id := range ids {
+		switch id.Kind {
+		case kube.KindIngress, kube.KindIngressRoute, kube.KindHTTPRoute:
+			sources[id] = true
+		case kube.KindService:
+			services[id] = true
+		default:
+			for _, svc := range servicesBehind(model, id) {
+				services[svc] = true
+				namespaces[svc.Namespace] = true
+			}
+			continue
+		}
+		namespaces[id.Namespace] = true
+	}
+	return sources, services, namespaces
+}
+
+// maxBehindPods bounds the pods read for the Services in front of a
+// workload.
+const maxBehindPods = 20
+
+// servicesBehind are the Services that select the pods of id: the pod
+// itself, the pod of a container, or the pods a workload owns directly
+// or through its ReplicaSets.
+func servicesBehind(
+	model inventory.Reader, id inventory.EntityID,
+) []inventory.EntityID {
+	var out []inventory.EntityID
+	for _, pod := range podsBehind(model, id) {
+		out = append(out, kube.SelectingServices(model, pod)...)
+	}
+	return out
+}
+
+func podsBehind(
+	model inventory.Reader, id inventory.EntityID,
+) []inventory.EntityID {
+	switch {
+	case id.Kind == kube.KindPod:
+		return []inventory.EntityID{id}
+	case id.Kind == kube.KindContainer:
+		return model.Related(id, inventory.PartOf, inventory.Outgoing)
+	case !incident.IsWorkload(id.Kind):
+		return nil
+	}
+	var pods []inventory.EntityID
+	for _, owned := range model.Related(id, inventory.OwnedBy,
+		inventory.Incoming) {
+		if owned.Kind == kube.KindReplicaSet {
+			pods = append(pods, model.Related(owned, inventory.OwnedBy,
+				inventory.Incoming)...)
+		} else if owned.Kind == kube.KindPod {
+			pods = append(pods, owned)
+		}
+	}
+	return pods[:min(len(pods), maxBehindPods)]
 }
 
 // compareReach puts the addresses with no ready endpoint first, then

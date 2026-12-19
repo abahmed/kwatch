@@ -85,6 +85,9 @@ type DynamicSource struct {
 	cfg     DynamicConfig
 	budget  *objectBudget
 	trigger chan struct{}
+	// columns holds the printer columns of the CRDs seen (see
+	// printer_columns.go).
+	columns *columnIndex
 	mu      sync.Mutex
 	running map[schema.GroupVersionResource]*dynamicWatch
 	// refused holds types the API refused; they are retried on the
@@ -170,6 +173,7 @@ func NewDynamicSource(cfg DynamicConfig) *DynamicSource {
 		budget: &objectBudget{limit: int64(cfg.ObjectBudget),
 			floor: DefaultObjectFloor},
 		trigger: make(chan struct{}, 1),
+		columns: newColumnIndex(),
 		running: make(map[schema.GroupVersionResource]*dynamicWatch),
 		refused: make(map[schema.GroupVersionResource]*refusal),
 		parked:  make(map[schema.GroupVersionResource]*dynamicWatch),
@@ -243,6 +247,7 @@ func (d *DynamicSource) statusLocked() DynamicStatus {
 	}
 	out.OptionalDenied = optionalDenied(kinds)
 	out.Kinds, out.KindsTruncated = boundDynamicKinds(kinds)
+	out.Tools = d.toolsLocked()
 	return out
 }
 

@@ -5,7 +5,8 @@
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [
-    "node//n1"
+    "node//n1",
+    "deployment/shop/api"
   ],
   "tail": "15m0s"
 }

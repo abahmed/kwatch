@@ -124,7 +124,7 @@ var serviceCallRows = []Row{
 		Effect: Side{Kind: kube.KindPod, Modes: callerOrMount},
 		Prior:  0.65,
 	},
-	backendNotReadyRow, notReadyBackendRow,
+	backendNotReadyRow, notReadyBackendRow, backendSaturatedRow,
 }
 
 // serviceCallHops lead from a failing pod to the Service its error
@@ -375,8 +375,7 @@ func (v *view) calledBackendModes(
 	if !ok || link != LinkBacks {
 		return nil
 	}
-	named := detection.Mode("." + call.service.Namespace + "/" +
-		call.service.Name)
+	named := namedService(call.service)
 	if id.Kind != kube.KindPod && len(v.changesOf(id)) > 0 &&
 		v.noReadyEndpoints(call.service) {
 		return pseudoFailing(ModeBackendChanged + named)
@@ -391,5 +390,9 @@ func (v *view) calledBackendModes(
 			return pseudoFailing(ModeBackendsFailing + named)
 		}
 	}
-	return v.notReadyBackendMode(id, effect, call.service, named)
+	if modes := v.notReadyBackendMode(id, effect, call.service,
+		named); len(modes) > 0 {
+		return modes
+	}
+	return v.evidenceModes(id, effect, link)
 }

@@ -20,12 +20,17 @@ var readNodeConditions = map[string]bool{
 }
 
 // problemNodeConditions are the condition types node-problem-detector
-// sets when it finds a fault. A True condition of one of them is worth a
+// sets when it finds a fault, as its shipped config/*.json files spell
+// them (kernel, docker, readonly, systemd counter, health checker and
+// custom plugin monitors). A True condition of one of them is worth a
 // digest line even when the reporter gave no message.
 var problemNodeConditions = map[string]bool{
 	"KernelDeadlock": true, "ReadonlyFilesystem": true,
 	"CorruptDockerOverlay2": true, "FrequentKubeletRestart": true,
 	"FrequentDockerRestart": true, "FrequentContainerdRestart": true,
+	"XfsShutdown": true, "CperHardwareErrorFatal": true,
+	"FrequentUnregisterNetDevice": true, "KubeletUnhealthy": true,
+	"ContainerRuntimeUnhealthy": true, "NTPProblem": true,
 }
 
 // nodeConditionFindings reports every other condition of the node that

@@ -23,6 +23,10 @@ func (a *Auth) loginHandler(w http.ResponseWriter, r *http.Request) {
 	if !a.formChecks(w, r) {
 		return
 	}
+	if !a.passwordOn() {
+		writeError(w, http.StatusForbidden, "password_disabled")
+		return
+	}
 	// The attempt is counted before the body is read, so many slow
 	// requests at once cannot all pass the limit.
 	attempt, reserved := a.reserve(r)
@@ -38,6 +42,7 @@ func (a *Auth) loginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if !a.validPassword(password) {
 		a.noteProxyFailure(r)
+		auditRefused(r, MethodPassword, "", "wrong password")
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
@@ -49,6 +54,7 @@ func (a *Auth) loginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, a.cookie(value, int(a.sessions.lifetime.Seconds()),
 		expires.UTC().Format(http.TimeFormat)))
+	auditOK(r, MethodPassword, "")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -59,6 +65,9 @@ func (a *Auth) logoutHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c, err := r.Cookie(sessionCookie); err == nil {
+		if info, ok := a.sessions.lookup(c.Value); ok {
+			auditOut(r, methodOf(info), info.user.Email)
+		}
 		a.sessions.revoke(c.Value)
 	}
 	http.SetCookie(w, a.cookie("", -1, ""))
@@ -84,7 +93,11 @@ func sessionHandler(w http.ResponseWriter, r *http.Request) {
 func (a *Auth) sessionCheck(next http.Handler) http.Handler {
 	checked := a.Middleware(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, bearer := bearerToken(r); bearer || a.validCookie(r) {
+		if _, bearer := bearerToken(r); bearer {
+			checked.ServeHTTP(w, r)
+			return
+		}
+		if _, ok := a.who(r); ok {
 			checked.ServeHTTP(w, r)
 			return
 		}
@@ -92,12 +105,7 @@ func (a *Auth) sessionCheck(next http.Handler) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		body := "{\"signedIn\":false}\n"
-		if c, err := r.Cookie(sessionCookie); err == nil &&
-			a.sessions.fromEarlierStart(c.Value) {
-			body = "{\"signedIn\":false,\"reason\":\"restarted\"}\n"
-		}
-		_, _ = w.Write([]byte(body))
+		_, _ = w.Write(a.signedOutBody(r))
 	})
 }
 
@@ -150,7 +158,7 @@ func (a *Auth) cookie(value string, maxAge int, expires string) *http.Cookie {
 		Path:     "/",
 		MaxAge:   maxAge,
 		HttpOnly: true,
-		Secure:   a.shared,
+		Secure:   a.cookieSecure(),
 		SameSite: http.SameSiteStrictMode,
 	}
 	if expires != "" {
@@ -276,4 +284,29 @@ func (a *Auth) noteProxyFailure(r *http.Request) {
 func (a *Auth) loopback(r *http.Request) bool {
 	ip, err := netip.ParseAddr(remoteHost(r))
 	return err == nil && ip.IsLoopback() && !a.peerTrusted(r)
+}
+
+// methodOf names how a session signed in.
+func methodOf(info sessionInfo) string {
+	if info.sso {
+		return info.user.Method
+	}
+	return MethodPassword
+}
+
+// signedOutBody is the answer to a visitor with no credential: not
+// signed in, why when the cookie is from before a restart, and how to
+// sign in when single sign-on is configured.
+func (a *Auth) signedOutBody(r *http.Request) []byte {
+	body := struct {
+		SignedIn bool      `json:"signedIn"`
+		Reason   string    `json:"reason,omitempty"`
+		Auth     *authInfo `json:"auth,omitempty"`
+	}{Auth: a.authInfo()}
+	if c, err := r.Cookie(sessionCookie); err == nil &&
+		a.sessions.fromEarlierStart(c.Value) {
+		body.Reason = "restarted"
+	}
+	out, _ := json.Marshal(body)
+	return append(out, '\n')
 }

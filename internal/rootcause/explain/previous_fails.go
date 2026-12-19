@@ -118,7 +118,8 @@ func (s Snapshot) newestReplicaSet(
 }
 
 // lastSeenSet is the ReplicaSet first seen last, when one is strictly
-// later than the others.
+// later than the others; on a tie, the one created last
+// (lastCreatedSet).
 func (s Snapshot) lastSeenSet(
 	sets []inventory.EntityID,
 ) (inventory.EntityID, bool) {
@@ -135,6 +136,37 @@ func (s Snapshot) lastSeenSet(
 			tie = true
 		}
 	}
+	if tie {
+		// Sets listed together (after a restart) are told apart by
+		// when the API server created them.
+		return s.lastCreatedSet(sets)
+	}
+	if at.IsZero() {
+		return inventory.EntityID{}, false
+	}
+	return newest, true
+}
+
+// lastCreatedSet is the ReplicaSet created last, when every set states
+// its creation and one is strictly later than the others.
+func (s Snapshot) lastCreatedSet(
+	sets []inventory.EntityID,
+) (inventory.EntityID, bool) {
+	var newest inventory.EntityID
+	var at time.Time
+	tie := false
+	for _, rs := range sets {
+		e, ok := s.Model.Entity(rs)
+		created, known := attrTime(e, kube.AttrCreated)
+		switch {
+		case !ok || !known:
+			return inventory.EntityID{}, false
+		case created.After(at):
+			newest, at, tie = rs, created, false
+		case created.Equal(at):
+			tie = true
+		}
+	}
 	if at.IsZero() || tie {
 		return inventory.EntityID{}, false
 	}
@@ -143,8 +175,12 @@ func (s Snapshot) lastSeenSet(
 
 // podFailing reports a pod one of whose containers fails on its own: a
 // crash loop or a failed start, not a pod that is only unready while it
-// is replaced.
+// is replaced, nor one the kubelet evicted.
 func (s Snapshot) podFailing(pod inventory.EntityID) bool {
+	if s.evicted(pod) {
+		// Its containers exit because the kubelet evicted it.
+		return false
+	}
 	for _, id := range s.Model.Related(pod, inventory.PartOf,
 		inventory.Incoming) {
 		for _, f := range s.Findings[id] {
@@ -152,6 +188,16 @@ func (s Snapshot) podFailing(pod inventory.EntityID) bool {
 				!f.Symptom {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// evicted reports a pod the kubelet evicted.
+func (s Snapshot) evicted(pod inventory.EntityID) bool {
+	for _, f := range s.Findings[pod] {
+		if !f.Advisory && f.Mode.Within(detection.ModeEvicted) {
+			return true
 		}
 	}
 	return false

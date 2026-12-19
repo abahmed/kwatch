@@ -31,11 +31,15 @@ type Change struct {
 	// the commit SHA or tag a CI or GitOps tool recorded on the object
 	// (org.opencontainers.image.source and .revision annotations).
 	// Each is empty when unset or not valid.
-	Repo    string `json:",omitempty"`
-	Commit  string `json:",omitempty"`
-	Created bool
-	Deleted bool
-	Fields  []FieldChange
+	Repo   string `json:",omitempty"`
+	Commit string `json:",omitempty"`
+	// Previous is the commit or tag the GitOps application deployed
+	// before Commit, from the tool's own history; empty when none is
+	// recorded or Commit was recorded on the object itself.
+	Previous string `json:",omitempty"`
+	Created  bool
+	Deleted  bool
+	Fields   []FieldChange
 }
 
 // ReceivedAt is when kwatch received the change, falling back to At for

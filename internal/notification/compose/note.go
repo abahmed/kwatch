@@ -61,6 +61,15 @@ type caseFacts struct {
 	// subjectFailing: the subject still fails under a root of its own
 	// (incident.Decision.SubjectFailing).
 	subjectFailing bool
+	// keepsComing marks the one update that says the incident keeps
+	// coming back (incident.Decision.KeepsComingBack).
+	keepsComing bool
+	// recurring marks an update of an incident that keeps coming back:
+	// a later return is one short sentence, or a digest line.
+	recurring bool
+	// heldBack is what held the incident back after people were told
+	// about it, said in the lead of its resolve.
+	heldBack *incident.HeldBack
 	// community writes the Community message: the lead stops before the
 	// cause and causeTeaser tells only its category.
 	community bool
@@ -95,6 +104,8 @@ func gatherFacts(d incident.Decision, now time.Time, fix *inventory.Change,
 	f.rootUnseen = rootUnseen(f.p, d.Facts.Report)
 	f.asAnnounced = d.AsAnnounced
 	f.subjectFailing = d.SubjectFailing
+	f.keepsComing, f.recurring = d.KeepsComingBack, d.Recurring
+	f.heldBack = d.Facts.HeldBack
 	if own := rootFinding(f.p, f.members); own != nil {
 		f.lead, f.ok = *own, true
 	} else if failures := failing(f.members); len(failures) > 0 {
@@ -191,6 +202,7 @@ type sentenceWriter func(caseFacts) []sentence
 var noteWriters = []sentenceWriter{
 	unclearSentences,
 	checkedSentences,
+	gateSentences,
 	leftoverLoudSentences,
 	changeSentences,
 	blastSentences,
@@ -248,6 +260,7 @@ var noteWriters = []sentenceWriter{
 	evidenceSentences,
 	impactSentences,
 	reachSentences,
+	servesSentences,
 	unverifiedSentences,
 	recurrenceSentences,
 	placeSentences,
@@ -373,16 +386,4 @@ func noteGap(p, before part) string {
 		return "\n"
 	}
 	return " "
-}
-
-// marker is the one status emoji for an incident's tier.
-func marker(p incident.Incident) string {
-	switch p.Tier {
-	case incident.Page:
-		return notification.MarkerPage
-	case incident.Notify:
-		return notification.MarkerNotify
-	default:
-		return notification.MarkerLow
-	}
 }

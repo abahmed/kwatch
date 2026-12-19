@@ -167,3 +167,38 @@ func TestTranslatorChangeCarriesAttribution(t *testing.T) {
 	assert.Equal(t, "argocd/shop", change.App)
 	assert.Equal(t, "8", change.Revision)
 }
+
+// A restored object says Velero made it, but only when it was created: the
+// labels stay on it, so a later edit is not the restore's.
+func TestAttributeNamesAVeleroRestoreOnCreation(t *testing.T) {
+	restored := map[string]string{
+		veleroRestoreLabel: "nightly-20261201", veleroBackupLabel: "nightly"}
+	tests := []struct {
+		name    string
+		labels  map[string]string
+		note    map[string]string
+		created bool
+		want    string
+	}{
+		{"created by a restore", restored, nil, true,
+			"restored by Velero restore nightly-20261201 from backup " +
+				"nightly"},
+		{"restore without a backup label", map[string]string{
+			veleroRestoreLabel: "r1"}, nil, true,
+			"restored by Velero restore r1"},
+		// Negative cases.
+		{"edited long after the restore", restored, nil, false, ""},
+		{"backup label alone", map[string]string{
+			veleroBackupLabel: "nightly"}, nil, true, ""},
+		{"no labels", nil, nil, true, ""},
+		{"the change cause wins", restored, map[string]string{
+			changeCauseAnnotation: "rollback"}, true, "rollback"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{
+				Labels: tt.labels, Annotations: tt.note}}
+			assert.Equal(t, tt.want, Attribute(svc, tt.created).Cause)
+		})
+	}
+}

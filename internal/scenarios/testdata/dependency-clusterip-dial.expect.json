@@ -4,6 +4,9 @@
   "root": "deployment/data/postgres",
   "tier": "notify",
   "maxMessages": 6,
+  "mustNotBlame": [
+    "failure-signature//error: connect econnrefused postgres.data.svc.cluster.local:5432 (dial tcp \u003cip\u003e:"
+  ],
   "revisesRoot": true,
   "tail": "15m0s"
 }

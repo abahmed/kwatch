@@ -120,6 +120,19 @@ func (j *LinkJournal) Due(
 	return out
 }
 
+// NextDue is when the first pending link has stayed gone for
+// LinkFlapWindow, so Due has something to return; zero when none waits.
+func (j *LinkJournal) NextDue() time.Time {
+	var next time.Time
+	for _, p := range j.pending {
+		if due := p.at.Add(LinkFlapWindow); next.IsZero() ||
+			due.Before(next) {
+			next = due
+		}
+	}
+	return next
+}
+
 func (j *LinkJournal) forget(l heldLink) {
 	kept := j.pending[:0]
 	for _, p := range j.pending {

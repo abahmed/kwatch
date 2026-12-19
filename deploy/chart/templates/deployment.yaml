@@ -109,6 +109,11 @@ spec:
             mountPath: /var/run/secrets/kwatch
             readOnly: true
           {{- end }}
+          {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).oidc).existingSecret }}
+          - name: dashboard-oidc
+            mountPath: /var/run/secrets/kwatch-dashboard
+            readOnly: true
+          {{- end }}
           {{- with .Values.extraVolumeMounts }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
@@ -291,6 +296,15 @@ spec:
         {{- . | nindent 8 }}
       {{- end }}
       volumes:
+        {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).oidc).existingSecret }}
+        - name: dashboard-oidc
+          secret:
+            secretName: {{ .Values.dashboard.auth.oidc.existingSecret }}
+            defaultMode: 0400
+            items:
+              - key: {{ .Values.dashboard.auth.oidc.secretKey | default "client-secret" }}
+                path: oidc-client-secret
+        {{- end }}
         {{- if (default dict .Values.alertmanager).enabled }}
         - name: alertmanager-token
           secret:

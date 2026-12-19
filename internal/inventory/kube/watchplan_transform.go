@@ -56,6 +56,8 @@ func statusTransform(obj any) (any, error) {
 			out.Object["spec"] = subset
 		}
 	}
+	keepProductName(u, out)
+	keepRouteSpec(u, out)
 	return out, nil
 }
 
@@ -68,6 +70,9 @@ func transformFor(gvr schema.GroupVersionResource) cache.TransformFunc {
 	}
 	if isControllerRevision(gvr) {
 		return revisionTransform
+	}
+	if gvr == crdResource {
+		return crdTransform
 	}
 	return statusTransform
 }

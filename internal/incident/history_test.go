@@ -36,7 +36,7 @@ func TestOccurrenceDescribe(t *testing.T) {
 // incident of s, rooted at its own entity, resolved.
 func failOnce(r *rig, s detection.Finding, from, clearAt time.Duration) {
 	r.raise(at(from), s)
-	for now := from; now <= from+time.Hour; now += 10 * time.Second {
+	for now := from; now <= from+2*time.Hour; now += 10 * time.Second {
 		if now == clearAt {
 			r.clear(at(now), s)
 		}

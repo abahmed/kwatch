@@ -114,6 +114,10 @@ func (g *Gitea) SendMessage(ctx context.Context, msg string) error {
 // become notices, which SendIncident skips.
 func (g *Gitea) SkipsPlainMessages() bool { return true }
 
+// TakesConfirmations implements api.ConfirmationReceiver: the fix
+// confirmation is one comment on the incident's issue.
+func (g *Gitea) TakesConfirmations() bool { return true }
+
 // Create implements issues.Tracker.
 func (g *Gitea) Create(
 	ctx context.Context, title, body string,

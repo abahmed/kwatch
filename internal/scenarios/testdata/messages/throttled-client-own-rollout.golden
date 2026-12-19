@@ -1,0 +1,24 @@
+10:09:15 settled
+🟠 The Kubernetes API (prod-eu-1) is rejecting 9 requests a second (priority level workload-low). To see which API server health checks fail, run kubectl get --raw '/readyz?verbose'
+🟠 The Kubernetes API (prod-eu-1) is rejecting 9 requests a second (priority level workload-low).
+| 🟠 The Kubernetes API (**prod-eu-1**) is rejecting 9 requests a second (priority level workload-low).
+| To see which API server health checks fail, run
+| ```
+| kubectl get --raw '/readyz?verbose'
+| ```
+10:10:15 settled
+🟠 indexer is failing in ops (prod-eu-1) after the 10:05 UTC release of registry.example.com/indexer:4.2. The previous image was registry.example.com/indexer:4.1. It fails with "failed to list *v1.ConfigMap: the server has received too many requests and has asked us to try again later (get…". Fix: change the image of container app in deployment/indexer. To see the rollout state, run kubectl rollout status deployment/indexer -n ops
+Proof: both replicas fail, on 2 nodes; node n1 is healthy for 3 other pods.
+🟠 indexer is failing in ops (prod-eu-1) after the 10:05 UTC release of registry.example.com/indexer:4.2.
+| 🟠 **indexer** is failing in **ops** (**prod-eu-1**) after the 10:05 UTC release of registry.example.com/indexer:4.2.
+| The previous image was registry.example.com/indexer:4.1.
+| It fails with
+| ```
+| failed to list *v1.ConfigMap: the server has received too many requests and has asked us to try again later (get…
+| ```
+| Fix: change the image of container app in deployment/indexer.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/indexer -n ops
+| ```
+| *Proof: both replicas fail, on 2 nodes; node n1 is healthy for 3 other pods.*

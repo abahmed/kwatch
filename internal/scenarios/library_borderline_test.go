@@ -32,7 +32,9 @@ func borderlinePolicyAndConfig() scenario {
 				"land together; the pods then time out reaching their " +
 				"database.",
 			Root: "networkpolicy/service-b/restrict-egress", Tier: "notify",
-			MaxMessages: 2, MustNotBlame: []string{"node//n1", "node//n2"},
+			MaxMessages: 2, MustNotBlame: []string{
+				"node//n1", "node//n2", "configmap/service-b/api-config",
+			},
 		},
 		build: func(c *cluster) { policyAndConfig(c, dialTimeoutMessage) },
 	}

@@ -10,7 +10,8 @@
     "cluster-dns//cluster-dns",
     "deployment/shop/service-a",
     "deployment/service-c/invoices",
-    "deployment/media/transcode"
+    "deployment/media/transcode",
+    "failure-signature//dial tcp: lookup db on \u003cip\u003e:53: read udp \u003cip\u003e-\u003e\u003cip\u003e:53: i/o timeout"
   ],
   "tail": "10m0s"
 }

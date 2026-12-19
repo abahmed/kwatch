@@ -1,0 +1,11 @@
+{
+  "name": "dns-probe-fails-endpoint-lookup",
+  "description": "kwatch's DNS probe fails, and its probe of a database fails on the database's name lookup.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "external-endpoint//db.example.com:5432"
+  ]
+}

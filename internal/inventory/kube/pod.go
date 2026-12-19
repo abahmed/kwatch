@@ -57,6 +57,7 @@ func (PodSchema) Describe(obj any) (Description, bool) {
 	rel.add(inventory.RunsOn,
 		inventory.CoreID(KindNode, "", pod.Spec.NodeName))
 	rel.add(inventory.References, podReferences(pod)...)
+	rel.add(inventory.References, csiReferences(pod)...)
 	rel.add(inventory.Mounts, podClaims(pod)...)
 	rel.add(inventory.Pulls, podImages(pod)...)
 	rel.add(inventory.Calls, podDependencies(pod)...)

@@ -51,7 +51,7 @@ func TestSourceLinksIgnoresInvalidValues(t *testing.T) {
 		"credentials":       {Repo: "https://user:token@github.com/a/b"},
 		"no path":           {Repo: "https://github.com"},
 		"query":             {Repo: "https://github.com/a/b?x=1"},
-		"other scheme":      {Repo: "git@github.com:example/shop.git"},
+		"other scheme":      {Repo: "ftp://github.com/example/shop"},
 		"bad revision":      {Commit: "main; rm -rf /"},
 		"unknown tool":      {App: "kubectl/shop"},
 		"private registry":  {Image: "registry.example.com/team/api:1"},
@@ -114,5 +114,27 @@ func TestImageURLPublicRegistries(t *testing.T) {
 	}
 	if _, ok := ImageURL("localhost:5000/app:1"); ok {
 		t.Error("a local registry got a link")
+	}
+}
+
+// GitOps tools often record the SSH address of a repository; its web
+// pages are at the https address of the same host and path.
+func TestRepoURLReadsSSHAddresses(t *testing.T) {
+	cases := map[string]string{
+		"git@github.com:example/shop.git":       "https://github.com/example/shop",
+		"ssh://git@gitlab.com:22/team/shop.git": "https://gitlab.com/team/shop",
+		"ssh://git@git.example.internal/a/b":    "https://git.example.internal/a/b",
+		"https://github.com/example/shop.git":   "https://github.com/example/shop",
+	}
+	for raw, want := range cases {
+		if got, ok := RepoURL(raw); !ok || got != want {
+			t.Errorf("RepoURL(%q) = %q, %v; want %q", raw, got, ok, want)
+		}
+	}
+	for _, raw := range []string{"git@github.com:", "ssh://github.com",
+		"git@host:/abs/path", "user@evil.example:a b"} {
+		if got, ok := RepoURL(raw); ok {
+			t.Errorf("RepoURL(%q) = %q, want refused", raw, got)
+		}
 	}
 }

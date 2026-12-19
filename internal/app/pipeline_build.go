@@ -20,6 +20,7 @@ import (
 	"github.com/abahmed/kwatch/internal/metrics"
 	"github.com/abahmed/kwatch/internal/notification"
 	"github.com/abahmed/kwatch/internal/notification/compose"
+	backends "github.com/abahmed/kwatch/internal/observe"
 	"github.com/abahmed/kwatch/internal/pipeline"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 	"github.com/abahmed/kwatch/internal/safego"
@@ -46,6 +47,10 @@ type pipelineBuild struct {
 	dynamic *kube.DynamicSource
 	// flight records the observations the sources submit (flight.go).
 	flight *flight.Recorder
+	// evidence submits what investigations read from the metrics
+	// backend, through the recorded submit; set before they run
+	// (metrics_evidence.go).
+	evidence kube.Submit
 	// gap is the unmonitored time before this start, for the gap report.
 	gap startNotice
 	// withheld counts the Pro findings Community does not show.
@@ -74,6 +79,9 @@ type pipelineBuild struct {
 	// alerts is the Alertmanager receiver's tracker; nil when the
 	// receiver is off or the edition does not run it.
 	alerts *alertmanager.Tracker
+	// observe finds and reads the cluster's metrics and log backends;
+	// nil when the edition or configuration leaves them off.
+	observe *backends.Detector
 }
 
 // newPipelineBuild builds the model, scope, audit log, incident manager
@@ -152,6 +160,15 @@ func (p *pipelineBuild) fresh(kind inventory.Kind) bool {
 	return p.source == nil || p.source.Fresh(kind)
 }
 
+// resynced lists the times a stale watch got through again, for the
+// explainer; none before the source exists.
+func (p *pipelineBuild) resynced() []time.Time {
+	if p.source == nil {
+		return nil
+	}
+	return p.source.Resynced()
+}
+
 // newEngine builds the decision engine. Its sink runs on the decision
 // loop, so every step hands off without waiting: delivery queues the
 // message and the audit entry goes to the decision log's worker.
@@ -169,6 +186,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Withheld:  p.withheld,
 		Incidents: p.incidents,
 		Synced:    gate.Synced,
+		Resynced:  p.resynced,
 		SyncGate:  gate,
 		Writer:    p.newWriter(),
 		Sink:      p.recordDecision,
@@ -178,6 +196,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Investigator: p.newInvestigator(),
 		InScope:      pipeline.IncidentScope(p.model, p.scope),
 		ScopePending: pipeline.IncidentPending(p.model, p.scope),
+		HeldBy:       pipeline.IncidentHold(p.model, p.scope),
 		Progress: func() {
 			deps.pipelineProgress.Touch(p.clock.Now())
 			p.routeSteps.step()
@@ -254,6 +273,7 @@ func (p *pipelineBuild) newRunners(
 ) ([]func(context.Context), error) {
 	deps := p.deps
 	submit := recordedSubmit(p.flight, engine.Submit)
+	p.evidence = submit
 	maintenance := deps.runtime.Policy().Maintenance()
 	// The dynamic source is built first: the typed source asks it whether
 	// the kinds it does not watch itself are synced and verifiable.
@@ -271,7 +291,8 @@ func (p *pipelineBuild) newRunners(
 	runners := []func(context.Context){
 		source.Run, dynamicSource.Run,
 		func(ctx context.Context) {
-			pruneModel(ctx, p.model, p.clock.Now)
+			pruneModel(ctx, p.model, p.clock.Now,
+				p.incidents.OpenEntities)
 		},
 		p.syncReporter(engine, p.withSelfChecks(newPipelineSourceHealth(
 			deps, source, dynamicSource))),

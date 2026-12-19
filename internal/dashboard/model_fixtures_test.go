@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,10 +16,30 @@ import (
 type testModel struct {
 	t *testing.T
 	m *inventory.Model
+	// podLabels accumulates the labels selects gives each pod.
+	podLabels map[inventory.EntityID][]string
 }
 
 func newTestModel(t *testing.T) *testModel {
-	return &testModel{t: t, m: inventory.NewModel(inventory.Options{})}
+	return &testModel{t: t, m: inventory.NewModel(inventory.Options{}),
+		podLabels: map[inventory.EntityID][]string{}}
+}
+
+// selects makes from select pods the way a Service, a policy or a budget
+// does: a selector attribute that matches the pods' labels. Selects is
+// never stored as an edge, so a relation would select nothing.
+func (tm *testModel) selects(
+	from inventory.EntityID, pods ...inventory.EntityID,
+) {
+	tm.t.Helper()
+	key := "sel-" + from.Name
+	tm.observe(from, map[string]inventory.Value{
+		kube.AttrSelector: inventory.Text(key + "=1")})
+	for _, pod := range pods {
+		tm.podLabels[pod] = append(tm.podLabels[pod], key+"=1")
+		tm.observe(pod, map[string]inventory.Value{kube.AttrLabels: inventory.Text(
+			strings.Join(tm.podLabels[pod], ","))})
+	}
 }
 
 func (tm *testModel) apply(o inventory.Observation) {

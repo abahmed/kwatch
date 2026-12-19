@@ -1,0 +1,13 @@
+{
+  "name": "coredns-down-callers-unready",
+  "description": "CoreDNS crash-loops; kwatch's probe of a database fails on its name lookup while the pods that call it run unready.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "external-endpoint//db.example.com:5432",
+    "deployment/orders/api"
+  ]
+}

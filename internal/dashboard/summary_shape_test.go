@@ -51,7 +51,7 @@ func shapeFixture(t *testing.T) (*testModel, incident.Incident) {
 	tm.shapePod("api-d", rs, amd, true)
 	svc := inventory.CoreID(kube.KindService, "shop", "api")
 	tm.observe(svc, nil)
-	tm.relate(svc, inventory.Selects, bad...)
+	tm.selects(svc, bad...)
 	tm.slice(svc, "api-x", 4, 2)
 	tm.observe(inventory.CoreID(kube.KindIngress, "shop", "service-a"),
 		map[string]inventory.Value{kube.AttrPublicAddresses: inventory.Text(

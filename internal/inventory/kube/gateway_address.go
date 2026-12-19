@@ -25,6 +25,10 @@ type listener struct{ protocol, hostname string }
 func (s UnstructuredSchema) setAddressAttributes(
 	u *unstructured.Unstructured, attrs map[string]inventory.Value,
 ) {
+	if isTraefikGroup(s.group) && s.kind == KindIngressRoute {
+		setPublicAddresses(attrs, ingressRouteAddresses(u))
+		return
+	}
 	if s.group != GatewayGroup {
 		return
 	}

@@ -13,6 +13,10 @@ const (
 		"allowPrivilegeEscalation != false"
 	limitRangeText = "Error creating: pods \"api-1-x\" is forbidden: " +
 		"maximum cpu usage per Container is 1, but limit is 2"
+	injectedText = "Error creating: pods \"api-1-x\" is forbidden: " +
+		"violates PodSecurity \"restricted:latest\": restricted " +
+		"volume types (volume \"agent-socket\" uses restricted volume " +
+		"type \"hostPath\")"
 	policyText = "Error creating: pods \"api-1-x\" is forbidden: " +
 		"ValidatingAdmissionPolicy 'no-latest.example.com' with " +
 		"binding 'no-latest-binding' denied request: image tag latest"
@@ -31,6 +35,11 @@ var policyAdmitRowCases = []rowCase{
 			labelledNamespace(f, "pod-security.kubernetes.io/enforce="+
 				"restricted")
 			return createCase(f, podSecurityText)
+		}},
+	{row: RuleWebhookInjectsRefused,
+		want: "mutatingwebhookconfiguration//agent-injector",
+		build: func(f *fixture) inventory.EntityID {
+			return injectedCase(f, "volume/data", "")
 		}},
 	{row: "limit-range-rejects", want: "limitrange/shop/bounds",
 		build: func(f *fixture) inventory.EntityID {
@@ -89,4 +98,52 @@ func isPolicyAdmitRow(name string) bool {
 		}
 	}
 	return false
+}
+
+// injectedCase is a restricted namespace whose Pod Security level
+// refuses the pods of two workloads for the volume "agent-socket", next
+// to an injector webhook with the given object selector. parts are the
+// parts the workloads' templates declare.
+func injectedCase(f *fixture, parts, objSel string) inventory.EntityID {
+	labelledNamespace(f, "pod-security.kubernetes.io/enforce=restricted")
+	f.observe(inventory.CoreID(kube.KindMutatingWebhook, "",
+		"agent-injector"), map[string]inventory.Value{
+		kube.AttrFailurePolicy: inventory.Text("Ignore"),
+		kube.AttrWebhookNames:  inventory.Text("inject.example.com"),
+		kube.AttrWebhookPodRules: inventory.Text(
+			"inject.example.com||" + objSel),
+	})
+	effect := createCase(f, injectedText)
+	for _, name := range []string{"api-1", "service-a-1"} {
+		f.observe(inventory.CoreID(kube.KindReplicaSet, "shop", name),
+			map[string]inventory.Value{
+				kube.AttrTemplateParts:  inventory.Text(parts),
+				kube.AttrTemplateLabels: inventory.Text("app=api"),
+			})
+	}
+	return effect
+}
+
+// The webhook is blamed only for what it added: a refused volume the
+// template declares, or a webhook whose selector skips the pods, leaves
+// the namespace's own level as the cause.
+func TestInjectedRefusalNeedsAnAddedPart(t *testing.T) {
+	cases := map[string]func(*fixture) inventory.EntityID{
+		"template declares the volume": func(f *fixture) inventory.EntityID {
+			return injectedCase(f, "volume/agent-socket", "")
+		},
+		"webhook skips the pods": func(f *fixture) inventory.EntityID {
+			return injectedCase(f, "volume/data", "inject=true")
+		},
+	}
+	for name, build := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			effect := build(f)
+			c, ok := f.explain().CauseOf(effect)
+			if !ok || c.Row != "pod-security-rejects" {
+				t.Fatalf("cause = %+v, want pod-security-rejects", c)
+			}
+		})
+	}
 }

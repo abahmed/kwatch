@@ -73,8 +73,11 @@ func (v *view) removedNodeHops(pod inventory.EntityID) []hop {
 		at, ok := v.replacedAfter(node, waiting.t)
 		if ok && v.removalTouches(pod, node) {
 			removals[node] = at
-			latest = maxTime(latest, at)
 		}
+	}
+	removals = v.ranThereFirst(pod, removals)
+	for _, at := range removals {
+		latest = maxTime(latest, at)
 	}
 	// Of several nodes removed in the window, the pod waits for the one
 	// removed last before it began to wait: an earlier removal, such as
@@ -86,6 +89,24 @@ func (v *view) removedNodeHops(pod inventory.EntityID) []hop {
 		}
 	}
 	return out
+}
+
+// ranThereFirst keeps, of the removed nodes, those the pod or the pod
+// it replaces ran on, when there are any: the node its predecessor ran
+// on is why it waits, while another removed node only had room.
+func (v *view) ranThereFirst(pod inventory.EntityID,
+	removals map[inventory.EntityID]time.Time,
+) map[inventory.EntityID]time.Time {
+	ran := map[inventory.EntityID]time.Time{}
+	for node, at := range removals {
+		if v.ranThere(pod, node) {
+			ran[node] = at
+		}
+	}
+	if len(ran) == 0 {
+		return removals
+	}
+	return ran
 }
 
 // maxTime is the later of a and b.
@@ -196,18 +217,5 @@ var operatorRows = []Row{
 			Modes: []detection.Mode{
 				detection.ModeCondition, detection.ModeNotReconciling}},
 		Link: LinkOwns, Effect: anything, Prior: 0.7, Inside: true,
-	},
-	{
-		// A custom resource reports a failed condition while the
-		// workload that writes it fails too: nobody is reconciling it.
-		Name: "controller-failing-condition",
-		Cause: Side{Group: AnyGroup, Kind: AnyKind,
-			Health: []detection.Health{detection.Failing}},
-		Link: LinkManages,
-		Effect: Side{Group: AnyGroup, Kind: AnyKind, Custom: true,
-			Modes: []detection.Mode{detection.ModeCondition}},
-		// Above own-change: the resource waits for a controller that is
-		// down, which an edit of its own spec does not explain.
-		Prior: 0.8,
 	},
 }

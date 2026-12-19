@@ -1,0 +1,16 @@
+{
+  "name": "dns-scaled-to-zero-cause-is-cluster-dns",
+  "description": "CoreDNS is scaled to zero and clients in two namespaces fail to resolve names.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/cart",
+    "deployment/service-c/invoices",
+    "service/shop/db",
+    "service/service-c/service-b-api",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "5m0s"
+}

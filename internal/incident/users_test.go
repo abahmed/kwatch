@@ -19,7 +19,7 @@ func servedAPI(s *shapeModel, ready int) []inventory.EntityID {
 		s.pod("api-b", rs, n1, false)}
 	svc := entity(kube.KindService, "api")
 	s.set(svc, map[string]inventory.Value{})
-	s.relate(svc, inventory.Selects, pods...)
+	s.selectPods(svc, pods...)
 	s.slice(svc, ready, 3)
 	return pods
 }
@@ -113,7 +113,7 @@ func TestUsersDoNotGuessWhatKwatchCannotCount(t *testing.T) {
 
 	svc := entity(kube.KindService, "api")
 	s.set(svc, map[string]inventory.Value{})
-	s.relate(svc, inventory.Selects, pod)
+	s.selectPods(svc, pod)
 	p.Impact = nil
 	s.ingress("service-a", "shop.example.com", svc)
 	u = UsersOf(s.m, p)

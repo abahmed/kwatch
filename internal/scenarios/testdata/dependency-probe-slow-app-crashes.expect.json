@@ -1,0 +1,11 @@
+{
+  "name": "dependency-probe-slow-app-crashes",
+  "description": "The checkout replicas crash on a nil pointer in their own code while the database they use connects slowly from kwatch's pod.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "external-endpoint//db.orders.example.com:5432",
+    "node//n1"
+  ]
+}

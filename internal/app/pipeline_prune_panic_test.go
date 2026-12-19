@@ -15,7 +15,7 @@ func TestPruneModelSurvivesAPanic(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		pruneModel(ctx, nil, time.Now)
+		pruneModel(ctx, nil, time.Now, nil)
 	}()
 
 	cancel()

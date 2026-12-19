@@ -6,7 +6,8 @@
   "maxMessages": 3,
   "mustNotBlame": [
     "deployment/shop/db",
-    "persistentvolumeclaim/shop/data"
+    "persistentvolumeclaim/shop/data",
+    "pod/shop/db-28303d78-a"
   ],
   "tail": "10m0s"
 }

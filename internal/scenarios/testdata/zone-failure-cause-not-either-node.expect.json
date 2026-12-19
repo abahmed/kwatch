@@ -1,0 +1,13 @@
+{
+  "name": "zone-failure-cause-not-either-node",
+  "description": "Every node of one zone stops reporting: the zone is the root, not either of its nodes alone.",
+  "root": "zone//zone-b",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "zone//zone-a",
+    "zone//zone-c",
+    "node//b1",
+    "node//b2"
+  ]
+}

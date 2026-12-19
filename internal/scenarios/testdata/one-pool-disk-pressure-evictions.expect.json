@@ -4,5 +4,12 @@
   "root": "nodepool//pool-logs",
   "tier": "notify",
   "maxMessages": 2,
+  "mustNotBlame": [
+    "node//pool-logs-1",
+    "node//pool-logs-2",
+    "node//pool-logs-3",
+    "deployment/logs/shipper",
+    "zone//zone-a"
+  ],
   "tail": "10m0s"
 }

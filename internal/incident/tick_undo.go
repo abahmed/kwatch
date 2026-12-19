@@ -35,6 +35,12 @@ type tickSnapshot struct {
 	timeline             []Event
 	cycles               []time.Time
 	heldSince            time.Time
+	// The count of returns inside the hold (heldReturn) and the
+	// "Nth time" count: left as they were, a return the tick counted
+	// would count twice when the next tick decides it again.
+	returns            int
+	returnsSince, said time.Time
+	repeats            int
 }
 
 // snapshotTick records p before its tick. decided is replaced, never
@@ -54,6 +60,8 @@ func snapshotTick(p *Incident) tickSnapshot {
 		tier: p.Tier, ack: p.Ack.clone(), attempt: p.Attempt,
 		attemptSeen: p.attemptSeen, attemptLate: p.attemptLate,
 		timeline: p.Timeline, cycles: p.Cycles, heldSince: p.heldSince,
+		returns: p.marks.Returns, returnsSince: p.marks.ReturnsSince,
+		said: p.marks.ReturnsSaid, repeats: p.RepeatCount,
 	}
 }
 
@@ -76,4 +84,6 @@ func (m *Manager) undoTick(p *Incident, s tickSnapshot) {
 	p.Attempt, p.attemptSeen = s.attempt, s.attemptSeen
 	p.attemptLate = s.attemptLate
 	p.Timeline, p.Cycles = s.timeline, s.cycles
+	p.marks.Returns, p.marks.ReturnsSince = s.returns, s.returnsSince
+	p.marks.ReturnsSaid, p.RepeatCount = s.said, s.repeats
 }

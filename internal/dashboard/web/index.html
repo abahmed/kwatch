@@ -88,6 +88,7 @@
 <script defer src="{{asset:js/alerts.js}}"></script>
 <script defer src="{{asset:js/maplayout.js}}"></script>
 <script defer src="{{asset:js/map.js}}"></script>
+<script defer src="{{asset:js/ovnoisy.js}}"></script>
 <script defer src="{{asset:js/ovinsights.js}}"></script>
 <script defer src="{{asset:js/ovcoverage.js}}"></script>
 <script defer src="{{asset:js/ovsince.js}}"></script>
@@ -176,7 +177,7 @@
         <a href="/settings" data-link data-nav="settings">Settings<span class="nav-ind" data-ntf-ind hidden>Alerts on</span></a>
       </nav>
       <div class="who" id="who">
-        <div class="who-acct"><span>Read-only dashboard</span><button class="link" type="button" data-signout>Sign out</button></div>
+        <div class="who-acct"><span data-who>Read-only dashboard</span><button class="link" type="button" data-signout>Sign out</button></div>
       </div>
       </div>
     </header>
@@ -233,6 +234,10 @@
       <h1>Sign in to see this cluster's issues</h1>
       <div class="notice" data-expired hidden><p>Your session ended. Sign in again.</p></div>
       <div class="notice" data-restarted role="status" hidden><p>kwatch restarted, so your session ended. Sign in again.</p></div>
+      <div class="notice" data-sso-note role="alert" hidden><p data-sso-note-text></p></div>
+      <a class="btn btn-primary btn-block" href="/auth/oidc/login" data-sso hidden>Sign in with <span data-sso-name></span></a>
+      <p class="or" data-or hidden>or use the shared password</p>
+      <div data-pw>
       <form novalidate>
         <input class="sr-only" type="text" name="username" value="kwatch" autocomplete="username" tabindex="-1" aria-hidden="true">
         <label for="pw">Password</label>
@@ -245,6 +250,7 @@
       </form>
       {{signin-help}}
       <p class="help"><a class="ulink" href="https://github.com/abahmed/kwatch/blob/{{docs-ref}}/docs/dashboard.md#how-to-get-the-password" target="_blank" rel="noopener noreferrer">How to get the password</a></p>
+      </div>
     </div>
   </div>
 </template>

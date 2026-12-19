@@ -47,12 +47,19 @@ func TestStaleAckIsIgnoredAndTheIncidentStillReminds(t *testing.T) {
 	result := replayNamed(t, "ack-stale-ignored")
 
 	var reasons []incident.Reason
+	digests := 0
 	for _, d := range result.Decisions {
+		if d.Reason == "digest" {
+			// The daily line of a notification still failing.
+			digests++
+			continue
+		}
 		reasons = append(reasons, d.Reason)
 		assert.Nil(t, d.Incident.Ack)
 	}
 	assert.Equal(t, []incident.Reason{incident.ReasonSettled,
 		incident.ReasonReminder}, reasons)
+	assert.Equal(t, 7, digests, "one a day after the first")
 	for _, m := range result.Messages {
 		assert.NotContains(t, m.Note, "acknowledged")
 	}

@@ -230,7 +230,9 @@ func gap3CoreDNSRBAC() scenario {
 				"of Services fail in several namespaces and the DNS "+
 				"probe fails.",
 			"clusterrole//system:coredns", "page", "node//n1", "node//n2",
-			"deployment/shop/cart", "deployment/service-c/invoices"),
+			"deployment/shop/cart", "deployment/service-c/invoices",
+			"service/shop/db", "service/service-c/service-b-api",
+			"cluster-dns//cluster-dns"),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 			role := func(resources ...any) *unstructured.Unstructured {

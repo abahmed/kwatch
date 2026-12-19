@@ -1,0 +1,12 @@
+{
+  "name": "node-condition-true-shared-database-refused",
+  "description": "A node reports a problem-detector condition while pods of two workloads on it fail readiness with the same refused database address.",
+  "root": "external-endpoint//10.20.4.8:5432",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/cart",
+    "deployment/shop/search"
+  ]
+}

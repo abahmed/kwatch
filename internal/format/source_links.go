@@ -21,7 +21,9 @@ type ChangeSource struct {
 	App    string
 	Repo   string
 	Commit string
-	Image  string
+	// Previous is the revision the application deployed before Commit.
+	Previous string
+	Image    string
 }
 
 // AppPlaceholder is replaced by the application's name in a GitOps
@@ -46,7 +48,7 @@ func SourceLinks(src ChangeSource, templates map[string]string) []SourceLink {
 	if link, ok := appLink(src.App, templates); ok {
 		out = append(out, link)
 	}
-	out = append(out, revisionLinks(src.Repo, src.Commit)...)
+	out = append(out, revisionLinks(src.Repo, src.Commit, src.Previous)...)
 	if address, ok := ImageURL(src.Image); ok {
 		out = append(out, SourceLink{
 			Label: "image " + shortImageName(src.Image), URL: address})
@@ -93,14 +95,14 @@ func ValidLinkTemplate(template string) bool {
 
 // revisionLinks are the commit, linked when the host is known, or the
 // repository and the revision as text.
-func revisionLinks(repo, revision string) []SourceLink {
+func revisionLinks(repo, revision, previous string) []SourceLink {
 	base, repoOK := RepoURL(repo)
 	if !ValidRevision(revision) {
 		revision = ""
 	}
 	var out []SourceLink
 	if revision != "" {
-		link := SourceLink{Label: revisionLabel(revision)}
+		link := SourceLink{Label: RevisionLabel(revision)}
 		if repoOK {
 			link.URL, _ = CommitURL(base, revision)
 		}
@@ -109,7 +111,31 @@ func revisionLinks(repo, revision string) []SourceLink {
 	if repoOK && (len(out) == 0 || out[0].URL == "") {
 		out = append(out, SourceLink{Label: "repository", URL: base})
 	}
+	if prev, ok := previousLink(base, revision, previous); ok {
+		out = append(out, prev)
+	}
 	return out
+}
+
+// previousLink names the revision deployed before revision, linked to
+// the comparison of the two when the host's compare pages are known:
+// "previous deploy: d4e5f6a". It is a fact of the deploy history, so it
+// needs a revision it follows.
+func previousLink(base, revision, previous string) (SourceLink, bool) {
+	if revision == "" || previous == revision || !ValidRevision(previous) {
+		return SourceLink{}, false
+	}
+	link := SourceLink{Label: "previous deploy: " + shortRevision(previous)}
+	link.URL, _ = CompareURL(base, previous, revision)
+	return link, true
+}
+
+// shortRevision is a commit SHA cut to seven characters, or the tag.
+func shortRevision(revision string) string {
+	if isSHA(revision) {
+		return revision[:7]
+	}
+	return revision
 }
 
 // shaPattern is an abbreviated or full Git object name.
@@ -130,8 +156,8 @@ func isSHA(revision string) bool {
 	return shaPattern.MatchString(revision)
 }
 
-// revisionLabel is "commit 1a2b3c4" or "tag v1.4.0".
-func revisionLabel(revision string) string {
+// RevisionLabel is "commit 1a2b3c4" or "tag v1.4.0".
+func RevisionLabel(revision string) string {
 	if isSHA(revision) {
 		return "commit " + revision[:7]
 	}
@@ -143,10 +169,11 @@ const maxRepoURL = 300
 
 // RepoURL is the repository's web address: an https address with a
 // host and a path, without credentials, query or fragment, and without
-// a trailing ".git" or slash, at most maxRepoURL bytes. Anything else is
-// refused.
+// a trailing ".git" or slash, at most maxRepoURL bytes. An SSH address
+// is read as the https address of its host and path (sshAsHTTPS).
+// Anything else is refused.
 func RepoURL(raw string) (string, bool) {
-	raw = strings.TrimSpace(raw)
+	raw = sshAsHTTPS(strings.TrimSpace(raw))
 	u, err := url.Parse(raw)
 	if err != nil || len(raw) > maxRepoURL || u.Scheme != "https" ||
 		u.Host == "" ||
@@ -186,4 +213,41 @@ func CommitURL(base, revision string) (string, bool) {
 		path = paths[0]
 	}
 	return base + path + url.PathEscape(revision), true
+}
+
+// comparePaths are the pages that compare two revisions on the hosts
+// whose address layout is public and stable (see commitPaths), with
+// the two revisions in the order the host reads them.
+var comparePaths = map[string]struct {
+	path  string
+	shaed bool
+	join  func(oldRev, newRev string) string
+}{
+	"github.com":   {path: "/compare/", join: dotted},
+	"gitlab.com":   {path: "/-/compare/", join: dotted},
+	"codeberg.org": {path: "/compare/", join: dotted},
+	// Bitbucket compares commits, not tags: "<new>%0D<old>".
+	"bitbucket.org": {path: "/branches/compare/", shaed: true,
+		join: func(oldRev, newRev string) string {
+			return newRev + "%0D" + oldRev
+		}},
+}
+
+// dotted is "<old>...<new>", how GitHub, GitLab and Gitea read a range.
+func dotted(oldRev, newRev string) string { return oldRev + "..." + newRev }
+
+// CompareURL is the page that compares revision old with revision new
+// in the repository at base (from RepoURL), on a known host only.
+func CompareURL(base, oldRev, newRev string) (string, bool) {
+	u, err := url.Parse(base)
+	if err != nil || !ValidRevision(oldRev) || !ValidRevision(newRev) {
+		return "", false
+	}
+	host, ok := comparePaths[u.Host]
+	if !ok || strings.Count(strings.Trim(u.Path, "/"), "/") < 1 ||
+		(host.shaed && !(isSHA(oldRev) && isSHA(newRev))) {
+		return "", false
+	}
+	return base + host.path + host.join(
+		url.PathEscape(oldRev), url.PathEscape(newRev)), true
 }

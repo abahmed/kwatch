@@ -62,3 +62,33 @@ func (v *view) failsOnOneNodeOnly(effect inventory.EntityID) bool {
 	}
 	return healthyElsewhere
 }
+
+// callsFailingPeer reports a candidate whose failures all name the
+// endpoint they call, and that endpoint fails kwatch's own probe: the
+// peer is what is broken, whatever the candidate holds.
+func (v *view) callsFailingPeer(c *candidate) bool {
+	effects := c.others()
+	for _, effect := range effects {
+		call, ok := v.callOf(effect)
+		if !ok || !v.probeFails(inventory.CoreID(
+			KindExternalEndpoint, "", call.endpoint)) {
+			return false
+		}
+	}
+	return len(effects) > 0
+}
+
+// probeFails reports whether kwatch's active probe of the endpoint
+// could not connect. An endpoint kwatch does not probe says nothing.
+func (v *view) probeFails(endpoint inventory.EntityID) bool {
+	e, ok := v.s.Model.Entity(endpoint)
+	if !ok {
+		return false
+	}
+	healthy, known := e.Attribute(kube.AttrHealthy)
+	if !known {
+		return false
+	}
+	up, _ := healthy.Value.AsBool()
+	return !up
+}

@@ -1,0 +1,12 @@
+{
+  "name": "backends-rollout-cause-not-its-pods",
+  "description": "A rollout's new pods crash and the Service loses its endpoints: the Deployment is the root, not the pods.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "service/shop/service-b",
+    "pod/shop/service-b-3d2f0b57-a",
+    "pod/shop/service-b-3d2f0b57-b"
+  ]
+}

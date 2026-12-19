@@ -8,8 +8,57 @@
 | ```
 | kubectl rollout status deployment/service-b -n shop
 | ```
+10:33:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for one day now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for one day now
+11:03:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for two days now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for two days now
+11:33:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for three days now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for three days now
+12:03:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for four days now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for four days now
+12:33:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for five days now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for five days now
+13:03:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for six days now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for six days now
 10:03:05 still open
 🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for seven days now. Its last run lasted ten seconds.
 🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start; the previous version (service-b:2.2) is still serving; still failing, for seven days now.
 | 🟠 **service-b** in **shop** (**prod-eu-1**): the new version (service-b:2.3) can't start (it stops at start with `panic: missing key DB_PASSWORD_V2`); the previous version (service-b:2.2) is still serving; still failing, for seven days now.
 | Its last run lasted ten seconds.
+10:33:05 digest
+🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for eight days now. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
+| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
+|
+| **Ongoing**
+| - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for eight days now

@@ -1,0 +1,13 @@
+{
+  "name": "multi-attach-held-by-old-node-attachment",
+  "description": "A new pod cannot attach a ReadWriteOnce volume because its attachment is still on the node the old pod ran on; no pod there mounts it.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n2",
+    "storageclass//fast",
+    "deployment/shop/api"
+  ],
+  "tail": "1m0s"
+}

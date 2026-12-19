@@ -58,6 +58,8 @@ type Incident struct {
 	// Considered: the other causes weighed for the latest placement,
 	// best first, as "root (row, confidence"). Audit log only.
 	Considered []string
+	// held is a cause held back for an unreadable kind; never stated.
+	held *heldCause
 	// Unverified names what root-cause rules could not check because
 	// kwatch cannot see it ("secrets in service-c"); every message says so.
 	Unverified []string
@@ -92,6 +94,9 @@ type Incident struct {
 	// when it resolved. Nil when nothing changed. It is not persisted:
 	// only the resolve message reads it.
 	FixedBy *inventory.Change
+	// Recovery is how the incident ended: the change its recovery
+	// followed and whether it held (recovery.go). Persisted.
+	Recovery Recovery
 	// Attempt is the latest change to the root's workload, or to a
 	// ConfigMap or Secret it uses, made while the incident was open:
 	// someone trying to fix it. Nil when none. It is not persisted.
@@ -238,10 +243,12 @@ type Incident struct {
 	// It is replaced, never changed, so snapshots may share it. Not
 	// persisted: without it nothing is damped.
 	decided map[detection.Key]struct{}
-	// RepeatCount is how many times, this one included, people were told
-	// of the failure in its run of returns at its latest reopen
-	// (repeatTimes); zero when it never reopened. It only grows. Writers
-	// read it, with RepeatWindow, instead of the timeline note.
+	// RepeatCount is how many times, this one included, the failure
+	// came back in its run of returns: the times people were told of
+	// at its latest reopen (repeatTimes), and each return since, told
+	// or silent inside its resolve hold (heldReturn); zero when it
+	// never reopened. It only grows. Writers read it, with
+	// LatestRepeatWindow, instead of the timeline note.
 	RepeatCount int
 	// ackIgnored are the objects whose ack annotation is older than the
 	// incident (ack_stale.go). Replaced, never changed. ackAll: too
@@ -284,6 +291,13 @@ type Incident struct {
 	// causeFlips are the cause switches noted lately (cause_set.go).
 	// Not persisted: a restart notes each switch once more.
 	causeFlips []causeFlip
+	// toldRootSeen is when the root of the cause told last was last seen
+	// failing (cause_sticky.go). Not persisted.
+	toldRootSeen time.Time
+	// causeWhy is why the cause was replaced last, and when (CauseWhy).
+	// Not persisted.
+	causeWhy   string
+	causeWhyAt time.Time
 	// impactPeak is the largest impact size seen. The fingerprint reads it,
 	// so impact that shrinks while failures churn is not news.
 	impactPeak int
@@ -328,6 +342,10 @@ type Incident struct {
 	awaited       []string
 	formerMembers []inventory.EntityID
 	formerKeys    []detection.Key
+	// formerAdvisories are the risks the record was saved with
+	// (restore_advisory.go), kept for the next save until a member is
+	// back.
+	formerAdvisories []detection.Key
 	// trafficLost records that a Service in the impact, routed to by an
 	// Ingress or route, has no ready backends or mostly failing ones.
 	// It is recomputed with the impact; the traffic-lost page reads it.

@@ -1,0 +1,29 @@
+10:02:15 settled
+🟠 coredns in kube-system (prod-eu-1) keeps crashing because cluster DNS is not resolving names. It fails with "[FATAL] plugin/loop: Loop (127.0.0.1:53 -> :53) detected for zone "."". Both failing apps use it.
+Related alerts: 1 active probe alert
+To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
+Proof: both replicas fail, on 2 nodes.
+🟠 coredns in kube-system (prod-eu-1) keeps crashing because cluster DNS is not resolving names.
+| 🟠 **coredns** in **kube-system** (**prod-eu-1**) keeps crashing because cluster DNS is not resolving names.
+| It fails with `[FATAL] plugin/loop: Loop (127.0.0.1:53 -> :53) detected for zone "."`.
+| Both failing apps use it.
+| Related alerts: 1 active probe alert
+| To see the cluster DNS pods, run
+| ```
+| kubectl -n kube-system get pods -l k8s-app=kube-dns
+| ```
+| *Proof: both replicas fail, on 2 nodes.*
+10:02:30 material change
+🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes now. This is now critical.
+🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes now.
+| 🔴 Cluster DNS (**prod-eu-1**) has been failing for about two minutes now.
+| This is now critical.
+10:07:45 settled
+🟠 api in orders (prod-eu-1) has no ready replicas (0 of 2). Cause not found yet: its node and registry are healthy and unchanged. To see the object's state and events, run kubectl describe deployment api -n orders
+🟠 api in orders (prod-eu-1) has no ready replicas (0 of 2).
+| 🟠 **api** in **orders** (**prod-eu-1**) has no ready replicas (0 of 2).
+| Cause not found yet: its node and registry are healthy and unchanged.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment api -n orders
+| ```

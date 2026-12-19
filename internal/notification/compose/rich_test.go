@@ -73,7 +73,8 @@ func TestDigestIsAScannableList(t *testing.T) {
 		"\n- Node node-a — failing again (2nd time in 2h)\n") {
 		t.Fatalf("plain digest:\n%s", plain)
 	}
-	if !strings.Contains(msg.Note, "kwatch summary (staging): two") {
+	if !strings.Contains(msg.Note, "kwatch summary (staging): one new "+
+		"low-priority problem, one problem still open") {
 		t.Fatalf("the Note keeps its one-paragraph wording: %q", msg.Note)
 	}
 }

@@ -26,7 +26,7 @@ func TestCauseAlternatingNotesEachSwitchOnce(t *testing.T) {
 		if i%2 == 1 {
 			to = self
 		}
-		p.setCause(at(time.Duration(i)*time.Minute), to, whyCauseResolved)
+		p.setCause(at(time.Duration(i)*time.Minute), to, whyCauseEvidence)
 		assert.Same(t, to, p.Cause)
 	}
 	assert.Len(t, p.Timeline, 2, "self>backend and backend>self")
@@ -41,9 +41,9 @@ func TestCauseSwitchBackLaterIsNotedAgain(t *testing.T) {
 		Rule: "called-service-backends-failing", Root: root}
 	p := &Incident{Root: root, Cause: self}
 
-	p.setCause(at(0), backend, whyCauseResolved)
-	p.setCause(at(time.Minute), self, whyCauseResolved)
-	p.setCause(at(time.Minute+PageRemindAfter), backend, whyCauseResolved)
+	p.setCause(at(0), backend, whyCauseEvidence)
+	p.setCause(at(time.Minute), self, whyCauseEvidence)
+	p.setCause(at(time.Minute+PageRemindAfter), backend, whyCauseEvidence)
 
 	require.Len(t, p.Timeline, 3, "the late switch is noted")
 	assert.Contains(t, p.Timeline[2].Text, "cause changed to")

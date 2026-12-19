@@ -27,6 +27,9 @@ type postFunc func(
 func (s *Slack) SendIncident(
 	ctx context.Context, m notification.Message,
 ) error {
+	if m.Confirmation {
+		return s.sendConfirmation(ctx, m)
+	}
 	if s.compact {
 		return s.SendMessage(ctx, m.ShortText())
 	}
@@ -84,10 +87,11 @@ func (s *Slack) continueConversation(
 	m notification.Message,
 ) error {
 	threadTS := state.ThreadTS
+	var replyTS string
 	if !state.posted(m) {
 		var err error
-		threadTS, err = postWithThreadFallback(ctx, post,
-			noteBlocks(m), state.ThreadTS)
+		threadTS, err = postWithThreadFallback(ctx,
+			rememberingTS(post, &replyTS), noteBlocks(m), state.ThreadTS)
 		if err != nil {
 			return err
 		}
@@ -108,7 +112,7 @@ func (s *Slack) continueConversation(
 	// member never edits.
 	state.ThreadTS = threadTS
 	state.Posted = postedMark{}
-	s.keepOrForget(m, state)
+	s.keepOrForget(m, withResolveReply(state, m, replyTS))
 	return nil
 }
 

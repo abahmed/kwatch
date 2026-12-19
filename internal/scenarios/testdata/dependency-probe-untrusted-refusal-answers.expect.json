@@ -1,0 +1,11 @@
+{
+  "name": "dependency-probe-untrusted-refusal-answers",
+  "description": "The checkout replicas are refused by a database that accepts kwatch's connection, whose certificate kwatch does not trust.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "external-endpoint//db.orders.example.com:5432",
+    "node//n1"
+  ]
+}

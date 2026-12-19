@@ -14,8 +14,11 @@ import (
 // and total endpoints behind it.
 type ReachRow struct {
 	Address string `json:"address"`
-	Ready   int    `json:"ready"`
-	Total   int    `json:"total"`
+	// Via is the Ingress or route that publishes the address, as
+	// "<kind> <name>".
+	Via   string `json:"via,omitempty"`
+	Ready int    `json:"ready"`
+	Total int    `json:"total"`
 }
 
 // reachOf lists the public addresses of a traffic row: those that lead
@@ -39,8 +42,9 @@ func reachOf(model inventory.Reader, row TrafficRow) []ReachRow {
 		}
 		seen[address] = true
 		c := endpointsOf(model, service)
-		out = append(out, ReachRow{Address: address, Ready: c.ready,
-			Total: c.total})
+		out = append(out, ReachRow{Address: address,
+			Via:   string(a.Source.Kind) + " " + a.Source.Name,
+			Ready: c.ready, Total: c.total})
 	}
 	slices.SortFunc(out, func(a, b ReachRow) int {
 		return cmp.Or(cmp.Compare(boolInt(b.Ready == 0),

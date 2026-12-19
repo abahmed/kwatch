@@ -1,0 +1,11 @@
+{
+  "name": "dependency-probe-up-app-crashes",
+  "description": "The checkout replicas crash on an index error of their own while the partner API connects in 40 ms and its certificate verifies from kwatch.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "external-endpoint//api.partner.example.com:8443",
+    "node//n1"
+  ]
+}

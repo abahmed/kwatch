@@ -2,6 +2,7 @@ package kube
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,8 +25,11 @@ func TestBuildCoverageGivesTheRBACRuleOfARefusedKind(t *testing.T) {
 	})
 
 	require.Len(t, got.Kinds.Unreadable, 3)
-	cert := got.Kinds.Unreadable[2]
-	assert.Equal(t, "certificates.cert-manager.io", cert.Kind)
+	i := slices.IndexFunc(got.Kinds.Unreadable, func(k KindGap) bool {
+		return k.Kind == "certificates.cert-manager.io"
+	})
+	require.GreaterOrEqual(t, i, 0)
+	cert := got.Kinds.Unreadable[i]
 	assert.Equal(t, &RBACRule{APIGroups: []string{"cert-manager.io"},
 		Resources: []string{"certificates"},
 		Verbs:     []string{"list", "watch"}}, cert.Rule)

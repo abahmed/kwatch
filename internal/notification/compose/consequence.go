@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/format"
@@ -13,10 +14,49 @@ import (
 const maxNamed = 3
 
 // impactSentences say who else is affected: "service cart can't serve
-// traffic." and "Affected: checkout."
+// traffic." and "Affected: checkout." The public addresses an Ingress or
+// route named there publishes follow it ("…, so users of
+// shop.example.com are affected") unless reachSentences already names
+// them, so the "Serves" line need not name that Ingress again.
 func impactSentences(f caseFacts) []sentence {
 	subject := leadSubject(f)
-	var traffic, workloads []inventory.EntityID
+	traffic, workloads := impactGroups(f, subject)
+	out, traffic := impactWhySentences(f, subject, traffic)
+	if len(traffic) > 0 {
+		text := upperFirst(nameList(subject, traffic)) +
+			" can't serve traffic"
+		if served := servedBy(f, traffic); len(served) > 0 &&
+			len(reachSentences(f)) == 0 {
+			text += ", so users of " + reachList(served) + " are affected"
+		}
+		out = append(out, sentence{part: partConsequence, weight: 1,
+			text: text + "."})
+	}
+	if len(workloads) > 0 {
+		// The first word is a workload's own name: it keeps its case.
+		out = append(out, sentence{part: partConsequence, keepCase: true,
+			text: "Affected: " + nameList(subject, workloads) + "."})
+	}
+	return out
+}
+
+// servedBy are the public addresses that one of ids publishes.
+func servedBy(f caseFacts, ids []inventory.EntityID) []incident.Reach {
+	var out []incident.Reach
+	for _, r := range f.reach {
+		if slices.Contains(ids, r.Source) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// impactGroups splits the incident's impact into the Services and
+// Ingresses that can't serve traffic and the workloads affected,
+// leaving out the subject, the root and what the lead already names.
+func impactGroups(
+	f caseFacts, subject inventory.EntityID,
+) (traffic, workloads []inventory.EntityID) {
 	for _, id := range f.p.Impact {
 		switch {
 		case id == subject || id == f.p.Root:
@@ -29,19 +69,7 @@ func impactSentences(f caseFacts) []sentence {
 			workloads = append(workloads, id)
 		}
 	}
-	workloads = withoutOwnServices(workloads, traffic)
-	var out []sentence
-	if len(traffic) > 0 {
-		out = append(out, sentence{part: partConsequence, weight: 1,
-			text: upperFirst(nameList(subject, traffic)) +
-				" can't serve traffic."})
-	}
-	if len(workloads) > 0 {
-		// The first word is a workload's own name: it keeps its case.
-		out = append(out, sentence{part: partConsequence, keepCase: true,
-			text: "Affected: " + nameList(subject, workloads) + "."})
-	}
-	return out
+	return traffic, withoutOwnServices(workloads, traffic)
 }
 
 // withoutOwnServices drops the workloads whose own Service is among the

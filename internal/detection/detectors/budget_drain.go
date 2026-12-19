@@ -76,8 +76,9 @@ func drainWait(e inventory.Entity) time.Duration {
 }
 
 // cordonedNodeOf returns the node a pod runs on when that node is
-// cordoned, with the time it was cordoned. A finished or terminating
-// pod does not hold up a drain.
+// being drained, with the time the drain began: cordoned, or tainted by
+// an autoscaler that drains without cordoning (drainTaints). A finished
+// or terminating pod does not hold up a drain.
 func cordonedNodeOf(
 	ctx detection.Context, pod inventory.EntityID,
 ) (inventory.EntityID, time.Time, bool) {
@@ -89,6 +90,9 @@ func cordonedNodeOf(
 		node, ok := ctx.Model.Entity(id)
 		if ok && flag(node, kube.AttrUnschedulable) {
 			return id, valueSince(node, kube.AttrUnschedulable), true
+		}
+		if ok && draining(text(node, kube.AttrTaints)) {
+			return id, valueSince(node, kube.AttrTaints), true
 		}
 	}
 	return inventory.EntityID{}, time.Time{}, false

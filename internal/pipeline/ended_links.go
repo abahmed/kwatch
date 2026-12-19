@@ -40,3 +40,11 @@ func (l *endedLinks) due(
 	}
 	return l.journal.Due(model, now)
 }
+
+// nextDue is when the earliest ended link is due (see due), or zero.
+func (l *endedLinks) nextDue() time.Time {
+	if l.journal == nil {
+		return time.Time{}
+	}
+	return l.journal.NextDue()
+}

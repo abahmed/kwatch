@@ -42,6 +42,7 @@ var kindWords = map[inventory.Kind]string{
 	"clusterrolebinding":         "cluster role binding",
 	"clusterrole":                "cluster role",
 	"httproute":                  "HTTP route",
+	"ingressroute":               "IngressRoute",
 	"grpcroute":                  "gRPC route",
 	"tlsroute":                   "TLS route",
 	"tcproute":                   "TCP route",

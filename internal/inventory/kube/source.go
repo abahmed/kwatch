@@ -108,6 +108,8 @@ func trimTransform(d Digester) cache.TransformFunc {
 		switch o := obj.(type) {
 		case *corev1.Pod:
 			trimPod(o)
+		case *corev1.Node:
+			trimNode(o)
 		case *corev1.Secret:
 			return d.HashSecretData(obj)
 		case *corev1.ConfigMap:
@@ -219,6 +221,7 @@ func (s *Source) watchEvents(factory informers.SharedInformerFactory) error {
 	if err := s.track(eventsResource, false, events, handle); err != nil {
 		return err
 	}
+	s.synced[KindEvent] = handle.HasSynced
 	s.scaleEvents, err = scaleEventFactories(s.cfg, s.eventHandler())
 	return err
 }

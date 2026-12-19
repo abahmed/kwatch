@@ -201,7 +201,8 @@ func objectKey(obj runtime.Object) string {
 
 // translator picks the schema the application uses for an object type.
 func (c *cluster) translator(obj runtime.Object) *kube.Translator {
-	return kube.NewTranslator(schemaFor(obj)).WithConfigJoin(c.join)
+	return kube.NewTranslator(schemaFor(obj)).WithConfigJoin(c.join).
+		WithMaintenance(kube.MaintenanceAnnotations{On: maintenanceKey})
 }
 
 func schemaFor(obj runtime.Object) kube.Schema {

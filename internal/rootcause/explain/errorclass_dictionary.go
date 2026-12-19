@@ -40,6 +40,7 @@ var expiredCertificateClass = errorClass{
 	fits: append([]inventory.Kind{kube.KindRegistry}, configKinds...),
 	misfits: append([]inventory.Kind{kube.KindNode,
 		kube.KindNetworkPolicy}, codeKinds...),
+	peerKinds: configKinds,
 }
 
 var rejectedCertificateClass = errorClass{

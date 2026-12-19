@@ -106,6 +106,9 @@ type Map struct {
 	// tried holds the keys whose create failed in this process: an issue
 	// found for one of them is that create, not an older issue.
 	tried map[string]struct{}
+	// confirmed holds the keys whose fix confirmation is already posted
+	// (see confirm.go). It is cleared with commented.
+	confirmed map[string]struct{}
 	// cluster is part of the marker new issues carry (see markers).
 	cluster string
 	now     func() time.Time
@@ -118,6 +121,7 @@ func NewMap(now func() time.Time) *Map {
 		closedUntil: make(map[string]time.Time),
 		commented:   make(map[string]struct{}),
 		tried:       make(map[string]struct{}),
+		confirmed:   make(map[string]struct{}),
 		now:         clock.RequireFunc(now),
 	}
 }
@@ -138,6 +142,9 @@ func (m *Map) Deliver(
 	}
 	key := msg.ThreadKey()
 	id, closed := m.lookup(key)
+	if msg.Confirmation {
+		return m.confirm(ctx, tracker, key, id, body)
+	}
 	switch {
 	case msg.Resolved() && id == "":
 		return m.closeUnmapped(ctx, tracker, msg, key, body)
@@ -263,6 +270,7 @@ func (m *Map) remember(key, id string) {
 	m.expireLocked()
 	delete(m.closedUntil, key)
 	delete(m.commented, key)
+	delete(m.confirmed, key)
 	delete(m.tried, key)
 	if _, exists := m.ids[key]; !exists {
 		m.order = append(m.order, key)
@@ -299,6 +307,7 @@ func (m *Map) forgetLocked(key string) {
 	delete(m.ids, key)
 	delete(m.closedUntil, key)
 	delete(m.commented, key)
+	delete(m.confirmed, key)
 	for i, candidate := range m.order {
 		if candidate == key {
 			m.order = append(m.order[:i], m.order[i+1:]...)

@@ -44,14 +44,18 @@ func gap4aRejected(e expectation, reason, message string) scenario {
 
 // gap4aCriticalPreempts: an upgraded node agent with system-node-critical
 // priority arrives on a full node; the kubelet kills two application pods
-// to admit it and their replacements find no room elsewhere.
+// to admit it and their replacements find no room elsewhere. The killed
+// pods have no cause kwatch can name (the kubelet's message does not
+// name the admitted pod); the Pending replacements are rooted at the
+// scheduler's own statement that no node has enough CPU.
 func gap4aCriticalPreempts() scenario {
 	e := g2Exp("kubelet-preempts-pods-for-critical-agent",
 		"A node agent of critical priority is admitted on a full node by "+
 			"killing two application pods; their replacements stay "+
-			"Pending for lack of CPU.",
+			"Pending for lack of CPU, as the scheduler says.",
 		rootUnknown, "notify", "deployment/shop/orders",
 		"deployment/service-c/service-b").budget(3).tail(10 * time.Minute)
+	e.OtherRoots = []string{"scheduling//Insufficient cpu"}
 	e.Ambiguous = true
 	return scenario{expect: e, build: func(c *cluster) {
 		c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))

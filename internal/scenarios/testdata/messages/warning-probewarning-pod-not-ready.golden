@@ -1,0 +1,12 @@
+10:13:00 material change
+🟠 service-a in shop (prod-eu-1) has only 1 of 2 replicas ready. Cause not found yet: its node and registry are healthy and unchanged.
+Related alerts: 1 probe warning alert
+To see the pods' state and events, run kubectl describe pods service-a- -n shop
+🟠 service-a in shop (prod-eu-1) has only 1 of 2 replicas ready.
+| 🟠 **service-a** in **shop** (**prod-eu-1**) has only 1 of 2 replicas ready.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| Related alerts: 1 probe warning alert
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods service-a- -n shop
+| ```

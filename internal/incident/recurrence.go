@@ -121,6 +121,13 @@ func ageText(now, at time.Time) string {
 // saw no change close it: a fix is never claimed without one.
 func fixedWhat(p *Incident) (what, actor string) {
 	c := p.FixedBy
+	if after := p.Recovery.After; after != nil &&
+		(c == nil || p.Fix == FixChange || p.Fix == FixNone) {
+		// A deploy, or a change to what the failing object depends on,
+		// is told in its own words; the generic "change" and the
+		// silence of a root that did not change are not.
+		return clip(after.What, maxFixWhat), actorOf(c)
+	}
 	switch p.Fix {
 	case FixRollback, FixConfig, FixNodeReplaced, FixChange:
 	default:
@@ -134,6 +141,14 @@ func fixedWhat(p *Incident) (what, actor string) {
 		what += " to revision " + c.Revision
 	}
 	return clip(what, maxFixWhat), clip(c.Actor, maxFixWhat)
+}
+
+// actorOf is who made c, or "" without one.
+func actorOf(c *inventory.Change) string {
+	if c == nil {
+		return ""
+	}
+	return clip(c.Actor, maxFixWhat)
 }
 
 func clip(s string, n int) string {

@@ -40,6 +40,9 @@ type check struct {
 	// adds marks a check whose summary evidence joins the lead's
 	// without leading: a look that settles a close call.
 	adds bool
+	// quiet leaves the report without a section when the read found
+	// nothing, instead of an "absent" one.
+	quiet bool
 }
 
 // checks are in priority order. The root-kind investigators come first

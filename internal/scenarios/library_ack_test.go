@@ -127,7 +127,10 @@ func ackStaleIgnored() scenario {
 				"annotation left over from an earlier incident; the " +
 				"new incident is not acknowledged and still reminds.",
 			Root: "deployment/shop/service-b", Tier: "notify",
-			MaxMessages: 2, MustNotBlame: []string{"node//n1"},
+			// Its announcement and weekly reminder, and the daily
+			// digest line of a notification still failing, once a
+			// day after the first (ongoing_failing.go).
+			MaxMessages: 9, MustNotBlame: []string{"node//n1"},
 			Tail: duration(time.Hour),
 		},
 		build: func(c *cluster) {

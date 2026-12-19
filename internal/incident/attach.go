@@ -28,6 +28,9 @@ type placement struct {
 	root       inventory.EntityID
 	cause      *rootcause.CauseRecord
 	unverified []string
+	// held is the cause kwatch held back for a kind it cannot read,
+	// when it grouped the failure; see heldCause.
+	held *heldCause
 	// checked lists the kinds upstream of the failure that were found
 	// healthy and unchanged; see Incident.Checked.
 	checked []string
@@ -37,12 +40,19 @@ type placement struct {
 	// unclear is set, with no cause, when candidates outside root's
 	// own workload were considered and dropped.
 	unclear bool
+	// holdRestored is set while the incident is a restored one still in
+	// the restore grace: its model is rebuilt without the events and
+	// logs behind a cause, so a cause it cannot confirm yet stays.
+	holdRestored bool
 	// outscored lists the roots of the alternatives that explain the
 	// failures through the same row as cause and score at least as high.
 	outscored []inventory.EntityID
 	// proCause is set when a Pro analysis the edition withholds (a
 	// shared factor) would have explained the failure.
 	proCause bool
+	// toldGone is set when the root of the cause told was seen failing
+	// and no longer does (cause_sticky.go).
+	toldGone bool
 }
 
 // placeArea moves the findings of every failure of a solved area to
@@ -114,7 +124,9 @@ func (m *Manager) attach(
 	p.rejoined = p.rejoined || (p.restored && !s.Advisory)
 	logMember("added to", p, key)
 	p.unsupersede(now, whyUnsupersedeRejoined)
-	p.takeCause(now, m.withoutOwnPartCause(p, s.Entity, where))
+	where = m.keepToldCause(now, p,
+		m.withoutOwnPartCause(p, s.Entity, where))
+	p.takeCause(now, m.holdingRestored(now, p, where))
 	p.Unverified = rootcause.MergeUnverified(p.Unverified, where.unverified)
 	for _, kind := range where.checked {
 		p.Checked = mergeSorted(p.Checked, kind)
@@ -125,6 +137,15 @@ func (m *Manager) attach(
 	m.byMember[key] = p.ID
 	m.changed[p.ID] = true
 	m.releaseYoungFor(now, where.root)
+}
+
+// holdingRestored marks where as one for a restored incident p in the
+// restore grace (placement.holdRestored).
+func (m *Manager) holdingRestored(
+	now time.Time, p *Incident, where placement,
+) placement {
+	where.holdRestored = m.inGrace(p, now)
+	return where
 }
 
 // keepsMember keeps finding s in its incident, and says so, when moving
@@ -361,32 +382,4 @@ func (m *Manager) reroute(
 	where = m.retakeReworded(now, s, where)
 	where = m.retakeZone(now, where)
 	return m.joinOutages(now, s, where)
-}
-
-// takeCause adopts the cause of a placement. A grouped incident speaks for
-// several nodes and keeps none.
-func (p *Incident) takeCause(now time.Time, where placement) {
-	p.ProCause = p.ProCause || where.proCause
-	switch {
-	case p.Grouped():
-	case where.cause != nil:
-		p.setCause(now, where.cause, whyCauseResolved)
-		p.CauseUnclear = false
-	case staleInsideCause(p, where):
-		p.setCause(now, nil, whyCauseStale)
-		p.CauseUnclear = where.unclear
-		p.Pending.reshaped = true
-	case p.Cause == nil && where.unclear:
-		p.CauseUnclear = true
-	}
-}
-
-// staleInsideCause reports a cause in the root's own settings, read
-// from an answer a later one contradicts (explain.RefutableRow), that a
-// new solve of the same root no longer states: a probe that was refused
-// while the app started now gets an HTTP status. Keeping it would go on
-// blaming a probe port the evidence no longer blames.
-func staleInsideCause(p *Incident, where placement) bool {
-	return p.Cause != nil && where.root == p.Root &&
-		p.Cause.Root == p.Root && explain.RefutableRow(p.Cause.Rule)
 }

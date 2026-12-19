@@ -11,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/observe"
 )
 
 // checkOutput is what one check returned.
@@ -110,7 +111,7 @@ func (c check) run(
 			sections[i].Status = statusOf(sections[i])
 		}
 	}
-	if len(sections) == 0 {
+	if len(sections) == 0 && !c.quiet {
 		sections = []incident.Section{{Check: c.name, Title: c.title,
 			Status: incident.SectionAbsent}}
 	}
@@ -176,6 +177,7 @@ func (r *RootInvestigator) gated() Sources {
 			return lines, err
 		}
 	}
+	s.Metrics, s.BackendLogs = r.gatedBackends(s)
 	if readyz := s.Readyz; readyz != nil {
 		s.Readyz = func(ctx context.Context) ([]string, error) {
 			var lines []string
@@ -209,4 +211,36 @@ func stamp(sections []incident.Section, now func() time.Time) {
 	for i := range sections {
 		sections[i].At = at
 	}
+}
+
+// gatedBackends waits for a slot before each backend read, so a storm of
+// incidents cannot flood the metrics or log backend either.
+func (r *RootInvestigator) gatedBackends(
+	s Sources,
+) (observe.RangeQuery, observe.LogQuery) {
+	metrics, logs := s.Metrics, s.BackendLogs
+	if metrics != nil {
+		inner := metrics
+		metrics = func(ctx context.Context, q string, start,
+			end time.Time, step time.Duration) (out []observe.Series,
+			err error) {
+			err = r.gate(ctx, func() error {
+				out, err = inner(ctx, q, start, end, step)
+				return err
+			})
+			return out, err
+		}
+	}
+	if logs != nil {
+		inner := logs
+		logs = func(ctx context.Context, req observe.LogRequest) (
+			out []observe.Line, err error) {
+			err = r.gate(ctx, func() error {
+				out, err = inner(ctx, req)
+				return err
+			})
+			return out, err
+		}
+	}
+	return metrics, logs
 }

@@ -56,7 +56,7 @@ func (v *view) rank(cs *candidateSet) []scored {
 		// A shared-factor suspect only says what the failures have in
 		// common. It may lose them to specific causes and not be chosen,
 		// so it must not use up the self row's "nothing upstream".
-		if s.veto == "" && s.confidence >= ConfidenceFloor &&
+		if s.veto == "" && rootcause.AtLeast(s.confidence, ConfidenceFloor) &&
 			!sharedFactorOnly(c) {
 			v.noteExplained(c)
 		}
@@ -66,7 +66,7 @@ func (v *view) rank(cs *candidateSet) []scored {
 			selves = append(selves, v.score(c))
 		}
 	}
-	return append(ranked, selves...)
+	return v.holdRivals(append(ranked, selves...))
 }
 
 // noteExplained marks the failures c explains, and those it explains
@@ -92,7 +92,7 @@ func splitViable(
 		switch {
 		case s.veto != "":
 			rejected[s.c.id] = rejectNote{reason: s.veto}
-		case s.confidence < ConfidenceFloor:
+		case !rootcause.AtLeast(s.confidence, ConfidenceFloor):
 			rejected[s.c.id] = rejectNote{
 				reason: "confidence below the floor"}
 		default:
@@ -123,6 +123,7 @@ func (v *view) solveArea(
 		area.Causes = append(area.Causes, v.causeOf(s))
 	}
 	area.Unexplained = uncovered
+	area.Held = v.heldCauses(uncovered, area.Causes, ranked)
 	for _, s := range viable {
 		if !isChosen[s.c.id] && touches(s, inArea) &&
 			len(area.Alternatives) < MaxAlternatives {

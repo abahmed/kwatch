@@ -55,7 +55,9 @@ func buildHeldoutPullSecret(c *cluster) {
 		c.list(w.pod(0, "p1"), w.pod(1, "p2"))
 	}
 	c.after(2 * time.Minute)
-	c.update(heldoutPullSecret(c, "service-b", "pull-creds", "token-v8"))
+	rotated := heldoutPullSecret(c, "service-b", "pull-creds", "token-v8")
+	editedBy(c, rotated, "rotation-job")
+	c.update(rotated)
 	c.after(6 * time.Minute)
 	setReplicas(scorer, 3)
 	scorer.setReady(2)

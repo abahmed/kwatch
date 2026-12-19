@@ -152,6 +152,7 @@ func (s SecretSchema) Describe(obj any) (Description, bool) {
 			mapDigestWith(s.digester, digests(secret.Data))),
 	}
 	setLoginChanged(attrs, secret)
+	setDataEdited(attrs, secret)
 	if raw := secret.Annotations[certExpiryAnnotation]; raw != "" {
 		if notAfter, err := time.Parse(time.RFC3339, raw); err == nil {
 			attrs[AttrCertExpiry] = inventory.Time(notAfter)
@@ -203,6 +204,7 @@ func (s ConfigMapSchema) Describe(obj any) (Description, bool) {
 			strings.Join(sortedKeys(values), ",")),
 		AttrDataDigest: inventory.Text(mapDigestWith(s.digester, values)),
 	}
+	setDataEdited(attrs, cm)
 	if text := cm.Annotations[configTargetsAnnotation]; text != "" {
 		attrs[AttrConfigTargets] = inventory.Text(text)
 	}

@@ -87,15 +87,28 @@ func (v *view) causeBegan(c *candidate) time.Time {
 	return first.t
 }
 
-// observedAtStart reports a start at the moment kwatch began: after a
-// restart, findings first seen in its first sync carry the observation
-// time, so the moment says when kwatch noticed, not when the problem
-// began. Only a start within TemporalSlack of it counts; a later start
-// is a real time, from the cluster or seen live.
+// observedAtStart reports a start at the moment kwatch began or a stale
+// watch resynced: after a restart or a relist, findings first seen in
+// the first list carry the observation time, so the moment says when
+// kwatch noticed, not when the problem began. Only a start within
+// TemporalSlack of it counts; a later start is a real time, from the
+// cluster or seen live.
 func (v *view) observedAtStart(t time.Time) bool {
-	floor := v.s.Started
-	return !floor.IsZero() && !t.Before(floor.Add(-TemporalSlack)) &&
-		!t.After(floor.Add(TemporalSlack))
+	if nearInstant(t, v.s.Started) {
+		return true
+	}
+	for _, at := range v.s.Resynced {
+		if nearInstant(t, at) {
+			return true
+		}
+	}
+	return false
+}
+
+// nearInstant reports t within TemporalSlack of a set instant.
+func nearInstant(t, at time.Time) bool {
+	return !at.IsZero() && !t.Before(at.Add(-TemporalSlack)) &&
+		!t.After(at.Add(TemporalSlack))
 }
 
 // predatesStart reports a time from before kwatch began observing.

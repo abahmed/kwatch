@@ -218,13 +218,17 @@ verify-fast:
 # 5,000 pods and the memory budget. The race detector slows the engine
 # several times over, so the lag test skips under -race and both run here
 # once more without it, after the race run. The soak test measures the heap
-# of a simulated day, which -race inflates, so it runs here only.
+# of a simulated day, which -race inflates, so it runs here only. The scale
+# budget replays a 500-node, 15,000-pod cluster and enforces the budgets of
+# internal/scenarios/scale_budget_test.go (heap, allocations, look CPU and
+# state file size).
 LATENCY_LAG := TestEngineDecisionLagAt5000Pods
 LATENCY_MEMORY := TestMemoryBudget.*
 LATENCY_SOAK := TestSoakHeapPlateaus
+LATENCY_SCALE := TestScaleBudget
 verify-latency:
 	$(GOTEST) -count=1 -timeout $(TEST_TIMEOUT) \
-		-run '$(LATENCY_LAG)|$(LATENCY_MEMORY)|$(LATENCY_SOAK)' \
+		-run '$(LATENCY_LAG)|$(LATENCY_MEMORY)|$(LATENCY_SOAK)|$(LATENCY_SCALE)' \
 		./internal/pipeline/ ./internal/app/ ./internal/scenarios/
 
 # Serialized race run for workstream or release milestones.

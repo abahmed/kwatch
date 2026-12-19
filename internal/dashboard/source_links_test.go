@@ -90,3 +90,25 @@ func TestSetGitOpsLinksCopiesTheSetting(t *testing.T) {
 	s.SetGitOpsLinks(nil)
 	assert.Nil(t, s.gitOpsLinks())
 }
+
+func TestChangeLinksNameThePreviousDeploy(t *testing.T) {
+	change := sourcedChange()
+	change.Commit = "abcdef1"
+	change.Previous = "1234567"
+	d := IncidentDetail{Changes: []ChangeItem{
+		toChangeItem(change, time.Time{})}}
+
+	addChangeLinks(&d, nil)
+
+	assert.Contains(t, d.Changes[0].Links, format.SourceLink{
+		Label: "previous deploy: 1234567",
+		URL:   "https://github.com/example/shop/compare/1234567...abcdef1"})
+
+	change.Previous = ""
+	d = IncidentDetail{Changes: []ChangeItem{
+		toChangeItem(change, time.Time{})}}
+	addChangeLinks(&d, nil)
+	for _, link := range d.Changes[0].Links {
+		assert.NotContains(t, link.Label, "previous deploy")
+	}
+}

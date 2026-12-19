@@ -1,0 +1,10 @@
+10:03:15 settled
+🟠 service-a in shop (prod-eu-1) cannot create pods. Cause not found yet: nothing outside it points to one. ResourceQuota compute: pods 20 of 20 used; this pod asks 1. To see the object's state and events, run kubectl describe replicaset service-a-4fa98bc1 -n shop
+🟠 service-a in shop (prod-eu-1) cannot create pods.
+| 🟠 **service-a** in **shop** (**prod-eu-1**) cannot create pods.
+| Cause not found yet: nothing outside it points to one.
+| ResourceQuota compute: pods 20 of 20 used; this pod asks 1.
+| To see the object's state and events, run
+| ```
+| kubectl describe replicaset service-a-4fa98bc1 -n shop
+| ```

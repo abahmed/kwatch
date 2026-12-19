@@ -1,0 +1,14 @@
+{
+  "name": "co-onset-pair-forty-five-seconds-apart",
+  "description": "Two Deployments crash-loop their replicas on one healthy node forty-five seconds apart; the node is not suspected.",
+  "root": "deployment/shop/orders",
+  "otherRoots": [
+    "deployment/shop/cart"
+  ],
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//n1",
+    "zone//zone-a"
+  ]
+}

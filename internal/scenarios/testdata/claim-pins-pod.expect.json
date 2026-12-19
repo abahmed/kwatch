@@ -7,6 +7,7 @@
   "mustNotBlame": [
     "node//n2",
     "deployment/streaming/kafka",
-    "scheduling//had volume node affinity conflict"
+    "scheduling//had volume node affinity conflict",
+    "storageclass//fast"
   ]
 }

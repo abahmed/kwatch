@@ -74,7 +74,7 @@ func (d Pod) Detect(
 	if f, ok := unownedBlocksDrain(ctx, e); ok {
 		out = append(out, f)
 	}
-	return out
+	return withPodCause(ctx, e, out)
 }
 
 func (d Pod) detect(

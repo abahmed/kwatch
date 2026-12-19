@@ -42,6 +42,10 @@ func probeFailureKind(err error) string {
 		return FailureDNSLookup
 	case errors.Is(err, syscall.ECONNREFUSED):
 		return FailureRefused
+	case noRoute(err):
+		return FailureNoRoute
+	case tlsFailureKind(err) != "":
+		return tlsFailureKind(err)
 	case errors.Is(err, context.DeadlineExceeded),
 		errors.As(err, &netErr) && netErr.Timeout():
 		return FailureTimeout

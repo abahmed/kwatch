@@ -22,8 +22,45 @@ func (v *view) provisionerHops(claim inventory.EntityID) []hop {
 	if name == "" {
 		return nil
 	}
-	return hopsTo(LinkProvisions, v.blameable(
-		kube.ProvisionerWorkloads(v.s.Model, name))...)
+	workloads := v.blameable(kube.ProvisionerWorkloads(v.s.Model, name))
+	return append(hopsTo(LinkProvisions, workloads...),
+		hopsTo(LinkProvisions, v.provisionerNodes(workloads)...)...)
+}
+
+// provisionerNodes are the nodes that run the pods of workloads when
+// every pod of every one runs on a node with a problem of its own: the
+// workloads have no ready pod because of those nodes, so a claim that
+// waits for them waits for the nodes.
+func (v *view) provisionerNodes(
+	workloads []inventory.EntityID,
+) []inventory.EntityID {
+	var out []inventory.EntityID
+	for _, workload := range workloads {
+		pods := rootcause.OwnedPods(v.s.Model, workload)
+		if len(pods) == 0 || !v.noReadyPods(workload) {
+			return nil
+		}
+		for _, pod := range pods {
+			nodes := v.s.Model.Related(
+				pod, inventory.RunsOn, inventory.Outgoing)
+			if len(nodes) == 0 || !v.allUnhealthy(nodes) {
+				return nil
+			}
+			out = append(out, nodes...)
+		}
+	}
+	return out
+}
+
+// allUnhealthy reports whether every one of ids has an unhealthy
+// finding.
+func (v *view) allUnhealthy(ids []inventory.EntityID) bool {
+	for _, id := range ids {
+		if !v.earliestSince([]inventory.EntityID{id}).ok {
+			return false
+		}
+	}
+	return true
 }
 
 // blameable keeps the serving workloads only when blaming is safe: one
@@ -66,13 +103,53 @@ func (v *view) claimProvisioner(claim inventory.EntityID) string {
 }
 
 // provisionerModes is ModeProvisionerDown for a workload that serves the
-// provisioner of the effect claim's class and has no ready pod.
-func (v *view) provisionerModes(id inventory.EntityID, link LinkType,
+// provisioner of the effect claim's class and has no ready pod, and did
+// not lose them only after the claim began to fail: a driver that
+// answered the claim, even to refuse it, was up when it was refused.
+func (v *view) provisionerModes(
+	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
-	if link == LinkProvisions && v.noReadyPods(id) {
+	if link != LinkProvisions {
+		return nil
+	}
+	// A node reached by this link runs the whole provisioner (see
+	// provisionerNodes): it is what keeps the volume from being made.
+	if id.Kind == kube.KindNode ||
+		v.noReadyPods(id) && !v.downAfterClaim(id, effect) {
 		return pseudoFailing(ModeProvisionerDown)
 	}
 	return nil
+}
+
+// downAfterClaim reports a provisioner whose trouble began only after
+// the claim began to fail, beyond the slack the clocks allow: scaled
+// down, or its pods crashing or not ready. A driver that answers a claim
+// is up when it does, so what broke it later cannot be the reason it
+// refused. Trouble at or before the claim's start keeps it a suspect.
+func (v *view) downAfterClaim(provisioner, claim inventory.EntityID) bool {
+	waiting := v.earliestSince([]inventory.EntityID{claim})
+	if !waiting.ok {
+		return false
+	}
+	trouble := v.earliestSince(v.workloadMembers(provisioner))
+	for _, change := range v.changesOf(provisioner) {
+		if changeMode(change) == ModeScaled {
+			trouble = trouble.earlier(change.At)
+		}
+	}
+	return trouble.ok && trouble.t.After(waiting.t.Add(TemporalSlack))
+}
+
+// workloadMembers are a workload, its pods and their containers: the
+// entities whose findings are the workload's own failures.
+func (v *view) workloadMembers(id inventory.EntityID) []inventory.EntityID {
+	out := []inventory.EntityID{id}
+	for _, pod := range rootcause.OwnedPods(v.s.Model, id) {
+		out = append(out, pod)
+		out = append(out, v.s.Model.Related(
+			pod, inventory.PartOf, inventory.Incoming)...)
+	}
+	return out
 }
 
 // noReadyPods reports a workload with no ready replica.

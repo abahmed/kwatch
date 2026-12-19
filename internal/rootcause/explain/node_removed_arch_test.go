@@ -109,3 +109,67 @@ func TestRemovedNodeOfTheSameCPUExplainsNoArchFault(t *testing.T) {
 		t.Fatalf("cause = %s %s, want no node", c.Root, c.Row)
 	}
 }
+
+// restoredRemovedArchCase is a removal read back after a restart: n1 is
+// gone and its tombstone names the owners that had pods on it, but the
+// pods that ran there are not known any more. The api pod crashes with
+// "exec format error" on n2.
+func restoredRemovedArchCase(
+	f *fixture, hosted string,
+) inventory.EntityID {
+	nodes := f.nodes("zone-a", "n1", "n2")
+	f.model.Apply(inventory.Observation{Kind: inventory.Gone,
+		Entity: nodes[0], Source: "test", At: t0.Add(time.Minute),
+		Attributes: map[string]inventory.Value{
+			kube.AttrNodeArch:   inventory.Text("amd64"),
+			kube.AttrNodeHosted: inventory.Text(hosted)}})
+	f.changes[nodes[0]] = append(f.changes[nodes[0]], inventory.Change{
+		Entity: nodes[0], At: t0.Add(time.Minute), Deleted: true})
+	pod := inventory.CoreID(kube.KindPod, "shop", "api-new")
+	container := containerOf(pod)
+	f.add(pod, container)
+	f.relate(container, inventory.PartOf, pod)
+	f.relate(pod, inventory.OwnedBy,
+		inventory.CoreID(kube.KindReplicaSet, "shop", "api-1"))
+	f.relate(pod, inventory.RunsOn, nodes[1])
+	f.findings[container] = []detection.Finding{{
+		Entity: container, Reason: "CrashLoopBackOff",
+		Mode: detection.ModeCrashLoop, Health: failingH,
+		Since: t0.Add(3 * time.Minute),
+		Evidence: []detection.Evidence{
+			{Label: detection.EvidenceError,
+				Value: "exec /app: exec format error"},
+			{Label: detection.EvidenceArchNode,
+				Value: "arm64 node n2"}}}}
+	return container
+}
+
+// A removal whose pods are forgotten is still the cause when the
+// node's tombstone names the owner of the failing pod.
+func TestRemovedNodeNamedByItsTombstoneOutranksArchFault(t *testing.T) {
+	f := newFixture(t)
+	container := restoredRemovedArchCase(f, inventory.CoreID(
+		kube.KindReplicaSet, "shop", "api-1").String())
+
+	c, ok := f.explain().CauseOf(container)
+
+	if !ok || c.Root != inventory.CoreID(kube.KindNode, "", "n1") ||
+		c.Row != RuleNodeRemovedArch {
+		t.Fatalf("cause = %s %s, want node//n1 %s", c.Root, c.Row,
+			RuleNodeRemovedArch)
+	}
+}
+
+// A tombstone that names only other owners ties the removal to no pod
+// of this workload: it keeps its own CPU fault.
+func TestRemovedNodeNamingOtherOwnersExplainsNothing(t *testing.T) {
+	f := newFixture(t)
+	container := restoredRemovedArchCase(f, inventory.CoreID(
+		kube.KindReplicaSet, "shop", "worker-1").String())
+
+	c, _ := f.explain().CauseOf(container)
+
+	if c.Root.Kind == kube.KindNode {
+		t.Fatalf("cause = %s %s, want no node", c.Root, c.Row)
+	}
+}

@@ -100,3 +100,25 @@ func TestExplainTraceLeavesOutAFailingService(t *testing.T) {
 		}
 	}
 }
+
+// A Service with no ready endpoint that has no finding yet (its detector
+// is still waiting) is not "checked and fine" for the init container
+// waiting on it; one with ready endpoints still is.
+func TestExplainTraceLeavesOutAServiceWithNoReadyEndpoints(t *testing.T) {
+	for ready, want := range map[int]bool{0: false, 1: true} {
+		f := newFixture(t)
+		svc, api, _ := redisFixture(f, 0, ready)
+		init := waitingInit(f, api[0])
+
+		got := false
+		for _, area := range f.explain().Areas {
+			for _, id := range area.Trace.Checked[init] {
+				got = got || id == svc
+			}
+		}
+		if got != want {
+			t.Fatalf("ready=%d: service checked = %v, want %v", ready,
+				got, want)
+		}
+	}
+}

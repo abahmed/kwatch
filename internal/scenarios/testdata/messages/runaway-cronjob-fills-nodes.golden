@@ -6,17 +6,7 @@
 | ```
 | kubectl describe cronjob fanout -n batch
 | ```
-10:14:15 settled
-🟠 transcode in media (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (Too many pods). The scheduler says "0/3 nodes are available: 3 Too many pods. preemption: 0/3 nodes are available: 3 No preemption victims found for…". Replicas that do not depend on it are healthy. Affected: invoices in service-c; service-a in shop. To see the pods' state and events, run kubectl describe pods transcode- -n media
-🟠 transcode in media (prod-eu-1) has waited two minutes for a node because the scheduler rejects every node (Too many pods).
-| 🟠 **transcode** in **media** (**prod-eu-1**) has waited two minutes for a node because the scheduler rejects every node (**Too many pods**).
-| The scheduler says
-| ```
-| 0/3 nodes are available: 3 Too many pods. preemption: 0/3 nodes are available: 3 No preemption victims found for…
-| ```
-| Replicas that do not depend on it are healthy.
-| Affected: **invoices** in **service-c**; **service-a** in **shop**.
-| To see the pods' state and events, run
-| ```
-| kubectl describe pods transcode- -n media
-| ```
+10:13:00 material change
+🟠 Cron job fanout in batch (prod-eu-1) is now also affecting transcode in media; invoices in service-c; service-a in shop: they have waited two minutes for a node.
+🟠 Cron job fanout in batch (prod-eu-1) is now also affecting transcode in media; invoices in service-c; service-a in shop: they have waited two minutes for a node.
+| 🟠 Cron job **fanout** in **batch** (**prod-eu-1**) is now also affecting **transcode** in **media**; **invoices** in **service-c**; **service-a** in shop: they have waited two minutes for a node.

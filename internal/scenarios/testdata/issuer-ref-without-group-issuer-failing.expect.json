@@ -1,0 +1,14 @@
+{
+  "name": "issuer-ref-without-group-issuer-failing",
+  "description": "A Certificate names its ClusterIssuer without an API group; the issuer fails and the pods that mount the Secret wait.",
+  "root": "clusterissuer.cert-manager.io//corp-ca",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "secret/shop/api-tls",
+    "certificate.cert-manager.io/shop/api-tls",
+    "deployment/shop/api-service",
+    "clusterissuer//corp-ca"
+  ],
+  "tail": "10m0s"
+}

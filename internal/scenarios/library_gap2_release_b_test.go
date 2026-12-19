@@ -177,7 +177,7 @@ func gap2HostNetworkDNS() scenario {
 			"the pods resolve with the node's resolver and fail to "+
 			"look up cluster service names.",
 		"deployment/shop/api", "notify", "node//n1", "node//n2",
-		"cluster-dns//cluster-dns"),
+		"cluster-dns//cluster-dns", "service/shop/ledger"),
 		func(_ *cluster, spec *corev1.PodSpec) {
 			spec.HostNetwork = true
 			spec.DNSPolicy = corev1.DNSClusterFirst
