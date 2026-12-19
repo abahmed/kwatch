@@ -86,10 +86,14 @@ TEST_TIMEOUT ?= 30m
 # with the corpus, so it gets its own, longer limit. The staging day is
 # one replay of every scenario in a single log, so the gates shard cannot
 # be split further and takes as long as that replay does.
-SCENARIOS_TIMEOUT ?= 100m
+SCENARIOS_TIMEOUT ?= 50m
 # SCENARIOS_FILTER picks a shard, e.g. -run '^TestScorecardGates$$' or
 # -skip '^TestScorecardGates$$'; CI runs the two shards in parallel.
 SCENARIOS_FILTER ?=
+# SCENARIOS_RACE is -race by default. The gates shard clears it: its
+# long serial staging and storms replays are 5-10x slower under the race
+# detector, while the replays shard and unit tests keep -race coverage.
+SCENARIOS_RACE ?= -race
 
 help:
 	@echo "kwatch Makefile"
@@ -185,7 +189,7 @@ coverage-check: coverage
 scenarios-gate:
 	@mkdir -p $(dir $(ALERT_QUALITY_REPORT))
 	KWATCH_SCORECARD_GATE=1 $(ALERT_QUALITY_ENV) \
-		$(GOTEST) -race -count=1 -timeout $(SCENARIOS_TIMEOUT) \
+		$(GOTEST) $(SCENARIOS_RACE) -count=1 -timeout $(SCENARIOS_TIMEOUT) \
 		$(SCENARIOS_FILTER) ./internal/scenarios/
 
 verify-core: build vet lint coverage-check verify-latency line-check \

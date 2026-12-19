@@ -87,15 +87,17 @@ jobs:
   scenarios:
     name: Scenarios (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
         - shard: gates
           filter: -run '^TestScorecardGates$$'
+          race: ''
         - shard: replays
           filter: -skip '^TestScorecardGates$$'
+          race: -race
     permissions:
       contents: read
     steps:
@@ -114,6 +116,7 @@ jobs:
       # make-escaped $$ anchors (bash reads $$ as its own process id).
       env:
         SCENARIOS_FILTER: ${{ matrix.filter }}
+        SCENARIOS_RACE: ${{ matrix.race }}
       run: make scenarios-gate
 
     - name: Publish alert-quality report
