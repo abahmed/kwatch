@@ -41,6 +41,8 @@ type view struct {
 	removedImages map[string]int
 	// imageErrors memoises imageErrorAt per registry host.
 	imageErrors map[string]bool
+	// served memoises hostServed per registry host.
+	served map[string]bool
 	// silentImages memoises silentImagesAt per registry host.
 	silentImages map[string]int
 	dnsSeen      *bool

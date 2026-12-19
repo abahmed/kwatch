@@ -73,14 +73,28 @@ func blamesRegistry(f *fixture, id inventory.EntityID) bool {
 
 // A pull that says only "back-off" names no cause: a missing tag looks
 // the same until the kubelet's NotFound arrives, so a young failure
-// blames no registry however many pulls fail.
+// blames no registry that serves other pods, however many pulls fail.
 func TestExplainRegistryPullTextSparesFreshBackoffOnly(t *testing.T) {
 	f := newFixture(t)
 	first := registryPullFixture(f, 4, backoffOnly)
+	healthyPull(f, t0)
 	failingFor(f, PullReasonWait-time.Second)
 	if blamesRegistry(f, first) {
 		t.Fatal("fresh back-off only blamed the registry")
 	}
+}
+
+// A registry nothing ever started from has no pull to tell its images'
+// trouble from its own, and a name that does not resolve leaves only the
+// back-off: several silent images blame it at once, so no page names a
+// workload first.
+func TestExplainRegistryPullTextBlamesFreshBackoffOfUnservedRegistry(
+	t *testing.T,
+) {
+	f := newFixture(t)
+	first := registryPullFixture(f, 4, backoffOnly)
+	failingFor(f, time.Second)
+	requireCause(t, f.explain(), first, "registry//"+unreachableRegistry)
 }
 
 // Past the wait the kubelet would have named the error: a pull still

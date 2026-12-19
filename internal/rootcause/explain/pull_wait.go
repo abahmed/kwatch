@@ -24,11 +24,20 @@ const PullReasonWait = 5 * time.Minute
 // has failed long enough to blame its registry, as it does only when
 // no pull of that registry reports an image-level error. Pulls that
 // have waited less may still be missing tags the kubelet has not named
-// yet. A silent pull blames it only when several images fail in silence
+// yet, unless nothing ever started from the registry. A silent pull
+// blames it only when several images fail in silence
 // there and none has started since (silenceBlamesRegistry).
 func (v *view) pullReasonKnown(effect inventory.EntityID, host string) bool {
 	since := v.pullFailingSince(effect)
-	if since.IsZero() || v.s.Now.Sub(since) < PullReasonWait {
+	if since.IsZero() {
+		return false
+	}
+	// A registry no container ever started from has no pull that
+	// succeeded to tell its images' trouble from its own, and the
+	// kubelet's reason may never come (a name that does not resolve
+	// leaves only the back-off): it needs no wait. One that serves
+	// other pods waits for the reason a missing tag would give.
+	if v.s.Now.Sub(since) < PullReasonWait && v.hostServed(host) {
 		return false
 	}
 	if v.imageErrorAt(host) {
@@ -128,4 +137,31 @@ func (v *view) pullImages(id inventory.EntityID) []inventory.EntityID {
 		return strings.Compare(a.String(), b.String())
 	})
 	return slices.Compact(images)
+}
+
+// hostServed reports a container that started from an image at the
+// registry host and is not failing to pull: the registry served it, at
+// any time. It reads the containers, not the Image entities, which a
+// source may never report.
+func (v *view) hostServed(host string) bool {
+	if served, ok := v.served[host]; ok {
+		return served
+	}
+	found := false
+	for _, c := range v.s.Model.Entities(kube.KindContainer) {
+		if !v.startedAfter(c, time.Time{}) {
+			continue
+		}
+		for _, image := range v.s.Model.Related(
+			c, inventory.Pulls, inventory.Outgoing) {
+			if registryOf(image).Name == host {
+				found = true
+			}
+		}
+	}
+	if v.served == nil {
+		v.served = map[string]bool{}
+	}
+	v.served[host] = found
+	return found
 }
