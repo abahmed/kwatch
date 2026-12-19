@@ -104,9 +104,9 @@ type DashboardProxyAuth struct {
 	// assertion mode.
 	JWKSURL string `yaml:"jwksURL"`
 	KeyURL  string `yaml:"keyURL"`
-	// Issuer and Audience are checked when set; Audience is required
-	// with JWKSURL; with KeyURL, Signer (the load balancer ARN) and
-	// Issuer or Audience (the OIDC client ID) are.
+	// Issuer is checked when set. Audience is required in assertion
+	// mode (with KeyURL it is the OIDC client ID); with KeyURL, Signer
+	// (the load balancer ARN) is required too.
 	Issuer   string `yaml:"issuer"`
 	Audience string `yaml:"audience"`
 	Signer   string `yaml:"signer"`
