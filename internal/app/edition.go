@@ -74,6 +74,8 @@ func configuredPro(cfg *config.Config) []feature.ID {
 	add(len(cfg.Reasons) > 0, reasonFilters)
 	add(cfg.NamespaceSelector != "", namespaceSelector)
 	add(cfg.Dashboard.Enabled, dashboardUI)
+	add(cfg.Dashboard.Enabled && cfg.Dashboard.Auth.SSOEnabled(),
+		feature.DashboardSSO)
 	add(cfg.HealthCheck.StatusEndpoint, statusPage)
 	for _, id := range deliveryPro(cfg) {
 		add(true, id)

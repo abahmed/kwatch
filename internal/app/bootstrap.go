@@ -240,6 +240,12 @@ func applyEditionEndpoints(
 	}
 }
 
+// dashboardSSOOffMessage says why the dashboard is not served when
+// single sign-on is configured and the edition lacks it. It is logged
+// at every start, and an edition change starts the components again.
+const dashboardSSOOffMessage = "dashboard off: single sign-on needs " +
+	"Pro; renew the license or remove dashboard.auth"
+
 // newDashboardServer builds the optional dashboard server. It is Pro
 // only and off by default, so Community never opens its port. The
 // listener is opened later by the generation. The bearer token and the
@@ -249,11 +255,13 @@ func newDashboardServer(
 	ctx context.Context, runtime config.RuntimeConfig,
 	client kubernetes.Interface, now clock.Clock, e feature.Entitlements,
 ) *dashboard.Server {
-	if !feature.OrCommunity(e).Limits().Dashboard {
+	dc := runtime.Lifecycle().Dashboard()
+	if dc.Enabled && dc.Auth.SSOEnabled() &&
+		!feature.OrCommunity(e).Has(feature.DashboardSSO) {
+		klog.InfoS(dashboardSSOOffMessage, "component", "dashboard-server")
 		return nil
 	}
-	dc := runtime.Lifecycle().Dashboard()
-	if !dc.Enabled {
+	if !feature.OrCommunity(e).Limits().Dashboard || !dc.Enabled {
 		return nil
 	}
 	auth, err := dashboardAuth(dc, e)
