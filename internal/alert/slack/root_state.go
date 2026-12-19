@@ -16,8 +16,10 @@ const threadSeparator = "\n"
 
 // maxStoredOutputChars bounds the persisted output excerpt. The note is
 // already cut to Slack's section limit when it is rendered, so it is
-// stored at that size; with the output this keeps one record near 5 KB,
-// and the conversation map is bounded by maxThreadMapSize.
+// stored at that size; with the output this keeps one message near 5 KB.
+// A resolved conversation kept for a reopen holds two (the root and the
+// resolve reply), so a record is at most about 10 KB, and the
+// conversation map is bounded by maxThreadMapSize.
 const maxStoredOutputChars = 1500
 
 // storedRoot is what editRoot needs to rebuild the announcement under a

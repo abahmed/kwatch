@@ -125,9 +125,9 @@ func OwnLogMode(line string) (detection.Mode, bool) {
 }
 
 // ownLogModes are the pseudo modes of effect's workload when the error
-// text of its crashing unit holds one of the classes. Units that say
-// different things, and units whose lines are not all of the class,
-// say nothing: the text must name one reading.
+// text of its crashing unit holds one of the classes. A unit whose lines
+// name different classes says nothing: the text must name one reading.
+// Lines of no class are ignored.
 func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 	if v.s.NoLogLines {
 		return nil

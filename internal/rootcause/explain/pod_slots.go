@@ -91,7 +91,8 @@ func (v *view) podSlotHolder(
 		return inventory.EntityID{}, false
 	}
 	tally := v.podSlotCount()
-	if tally.top == rootcause.TopOwner(v.s.Model, pod) {
+	if tally.top == (inventory.EntityID{}) ||
+		tally.top == rootcause.TopOwner(v.s.Model, pod) {
 		return inventory.EntityID{}, false
 	}
 	v.gate(pod, tally.top)

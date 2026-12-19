@@ -49,7 +49,7 @@ func (c *Client) QueryRange(
 	ctx context.Context, query string, start, end time.Time,
 	step time.Duration,
 ) ([]Series, error) {
-	if step <= 0 || end.Before(start) {
+	if step < time.Second || end.Before(start) {
 		return nil, errors.New("invalid range")
 	}
 	if int(end.Sub(start)/step) > MaxPoints {

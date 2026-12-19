@@ -68,6 +68,8 @@ func TestIngressRouteAddresses(t *testing.T) {
 		{"regexp host is not a host", "traefik.io", false, []any{
 			traefikRoute("HostRegexp(`^.+\\.example\\.com$`)",
 				backend("api"))}, ""},
+		{"negated host is not a host", "traefik.io", false, []any{
+			traefikRoute("!Host(`a.example.com`)", backend("api"))}, ""},
 		{"no host", "traefik.io", false, []any{
 			traefikRoute("PathPrefix(`/x`)", backend("api"))}, ""},
 		{"other provider service", "traefik.io", false, []any{

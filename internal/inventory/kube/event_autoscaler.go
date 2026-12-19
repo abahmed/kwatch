@@ -65,10 +65,13 @@ func autoscalerReason(reason string) bool {
 	return false
 }
 
-// scaleEventFactories makes one Event informer per autoscaler reason.
-// The API server cannot select several reasons at once, and a factory
-// holds one Event informer, so each reason gets its own factory; the
-// volume is a few events per pending pod.
+// scaleEventFactories makes one Event informer per kept Normal reason:
+// the autoscalers' scale-up decisions and the disruption events. The
+// API server cannot select several reasons at once, and a factory holds
+// one Event informer, so each reason gets its own factory. One informer
+// over every Normal event would filter in kwatch but make the API server
+// send every Pulled, Created and Started event of the cluster; these
+// narrow ones carry only a few events per pending pod or disruption.
 func scaleEventFactories(
 	cfg SourceConfig, handler cache.ResourceEventHandler,
 ) ([]informers.SharedInformerFactory, error) {

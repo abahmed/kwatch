@@ -153,9 +153,11 @@ func (v *view) hiddenInjector(effect inventory.EntityID) []string {
 // owner is not there to be checked.
 func (v *view) hiddenManager(effect inventory.EntityID) []string {
 	var out []string
-	pod, _ := v.podOf(effect)
-	owner := rootcause.TopOwner(v.s.Model, pod)
-	for _, id := range []inventory.EntityID{effect, pod, owner} {
+	ids := []inventory.EntityID{effect}
+	if pod, ok := v.podOf(effect); ok {
+		ids = append(ids, pod, rootcause.TopOwner(v.s.Model, pod))
+	}
+	for _, id := range ids {
 		for _, rel := range []inventory.RelationType{
 			inventory.DeployedBy, inventory.ManagedBy} {
 			for _, to := range v.s.Model.Related(

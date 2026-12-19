@@ -1,6 +1,6 @@
 package scorecard
 
-// Coverage is the selective-prediction view of the labelled cases that
+// Coverage is the selective-answering view of the labelled cases that
 // name a root: how often the engine answered with a cause, how often it
 // hedged between two or said it had not found one, and how accurate the
 // answers were. Accuracy alone hides an engine that answers only the

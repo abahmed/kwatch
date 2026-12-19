@@ -32,16 +32,14 @@ import (
 // Incident is one root cause and everything it explains.
 type Incident struct {
 	// ID is opaque and never changes, so delivery keeps one conversation
-	// per incident. It is not derived from Root: a revised cause moves
-	// the incident to a new root under the same ID.
+	// per incident; a revised cause moves it to a new root under it.
 	ID   string
 	Root inventory.EntityID
-	// Previous is the ID of the resolved incident this one repeats: the
-	// same root failing again.
+	// Previous is the ID of the resolved incident this one repeats.
 	Previous string
 	Cause    *rootcause.CauseRecord
-	// PreviousServes: the previous version serves while the new
-	// rollout fails (serving_ease.go). Recomputed, never stored.
+	// PreviousServes: the previous version serves while the new rollout
+	// fails (serving_ease.go). Recomputed.
 	PreviousServes bool
 	// CauseUnclear is set when no cause reached the confidence floor
 	// although something outside the root's own workload was considered

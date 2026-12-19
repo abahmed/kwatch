@@ -92,3 +92,11 @@ func TestQueryRangeKeepsAtMostMaxPoints(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, got[0].Points, MaxPoints)
 }
+
+func TestQueryRangeRefusesSubSecondStep(t *testing.T) {
+	c, _ := promServer(t, `{"status":"success","data":{
+	  "resultType":"matrix","result":[]}}`)
+	_, err := c.QueryRange(context.Background(), "up",
+		t0.Add(-time.Minute), t0, 500*time.Millisecond)
+	assert.Error(t, err)
+}

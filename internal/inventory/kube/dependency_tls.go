@@ -73,10 +73,7 @@ func (p *ActiveProber) secureDependency(
 		return "", nil
 	}
 	host, _, _ := net.SplitHostPort(endpoint)
-	client := tls.Client(conn, &tls.Config{
-		ServerName: host, MinVersion: tls.VersionTLS12,
-		RootCAs: p.cfg.TLSRoots, Time: p.cfg.Now,
-	})
+	client := tls.Client(conn, p.tlsConfig(host))
 	return tlsOutcome(client.HandshakeContext(ctx))
 }
 

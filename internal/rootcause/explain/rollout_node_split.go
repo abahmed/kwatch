@@ -32,7 +32,10 @@ func (v *view) revisionRunsElsewhere(c *candidate) bool {
 		if effect.Kind != kube.KindPod && effect.Kind != kube.KindContainer {
 			continue
 		}
-		pod, _ := v.podOf(effect)
+		pod, ok := v.podOf(effect)
+		if !ok {
+			return false
+		}
 		node, ok := v.nodeOf(pod)
 		if !ok || !v.failing(node) || !v.splitOnNode(effect, node) {
 			return false

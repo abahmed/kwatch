@@ -88,7 +88,9 @@ func (s *Slack) continueConversation(
 ) error {
 	threadTS := state.ThreadTS
 	var replyTS string
-	if !state.posted(m) {
+	if state.posted(m) {
+		replyTS = state.PostedTS
+	} else {
 		var err error
 		threadTS, err = postWithThreadFallback(ctx,
 			rememberingTS(post, &replyTS), noteBlocks(m), state.ThreadTS)
@@ -102,7 +104,7 @@ func (s *Slack) continueConversation(
 	} else if state.Rollup == "" {
 		root, err := s.editRoot(ctx, state, m)
 		if err != nil {
-			state.Posted = markOf(m)
+			state.Posted, state.PostedTS = markOf(m), replyTS
 			s.saveConversation(m.Key, state)
 			return err
 		}
@@ -111,7 +113,7 @@ func (s *Slack) continueConversation(
 	// A roll-up member keeps the roll-up message as its root, which one
 	// member never edits.
 	state.ThreadTS = threadTS
-	state.Posted = postedMark{}
+	state.Posted, state.PostedTS = postedMark{}, ""
 	s.keepOrForget(m, withResolveReply(state, m, replyTS))
 	return nil
 }

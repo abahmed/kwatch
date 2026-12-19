@@ -2,6 +2,7 @@ package explain
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -53,16 +54,26 @@ func within(list, set []inventory.EntityID) bool {
 // failure s covers: s would be stated only for lack of it.
 func (v *view) rivalOf(s scored) (blindNote, bool) {
 	if _, blind := v.blind[s.c.id]; blind ||
-		s.confidence < ConfidenceFloor {
+		!rootcause.AtLeast(s.confidence, ConfidenceFloor) {
 		return blindNote{}, false
 	}
-	for _, note := range v.blind {
-		if note.raw < s.raw {
+	ids := make([]inventory.EntityID, 0, len(v.blind))
+	for id := range v.blind {
+		ids = append(ids, id)
+	}
+	slices.SortFunc(ids, func(a, b inventory.EntityID) int {
+		return strings.Compare(a.String(), b.String())
+	})
+	var best blindNote
+	found := false
+	for _, id := range ids {
+		note := v.blind[id]
+		if note.raw < s.raw || !within(s.c.direct(), note.effects) {
 			continue
 		}
-		if within(s.c.direct(), note.effects) {
-			return note, true
+		if !found || note.raw > best.raw {
+			best, found = note, true
 		}
 	}
-	return blindNote{}, false
+	return best, found
 }

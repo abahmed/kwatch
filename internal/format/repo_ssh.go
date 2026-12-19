@@ -22,7 +22,9 @@ func sshAsHTTPS(raw string) string {
 	if !ok {
 		return raw
 	}
-	_, rest, _ = strings.Cut(rest, "@")
+	if _, after, found := strings.Cut(rest, "@"); found {
+		rest = after
+	}
 	host, path, ok := strings.Cut(rest, "/")
 	if !ok {
 		return raw

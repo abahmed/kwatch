@@ -17,7 +17,7 @@ func TestPluralOfToolKinds(t *testing.T) {
 		"gitrepository":       "gitrepositories",
 		"elasticsearch":       "elasticsearches",
 		"httpproxy":           "httpproxies",
-		"mongodbcommunity":    "mongodbcommunities",
+		"mongodbcommunity":    "mongodbcommunity",
 		"ingressroutetcp":     "ingressroutetcps",
 		"gateway":             "gateways",
 		"podchaos":            "podchaos",

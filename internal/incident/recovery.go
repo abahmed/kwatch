@@ -107,7 +107,7 @@ func (m *Manager) TakeConfirmed() []Incident {
 	var out []Incident
 	for _, id := range m.confirmed {
 		if p := m.incidents[id]; p != nil && p.Recovery.Confirmed() {
-			out = append(out, *p)
+			out = append(out, p.Snapshot())
 		}
 	}
 	m.confirmed = nil

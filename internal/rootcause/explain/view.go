@@ -348,21 +348,31 @@ func (v *view) causeState(
 		modes = append(modes, v.virtualModes(id, effect, link)...)
 		modes = v.withoutRepeatedEmptiness(id, effect, link, modes)
 	}
-	if link == LinkUses && id.Kind == kube.KindSecret &&
-		(v.pullFailing(effect) || v.pullOnly(id, effect)) &&
+	if link == LinkUses {
+		modes = v.usesModes(id, effect, modes)
+	}
+	return state{id: id, modes: modes}
+}
+
+// usesModes trims and extends the modes of a cause that the effect
+// uses (a Secret, or the tool object that makes it).
+func (v *view) usesModes(
+	id, effect inventory.EntityID, modes []modeHealth,
+) []modeHealth {
+	secret := id.Kind == kube.KindSecret
+	if secret && (v.pullFailing(effect) || v.pullOnly(id, effect)) &&
 		!v.isPullLogin(id, effect) {
 		// A failed pull blames a Secret only as the pod's login, and
 		// a Secret that is only a login is blamed for nothing else.
 		modes = withoutPseudo(modes)
 	}
-	if link == LinkUses && v.producerFailing(id) {
+	if v.producerFailing(id) {
 		// The tool object that should make the Secret fails: it is
 		// the cause (producer-failing), not the Secret's absence.
 		modes = withoutPseudo(modes)
 	}
-	if link == LinkUses && id.Kind == kube.KindSecret &&
-		v.pullFailing(effect) && v.wrongTypePullLogin(id, effect) {
+	if secret && v.pullFailing(effect) && v.wrongTypePullLogin(id, effect) {
 		modes = append(modes, pseudoFailing(ModeWrongType)...)
 	}
-	return state{id: id, modes: modes}
+	return modes
 }

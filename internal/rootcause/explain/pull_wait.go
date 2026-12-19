@@ -1,6 +1,7 @@
 package explain
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -91,23 +92,40 @@ func (v *view) imageErrorAt(host string) bool {
 }
 
 // pullHost is the registry host id pulls from, read from its own image
-// or, for a pod, from its containers'.
+// or, for a pod, from its containers'. With several hosts the smallest
+// name wins, so the same input always reads the same.
 func (v *view) pullHost(id inventory.EntityID) string {
+	host := ""
 	for _, image := range v.pullImages(id) {
-		return registryOf(image).Name
+		if name := registryOf(image).Name; host == "" || name < host {
+			host = name
+		}
 	}
-	return ""
+	return host
 }
 
 // pullImages are the images id pulls, read from itself or, for a pod,
-// from its containers.
+// from the containers that fail to pull: a container that pulled fine
+// is no evidence about the registry. A pod whose containers carry no
+// pull finding of their own falls back to all of them. Sorted.
 func (v *view) pullImages(id inventory.EntityID) []inventory.EntityID {
-	sources := append([]inventory.EntityID{id},
-		v.s.Model.Related(id, inventory.PartOf, inventory.Incoming)...)
+	parts := v.s.Model.Related(id, inventory.PartOf, inventory.Incoming)
+	var failing []inventory.EntityID
+	for _, c := range parts {
+		if v.hasMode(c, []detection.Mode{detection.ModeImagePull}) {
+			failing = append(failing, c)
+		}
+	}
+	if len(failing) == 0 {
+		failing = parts
+	}
 	var images []inventory.EntityID
-	for _, source := range sources {
+	for _, source := range append([]inventory.EntityID{id}, failing...) {
 		images = append(images, v.s.Model.Related(
 			source, inventory.Pulls, inventory.Outgoing)...)
 	}
-	return images
+	slices.SortFunc(images, func(a, b inventory.EntityID) int {
+		return strings.Compare(a.String(), b.String())
+	})
+	return slices.Compact(images)
 }

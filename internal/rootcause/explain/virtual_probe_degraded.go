@@ -58,8 +58,8 @@ var probeDegradedRows = []Row{
 			Modes: []detection.Mode{ModeEndpointTLS}},
 		Link:   LinkCalls,
 		Effect: Side{Kind: kube.KindPod, Modes: signatureFailures},
-		// One workload that fails on a dependency that merely looks
-		// slow from kwatch is that workload's problem until others
+		// One workload that fails on a dependency whose TLS kwatch
+		// cannot complete is that workload's problem until others
 		// fail on it too.
 		Prior: 0.6, MinWorkloads: EndpointMinWorkloads,
 	},

@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"slices"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -46,10 +48,20 @@ func (v *view) provisionerNodes(
 			if len(nodes) == 0 || !v.allUnhealthy(nodes) {
 				return nil
 			}
-			out = append(out, nodes...)
+			out = appendNew(out, nodes)
 		}
 	}
 	return out
+}
+
+// appendNew adds the ids of more that list does not hold yet.
+func appendNew(list, more []inventory.EntityID) []inventory.EntityID {
+	for _, id := range more {
+		if !slices.Contains(list, id) {
+			list = append(list, id)
+		}
+	}
+	return list
 }
 
 // allUnhealthy reports whether every one of ids has an unhealthy

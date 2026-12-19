@@ -105,9 +105,10 @@ type Detector struct {
 	hc       *http.Client
 	ttl      time.Duration
 
-	mu      sync.Mutex
-	checked time.Time
-	found   map[Kind]Found
+	mu         sync.Mutex
+	checked    time.Time
+	found      map[Kind]Found
+	refreshing bool
 }
 
 // NewDetector returns a detector. services lists the Services of the
@@ -120,18 +121,30 @@ func NewDetector(
 }
 
 // Refresh probes again when the last result is older than its
-// lifetime. It is bounded by ctx and RequestTimeout per probe.
+// lifetime. It is bounded by ctx and RequestTimeout per probe. The
+// probes run outside the lock, so the getters never wait on them; a
+// refresh that ctx cut short keeps the previous result, and a refresh
+// already under way is not repeated.
 func (d *Detector) Refresh(ctx context.Context) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
-	if !d.checked.IsZero() && d.now().Sub(d.checked) < d.ttl {
+	if d.refreshing ||
+		(!d.checked.IsZero() && d.now().Sub(d.checked) < d.ttl) {
+		d.mu.Unlock()
 		return
 	}
+	d.refreshing = true
+	d.mu.Unlock()
 	found := map[Kind]Found{}
 	for _, kind := range []Kind{KindMetrics, KindLogs} {
 		if f, ok := d.settle(ctx, kind); ok {
 			found[kind] = f
 		}
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.refreshing = false
+	if ctx.Err() != nil {
+		return
 	}
 	d.found, d.checked = found, d.now()
 }

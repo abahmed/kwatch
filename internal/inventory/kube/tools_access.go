@@ -93,7 +93,8 @@ var irregularPlurals = map[inventory.Kind]string{
 	"stresschaos": "stresschaos", "iochaos": "iochaos",
 	"httpchaos": "httpchaos", "timechaos": "timechaos",
 	"kernelchaos": "kernelchaos", "jvmchaos": "jvmchaos",
-	"blockchaos": "blockchaos",
+	"blockchaos":       "blockchaos",
+	"mongodbcommunity": "mongodbcommunity",
 }
 
 // pluralOf is the resource name of a lower-case kind, by the rule the

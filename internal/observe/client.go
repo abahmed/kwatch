@@ -63,6 +63,9 @@ func NewClient(ep Endpoint, hc *http.Client) *Client {
 		hc = &http.Client{Timeout: RequestTimeout}
 	}
 	copied := *hc
+	if copied.Timeout == 0 {
+		copied.Timeout = RequestTimeout
+	}
 	copied.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}

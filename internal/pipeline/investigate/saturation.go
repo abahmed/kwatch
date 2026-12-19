@@ -28,7 +28,8 @@ const (
 	// saturationBudget bounds the reads: one query per probe at most,
 	// for each workload.
 	saturationBudget = 6 * time.Second
-	// maxSaturationQueries bounds the queries of one investigation.
+	// maxSaturationQueries bounds the queries for one target workload,
+	// so a first target that answers nothing cannot starve the next.
 	maxSaturationQueries = 16
 )
 
@@ -63,8 +64,8 @@ func readSaturation(
 		return nil
 	}
 	var out []incident.Section
-	budget := maxSaturationQueries
 	for _, t := range saturationTargets(s.Model, p) {
+		budget := maxSaturationQueries
 		evidence := measure(ctx, s, t, split, end, &budget)
 		if len(evidence) == 0 {
 			continue

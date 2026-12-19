@@ -214,13 +214,13 @@ func twoCalledBackends(t *testing.T) *inventory.Model {
 	return testModel(t, obs...)
 }
 
-func TestSaturationStopsAtItsQueryBudget(t *testing.T) {
+func TestSaturationGivesEachTargetItsOwnQueryBudget(t *testing.T) {
 	b := &backend{answer: func(string) ([]observe.Series, error) {
 		return nil, nil
 	}}
 	s := saturationSources(t, b, nil)
 	s.Model = twoCalledBackends(t)
 	planAndRun(t, s, ordersIncident())
-	assert.Len(t, b.asked, maxSaturationQueries,
-		"two workloads need more probes than the budget allows")
+	assert.Len(t, b.asked, 2*len(probeSet()),
+		"each workload is measured within its own budget")
 }

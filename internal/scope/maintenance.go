@@ -93,17 +93,23 @@ const (
 	HoldMaintenance = "maintenance"
 )
 
-// Hold says what keeps a finding out of scope: HoldMaintenance for an
-// annotated object, HoldSilenced for any other rule (a silence, the
-// namespaces, the reasons). It is empty when the finding is in scope.
+// Hold says what keeps a finding out of scope: HoldMaintenance when
+// only an annotated object holds it, HoldSilenced when any other rule
+// does (a silence, the namespaces, the reasons), which wins over
+// maintenance because it outlasts it. It is empty when the finding is
+// in scope.
 func (s *Scope) Hold(
 	model inventory.Reader, sig detection.Finding,
 ) string {
-	switch {
-	case s.Allows(model, sig):
+	if s == nil {
 		return ""
-	case s.underMaintenance(model, sig.Entity):
+	}
+	if !s.namespaceAllowed(model, sig.Entity.Namespace) ||
+		s.ruleHolds(sig) {
+		return HoldSilenced
+	}
+	if s.underMaintenance(model, sig.Entity) {
 		return HoldMaintenance
 	}
-	return HoldSilenced
+	return ""
 }

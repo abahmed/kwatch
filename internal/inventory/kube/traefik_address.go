@@ -18,7 +18,7 @@ var traefikGroups = []string{"traefik.io", "traefik.containo.us"}
 var (
 	// traefikHosts matches Host(`a`, `b`); HostRegexp and HostSNI do not
 	// match, they name no host a link can open.
-	traefikHosts = regexp.MustCompile(`\bHost\(([^)]*)\)`)
+	traefikHosts = regexp.MustCompile(`(?:^|[^!\w])Host\(([^)]*)\)`)
 	// traefikQuoted is one backtick-quoted value.
 	traefikQuoted = regexp.MustCompile("`([^`]+)`")
 	// traefikPrefix matches PathPrefix(`/x`), the prefix a link opens
@@ -30,6 +30,9 @@ var (
 // maxTraefikAlternatives bounds the "||" alternatives read from a rule.
 const maxTraefikAlternatives = 8
 
+// maxTraefikLines bounds the address lines read from one IngressRoute.
+const maxTraefikLines = 64
+
 // ingressRouteAddresses lists the host and path prefix of each route
 // of an IngressRoute that has a Host in its match rule, with the first
 // Service it sends traffic to. A route with no host, or whose Service is
@@ -37,8 +40,10 @@ const maxTraefikAlternatives = 8
 func ingressRouteAddresses(u *unstructured.Unstructured) []string {
 	routes := nestedList(u.Object, []string{"spec", "routes"})
 	scheme := ""
-	if _, tls, _ := unstructured.NestedString(
-		u.Object, "spec", "tls", "secretName"); tls {
+	// Any tls block serves https: a secretName, a certResolver, a store
+	// or the empty tls: {} that uses the default certificate.
+	if _, tls, _ := unstructured.NestedFieldNoCopy(
+		u.Object, "spec", "tls"); tls {
 		scheme = "https"
 	}
 	var lines []string
@@ -51,6 +56,9 @@ func ingressRouteAddresses(u *unstructured.Unstructured) []string {
 		}
 		for _, alt := range traefikAlternatives(match) {
 			for _, host := range alt.hosts {
+				if len(lines) == maxTraefikLines {
+					return lines
+				}
 				lines = append(lines, addressLine(scheme, host,
 					alt.path, service, ""))
 			}

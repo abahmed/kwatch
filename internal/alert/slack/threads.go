@@ -33,6 +33,8 @@ import (
 // Posted names the message already posted into the thread whose root edit
 // was rate limited, so the delivery retry does not post it again. It lives
 // in memory only: after a restart the retry may post once more.
+// PostedTS is the timestamp of that reply, so the retry that finishes
+// the edit can still record it as the resolve reply.
 type conversationState struct {
 	ThreadTS    string
 	Root        *notification.Message
@@ -41,6 +43,7 @@ type conversationState struct {
 	ResolveTS   string
 	Resolve     *notification.Message
 	Posted      postedMark
+	PostedTS    string
 }
 
 // postedMark identifies one message of a conversation.

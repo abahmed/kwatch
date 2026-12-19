@@ -138,3 +138,10 @@ func TestRepoURLReadsSSHAddresses(t *testing.T) {
 		}
 	}
 }
+
+func TestRepoURLReadsSSHAddressWithoutUser(t *testing.T) {
+	got, ok := RepoURL("ssh://git.example.internal/team/shop")
+	if !ok || got != "https://git.example.internal/team/shop" {
+		t.Errorf("RepoURL = %q, %v", got, ok)
+	}
+}

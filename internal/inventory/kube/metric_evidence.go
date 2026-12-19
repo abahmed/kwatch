@@ -2,6 +2,7 @@ package kube
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -93,28 +94,37 @@ func MetricEvidenceOf(notes []inventory.Note) []MetricEvidence {
 
 func parseMetricEvidence(n inventory.Note) (MetricEvidence, bool) {
 	ev := MetricEvidence{Signal: n.Topic, At: n.At}
-	got := 0
+	seen := map[string]bool{}
 	for _, field := range strings.Fields(n.Message) {
 		key, value, _ := strings.Cut(field, "=")
+		if key != "state" && key != "peak" && key != "base" {
+			continue
+		}
+		if seen[key] {
+			return ev, false
+		}
+		seen[key] = true
 		switch key {
 		case "state":
 			ev.State = MetricState(value)
-			got++
 		case "peak":
-			ev.Peak, got = metricNumber(value, got)
+			ev.Peak = metricNumber(value)
 		case "base":
-			ev.Base, got = metricNumber(value, got)
+			ev.Base = metricNumber(value)
 		}
 	}
-	return ev, got == 3 && ev.Signal != "" && validMetricState(ev.State)
+	return ev, len(seen) == 3 && ev.Signal != "" &&
+		validMetricState(ev.State) && ev.Peak >= 0 && ev.Base >= 0
 }
 
-func metricNumber(text string, got int) (float64, int) {
+// metricNumber reads a finite, non-negative number; anything else is
+// -1, which parseMetricEvidence rejects.
+func metricNumber(text string) float64 {
 	v, err := strconv.ParseFloat(text, 64)
-	if err != nil || v != v || v < 0 {
-		return 0, got
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+		return -1
 	}
-	return v, got + 1
+	return v
 }
 
 func validMetricState(s MetricState) bool {

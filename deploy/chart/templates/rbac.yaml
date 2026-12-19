@@ -171,7 +171,7 @@ rules:
   resources: ["volumes"]
   verbs: ["list", "watch"]
 - apiGroups: ["mongodbcommunity.mongodb.com"]
-  resources: ["mongodbcommunities"]
+  resources: ["mongodbcommunity"]
   verbs: ["list", "watch"]
 - apiGroups: ["policies.kyverno.io"]
   resources: ["namespacedvalidatingpolicies", "validatingpolicies"]

@@ -94,8 +94,9 @@ func resourceProbes() []probe {
 
 func errorRatio(metric, label string) func(string) string {
 	return func(sel string) string {
-		return "sum(rate(" + metric + "{" + sel + "," + label +
-			`=~"5.."}[2m])) / sum(rate(` + metric + "{" + sel + "}[2m]))"
+		return "(sum(rate(" + metric + "{" + sel + "," + label +
+			`=~"5.."}[2m])) or vector(0)) / sum(rate(` + metric + "{" +
+			sel + "}[2m]))"
 	}
 }
 

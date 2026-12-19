@@ -227,11 +227,21 @@ func killedForMemory(p incident.Incident, _ inventory.Reader) bool {
 	return len(killedPods(p, nil)) > 0
 }
 
-// killedPods are the pods of members killed or evicted for memory.
+// killedPods are the pods of members killed or evicted for memory. An
+// eviction for disk or ephemeral storage says nothing of memory.
 func killedPods(p incident.Incident, _ inventory.Reader) []podRef {
 	return refsOf(p, func(m detection.Finding) bool {
-		return m.Reason == reasons.OOMKilled || m.Reason == reasons.Evicted
+		return m.Reason == reasons.OOMKilled || memoryEvicted(m)
 	})
+}
+
+// memoryEvicted reports an eviction the finding words as memory: the
+// node was low on memory, or the finding names the kind of OOM.
+func memoryEvicted(m detection.Finding) bool {
+	return m.Reason == reasons.Evicted &&
+		(evidenceValue(m, detection.EvidenceOOMKind) != "" ||
+			strings.Contains(evidenceValue(m, "message"),
+				"low on resource: memory"))
 }
 
 // memberPodRefs are the pods of every member.

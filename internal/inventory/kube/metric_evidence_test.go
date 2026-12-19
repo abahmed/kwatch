@@ -37,3 +37,18 @@ func TestMetricEvidenceOfSkipsOtherNotesAndBadText(t *testing.T) {
 		t.Fatalf("read %+v from notes that are not evidence", got)
 	}
 }
+
+func TestMetricEvidenceOfRejectsInfAndRepeatedKeys(t *testing.T) {
+	for _, message := range []string{
+		"state=saturated peak=+Inf base=0",
+		"state=saturated peak=1 peak=2 base=0",
+		"state=saturated peak=1 base=0 base=0",
+	} {
+		notes := []inventory.Note{{Source: kube.MetricsSource,
+			Reason: kube.MetricEvidenceReason, Topic: "errors",
+			Message: message}}
+		if got := kube.MetricEvidenceOf(notes); len(got) != 0 {
+			t.Errorf("read %+v from %q", got, message)
+		}
+	}
+}

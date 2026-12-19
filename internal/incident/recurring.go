@@ -182,8 +182,7 @@ func (d Decision) RecurringReturn() bool {
 }
 
 // RepeatTimes words the count of a recurring incident's returns in a
-// digest line: "4 times in 2h". RepeatPhrase words the count of one
-// return.
+// digest line: "4 times in 2h".
 func RepeatTimes(times int, window time.Duration) string {
 	return strconv.Itoa(times) + " times in " + windowText(window)
 }

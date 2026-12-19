@@ -257,3 +257,21 @@ func TestDependencyProbeNoRouteIsItsOwnKind(t *testing.T) {
 	assert.Equal(t, kube.FailureNoRoute,
 		o.Attributes[kube.AttrProbeFailureKind].AsText())
 }
+
+func TestDependencyTLSIPHostChecksChainNotName(t *testing.T) {
+	p := startPeer(t, certOptions{names: []string{"api.example.com"}})
+
+	o := probeTLS(t, "10.1.2.3:443", kube.ActiveProbeConfig{
+		DependencyTLS: true, TLSRoots: p.roots}, p.addr)
+
+	healthy, _ := o.Attributes[kube.AttrHealthy].AsBool()
+	assert.True(t, healthy, "a DNS-only certificate fails no IP caller")
+	assert.Equal(t, kube.TLSOK, o.Attributes[kube.AttrTLSState].AsText())
+
+	expired := startPeer(t, certOptions{names: []string{"x.example.com"},
+		notAfter: fixedTime().Add(-time.Hour)})
+	o = probeTLS(t, "10.1.2.3:443", kube.ActiveProbeConfig{
+		DependencyTLS: true, TLSRoots: expired.roots}, expired.addr)
+	assert.Equal(t, kube.FailureTLSExpired,
+		o.Attributes[kube.AttrProbeFailureKind].AsText())
+}
