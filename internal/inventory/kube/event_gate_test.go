@@ -17,8 +17,10 @@ type fakeGroups struct{ groups map[string]bool }
 func (f *fakeGroups) KindState(inventory.Kind) (KindState, bool) {
 	return KindState{}, false
 }
-func (f *fakeGroups) ObjectRefused(inventory.EntityID) bool { return false }
-func (f *fakeGroups) ServesGroup(g string) bool             { return f.groups[g] }
+func (f *fakeGroups) ObjectRefused(inventory.EntityID) bool {
+	return false
+}
+func (f *fakeGroups) ServesGroup(g string) bool { return f.groups[g] }
 
 func openReasons(s *Source) int {
 	s.scale.mu.Lock()
