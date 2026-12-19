@@ -167,7 +167,12 @@ func toolReads(t kube.Tool) []string {
 		out = append(out, fmt.Sprintf("the repository each %s names",
 			r.Kind))
 	}
+	seen := map[string]bool{}
 	for _, h := range t.Health {
+		if seen[string(h.Kind)] {
+			continue
+		}
+		seen[string(h.Kind)] = true
 		out = append(out, fmt.Sprintf("whether each %s is failing", h.Kind))
 	}
 	if len(t.Refusals) > 0 {

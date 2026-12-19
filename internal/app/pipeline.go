@@ -317,6 +317,7 @@ func newActiveProber(
 	for _, ns := range cfg.ExcludeNamespaces {
 		excluded[ns] = true
 	}
+	logSlowDetectionOff(cfg)
 	probe := kube.ActiveProbeConfig{
 		Targets: targets, AutoServices: cfg.AutoServices, Excluded: excluded,
 		AutoDependencies: cfg.AutoDependencies,

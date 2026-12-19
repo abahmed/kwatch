@@ -139,7 +139,8 @@ func windowEnd(s Sources, p incident.Incident) time.Time {
 
 // windowText says which stretch of time the facts cover.
 func windowText(end time.Time, window time.Duration) string {
-	return fmt.Sprintf("%s before %s UTC", window, clockText(end))
+	return fmt.Sprintf("%s before %s UTC", durationText(window),
+		clockText(end))
 }
 
 func clockText(t time.Time) string { return t.UTC().Format("15:04") }
@@ -299,4 +300,17 @@ func claimRefs(p incident.Incident, model inventory.Reader) []podRef {
 		out = append(out, podRef{c.Namespace, c.Name})
 	}
 	return out
+}
+
+// durationText words a duration without the zero units Go prints:
+// "1h", "30m", "1h30m".
+func durationText(d time.Duration) string {
+	text := d.String()
+	if strings.HasSuffix(text, "m0s") {
+		text = strings.TrimSuffix(text, "0s")
+	}
+	if strings.HasSuffix(text, "h0m") {
+		text = strings.TrimSuffix(text, "0m")
+	}
+	return text
 }

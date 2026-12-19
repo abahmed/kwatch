@@ -11,6 +11,10 @@ import (
 	"time"
 )
 
+// errNoLabelScheme: the log backend answered, but its labels fit no
+// scheme kwatch can query by.
+var errNoLabelScheme = errors.New("no usable log label scheme")
+
 // Kind is the query API of a backend.
 type Kind string
 
@@ -220,7 +224,11 @@ func (d *Detector) probe(
 		var names []string
 		names, err = client.LabelNames(ctx)
 		if err == nil {
-			f.Scheme, _ = PickScheme(names, d.cfg.Labels)
+			var picked bool
+			if f.Scheme, picked = PickScheme(names,
+				d.cfg.Labels); !picked {
+				err = errNoLabelScheme
+			}
 		}
 	} else {
 		err = client.BuildInfo(ctx)

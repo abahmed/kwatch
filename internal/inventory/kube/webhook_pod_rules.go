@@ -5,6 +5,7 @@ import (
 
 	admissionv1 "k8s.io/api/admissionregistration/v1"
 	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 )
@@ -33,6 +34,11 @@ func withPodRules(
 			lines = append(lines, strings.Join([]string{h.name,
 				hookSelectorText(h.nsSel), hookSelectorText(h.objSel)}, "|"))
 		}
+	}
+	if len(lines) > maxPodRules {
+		klog.V(2).InfoS("webhook pod rules left out: too many hooks",
+			"component", "inventory", "hooks", len(lines),
+			"limit", maxPodRules)
 	}
 	if len(lines) > 0 && len(lines) <= maxPodRules {
 		attrs[AttrWebhookPodRules] = inventory.Text(

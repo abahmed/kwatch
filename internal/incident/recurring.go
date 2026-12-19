@@ -72,7 +72,7 @@ func (m *Manager) markRecurring(p *Incident, now time.Time) {
 	p.Delivery.MarkRecurring()
 	p.Delivery.MarkDemoted()
 	m.setTier(p, Digest, now, "keeps coming back")
-	p.note(now, "keeps coming back: waits for the digest")
+	p.note(now, "keeps coming back: waits for the daily summary")
 	logLifecycle(p, "recurring", "incident keeps coming back",
 		"times", p.RepeatCount)
 }

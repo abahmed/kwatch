@@ -129,7 +129,8 @@ func nodeSignalFinding(note inventory.Note) detection.Finding {
 			victimWords(note.Message) + " after the node ran out " +
 			"of memory"
 	case clockReason(note.Reason):
-		f.Summary = "Reports " + note.Reason + " (node problem detector)"
+		f.Summary = "Reports a node clock that is out of sync (" +
+			note.Reason + ", node problem detector)"
 		f.Advisory = true
 	default:
 		f.Summary = "Reports " + note.Reason + ", " +

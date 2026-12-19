@@ -11,7 +11,7 @@ import (
 var ErrUnavailable = errors.New("no backend available")
 
 // errorFilter keeps the lines that name a failure.
-const errorFilter = ` |~ "(?i)(error|exception|fatal|panic|refused|timeout)"`
+const errorFilter = ` |~ "(?i)(error|exception|fatal|panic|refused|timeout|failed|denied|unauthorized|oom)"`
 
 // LogRequest is one bounded read of a pod's logs.
 type LogRequest struct {

@@ -122,6 +122,6 @@ func causeName(c *rootcause.CauseRecord) string {
 const (
 	whyCauseEvidence  = "new evidence"
 	whyCauseRecovered = "the earlier cause recovered"
-	whyCauseStale     = "a later answer of the root contradicts it"
-	whyCauseRefuted   = "the solver refuted the change it blamed"
+	whyCauseStale     = "newer evidence contradicts it"
+	whyCauseRefuted   = "the change it blamed was ruled out"
 )

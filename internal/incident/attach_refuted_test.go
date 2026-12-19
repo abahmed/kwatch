@@ -77,8 +77,8 @@ func TestRefutedOwnChangeIsNotedWhenDropped(t *testing.T) {
 
 	r.apply(at(5*time.Minute), detection.Changed, held)
 
-	assert.Equal(t, []string{"cause dropped: the solver refuted the " +
-		"change it blamed"}, causeNotes(r.only()))
+	assert.Equal(t, []string{"cause dropped: the change it blamed " +
+		"was ruled out"}, causeNotes(r.only()))
 }
 
 // A cause that stays the same writes no note, however often the same

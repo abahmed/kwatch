@@ -2,6 +2,7 @@ package config
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -52,4 +53,32 @@ func TestActiveProbeMonitorValidationRunsTheSlowLimitCheck(t *testing.T) {
 	if assert.Len(t, errs, 1) {
 		assert.Contains(t, errs[0].Error(), "dependencySlowMs")
 	}
+}
+
+func TestAuthSessionLifetimeCannotExceedTheDashboardSession(t *testing.T) {
+	cases := map[string]struct {
+		auth, dashboard time.Duration
+		bad             bool
+	}{
+		"shorter":          {time.Hour, 12 * time.Hour, false},
+		"equal":            {12 * time.Hour, 12 * time.Hour, false},
+		"longer":           {24 * time.Hour, 12 * time.Hour, true},
+		"longer than dflt": {24 * time.Hour, 0, true},
+		"within default":   {6 * time.Hour, 0, false},
+	}
+	for name, c := range cases {
+		errs := validateSSOLifetime(c.auth.String(), c.dashboard)
+		assert.Equal(t, c.bad, len(errs) > 0, name)
+	}
+}
+
+func TestAllowEmailsNeedLocalPartAndDomain(t *testing.T) {
+	for _, e := range []string{"@corp.example", "ada@", "ada"} {
+		errs := validateAllowEntries(DashboardAllow{Emails: []string{e}})
+		if assert.Len(t, errs, 1, e) {
+			assert.Contains(t, errs[0].Error(), "allow.domains")
+		}
+	}
+	assert.Empty(t, validateAllowEntries(
+		DashboardAllow{Emails: []string{"ada@corp.example"}}))
 }

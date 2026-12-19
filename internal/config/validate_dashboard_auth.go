@@ -21,7 +21,7 @@ func isASCII(s string) bool {
 // validateDashboardAuth checks the single sign-on settings.
 func validateDashboardAuth(d Dashboard) []error {
 	a := d.Auth
-	errs := validateSSOLifetime(a.SessionLifetime)
+	errs := validateSSOLifetime(a.SessionLifetime, d.Lifetime())
 	if !a.SSOEnabled() {
 		if !a.PasswordEnabled() {
 			errs = append(errs, errors.New("dashboard.auth.password."+
@@ -47,7 +47,7 @@ func validateDashboardAuth(d Dashboard) []error {
 }
 
 // validateSSOLifetime checks dashboard.auth.sessionLifetime.
-func validateSSOLifetime(raw string) []error {
+func validateSSOLifetime(raw string, dashboard time.Duration) []error {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return nil
@@ -57,6 +57,15 @@ func validateSSOLifetime(raw string) []error {
 		return []error{fmt.Errorf("dashboard.auth.sessionLifetime %q "+
 			"must be a duration between %s and %s", raw,
 			MinSessionLifetime, MaxSessionLifetime)}
+	}
+	if dashboard == 0 {
+		dashboard = DefaultSessionLifetime
+	}
+	if life > dashboard {
+		return []error{fmt.Errorf("dashboard.auth.sessionLifetime %s is "+
+			"longer than the dashboard session (%s): it can only "+
+			"shorten it, so raise dashboard.sessionLifetime or lower "+
+			"this", life, dashboard)}
 	}
 	return nil
 }
@@ -70,9 +79,12 @@ func validateAllowEntries(r DashboardAllow) []error {
 				"such addresses at sign-in, so it could never match",
 				e))
 		}
-		if strings.Count(e, "@") != 1 || strings.ContainsAny(e, " \t") {
+		local, domain, _ := strings.Cut(e, "@")
+		if strings.Count(e, "@") != 1 || strings.ContainsAny(e, " \t") ||
+			local == "" || domain == "" {
 			errs = append(errs, fmt.Errorf("dashboard.auth.allow.emails "+
-				"entry %q is not an email address", e))
+				"entry %q is not an email address; for a whole domain "+
+				"use dashboard.auth.allow.domains", e))
 		}
 	}
 	for _, d := range r.Domains {
@@ -167,6 +179,10 @@ func validateAuthProxy(d Dashboard) []error {
 		errs = append(errs, validateHeaderPeers(d.TrustedProxies)...)
 	case ProxyModeAssertion:
 		errs = append(errs, validateAssertion(p)...)
+	case "":
+		errs = append(errs, fmt.Errorf("dashboard.auth.proxy.mode is "+
+			"required: %q (signed JWT, preferred) or %q",
+			ProxyModeAssertion, ProxyModeHeader))
 	default:
 		errs = append(errs, fmt.Errorf("dashboard.auth.proxy.mode %q "+
 			"must be %q or %q", p.Mode, ProxyModeAssertion,

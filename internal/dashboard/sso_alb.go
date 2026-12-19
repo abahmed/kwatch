@@ -233,10 +233,7 @@ func (v *albVerifier) load(kid string) (*ecdsa.PublicKey, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if err != nil {
-		if len(v.failed) >= 64 {
-			v.failed = make(map[string]time.Time)
-		}
-		v.failed[kid] = v.now.Now()
+		v.noteFailure(kid)
 		return nil, err
 	}
 	if len(v.keys) >= maxALBKeys {
@@ -244,6 +241,31 @@ func (v *albVerifier) load(kid string) (*ecdsa.PublicKey, error) {
 	}
 	v.keys[kid] = k
 	return k, nil
+}
+
+// maxALBFailed bounds the key IDs remembered as failed.
+const maxALBFailed = 64
+
+// noteFailure remembers that kid could not be fetched. Full, it drops
+// the entries whose backoff ended and then the oldest one, so forged key
+// IDs push out each other and never clear a real key's backoff at once.
+// The caller holds v.mu.
+func (v *albVerifier) noteFailure(kid string) {
+	now := v.now.Now()
+	if _, known := v.failed[kid]; !known && len(v.failed) >= maxALBFailed {
+		oldest, oldestAt := "", now
+		for id, at := range v.failed {
+			if now.Sub(at) >= albKeyBackoff {
+				delete(v.failed, id)
+			} else if at.Before(oldestAt) || oldest == "" {
+				oldest, oldestAt = id, at
+			}
+		}
+		if len(v.failed) >= maxALBFailed {
+			delete(v.failed, oldest)
+		}
+	}
+	v.failed[kid] = now
 }
 
 // acquire takes one of the fetch slots, queueing for it for a while

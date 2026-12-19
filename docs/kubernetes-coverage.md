@@ -108,7 +108,7 @@ kwatch reads these tools when they are installed, as evidence for its own incide
 | Config Connector | iam.cnrm.cloud.google.com | the secret each iamserviceaccountkey makes |
 | Contour | projectcontour.io | whether each httpproxy is failing |
 | Crossplane | pkg.crossplane.io | the secret each object of any group that names one in spec.writeConnectionSecretToRef makes |
-| Elastic Cloud on Kubernetes | elasticsearch.k8s.elastic.co | whether each elasticsearch is failing; whether each elasticsearch is failing |
+| Elastic Cloud on Kubernetes | elasticsearch.k8s.elastic.co | whether each elasticsearch is failing |
 | Elastic Cloud on Kubernetes (Kibana) | kibana.k8s.elastic.co | whether each kibana is failing |
 | External Secrets Operator | external-secrets.io | the secret each externalsecret makes |
 | Flagger | flagger.app | whether each canary is failing |
@@ -121,7 +121,7 @@ kwatch reads these tools when they are installed, as evidence for its own incide
 | Percona Server for MongoDB Operator | psmdb.percona.com | whether each perconaservermongodb is failing |
 | Percona XtraDB Cluster Operator | pxc.percona.com | whether each perconaxtradbcluster is failing |
 | Postgres Operator | acid.zalan.do | whether each postgresql is failing |
-| Rook Ceph | ceph.rook.io | whether each cephcluster is failing; whether each cephcluster is failing |
+| Rook Ceph | ceph.rook.io | whether each cephcluster is failing |
 | Sealed Secrets | bitnami.com | the secret each sealedsecret makes |
 | Secrets Store CSI driver | secrets-store.csi.x-k8s.io | the secretproviderclass each pod volume names |
 | system-upgrade-controller | upgrade.cattle.io | the nodes each upgrade plan acts on |

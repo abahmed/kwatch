@@ -48,7 +48,7 @@ func (v *view) limitHitPercent(c *candidate) (int, bool) {
 	if best < LimitHitShare {
 		return 0, false
 	}
-	return int(math.Floor(best * 100)), true
+	return min(100, int(math.Floor(best*100))), true
 }
 
 // limitContainers are the containers behind the effects a candidate

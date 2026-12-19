@@ -315,3 +315,25 @@ func TestALBSprayDoesNotStarveANewKey(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+func TestALBFailedKeysEvictTheOldestNotEverything(t *testing.T) {
+	clk := &moveClock{at: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
+	v := &albVerifier{now: clk, failed: map[string]time.Time{}}
+	v.noteFailure("real")
+	for n := 0; n < 3*maxALBFailed; n++ {
+		clk.add(time.Millisecond)
+		v.noteFailure(fmt.Sprintf("forged-%d", n))
+	}
+	if len(v.failed) > maxALBFailed {
+		t.Fatalf("%d failed keys kept, bound is %d",
+			len(v.failed), maxALBFailed)
+	}
+	if _, ok := v.failed["forged-"+fmt.Sprint(3*maxALBFailed-1)]; !ok {
+		t.Fatal("the newest failure was not kept")
+	}
+	clk.add(2 * albKeyBackoff)
+	v.noteFailure("later")
+	if len(v.failed) != 1 {
+		t.Fatalf("expired entries were kept: %d", len(v.failed))
+	}
+}
