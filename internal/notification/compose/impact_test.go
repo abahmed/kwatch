@@ -103,8 +103,8 @@ func TestImpactNamesTheMissingTLSSecretOfAnIngress(t *testing.T) {
 	}
 
 	assert.Equal(t, []string{
-		"Ingress shop in shop serves HTTPS with the controller's default " +
-			"certificate: its TLS Secret shop-tls does not exist.",
+		"Ingress shop in shop has no certificate for HTTPS: " +
+			"its TLS Secret shop-tls does not exist.",
 		"Service cart in shop can't serve traffic."}, texts)
 }
 

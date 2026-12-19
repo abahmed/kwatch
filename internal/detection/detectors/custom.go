@@ -45,7 +45,8 @@ func (Custom) Detect(
 	}
 	out := kindFindings(ctx, e)
 	failing := failingConditions(e)
-	if managerDown(ctx, e) {
+	down := managerDown(ctx, e)
+	if down {
 		for i := range failing {
 			failing[i].progress = false
 		}
@@ -63,6 +64,10 @@ func (Custom) Detect(
 	}
 	sort.Strings(labels)
 	evidence := append(messageEvidence(e, failing), listeners...)
+	if down {
+		evidence = append(evidence, detection.Evidence{
+			Label: "controller", Value: "no available replica"})
+	}
 	if event, ok := lastWarning(ctx, e); ok {
 		// A condition that says only "could not get data" leaves the
 		// why to the controller's newest Warning event.

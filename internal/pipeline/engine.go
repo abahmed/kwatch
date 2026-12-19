@@ -90,6 +90,9 @@ type Dependencies struct {
 	// (with the inactive ones), for /status.
 	ProDetectorsOff []string
 	CommunitySends  string
+	// Observability words the metrics and log backends read, or why
+	// none is, for /status. Optional.
+	Observability func() string
 	// Gap is the time nobody was monitoring before this start; the zero
 	// value is none. Notify sends the plain gap report. Both optional.
 	Gap    Gap

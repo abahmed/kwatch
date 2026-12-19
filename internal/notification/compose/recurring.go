@@ -4,8 +4,8 @@ import "github.com/abahmed/kwatch/internal/incident"
 
 // keepsComingBackNote is the last sentence of the one message that
 // says an incident keeps coming back, and where its returns go now.
-const keepsComingBackNote = "kwatch posts news in this thread and " +
-	"lists it in the digest."
+const keepsComingBackNote = "Later returns post here as short updates, " +
+	"and once a day in the digest."
 
 // keepsComingSentences tell the thread, once, that the incident keeps
 // coming back: "api in shop keeps coming back: 3rd time in two hours."

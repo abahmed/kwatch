@@ -23,6 +23,7 @@ func dashboardAuth(
 		return dashboard.AuthOptions{}, errors.New("dashboard.auth.oidc " +
 			"and dashboard.auth.proxy need the Pro edition")
 	}
+	warnEntraEmailOnly(a)
 	out := dashboard.AuthOptions{
 		NoPassword: !a.PasswordEnabled(),
 		Allow: dashboard.AllowRules{Emails: a.Allow.Emails,

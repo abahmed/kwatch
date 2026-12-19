@@ -95,6 +95,7 @@ func measure(
 		*budget--
 		series, err := s.Metrics(ctx, pr.build(sel),
 			split.Add(-saturationBaseline), end, saturationStep)
+		noteBackendFailure("metrics", err)
 		if ev, ok := verdictFrom(series, err, split, pr); ok {
 			ev.At = end.UTC()
 			done[pr.signal] = true

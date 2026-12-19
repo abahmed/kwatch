@@ -58,7 +58,7 @@ func TestReturnListedLatelyRidesAlong(t *testing.T) {
 
 	assert.Empty(t, *sent)
 	assert.Empty(t, c.Low.Opened)
-	assert.Empty(t, c.Low.Resolved)
+	assert.Len(t, c.Low.Resolved, 1, "one terse line for the next digest")
 }
 
 // Once a day has passed since a digest listed it, the return is listed
@@ -94,8 +94,8 @@ func TestPendingReturnWakesADayLater(t *testing.T) {
 	assert.Len(t, *sent, 1)
 }
 
-// The resolve of a failure a digest listed lately is no news, while one
-// listed more than a day ago is still listed as resolved.
+// The resolve of a failure a digest listed lately and one listed more
+// than a day ago are both listed as resolved, without a window of their own.
 func TestResolveOfAFailureListedLately(t *testing.T) {
 	c, _ := foldHarness()
 	ctx := context.Background()
@@ -106,8 +106,9 @@ func TestResolveOfAFailureListedLately(t *testing.T) {
 	c.CollectDigest(ctx, foldNow,
 		[]incident.Decision{resolved(lately), resolved(long)})
 
-	require.Len(t, c.Low.Resolved, 1)
-	assert.Equal(t, "b", c.Low.Resolved[0].Incident.ID)
+	require.Len(t, c.Low.Resolved, 2)
+	assert.Equal(t, "a", c.Low.Resolved[0].Incident.ID)
+	assert.Equal(t, "b", c.Low.Resolved[1].Incident.ID)
 }
 
 // The daily count of the returns of a notification inside its hold is
@@ -179,6 +180,6 @@ func TestFailingAgainListedLatelyLeavesNothing(t *testing.T) {
 	c.CollectDigest(ctx, foldNow.Add(2*time.Hour), nil)
 
 	assert.Empty(t, c.Low.Opened)
-	assert.Empty(t, c.Low.Resolved)
+	assert.Len(t, c.Low.Resolved, 1)
 	assert.Empty(t, *sent)
 }

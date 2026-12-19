@@ -82,6 +82,8 @@ type pipelineBuild struct {
 	// observe finds and reads the cluster's metrics and log backends;
 	// nil when the edition or configuration leaves them off.
 	observe *backends.Detector
+	// observeNoted is the backends line last logged (observe_wiring.go).
+	observeNoted string
 }
 
 // newPipelineBuild builds the model, scope, audit log, incident manager
@@ -209,6 +211,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 
 		ProDetectorsOff: deps.notice.detectors,
 		CommunitySends:  deps.notice.sends,
+		Observability:   p.observeStatus,
 		Gap:             p.gap.gap,
 		Notify:          p.notify,
 		Restart:         p.gap.restart,

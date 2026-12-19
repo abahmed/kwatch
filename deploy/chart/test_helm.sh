@@ -787,6 +787,21 @@ grep -Fq "name: kwatch-dashboard-credentials" <<<"$OUT_EXIST" && {
 grep -Fq "name: mine" <<<"$OUT_EXIST" || {
   echo "FAIL: existingSecret must feed the dashboard env"; exit 1;
 }
+OUT_PROXY=$(helm template kwatch . --set dashboard.enabled=true \
+  --set 'dashboard.trustedProxies[0]=10.0.0.1' \
+  --set dashboard.auth.proxy.enabled=true \
+  --set dashboard.auth.proxy.mode=header \
+  --set dashboard.auth.proxy.existingSecret=proxy-sec 2>&1)
+for want in 'secretName: proxy-sec' 'path: proxy-secret' \
+  'mountPath: /var/run/secrets/kwatch-dashboard-proxy' \
+  'secret: ${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}'; do
+  grep -Fq -- "$want" <<<"$OUT_PROXY" || {
+    echo "FAIL: proxy secret render lacks $want"; exit 1;
+  }
+done
+grep -Fq 'existingSecret: proxy-sec' <<<"$OUT_PROXY" && {
+  echo "FAIL: proxy existingSecret must not reach the config"; exit 1
+}
 echo "PASS: dashboard"
 
 echo "=== observability ==="

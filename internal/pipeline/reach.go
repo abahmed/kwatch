@@ -61,7 +61,18 @@ func reachTargets(model inventory.Reader, p incident.Incident) (
 	for _, m := range p.Members {
 		ids = append(ids, m.Entity)
 	}
+	seen, others := map[inventory.EntityID]bool{}, 0
 	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		if id.Kind != kube.KindIngress && id.Kind != kube.KindIngressRoute &&
+			id.Kind != kube.KindHTTPRoute && id.Kind != kube.KindService {
+			if others++; others > maxReachOthers {
+				continue
+			}
+		}
 		switch id.Kind {
 		case kube.KindIngress, kube.KindIngressRoute, kube.KindHTTPRoute:
 			sources[id] = true
@@ -78,6 +89,10 @@ func reachTargets(model inventory.Reader, p incident.Incident) (
 	}
 	return sources, services, namespaces
 }
+
+// maxReachOthers bounds the distinct objects other than Services and
+// routes whose Services an incident's reach reads.
+const maxReachOthers = 50
 
 // maxBehindPods bounds the pods read for the Services in front of a
 // workload.

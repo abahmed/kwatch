@@ -3,10 +3,8 @@ package kube
 import (
 	"regexp"
 	"strings"
-	"sync"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/client-go/tools/cache"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 )
@@ -236,83 +234,6 @@ func hasHealthEntry(group string, kind inventory.Kind) bool {
 		}
 	}
 	return false
-}
-
-// columnIndex holds the readable printer columns of every CRD seen, by
-// the group and kind the CRD defines. It is filled from the CRD watch.
-type columnIndex struct {
-	mu     sync.RWMutex
-	byKind map[columnKey][]statusColumn
-	byCRD  map[string]columnKey
-}
-
-type columnKey struct {
-	group string
-	kind  inventory.Kind
-}
-
-func newColumnIndex() *columnIndex {
-	return &columnIndex{
-		byKind: map[columnKey][]statusColumn{},
-		byCRD:  map[string]columnKey{},
-	}
-}
-
-// lookup is the columns of a kind; nil when its CRD declares none.
-func (x *columnIndex) lookup(
-	group string, kind inventory.Kind,
-) []statusColumn {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return x.byKind[columnKey{GroupFor(group), kind}]
-}
-
-// set records the columns of a CRD, replacing what it declared before.
-func (x *columnIndex) set(u *unstructured.Unstructured) {
-	group, kind, cols := crdColumns(u)
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.forgetLocked(u.GetName())
-	if kind == "" || len(cols) == 0 {
-		return
-	}
-	key := columnKey{GroupFor(group), KindFor(kind)}
-	x.byKind[key] = cols
-	x.byCRD[u.GetName()] = key
-}
-
-func (x *columnIndex) forget(name string) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.forgetLocked(name)
-}
-
-func (x *columnIndex) forgetLocked(name string) {
-	if key, ok := x.byCRD[name]; ok {
-		delete(x.byKind, key)
-		delete(x.byCRD, name)
-	}
-}
-
-// handler keeps the index current from the CRD watch.
-func (x *columnIndex) handler() cache.ResourceEventHandler {
-	apply := func(obj any) {
-		if u, ok := obj.(*unstructured.Unstructured); ok {
-			x.set(u)
-		}
-	}
-	return cache.ResourceEventHandlerFuncs{
-		AddFunc:    apply,
-		UpdateFunc: func(_, obj any) { apply(obj) },
-		DeleteFunc: func(obj any) {
-			if tomb, ok := obj.(cache.DeletedFinalStateUnknown); ok {
-				obj = tomb.Obj
-			}
-			if u, ok := obj.(*unstructured.Unstructured); ok {
-				x.forget(u.GetName())
-			}
-		},
-	}
 }
 
 // crdTransform is statusTransform for CRDs, which also keeps the kind

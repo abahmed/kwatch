@@ -107,10 +107,11 @@ func reloaderSource(value string) string {
 		Name string `json:"name"`
 	}
 	if json.Unmarshal([]byte(value), &source) != nil ||
-		source.Name == "" {
+		strings.TrimSpace(source.Name) == "" {
 		return evidenceText(value)
 	}
-	return strings.ToLower(source.Type) + " " + evidenceText(source.Name)
+	return strings.ToLower(strings.TrimSpace(source.Type)) + " " +
+		evidenceText(strings.TrimSpace(source.Name))
 }
 
 func imageChanges(

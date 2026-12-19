@@ -12,8 +12,7 @@ import (
 // reach the dependency by another path, or hold another trust store.
 func init() {
 	causeWords[explain.RuleExternalEndpointSlow] = causeWording{
-		words: "connects slowly from kwatch's pod (the app's own " +
-			"path is not measured)"}
+		words: "connects slowly from kwatch's pod"}
 	causeWords[explain.RuleExternalEndpointTLS] = causeWording{
 		words: "does not complete a TLS handshake with kwatch"}
 	causeCategories[explain.RuleExternalEndpointSlow] = categoryExternal
@@ -29,8 +28,7 @@ func probeEndpointWords(mode detection.Mode) (string, bool) {
 	case mode.Within(explain.ModeEndpointTLS):
 		_, state, _ := strings.Cut(string(mode), ".")
 		if strings.EqualFold(state, "untrusted") {
-			return "presents a certificate kwatch does not trust (the " +
-				"app's trust store is not read)", true
+			return "presents a certificate kwatch does not trust", true
 		}
 		return causeWords[explain.RuleExternalEndpointTLS].words, true
 	}

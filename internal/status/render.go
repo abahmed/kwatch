@@ -254,6 +254,9 @@ func (r Report) writeEdition(b *strings.Builder) {
 	if len(r.ProDetectorsOff) > 0 {
 		line(b, ProDetectorsText(r.ProDetectorsOff))
 	}
+	if r.Observability != "" {
+		line(b, "Observability: "+r.Observability)
+	}
 	if r.CommunitySends != "" {
 		line(b, CommunitySendsText(r.CommunitySends))
 	}

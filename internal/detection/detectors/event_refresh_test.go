@@ -50,8 +50,8 @@ func TestEventVolumeRefreshFailingOnAReadyPodWaitsForTheHold(t *testing.T) {
 			got := refreshFindings(m, id, StaleVolumeHold)
 			require.Len(t, got, 1)
 			assert.Equal(t, detection.Info, got[0].Severity)
-			assert.Equal(t, "Cannot refresh volume cfg: "+refreshMessage+
-				"; the pod is still serving", got[0].Summary)
+			assert.Equal(t, "Cannot refresh volume cfg; "+
+				"the pod is still serving", got[0].Summary)
 		})
 	}
 }

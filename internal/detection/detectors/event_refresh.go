@@ -50,7 +50,7 @@ func refreshFinding(
 		name = m[1]
 	}
 	found.Severity = detection.Info
-	found.Summary = "Cannot refresh volume " + name + ": " + note.Message +
+	found.Summary = "Cannot refresh volume " + name +
 		"; the pod is still serving"
 	return found
 }

@@ -109,6 +109,7 @@ func (m metricRead) read(
 		series, err := s.Metrics(ctx, m.query(ref.ns, ref.pod),
 			end.Add(-m.window), end, m.step)
 		if err != nil {
+			noteBackendFailure("metrics", err)
 			continue
 		}
 		sec := newSection(ref.pod)

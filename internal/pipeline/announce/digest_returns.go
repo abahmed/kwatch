@@ -19,7 +19,8 @@ import (
 // a digest that goes out anyway, and opens one itself only once a day
 // has passed since its failure was last listed (wakeRiders), so a
 // failure back every two hours is one line a day, not one digest per
-// return. Its resolve is no news either: it is left out.
+// return. Its resolve is one terse line in the next digest, which it does not
+// open either.
 func keepsComing(p incident.Incident, now time.Time) bool {
 	return len(p.History) > 0 && !incident.DigestWorthy(p, now)
 }

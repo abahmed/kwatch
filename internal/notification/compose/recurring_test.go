@@ -23,7 +23,7 @@ func TestWriteKeepsComingBackSaysWhereReturnsGo(t *testing.T) {
 	assert.Contains(t, msg.Note,
 		"keeps coming back: 3rd time in two hours.")
 	assert.Contains(t, msg.Note,
-		"kwatch posts news in this thread and lists it in the digest.")
+		"Later returns post here as short updates, and once a day in the digest.")
 	assert.NotContains(t, msg.Note, "is failing again")
 }
 

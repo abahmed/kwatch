@@ -71,6 +71,8 @@ func (s *Slack) sendConfirmation(
 	s.mu.Unlock()
 	if !ok || state.ThreadTS == "" || state.Rollup != "" ||
 		state.expired(s.clockSource.Now()) {
+		klog.V(2).InfoS("slack: fix confirmation dropped, no open thread",
+			"key", m.Key)
 		return nil
 	}
 	edited, err := s.editResolve(ctx, state, m)

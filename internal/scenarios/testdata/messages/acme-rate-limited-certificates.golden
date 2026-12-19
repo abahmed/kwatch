@@ -10,13 +10,13 @@
 |
 | *Each one alerts on its own when it changes or resolves.*
 10:10:00 material change
-🟠 Certificate shop-tls-1 in shop (prod-eu-1) is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Also changed before it broke: certificate shop-tls-1 was created at 10:02 UTC. Ingress shop serves HTTPS with the controller's default certificate: its TLS Secret shop-tls does not exist.
+🟠 Certificate shop-tls-1 in shop (prod-eu-1) is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Also changed before it broke: certificate shop-tls-1 was created at 10:02 UTC. Ingress shop has no certificate for HTTPS: its TLS Secret shop-tls does not exist.
 Related alerts: 1 missing reference
 To see the object's state and events, run kubectl describe certificate shop-tls-1 -n shop
 🟠 Certificate shop-tls-1 in shop (prod-eu-1) is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…".
 | 🟠 Certificate **shop-tls-1** in **shop** (**prod-eu-1**) is not ready: `too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`.
 | Also changed before it broke: certificate **shop-tls-1** was created at 10:02 UTC.
-| Ingress **shop** serves HTTPS with the controller's default certificate: its TLS Secret shop-tls does not exist.
+| Ingress **shop** has no certificate for HTTPS: its TLS Secret shop-tls does not exist.
 | Related alerts: 1 missing reference
 | To see the object's state and events, run
 | ```

@@ -25,6 +25,13 @@
 {{- $_ := unset $oidc "existingSecret" }}
 {{- $_ := unset $oidc "secretKey" }}
 {{- if $auth.oidc }}{{- $_ := set $auth "oidc" $oidc }}{{- end }}
+{{- $proxy := default dict $auth.proxy }}
+{{- if $proxy.existingSecret }}
+{{- $_ := set $proxy "secret" "${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}" }}
+{{- end }}
+{{- $_ := unset $proxy "existingSecret" }}
+{{- $_ := unset $proxy "secretKey" }}
+{{- if $auth.proxy }}{{- $_ := set $auth "proxy" $proxy }}{{- end }}
 {{- $config = mergeOverwrite (deepCopy $config) (dict "dashboard" (dict "auth" $auth)) }}
 {{- end }}
 {{- $obs := default dict .Values.observability }}

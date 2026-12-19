@@ -48,6 +48,10 @@ func EditedBeforeStart(
 	return out
 }
 
+// maxUnseenEditAge is how old an edit may be and still be told as a
+// change: an older write is history, not a cause of what fails now.
+const maxUnseenEditAge = 7 * 24 * time.Hour
+
 // unseenEdit is the time of the last write to id's values when no
 // change in the model covers it.
 func unseenEdit(
@@ -61,7 +65,8 @@ func unseenEdit(
 		return time.Time{}, false
 	}
 	edited := attribute.Value.AsTime()
-	if edited.IsZero() || edited.After(now) {
+	if edited.IsZero() || edited.After(now) ||
+		now.Sub(edited) > maxUnseenEditAge {
 		return time.Time{}, false
 	}
 	// A recorded change dates the write to the second at least.

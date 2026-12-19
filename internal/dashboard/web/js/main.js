@@ -212,7 +212,7 @@
       if (who && res.data.email) {
         who.textContent = res.data.email;
         who.title = (res.data.name ? res.data.name + " · " : "") +
-          "signed in with " + res.data.method;
+          "signed in with " + (METHOD_WORDS[res.data.method] || res.data.method);
       }
       if (res.data.canSignOut === false) KW.$("[data-signout]", el).hidden = true;
     });
@@ -222,8 +222,11 @@
   var SSO_NOTES = {
     sso_denied: "Your account is not allowed to see this dashboard. Ask the person who runs kwatch to add you.",
     sso_failed: "Single sign-on did not work. Try again, or ask the person who runs kwatch to check its log.",
-    sso_expired: "That sign-in took too long or was started in another browser. Try again."
+    sso_expired: "That sign-in took too long or was started in another browser. Try again.",
+    sso_busy: "Too many tries. Wait a minute, then try again."
   };
+  var NO_METHOD_NOTE = "Password sign-in is off here. Open kwatch through your company sign-in, or ask the person who runs kwatch.";
+  var METHOD_WORDS = { oidc: "single sign-on", proxy: "your proxy", password: "the shared password" };
 
   /* signinMethods shows the single sign-on button and/or the password
      form, as /api/session said (auth). Without it, the password form
@@ -242,6 +245,7 @@
       btn.setAttribute("href", sso.url + (next !== "/" ? "?next=" + encodeURIComponent(next) : ""));
     }
     var note = SSO_NOTES[params.get("reason")];
+    if (!note && !sso && !pw) note = NO_METHOD_NOTE;
     KW.$("[data-sso-note]", app).hidden = !note;
     if (note) KW.$("[data-sso-note-text]", app).textContent = note;
     return pw;
@@ -334,6 +338,10 @@
         });
     });
     if (pwOn) input.focus();
+    else {
+      var ssoBtn = KW.$("[data-sso]", app);
+      if (!ssoBtn.hidden) ssoBtn.focus();
+    }
   }
 
   function showHTTPS() {

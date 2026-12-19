@@ -32,6 +32,9 @@ func (e *Engine) Status() status.Report {
 	report.ProInactive = e.deps.InactivePro
 	report.ProDetectorsOff = e.deps.ProDetectorsOff
 	report.CommunitySends = e.deps.CommunitySends
+	if e.deps.Observability != nil {
+		report.Observability = e.deps.Observability()
+	}
 	if e.deps.Writer.Community {
 		counts := e.deps.Withheld.Counts(now)
 		report.ProChecks = &counts

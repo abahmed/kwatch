@@ -27,7 +27,7 @@ var selfReasonWords = map[string]selfWords{
 		"Memory, CPU and disk use are not checked, so limits and full " +
 			"disks are not seen coming.",
 		"Check that kwatch can reach the kubelets (port 10250) and may " +
-			"read nodes/stats and nodes/proxy; its log names the error."},
+			"read nodes/stats and nodes/metrics; its log names the error."},
 	"kubelet_partially_unreachable": {
 		"it cannot read usage from some nodes' kubelets",
 		"Memory, CPU and disk use on those nodes are not checked.",

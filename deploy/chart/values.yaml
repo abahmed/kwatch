@@ -487,7 +487,10 @@ dashboard:
   #       header: Cf-Access-Jwt-Assertion
   #       jwksURL: https://team.cloudflareaccess.com/cdn-cgi/access/certs
   #       audience: <application audience tag>
-  #       # header mode: secretHeader + secret (${file:...}) as well
+  #       # header mode: also secretHeader and the shared secret:
+  #       secretHeader: X-Kwatch-Proxy-Secret
+  #       existingSecret: kwatch-proxy  # Secret with the shared secret
+  #       secretKey: proxy-secret       # its key (mounted as a file)
   #     sessionLifetime: 2h            # SSO sessions, shorter than above
   auth: {}
   # -- With networkPolicy.enabled: extra NetworkPolicy peers (your

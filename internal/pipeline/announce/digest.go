@@ -148,9 +148,8 @@ func (c *Collector) holdDigest(
 			}
 			return d, carrier
 		}
-		if keepsComing(d.Incident, now) {
-			return d, CarrierDropped
-		}
+		// A failure that keeps coming back and resolves gets one terse
+		// line in the next digest; it opens no window of its own.
 		g.Resolved = append(g.Resolved, d)
 	default:
 		return d, ""
@@ -244,17 +243,18 @@ func digestUpdate(g *LowDigest, i int, d incident.Decision) bool {
 
 // resolveInDigest settles a digest entry whose incident resolved before
 // the digest went out. A first blip nobody was told about is left out.
-// A reminder entry was told earlier, and a recurrence is worth a line
-// (see incident.DigestWorthy): both move to the resolved list, so
-// something that comes back after each resolve still shows up. It
+// A reminder entry was told earlier, a recurrence is worth a line (see
+// incident.DigestWorthy) and a failure that keeps coming back gets one
+// terse line (keepsComing): all move to the resolved list, so something
+// that comes back after each resolve still shows up. It
 // reports whether the resolve went into the digest; false means dropped.
 func (c *Collector) resolveInDigest(
 	g *LowDigest, i int, d incident.Decision, now time.Time,
 ) bool {
 	told := toldLine(g.Opened[i].Reason)
 	g.Opened = append(g.Opened[:i], g.Opened[i+1:]...)
-	if (told || incident.DigestWorthy(d.Incident, now)) &&
-		!keepsComing(d.Incident, now) {
+	if told || incident.DigestWorthy(d.Incident, now) ||
+		keepsComing(d.Incident, now) {
 		c.env.Incidents.ReleaseAnnouncement(d.Incident.ID)
 		g.Resolved = append(g.Resolved, d)
 		return true

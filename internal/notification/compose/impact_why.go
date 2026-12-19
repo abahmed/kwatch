@@ -19,7 +19,7 @@ type impactWhy struct {
 
 var impactWhys = map[string]impactWhy{
 	reasons.IngressTLSSecretMissing: {
-		does: "serves HTTPS with the controller's default certificate",
+		does: "has no certificate for HTTPS",
 		why:  missingTLSSecret,
 	},
 }

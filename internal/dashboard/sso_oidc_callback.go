@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -27,7 +29,18 @@ const (
 	reasonSSOFailed  = "sso_failed"
 	reasonSSODenied  = "sso_denied"
 	reasonSSOExpired = "sso_expired"
+	reasonSSOBusy    = "sso_busy"
 )
+
+// signinURL is the sign-in page with the reason and, when the person
+// was heading somewhere, where to (next is already a safe local path).
+func signinURL(reason, next string) string {
+	u := "/signin?reason=" + reason
+	if next != "" && next != "/" {
+		u += "&next=" + url.QueryEscape(next)
+	}
+	return u
+}
 
 // oidcCallback serves GET /auth/oidc/callback, where the provider sends
 // the browser back. It counts as one attempt against the client's
@@ -41,7 +54,10 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	attempt, reserved := a.reserve(r)
 	if !reserved {
-		a.tooMany(w, r)
+		limiter, _ := a.limiterFor(r)
+		w.Header().Set("Retry-After",
+			strconv.Itoa(int(limiter.retryAfter().Seconds())))
+		http.Redirect(w, r, signinURL(reasonSSOBusy, ""), http.StatusSeeOther)
 		return
 	}
 	http.SetCookie(w, a.clearFlow())
@@ -49,7 +65,7 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	if fail != nil {
 		a.noteProxyFailure(r)
 		auditRefused(r, MethodOIDC, fail.email, fail.reason)
-		http.Redirect(w, r, "/signin?reason="+fail.code, http.StatusSeeOther)
+		http.Redirect(w, r, signinURL(fail.code, next), http.StatusSeeOther)
 		return
 	}
 	value, expires, err := a.sessions.issueFor(&id)
@@ -78,20 +94,20 @@ func (a *Auth) completeOIDC(
 	}
 	q := r.URL.Query()
 	if e := q.Get("error"); e != "" {
-		return Identity{}, "", &signinFailure{reasonSSOFailed,
+		return Identity{}, flow.Next, &signinFailure{reasonSSOFailed,
 			"the provider refused the sign-in: " + cleanText(e, 64), ""}
 	}
 	if !sameSecret(q.Get("state"), flow.State) {
-		return Identity{}, "", &signinFailure{reasonSSOFailed,
+		return Identity{}, flow.Next, &signinFailure{reasonSSOFailed,
 			"the state does not match this browser's sign-in", ""}
 	}
 	id, err := a.sso.oidc.identify(r.Context(), q.Get("code"), flow)
 	if err != nil {
-		return Identity{}, "", asFailure(err)
+		return Identity{}, flow.Next, asFailure(err)
 	}
 	id.Groups = boundGroups(id.Groups, a.sso.rules.Groups)
 	if allowed, why := a.sso.rules.Check(id); !allowed {
-		return Identity{}, "", &signinFailure{reasonSSODenied, why, id.Email}
+		return Identity{}, flow.Next, &signinFailure{reasonSSODenied, why, id.Email}
 	}
 	return id, flow.Next, nil
 }

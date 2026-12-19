@@ -99,6 +99,9 @@ func hasProblemCondition(e inventory.Entity) bool {
 	return false
 }
 
+// maxSignalMessageRunes bounds the message kept as evidence.
+const maxSignalMessageRunes = 300
+
 // nodeSignalNote reports an event that is a node problem or a system
 // OOM.
 func nodeSignalNote(note inventory.Note) bool {
@@ -120,6 +123,9 @@ func nodeSignalFinding(note inventory.Note) detection.Finding {
 			{Label: "event", Value: note.Reason}},
 	}
 	if message := strings.TrimSpace(note.Message); message != "" {
+		if r := []rune(message); len(r) > maxSignalMessageRunes {
+			message = string(r[:maxSignalMessageRunes]) + "…"
+		}
 		f.Evidence = append(f.Evidence,
 			detection.Evidence{Label: "message", Value: message})
 	}

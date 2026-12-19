@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"k8s.io/klog/v2"
+
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
@@ -86,12 +88,56 @@ func servicePortNumbers(text string) []int {
 func (p *pipelineBuild) refreshObserve() {
 	d := p.observer()
 	if d == nil {
+		p.noteObserveOff()
 		return
 	}
 	ctx, cancel := context.WithTimeout(
 		context.Background(), observeRefreshTimeout)
 	defer cancel()
 	d.Refresh(ctx)
+	p.noteObserve(d.Summary())
+}
+
+// observeOff is why kwatch reads no backends, or "" when it does.
+func (p *pipelineBuild) observeOff() string {
+	switch {
+	case !p.deps.has(feature.Observability):
+		return "not Pro"
+	case !p.deps.has(feature.Investigation):
+		return "investigation is off"
+	case p.deps.runtime.Lifecycle().Observability().Disabled:
+		return "disabled"
+	}
+	return ""
+}
+
+// observeStatus is the /status line of the backends.
+func (p *pipelineBuild) observeStatus() string {
+	if why := p.observeOff(); why != "" {
+		return "off (" + why + ")"
+	}
+	if p.observe == nil {
+		return ""
+	}
+	return p.observe.Summary()
+}
+
+// noteObserve logs the backends when they differ from the last line
+// logged, so a steady refresh says nothing.
+func (p *pipelineBuild) noteObserve(summary string) {
+	if summary == "" || summary == p.observeNoted {
+		return
+	}
+	p.observeNoted = summary
+	klog.Infof("observability: %s", summary)
+}
+
+// noteObserveOff logs once that no backends are read, and why.
+func (p *pipelineBuild) noteObserveOff() {
+	if why := p.observeOff(); why != "" && p.observeNoted == "" {
+		p.observeNoted = "off"
+		klog.Infof("observability: off (%s)", why)
+	}
 }
 
 // observeTools are the backends found, as coverage tools.

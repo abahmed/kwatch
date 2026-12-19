@@ -114,6 +114,7 @@ func readBackendLogs(
 			End:   end.Add(logWindowAfter), Limit: t.limit,
 			ErrorsOnly: t.errorsOnly})
 		if err != nil {
+			noteBackendFailure("logs", err)
 			continue
 		}
 		if sec, ok := logSection(t, lines, end); ok {

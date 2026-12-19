@@ -77,19 +77,30 @@ func scaleEventFactories(
 ) ([]informers.SharedInformerFactory, error) {
 	var out []informers.SharedInformerFactory
 	for _, reason := range keptNormalReasons {
-		selector := fields.OneTermEqualSelector("reason", reason).String()
-		factory := informers.NewSharedInformerFactoryWithOptions(
-			kubernetes.Interface(cfg.Client), cfg.Resync,
-			informers.WithTweakListOptions(func(o *metav1.ListOptions) {
-				o.FieldSelector = selector
-			}))
-		_, err := factory.Core().V1().Events().Informer().
-			AddEventHandler(kubeclient.SafeEventHandler(
-				"inventory", "autoscaler-events", handler))
+		factory, err := scaleEventFactory(cfg, reason, handler)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, factory)
 	}
 	return out, nil
+}
+
+// scaleEventFactory makes the Event informer of one reason.
+func scaleEventFactory(
+	cfg SourceConfig, reason string, handler cache.ResourceEventHandler,
+) (informers.SharedInformerFactory, error) {
+	selector := fields.OneTermEqualSelector("reason", reason).String()
+	factory := informers.NewSharedInformerFactoryWithOptions(
+		kubernetes.Interface(cfg.Client), cfg.Resync,
+		informers.WithTweakListOptions(func(o *metav1.ListOptions) {
+			o.FieldSelector = selector
+		}))
+	_, err := factory.Core().V1().Events().Informer().
+		AddEventHandler(kubeclient.SafeEventHandler(
+			"inventory", "autoscaler-events", handler))
+	if err != nil {
+		return nil, err
+	}
+	return factory, nil
 }

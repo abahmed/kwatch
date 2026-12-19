@@ -35,6 +35,23 @@ func keepRouteSpec(u, out *unstructured.Unstructured) {
 	for _, scalar := range r.Keep {
 		keepScalar(u, out, append([]string{"spec"}, scalar...))
 	}
+	keepEmptyTLS(u, out)
+}
+
+// keepEmptyTLS keeps an empty spec.tls when the route has one, so a
+// route that terminates TLS with a certificate resolver (no secretName)
+// still reads as https.
+func keepEmptyTLS(u, out *unstructured.Unstructured) {
+	if _, found, _ := unstructured.NestedFieldNoCopy(
+		u.Object, "spec", "tls"); !found {
+		return
+	}
+	if _, kept, _ := unstructured.NestedFieldNoCopy(
+		out.Object, "spec", "tls"); kept {
+		return
+	}
+	_ = unstructured.SetNestedMap(out.Object, map[string]any{},
+		"spec", "tls")
 }
 
 // pruneRoute keeps the reference lists of one route.

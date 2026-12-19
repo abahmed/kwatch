@@ -16,7 +16,7 @@ core.detection.storage|runtime|Detect claim, volume and attachment failures||pro
 core.storage.usage|runtime|Detect volumes nearly full|core.detection.storage|pro
 core.detection.network|runtime|Detect Service, Ingress and NetworkPolicy failures||pro
 core.detection.admission|runtime|Detect admission webhook and policy failures||pro
-core.detection.certificates|runtime|Detect expiring and invalid TLS certificates||pro
+core.detection.certificates|runtime|Detect expired and invalid TLS certificates||pro
 core.detection.quota|runtime|Detect exhausted ResourceQuotas and LimitRange rejections||pro
 core.detection.custom-resources|runtime|Detect failing conditions on custom and built-in resources||pro
 core.detection.control-plane|runtime|Check API server, etcd, DNS, scheduler and controller-manager||pro
