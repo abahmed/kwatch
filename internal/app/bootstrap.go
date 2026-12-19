@@ -258,7 +258,8 @@ func newDashboardServer(
 	dc := runtime.Lifecycle().Dashboard()
 	if dc.Enabled && dc.Auth.SSOEnabled() &&
 		!feature.OrCommunity(e).Has(feature.DashboardSSO) {
-		klog.InfoS(dashboardSSOOffMessage, "component", "dashboard-server")
+		klog.Warningf("%s: component=dashboard-server",
+			dashboardSSOOffMessage)
 		return nil
 	}
 	if !feature.OrCommunity(e).Limits().Dashboard || !dc.Enabled {
