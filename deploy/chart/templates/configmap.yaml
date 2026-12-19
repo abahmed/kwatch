@@ -27,6 +27,20 @@
 {{- if $auth.oidc }}{{- $_ := set $auth "oidc" $oidc }}{{- end }}
 {{- $config = mergeOverwrite (deepCopy $config) (dict "dashboard" (dict "auth" $auth)) }}
 {{- end }}
+{{- $obs := default dict .Values.observability }}
+{{- if $obs }}
+{{- $o := deepCopy $obs }}
+{{- range $name := list "metrics" "logs" }}
+{{- $b := default dict (index $o $name) }}
+{{- if $b.existingSecret }}
+{{- $_ := set $b "tokenFile" (printf "/var/run/secrets/kwatch-observability/%s-token" $name) }}
+{{- end }}
+{{- $_ := unset $b "existingSecret" }}
+{{- $_ := unset $b "secretKey" }}
+{{- if index $o $name }}{{- $_ := set $o $name $b }}{{- end }}
+{{- end }}
+{{- $config = mergeOverwrite (deepCopy $config) (dict "observability" $o) }}
+{{- end }}
 {{- if not .Values.configSecretName }}
 apiVersion: v1
 kind: ConfigMap

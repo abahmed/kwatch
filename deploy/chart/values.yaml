@@ -405,6 +405,24 @@ license:
   # or an extra environment variable, so the license can activate.
   instanceSecret: false
 
+# -- Metrics and logs backends for incidents (Pro). Empty `{}` keeps the
+# default: kwatch looks for Prometheus, Thanos, VictoriaMetrics and Loki
+# Services in the cluster and reads one only when it answers without
+# credentials. Rendered into kwatch's `observability` settings. A token
+# comes from a Secret the chart mounts as a file (`existingSecret`).
+#   observability:
+#     disabled: false                 # true = no detection, no reads
+#     metrics:                        # Prometheus-compatible API
+#       url: http://prometheus.monitoring.svc:9090
+#       pathPrefix: ""                # for example /prometheus (Mimir)
+#       tenant: ""                    # X-Scope-OrgID (Mimir, Cortex)
+#       existingSecret: ""            # Secret with the bearer token
+#       secretKey: token              # its key (mounted as a file)
+#     logs:                           # Loki API, same fields as metrics
+#       url: http://loki.monitoring.svc:3100
+#       labels: {namespace: namespace, pod: pod, container: container}
+observability: {}
+
 # -- Read-only dashboard: web UI and API. Pro only, off by default. Runs
 # on its own listener and ClusterIP Service. The <release>-dashboard
 # Secret holds the sign-in password (key password) and the API bearer

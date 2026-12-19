@@ -789,6 +789,27 @@ grep -Fq "name: mine" <<<"$OUT_EXIST" || {
 }
 echo "PASS: dashboard"
 
+echo "=== observability ==="
+if helm template kwatch . | grep -q 'observability'; then
+  echo "FAIL: observability must be absent by default"; exit 1
+fi
+OUT_OBS=$(helm template kwatch . \
+  --set observability.metrics.url=http://prom.monitoring.svc:9090 \
+  --set observability.metrics.existingSecret=prom-token \
+  --set observability.logs.url=http://loki.monitoring.svc:3100 2>&1)
+for want in 'observability:' 'url: http://prom.monitoring.svc:9090' \
+  'tokenFile: /var/run/secrets/kwatch-observability/metrics-token' \
+  'secretName: ' 'name: prom-token' 'path: metrics-token' \
+  'mountPath: /var/run/secrets/kwatch-observability'; do
+  grep -qF -- "$want" <<<"$OUT_OBS" || {
+    echo "FAIL: observability render lacks $want"; exit 1;
+  }
+done
+if grep -q 'existingSecret\|secretKey' <<<"$OUT_OBS"; then
+  echo "FAIL: chart-only keys leaked into the kwatch config"; exit 1
+fi
+echo "PASS: observability"
+
 echo "=== every rendered object has one kind ==="
 # A missing "---" merges two objects into one, which still renders as valid
 # YAML but fails server-side apply (for example a Role with roleRef).

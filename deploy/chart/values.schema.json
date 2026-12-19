@@ -151,6 +151,38 @@
         }
       }
     },
+    "observability": {
+      "type": "object",
+      "default": {},
+      "description": "Metrics and logs backends for incidents (Pro): rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
+      "properties": {
+        "disabled": {"type": "boolean"},
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "url": {"type": "string"},
+            "pathPrefix": {"type": "string"},
+            "tenant": {"type": "string"},
+            "existingSecret": {"type": "string"},
+            "secretKey": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "logs": {
+          "type": "object",
+          "properties": {
+            "url": {"type": "string"},
+            "pathPrefix": {"type": "string"},
+            "tenant": {"type": "string"},
+            "existingSecret": {"type": "string"},
+            "secretKey": {"type": "string"},
+            "labels": {"type": "object"}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "dashboard": {
       "type": "object",
       "description": "Read-only incident dashboard: web UI and API. Pro only, off by default.",
