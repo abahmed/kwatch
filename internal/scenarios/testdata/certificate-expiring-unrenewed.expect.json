@@ -1,0 +1,8 @@
+{
+  "name": "certificate-expiring-unrenewed",
+  "description": "A mounted TLS certificate ends in twelve days and nothing renews it: a digest line with the date.",
+  "root": "secret/shop/bank-client-tls",
+  "tier": "digest",
+  "maxMessages": 2,
+  "tail": "45m0s"
+}

@@ -1,5 +1,6 @@
 # kwatch config metadata v1
 resyncSeconds|Performance|Periodic safety resync interval in seconds; zero keeps event-driven mode, otherwise at least 30.|active|
+certExpiryDays|Alerts|Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off.|active|
 oldProblemDays|Performance|Days after which a problem kwatch found already there is old: a low one opens no issue and is only counted, one that needs attention is lowered to Low; zero turns it off.|active|
 namespaces|Scope|Comma-separated namespaces to watch; leave empty to watch every namespace.|active|
 namespaceSelector|Scope|Pro only. Kubernetes label selector used to choose namespaces.|active|

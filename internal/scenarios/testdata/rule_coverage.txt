@@ -179,10 +179,10 @@ reason/ResourceClaimFailure 0 0 0 0 | - | -
 reason/ResourceClaimUnallocated 1 0 0 0 | resourceclaim-unallocated-pod-pending | -
 reason/ResourceQuotaExhausted 8 6 3 3 | adv-quota-after-hpa-scale-up | adv-quota-full-no-refusal-quiet
 reason/RestrictiveNetworkPolicy 4 2 2 2 | networkpolicy-blocks-busy-backend | networkpolicy-selector-flips-back
-reason/Risk. 503 507 244 389 | ack-annotation | acme-rate-limited-certificates
+reason/Risk. 503 508 244 390 | ack-annotation | acme-rate-limited-certificates
 reason/Risk.MutableImageTag 1 1 1 1 | same-tag-new-digest | same-tag-mixed-digests-healthy
-reason/Risk.NoMemoryLimit 485 494 244 387 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.NoReadinessProbe 494 494 241 386 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.NoMemoryLimit 485 495 244 388 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.NoReadinessProbe 494 495 241 387 | ack-annotation | acme-rate-limited-certificates
 reason/Risk.SingleReplica 139 161 63 114 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
 reason/RuntimeClassMissing 0 0 0 0 | - | -
 reason/ScaledToZeroRouted 1 6 0 1 | scaled-to-zero-with-release | parked-routes-one-line
@@ -200,6 +200,7 @@ reason/StorageObjectsHigh 0 0 0 0 | - | -
 reason/StsUnavailable 10 1 0 0 | adv-statefulset-zone-without-nodes | -
 reason/StuckDeleting 11 8 2 3 | finalizer-controller-granted-the-group | old-leftovers-age-out
 reason/TLSCertExpired 2 11 2 8 | certificate-expired | certificate-peer-expired-not-our-mounted-secret
+reason/TLSCertExpiring 0 2 0 0 | - | -
 reason/UnknownWaiting. 0 1 0 1 | - | unknown-waiting-reason
 reason/Unschedulable 64 7 2 7 | adv-statefulset-zone-without-nodes | pod-slot-burst-finishes
 reason/UnusualEvent. 6 14 4 4 | adv-statefulset-zone-without-nodes | endpointslice-writes-refused-by-quota
@@ -341,7 +342,7 @@ rule/scheduler-names-priority-class 1 0 0 0 | pod-priority-class-preemption-neve
 rule/scheduler-names-scarce-node 1 1 1 1 | node-hugepages-allocatable-lost | device-plugin-down-gpu-unavailable
 rule/scheduler-names-spread 1 0 0 0 | upgrade-changes-topology-spread-counting | -
 rule/scheduler-unavailable 1 1 0 1 | scheduler-down | scheduler-leader-lost-after-etcd-slow
-rule/self 20 792 371 554 | ambiguous-cron-no-change | admission-policy-denies-pods
+rule/self 20 793 371 554 | ambiguous-cron-no-change | admission-policy-denies-pods
 rule/service-family-mismatch 1 0 0 0 | service-ipv6-family-pods-ipv4-only | -
 rule/service-name-is-address 1 0 0 0 | service-external-name-is-an-ip-address | -
 rule/service-no-endpoints 3 7 1 7 | removed-engine-two-services | backends-self-cause-not-its-service-or-pods

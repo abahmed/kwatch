@@ -515,6 +515,12 @@
       ],
       "description": "kwatch configuration (see deploy/config.yaml for full reference)",
       "properties": {
+        "certExpiryDays": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 14,
+          "description": "Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off."
+        },
         "oldProblemDays": {
           "type": "integer",
           "minimum": 0,

@@ -12,8 +12,13 @@ import (
 )
 
 // Certificate detects expired TLS certificates: Secrets and probed
-// HTTPS endpoints. A certificate that has not expired yet is no finding.
-type Certificate struct{}
+// HTTPS endpoints. A Secret whose certificate ends within Window and
+// that nothing renews is a low-severity finding (see expiring).
+type Certificate struct {
+	// Window is how long before its end a certificate nothing renews
+	// is a finding. Zero is DefaultCertWindow; negative turns it off.
+	Window time.Duration
+}
 
 // Name implements detection.Detector.
 func (Certificate) Name() string { return "certificate" }
@@ -26,7 +31,7 @@ func (Certificate) Kinds() []inventory.Kind {
 }
 
 // Detect implements detection.Detector.
-func (Certificate) Detect(
+func (c Certificate) Detect(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
 	notAfter := timestamp(e, kube.AttrCertExpiry)
@@ -35,9 +40,7 @@ func (Certificate) Detect(
 	}
 	remaining := notAfter.Sub(ctx.Now)
 	if remaining > 0 {
-		// Look again at the moment it expires, not before.
-		ctx.RecheckAfter(remaining)
-		return nil
+		return c.expiring(ctx, e, notAfter)
 	}
 	return []detection.Finding{expiredCertificate(ctx, e, notAfter)}
 }

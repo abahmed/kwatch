@@ -205,6 +205,7 @@ Karpenter annotation with `--set-string`.
 | `configSecretName` | Existing Secret containing `config.yaml` | `""` |
 | `config.resyncSeconds` | Informer resync, a safety net for lost watch events: `0` (off) or at least `30`; the schema rejects other values | `300` |
 | `config.rootcause.logLines` | Name a likely cause from the last error line when no other signal names one. `false` turns it off | `true` |
+| `config.certExpiryDays` | Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off. | `14` |
 | `config.oldProblemDays` | Days after which a problem that was already there when kwatch first saw it is old: a low one opens no issue and is only counted, one that needs attention is lowered to Low. `0` turns it off; the schema rejects a negative value | `30` |
 | `config.app.logFormatter` | `text` or `json`: `json` writes one JSON object per line (`ts`, `level`, `msg`, `caller`, fields); INFO and WARNING go to stdout and ERROR to stderr in both formats. `KWATCH_LOG_FORMAT` overrides it | `text` |
 | `config.app.environment` | `production` or `non-production`: `non-production` caps every incident at Needs attention, so nothing in the cluster pages (a staging or development cluster). The schema rejects other values | `production` |

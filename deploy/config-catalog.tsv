@@ -133,3 +133,4 @@ dashboard.auth.oidc.hostedDomain|string|empty|Security|Google Workspace domain t
 dashboard.auth.sessionLifetime|string|empty|Security|How long a single sign-on session lasts at most, as a duration between 15m and 168h; empty keeps dashboard.sessionLifetime.|active|
 activeProbeMonitor.dependencyTLS|boolean|false|Monitors|Pro only. Also start a TLS handshake (a ClientHello, no application bytes) with the probed dependencies on a TLS port, so an expired or mismatched certificate is seen from kwatch's pod.|active|
 activeProbeMonitor.dependencySlowMs|integer|1000|Monitors|Pro only. Connect time in milliseconds past which a probed dependency counts as slow from kwatch's pod; zero turns it off.|active|
+certExpiryDays|integer|14|Alerts|Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off.|active|

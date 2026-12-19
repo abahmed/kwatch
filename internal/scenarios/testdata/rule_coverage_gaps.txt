@@ -218,6 +218,8 @@ no-negative reason/StatefulSetRolloutStuck
 no-win reason/StorageObjectsHigh
 no-negative reason/StorageObjectsHigh
 no-negative reason/StsUnavailable
+no-win reason/TLSCertExpiring
+no-negative reason/TLSCertExpiring
 no-win reason/UnknownWaiting.
 no-win reason/VolumeAttachWaiting
 no-negative reason/VolumeAttachWaiting

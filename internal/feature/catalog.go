@@ -94,7 +94,7 @@ var definitions = []Definition{
 		Runtime, nil,
 	},
 	{
-		CertificateDetection, "Detect expired and invalid TLS certificates",
+		CertificateDetection, "Detect expired, expiring and invalid TLS certificates",
 		Runtime, nil,
 	},
 	{

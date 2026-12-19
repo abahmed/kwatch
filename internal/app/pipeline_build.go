@@ -12,6 +12,7 @@ import (
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/detectors"
 	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/flight"
 	"github.com/abahmed/kwatch/internal/incident"
@@ -181,7 +182,8 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 	// as the source has handed it over.
 	gate := pipeline.NewSyncGate(p.synced)
 	p.detectors = newDetectorRegistry(gate.Synced, p.fresh,
-		deps.entitlements, p.withheld)
+		deps.entitlements, p.withheld, detectors.WithCertWindow(
+			deps.runtime.Lifecycle().CertExpiry()))
 	return pipeline.NewEngine(pipeline.Dependencies{
 		Model:     p.model,
 		Detectors: p.detectors,

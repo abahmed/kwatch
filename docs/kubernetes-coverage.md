@@ -157,6 +157,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | CRD.NotEstablished | degraded | `CustomResourceDefinitionNotEstablished` | `condition_rules` |
 | CSRFailed | varies | `CertificateSigningRequestFailure` | `custom` |
 | Cert.Expired | degraded | `TLSCertExpired` | `config` |
+| Cert.Expiring | degraded | `TLSCertExpiring` | `cert_expiring` |
 | Certificate.Denied | degraded | `CertificateSigningRequestDenied` | `custom_kinds` |
 | Certificate.NotIssued | varies | `CertificateSigningRequestNotIssued` | `custom_kinds` |
 | ClaimFailed | varies | `PersistentVolumeClaimFailure`, `ResourceClaimFailure` | `condition_rules`, `custom`, `storage` |

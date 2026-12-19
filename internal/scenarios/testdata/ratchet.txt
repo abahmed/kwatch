@@ -119,6 +119,7 @@ certificate-expired found-high
 certificate-expired-ingress self
 certificate-expired-unused self
 certificate-expiring-app-crash self
+certificate-expiring-unrenewed self
 certificate-peer-expired-not-our-mounted-secret found-high
 chain-capped-at-three-steps found-high,found-likely
 chain-postgres-api-ingress found-high
@@ -1018,7 +1019,7 @@ webhook-ignore-on-pods-backend-gone self
 webhook-no-endpoints found-high
 webhook-shared-backend found-high,found-high
 webhook-timeout found-high
-webhook-tls-serving-cert-expired found-high,self
+webhook-tls-serving-cert-expired self,found-high
 webhook-tls-unknown-authority found-high
 webhook-v1-defaults-fail-closed-after-upgrade found-high
 wording-bad-rollout-config-key found-high

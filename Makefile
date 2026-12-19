@@ -256,6 +256,7 @@ verify-manifests:
 	@$(call tool_gate,helm,$(HELM)); \
 		$(HELM) lint deploy/chart && ./deploy/chart/test_helm.sh
 	./scripts/check-manifest-parity.sh
+	./scripts/check-deploy-full.sh
 	./scripts/check-release-consistency.sh
 	@command -v kubectl >/dev/null 2>&1 || { \
 		if [ "$${CI:-}" = true ]; then \
@@ -308,7 +309,9 @@ verify-catalogs:
 	$(GOCMD) run ./cmd/featurecatalog -output "$$tmp/feature.tsv" && \
 	cmp deploy/feature-catalog.tsv "$$tmp/feature.tsv" && \
 	$(GOCMD) run ./cmd/providercatalog -output "$$tmp/provider.tsv" && \
-	cmp deploy/provider-catalog.tsv "$$tmp/provider.tsv"
+	cmp deploy/provider-catalog.tsv "$$tmp/provider.tsv" && \
+	$(GOCMD) run ./cmd/accesscatalog -output "$$tmp/access.tsv" && \
+	cmp deploy/access.tsv "$$tmp/access.tsv"
 
 # Go lines added since the merge base with BASE (committed, staged and
 # unstaged) plus untracked Go files must fit in 80 columns.

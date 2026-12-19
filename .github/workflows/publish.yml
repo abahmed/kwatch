@@ -734,7 +734,8 @@ jobs:
           # Installer checksums: the manifests kwatch.sh fetches from
           # raw.githubusercontent.com/abahmed/kwatch/<tag>/, named by that
           # path and hashed from the tagged blobs (the bytes raw serves).
-          files=(deploy/config-catalog.tsv deploy/crd.yaml deploy/deploy-no-secrets.yaml
+          files=(deploy/access.tsv deploy/config-catalog.tsv deploy/crd.yaml
+            deploy/deploy-full.yaml deploy/deploy-no-secrets.yaml
             deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv)
           for f in "${files[@]}"; do
             sum=$(git show "$TAG:$f" | sha256sum | awk '{print $1}')
@@ -962,7 +963,8 @@ jobs:
             --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
             --certificate-identity-regexp='^https://github.com/abahmed/kwatch/.github/workflows/publish.yml@' \
             "$dir/SHA256SUMS"
-          files=(deploy/config-catalog.tsv deploy/crd.yaml deploy/deploy-no-secrets.yaml
+          files=(deploy/access.tsv deploy/config-catalog.tsv deploy/crd.yaml
+            deploy/deploy-full.yaml deploy/deploy-no-secrets.yaml
             deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv)
           expected="$(printf '%s\n' "${files[@]}" | sort | tr '\n' ' ')"
           test "$(awk '{print $2}' "$dir/SHA256SUMS" | sort | tr '\n' ' ')" = "$expected"

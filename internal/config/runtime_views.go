@@ -155,6 +155,12 @@ func (o LifecycleRuntime) OldProblem() time.Duration {
 	return o.values.oldProblem
 }
 
+// CertExpiry returns how long before its end a TLS certificate that
+// nothing renews is reported (certExpiryDays); zero is off.
+func (o LifecycleRuntime) CertExpiry() time.Duration {
+	return o.values.certExpiry
+}
+
 // LogLines reports whether a likely cause may be named from the last
 // error line (rootcause.logLines).
 func (o LifecycleRuntime) LogLines() bool { return o.values.logLines }

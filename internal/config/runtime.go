@@ -70,6 +70,7 @@ type runtimeLifecycle struct {
 	crdEnabled   bool
 	resync       time.Duration
 	oldProblem   time.Duration
+	certExpiry   time.Duration
 	logLines     bool
 }
 
@@ -134,6 +135,7 @@ func CompileRuntimeConfig(c *Config) RuntimeConfig {
 			resync:       time.Duration(c.ResyncSeconds) * time.Second,
 			oldProblem:   oldProblemHorizon(c.OldProblemDays),
 			logLines:     c.RootCause.LogLines,
+			certExpiry:   oldProblemHorizon(c.CertExpiryDays),
 		},
 		scope: runtimeScope{
 			allowedNamespaces:   cloneStrings(c.AllowedNamespaces),

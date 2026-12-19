@@ -64,6 +64,10 @@ func validateLifecycleSettings(cfg *Config) []error {
 		errs = append(errs, fmt.Errorf(
 			"oldProblemDays must be 0 (off) or a number of days"))
 	}
+	if cfg.CertExpiryDays < 0 {
+		errs = append(errs, fmt.Errorf(
+			"certExpiryDays must be 0 (off) or a number of days"))
+	}
 	if !validLogFormatter(cfg.App.LogFormatter) {
 		errs = append(errs, fmt.Errorf(
 			"app.logFormatter %q must be \"text\" or \"json\"",

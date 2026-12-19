@@ -228,10 +228,10 @@ func startSources(
 // treats every kind as fresh.
 func newDetectorRegistry(
 	synced, fresh func(inventory.Kind) bool, e feature.Entitlements,
-	withheld *feature.Withheld,
+	withheld *feature.Withheld, opts ...detectors.Option,
 ) *detection.Registry {
 	r := detection.NewRegistry(synced,
-		detectors.Entitled(e, withheld)...)
+		detectors.Entitled(e, withheld, opts...)...)
 	r.SetFresh(fresh)
 	return r
 }

@@ -145,6 +145,7 @@ const (
 // Certificates and control plane reasons.
 const (
 	TLSCertExpired               = "TLSCertExpired"
+	TLSCertExpiring              = "TLSCertExpiring"
 	APIServerUnavailable         = "APIServerUnavailable"
 	APIServerLatency             = "APIServerLatency"
 	SchedulerUnavailable         = "SchedulerUnavailable"
