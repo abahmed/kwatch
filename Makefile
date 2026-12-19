@@ -83,8 +83,10 @@ ALERT_QUALITY_ABLATION_TEST := $(GOTEST) -count=1 -timeout 600s \
 # the scenario replay.
 TEST_TIMEOUT ?= 30m
 # The scenario gate replays every labelled scenario under -race and grows
-# with the corpus, so it gets its own, longer limit.
-SCENARIOS_TIMEOUT ?= 50m
+# with the corpus, so it gets its own, longer limit. The staging day is
+# one replay of every scenario in a single log, so the gates shard cannot
+# be split further and takes as long as that replay does.
+SCENARIOS_TIMEOUT ?= 100m
 # SCENARIOS_FILTER picks a shard, e.g. -run '^TestScorecardGates$$' or
 # -skip '^TestScorecardGates$$'; CI runs the two shards in parallel.
 SCENARIOS_FILTER ?=
