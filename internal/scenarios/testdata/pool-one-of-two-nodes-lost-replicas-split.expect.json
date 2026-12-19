@@ -1,0 +1,13 @@
+{
+  "name": "pool-one-of-two-nodes-lost-replicas-split",
+  "description": "One of the two nodes of pool-b stops reporting; the replicas of three workloads on it go unready while those on the pool's other nodes serve.",
+  "root": "node//n3",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "nodepool//pool-b",
+    "node//n4",
+    "deployment/shop/api"
+  ],
+  "tail": "10m0s"
+}

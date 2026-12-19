@@ -27,6 +27,23 @@ func reachCases() []goldenCase {
 			return writeReach(
 				reach("shop.example.com", "/checkout", 1, 3))
 		}},
+		{"serves_ready", func() notification.Message {
+			return writeReach(
+				reach("shop.example.com", "/checkout", 3, 3))
+		}},
+		{"serves_bounded", func() notification.Message {
+			web := inventory.NewEntityID("gateway.networking.k8s.io",
+				"httproute", "shop", "web")
+			routed := reach("api.example.com", "", 3, 3)
+			routed.Source = web
+			return writeReach(
+				reach("shop.example.com", "/checkout", 3, 3),
+				reach("shop.example.com", "/cart", 3, 3), routed,
+				reach("a.example.com", "", 3, 3),
+				reach("b.example.com", "", 3, 3),
+				reach("c.example.com", "", 3, 3),
+				reach("d.example.com", "", 3, 3))
+		}},
 	}
 }
 

@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -82,4 +84,40 @@ func TestWriterSaysWhatWasAffectedOnlyWithImpact(t *testing.T) {
 	assert.Equal(t, Writer{}.Write(d, d.Incident.Resolved),
 		Writer{}.ForEdition(feature.ProEntitlements(), true).
 			Write(d, d.Incident.Resolved), "Pro is unchanged")
+}
+
+// An affected Ingress whose own finding says its TLS Secret is missing
+// still serves, with the wrong certificate: the sentence says that and
+// names the Secret, not "can't serve traffic".
+func TestImpactNamesTheMissingTLSSecretOfAnIngress(t *testing.T) {
+	ingress := inventory.CoreID(kube.KindIngress, "shop", "shop")
+	f := impactFacts(ingress, service("cart"))
+	f.members = []detection.Finding{{Entity: ingress,
+		Reason: reasons.IngressTLSSecretMissing,
+		Evidence: []detection.Evidence{
+			{Label: "tls secret", Value: "shop-tls"}}}}
+
+	var texts []string
+	for _, s := range impactSentences(f) {
+		texts = append(texts, s.text)
+	}
+
+	assert.Equal(t, []string{
+		"Ingress shop in shop serves HTTPS with the controller's default " +
+			"certificate: its TLS Secret shop-tls does not exist.",
+		"Service cart in shop can't serve traffic."}, texts)
+}
+
+// Without the Secret's name the exact wording has nothing to say: the
+// Ingress is told with the others.
+func TestImpactWithoutTheSecretNameKeepsThePlainSentence(t *testing.T) {
+	ingress := inventory.CoreID(kube.KindIngress, "shop", "shop")
+	f := impactFacts(ingress)
+	f.members = []detection.Finding{{Entity: ingress,
+		Reason: reasons.IngressTLSSecretMissing}}
+
+	got := impactSentences(f)
+
+	assert.Len(t, got, 1)
+	assert.Equal(t, "Ingress shop in shop can't serve traffic.", got[0].text)
 }

@@ -128,4 +128,6 @@ func TestReachOfListsAddressesDownFirstAndDropsBadHosts(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, "shop.example.com/checkout", got[0].Address)
 	assert.Equal(t, "shop.example.com", got[1].Address)
+	assert.Equal(t, "ingress storefront", got[0].Via,
+		"each address names what publishes it")
 }

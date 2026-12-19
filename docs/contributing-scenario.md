@@ -125,6 +125,22 @@ go test ./internal/scenarios -run TestScenarioRatchetHolds -update-ratchet
 A scenario that opts out of the first-message gate with `RevisesRoot` is
 still judged on its final root and still counts for the ratchet.
 
+## The stability ratchet
+
+`internal/scenarios/testdata/stability.txt` records the answer stability and
+honesty numbers the scorecard prints (cause changes per incident, wrong
+causes told, time to the first correct cause, coverage and selective
+accuracy). The scorecard gate "Answer stability and honesty vs recorded
+baseline" fails when one of them is worse, and also when one is better, so
+a gain is written down and cannot be given back later. After a change that
+should move them, regenerate the file and read the diff:
+
+```sh
+go test ./internal/scenarios -run TestScorecardGates -update-stability
+```
+
+A new scenario moves the numbers too, so it may need the same step.
+
 ## Restore parity
 
 Every other scenario test replays a log through one engine that never

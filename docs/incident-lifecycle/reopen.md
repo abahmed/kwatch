@@ -62,10 +62,65 @@ message that says "Nth time this week" reads the same count, so the
 timeline and the thread never give two numbers for one return. A blip
 nobody heard of, or an opening whose failures moved to another incident,
 is no time of its own; with no earlier time told the note gives no count
-("happened again (last time Mon 14:02 UTC)"). The dashboard's "failed
+("happened again (last time Mon 14:02 UTC)"). `RepeatCount`, the "Nth
+time in 2h" count, counts every return of the run, told or silent: a
+return inside the resolve hold that says nothing (`heldReturn`) is still a
+time, so the next told return gives the true number. The dashboard's "failed
 again N times" is another count on purpose: every opening kept, silent
 returns included, with no week. The note names when the last time was,
 never the ID of the incident the recurrence replaces and forgets.
+
+Keeps coming back (`recurring.go`). A failure that returns every 40
+minutes is too slow to flap (`FlapWindow`) and too regular to be news, yet
+each return said "failing again" and each recovery "healthy again". The
+third told return of a notification inside one run of returns (`RepeatCount`
+reaches `FlapCycles`, 3, each return within `RepageWindow` of the last
+resolve) is the last that speaks on its own. It is decided when that return
+is told, with its members back, and does three things:
+
+- One update says "keeps coming back: 3rd time in 2h" and that kwatch posts
+  news in this thread and lists it in the digest
+  (`Decision.KeepsComingBack`, sent once: `Delivery.recurringSaid` is
+  saved).
+- The incident falls to the digest tier and is marked demoted, like one that
+  only waits for the digest (`reassess`). Each later return is still told,
+  quietly: a short update in the same thread, "failing again: 4th time in
+  2h" (`Decision.RecurringReturn`, `threadNews`), at the digest tier. It is
+  never a new root message, a page or a mention. The digest lists the
+  incident among its ongoing problems, as "keeps coming back: 4 times in
+  2h" (a digest is not sent for it alone: it goes out with the next
+  digest, or once a day while it keeps coming back unchanged). A return that
+  comes inside the hold, before the incident resolved, is told the same
+  way (`recurringReturn`). Its resolve and a new cause go to its thread
+  as well.
+- It resolves only after twice `MaxHold`, at most `ReopenWindow`, of health
+  (`recurringHold`), the longest a return still counts as the same outage.
+  A quick flapper (`Flapping`) keeps its own single "flapping" update: its
+  returns are not told one by one.
+
+Which providers hear a recurring return: every one that heard the
+incident, as for any update, at the digest tier (marker, status `info`,
+route severity `info`). A chat with threads (Slack with a bot token)
+replies in the incident's thread. A provider without threads (a webhook,
+a plain chat channel) gets one more short message of the same
+conversation. Email threads it by header. A paging tool or an issue
+tracker updates the alert or issue it keeps by key with the lowered
+severity: the message is not a page (no `RaisesPage`, no page key) and a
+pager that keys on the incident does not open a new alert or ring again.
+Routes still apply: the namespace, owner and severity of a route match as
+for any update, and a provider that heard the opening keeps hearing the
+follow-ups. Browser alerts follow the issue level of the dashboard: a
+recurring incident is at the `digest` level, so only a browser set to tell
+Low issues hears the return.
+
+It reads returns that happened; it predicts nothing. It is not applied to:
+a held page (it is already held at notify and pages at most once more, see
+the flapper below), an incident whose tier a severity override fixes, one
+already at the digest tier, or a cluster set to no flapping
+(`NoFlapping`). It ends the moment the failure is not the one that came
+back: a current mode that no earlier occurrence had, or a failure worse than
+a notification (a page rule, lost traffic), makes `tierWhy` give the normal
+tier again and the incident rises as any does.
 
 How paging state works now:
 

@@ -34,8 +34,10 @@ func diskHogMovesNodes() scenario {
 			// The first node's pressure is told as the node's until
 			// the workload shows up on a second node.
 			RevisesRoot: true,
-			MustNotBlame: []string{"node//n3", "deployment/media/thumbs",
-				"deployment/media/api", "zone//zone-a"},
+			MustNotBlame: []string{
+				"node//n3", "deployment/media/thumbs", "deployment/media/api",
+				"zone//zone-a", "node//n2",
+			},
 			Tail: duration(15 * time.Minute),
 		},
 		build: buildDiskHog,

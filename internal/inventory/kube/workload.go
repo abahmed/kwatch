@@ -56,6 +56,9 @@ func (s workloadSchema[T]) Describe(obj any) (Description, bool) {
 			strings.Join(TemplateImages(template), "\n"))
 		attrs[AttrTemplateLabels] = inventory.Text(
 			labelText(template.Labels))
+		if parts := templatePartsText(template); parts != "" {
+			attrs[AttrTemplateParts] = inventory.Text(parts)
+		}
 		setHandlerSignals(attrs, template)
 		setTemplateCalls(attrs, workload.GetNamespace(), template)
 		rel.add(inventory.References,

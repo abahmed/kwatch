@@ -63,6 +63,7 @@ type runtimeLifecycle struct {
 	state        StateConfig
 	dashboard    Dashboard
 	alertmanager Alertmanager
+	observe      Observability
 	auditLog     AuditLogConfig
 	heartbeat    HeartbeatMonitor
 	weekly       WeeklySummary
@@ -125,6 +126,7 @@ func CompileRuntimeConfig(c *Config) RuntimeConfig {
 			state:        c.State,
 			dashboard:    c.Dashboard,
 			alertmanager: cloneAlertmanager(c.Alertmanager),
+			observe:      c.Observability,
 			auditLog:     c.AuditLog,
 			heartbeat:    c.HeartbeatMonitor,
 			weekly:       c.WeeklySummary,

@@ -18,6 +18,20 @@ var kindPlurals = map[inventory.Kind]string{
 	kube.KindPVC:           "volume claims",
 	kube.KindNetworkPolicy: "network policies",
 	kube.KindNode:          "nodes",
+
+	kube.KindEvent:           "events",
+	kube.KindQuota:           "resource quotas",
+	kube.KindLimitRange:      "limit ranges",
+	kube.KindEndpointSlice:   "endpoint slices",
+	kube.KindHelmRelease:     "helm releases",
+	kube.KindValidatingHook:  "validating webhooks",
+	kube.KindMutatingWebhook: "mutating webhooks",
+
+	kube.KindHPA:                "horizontal pod autoscalers",
+	kube.KindStorageClass:       "storage classes",
+	kube.KindPV:                 "persistent volumes",
+	kube.KindClusterRole:        "cluster roles",
+	kube.KindClusterRoleBinding: "cluster role bindings",
 }
 
 // UnverifiedScope names the objects of id's kind and namespace in plain

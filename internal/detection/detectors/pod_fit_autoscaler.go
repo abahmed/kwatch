@@ -30,11 +30,13 @@ type autoscalerSignal struct {
 // addingReasons say a node is on its way; blockedReasons say none is.
 // The first two of each are cluster-autoscaler's, the others Karpenter's
 // and the general scaling failure events. Karpenter's FailedScheduling
-// also says none is (kube.AutoscalerRefused).
+// also says none is (kube.AutoscalerRefused), and so does its
+// InsufficientCapacityError on a pod: the node it nominated for the pod
+// failed to launch.
 var (
 	addingReasons  = []string{kube.ReasonTriggeredScaleUp, kube.ReasonNominated}
 	blockedReasons = []string{kube.ReasonNotTriggerScaleUp,
-		"FailedScaleUp", "FailedScaling"}
+		"FailedScaleUp", "FailedScaling", "InsufficientCapacityError"}
 )
 
 // autoscalerOf reads the newest autoscaler event on the pod within the

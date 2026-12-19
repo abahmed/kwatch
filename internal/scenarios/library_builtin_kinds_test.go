@@ -105,12 +105,14 @@ func resourceClaimUnallocated() scenario {
 	return scenario{
 		expect: expectation{
 			Name: "resourceclaim-unallocated-pod-pending",
-			// The scheduler message is named before the claim it is about.
-			RevisesRoot: true,
 			Description: "A pod waits for a device claim the scheduler " +
 				"could not allocate.",
 			Root: "resourceclaim/ml/gpu-claim",
 			Tier: "notify", MaxMessages: 2, Tail: duration(10 * time.Minute),
+			// The scheduler names the claim, so it is the cause from the
+			// first message and the scheduler is never blamed.
+			MustNotBlame: []string{
+				"scheduling//cannot allocate all claims"},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))

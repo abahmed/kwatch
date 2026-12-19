@@ -51,7 +51,7 @@ func (w *historyWriter) flushChanges() bool {
 		record := changeRecord{Change: change,
 			ChangeSet: ids[changeKey(change.Entity.String(), change.At)]}
 		if change.Deleted {
-			record.Gone = w.model.GoneAttributes(change.Entity)
+			record.Gone = w.goneOf(change.Entity)
 		}
 		records = append(records, record)
 	}

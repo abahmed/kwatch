@@ -49,3 +49,21 @@ func segmentNames(entry, driver string) bool {
 	}
 	return false
 }
+
+// errorNamesDriver reports an agent that registers the storage driver
+// the effect's mount error names: the kubelet's own words name what the
+// agent does, which is as specific as naming the agent itself. A
+// DaemonSet registers what its pods or its template's arguments name.
+func (v *view) errorNamesDriver(agent, effect inventory.EntityID) bool {
+	driver := v.driverIn(effect)
+	switch {
+	case driver == "":
+		return false
+	case agent.Kind != kube.KindDaemonSet:
+		return v.registersDriver(agent, driver)
+	case v.anyRegisters(rootcause.OwnedPods(v.s.Model, agent), driver):
+		return true
+	}
+	e, ok := v.s.Model.Entity(agent)
+	return ok && namesDriverIn(attrText(e, kube.AttrTemplateQuoted), driver)
+}

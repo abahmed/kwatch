@@ -73,13 +73,33 @@ func RuledOutOf(p Incident, report []Section, quiet string) RuledOut {
 	}
 	out := RuledOut{Also: level == rootcause.LevelPossible,
 		Unchecked: uncheckedOf(report)}
+	checked := withoutFailingKinds(p)
 	for _, item := range checkedItems {
-		if words := item.words(p.Checked, out.Also); words != "" {
+		if words := item.words(checked, out.Also); words != "" {
 			out.Fine = append(out.Fine, words)
 		}
 	}
 	if quiet != "" && !out.Also {
 		out.Fine = append(out.Fine, quiet)
+	}
+	return out
+}
+
+// withoutFailingKinds is p.Checked less the kinds that have a failing
+// member: an object kind is not "fine" while one of its own fails, whatever
+// was reached without a finding when the check ran.
+func withoutFailingKinds(p Incident) []string {
+	failing := map[string]bool{}
+	for _, f := range p.Members {
+		if !f.Advisory {
+			failing[string(f.Entity.Kind)] = true
+		}
+	}
+	var out []string
+	for _, c := range p.Checked {
+		if !failing[c] {
+			out = append(out, c)
+		}
 	}
 	return out
 }

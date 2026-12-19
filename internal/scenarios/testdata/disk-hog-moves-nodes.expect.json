@@ -9,7 +9,8 @@
     "node//n3",
     "deployment/media/thumbs",
     "deployment/media/api",
-    "zone//zone-a"
+    "zone//zone-a",
+    "node//n2"
   ],
   "revisesRoot": true,
   "tail": "15m0s"

@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // A failure often travels. A database runs out of memory, the API that
@@ -205,8 +206,8 @@ func (cx *chainCtx) grow(s scored) {
 // trusted reports whether a cause is still above the floor after depth
 // steps of ChainDecay.
 func (cx *chainCtx) trusted(s scored, depth int) bool {
-	return s.confidence*math.Pow(ChainDecay, float64(depth)) >=
-		ConfidenceFloor
+	return rootcause.AtLeast(
+		s.confidence*math.Pow(ChainDecay, float64(depth)), ConfidenceFloor)
 }
 
 // step reaches edge.to from list[from], takes the failures there, and

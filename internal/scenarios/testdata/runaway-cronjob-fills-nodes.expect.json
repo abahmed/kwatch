@@ -7,7 +7,8 @@
   "mustNotBlame": [
     "deployment/shop/service-a",
     "deployment/service-c/invoices",
-    "deployment/media/transcode"
+    "deployment/media/transcode",
+    "scheduling//Too many pods"
   ],
   "tail": "10m0s"
 }

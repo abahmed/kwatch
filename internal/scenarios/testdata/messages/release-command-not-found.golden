@@ -1,14 +1,14 @@
 10:03:15 settled
-🟠 api in shop (prod-eu-1) cannot start (run container error). Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in shop: api: command unset → /app/serve at 10:02 UTC. It fails with "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to…". To see the pod's state and events, run kubectl describe pods api- -n shop
-🟠 api in shop (prod-eu-1) cannot start (run container error).
-| 🟠 **api** in **shop** (**prod-eu-1**) cannot start (run container error).
-| Cause not found yet: its node and registry are healthy and unchanged.
-| In the last 30 minutes in shop: api: command unset → /app/serve at 10:02 UTC.
+🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release. The release changed the command to /app/serve. It fails with "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to…". Fix: change command of container app in deployment/api (now /app/serve). To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release.
+| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release.
+| The release changed the command to /app/serve.
 | It fails with
 | ```
 | failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to…
 | ```
-| To see the pod's state and events, run
+| Fix: change command of container app in deployment/api (now /app/serve).
+| To see the rollout state, run
 | ```
-| kubectl describe pods api- -n shop
+| kubectl rollout status deployment/api -n shop
 | ```

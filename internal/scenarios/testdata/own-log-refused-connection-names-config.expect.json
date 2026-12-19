@@ -1,0 +1,12 @@
+{
+  "name": "own-log-refused-connection-names-config",
+  "description": "A new Deployment exits at start with \"invalid configuration\" followed by a refused connection to a database address; the cause stays unstated.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "zone//zone-a"
+  ]
+}

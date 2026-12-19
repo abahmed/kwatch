@@ -16,6 +16,7 @@ func schedulingScenarios() []scenario {
 	return []scenario{
 		schedulerInsufficientMemory(), pvcPendingImmediate(),
 		pvcWaitForFirstConsumer(), cronJobInvalidSchedule(),
+		podSlotBurstFinishes(),
 	}
 }
 

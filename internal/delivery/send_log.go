@@ -107,6 +107,8 @@ func describeJob(job deliverJob) (kind, placement string) {
 	switch {
 	case m.IsSummary():
 		return "summary", "root"
+	case m.Confirmation:
+		return "confirmation", "edit"
 	case m.Resolved():
 		return "resolve", resolvePlacement(m)
 	case m.Opens || m.Revision <= 1:

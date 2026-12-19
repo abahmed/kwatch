@@ -1,0 +1,11 @@
+{
+  "name": "node-clock-event-app-crash",
+  "description": "A node problem detector logs an NTP warning on a node while an app there crashes on its own error; the node is not blamed.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

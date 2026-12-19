@@ -53,6 +53,25 @@ type Case struct {
 	// rootcause.Confirmed: the message says kwatch could not confirm a
 	// cause and names the candidate only as a possibility.
 	Unconfirmed bool `json:"unconfirmed,omitempty"`
+	// Self is true when the labelled root is the failing entity itself
+	// and the engine agreed, naming no cause outside it. An outside
+	// candidate weighed and dropped does not make it an upstream case:
+	// the label says no cause outside it exists, so dropping it was
+	// right. A wrong root or a stated cause is never a self case.
+	Self bool `json:"self,omitempty"`
+	// Concrete is a Self case whose own message gives a concrete
+	// failure: a quoted error, or no "cause not found" sentence because
+	// the lead already says what is wrong.
+	Concrete bool `json:"concrete,omitempty"`
+	// ClassStated is true when a message states a class-level cause
+	// ("Likely cause: a defect in the program's own code") read from
+	// the error line. It names a kind of cause, not a specific one, so
+	// Stated does not count it.
+	ClassStated bool `json:"classStated,omitempty"`
+	// StatesState is a Self case whose own message states the object's
+	// own failing condition (a certificate expired, a webhook backend
+	// gone) with neither a "cause not found" sentence nor a class cause.
+	StatesState bool `json:"statesState,omitempty"`
 }
 
 // Stated reports whether the engine stated a cause for the case: one
@@ -186,14 +205,14 @@ func (a Accuracy) Calibrated() bool {
 
 // confidenceEpsilon keeps a score that is 0.7 up to rounding (0.6999999)
 // in the 0.70 level, as the calibration buckets do.
-const confidenceEpsilon = 1e-9
+const confidenceEpsilon = rootcause.ScoreEpsilon
 
 // ConfidenceLevel names the level a confidence is stated at.
 func ConfidenceLevel(confidence float64) string {
 	if confidence <= 0 {
 		return LevelNone
 	}
-	return string(rootcause.LevelOf(confidence + confidenceEpsilon))
+	return string(rootcause.LevelOf(confidence))
 }
 
 // ScoreCases measures root-cause accuracy and calibration.

@@ -5,6 +5,7 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "horizontalpodautoscaler/shop/service-a"
+    "horizontalpodautoscaler/shop/service-a",
+    "apiservice//v1beta1.metrics.k8s.io"
   ]
 }

@@ -8,6 +8,18 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
+// knownOnset is when the earliest failure of ids began, unknown when it
+// is stamped at the moment kwatch started watching: a first list or a
+// relist gives every object it finds the same time, so that moment says
+// when kwatch noticed, never that the failures began together.
+func (v *view) knownOnset(ids []inventory.EntityID) timeValue {
+	at := v.earliestSince(ids)
+	if !at.ok || v.observedAtStart(at.t) {
+		return timeValue{}
+	}
+	return at
+}
+
 // onsetSpread is the workloads among effects whose start is known and
 // how far apart the first and the last of those starts are. A workload
 // starts when its earliest failing effect does.
@@ -16,7 +28,7 @@ func (v *view) onsetSpread(
 ) (workloads int, spread time.Duration) {
 	starts := map[inventory.EntityID]time.Time{}
 	for _, effect := range effects {
-		at := v.earliestSince([]inventory.EntityID{effect})
+		at := v.knownOnset([]inventory.EntityID{effect})
 		if !at.ok {
 			continue
 		}

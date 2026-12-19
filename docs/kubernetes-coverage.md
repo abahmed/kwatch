@@ -93,6 +93,45 @@ Watch modes: `full` keeps the whole object, `hashed` keeps a content hash, `stat
 
 Helm's release Secrets (type `helm.sh/release.v1`) are left out of the Secret watch and watched for their labels only (`metadata`), never their payload; with `watch.secrets: false` they are not watched either.
 
+## Tools
+
+kwatch reads these tools when they are installed, as evidence for its own incidents; they raise no alert of their own. `/health` lists the installed ones under `coverage.tools` as `read`, or `not_readable` when kwatch's role cannot list their kinds. The default role grants read-only list/watch on the kinds below; `rbac.tools=false` leaves them out. Gatekeeper constraints have a kind per template, which no fixed role can name: they are read with `rbac.mode=full`. A metrics or log backend kwatch found but may not read without credentials is listed as `needs_config` (see `observability` in the configuration).
+
+| Tool | API group | What kwatch reads |
+|:--|:--|:--|
+| Argo CD | argoproj.io | the commits each application deployed |
+| Argo Rollouts | argoproj.io | whether each rollout is failing |
+| AWS Controllers for Kubernetes | services.k8s.aws | the secret or configmap each fieldexport makes |
+| cert-manager | cert-manager.io | the secret each certificate makes |
+| Chaos Mesh | chaos-mesh.org | the pods each chaos experiment acts on |
+| CloudNativePG | postgresql.cnpg.io | whether each cluster is failing |
+| Config Connector | iam.cnrm.cloud.google.com | the secret each iamserviceaccountkey makes |
+| Contour | projectcontour.io | whether each httpproxy is failing |
+| Crossplane | pkg.crossplane.io | the secret each object of any group that names one in spec.writeConnectionSecretToRef makes |
+| Elastic Cloud on Kubernetes | elasticsearch.k8s.elastic.co | whether each elasticsearch is failing; whether each elasticsearch is failing |
+| Elastic Cloud on Kubernetes (Kibana) | kibana.k8s.elastic.co | whether each kibana is failing |
+| External Secrets Operator | external-secrets.io | the secret each externalsecret makes |
+| Flagger | flagger.app | whether each canary is failing |
+| Flux (Kustomization) | kustomize.toolkit.fluxcd.io | the commits each kustomization deployed |
+| Flux (sources) | source.toolkit.fluxcd.io | the repository each gitrepository names |
+| Kyverno | kyverno.io | the policy its refusals name |
+| Longhorn | longhorn.io | whether each volume is failing |
+| MongoDB Community Operator | mongodbcommunity.mongodb.com | whether each mongodbcommunity is failing |
+| OPA Gatekeeper | templates.gatekeeper.sh | the policy its refusals name |
+| Percona Server for MongoDB Operator | psmdb.percona.com | whether each perconaservermongodb is failing |
+| Percona XtraDB Cluster Operator | pxc.percona.com | whether each perconaxtradbcluster is failing |
+| Postgres Operator | acid.zalan.do | whether each postgresql is failing |
+| Rook Ceph | ceph.rook.io | whether each cephcluster is failing; whether each cephcluster is failing |
+| Sealed Secrets | bitnami.com | the secret each sealedsecret makes |
+| Secrets Store CSI driver | secrets-store.csi.x-k8s.io | the secretproviderclass each pod volume names |
+| system-upgrade-controller | upgrade.cattle.io | the nodes each upgrade plan acts on |
+| tofu-controller | infra.contrib.fluxcd.io | the secret each terraform makes |
+| Traefik | traefik.io | the services each ingressroute routes to; the services each ingressroutetcp routes to; the services each ingressrouteudp routes to |
+| Traefik (legacy API) | traefik.containo.us | the services each ingressroute routes to; the services each ingressroutetcp routes to; the services each ingressrouteudp routes to |
+| Vault Secrets Operator | secrets.hashicorp.com | the secret each vaultstaticsecret makes; the secret each vaultdynamicsecret makes; the secret each vaultpkisecret makes |
+
+Any other custom resource is read too when its CRD declares a printer column named Status, State, Phase, Health or Ready that points under `.status`: a value of Failed, Failure, Error, Errored, Degraded, Invalid, CrashLoopBackOff, Unhealthy, red or HEALTH_ERR counts as not ready, with the sibling Message or Reason column as the explanation. A kind that reports a Ready condition, or has an entry above, is read from that instead.
+
 ## Failure modes
 
 Health is taken from the severity each detector assigns: warning is degraded, critical is failing; `varies` means the severity depends on the observation.
@@ -210,7 +249,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | NetworkPolicy | degraded | `RestrictiveNetworkPolicy` | `network` |
 | NetworkUnavailable | failing | `NetworkUnavailable` | `condition_rules` |
 | NoEndpoints | failing | `ServiceNoEndpoints` | `network`, `service_selector` |
-| Node.Condition | varies | `NodeCondition.` | `node_conditions` |
+| Node.Condition | varies | `NodeCondition.` | `node_conditions`, `node_signal_events` |
 | NotReady | varies | `ContainersNotReady`, `NodeNotReady`, `NotReady` | `node`, `pod` |
 | NotReady.Never | varies | `WorkloadNeverReady` | `workload_never_ready` |
 | NotReconciling | degraded | `CustomResourceFailure`, `GenerationLagging` | `custom`, `generic` |

@@ -1,0 +1,11 @@
+{
+  "name": "networkpolicy-blocks-noisy-throttled-backend",
+  "description": "A default-deny policy times out calls to a Service whose workload is always CPU throttled.",
+  "root": "networkpolicy/shop/deny-all",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/ledger",
+    "node//n1"
+  ]
+}

@@ -1,0 +1,15 @@
+10:36:15 settled
+🟠 api in web (prod-eu-1) has waited two minutes for a node because node n2 was removed at 10:33 UTC and no other node has room. The scheduler says "0/2 nodes are available: 2 Insufficient cpu." Replicas that do not depend on it are healthy. To see the pods' state and events, run kubectl describe pods api- -n web
+🟠 api in web (prod-eu-1) has waited two minutes for a node because node n2 was removed at 10:33 UTC and no other node has room.
+| 🟠 **api** in **web** (**prod-eu-1**) has waited two minutes for a node because node n2 was removed at 10:33 UTC and no other node has room.
+| The scheduler says `0/2 nodes are available: 2 Insufficient cpu.`
+| Replicas that do not depend on it are healthy.
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods api- -n web
+| ```
+10:37:30 material change
+🟠 api in web (prod-eu-1) has only 2 of 3 replicas ready because node n2 was removed and no other node has room. The scheduler says "0/2 nodes are available: 2 Insufficient cpu."
+🟠 api in web (prod-eu-1) has only 2 of 3 replicas ready because node n2 was removed and no other node has room.
+| 🟠 **api** in **web** (**prod-eu-1**) has only 2 of 3 replicas ready because node n2 was removed and no other node has room.
+| The scheduler says `0/2 nodes are available: 2 Insufficient cpu.`

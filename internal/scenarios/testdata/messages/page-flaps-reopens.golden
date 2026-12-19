@@ -13,9 +13,9 @@
 | ✅ Node n1 (**prod-eu-1**) is ready again.
 | It was down for three minutes.
 10:16:40 failing again
-🟠 Node n1 (prod-eu-1) is failing again: 2nd time in two hours. It reports "container runtime is restarting".
-🟠 Node n1 (prod-eu-1) is failing again: 2nd time in two hours.
-| 🟠 Node n1 (**prod-eu-1**) is failing again: 2nd time in two hours.
+🟠 Node n1 (prod-eu-1) is failing again eight minutes after it recovered: 2nd time in two hours. It reports "container runtime is restarting".
+🟠 Node n1 (prod-eu-1) is failing again eight minutes after it recovered: 2nd time in two hours.
+| 🟠 Node n1 (**prod-eu-1**) is failing again eight minutes after it recovered: 2nd time in two hours.
 | It reports `container runtime is restarting`.
 10:19:25 material change
 🔴 Node n1 (prod-eu-1) has not been ready for about two minutes. This is now critical. It reports "container runtime is restarting".

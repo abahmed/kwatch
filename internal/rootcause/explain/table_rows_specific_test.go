@@ -248,15 +248,19 @@ func TestTableRows(t *testing.T) {
 		leaseRowCases, missingServiceRowCases, removedServiceRowCases,
 		preemptionRowCases,
 		initWaitRowCases, finalizerRowCases, storageRowCases,
-		runConfigRowCases, policyAdmitRowCases, claimRowCases,
-		volumeRowCases, controllerRowCases, accountRowCases,
+		runConfigRowCases, policyAdmitRowCases, claimRowCases, toolRowCases,
+		toolChainRowCases, toolControllerRowCases,
+		volumeRowCases, accountRowCases,
 		pullRowCases, diskRowCases, grantRowCases, dependencyLogRowCases,
-		backendNotReadyRowCases, pullThrottleRowCases, helmRowCases,
+		backendNotReadyRowCases, backendSaturatedRowCases,
+		pullThrottleRowCases, helmRowCases,
 		gapRowCases, dnsConfigRowCases, roleTokenRowCases,
 		schedulerNamesRowCases, peerRowCases, refusalRowCases,
 		serviceDefectRowCases, isolationRowCases, addressHolderRowCases,
 		dnsServingRowCases, memoryHogRowCases, resolverRowCases,
-		namedStorageRowCases, zoneSplitRowCases, injectedRowCases}
+		namedStorageRowCases, zoneSplitRowCases, injectedRowCases,
+		probeDegradedRowCases, ownLogRowCases, apiThrottleRowCases,
+		podSlotRowCases, unreadyCallerRowCases}
 	tested := map[string]bool{}
 	for _, group := range groups {
 		for _, tc := range group {

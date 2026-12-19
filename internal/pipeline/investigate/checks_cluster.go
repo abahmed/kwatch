@@ -123,8 +123,7 @@ func servicesOf(
 	}
 	var out []inventory.EntityID
 	for _, pod := range incidentPods(model, p) {
-		out = append(out, relatedOf(model, pod, inventory.Selects,
-			inventory.Incoming, kube.KindService)...)
+		out = append(out, kube.SelectingServices(model, pod)...)
 	}
 	if p.Root.Kind == kube.KindIngress {
 		out = append(out, relatedOf(model, p.Root, inventory.RoutesTo,
@@ -161,8 +160,8 @@ func serviceSection(
 	sec.fact("Type", textOf(e, kube.AttrServiceType))
 	sec.fact("Selector", textOf(e, kube.AttrSelector))
 	sec.fact("Ports", textOf(e, kube.AttrPorts))
-	sec.fact("Selected pods", strconv.Itoa(len(relatedOf(s.Model, svc,
-		inventory.Selects, inventory.Outgoing, kube.KindPod))))
+	sec.fact("Selected pods", strconv.Itoa(
+		len(kube.SelectedPodsOf(s.Model, svc))))
 	if ready, ok := readyEndpoints(ctx, s, svc); ok {
 		sec.fact("Ready endpoints", strconv.Itoa(ready))
 	}

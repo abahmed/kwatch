@@ -61,7 +61,10 @@ func metricsAPIHPAs() scenario {
 				"read CPU metrics.",
 			Root: "deployment/kube-system/metrics-server",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"horizontalpodautoscaler/shop/service-a"},
+			// The APIService reads Available and fronts the crashing
+			// backend: it is neither the cause nor a hedge for it.
+			MustNotBlame: []string{"horizontalpodautoscaler/shop/service-a",
+				"apiservice//v1beta1.metrics.k8s.io"},
 		},
 		build: buildMetricsAPIHPAs,
 	}

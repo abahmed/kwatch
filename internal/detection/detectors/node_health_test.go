@@ -135,3 +135,24 @@ func TestNodeSandboxFindingBeginsAtTheFirstFailure(t *testing.T) {
 	require.Len(t, node, 1)
 	assert.Equal(t, first, node[0].Since)
 }
+
+// Pods that failed to get an address and then got one are past their
+// network, even when they are not ready for another reason (an init
+// container waiting on a dependency): the node's pool is not empty.
+func TestNodeSandboxFailuresOfPodsThatGotAnAddressAreOver(t *testing.T) {
+	model := newTestModel()
+	sandboxPods(model, ipExhaustedMessage, ipExhaustedMessage,
+		ipExhaustedMessage)
+	for i := range 3 {
+		id := inventory.EntityID{Kind: kube.KindPod, Namespace: "default",
+			Name: fmt.Sprintf("app-%d", i)}
+		observeEntity(model, id, podNodeNow, map[string]inventory.Value{
+			kube.AttrPhase: inventory.Text("Pending"),
+			kube.AttrPodIP: inventory.Text(fmt.Sprintf("10.0.0.%d", i+1)),
+		})
+	}
+
+	for _, f := range detectNode(model) {
+		assert.NotEqual(t, reasons.NodePodIPExhausted, f.Reason)
+	}
+}

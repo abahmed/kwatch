@@ -36,6 +36,10 @@ type causeMemory struct {
 	candidate string
 	since     time.Time
 	held      bool
+	// ownTold are the "root=reason" pairs of the root's own findings
+	// that were members when a message was sent (noteOwnTold). Not
+	// persisted, as Incident.causeFindings.
+	ownTold map[string]struct{}
 }
 
 func causeHash(id string) string {
@@ -50,6 +54,22 @@ func (c *causeMemory) note(id string, now time.Time) {
 		return
 	}
 	c.held = now.After(c.since) && now.Sub(c.since) >= CauseHold
+}
+
+// holdDue is when the candidate cause has held for CauseHold and so
+// becomes news, while that is awaited: a cause never told, seen now, that
+// differs from the one told last. Without a timer for it the news came
+// at the first evaluation after that moment, whichever wake came by.
+func (c *causeMemory) holdDue() (time.Time, bool) {
+	if !c.known || c.last == "" || c.held || c.since.IsZero() ||
+		c.candidate == c.last {
+		return time.Time{}, false
+	}
+	if c.candidate != "" &&
+		slices.Contains(c.told, causeHash(c.candidate)) {
+		return time.Time{}, false
+	}
+	return c.since.Add(CauseHold), true
 }
 
 // part is the cause identity the fingerprint reads for id, the cause now.
@@ -98,6 +118,7 @@ const selfCause = "self:"
 
 // recordCause keeps the cause of the message p sends now as told.
 func (p *Incident) recordCause() {
+	p.noteOwnTold()
 	id := causeIdentity(p)
 	p.causes.record(id)
 	if id == "" && p.Cause != nil {

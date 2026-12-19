@@ -16,8 +16,13 @@ import (
 // one would read as news in the first update after the restart.
 
 // savedAdvisoryKeys are the keys of p's risks for its record, sorted,
-// at most maxSavedMembers.
+// at most maxSavedMembers. Like savedMembers, a restored incident with
+// no live member yet keeps the risks it was saved with, so a second
+// restart inside the restore grace does not forget them.
 func savedAdvisoryKeys(p *Incident) []detection.Key {
+	if len(p.Members) == 0 && p.restored {
+		return slices.Clone(p.formerAdvisories)
+	}
 	var out []detection.Key
 	for key, s := range p.Members {
 		if s.Advisory {

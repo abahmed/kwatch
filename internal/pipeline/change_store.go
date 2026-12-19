@@ -123,10 +123,15 @@ func persistsChange(change inventory.Change) bool {
 	if change.Deleted && persistsDeletion(change.Entity) {
 		return true
 	}
-	if !persistedKinds[change.Entity.Kind] {
-		return false
+	if persistedKinds[change.Entity.Kind] {
+		return len(change.Fields) > 0 || change.Created || change.Deleted
 	}
-	return len(change.Fields) > 0 || change.Created || change.Deleted
+	// A custom resource keeps only its field edits: an operator's object
+	// that fails after its spec was edited is its own cause, and nothing
+	// lists the edit again after a restart. Its creations and status
+	// writes churn (certificate requests, node claims, backups) and would
+	// crowd real edits out of the restored history.
+	return change.Entity.Group != "" && len(change.Fields) > 0
 }
 
 // persistsDeletion reports a deletion worth keeping across a restart:

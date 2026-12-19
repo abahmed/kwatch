@@ -167,7 +167,11 @@ func noteSentences(d incident.Decision, f caseFacts) []sentence {
 		return append(append(updateSentences(f),
 			freshEvidenceSentences(f)...), completedChainSentences(f)...)
 	}
-	return append(append(append(append(append(leadSentences(f),
+	lead := listedReturnLead(f)
+	if lead == nil {
+		lead = leadSentences(f)
+	}
+	return append(append(append(append(append(lead,
 		causedBySentences(f)...), alertFiredSentences(f)...),
 		confirmedSentences(f)...), writeAll(f, noteWriters)...),
 		append(ackAnnouncedSentences(f), historySentences(f)...)...)

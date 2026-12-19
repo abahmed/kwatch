@@ -11,7 +11,7 @@ import (
 func initCrashPageScenarios() []scenario {
 	return []scenario{initCrashLoopPagesForHours(),
 		initCrashCallsDownService(), crashLoopPodReplaced(),
-		initFetchFromUnpullableBackend()}
+		initFetchFromUnpullableBackend(), initFetchBackendPullFlaps()}
 }
 
 // initCrashLoopPagesForHours: both replicas of a routed Deployment are

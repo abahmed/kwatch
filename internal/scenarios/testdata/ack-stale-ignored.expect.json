@@ -3,7 +3,7 @@
   "description": "A crash-looping Deployment carries an ack annotation left over from an earlier incident; the new incident is not acknowledged and still reminds.",
   "root": "deployment/shop/service-b",
   "tier": "notify",
-  "maxMessages": 2,
+  "maxMessages": 9,
   "mustNotBlame": [
     "node//n1"
   ],

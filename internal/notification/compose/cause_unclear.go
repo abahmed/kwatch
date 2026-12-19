@@ -14,15 +14,27 @@ import (
 // floor although the failure could have one upstream: the root is the
 // failing object itself and candidates outside it were weighed and
 // dropped. Without a root finding checkedSentences speak instead, and
-// a cause, however hedged, is a cause.
+// a cause, however hedged, is a cause. It stays silent when the root's
+// own finding carries evidence (namesOwnReason): the lead already says
+// why the object fails, and "not clear yet" would contradict it.
 func unclearSentences(f caseFacts) []sentence {
 	p := f.p
+	own := rootFinding(p, f.members)
 	if p.Cause != nil || f.possible != nil || !p.CauseUnclear ||
-		toldCause(f) || readCause(f) ||
-		rootFinding(p, f.members) == nil {
+		toldCause(f) || readCause(f) || own == nil ||
+		namesOwnReason(*own) {
 		return nil
 	}
 	return []sentence{{part: partCause, text: "The cause is not clear yet."}}
+}
+
+// namesOwnReason reports a finding that carries the observations of
+// its own failure (a finalizer that holds a deletion, a condition
+// reason, a missing class): the lead sentence then tells the reason, so
+// no sentence says the cause is unknown. A finding with no evidence
+// states only that something is wrong, and the cause stays unclear.
+func namesOwnReason(own detection.Finding) bool {
+	return len(own.Evidence) > 0
 }
 
 // checkedWords name, for a reader, what an upstream kind is to the
@@ -63,6 +75,9 @@ func checkedSentences(f caseFacts) []sentence {
 	}
 	if text, ok := timeoutSentence(f); ok {
 		return append([]sentence{{part: partCause, text: text}}, recent...)
+	}
+	if ownStateKnown(f) {
+		return recent
 	}
 	next := "."
 	if lookAtTheApp(f, len(recent) > 0) {

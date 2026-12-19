@@ -1,0 +1,17 @@
+{
+  "name": "dns-oom-limit-cause-not-dns-or-clients",
+  "description": "Both CoreDNS pods are OOM-killed at a 70Mi limit and clients in two namespaces fail to resolve names.",
+  "root": "deployment/kube-system/coredns",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "cluster-dns//cluster-dns",
+    "deployment/shop/cart",
+    "deployment/service-c/invoices",
+    "service/shop/db",
+    "service/service-c/service-b-api",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "5m0s"
+}

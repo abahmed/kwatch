@@ -27,3 +27,15 @@ func (v *view) evictedPodModes(id inventory.EntityID) []modeHealth {
 	}
 	return out
 }
+
+// evictedVerdicts are the eviction verdict of an effect's pod, read for
+// the pod and for each of its containers. A container of an evicted
+// pod exits because the kubelet stopped it, so a row whose Unless
+// names ModeEvicted (a rollout) does not take that exit as a failure
+// of the pod's template.
+func (v *view) evictedVerdicts(id inventory.EntityID) []detection.Mode {
+	if pod, ok := v.unitOf(id); ok && v.s.evicted(pod) {
+		return []detection.Mode{detection.ModeEvicted}
+	}
+	return nil
+}

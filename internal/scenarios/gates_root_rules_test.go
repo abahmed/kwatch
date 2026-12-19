@@ -50,10 +50,15 @@ func TestFoundLineSaysHowRootsWereFound(t *testing.T) {
 	line := foundLine(accuracy, []verdict{
 		{expect: expectation{RevisesRoot: true},
 			announcedWrong: []string{"x"}},
+		{announcedWrong: []string{"y"}},
+		{expect: expectation{RevisesRoot: true}},
+		{expect: expectation{RevisesRoot: true}},
+		{},
 	})
 	for _, want := range []string{"1 with a stated cause",
 		"1 by falling back", "1 by stating no cause",
-		"1 scenarios, 1 of them labelled"} {
+		"2 scenarios, 1 of them labelled",
+		"2 other revision labels never apply"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("line = %q, want %q", line, want)
 		}

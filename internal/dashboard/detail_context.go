@@ -84,6 +84,7 @@ func (s *Server) detailOf(
 // here and counted in d.Truncated when entries were left out.
 func (c detailContext) addContext(d *IncidentDetail, p incident.Incident) {
 	d.Fix = string(p.Fix)
+	d.Recovery = recoveryOf(p)
 	d.Similar = c.similar
 	d.SimilarIssues = c.similarRefs
 	d.SeenBefore = seenBefore(p, c.now, c.known)

@@ -1,0 +1,12 @@
+10:03:15 settled
+🟠 ClusterIssuer corp-ca (prod-eu-1) is not ready: "Failed to register ACME account: 429 too many requests". To see the object's state and events, run kubectl describe certificate api-tls -n shop
+🟠 ClusterIssuer corp-ca (prod-eu-1) is not ready: "Failed to register ACME account: 429 too many requests".
+| 🟠 ClusterIssuer **corp-ca** (**prod-eu-1**) is not ready: `Failed to register ACME account: 429 too many requests`.
+| To see the object's state and events, run
+| ```
+| kubectl describe certificate api-tls -n shop
+| ```
+10:10:00 material change
+🟠 ClusterIssuer corp-ca (prod-eu-1) is now also affecting api-service in shop: it has been Pending since it was scheduled.
+🟠 ClusterIssuer corp-ca (prod-eu-1) is now also affecting api-service in shop: it has been Pending since it was scheduled.
+| 🟠 ClusterIssuer **corp-ca** (**prod-eu-1**) is now also affecting **api-service** in shop: it has been Pending since it was scheduled.

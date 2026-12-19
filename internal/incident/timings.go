@@ -112,6 +112,11 @@ const (
 	// RepageWindow). It is shorter than RepageWindow, so an unrelated
 	// outage hours later is not one more message in an old thread.
 	ReopenWindow = time.Hour
+	// ConfirmWindow is how long a recovered incident must stay healthy
+	// to be marked "fix confirmed". It is shorter than ReopenWindow: a
+	// failure that returns inside it is a recovery that did not hold,
+	// and one that returns later but inside ReopenWindow is a return.
+	ConfirmWindow = 30 * time.Minute
 	// DigestReportEvery caps how long a periodic recurrence may stay out
 	// of the digests: at least one digest a day lists it.
 	DigestReportEvery = format.Day

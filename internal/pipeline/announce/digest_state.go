@@ -21,6 +21,12 @@ const maxListed = 500
 type DigestLine struct {
 	ID     string
 	Reason incident.Reason `json:",omitempty"`
+	// Times and Window are the count of the daily line of returns
+	// (incident.ReasonStillReturning): the incident starts a new count
+	// with its next return, so after a restart only this keeps the one
+	// the line told. Absent for other lines and in older files.
+	Times  int           `json:",omitempty"`
+	Window time.Duration `json:",omitempty"`
 }
 
 // DigestState is what the pending digest holds that no incident record
@@ -31,7 +37,8 @@ type DigestState struct {
 	// Since is when the first pending entry arrived.
 	Since time.Time `json:",omitempty"`
 	// Told are the pending lines of incidents people already heard of:
-	// reminders and "failing again". They are not held on the incident.
+	// reminders, "failing again" and the daily count of returns (see
+	// toldLine). They are not held on the incident.
 	Told []DigestLine `json:",omitempty"`
 	// Resolved are the pending resolves of incidents an earlier digest
 	// listed.
@@ -50,6 +57,19 @@ type DigestState struct {
 	// restart still knows which operations recur at the same time
 	// every day (incident.PlannedOp). Absent in older files.
 	Planned []incident.PlannedOp `json:",omitempty"`
+	// Failing are when a digest last listed each notification as
+	// still failing, in the last day, and FailingWoke when the digest
+	// window last opened for such lines (ongoing_failing.go), so a
+	// restart does not list them twice in a day. Absent in older files.
+	Failing     []FailingLine `json:",omitempty"`
+	FailingWoke time.Time     `json:",omitzero"`
+}
+
+// FailingLine is when a digest last listed a notification as still
+// failing.
+type FailingLine struct {
+	ID string
+	At time.Time
 }
 
 // ShownLine is how one ongoing problem was last listed in full. Day is
@@ -65,6 +85,7 @@ func (s DigestState) clone() DigestState {
 	s.Shown = slices.Clone(s.Shown)
 	s.Risks = slices.Clone(s.Risks)
 	s.Planned = incident.ClonePlanned(s.Planned)
+	s.Failing = slices.Clone(s.Failing)
 	return s
 }
 
@@ -73,18 +94,36 @@ func (s DigestState) equal(o DigestState) bool {
 		slices.Equal(s.Resolved, o.Resolved) &&
 		slices.Equal(s.Listed, o.Listed) && slices.Equal(s.Shown, o.Shown) &&
 		slices.Equal(s.Risks, o.Risks) &&
-		incident.EqualPlanned(s.Planned, o.Planned)
+		incident.EqualPlanned(s.Planned, o.Planned) &&
+		slices.EqualFunc(s.Failing, o.Failing, func(a, b FailingLine) bool {
+			return a.ID == b.ID && a.At.Equal(b.At)
+		}) && s.FailingWoke.Equal(o.FailingWoke)
 }
 
 func linesOf(decisions []incident.Decision, told func(
 	incident.Decision) bool) []DigestLine {
 	var out []DigestLine
 	for _, d := range decisions {
-		if told(d) {
-			out = append(out, DigestLine{ID: d.Incident.ID, Reason: d.Reason})
+		if !told(d) {
+			continue
 		}
+		line := DigestLine{ID: d.Incident.ID, Reason: d.Reason}
+		if times, window := d.Incident.HeldReturns(); times > 0 &&
+			d.Reason == incident.ReasonStillReturning {
+			line.Times, line.Window = times, window
+		}
+		out = append(out, line)
 	}
 	return out
+}
+
+// toldLine reports a pending digest line of an incident people already
+// heard of: a reminder, a "failing again", or the daily count of the
+// returns of a louder incident. Its incident holds no announcement.
+func toldLine(why incident.Reason) bool {
+	return why == incident.ReasonReminder ||
+		why == incident.ReasonFailingAgain ||
+		why == incident.ReasonStillReturning
 }
 
 // pendingState is the digest state to persist now.
@@ -93,10 +132,10 @@ func (c *Collector) pendingState() DigestState {
 	state := DigestState{Since: g.Since, Listed: c.digested,
 		Shown:   c.shownLines(),
 		Risks:   slices.Sorted(maps.Keys(c.mentionedRisks)),
-		Planned: c.plannedOps()}
+		Planned: c.plannedOps(), Failing: c.failingLines(),
+		FailingWoke: c.failingWoke}
 	state.Told = linesOf(g.Opened, func(d incident.Decision) bool {
-		return d.Reason == incident.ReasonReminder ||
-			d.Reason == incident.ReasonFailingAgain
+		return toldLine(d.Reason)
 	})
 	state.Resolved = linesOf(g.Resolved, func(incident.Decision) bool {
 		return true
@@ -124,6 +163,7 @@ func (c *Collector) RestoreDigest() {
 		c.env.Incidents.RestorePlannedOps(state.Planned)
 	}
 	c.restoreShown(state.Shown)
+	c.restoreFailing(state)
 	for _, key := range state.Risks {
 		c.mentionedRisks[key] = true
 	}
@@ -137,6 +177,9 @@ func (c *Collector) RestoreDigest() {
 	}
 	for _, line := range state.Told {
 		if p, ok := known[line.ID]; ok {
+			if line.Times > 0 {
+				p = p.WithHeldReturns(line.Times, line.Window)
+			}
 			c.Low.Opened = append(c.Low.Opened, incident.Decision{
 				Action: incident.Update, Incident: p, Reason: line.Reason})
 		}

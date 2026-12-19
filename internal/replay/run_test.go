@@ -229,3 +229,27 @@ func TestRunGivesWorkersTheSimulatedTimer(t *testing.T) {
 			len(store.last), len(result.Incidents))
 	}
 }
+
+// The fix confirmation after the resolve is a follow-up: it is kept
+// apart from the messages, which the checks over them count.
+func TestRunKeepsTheFixConfirmationApartFromTheMessages(t *testing.T) {
+	log := readBytes(t, recordRollout(t, 5*time.Minute))
+	result, err := replay.Run(context.Background(), log, newDependencies(),
+		replay.Options{Tail: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Followups) != 1 {
+		t.Fatalf("followups = %d, want one", len(result.Followups))
+	}
+	f := result.Followups[0]
+	if !f.Message.Confirmation ||
+		f.Decision.Reason != incident.ReasonFixConfirmed {
+		t.Fatalf("not a confirmation: %+v", f)
+	}
+	for _, m := range result.Messages {
+		if m.Confirmation {
+			t.Fatal("a confirmation is among the messages")
+		}
+	}
+}

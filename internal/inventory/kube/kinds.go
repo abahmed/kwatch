@@ -40,6 +40,10 @@ const (
 	// node leases and the control-plane leaders it already covers: the
 	// leader election of an operator or controller.
 	KindLease inventory.Kind = "lease"
+	// KindEvent is the pseudo kind of the Warning events kwatch reads
+	// as notes. No entity has it: it only tells whether the events
+	// watch synced, so Synced and Verifiable can say "no events".
+	KindEvent inventory.Kind = "event"
 	// KindExternalEndpoint is a network endpoint outside the objects
 	// kwatch watches, named "host:port": a database, a queue, a
 	// third-party API. Pods call it (their configuration or their error

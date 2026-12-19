@@ -124,11 +124,8 @@ func usersServices(
 		}
 	}
 	for _, pod := range pods {
-		for _, id := range model.Related(pod, inventory.Selects,
-			inventory.Incoming) {
-			if id.Kind == kube.KindService {
-				set[id] = true
-			}
+		for _, id := range kube.SelectingServices(model, pod) {
+			set[id] = true
 		}
 	}
 	return sortedIDs(set)

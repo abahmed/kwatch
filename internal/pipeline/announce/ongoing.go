@@ -14,10 +14,12 @@ import (
 	"github.com/abahmed/kwatch/internal/notification/compose"
 )
 
-// OngoingEvery is how soon a digest-tier problem that keeps coming back
-// is worth a digest of its own. Any digest that goes out anyway lists
+// OngoingEvery is how soon a digest-tier problem that came back since
+// its last listing, and changed since a digest listed it in full, is
+// worth a digest of its own. Any digest that goes out anyway lists
 // every ongoing problem; this only keeps one that nothing else reports
-// from being forgotten for good.
+// from being forgotten for good. An unchanged one waits a day
+// (ongoingDue).
 const OngoingEvery = 6 * time.Hour
 
 // ongoingCheckEvery is how often the open incidents are looked at for a
@@ -163,8 +165,8 @@ func (c *Collector) noteOngoing(now time.Time) {
 	for _, p := range c.openListed() {
 		listed[p.ID] = true
 		count := c.timesSeen(p, ongoingReason(p))
-		if c.cameBack(p.ID, count) &&
-			now.Sub(p.DigestedAt) >= OngoingEvery && c.Low.Since.IsZero() {
+		if c.cameBack(p.ID, count) && c.ongoingDue(p, now) &&
+			c.Low.Since.IsZero() {
 			c.Low.Since = now
 		}
 	}
@@ -174,6 +176,33 @@ func (c *Collector) noteOngoing(now time.Time) {
 		}
 	}
 	c.forgetFolded()
+}
+
+// ongoingDue reports a listed problem that came back and may open a
+// digest window of its own. One that is the same as a digest last
+// listed it in full (ongoingSignature) waits a day since its last
+// listing (incident.DigestReportEvery), as a return listed lately does
+// (keepsComing): a failure that keeps coming back unchanged costs one
+// digest of its own a day, not four, and that digest would only count
+// it as "still failing, unchanged". One that changed (flaps now, fails
+// for another reason, in more places, or with another cause) waits
+// OngoingEvery. A worse stage or a page leaves the digest tier and is
+// told at once, as before.
+func (c *Collector) ongoingDue(p incident.Incident, now time.Time) bool {
+	wait := OngoingEvery
+	if c.sameAsShown(p) {
+		wait = incident.DigestReportEvery
+	}
+	return now.Sub(p.DigestedAt) >= wait
+}
+
+// sameAsShown reports a problem a digest listed in full that did not
+// change since (see splitOngoing). One with no such listing on record
+// is not known to be the same.
+func (c *Collector) sameAsShown(p incident.Incident) bool {
+	last, ok := c.ongoingShown[p.ID]
+	sig := ongoingSignature(p)
+	return ok && (sig == "" || last.sig == sig)
 }
 
 // cameBack reports that a listed problem was seen more often than at

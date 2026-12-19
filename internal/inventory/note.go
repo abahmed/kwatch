@@ -115,8 +115,15 @@ func occurrences(parts []originCount) []Occurrence {
 
 // sighted returns recent with one more sighting, in a new slice: readers
 // of the model hold the old one. A higher count than the latest sighting
-// is that same Event counting up, so it takes the latest one's place.
+// is that same Event counting up, so it takes the latest one's place. A
+// sighting already listed with the same time and count is the same
+// delivery again (a re-list, a retry) and adds nothing.
 func sighted(recent []Occurrence, seen Occurrence) []Occurrence {
+	for _, old := range recent {
+		if old.At.Equal(seen.At) && old.Count == seen.Count {
+			return recent
+		}
+	}
 	if n := len(recent); n > 0 && seen.Count > recent[n-1].Count {
 		recent = recent[:n-1]
 	}

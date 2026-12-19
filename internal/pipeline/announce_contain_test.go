@@ -61,3 +61,32 @@ func TestCollectorThatFinishesHandsOnWhatItLeft(t *testing.T) {
 	assert.Equal(t, decisions[1:], rest)
 	assert.True(t, did)
 }
+
+// When the digest step panics, the daily count of a louder incident's
+// returns it would have taken is dropped, not delivered: the count is a
+// digest line, and on its own it would interrupt as an update. Every
+// other decision goes on, as from any step.
+func TestDigestPanicDropsTheDailyCount(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_800_000_000, 0),
+		ch: make(chan time.Time)}
+	engine := newTestEngine(t, clock,
+		func(context.Context, incident.Decision, notification.Message) {},
+		nil)
+	news := incident.Decision{Action: incident.Update,
+		Incident: incident.Incident{ID: "a"}}
+	line := incident.Decision{Action: incident.Update,
+		Incident: incident.Incident{ID: "b"},
+		Reason:   incident.ReasonStillReturning}
+	panics := func(context.Context, time.Time, []incident.Decision,
+	) ([]incident.Decision, bool) {
+		panic("digest bug")
+	}
+
+	rest, _ := engine.announcer.collected(context.Background(),
+		clock.now, digestStage, []incident.Decision{news, line}, panics)
+	assert.Equal(t, []incident.Decision{news}, rest)
+
+	rest, _ = engine.announcer.collected(context.Background(),
+		clock.now, "startup", []incident.Decision{news, line}, panics)
+	assert.Len(t, rest, 2, "the digest step still takes it")
+}

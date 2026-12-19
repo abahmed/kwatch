@@ -332,6 +332,9 @@ func (w WebhookSchema) Describe(obj any) (Description, bool) {
 	}
 	attrs := withClosedServices(
 		configAttributes(policies, hooks, rules), clients, policies)
+	if w.Mutating {
+		attrs = withPodRules(attrs, specs)
+	}
 	return Description{
 		ID: inventory.CoreID(w.Kind(), "", name), UID: uid,
 		Attributes: withClosedRules(attrs, specs),

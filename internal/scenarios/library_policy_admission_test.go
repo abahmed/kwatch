@@ -14,7 +14,8 @@ import (
 // a controller creates.
 func policyAdmissionScenarios() []scenario {
 	return []scenario{podSecurityRejects(), limitRangeRejects(),
-		limitRangeMemoryRejects(), admissionPolicyDenies()}
+		limitRangeMemoryRejects(), admissionPolicyDenies(),
+		injectedHostVolumeRefused()}
 }
 
 // policyDenied runs a Deployment of two pods, lets setup change the

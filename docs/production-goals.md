@@ -41,6 +41,7 @@ CI measures these on synthetic replay and labeled scenarios with
 | Wrong root stated at likely confidence (0.50) or higher, labeled scenarios | 0 (a count, so one wrong answer cannot hide among many right ones) |
 | Wrong root in the first message of a labeled scenario | 0, even when a later message corrects it (a scenario whose story is a revision says so in its label) |
 | A labeled scenario that passed | keeps passing (per-scenario ratchet) |
+| Answer stability and honesty (cause changes per incident, wrong cause told at any time, wrong before right, time to the first correct cause, coverage and selective accuracy) | none worse than the recorded baseline, and a better number must update it (stability ratchet) |
 | Calibration, high confidence | right 80% to 100% of the time, gated at 10 or more cases |
 | Calibration, likely confidence | right 50% to 95% of the time, gated at 10 or more cases |
 | Messages per incident | p95 at most 3, most at most 5 |
@@ -72,6 +73,26 @@ entity with no stated cause is counted apart from one found with a
 stated cause, and the ratchet holds a root found with a cause to stating
 one, at its confidence level or higher. The labels and the ratchet are
 described in [add a labeled scenario](./contributing-scenario.md).
+
+The scorecard also measures how stable and honest the stated causes are,
+over every message of the labeled scenarios. A cause is told when a
+message states it as the cause (a hedge, or a candidate kwatch could not
+confirm, is not told). The report gives the cause changes of one incident
+(most and mean), the scenarios that told a wrong cause at any time and
+those that told one before the correct one, the time from the first
+failure to the first correct told cause (p50 and p95), and coverage next to
+accuracy: the share of root cases answered with one cause, hedged, or left
+as "not found", with the accuracy of the answered ones. Coverage is two numbers: the root
+cases where the cause is upstream and found, and the ones rooted in the
+workload itself, counting how many of those give a concrete failure (a
+quoted error, or no "cause not found" sentence). Messages with a class-level
+"Likely cause:" line and messages that state the object's own condition are
+counted apart and are not in the answered share. A score within 1e-9 of a
+confidence limit counts as on it. It also scores a
+trivial rule that blames the entity with the most failing findings, to show
+how hard the scenarios are. The stability numbers are held by
+`internal/scenarios/testdata/stability.txt`: a worse number fails the gate,
+and so does a better one until the file records it.
 
 The gates must also be able to see the engine get worse. A mutation test
 switches the specificity scorer, every veto and the counterfactual checks

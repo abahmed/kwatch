@@ -47,6 +47,11 @@ type Snapshot struct {
 	// time, not the cluster time, so its Since says nothing about when
 	// the problem began. Zero means no restart to account for.
 	Started time.Time
+	// Resynced are the times a stale watch got through again and its
+	// kinds were listed afresh. Like Started, a start stamped at one says
+	// when kwatch heard of the object, not when the problem began. Nil
+	// means no resync to account for.
+	Resynced []time.Time
 	// Now is the time of the snapshot. Explain never reads a clock.
 	Now time.Time
 	// Window is the causal window. Zero means DefaultWindow.

@@ -50,4 +50,6 @@ func (m *Map) clearResolveCommented(key string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.commented, key)
+	// A new resolve may be confirmed again.
+	delete(m.confirmed, key)
 }

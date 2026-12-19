@@ -121,7 +121,7 @@ func (m *Manager) reclaim(
 	p.Resolved, p.RecoveringSince, p.Reminded = time.Time{}, time.Time{},
 		time.Time{}
 	p.Reminders = 0
-	p.Fix, p.FixedBy = "", nil
+	p.Fix, p.FixedBy, p.Recovery = "", nil, Recovery{}
 	p.Attempt, p.attemptSeen, p.attemptLate = nil, nil, false
 	if p.Tier != Digest {
 		m.setTier(p, Notify, now, "reopened")

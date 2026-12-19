@@ -62,3 +62,20 @@ func TestCronJobUpdateNamesTheCronJobWhenNothingElseDid(t *testing.T) {
 		"(prod-eu-1), job stats-rollup-292510, failed after 3 "+
 		"failed pod(s).")
 }
+
+// A pod of a run is the CronJob doing its work: it is part of the root.
+// A pod of another CronJob whose name only starts the same way is not.
+func TestRunPodsArePartOfTheCronJob(t *testing.T) {
+	cron := inventory.CoreID(kube.KindCronJob, "ops", "sync-feed")
+	pod := func(name string) inventory.EntityID {
+		return inventory.CoreID(kube.KindPod, "ops", name)
+	}
+
+	assert.True(t, runPodOf(cron, pod("sync-feed-29251930-p")))
+	assert.False(t, runPodOf(cron, pod("sync-feed-backup-29251930-p")))
+	assert.False(t, runPodOf(cron, pod("sync-feed-29251930")))
+	assert.False(t, runPodOf(cron, inventory.CoreID(kube.KindPod, "shop",
+		"sync-feed-29251930-p")))
+	assert.False(t, runPodOf(inventory.CoreID(kube.KindDeployment, "ops",
+		"sync-feed"), pod("sync-feed-29251930-p")))
+}

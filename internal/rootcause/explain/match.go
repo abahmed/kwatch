@@ -22,6 +22,9 @@ type state struct {
 	// ran marks an effect whose container has started (hasRun), and
 	// agent one a DaemonSet runs on every node (daemonPod).
 	ran, agent bool
+	// newRevision marks an effect whose pod runs the newest revision
+	// while the previous one serves (onNewRevision).
+	newRevision bool
 }
 
 // modeHealth is one mode an entity shows with the health it implies.
@@ -98,7 +101,8 @@ func (s Side) matchesBut(
 		text = st.errText
 	}
 	if !s.kindMatches(st.id) || !hasSignal(s.Signal, text) ||
-		s.refusedBy(st.verdicts) {
+		s.refusedBy(st.verdicts) || s.NewRevision && !st.newRevision ||
+		s.NotNewRevision && st.newRevision {
 		return modeHealth{}, false
 	}
 	for _, mh := range st.modes {

@@ -82,7 +82,9 @@ func gap17InjectorMissingImage() scenario {
 				"container that is in no workload spec.",
 			"mutatingwebhookconfiguration//sidecar-injector", "notify",
 			"deployment/shop/api", "deployment/service-c/ledger",
-			"deployment/jobs/runner").tail(10 * time.Minute),
+			"deployment/jobs/runner",
+			"registry//registry.example", "registry//registry.example.com").
+			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			good := "registry.example/proxy-init:1.0"

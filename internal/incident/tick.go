@@ -25,6 +25,7 @@ func (m *Manager) Tick(now time.Time) ([]Decision, time.Duration) {
 			decisions = append(decisions, d)
 		}
 	}
+	m.confirmFixes(now)
 	m.expireResolved(now)
 	m.pruneFormer(now)
 	index := m.indexLive()

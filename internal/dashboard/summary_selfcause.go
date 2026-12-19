@@ -74,6 +74,9 @@ func selfCause(d *IncidentDetail, p incident.Incident) string {
 	if own := configCause(d, p); own != "" {
 		return own
 	}
+	if waitsOutside(p) {
+		return ""
+	}
 	if logs := logProof(d); len(logs) > 0 {
 		line := strings.TrimRight(logs[0].Detail, ". ")
 		line, _ = shortText(line, maxProofDetail)
@@ -85,6 +88,18 @@ func selfCause(d *IncidentDetail, p incident.Incident) string {
 			" last stopped: " + proof.Detail + "."
 	}
 	return ""
+}
+
+// waitsOutside reports a member that waits for something outside the
+// workload (an init container waiting for a Service): "no outside
+// cause" would be false, and its own logs only repeat the wait.
+func waitsOutside(p incident.Incident) bool {
+	for _, f := range p.Members {
+		if !f.Advisory && f.Mode == detection.ModeInitWaiting {
+			return true
+		}
+	}
+	return false
 }
 
 // runsCode reports a kind that runs code (incident.IsApplicationKind),

@@ -1,0 +1,7 @@
+{
+  "name": "warning-probewarning-pod-not-ready",
+  "description": "A pod is not ready, failing its readiness probe, and also gets a ProbeWarning.",
+  "root": "deployment/shop/service-a",
+  "tier": "notify",
+  "maxMessages": 2
+}

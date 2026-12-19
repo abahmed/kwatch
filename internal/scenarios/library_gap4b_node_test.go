@@ -124,7 +124,8 @@ func gap4bHogMovesNodes() scenario {
 				"and stops reporting.",
 			"deployment/batch/ingest", "page", "node//n1", "node//n2",
 			"node//n3", "deployment/shop/orders", "deployment/shop/service-b",
-			"deployment/shop/cart").budget(4).tail(10 * time.Minute),
+			"deployment/shop/cart",
+			"zone//zone-a").budget(4).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"n1", "n2", "n3"}
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),

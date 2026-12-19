@@ -54,15 +54,22 @@ func Links(r inventory.Reader, id inventory.EntityID) []Link {
 }
 
 // selectedPods returns the pods in the entity's namespace matching its
-// selector. "<none>" is an empty LabelSelector and selects every pod; an
-// absent or unparsable selector selects nothing. Cluster-scoped
-// entities select nothing: a selector alone does not say which
-// namespaces it spans.
+// selector. See podsMatching.
 func selectedPods(
 	r inventory.Reader, e inventory.Entity,
 ) []inventory.EntityID {
-	text := entityText(e, AttrSelector)
-	if text == "" || e.ID.Namespace == "" {
+	return podsMatching(r, e.ID.Namespace, entityText(e, AttrSelector))
+}
+
+// podsMatching returns the pods of one namespace matching a selector
+// text. "<none>" is an empty LabelSelector and selects every pod; an
+// absent or unparsable selector selects nothing. A cluster-scoped
+// entity (an empty namespace) selects nothing: a selector alone does
+// not say which namespaces it spans.
+func podsMatching(
+	r inventory.Reader, namespace, text string,
+) []inventory.EntityID {
+	if text == "" || namespace == "" {
 		return nil
 	}
 	selector := labels.Everything()
@@ -75,9 +82,9 @@ func selectedPods(
 	}
 	// Only this namespace's pod labels are read, from the model's
 	// kind+namespace index, instead of every pod in the cluster.
-	podLabels := r.AttributeIn(KindPod, e.ID.Namespace, AttrLabels)
+	podLabels := r.AttributeIn(KindPod, namespace, AttrLabels)
 	var out []inventory.EntityID
-	for _, id := range r.EntitiesIn(KindPod, e.ID.Namespace) {
+	for _, id := range r.EntitiesIn(KindPod, namespace) {
 		if id.Group != "" {
 			continue
 		}

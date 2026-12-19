@@ -20,16 +20,24 @@ func TestScaleEventFactoriesDeliverEvents(t *testing.T) {
 		Type:       corev1.EventTypeNormal, Reason: ReasonTriggeredScaleUp,
 		InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: "p"},
 	})
-	got := make(chan string, 8)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// The fake client ignores field selectors, so every factory lists
+	// the event and delivers it. The handler must never block once the
+	// test stops reading, or Shutdown waits on it forever.
+	got := make(chan string, len(keptNormalReasons))
 	handler := cache.ResourceEventHandlerFuncs{
-		AddFunc: func(obj any) { got <- obj.(*corev1.Event).Reason },
+		AddFunc: func(obj any) {
+			select {
+			case got <- obj.(*corev1.Event).Reason:
+			case <-ctx.Done():
+			}
+		},
 	}
 	factories, err := scaleEventFactories(SourceConfig{Client: client},
 		handler)
 	require.NoError(t, err)
-	assert.Len(t, factories, len(autoscalerNormalReasons))
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	assert.Len(t, factories, len(keptNormalReasons))
 	for _, f := range factories {
 		f.Start(ctx.Done())
 	}

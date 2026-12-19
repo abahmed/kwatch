@@ -100,3 +100,32 @@ func TestWriteLinksTheFirstRecentChangeWithoutACause(t *testing.T) {
 	assert.Contains(t, sourceLine(msg),
 		"https://gitlab.com/team/shop/-/commit/abcdef1")
 }
+
+func TestWriteNamesThePreviousDeployWithACompareLink(t *testing.T) {
+	const previous = "d4e5f6a0000000000000000000000000000000aa"
+	tests := []struct {
+		name     string
+		change   inventory.Change
+		contains string
+		absent   string
+	}{
+		{"known host", inventory.Change{App: "argocd/shop",
+			Repo: "https://github.com/example/shop", Commit: sourceSHA,
+			Previous: previous},
+			"previous deploy: d4e5f6a: https://github.com/example/shop/" +
+				"compare/" + previous + "..." + sourceSHA, ""},
+		{"no previous deploy recorded", inventory.Change{App: "argocd/shop",
+			Repo: "https://github.com/example/shop", Commit: sourceSHA},
+			"commit 1a2b3c4", "previous deploy"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			msg := Writer{}.Write(announce(sourcedRelease(tt.change)),
+				writerNow)
+			assert.Contains(t, sourceLine(msg), tt.contains)
+			if tt.absent != "" {
+				assert.NotContains(t, sourceLine(msg), tt.absent)
+			}
+		})
+	}
+}

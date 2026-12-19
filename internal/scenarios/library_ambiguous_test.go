@@ -186,6 +186,12 @@ func ambiguousOOMHalfLimit() scenario {
 // containers read their database address, with kwatch's probe of that
 // database answering failure (empty when it answers).
 func ceilingWithDependency(c *cluster, failure string) {
+	ceilingWithProbes(c, func(int32) string { return failure })
+}
+
+// ceilingWithProbes is ceilingWithDependency with the probe's answer
+// chosen per one-minute round.
+func ceilingWithProbes(c *cluster, probes func(round int32) string) {
 	a := autoscalerCeiling{
 		namespace: "orders", name: "worker", from: 4, max: 8, target: 60,
 		nodes: []string{"w7", "w8"},
@@ -221,7 +227,7 @@ func ceilingWithDependency(c *cluster, failure string) {
 	c.after(90 * time.Second)
 	c.update(a.hpa(c, a.max, a.max, 240, true))
 	for round := int32(1); round <= 5; round++ {
-		c.probe(db, failure)
+		c.probe(db, probes(round))
 		for i := range int(a.from) {
 			pod := w.pod(i, a.node(i), notReady)
 			c.update(pod)
@@ -246,8 +252,9 @@ func ambiguousCeilingSlowDependency() scenario {
 				"out and the database they call times out kwatch's " +
 				"probe as well.",
 			Root: "external-endpoint//" + ordersDatabase, Tier: "notify",
-			MaxMessages:  2,
-			MustNotBlame: []string{"node//w7", "node//w8"},
+			MaxMessages: 2,
+			MustNotBlame: []string{"node//w7", "node//w8",
+				"horizontalpodautoscaler/orders/worker"},
 		},
 		build: func(c *cluster) {
 			ceilingWithDependency(c, "dial tcp: i/o timeout")

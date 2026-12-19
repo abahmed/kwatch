@@ -44,6 +44,10 @@ type sessions struct {
 	disabled atomic.Bool
 	// lifetime is how long a sign-in lasts; set before serving.
 	lifetime time.Duration
+	// ssoLifetime, when set, ends a single sign-on session sooner than
+	// lifetime does (dashboard.auth.sessionLifetime); set before
+	// serving.
+	ssoLifetime time.Duration
 
 	mu   sync.Mutex
 	boot [bootTagBytes]byte
@@ -51,6 +55,9 @@ type sessions struct {
 	// mode (session_store.go).
 	stored  *storedSessions
 	revoked map[string]time.Time
+	// users are the people of single sign-on sessions, by record ID
+	// (session_user.go).
+	users map[string]userEntry
 	// expiry orders the revoked nonces by when they expire, so pruning
 	// pops only what has expired instead of scanning the table.
 	expiry expiryHeap
@@ -119,14 +126,32 @@ const (
 	sessionNonceAt      = 8 + bootTagBytes
 	sessionPayloadBytes = sessionNonceAt + 16
 	sessionSigBytes     = sha256.Size
+	// A session of a signed-in person (single sign-on) carries one more
+	// byte, the flags, so it is told from a password session by its
+	// signed payload and never by a record that could be missing.
+	ssoPayloadBytes = sessionPayloadBytes + 1
+	flagSSO         = 1
 )
 
 // issue returns a new cookie value and when it expires.
 func (s *sessions) issue() (string, time.Time, error) {
-	payload := make([]byte, sessionPayloadBytes)
+	return s.issueFor(nil)
+}
+
+// issueFor is issue for a signed-in person: user is kept with the
+// session (session_user.go). nil is a password session.
+func (s *sessions) issueFor(user *Identity) (string, time.Time, error) {
+	size := sessionPayloadBytes
+	if user != nil {
+		size = ssoPayloadBytes
+	}
+	payload := make([]byte, size)
+	if user != nil {
+		payload[sessionPayloadBytes] = flagSSO
+	}
 	at := s.now.Now()
 	binary.BigEndian.PutUint64(payload, uint64(at.Unix()))
-	if _, err := rand.Read(payload[sessionNonceAt:]); err != nil {
+	if _, err := rand.Read(nonceOf(payload)); err != nil {
 		return "", time.Time{}, err
 	}
 	s.mu.Lock()
@@ -136,7 +161,10 @@ func (s *sessions) issue() (string, time.Time, error) {
 		enc.EncodeToString(s.sign(payload))
 	stored := s.stored != nil
 	if stored {
-		s.stored.add(payload[sessionNonceAt:], at.Add(s.lifetime), at)
+		s.stored.add(nonceOf(payload), at.Add(s.lifetime), at)
+	}
+	if user != nil {
+		s.addUser(nonceOf(payload), *user, at.Add(s.lifetime), at)
 	}
 	s.mu.Unlock()
 	if stored {
@@ -159,7 +187,7 @@ func (s *sessions) parse(value string) ([]byte, bool) {
 	}
 	enc := base64.RawURLEncoding
 	payload, err := enc.DecodeString(rawPayload)
-	if err != nil || len(payload) != sessionPayloadBytes {
+	if err != nil || !payloadSize(len(payload)) {
 		return nil, false
 	}
 	sig, err := enc.DecodeString(rawSig)
@@ -176,23 +204,47 @@ func (s *sessions) parse(value string) ([]byte, bool) {
 // key, not older than its lifetime, not from the future and not
 // signed out.
 func (s *sessions) valid(value string) bool {
+	_, ok := s.lookup(value)
+	return ok
+}
+
+// sessionInfo is what a live session says about its owner: a signed-in
+// person (sso, with user) or the shared password.
+type sessionInfo struct {
+	sso  bool
+	user Identity
+}
+
+// lookup is valid with the owner of the session. A single sign-on
+// session whose person is not kept any more is not live.
+func (s *sessions) lookup(value string) (sessionInfo, bool) {
 	payload, ok := s.parse(value)
 	if !ok || s.disabled.Load() {
-		return false
+		return sessionInfo{}, false
 	}
 	issued := time.Unix(int64(binary.BigEndian.Uint64(payload)), 0)
 	now := s.now.Now()
 	if now.Before(issued.Add(-time.Minute)) ||
 		!now.Before(issued.Add(s.lifetime)) {
-		return false
+		return sessionInfo{}, false
 	}
+	if isSSO(payload) && s.ssoEnded(issued, now) {
+		return sessionInfo{}, false
+	}
+	nonce := nonceOf(payload)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.stored != nil {
-		return s.stored.has(payload[sessionNonceAt:], now)
+	if s.stored != nil && !s.stored.has(nonce, now) {
+		return sessionInfo{}, false
 	}
-	_, out := s.revoked[string(payload[sessionNonceAt:])]
-	return !out
+	if _, out := s.revoked[string(nonce)]; out && s.stored == nil {
+		return sessionInfo{}, false
+	}
+	if !isSSO(payload) {
+		return sessionInfo{}, true
+	}
+	user, ok := s.userOf(nonce, now)
+	return sessionInfo{sso: true, user: user}, ok
 }
 
 // revoke signs a session out before it expires. Expired entries are
@@ -204,7 +256,8 @@ func (s *sessions) revoke(value string) {
 	if !ok {
 		return
 	}
-	if s.forgetStored(payload[sessionNonceAt:]) {
+	s.dropUser(nonceOf(payload))
+	if s.forgetStored(nonceOf(payload)) {
 		return
 	}
 	issued := time.Unix(int64(binary.BigEndian.Uint64(payload)), 0)
@@ -216,7 +269,7 @@ func (s *sessions) revoke(value string) {
 		s.rotateKey()
 		return
 	}
-	nonce := string(payload[sessionNonceAt:])
+	nonce := string(nonceOf(payload))
 	s.revoked[nonce] = until
 	heap.Push(&s.expiry, expiryItem{nonce: nonce, until: until})
 }
@@ -246,6 +299,7 @@ func (s *sessions) rotateKey() {
 	s.key.Store(&key)
 	s.revoked = make(map[string]time.Time)
 	s.expiry = nil
+	s.users = nil
 }
 
 // rekey signs with a key for new sign-in secrets: every session of the
@@ -265,6 +319,7 @@ func (s *sessions) rekey(password, token string) {
 	s.key.Store(&key)
 	s.revoked = make(map[string]time.Time)
 	s.expiry = nil
+	s.users = nil
 }
 
 // fromEarlierStart reports whether value is a well-formed cookie of
@@ -278,7 +333,7 @@ func (s *sessions) fromEarlierStart(value string) bool {
 	}
 	enc := base64.RawURLEncoding
 	payload, err := enc.DecodeString(rawPayload)
-	if err != nil || len(payload) != sessionPayloadBytes {
+	if err != nil || !payloadSize(len(payload)) {
 		return false
 	}
 	if sig, err := enc.DecodeString(rawSig); err != nil ||

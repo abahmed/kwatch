@@ -16,8 +16,10 @@ const threadSeparator = "\n"
 
 // maxStoredOutputChars bounds the persisted output excerpt. The note is
 // already cut to Slack's section limit when it is rendered, so it is
-// stored at that size; with the output this keeps one record near 5 KB,
-// and the conversation map is bounded by maxThreadMapSize.
+// stored at that size; with the output this keeps one message near 5 KB.
+// A resolved conversation kept for a reopen holds two (the root and the
+// resolve reply), so a record is at most about 10 KB, and the
+// conversation map is bounded by maxThreadMapSize.
 const maxStoredOutputChars = 1500
 
 // storedRoot is what editRoot needs to rebuild the announcement under a
@@ -37,6 +39,11 @@ type storedRoot struct {
 	// ReopenUntil is the end of the reopen window, in Unix seconds, of a
 	// resolved conversation that is kept for a possible reopen.
 	ReopenUntil int64 `json:"reopen_until,omitempty"`
+	// ResolveTS and Resolve are the reply that said the incident
+	// resolved and its text, so a restart still adds the fix
+	// confirmation to it.
+	ResolveTS string      `json:"resolve_ts,omitempty"`
+	Resolve   *storedRoot `json:"resolve,omitempty"`
 }
 
 // encodeThread is the persisted form of one conversation.
@@ -44,7 +51,8 @@ func encodeThread(state conversationState) string {
 	if state.Rollup != "" {
 		return encodeStored(state.ThreadTS, storedRoot{Rollup: state.Rollup})
 	}
-	if state.Root == nil && state.ReopenUntil.IsZero() {
+	if state.Root == nil && state.ReopenUntil.IsZero() &&
+		state.Resolve == nil {
 		return state.ThreadTS
 	}
 	var stored storedRoot
@@ -53,6 +61,10 @@ func encodeThread(state conversationState) string {
 	}
 	if !state.ReopenUntil.IsZero() {
 		stored.ReopenUntil = state.ReopenUntil.Unix()
+	}
+	if state.Resolve != nil && state.ResolveTS != "" {
+		resolve := newStoredRoot(*state.Resolve)
+		stored.ResolveTS, stored.Resolve = state.ResolveTS, &resolve
 	}
 	return encodeStored(state.ThreadTS, stored)
 }
@@ -88,6 +100,10 @@ func decodeThread(value string) conversationState {
 	if stored.Short != "" || stored.Note != "" {
 		root := stored.message()
 		state.Root = &root
+	}
+	if stored.ResolveTS != "" && stored.Resolve != nil {
+		resolve := stored.Resolve.message()
+		state.ResolveTS, state.Resolve = stored.ResolveTS, &resolve
 	}
 	return state
 }

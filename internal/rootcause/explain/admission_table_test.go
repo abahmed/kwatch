@@ -38,10 +38,15 @@ func TestAdmissionChecksCoverEveryRefuser(t *testing.T) {
 	for _, kind := range append([]inventory.Kind{kube.KindQuota,
 		kube.KindNamespace, kube.KindLimitRange, kindAdmissionPolicy},
 		admitKinds...) {
-		_, ok := admissionCheckFor(kind)
+		_, ok := admissionCheckFor(inventory.CoreID(kind, "", "x"))
 		assert.True(t, ok, kind)
 	}
-	_, ok := admissionCheckFor(kube.KindPod)
+	for _, group := range kube.RefusalGroups() {
+		_, ok := admissionCheckFor(
+			inventory.NewEntityID(group, "anykind", "", "x"))
+		assert.True(t, ok, group)
+	}
+	_, ok := admissionCheckFor(inventory.CoreID(kube.KindPod, "", "x"))
 	assert.False(t, ok)
 
 }

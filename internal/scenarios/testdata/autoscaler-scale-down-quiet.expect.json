@@ -1,0 +1,7 @@
+{
+  "name": "autoscaler-scale-down-quiet",
+  "description": "A node is tainted ToBeDeletedByClusterAutoscaler, its replica is evicted and ready on another node within half a minute, and the node is deleted.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

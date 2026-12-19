@@ -1,0 +1,11 @@
+{
+  "name": "called-backend-saturated-throttled",
+  "description": "A called Service's pods stay ready while its callers time out and the metrics backend shows the workload saturated for the first time.",
+  "root": "deployment/shop/ledger",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/orders",
+    "node//n1"
+  ]
+}

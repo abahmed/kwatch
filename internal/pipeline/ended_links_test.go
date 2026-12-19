@@ -38,3 +38,28 @@ func TestEndedLinksRecordsADroppedTemplateCall(t *testing.T) {
 	assert.Equal(t, svc, target)
 	assert.Equal(t, api, got[0].Entity)
 }
+
+// The loop needs a timer for the moment a dropped link is due: nothing
+// else wakes it then, so the change waited for the next heartbeat and an
+// unrelated wake shifted when it was recorded.
+func TestEndedLinksNextDueIsWhenTheFlapWindowEnds(t *testing.T) {
+	model := inventory.NewModel(inventory.Options{})
+	api := inventory.CoreID(kube.KindDeployment, "shop", "api")
+	svc := inventory.CoreID(kube.KindService, "shop", "service-b")
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	var links endedLinks
+	assert.True(t, links.nextDue().IsZero(), "nothing pending")
+	for i, attrs := range []map[string]inventory.Value{
+		{kube.AttrTemplateCalls: inventory.Text(svc.String())}, nil,
+	} {
+		_, err := links.apply(model, inventory.Observation{
+			Kind: inventory.Observed, Source: kube.ObservationSource,
+			At: at.Add(time.Duration(i) * time.Minute), Entity: api,
+			Attributes: attrs})
+		require.NoError(t, err)
+	}
+	assert.Equal(t, at.Add(time.Minute+kube.LinkFlapWindow),
+		links.nextDue())
+	require.Len(t, links.due(model, links.nextDue()), 1)
+	assert.True(t, links.nextDue().IsZero(), "recorded, nothing pending")
+}

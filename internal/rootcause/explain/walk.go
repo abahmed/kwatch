@@ -119,6 +119,8 @@ func (v *view) upstream(id inventory.EntityID) []hop {
 	out = append(out, v.pullHops(id)...)
 	out = append(out, v.managerHops(id)...)
 	out = append(out, v.releaseHops(id)...)
+	out = append(out, v.producerHops(id)...)
+	out = append(out, v.controllerHops(id)...)
 	out = append(out, v.namespaceHop(id)...)
 	out = append(out, v.virtualHops(id)...)
 	out = v.withoutClusterDNSBehindResolver(id, sampleHops(uniqueHops(out)))

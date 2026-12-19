@@ -60,7 +60,8 @@ func gap6bClassSecretMissing() scenario {
 				"exists; new claims of the class are Pending with "+
 				"ProvisioningFailed.",
 			"storageclass//secure-fast", "notify", "node//n1",
-			"deployment/shop/db").tail(10 * time.Minute),
+			"deployment/shop/db",
+			"persistentvolumeclaim/shop/data").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.list(scheduleClass(c, "secure-fast", "Immediate"))
@@ -85,7 +86,10 @@ func gap6bClassBadParameter() scenario {
 				"with the same ProvisioningFailed message.",
 			"storageclass//fast-bad", "notify", "node//n1",
 			"deployment/shop/db", "deployment/service-c/ledger",
-			"deployment/media/store").budget(3).tail(10 * time.Minute),
+			"deployment/media/store",
+			"persistentvolumeclaim/media/data-store",
+			"persistentvolumeclaim/service-c/data-ledger",
+			"persistentvolumeclaim/shop/data-db").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.list(scheduleClass(c, "fast-bad", "Immediate"))

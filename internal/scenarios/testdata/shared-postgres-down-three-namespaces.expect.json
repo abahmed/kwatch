@@ -7,7 +7,8 @@
   "mustNotBlame": [
     "deployment/shop/api",
     "deployment/service-c/ledger",
-    "deployment/reports/gen"
+    "deployment/reports/gen",
+    "failure-signature//dial tcp pg.data.svc.cluster.local:5432: connect: connection refused"
   ],
   "tail": "10m0s"
 }

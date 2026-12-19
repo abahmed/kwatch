@@ -111,16 +111,18 @@ func (p *proximity) rank(id inventory.EntityID) int {
 // fronts reports an object that selects, routes to, scales or limits
 // the root's pods, directly or through one Service.
 func (p *proximity) fronts(id inventory.EntityID, depth int) bool {
+	targets := kube.SelectedPodsOf(p.model, id)
 	for _, relation := range []inventory.RelationType{
-		inventory.Selects, inventory.Scales, inventory.RoutesTo,
+		inventory.Scales, inventory.RoutesTo,
 	} {
-		for _, target := range p.model.Related(id, relation,
-			inventory.Outgoing) {
-			if p.targets[target] ||
-				(depth == 0 && target.Kind == kube.KindService &&
-					p.fronts(target, depth+1)) {
-				return true
-			}
+		targets = append(targets, p.model.Related(id, relation,
+			inventory.Outgoing)...)
+	}
+	for _, target := range targets {
+		if p.targets[target] ||
+			(depth == 0 && target.Kind == kube.KindService &&
+				p.fronts(target, depth+1)) {
+			return true
 		}
 	}
 	return false

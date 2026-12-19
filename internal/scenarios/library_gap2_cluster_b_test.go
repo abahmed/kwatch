@@ -70,8 +70,8 @@ func gap2RunawayCronJob() scenario {
 				"limit; Deployments of three other namespaces cannot "+
 				"place new replicas (\"Too many pods\").",
 			"cronjob/batch/fanout", "notify", "deployment/shop/service-a",
-			"deployment/service-c/invoices", "deployment/media/transcode").
-			budget(3).tail(10 * time.Minute),
+			"deployment/service-c/invoices", "deployment/media/transcode",
+			"scheduling//Too many pods").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"n1", "n2", "n3"}
 			for _, name := range names {

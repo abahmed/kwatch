@@ -37,6 +37,7 @@ func renderReport(c card, gates []scorecard.Gate) string {
 	b.WriteString(calibrationLine(c.cases))
 	b.WriteString(foundLine(c.accuracy, c.verdicts))
 	b.WriteString(firstRootLine(c.firstRoots, c.neverRoot))
+	b.WriteString(stabilityLines(c.answers))
 	b.WriteString("\n## Scenarios\n\n")
 	b.WriteString(scenarioTable(c.verdicts))
 	b.WriteString("\n## Held-out scenarios\n\n")

@@ -1,0 +1,7 @@
+{
+  "name": "probe-undeclared-port-slow-start-quiet",
+  "description": "New pods refuse a probe on an undeclared admin port while the JVM starts, then become ready; the rollout completes.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "30m0s"
+}

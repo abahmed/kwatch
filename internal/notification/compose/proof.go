@@ -255,6 +255,9 @@ func skipProof(f caseFacts, item rootcause.Proof, text string) bool {
 		return true
 	case deniedCause(cause) && strings.Contains(text, "mention"):
 		return true
+	case ownLogCause(cause) && item.Code == rootcause.ProofErrorsName:
+		// The line is the cause's own words, quoted by its sentence.
+		return true
 	case restatedByStartLead(f, item.Code):
 		return true
 	}

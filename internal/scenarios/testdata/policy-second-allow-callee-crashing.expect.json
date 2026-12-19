@@ -1,0 +1,13 @@
+{
+  "name": "policy-second-allow-callee-crashing",
+  "description": "A callee has an admin-only NetworkPolicy and a second one that admits the caller; the caller's timeouts come from the callee crash looping.",
+  "root": "deployment/shop/payments",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "networkpolicy/shop/payments-ingress",
+    "deployment/shop/web",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -63,7 +63,8 @@ func (Event) Detect(
 		if heldEvent(ctx, e, key, byReason[key]) {
 			continue
 		}
-		found := byReason[key].finding(key)
+		found := refreshFinding(e, byReason[key].finding(key),
+			byReason[key].newest)
 		if key == reasons.VolumeMultiAttach {
 			found.Evidence = append(found.Evidence, heldEvidence(ctx, e,
 				byReason[key].newest.Message)...)

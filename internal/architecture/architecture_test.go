@@ -76,6 +76,15 @@ var forbiddenImports = map[string][]string{
 		"internal/kubeclient", "internal/pipeline", "internal/incident",
 		"internal/rootcause", "internal/detection", "internal/inventory/kube",
 	},
+	// observe reads external backends and knows nothing of the layers
+	// above it; the investigation and the application use it.
+	"internal/observe": {
+		"internal/inventory", "internal/detection", "internal/rootcause",
+		"internal/incident", "internal/notification", "internal/pipeline",
+		"internal/storage", "internal/scope", "internal/delivery",
+		"internal/alert", "internal/app", "internal/health",
+		"internal/config", "internal/redact",
+	},
 	"internal/rbac": {
 		"internal/detection", "internal/rootcause", "internal/incident",
 		"internal/notification", "internal/pipeline", "internal/delivery",

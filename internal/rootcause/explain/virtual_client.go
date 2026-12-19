@@ -28,5 +28,6 @@ func (v *view) clientHops(id inventory.EntityID) []hop {
 	out = append(out, v.serviceNameHops(id)...)
 	out = append(out, v.agentHops(id)...)
 	out = append(out, v.preemptionHops(id)...)
+	out = append(out, v.podSlotHops(id)...)
 	return out
 }

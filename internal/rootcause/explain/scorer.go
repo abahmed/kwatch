@@ -65,6 +65,7 @@ var scorers = []scorer{
 	{"shared", scoreShared},
 	{"pull-split", scorePullSplit},
 	{"co-onset", scoreCoOnset},
+	{"limit-hit", scoreLimitHit},
 	{"baseline", scoreBaseline},
 	{"quality", scoreQuality},
 }
@@ -122,6 +123,9 @@ func (v *view) score(c *candidate) scored {
 	if dependencyLogOnly(c) {
 		total = min(total, DependencyLogMaxConfidence)
 	}
+	if ownLogOnly(c) {
+		total = min(total, OwnLogMaxConfidence)
+	}
 	if v.changeOnlyDependency(c, out.contributions) {
 		total = min(total, ChangeOnlyMaxConfidence)
 	}
@@ -129,6 +133,7 @@ func (v *view) score(c *candidate) scored {
 	if v.releaseUnclaimed(c) {
 		total = min(total, ReleaseUnclaimedMaxConfidence)
 	}
+	total = v.capUnprovenLimit(c, out.contributions, total)
 	total = capLikely(total, lift)
 	out.raw = total
 	out.confidence = min(max(total, 0), 1)
@@ -140,8 +145,12 @@ func (v *view) score(c *candidate) scored {
 func (v *view) capHidden(
 	c *candidate, contributions []Contribution, total float64,
 ) float64 {
-	if v.blindToHiddenCause(c, contributions) ||
-		v.blindToHiddenDNSConfig(c) {
+	blind := v.blindToHiddenCause(c, contributions) ||
+		v.blindToHiddenDNSConfig(c) || v.blindToHiddenCalls(c)
+	if v.blindToHiddenUpstream(c, total) {
+		blind = true
+	}
+	if blind {
 		return min(total, HiddenCauseMaxConfidence)
 	}
 	return total

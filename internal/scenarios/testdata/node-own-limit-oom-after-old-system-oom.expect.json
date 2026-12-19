@@ -1,0 +1,11 @@
+{
+  "name": "node-own-limit-oom-after-old-system-oom",
+  "description": "A container is OOM-killed at its own limit on a node that logged a system OOM 20 minutes earlier; the kill stays the container's.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

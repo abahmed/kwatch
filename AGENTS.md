@@ -572,7 +572,13 @@ Some quirks are load-bearing. Preserve them unless a change explicitly says othe
   `kube.KindExternalEndpoint`). Host and port only: credentials never
   leave the value. The active prober dials them when
   `autoDependencies` is on, and the `external-endpoint-unreachable` row
-  blames a probed-down endpoint for its callers.
+  blames a probed-down endpoint for its callers. `dependencyTLS` adds a
+  handshake (ClientHello only, TLS-first ports only, `AttrTLSState`) and
+  `dependencySlowMs` a slow-connect limit (`AttrLatencySlowMS`): an expired
+  or wrong-name certificate and "no route" fail the probe (the same row);
+  a slow connect and an untrusted certificate are read only with the
+  callers' own words by `external-endpoint-slow` and
+  `external-endpoint-tls`, worded "from kwatch".
 - A failing pod reaches the failing kube-system DaemonSet pods on its node
   (`agentHops`, `LinkNodeAgent`); the `node-agent-failing` row needs two
   workloads. `detectors.ImageDrift` reads `AttrImageID`; the `image-drift`

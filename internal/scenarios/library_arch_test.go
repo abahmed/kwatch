@@ -12,7 +12,8 @@ const execFormatMessage = "exec /app/api: exec format error"
 // of their node.
 func archScenarios() []scenario {
 	return []scenario{execFormatOnArm(), execFormatOnOtherError(),
-		execFormatAfterReleaseRetitled(), execFormatThroughScaleDown()}
+		execFormatAfterReleaseRetitled(), execFormatThroughScaleDown(),
+		amd64NodeScaledDown()}
 }
 
 // execFormatOnArm: one api replica was scheduled on an arm64 node and

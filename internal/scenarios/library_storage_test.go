@@ -215,8 +215,11 @@ func claimPinsPod() scenario {
 				"claim's volume lives in a zone with no node for it.",
 			Root: "persistentvolumeclaim/streaming/data-kafka-0",
 			Tier: "notify", MaxMessages: 2,
-			MustNotBlame: []string{"node//n2", "deployment/streaming/kafka",
-				"scheduling//had volume node affinity conflict"},
+			MustNotBlame: []string{
+				"node//n2", "deployment/streaming/kafka",
+				"scheduling//had volume node affinity conflict",
+				"storageclass//fast",
+			},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n2", "zone-b"))

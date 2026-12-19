@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -54,23 +55,66 @@ func detailedPull(image string) (string, string) {
 }
 
 func TestExplainRegistryPullTextBlamesSharedRegistry(t *testing.T) {
-	cases := map[string]func(string) (string, string){
-		"back-off message only":      backoffOnly,
-		"full containerd pull error": detailedPull,
+	f := newFixture(t)
+	first := registryPullFixture(f, 4, detailedPull)
+	requireCause(t, f.explain(), first, "registry//"+unreachableRegistry)
+}
+
+// failingFor moves the clock so the back-off-only pulls (failing since
+// two minutes after t0) have failed for age.
+func failingFor(f *fixture, age time.Duration) {
+	f.now = t0.Add(2*time.Minute + age)
+}
+
+func blamesRegistry(f *fixture, id inventory.EntityID) bool {
+	c, ok := f.explain().CauseOf(id)
+	return ok && c.Root.Kind == kube.KindRegistry
+}
+
+// A pull that says only "back-off" names no cause: a missing tag looks
+// the same until the kubelet's NotFound arrives, so a young failure
+// blames no registry however many pulls fail.
+func TestExplainRegistryPullTextSparesFreshBackoffOnly(t *testing.T) {
+	f := newFixture(t)
+	first := registryPullFixture(f, 4, backoffOnly)
+	failingFor(f, PullReasonWait-time.Second)
+	if blamesRegistry(f, first) {
+		t.Fatal("fresh back-off only blamed the registry")
 	}
-	for name, text := range cases {
-		t.Run(name, func(t *testing.T) {
-			f := newFixture(t)
-			first := registryPullFixture(f, 4, text)
-			requireCause(t, f.explain(), first,
-				"registry//"+unreachableRegistry)
-		})
+}
+
+// Past the wait the kubelet would have named the error: a pull still
+// silent, with no image-level error anywhere at the registry, is the
+// registry's.
+func TestExplainRegistryPullTextBlamesLongBackoffOnly(t *testing.T) {
+	f := newFixture(t)
+	first := registryPullFixture(f, 4, backoffOnly)
+	failingFor(f, PullReasonWait)
+	requireCause(t, f.explain(), first, "registry//"+unreachableRegistry)
+}
+
+// One pull of the registry reporting a missing image keeps the silent
+// ones unblamed however long they fail: they may be the same mistake.
+func TestExplainRegistryPullTextSparesBackoffBesideNotFound(t *testing.T) {
+	f := newFixture(t)
+	first := registryPullFixture(f, 4, func(image string) (string, string) {
+		if strings.HasSuffix(image, "service-3:1") {
+			return fmt.Sprintf("Failed to pull image %[1]q: rpc error: "+
+					"code = NotFound desc = %[1]q: not found", image),
+				fmt.Sprintf("Back-off pulling image %q", image)
+		}
+		return backoffOnly(image)
+	})
+	failingFor(f, 4*PullReasonWait)
+	if blamesRegistry(f, first) {
+		t.Fatal("silent pulls blamed beside a NotFound")
 	}
 }
 
 func TestExplainRegistryPullTextSparesSingleImage(t *testing.T) {
 	f := newFixture(t)
 	first := registryPullFixture(f, 1, backoffOnly)
+	failingFor(f, 4*PullReasonWait)
 	if c, ok := f.explain().CauseOf(first); ok &&
 		c.Root.Kind == kube.KindRegistry {
 		t.Fatalf("one failing image blamed registry %v", c.Root)

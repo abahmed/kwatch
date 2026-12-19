@@ -18,8 +18,11 @@ func (p *Incident) setCause(
 ) {
 	from := p.Cause
 	p.Cause = to
-	if from == nil || blamedBy(from) == blamedBy(to) ||
-		!p.newFlip(blamedBy(from)+">"+blamedBy(to), now) {
+	if from == nil || sameBlame(from, to) {
+		return
+	}
+	p.SetCauseWhy(why, now)
+	if !p.newFlip(blamedBy(from)+">"+blamedBy(to), now) {
 		return
 	}
 	text := "cause dropped: " + why
@@ -29,6 +32,21 @@ func (p *Incident) setCause(
 	p.note(now, text)
 	logLifecycle(p, "cause", "incident cause changed",
 		"from", causeName(from), "to", causeName(to), "why", why)
+}
+
+// CauseWhy is why the cause told last was replaced, in a few plain
+// words ("new evidence"), when that happened since the revision owed
+// now was marked; empty when no change is known to be behind it.
+func (p Incident) CauseWhy() string {
+	if p.causeWhyAt.Before(p.Pending.revisedAt) {
+		return ""
+	}
+	return p.causeWhy
+}
+
+// SetCauseWhy records why the cause was replaced, as of now.
+func (p *Incident) SetCauseWhy(why string, now time.Time) {
+	p.causeWhy, p.causeWhyAt = why, now
 }
 
 // causeFlip is a cause switch noted, "from>to", and when.
@@ -61,18 +79,35 @@ func (p *Incident) newFlip(flip string, now time.Time) bool {
 	return true
 }
 
-// blamedBy names what a cause blames: the rule, the root and the change.
-// A cause solved again with new counts in its words is the same cause.
+// blamedBy names what a cause blames: the rule and the root. A cause
+// solved again with new counts or another change time in its words is
+// the same cause: "from X to X" is never news.
 func blamedBy(c *rootcause.CauseRecord) string {
 	if c == nil {
 		return ""
 	}
-	key := c.Rule + "|" + c.Root.String()
-	if c.Change != nil {
-		key += "|" + c.Change.Entity.String() + "@" +
-			c.Change.At.UTC().Format(time.RFC3339)
+	return c.Rule + "|" + c.Root.String()
+}
+
+// sameChangeWindow is how far apart two times of one object's change can
+// be and still be the same change: a cause solved again may date the
+// same rollout a little differently. Two releases of a workload are
+// further apart than this.
+const sameChangeWindow = 10 * time.Minute
+
+// sameBlame reports whether two causes blame the same thing: the same
+// rule and root, and the same change when both name one. A cause solved
+// again with new counts or a re-dated change is the same cause ("from X
+// to X" is never news); a later release of the same workload is not.
+func sameBlame(a, b *rootcause.CauseRecord) bool {
+	if blamedBy(a) != blamedBy(b) {
+		return false
 	}
-	return key
+	if a.Change == nil || b.Change == nil {
+		return true
+	}
+	gap := a.Change.At.Sub(b.Change.At).Abs()
+	return a.Change.Entity == b.Change.Entity && gap < sameChangeWindow
 }
 
 // causeName is a cause as a log value: its rule and root, or "none".
@@ -85,7 +120,8 @@ func causeName(c *rootcause.CauseRecord) string {
 
 // Why a cause was replaced or dropped, as the timeline and the log say.
 const (
-	whyCauseResolved = "the failures were solved again"
-	whyCauseStale    = "a later answer of the root contradicts it"
-	whyCauseRefuted  = "the solver refuted the change it blamed"
+	whyCauseEvidence  = "new evidence"
+	whyCauseRecovered = "the earlier cause recovered"
+	whyCauseStale     = "a later answer of the root contradicts it"
+	whyCauseRefuted   = "the solver refuted the change it blamed"
 )

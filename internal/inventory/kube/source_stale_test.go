@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+
+	"github.com/abahmed/kwatch/internal/inventory"
 )
 
 // staleFixture is a Source with one synced watch whose clock and resource
@@ -114,4 +116,46 @@ func TestSourceFreshIsFalseWhileTheWatchIsStale(t *testing.T) {
 
 	f.version = "101"
 	assert.True(t, f.source.Fresh(KindPod))
+}
+
+func TestSourceCurrentIsFalseWhileTheWatchIsStale(t *testing.T) {
+	f := newStaleFixture()
+	f.watch.resource = resourceOfKind()[KindPod]
+	pod := inventory.CoreID(KindPod, "shop", "api")
+	assert.True(t, f.source.Current(KindPod))
+	assert.True(t, f.source.CurrentObject(pod))
+
+	f.watch.record(errConnection)
+	f.now = f.now.Add(f.source.cfg.OptionalSyncTimeout)
+	assert.True(t, f.source.Verifiable(KindPod), "stale is still listed")
+	assert.False(t, f.source.Current(KindPod))
+	assert.False(t, f.source.Current(KindContainer))
+	assert.False(t, f.source.CurrentObject(pod))
+	assert.True(t, f.source.Current(KindCronJob), "other kinds are current")
+
+	f.version = "101"
+	assert.True(t, f.source.Current(KindPod), "a relist ends the run")
+	assert.True(t, f.source.CurrentObject(pod))
+}
+
+func TestSourceResyncedRecordsTheEndOfAStaleRunOnly(t *testing.T) {
+	f := newStaleFixture()
+	f.watch.resource = resourceOfKind()[KindPod]
+	assert.Empty(t, f.source.Resynced())
+
+	// A blip shorter than the bound is not a resync worth a floor.
+	f.watch.record(errConnection)
+	f.now = f.now.Add(time.Second)
+	f.version = "101"
+	assert.Empty(t, f.source.Resynced())
+
+	f.watch.record(errConnection)
+	f.now = f.now.Add(f.source.cfg.OptionalSyncTimeout)
+	assert.True(t, f.source.Stale() != nil)
+	assert.Empty(t, f.source.Resynced(), "still stale")
+	f.version = "102"
+	f.now = f.now.Add(time.Second)
+	assert.Equal(t, []time.Time{f.now}, f.source.Resynced())
+	assert.Equal(t, []time.Time{f.now}, f.source.Resynced(),
+		"kept, not repeated")
 }

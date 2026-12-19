@@ -1,0 +1,15 @@
+{
+  "name": "throttled-client-own-rollout",
+  "description": "One controller's new revision floods the API server and is the only workload that fails, quoting the API server's 429; its rollout is the cause.",
+  "root": "deployment/ops/indexer",
+  "tier": "notify",
+  "maxMessages": 3,
+  "unrelated": [
+    "apiserver//kube-apiserver"
+  ],
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

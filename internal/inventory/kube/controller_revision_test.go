@@ -76,7 +76,7 @@ func TestControllerRevisionsWatchedWithTheirTransform(t *testing.T) {
 		map[Resource]bool{})
 	require.True(t, ok)
 	assert.Equal(t, WatchStatus, p.mode)
-	_, isRevision := statusSchema(p).(ControllerRevisionSchema)
+	_, isRevision := statusSchema(p, newColumnIndex()).(ControllerRevisionSchema)
 	assert.True(t, isRevision)
 	out, err := transformFor(gvr)(revisionObject(t))
 	require.NoError(t, err)

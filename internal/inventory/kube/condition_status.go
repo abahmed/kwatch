@@ -59,6 +59,15 @@ var ConditionRules = []ConditionRule{
 	{"PartiallyInvalid", "True", false},
 	{"Dangling", "True", false},
 	{"OverlappingTLSConfig", "True", false},
+	// Strimzi sets NotReady=True, and no Ready, for a resource whose
+	// reconciliation failed; the RabbitMQ cluster operator sets
+	// ClusterAvailable=False when the service has no endpoints.
+	{"NotReady", "True", true},
+	{"ClusterAvailable", "False", true},
+	// AWS Controllers for Kubernetes (conditions_ack.go).
+	{"ACKTerminal", "True", true},
+	{"ACKRecoverable", "True", false},
+	{"ACKReferencesResolved", "False", false},
 }
 
 // healthyTrueSuffixes end the type of a condition that is good news when

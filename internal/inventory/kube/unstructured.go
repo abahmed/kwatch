@@ -4,7 +4,6 @@ import (
 	"maps"
 	"strconv"
 	"strings"
-	"time"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
@@ -27,6 +26,8 @@ type UnstructuredSchema struct {
 	kind  inventory.Kind
 	// spelling is the Kubernetes Kind as the API writes it.
 	spelling string
+	// columns reads the printer columns of a CRD's kind; nil reads none.
+	columns func(group string, kind inventory.Kind) []statusColumn
 }
 
 // GatewayGroup is the Gateway API group, the default group of a route's
@@ -48,11 +49,15 @@ func NewUnstructuredSchema(
 func (s UnstructuredSchema) Kind() inventory.Kind { return s.kind }
 
 // RelationTypes implements Schema.
-func (UnstructuredSchema) RelationTypes() []inventory.RelationType {
-	return []inventory.RelationType{
+func (s UnstructuredSchema) RelationTypes() []inventory.RelationType {
+	types := []inventory.RelationType{
 		inventory.OwnedBy, inventory.Serves, inventory.RoutesTo,
-		inventory.References,
+		inventory.References, inventory.Produces,
 	}
+	if _, ok := targetOf(s.group, s.kind); ok {
+		types = append(types, inventory.Disrupts)
+	}
+	return types
 }
 
 // Describe implements Schema.
@@ -76,6 +81,8 @@ func (s UnstructuredSchema) Describe(obj any) (Description, bool) {
 	setRBACAttributes(s.group, s.kind, u, attrs)
 	setConditions(attrs, s.conditions(u))
 	s.wellKnownStatus(u, attrs)
+	setDeploys(s.group, s.kind, u, attrs)
+	setRepoURL(s.group, s.kind, u, attrs)
 	s.setAddressAttributes(u, attrs)
 	if ready, found, _ := unstructured.NestedBool(
 		u.Object, "status", "readyToUse"); found {
@@ -93,6 +100,9 @@ func (s UnstructuredSchema) Describe(obj any) (Description, bool) {
 	rel.add(inventory.References, useLinks(u)...)
 	rel.add(inventory.Serves, servedByLinks(s.group, s.kind, u)...)
 	s.wellKnownRelations(u, rel)
+	toolRouteRelations(s.group, s.kind, u, rel)
+	toolRelations(s.group, s.kind, u, rel)
+	targetRelations(s.group, s.kind, u, rel)
 	return Description{
 		ID: s.id(u), UID: string(u.GetUID()),
 		Attributes: attrs, Relations: rel,
@@ -197,23 +207,12 @@ func unstructuredConditions(u *unstructured.Unstructured) []condition {
 	raw, _, _ := unstructured.NestedSlice(u.Object, "status", "conditions")
 	out := make([]condition, 0, len(raw))
 	for _, item := range raw {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-		c := condition{
-			Type: str(m, "type"), Status: str(m, "status"),
-			Reason: str(m, "reason"), Message: str(m, "message"),
-		}
-		if at, err := time.Parse(time.RFC3339,
-			str(m, "lastTransitionTime")); err == nil {
-			c.Since = at
-		}
-		if c.Type != "" && !strings.ContainsAny(c.Type, ".") {
+		c, ok := parseCondition(item)
+		if ok && c.Type != "" && !strings.ContainsAny(c.Type, ".") {
 			out = append(out, c)
 		}
 	}
-	return out
+	return withACKConditions(raw, out)
 }
 
 func str(m map[string]any, key string) string {

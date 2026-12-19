@@ -44,12 +44,7 @@ func templateDiff(
 	fields = append(fields, resourceDiff(oldPod, newPod)...)
 	fields = append(fields, containerFieldChanges(before, after)...)
 	fields = append(fields, volumeChanges(before, after)...)
-	if restart := after.Annotations[restartedAtAnnotation]; restart !=
-		before.Annotations[restartedAtAnnotation] {
-		fields = append(fields, inventory.FieldChange{
-			Path: "template.restartedAt", After: restart,
-		})
-	}
+	fields = append(fields, restartMarkChanges(before, after)...)
 	if len(fields) == 0 {
 		fields = append(fields, inventory.FieldChange{
 			Path:   "spec.template",
@@ -60,6 +55,63 @@ func templateDiff(
 }
 
 const restartedAtAnnotation = "kubectl.kubernetes.io/restartedAt"
+
+// reloaderAnnotation is the pod template annotation Reloader (Stakater)
+// sets, with the "annotations" strategy it uses by default, to restart
+// the pods of a workload whose ConfigMap or Secret changed. Its value is
+// JSON naming that object. The tool's writes are also attributed by
+// their field manager, "Reloader" (Attribute).
+const reloaderAnnotation = "reloader.stakater.com/last-reloaded-from"
+
+// A restartMark is a pod template annotation that a tool or a person
+// changes only to restart the pods: the change is the cause of the
+// rollout, and says so in its path.
+type restartMark struct {
+	annotation string
+	path       string
+	// words renders the annotation's value for the reader.
+	words func(value string) string
+}
+
+// restartMarks are the pod template annotations that restart pods.
+var restartMarks = []restartMark{
+	{annotation: restartedAtAnnotation, path: "template.restartedAt",
+		words: func(value string) string { return value }},
+	{annotation: reloaderAnnotation, path: "template.reloadedFrom",
+		words: reloaderSource},
+}
+
+// restartMarkChanges are the restart marks that differ between two pod
+// templates.
+func restartMarkChanges(
+	before, after *corev1.PodTemplateSpec,
+) []inventory.FieldChange {
+	var fields []inventory.FieldChange
+	for _, mark := range restartMarks {
+		value := after.Annotations[mark.annotation]
+		if value != before.Annotations[mark.annotation] {
+			fields = append(fields, inventory.FieldChange{
+				Path: mark.path, After: mark.words(value),
+			})
+		}
+	}
+	return fields
+}
+
+// reloaderSource words the value of reloaderAnnotation as "configmap
+// app-config": the object whose change restarted the pods. A value that
+// is not Reloader's JSON is kept as it is, bounded.
+func reloaderSource(value string) string {
+	var source struct {
+		Type string `json:"type"`
+		Name string `json:"name"`
+	}
+	if json.Unmarshal([]byte(value), &source) != nil ||
+		source.Name == "" {
+		return evidenceText(value)
+	}
+	return strings.ToLower(source.Type) + " " + evidenceText(source.Name)
+}
 
 func imageChanges(
 	before, after *corev1.PodTemplateSpec,

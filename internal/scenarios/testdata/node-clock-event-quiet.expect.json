@@ -1,0 +1,7 @@
+{
+  "name": "node-clock-event-quiet",
+  "description": "A node problem detector logs an NTP warning on a healthy node and nothing fails; nothing is said.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

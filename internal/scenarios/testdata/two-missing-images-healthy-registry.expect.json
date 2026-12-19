@@ -1,0 +1,14 @@
+{
+  "name": "two-missing-images-healthy-registry",
+  "description": "Two Deployments roll out image tags that do not exist; at first the pods only show a pull back-off, then NotFound events arrive and keep coming. Other pods pull from the same registry fine.",
+  "root": "deployment/shop/builder",
+  "otherRoots": [
+    "deployment/shop/shield"
+  ],
+  "tier": "notify",
+  "maxMessages": 6,
+  "maxPages": 2,
+  "mustNotBlame": [
+    "registry//registry.example.com"
+  ]
+}

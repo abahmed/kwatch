@@ -109,15 +109,20 @@ func gap5bDeletedOpenFiles() scenario {
 
 // gap5bInodeExhaustion: four pods of a workload crash-loop on n1 for days
 // and leave an empty file per restart; the node runs out of inodes and
-// evicts its neighbours.
+// evicts its neighbours. The evictions are rooted at the node's disk
+// pressure, their direct cause: tying it to the crash-looping workload
+// needs per-container inode use, which kwatch does not read.
 func gap5bInodeExhaustion() scenario {
+	e := g2Exp("crash-looping-pods-exhaust-node-inodes",
+		"Four pods crash-looping for days on one node leave an empty "+
+			"file per restart; the node reports disk pressure for inodes "+
+			"and evicts other pods. The evictions are rooted at the "+
+			"node: which workload used the inodes is not observable.",
+		"deployment/batch/flapper", "notify", "deployment/shop/orders",
+		"deployment/shop/service-b").budget(3).tail(10 * time.Minute)
+	e.OtherRoots = []string{"node//n1"}
 	return scenario{
-		expect: g2Exp("crash-looping-pods-exhaust-node-inodes",
-			"Four pods crash-looping for days on one node leave an "+
-				"empty file per restart; the node reports disk pressure "+
-				"for inodes and evicts other pods.",
-			"deployment/batch/flapper", "notify", "deployment/shop/orders",
-			"deployment/shop/service-b").budget(3).tail(10 * time.Minute),
+		expect: e,
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			pool := nodePool(c, "shop", []string{"orders", "service-b"},
@@ -191,7 +196,9 @@ func gap5bSelectedNodeGone() scenario {
 			"A delayed-binding claim names a selected node that no "+
 				"longer exists; the claim and its pod stay Pending.",
 			"persistentvolumeclaim/shop/data", "notify", "node//n1",
-			"deployment/shop/db").tail(10 * time.Minute),
+			"deployment/shop/db",
+			"scheduling//didn't find available persistent volumes to bind").
+			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			c.list(scheduleClass(c, "fast", "WaitForFirstConsumer"))
@@ -223,7 +230,8 @@ func gap5bCronJobPileUp() scenario {
 				"Pending pod per run until the nodes are at their pod "+
 				"limit and other workloads cannot be scheduled.",
 			"cronjob/ops/sync-feed", "notify", "deployment/shop/service-a",
-			"deployment/service-c/invoices").budget(3).tail(10 * time.Minute),
+			"deployment/service-c/invoices", "scheduling//Too many pods").
+			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"n1", "n2"}
 			for _, name := range names {

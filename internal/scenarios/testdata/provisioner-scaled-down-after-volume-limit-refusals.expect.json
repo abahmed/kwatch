@@ -1,0 +1,12 @@
+{
+  "name": "provisioner-scaled-down-after-volume-limit-refusals",
+  "description": "A claim is refused for a cloud volume limit; eight minutes later the driver's controller is scaled to zero.",
+  "root": "persistentvolumeclaim/data/orders-db",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/kube-system/ebs-csi-controller",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -45,6 +45,11 @@ func (Custom) Detect(
 	}
 	out := kindFindings(ctx, e)
 	failing := failingConditions(e)
+	if managerDown(ctx, e) {
+		for i := range failing {
+			failing[i].progress = false
+		}
+	}
 	since := failingSince(failing)
 	labels := failingLabels(failing)
 	listeners := listenerEvidence(e)
@@ -84,6 +89,9 @@ type failingCondition struct {
 	// unclaimed marks a Gateway API object whose Accepted or Programmed
 	// condition no controller has set: it waits for a controller.
 	unclaimed bool
+	// progress marks a Ready that is False because the operator is
+	// at work (see operatorWorkReasons).
+	progress bool
 }
 
 // failingConditions lists the conditions that are in their bad status
@@ -104,6 +112,7 @@ func failingConditions(e inventory.Entity) []failingCondition {
 			label: label, since: at, unknown: rule.Bad == "Unknown",
 			unclaimed: rule.Bad == "Unknown" &&
 				gatewayAcceptance(e.ID.Group, rule.Type),
+			progress: workInProgress(rule, reason),
 			message: text(e, kube.ConditionKey(rule.Type)+
 				kube.AttrConditionMessage),
 		})
@@ -122,6 +131,9 @@ func failingConditions(e inventory.Entity) []failingCondition {
 // gets the reconcile window, like a controller that has not observed its
 // spec; any other failure uses the shorter one.
 func failingGrace(failing []failingCondition) time.Duration {
+	if inProgress(failing) {
+		return DefaultProvisioningGrace
+	}
 	for _, c := range failing {
 		if !c.unknown {
 			return DefaultCustomFailing

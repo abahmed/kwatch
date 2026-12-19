@@ -3,7 +3,7 @@ package incident
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"math/bits"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -54,6 +54,19 @@ func fingerprint(p *Incident) string {
 	// What kwatch cannot see is not read: a gap that surfaces after the
 	// announcement (a pod stuck on a node it may not list) is no news of
 	// the failure itself, and the next update carries it anyway.
+	if object := affectedObject(p); object != "" {
+		// An object the cause reaches through a dependency (an Ingress
+		// waiting for a Secret the root makes) is news once it joins:
+		// the impact size does not count it.
+		parts = append(parts, "affected:"+object)
+	}
+	if p.Root.Kind == kube.KindExternalEndpoint &&
+		max(p.impactPeak, impactSize(p)) > 0 {
+		// Which workloads call an endpoint outside the cluster is what
+		// a reader cannot guess from "it is down": the first one that
+		// fails on it is news. A node or a DNS outage says that much.
+		parts = append(parts, "callers")
+	}
 	if rolloutStuck(p) {
 		// The release failing is news once: the message changes its
 		// title to the failed release, whichever pod it began with.
@@ -190,12 +203,54 @@ func causeOwnIdentity(p *Incident) string {
 			notOfRoot(p, seenReasons(p.seenCauseFindings(c))), ",")
 	}
 	if c.Root == p.Root && change == "" {
-		return strings.Join(rootFindingReasons(c, p.Members), ",")
+		return strings.Join(p.extraRootFindings(c), ",")
 	}
 	return strings.Join([]string{
 		c.Rule, c.Root.String(),
 		strings.Join(p.seenCauseFindings(c), ","), change,
 	}, ";")
+}
+
+// extraRootFindings lists the cause's root findings that are not
+// members of p, as rootFindingReasons does, and were not members of the
+// restored record either: a finding the incident was saved with joins
+// again when its detector raises it after the restart, which may be
+// minutes later, and that is no news of the cause. The root's own
+// findings a message told as members (ownTold) count the same way.
+func (p *Incident) extraRootFindings(c *rootcause.CauseRecord) []string {
+	out := rootFindingReasons(c, p.Members)
+	saved := map[string]bool{}
+	for _, key := range p.formerKeys {
+		saved[key.Entity.String()+"="+key.Reason] = true
+	}
+	// The root's own finding that was a member and left (its probe
+	// cleared while neighbours keep the incident open) is the same
+	// finding: it only stopped being a member.
+	for pair := range p.causes.ownTold {
+		saved[pair] = true
+	}
+	if len(saved) == 0 {
+		return out
+	}
+	return slices.DeleteFunc(out, func(pair string) bool {
+		return saved[pair]
+	})
+}
+
+// noteOwnTold remembers the root's own findings that are members now, as
+// the message p sends tells them. One that later leaves the members while
+// the cause still names it (its probe cleared, neighbours keep the
+// incident open) is the same finding, told: not a new one of the cause.
+func (p *Incident) noteOwnTold() {
+	for key, s := range p.Members {
+		if key.Entity != p.Root || s.Symptom || s.Advisory {
+			continue
+		}
+		if p.causes.ownTold == nil {
+			p.causes.ownTold = map[string]struct{}{}
+		}
+		p.causes.ownTold[key.Entity.String()+"="+key.Reason] = struct{}{}
+	}
 }
 
 // changeIdentity names a blamed change. One revision is one release: the
@@ -326,56 +381,4 @@ func (p *Incident) rootReasonList() []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// impactSize counts affected workloads, Services and Ingresses. Pods and
-// containers are excluded: replicas failing one by one are not news.
-// So are namespaces other than the root: a namespace stuck deleting
-// beside the API that blocks it is the same story, not a wider one.
-func impactSize(p *Incident) int {
-	n := 0
-	for _, id := range p.Impact {
-		if id.Kind == kube.KindNamespace && id != p.Root {
-			continue
-		}
-		if id.Kind != kube.KindPod && id.Kind != kube.KindContainer {
-			n++
-		}
-	}
-	return n
-}
-
-// impactBucket changes only when impact crosses 1 → N or roughly doubles.
-func impactBucket(n int) string {
-	switch {
-	case n <= 1:
-		return "1"
-	case n <= 3:
-		return "2-3"
-	case n <= 7:
-		return "4-7"
-	case n <= 15:
-		return "8-15"
-	default:
-		return "16+"
-	}
-}
-
-// podBucket groups pod counts so that one or two more pods of a crash
-// loop are not news but a tripling is: 0-2 pods, 3-5, 6-11, 12-23 and so
-// on.
-func podBucket(pods int) string {
-	return strconv.Itoa(bits.Len(uint(pods / 3)))
-}
-
-// rolloutStuck reports a member that says a workload's rollout stopped.
-func rolloutStuck(p *Incident) bool {
-	for key := range p.Members {
-		switch key.Reason {
-		case reasons.ProgressDeadlineExceeded,
-			reasons.StatefulSetRolloutStuck, reasons.DaemonSetRolloutStuck:
-			return true
-		}
-	}
-	return false
 }

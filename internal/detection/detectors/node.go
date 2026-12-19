@@ -1,7 +1,6 @@
 package detectors
 
 import (
-	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -68,6 +67,7 @@ func (d Node) Detect(
 	var out []detection.Finding
 	draining, drain := drainFinding(e)
 	if draining {
+		drain = withNodeCause(ctx, e, drain)
 		out = append(out, d.drainOrStuck(ctx, e, drain))
 	}
 	if d.drainDropped {
@@ -83,6 +83,7 @@ func (d Node) Detect(
 	}
 	out = append(out, sandboxFindings(ctx, e)...)
 	out = append(out, nodeConditionFindings(ctx, e)...)
+	out = append(out, nodeSignalFindings(ctx, e)...)
 	return append(out, conditionFindings(ctx, e)...)
 }
 
@@ -231,28 +232,4 @@ func drainFinding(e inventory.Entity) (bool, detection.Finding) {
 		Reason: reasons.NodeDraining, Severity: detection.Info,
 		Since: since, Summary: summary,
 	}
-}
-
-// removalTaints are the taints Kubernetes and its autoscalers put on a
-// node they are taking away, each with how a message names the reason.
-// The unschedulable taint is not listed: every cordon adds it, so it
-// says nothing beyond spec.unschedulable.
-var removalTaints = []struct{ key, reason string }{
-	{"node.kubernetes.io/out-of-service", "marked out of service"},
-	{"node.cloudprovider.kubernetes.io/shutdown", "shut down"},
-	{"ToBeDeletedByClusterAutoscaler", "scale-down"},
-	{"DeletionCandidateOfClusterAutoscaler", "scale-down"},
-	{"karpenter.sh/disrupted", "disruption"},
-	{"karpenter.sh/disruption", "disruption"},
-}
-
-// removalTaint names the removal a node's taints announce, or "".
-func removalTaint(taints string) string {
-	for _, taint := range removalTaints {
-		if strings.Contains(taints, taint.key+":") ||
-			strings.Contains(taints, taint.key+"=") {
-			return taint.reason
-		}
-	}
-	return ""
 }

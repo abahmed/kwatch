@@ -1,0 +1,25 @@
+10:03:15 settled
+🟠 Helm release service-b in shop (prod-eu-1) has failed to upgrade or roll back at revision 12. To see its revisions, run helm history service-b -n shop
+🟠 Helm release service-b in shop (prod-eu-1) has failed to upgrade or roll back at revision 12.
+| 🟠 Helm release **service-b** in **shop** (**prod-eu-1**) has failed to upgrade or roll back at revision 12.
+| To see its revisions, run
+| ```
+| helm history service-b -n shop
+| ```
+10:04:30 settled
+🔴 Node n1 (prod-eu-1) has not reported for about two minutes. It reports "Kubelet stopped posting node status." The kubelet stopped reporting and the cause is outside the cluster's view; check the machine behind node n1.
+Related alerts: 1 node problem
+To check the node's conditions and recent events, run kubectl describe node n1
+🔴 Node n1 (prod-eu-1) has not reported for about two minutes.
+| 🔴 Node n1 (**prod-eu-1**) has not reported for about two minutes.
+| It reports `Kubelet stopped posting node status.`
+| The kubelet stopped reporting and the cause is outside the cluster's view; check the machine behind node n1.
+| Related alerts: 1 node problem
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```
+10:06:40 material change
+🔴 Node n1 (prod-eu-1) is now also affecting service-b in shop: it has not been ready for three minutes.
+🔴 Node n1 (prod-eu-1) is now also affecting service-b in shop: it has not been ready for three minutes.
+| 🔴 Node n1 (**prod-eu-1**) is now also affecting **service-b** in shop: it has not been ready for three minutes.

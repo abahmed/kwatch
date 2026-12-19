@@ -77,3 +77,57 @@ func scaleDownNode(c *cluster, node *corev1.Node) {
 	ev.Type = corev1.EventTypeNormal
 	c.warn(ev)
 }
+
+// amd64NodeScaledDown: api-service runs two replicas on n1, the only
+// amd64 node, and its image is built for amd64 only. The autoscaler
+// removes n1; the replacements land on arm64 nodes n2 and n3 and crash
+// with "exec format error". The removal took away the only nodes the
+// image runs on, so n1 is the cause, not the Deployment or the arm64
+// nodes the pods now sit on.
+func amd64NodeScaledDown() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "amd64-node-scaled-down-pods-land-on-arm64",
+			Description: "The only amd64 node is scaled down; pods of " +
+				"an amd64-only image land on arm64 nodes and crash " +
+				"with \"exec format error\".",
+			Root: "node//n1", Tier: "notify", MaxMessages: 2,
+			MustNotBlame: []string{"node//n2", "node//n3",
+				"deployment/shop/api-service"},
+			Tail: duration(20 * time.Minute),
+		},
+		build: buildAmd64ScaledDown,
+	}
+}
+
+func buildAmd64ScaledDown(c *cluster) {
+	n1 := c.node("n1", "zone-a")
+	n1.Labels["kubernetes.io/arch"] = "amd64"
+	c.list(n1)
+	for _, name := range []string{"n2", "n3"} {
+		node := c.node(name, "zone-a")
+		node.Labels["kubernetes.io/arch"] = "arm64"
+		c.list(node)
+	}
+	w := c.deployment("shop", "api-service",
+		"registry.example.com/api-service:3.2.0", 2)
+	c.list(w.objects())
+	c.list(w.pod(0, "n1"), w.pod(1, "n1"))
+	c.after(time.Hour)
+	scaleDownNode(c, last(c, n1))
+	c.after(90 * time.Second)
+	born := c.now
+	w.setReady(0)
+	c.update(w.objects())
+	c.remove(w.pod(0, "n1"), w.pod(1, "n1"))
+	c.remove(last(c, n1))
+	for restarts := int32(1); restarts <= 6; restarts++ {
+		c.after(time.Minute)
+		for i, node := range []string{"n2", "n3"} {
+			pod := w.pod(i+2, node, crashLoop(255, "Error",
+				"exec /app/api-service: exec format error", restarts))
+			pod.CreationTimestamp = metav1.NewTime(born)
+			c.update(pod)
+		}
+	}
+}

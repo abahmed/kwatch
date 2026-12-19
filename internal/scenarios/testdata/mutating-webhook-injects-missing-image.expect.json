@@ -7,7 +7,9 @@
   "mustNotBlame": [
     "deployment/shop/api",
     "deployment/service-c/ledger",
-    "deployment/jobs/runner"
+    "deployment/jobs/runner",
+    "registry//registry.example",
+    "registry//registry.example.com"
   ],
   "tail": "10m0s"
 }

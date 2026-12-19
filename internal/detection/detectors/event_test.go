@@ -211,7 +211,8 @@ func TestEventSourcesWithSameReasonFoldIntoOneFinding(t *testing.T) {
 }
 
 // A pod that hit a FailedMount while starting and then became ready has
-// recovered: the event is history. A failure after it became ready counts.
+// recovered: the event is history. A volume event after it became ready
+// changes nothing for a pod that stays ready, so it opens no incident.
 func TestEventStartFailureOvercomeByReadyPod(t *testing.T) {
 	now := time.Date(2026, 10, 3, 16, 33, 0, 0, time.UTC)
 	mount := now.Add(-52 * time.Second)
@@ -225,7 +226,7 @@ func TestEventStartFailureOvercomeByReadyPod(t *testing.T) {
 		{"ready after the event", true, mount.Add(time.Second),
 			time.Time{}, 0},
 		{"ready before the event", true, mount.Add(-time.Minute),
-			time.Time{}, 1},
+			time.Time{}, 0},
 		{"never ready", false, time.Time{}, time.Time{}, 1},
 		{"not ready now, container started after the event", false,
 			now.Add(-10 * time.Second), mount.Add(time.Second), 0},

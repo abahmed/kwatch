@@ -45,6 +45,9 @@ type card struct {
 	multi   multiStormResult
 	// scheduled is the scheduled-operations replay of the noise budget.
 	scheduled scheduledOpsResult
+	// answers are the answer stability and honesty of the labelled
+	// scenarios, held by the ratchet in testdata/stability.txt.
+	answers stabilityResult
 }
 
 // TestScorecardGates replays every labelled scenario, the storms and the
@@ -121,6 +124,14 @@ func measure(t *testing.T) card {
 	c.firstMessages = labelled.firstMessages
 	c.firstRoots, c.neverRoot = labelled.firstRoots, labelled.neverRoot
 	c.accuracy = scorecard.ScoreCases(c.cases)
+	c.answers = stabilityResult{
+		stability: scorecard.Measure(labelled.stories),
+		coverage:  scorecard.ScoreCoverage(c.cases),
+		baseline:  labelled.baseline,
+	}
+	if err := checkStability(&c.answers); err != nil {
+		t.Error(err)
+	}
 	listed, err := readRatchet()
 	if err != nil {
 		t.Error(err)
@@ -139,6 +150,8 @@ type labelledResult struct {
 	firstMessages []firstMessage
 	firstRoots    []firstRoot
 	neverRoot     []string
+	stories       []scorecard.Story
+	baseline      scorecard.Baseline
 }
 
 func measureLabelled(t *testing.T) labelledResult {
@@ -158,6 +171,8 @@ func measureLabelled(t *testing.T) labelledResult {
 			r.firstMessages = append(r.firstMessages, m)
 		}
 		r.noteFirstRoot(e, log, result)
+		r.stories = append(r.stories, buildStory(e, log, result))
+		scoreBaseline(&r.baseline, v, log, result)
 	}
 	return r
 }
@@ -222,7 +237,8 @@ func buildGates(c card) []scorecard.Gate {
 	}
 	gates = append(gates, multiStormGates(c.multi)...)
 	gates = append(gates, labelGates(c.verdicts)...)
-	return append(gates, ratchetGate(c.ratchet))
+	gates = append(gates, ratchetGate(c.ratchet))
+	return append(gates, stabilityGate(c.answers.problems))
 }
 
 // wrongHighGate bounds how often a plainly stated cause is wrong, over

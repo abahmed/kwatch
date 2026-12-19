@@ -18,7 +18,10 @@ type areaPlacer struct {
 	// covers it.
 	covering map[inventory.EntityID]int
 	records  map[int]rootcause.CauseRecord
-	blamed   map[int]bool
+	// held maps a failure to the cause held for it: capped for a kind
+	// kwatch cannot read, so it groups the failure and states nothing.
+	held   map[inventory.EntityID]explain.Cause
+	blamed map[int]bool
 	// outside caches, per own root, whether a rejected candidate lies
 	// outside that workload.
 	outside map[inventory.EntityID]bool
@@ -38,7 +41,13 @@ func newAreaPlacer(s explain.Snapshot, area explain.Area) *areaPlacer {
 			}
 		}
 	}
-	return &areaPlacer{s: s, area: area, covering: covering,
+	held := map[inventory.EntityID]explain.Cause{}
+	for _, cause := range area.Held {
+		for _, covered := range cause.Covers {
+			held[covered] = cause
+		}
+	}
+	return &areaPlacer{s: s, area: area, covering: covering, held: held,
 		records: map[int]rootcause.CauseRecord{}, blamed: map[int]bool{},
 		outside:  map[inventory.EntityID]bool{},
 		withheld: idSet(area.Withheld)}
@@ -60,6 +69,15 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 		considered: consideredCauses(a.area.Alternatives),
 		proCause:   a.withheld[failure]}
 	i, ok := a.covering[failure]
+	if cause, held := a.held[failure]; held &&
+		(!ok || a.area.Causes[i].Row == explain.RuleSelf) {
+		// A cause capped for what kwatch cannot read still groups its
+		// failures; it states nothing.
+		out.root, out.unclear = causeRoot(a.s.Model, cause.Root), true
+		out.held = &heldCause{root: cause.Root, rule: cause.Row,
+			mode: cause.Mode}
+		return out
+	}
 	if !ok {
 		out.unclear = a.rejectedOutside(own)
 		return out

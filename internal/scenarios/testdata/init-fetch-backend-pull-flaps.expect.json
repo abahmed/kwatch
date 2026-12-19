@@ -1,0 +1,16 @@
+{
+  "name": "init-fetch-backend-pull-flaps",
+  "description": "The init container of a routed Deployment downloads from a Service whose only pod alternates ErrImagePull and ImagePullBackOff with gaps between tries; the cause stays the builder Deployment and does not step down to the caller and back.",
+  "root": "deployment/shop/builder",
+  "tier": "page",
+  "maxMessages": 5,
+  "maxPages": 2,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/builder",
+    "deployment/shop/api"
+  ],
+  "tail": "10m0s"
+}

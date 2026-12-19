@@ -67,7 +67,7 @@ func TestUnheardReopenCloseIsNoted(t *testing.T) {
 	back := 21 * time.Minute
 	r.raise(at(back), serviceA)
 	r.clear(at(back+time.Second), serviceA)
-	tickEvery(r, back+time.Second, back+40*time.Minute)
+	tickEvery(r, back+time.Second, back+70*time.Minute)
 	require.Equal(t, Resolved, r.of(serviceA.Entity).State)
 
 	events := eventsOf(r, id)

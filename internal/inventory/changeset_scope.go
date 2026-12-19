@@ -13,7 +13,9 @@ type entityScope struct {
 
 // useRelations are the relations that make a changed object part of a
 // release of the entity that points at it.
-var useRelations = []RelationType{References, Scales, Selects, Constrains}
+// Selects is not among them: it is resolved from a selector at read
+// time, never stored, so no edge of it exists here.
+var useRelations = []RelationType{References, Scales, Constrains}
 
 // scopeLocked builds id's scope. The caller holds the model's lock.
 func (m *Model) scopeLocked(id EntityID) entityScope {

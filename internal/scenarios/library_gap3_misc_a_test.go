@@ -196,7 +196,8 @@ func gap3NodeLostMultiAttach() scenario {
 				"the database's replacement pod waits on a Multi-Attach "+
 				"error.",
 			"node//n1", "page", "deployment/shop/db",
-			"persistentvolumeclaim/shop/data").budget(3).
+			"persistentvolumeclaim/shop/data",
+			"pod/shop/db-28303d78-a").budget(3).
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")

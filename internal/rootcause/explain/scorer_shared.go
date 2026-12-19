@@ -3,6 +3,7 @@ package explain
 import (
 	"fmt"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -50,8 +51,9 @@ func scoreShared(v *view, c *candidate) outcome {
 			code: rootcause.ProofWorkloadsMeet, count: workloads,
 			text: fmt.Sprintf(
 				"failures of %d workloads meet here", workloads)}
-	case refusedByNode(c, c.direct()):
-		// The node's own kubelet refused the pod: one workload is enough.
+	case refusedByNode(c, c.direct()) || v.killedByNode(effects):
+		// The node's own kubelet refused the pod, or its kernel killed
+		// the container for the node's memory: one workload is enough.
 		return outcome{}
 	case sharedKinds[c.id.Kind] && !isTopology(c.id) && !quotesCheck(c):
 		return outcome{weight: -SharedPenalty,
@@ -59,6 +61,36 @@ func scoreShared(v *view, c *candidate) outcome {
 			text: "only one workload fails behind it"}
 	}
 	return outcome{}
+}
+
+// killedByNode reports that every effect is a container the node's
+// kernel killed for the node's memory and not at its own limit: the
+// kill names the node, whatever the number of workloads. The caller
+// passes at least one effect.
+func (v *view) killedByNode(effects []inventory.EntityID) bool {
+	for _, effect := range effects {
+		if !v.killedBelowLimit(effect) {
+			return false
+		}
+	}
+	return true
+}
+
+// killedBelowLimit reports a kill by the node (OOMKilled.Node) that
+// shows the container stayed under its limit: what it used is known, or
+// it had no limit. A system OOM at the time of the kill alone does not
+// tell which limit killed it.
+func (v *view) killedBelowLimit(effect inventory.EntityID) bool {
+	for _, f := range v.s.Findings[effect] {
+		if f.Mode != detection.ModeOOMKilledNode {
+			continue
+		}
+		if evidenceValue(f, detection.EvidenceMemoryUsed) != "" ||
+			evidenceValue(f, detection.EvidenceMemoryLimit) == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // workloadsOf counts the distinct top owners of the effects.

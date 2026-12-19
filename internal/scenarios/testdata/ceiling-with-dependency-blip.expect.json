@@ -1,0 +1,12 @@
+{
+  "name": "ceiling-with-dependency-blip",
+  "description": "An HPA at its maximum while the replicas time out, and kwatch's probe of the database they call fails once before it answers again.",
+  "root": "horizontalpodautoscaler/orders/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//w7",
+    "node//w8",
+    "external-endpoint//db.example.com:5432"
+  ]
+}

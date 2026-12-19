@@ -35,6 +35,7 @@ const (
 	ChangeCorrelation    ID = "analysis.changes"
 	Impact               ID = "analysis.impact"
 	Investigation        ID = "analysis.investigation"
+	Observability        ID = "analysis.observability"
 	NoiseControl         ID = "incidents.noise-control"
 	Flapping             ID = "incidents.flapping"
 	StartupSummary       ID = "incidents.startup-summary"
@@ -54,4 +55,5 @@ const (
 	RBACAudit            ID = "security.rbac-audit"
 	AlertmanagerReceiver ID = "alertmanager-receiver"
 	DashboardMCP         ID = "dashboard.mcp"
+	DashboardSSO         ID = "dashboard.sso"
 )

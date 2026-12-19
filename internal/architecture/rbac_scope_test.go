@@ -286,3 +286,25 @@ func TestHelmShipsTheKeySecretsEmpty(t *testing.T) {
 		}
 	}
 }
+
+// rbac.tools=false leaves every tool kind out of the default role, and
+// keeps everything else the sources need.
+func TestHelmToolsFalseGrantsNoToolAccess(t *testing.T) {
+	documents := renderHelm(t, "../../deploy/chart", "--namespace",
+		"kwatch", "--set", "rbac.tools=false")
+	grants := manifestGrants(t, documents, "kwatch")
+	tools := map[kube.Resource]bool{}
+	for _, r := range kube.ToolResources() {
+		tools[r] = true
+	}
+	for g := range grants {
+		if tools[kube.Resource{Group: g.group, Name: g.resource}] {
+			t.Errorf("grants %s on %s/%s", g.verb, g.group, g.resource)
+		}
+	}
+	for _, access := range rbac.Checks("kwatch", helmLease, true) {
+		if !tools[access.Resource] && !granted(grants, access) {
+			t.Errorf("does not grant %+v", access)
+		}
+	}
+}

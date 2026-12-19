@@ -187,6 +187,7 @@
       reach.forEach(function (a, i) {
         if (i) q.appendChild(document.createTextNode(", "));
         q.appendChild(KW.wrapName(a.address));
+        if (a.via) q.appendChild(document.createTextNode(" via " + a.via));
         // Only a count that differs from the one above is worth saying.
         if (a.ready !== r.ready || a.total !== r.total) {
           q.appendChild(document.createTextNode(" (" + a.ready + " of " + a.total + " ready)"));

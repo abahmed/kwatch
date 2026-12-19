@@ -152,6 +152,9 @@ func (v *view) calledModes(
 ) []modeHealth {
 	switch {
 	case id.Kind == KindExternalEndpoint && link == LinkCalls:
+		if modes := v.evidenceModes(id, effect, link); len(modes) > 0 {
+			return modes
+		}
 		if class, ok := v.calledClass(effect, id.Name); ok &&
 			!v.endpointAnswers(id, effect) {
 			return pseudoFailing(ModeEndpointFailing + "." + class)

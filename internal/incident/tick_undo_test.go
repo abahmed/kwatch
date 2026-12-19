@@ -45,3 +45,27 @@ func TestUndoTickRestoresWhatTheStepsBeforeTheDecisionChanged(t *testing.T) {
 	assert.Empty(t, p.Cycles)
 	assert.True(t, p.heldSince.IsZero())
 }
+
+// A tick that panics after counting a return inside the hold is taken
+// back with its count: the next tick counts that return again, so the
+// daily line and the "Nth time" are not one ahead.
+func TestUndoTickRestoresTheCountOfReturns(t *testing.T) {
+	r, start := announcedRig(t)
+	r.m.mu.Lock()
+	defer r.m.mu.Unlock()
+	p := r.m.incidents[r.m.sortedIDs()[0]]
+	p.RepeatCount = 2
+	p.marks.Returns, p.marks.ReturnsSince = 3, start
+	before := snapshotTick(p)
+
+	now := start.Add(ChronicRemindEvery)
+	p.RepeatCount = 3
+	p.marks.Returns, p.marks.ReturnsSince = 4, now
+	p.marks.ReturnsSaid = now
+	r.m.undoTick(p, before)
+
+	assert.Equal(t, 2, p.RepeatCount)
+	assert.Equal(t, 3, p.marks.Returns)
+	assert.True(t, p.marks.ReturnsSince.Equal(start))
+	assert.True(t, p.marks.ReturnsSaid.IsZero())
+}

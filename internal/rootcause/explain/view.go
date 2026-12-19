@@ -39,9 +39,15 @@ type view struct {
 	// dnsSeen memoises dnsSignalled; nil until it is computed.
 	// removedImages memoises removedImage by image.
 	removedImages map[string]int
-	dnsSeen       *bool
+	// imageErrors memoises imageErrorAt per registry host.
+	imageErrors map[string]bool
+	// silentImages memoises silentImagesAt per registry host.
+	silentImages map[string]int
+	dnsSeen      *bool
 	// rbac memoises changedRBAC; nil until it is computed.
 	rbac *[]inventory.EntityID
+	// controllers memoises controllersOf per API group of a tool.
+	controllers map[string][]inventory.EntityID
 	// removed memoises removedOf per kind; nil until it is computed.
 	removed map[inventory.Kind][]inventory.EntityID
 	// writers memoises groupWriters; nil until it is computed.
@@ -51,6 +57,9 @@ type view struct {
 	// unverified names, per failure, the kinds kwatch could not see
 	// where a cause might have been.
 	unverified map[inventory.EntityID][]string
+	// blind holds the candidates capped for an unreadable kind a row
+	// depends on, by candidate.
+	blind map[inventory.EntityID]blindNote
 	// calls and signatures memoise callOf and signatureOf per pod; an
 	// empty value means the pod names none.
 	calls      map[inventory.EntityID]endpointCall
@@ -61,6 +70,8 @@ type view struct {
 	// podTally memoises the failing and all pods on nodes; nil until
 	// failingElsewhere counts them.
 	podTally *[2]int
+	// slots memoises podSlotCount; nil until it is computed.
+	slots *podSlotTally
 	// compared lists, per failure, what the counterfactual checks
 	// compared it with; see Trace.Compared.
 	compared map[inventory.EntityID][]Comparison
@@ -85,6 +96,8 @@ type view struct {
 	history time.Time
 	// exposures memoises exposureFrom per ConfigMap or Secret.
 	exposures map[inventory.EntityID]timeValue
+	// grouped memoises groupedNames; nil until it is computed.
+	grouped map[kindPlace]map[string]bool
 	// reachFrom holds, per entity a walk reached, where the causal
 	// window of the earliest failure that reached it begins.
 	reachFrom map[inventory.EntityID]time.Time
@@ -100,6 +113,7 @@ func newView(s Snapshot) *view {
 		inputs:     map[inventory.EntityID][]inventory.EntityID{},
 		gates:      map[inventory.EntityID][]inventory.EntityID{},
 		unverified: map[inventory.EntityID][]string{},
+		blind:      map[inventory.EntityID]blindNote{},
 		calls:      map[inventory.EntityID]endpointCall{},
 		signatures: map[inventory.EntityID]string{},
 		reachFrom:  map[inventory.EntityID]time.Time{},
@@ -195,7 +209,7 @@ func (v *view) changesOf(id inventory.EntityID) []inventory.Change {
 	from := v.changeFrom(id)
 	var out []inventory.Change
 	for _, change := range kept {
-		if !change.At.Before(from) {
+		if !change.At.Before(from) && !v.s.createdToFail(id, change) {
 			out = append(out, change)
 		}
 	}
@@ -300,10 +314,11 @@ func (v *view) unitErrorText(pod inventory.EntityID) string {
 // effectState is how a failing entity is matched as a row's effect.
 func (v *view) effectState(id inventory.EntityID) state {
 	modes := append(findingModes(v.s.Findings[id]), v.evictedPodModes(id)...)
+	verdicts := append(v.containerVerdicts(id), v.evictedVerdicts(id)...)
 	return state{id: id, modes: modes,
 		text: v.text(id), errText: v.errorText(id),
-		verdicts: v.containerVerdicts(id), ran: v.hasRun(id),
-		agent: v.daemonPod(id)}
+		verdicts: verdicts, ran: v.hasRun(id),
+		agent: v.daemonPod(id), newRevision: v.onNewRevision(id)}
 }
 
 // causeState is how an upstream entity is matched as a row's cause:
@@ -317,6 +332,11 @@ func (v *view) causeState(
 		return state{id: id}
 	}
 	modes := findingModes(v.s.Findings[id])
+	if link == LinkOwns && v.refusedByWebhookCall(id) {
+		// Its creates are refused before they are judged: its failure
+		// is the webhook's, and it explains nothing it owns.
+		modes = nil
+	}
 	if link == LinkNodeAgent && len(modes) == 0 && v.agentUnready(id) {
 		modes = pseudoFailing(detection.ModeNotReady)
 	}
@@ -328,16 +348,31 @@ func (v *view) causeState(
 		modes = append(modes, v.virtualModes(id, effect, link)...)
 		modes = v.withoutRepeatedEmptiness(id, effect, link, modes)
 	}
-	if link == LinkUses && id.Kind == kube.KindSecret &&
-		(v.pullFailing(effect) || v.pullOnly(id, effect)) &&
+	if link == LinkUses {
+		modes = v.usesModes(id, effect, modes)
+	}
+	return state{id: id, modes: modes}
+}
+
+// usesModes trims and extends the modes of a cause that the effect
+// uses (a Secret, or the tool object that makes it).
+func (v *view) usesModes(
+	id, effect inventory.EntityID, modes []modeHealth,
+) []modeHealth {
+	secret := id.Kind == kube.KindSecret
+	if secret && (v.pullFailing(effect) || v.pullOnly(id, effect)) &&
 		!v.isPullLogin(id, effect) {
 		// A failed pull blames a Secret only as the pod's login, and
 		// a Secret that is only a login is blamed for nothing else.
 		modes = withoutPseudo(modes)
 	}
-	if link == LinkUses && id.Kind == kube.KindSecret &&
-		v.pullFailing(effect) && v.wrongTypePullLogin(id, effect) {
+	if v.producerFailing(id) {
+		// The tool object that should make the Secret fails: it is
+		// the cause (producer-failing), not the Secret's absence.
+		modes = withoutPseudo(modes)
+	}
+	if secret && v.pullFailing(effect) && v.wrongTypePullLogin(id, effect) {
 		modes = append(modes, pseudoFailing(ModeWrongType)...)
 	}
-	return state{id: id, modes: modes}
+	return modes
 }

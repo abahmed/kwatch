@@ -170,6 +170,7 @@ func borderlineInitAfterRotation() scenario {
 			c.after(time.Minute)
 			rotated := last(c, secret)
 			rotated.Data["password"] = []byte("rotated-2026-09")
+			editedBy(c, rotated, "") // writer unknown: the message stays as it was
 			c.update(rotated)
 			c.after(2 * time.Minute)
 			old := last(c, w.pod(0, ""))

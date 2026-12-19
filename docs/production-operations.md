@@ -267,6 +267,38 @@ budget (for example to keep a drain from evicting kwatch together with other
 workloads you protect), create it yourself; kwatch itself uses only the
 Kubernetes API and the kubelet.
 
+### Webhooks that change the Pod
+
+The installer, the raw manifest and the chart guide label kwatch's
+namespace for the `restricted` Pod Security level. A mutating
+admission webhook that adds something that level refuses (a `hostPath`
+volume, a privileged or root init container, an added capability)
+makes every new kwatch Pod fail admission. Tracing and APM
+agents injected into every Pod, some log shippers and some service meshes
+do this. The Pod already running is not affected, so nothing shows until
+the next restart, upgrade or node drain; then the ReplicaSet reports
+`FailedCreate` with `violates PodSecurity "restricted:latest"` and no
+kwatch Pod exists. kwatch cannot report its own absence: only the
+heartbeat can (see "Alerting on kwatch itself").
+
+To check, list the events in kwatch's namespace:
+
+```sh
+kubectl -n kwatch get events --field-selector reason=FailedCreate
+```
+
+To fix it, keep the namespace `restricted` and take kwatch out of the
+webhook's reach. kwatch needs nothing injected:
+
+- Find the selectors the webhook uses with
+  `kubectl get mutatingwebhookconfigurations -o yaml`
+  (`objectSelector` and `namespaceSelector`).
+- If it has a Pod opt-out label, set it with the chart's `podLabels`, so
+  upgrades keep it. A label added to the Deployment by hand can be lost
+  at the next upgrade.
+- Otherwise exclude kwatch's namespace in the webhook's own
+  configuration.
+
 ### Memory
 
 The default memory limit is 512Mi. kwatch sets the Go soft memory limit
@@ -571,6 +603,18 @@ Events that expired while Kwatch was unavailable cannot be reconstructed.
 The saved history, the fingerprints and the changes made while kwatch was
 down are Pro: Community restores only the incidents it announced and starts
 from a fresh baseline.
+
+In every edition, a Secret or ConfigMap whose data was edited before Kwatch
+started is not lost either: the informer keeps the time of the last edit
+of its data (one short annotation on the cached object, never a value, key name or
+user), and once the sources have synced Kwatch records it as a change
+made at that time by "unknown (edited before kwatch started)", so a
+pod that failed on that edit is blamed on it. It is recorded only when
+nothing already holds a change to that object at or after the edit, and
+when a pod that reads the object was running before the edit and no pod of
+another owner started after it (a rollout since the edit is as likely the
+cause). An object that was only created, or whose edit time is not known,
+gets nothing.
 
 Pro also saves its detection clocks with the fingerprints (every 5 minutes
 and at shutdown, one value of the state bucket): when each bad state a

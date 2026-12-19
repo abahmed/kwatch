@@ -67,6 +67,7 @@ func ambiguousRolloutOnePressuredNode() scenario {
 			Description: "A rollout while one node is under memory " +
 				"pressure; only the new replica on that node fails.",
 			Root: "node//n1", Tier: "notify", MaxMessages: 3,
+			MustNotBlame: []string{"deployment/shop/service-b"},
 		},
 		build: func(c *cluster) { ambiguousRollout(c, false) },
 	}

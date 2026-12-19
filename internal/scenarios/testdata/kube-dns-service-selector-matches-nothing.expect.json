@@ -9,6 +9,7 @@
     "node//n2",
     "deployment/kube-system/coredns",
     "deployment/shop/cart",
-    "deployment/service-c/invoices"
+    "deployment/service-c/invoices",
+    "cluster-dns//cluster-dns"
   ]
 }

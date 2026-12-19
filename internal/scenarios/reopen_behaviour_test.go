@@ -186,7 +186,7 @@ func TestDigestFlapReopensTheSameIncident(t *testing.T) {
 		}
 	}
 	require.Len(t, digests, 2, "one digest before the recovery, one after")
-	assert.Contains(t, digests[1].Note, "is failing again: 2nd time",
+	assert.Contains(t, digests[1].Note, "after it recovered: 2nd time",
 		"the return is listed as recurring")
 	assert.NotContains(t, digests[1].Note, "resolved",
 		"it came back, so the earlier resolve is not news")

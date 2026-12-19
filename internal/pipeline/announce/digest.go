@@ -57,6 +57,8 @@ func (c *Collector) CollectDigest(
 	}
 	c.noteWake(now)
 	c.noteOngoing(now)
+	c.noteFailing(now)
+	c.wakeRiders(now)
 	sent := c.flushDigest(ctx, now)
 	c.saveDigest()
 	return rest, sent
@@ -119,6 +121,11 @@ func (c *Collector) holdDigest(
 	g := &c.Low
 	id := d.Incident.ID
 	i := indexOfIncident(g.Opened, id)
+	if d.Reason == incident.ReasonStillReturning {
+		c.listReturns(g, i, d, now)
+		return d, "digest"
+	}
+	i = dropReturnsLine(g, i)
 	if d.Incident.Tier != incident.Digest {
 		return c.promoteFromDigest(g, i, d), ""
 	}
@@ -131,7 +138,8 @@ func (c *Collector) holdDigest(
 		c.digestAnnounce(g, i, d)
 	case incident.Update:
 		if !digestUpdate(g, i, d) {
-			carrier = CarrierDropped
+			// Nothing to list: no window opens for it.
+			return d, CarrierDropped
 		}
 	case incident.Resolve:
 		if i >= 0 {
@@ -140,11 +148,14 @@ func (c *Collector) holdDigest(
 			}
 			return d, carrier
 		}
+		if keepsComing(d.Incident, now) {
+			return d, CarrierDropped
+		}
 		g.Resolved = append(g.Resolved, d)
 	default:
 		return d, ""
 	}
-	if g.Since.IsZero() {
+	if g.Since.IsZero() && !rides(d, now) {
 		g.Since = c.windowStart(now, d)
 	}
 	return d, carrier
@@ -152,12 +163,16 @@ func (c *Collector) holdDigest(
 
 // threadNews reports a decision of an incident that fell to the digest
 // tier after its own thread was opened above it: the new cause and the
-// resolve go to that thread, which a digest line would leave open. Its
-// other updates, reminders among them, ride in the digest.
+// resolve go to that thread, which a digest line would leave open, and so
+// do the news that it keeps coming back and each of its returns. A digest
+// still lists such an incident as ongoing, in its own words (see
+// compose.Writer.OngoingTitle). Its other updates, reminders among them,
+// ride in the digest.
 func threadNews(d incident.Decision) bool {
 	return d.Thread && (d.Action == incident.Resolve ||
 		(d.Action == incident.Update &&
-			d.Reason == incident.ReasonCauseRevised))
+			(d.Reason == incident.ReasonCauseRevised ||
+				d.KeepsComingBack || d.RecurringReturn())))
 }
 
 // promoteFromDigest takes an incident that left the digest tier out of the
@@ -236,10 +251,10 @@ func digestUpdate(g *LowDigest, i int, d incident.Decision) bool {
 func (c *Collector) resolveInDigest(
 	g *LowDigest, i int, d incident.Decision, now time.Time,
 ) bool {
-	told := g.Opened[i].Reason == incident.ReasonReminder ||
-		g.Opened[i].Reason == incident.ReasonFailingAgain
+	told := toldLine(g.Opened[i].Reason)
 	g.Opened = append(g.Opened[:i], g.Opened[i+1:]...)
-	if told || incident.DigestWorthy(d.Incident, now) {
+	if (told || incident.DigestWorthy(d.Incident, now)) &&
+		!keepsComing(d.Incident, now) {
 		c.env.Incidents.ReleaseAnnouncement(d.Incident.ID)
 		g.Resolved = append(g.Resolved, d)
 		return true
@@ -281,26 +296,20 @@ func (c *Collector) sendDigest(ctx context.Context, now time.Time) bool {
 	sent := false
 	c.wake = freshWake(c.wake, now)
 	ongoing, unchanged := c.splitOngoing(c.ongoingProblems(now), now)
-	if len(g.Opened)+len(g.Resolved)+len(ongoing)+len(unchanged) > 0 ||
-		c.wake != nil {
+	failing := c.failingProblems(now)
+	if len(g.Opened)+len(g.Resolved)+len(ongoing)+len(unchanged)+
+		len(failing) > 0 || c.wake != nil {
 		risks := c.PendingRisks()
 		msg := c.env.Messages.DigestWith(c.named(g.Opened),
 			c.named(g.Resolved), risks,
-			c.digestExtras(ongoing, unchanged), now)
-		msg.Listed = c.listedInDigest(g, len(risks),
-			append(slices.Clone(ongoing), unchanged...), now, msg.Listed)
+			c.digestExtras(append(slices.Clone(ongoing), failing...),
+				unchanged), now)
+		msg.Listed = c.listedInDigest(g, len(risks), slices.Concat(
+			ongoing, failing, unchanged), now, msg.Listed)
 		c.env.Sink(ctx, incident.Decision{Reason: "digest"}, msg)
 		// Sent: a panic in the bookkeeping below must not send it again.
 		defer func() { *g, c.wake = LowDigest{}, nil }()
-		for _, d := range g.Opened {
-			c.env.Incidents.ReleaseAnnouncement(d.Incident.ID)
-			c.env.Incidents.RecordDigested(d.Incident.ID, now)
-			c.markListed(d.Incident.ID)
-			c.markSeen(d.Incident)
-			c.markShown(ongoingItem{p: d.Incident,
-				Ongoing: compose.Ongoing{
-					Since: compose.StartedAt(d.Incident)}}, now)
-		}
+		c.markOpenedSent(g.Opened, now)
 		for _, d := range g.Resolved {
 			c.env.Incidents.RecordDigested(d.Incident.ID, now)
 			c.takeListed(d.Incident.ID)
@@ -314,6 +323,7 @@ func (c *Collector) sendDigest(ctx context.Context, now time.Time) bool {
 			c.env.Incidents.RecordDigested(item.p.ID, now)
 			c.markSeen(item.p)
 		}
+		c.markFailingShown(failing, now)
 		c.mentionRisks(risks)
 		c.wake = nil
 		sent = true
@@ -329,19 +339,6 @@ func (c *Collector) digestExtras(
 	extras := compose.DigestExtras{Wake: c.wake}
 	extras.Ongoing, extras.Unchanged = ongoingExtras(ongoing, unchanged)
 	return extras
-}
-
-// opened counts the decisions that announce an incident in this digest's
-// window. The others are reminders and returns of problems an earlier
-// digest or message already told: they are still failing, not opened.
-func opened(decisions []incident.Decision) int {
-	count := 0
-	for _, d := range decisions {
-		if d.Action == incident.Announce {
-			count++
-		}
-	}
-	return count
 }
 
 // NextDigest is when the pending digest is due, or zero when none is.

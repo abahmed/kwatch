@@ -47,6 +47,8 @@ type Config struct {
 	// by default.
 	Alertmanager Alertmanager `yaml:"alertmanager"`
 
+	// Observability: metrics and log backends for evidence. Pro only.
+	Observability Observability `yaml:"observability"`
 	// Maintenance names the annotations that mark deliberate maintenance.
 	// Incidents whose objects are under maintenance are not delivered.
 	Maintenance MaintenanceConfig `yaml:"maintenance"`
@@ -323,16 +325,16 @@ type Dashboard struct {
 	TLSCertFile string `yaml:"tlsCertFile"`
 	TLSKeyFile  string `yaml:"tlsKeyFile"`
 
-	// SessionLifetime is how long a dashboard sign-in lasts, as a Go
-	// duration ("12h", "168h"), between 15m and 168h (7 days). Empty
-	// keeps the default, 12h.
+	// SessionLifetime is how long a sign-in lasts, a Go duration between
+	// 15m and 168h (7 days) such as "12h". Empty keeps the default, 12h.
 	SessionLifetime string `yaml:"sessionLifetime"`
 
 	// SignInHelp is plain text the sign-in page shows above the link
 	// "How to get the password": where people of this cluster find the
-	// password. It is shown as text, never as HTML. At most 500
-	// characters.
+	// password. Shown as text, never HTML. At most 500 characters.
 	SignInHelp string `yaml:"signInHelp"`
+	// Auth is single sign-on beside the password (Pro, off by default).
+	Auth DashboardAuth `yaml:"auth"`
 }
 
 // AlertRoute defines routing filters for a provider. An incident matching at

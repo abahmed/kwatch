@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -119,10 +120,17 @@ func contentHash(d incident.Decision) string {
 	switch d.Reason {
 	case incident.ReasonReminder:
 		return p.Digest + "@" + p.Reminded.UTC().Format(time.RFC3339)
-	case incident.ReasonAcknowledged, incident.ReasonAckRemoved:
+	case incident.ReasonAcknowledged, incident.ReasonAckRemoved,
+		incident.ReasonFixConfirmed:
 		// Told once each: the thread learns something the fingerprint
 		// does not carry.
 		return p.Digest + "@" + string(d.Reason)
+	case incident.ReasonStillReturning:
+		// A new count each day ("90 times in 24 hours").
+		return p.Digest + "@returns" + strconv.Itoa(p.Revision)
+	case incident.ReasonFailingAgain:
+		// Each return says its count ("4th time in three hours").
+		return p.Digest + "@again" + strconv.Itoa(p.RepeatCount)
 	}
 	return p.Digest
 }

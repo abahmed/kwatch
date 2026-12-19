@@ -1,0 +1,5 @@
+# Scenario and relation pairs where the transformed run's verdict differs
+# from the original's (seed 1). A line is "scenario relation first-difference".
+# See metamorphic_test.go; the list only shrinks.
+cert-manager-controller-down-pods-wait-for-secret rename + decision +11m15s action=0 root=// tier=silent reason=roll-up
+shared-dependency-removed-overnight rename + decision +10h34m0s action=3 root=failure-signature//stackexchange.redis.redisconnectionexception: ...

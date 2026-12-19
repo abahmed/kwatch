@@ -1,0 +1,14 @@
+10:05:00 material change
+🟠 Node n2 (prod-eu-1) reports DockerHung, a hung container runtime (node problem detector). It reports "docker daemon hung for more than 120 seconds". Every app that uses it is failing. Affected: cart, orders and service-b in shop.
+Related alerts: 3 not-ready pods, 2 node problems
+To check the node's conditions and recent events, run kubectl describe node n2
+🟠 Node n2 (prod-eu-1) reports DockerHung, a hung container runtime (node problem detector).
+| 🟠 Node n2 (**prod-eu-1**) reports DockerHung, a hung container runtime (node problem detector).
+| It reports `docker daemon hung for more than 120 seconds`.
+| Every app that uses it is failing.
+| Affected: **cart**, **orders** and **service-b** in **shop**.
+| Related alerts: 3 not-ready pods, 2 node problems
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n2
+| ```

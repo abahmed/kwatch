@@ -65,14 +65,17 @@ var skippedRefKeys = map[string]bool{
 // useLinks returns the uses (references) targets named in spec.
 func useLinks(u *unstructured.Unstructured) []inventory.EntityID {
 	spec, _ := u.Object["spec"].(map[string]any)
-	w := linkWalker{namespace: u.GetNamespace()}
+	w := linkWalker{namespace: u.GetNamespace(),
+		owner: GroupForAPIVersion(u.GetAPIVersion())}
 	w.walk(spec, 0)
 	return w.out
 }
 
 type linkWalker struct {
 	namespace string
-	out       []inventory.EntityID
+	// owner is the API group of the object whose spec is walked.
+	owner string
+	out   []inventory.EntityID
 }
 
 func (w *linkWalker) walk(value any, depth int) {
@@ -105,12 +108,13 @@ func (w *linkWalker) field(key string, value any, depth int) {
 		return
 	}
 	if m, ok := value.(map[string]any); ok && isRefKey(key) {
-		w.add(refTarget(key, m, w.namespace))
+		w.add(refTarget(key, m, w.namespace, w.owner))
 	}
 	if items, ok := value.([]any); ok && strings.HasSuffix(key, "Refs") {
 		for _, item := range items {
 			m, _ := item.(map[string]any)
-			w.add(refTarget(strings.TrimSuffix(key, "s"), m, w.namespace))
+			w.add(refTarget(strings.TrimSuffix(key, "s"), m,
+				w.namespace, w.owner))
 		}
 	}
 	w.walk(value, depth+1)
@@ -151,10 +155,12 @@ func namedID(target namedTarget, namespace, name string) inventory.EntityID {
 }
 
 // refTarget resolves a *Ref object. An explicit kind wins and takes its
-// group from apiGroup, group or apiVersion; without a kind, only a
-// conventional key (secretRef, configMapKeyRef) names the target.
+// group from apiGroup, group or apiVersion, else from the tool that owns
+// the kind (toolKindGroup) when the referencing object is the tool's
+// own, with API group owner; without a kind, only a conventional key
+// (secretRef, configMapKeyRef) names the target.
 func refTarget(
-	key string, ref map[string]any, namespace string,
+	key string, ref map[string]any, namespace, owner string,
 ) inventory.EntityID {
 	name := str(ref, "name")
 	if name == "" {
@@ -171,12 +177,31 @@ func refTarget(
 		}
 		return namedID(target, namespace, name)
 	}
-	group := refGroup(ref)
 	entityKind := KindFor(kind)
+	group := refGroup(ref)
+	if !namesGroup(ref) {
+		// Only the tool's own objects leave its group out: a custom
+		// resource of another group naming a ClusterIssuer may mean
+		// an issuer of its own group.
+		if known, ok := toolKindGroup(entityKind); ok && known == owner {
+			group = known
+		}
+	}
 	if clusterScoped(group, entityKind) {
 		namespace = ""
 	}
 	return inventory.NewEntityID(group, entityKind, namespace, name)
+}
+
+// namesGroup reports a reference that says its API group, even the
+// core one by an empty string.
+func namesGroup(ref map[string]any) bool {
+	for _, key := range []string{"apiGroup", "group", "apiVersion"} {
+		if _, ok := ref[key].(string); ok {
+			return true
+		}
+	}
+	return false
 }
 
 func refGroup(ref map[string]any) string {

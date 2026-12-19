@@ -96,8 +96,7 @@ func trafficObjects(
 		add(id)
 	}
 	for _, pod := range podsOf(model, p) {
-		for _, id := range model.Related(pod, inventory.Selects,
-			inventory.Incoming) {
+		for _, id := range kube.SelectingServices(model, pod) {
 			add(id)
 		}
 		for _, slice := range model.Related(pod, inventory.RoutesTo,

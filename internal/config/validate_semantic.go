@@ -88,6 +88,7 @@ func validateLifecycleSettings(cfg *Config) []error {
 	errs = append(errs, validateState(cfg)...)
 	errs = append(errs, validateDashboard(cfg)...)
 	errs = append(errs, validateAlertmanager(cfg)...)
+	errs = append(errs, validateObservability(cfg)...)
 	if cfg.AuditLog.Enabled && cfg.AuditLog.Output == "" {
 		errs = append(
 			errs,
@@ -201,6 +202,7 @@ func validateDashboard(cfg *Config) []error {
 	}
 	errs = append(errs, validateDashboardTLS(cfg.Dashboard)...)
 	errs = append(errs, validateDashboardSession(cfg.Dashboard)...)
+	errs = append(errs, validateDashboardAuth(cfg.Dashboard)...)
 	return errs
 }
 

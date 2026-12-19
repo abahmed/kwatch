@@ -25,7 +25,9 @@ func claimNamesMissingStorageClass() scenario {
 			Description: "A claim asks for a StorageClass that does not " +
 				"exist; provisioning fails and its pod stays pending.",
 			Root: "storageclass//nvme-archive", Tier: "notify",
-			MaxMessages: 2, MustNotBlame: []string{"node//w2"},
+			MaxMessages: 2, MustNotBlame: []string{
+				"node//w2", "persistentvolumeclaim/ledger/journal",
+			},
 			Tail: duration(10 * time.Minute),
 		},
 		build: func(c *cluster) {

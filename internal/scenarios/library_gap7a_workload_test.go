@@ -36,7 +36,8 @@ func gap7aSurgePodUnplaceable() scenario {
 				"rollout strategy explains it, not the scheduling "+
 				"reason alone.",
 			"deployment/shop/search", "notify", "node//n1", "node//n2",
-			"node//n3").tail(10 * time.Minute),
+			"node//n3",
+			"scheduling//didn't match pod anti-affinity rules").tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
 				c.node("n3", "zone-a"))

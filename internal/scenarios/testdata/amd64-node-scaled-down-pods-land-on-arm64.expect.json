@@ -1,0 +1,13 @@
+{
+  "name": "amd64-node-scaled-down-pods-land-on-arm64",
+  "description": "The only amd64 node is scaled down; pods of an amd64-only image land on arm64 nodes and crash with \"exec format error\".",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n2",
+    "node//n3",
+    "deployment/shop/api-service"
+  ],
+  "tail": "20m0s"
+}

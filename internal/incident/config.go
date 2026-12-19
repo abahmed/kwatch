@@ -21,8 +21,9 @@ type Config struct {
 	// "cause revised" update is sent.
 	ReviseSettle time.Duration
 	// Hold is the base time a root must stay healthy before resolve; it
-	// doubles for each recent recovery, up to MaxHold, which an incident
-	// back soon after a told resolve waits.
+	// doubles for each recent recovery, up to MaxHold, which a page back
+	// soon after a told resolve waits (a notification waits twice that,
+	// at most ReopenWindow: returnHold).
 	Hold    time.Duration
 	MaxHold time.Duration
 	// HeldMax bounds a resolve held because kwatch cannot observe the
@@ -141,15 +142,19 @@ func (c Config) hold(recentCycles int) time.Duration {
 // hold doubled for each recent recovery, and multiplied by
 // ChronicFactor when p is a chronic flapper, never beyond MaxHold. An
 // incident that came back soon after a told resolve (returnedSoon)
-// waits MaxHold, as a digest-tier incident that opened twice within
-// DigestChronicWindow does.
+// waits as a recurring incident (recurring.go) does: twice MaxHold, at
+// most ReopenWindow. A digest-tier incident that opened twice within
+// DigestChronicWindow waits MaxHold.
 func (m *Manager) holdFor(p *Incident, now time.Time) time.Duration {
+	if p.Delivery.recurring {
+		return m.recurringHold()
+	}
 	hold := m.cfg.hold(len(recent(p.Cycles, now, m.cfg.FlapWindow)))
 	if len(recent(p.Occurrences, now, ChronicWindow)) >= ChronicOccurrences {
 		hold = min(hold*ChronicFactor, m.cfg.MaxHold)
 	}
 	if returnedSoon(p, now) {
-		return m.cfg.MaxHold
+		return m.returnHold(p)
 	}
 	if p.Tier == Digest &&
 		len(recent(p.Occurrences, now, DigestChronicWindow)) >=
@@ -168,9 +173,12 @@ func (m *Manager) holdFor(p *Incident, now time.Time) time.Duration {
 // minutes and "failing again" soon after. One return already proved a
 // quiet spell of the usual length wrong, and a hold doubled for it (24
 // minutes) is still shorter than the 25 to 40 minute gaps of such a
-// failure, so it waits MaxHold. Its last return (lastReturn) must be
-// within ReopenWindow of when this recovery began, so a failure that came
-// back once and then stayed down for a day recovers with the usual hold.
+// failure, and so is MaxHold, so it waits as a recurring incident does
+// (returnHold): a return inside that wait continues the incident, and
+// the thread never hears "healthy again" just before it fails. Its last
+// return (lastReturn) must be within ReopenWindow of when this recovery
+// began, so a failure that came back once and then stayed down for a day
+// recovers with the usual hold.
 // An occurrence nobody heard of or of another mode does not count. It
 // reads only what a restart keeps (History, Opened, Cycles,
 // RecoveringSince).

@@ -3,6 +3,8 @@ package incident
 import (
 	"strconv"
 	"time"
+
+	"github.com/abahmed/kwatch/internal/format"
 )
 
 // repeatsPage reports a page-tier incident that re-opened a page which
@@ -68,9 +70,18 @@ func RepeatWindow(p Incident, opened time.Time) time.Duration {
 	return (span + time.Hour - 1) / time.Hour * time.Hour
 }
 
+// LatestRepeatWindow is the window of the count p carries
+// (RepeatCount): from the earliest occurrence of its run to its latest
+// return, the opening or a return inside its hold since (lastReturn).
+// A return inside the hold counts, so the window it is told in reaches
+// it: the 6th time over five hours is never "in 2h".
+func LatestRepeatWindow(p Incident) time.Duration {
+	return RecurringWindow(p, lastReturn(&p))
+}
+
 // RepeatPhrase words how often an incident came back within window:
 // "4th time in 2h". Writers humanize it with the count they read from
-// Incident.RepeatCount and the window of RepeatWindow.
+// Incident.RepeatCount and the window of LatestRepeatWindow.
 func RepeatPhrase(times int, window time.Duration) string {
 	return ordinal(times) + " time in " + windowText(window)
 }
@@ -110,4 +121,25 @@ func DigestWorthy(p Incident, now time.Time) bool {
 		}
 	}
 	return last.IsZero() || now.Sub(last) >= DigestReportEvery
+}
+
+// DayReturns is how many times the failure of p opened in the day
+// before now, this time included, once a digest listed an earlier
+// occurrence of it; zero before. A digest line of such a return says
+// "keeps coming back: 12 times in 24 hours": its readers saw it before.
+func DayReturns(p Incident, now time.Time) int {
+	listed := false
+	for _, o := range p.History {
+		listed = listed || !o.Digested.IsZero()
+	}
+	if !listed {
+		return 0
+	}
+	times := 0
+	for _, at := range p.Occurrences {
+		if now.Sub(at) <= format.Day {
+			times++
+		}
+	}
+	return times
 }

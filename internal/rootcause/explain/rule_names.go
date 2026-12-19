@@ -20,6 +20,8 @@ const (
 	RuleFinalizerHandlerStopped      = "finalizer-handler-stopped"
 	RuleExternalEndpointUnreachable  = "external-endpoint-unreachable"
 	RuleExternalEndpointFailing      = "external-endpoint-failing"
+	RuleExternalEndpointSlow         = "external-endpoint-slow"
+	RuleExternalEndpointTLS          = "external-endpoint-tls"
 	RulePolicyBlocksCall             = "policy-blocks-call"
 	RuleMissingServiceCalled         = "missing-service-called"
 	RuleMissingServiceConfigured     = "missing-service-configured"
@@ -48,6 +50,10 @@ const (
 	RuleNodeEndedPod                 = "node-ended-pod"
 	RuleNodeKubeletSilent            = "node-kubelet-silent"
 	RuleWebhookInjectsImage          = "webhook-injects-image"
+	RuleWebhookInjectsRefused        = "webhook-injects-refused"
+	RuleProducerFailing              = "producer-failing"
+	RuleToolDependencyFailing        = "tool-dependency-failing"
+	RuleToolControllerDown           = "tool-controller-down"
 	RuleServiceProtocolMismatch      = "service-protocol-mismatch"
 	RuleServiceNameIsAddress         = "service-name-is-address"
 	RuleServiceFamilyMismatch        = "service-family-mismatch"
@@ -58,4 +64,27 @@ const (
 	RuleAttacherDown                 = "attacher-down"
 	RuleClaimSelectedNodeGone        = "claim-selected-node-gone"
 	RuleNodeRemovedArch              = "node-removed-arch"
+	// RuleAPIServerThrottles blames a throttling API server for the
+	// workloads whose calls it refuses (api_throttled.go).
+	RuleAPIServerThrottles = "apiserver-throttles-clients"
+	// RuleOwnerFillsPodSlots blames the workload whose new pods fill
+	// every node to its pod limit (pod_slots.go).
+	RuleOwnerFillsPodSlots = "owner-fills-pod-slots"
+)
+
+// RuleCalledServiceBackendsSaturated blames a workload behind a called
+// Service whose pods are ready while its metrics show it saturated
+// (metric_evidence.go). It has a block of its own so its length does not
+// realign the block above.
+const RuleCalledServiceBackendsSaturated = "called-service-backends-saturated"
+
+// The rows of unready callers (virtual_unready_callers.go): an endpoint
+// that fails kwatch's probe, blamed for the running, unready pods and the
+// workloads short of replicas that are configured to call it. A block of
+// their own keeps their length from realigning the block above.
+const (
+	RuleExternalEndpointUnreadyCallers     = "external-endpoint-unready-callers"
+	RuleExternalEndpointUnavailableCallers = "external-endpoint-" +
+		"unavailable-callers"
+	RuleClusterDNSFailsProbe = "cluster-dns-fails-probe"
 )

@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/notification/compose"
 )
 
 // MaxAuditItems bounds the incidents a digest's audit entry names with
@@ -33,9 +34,10 @@ func (c *Collector) listedInDigest(
 	g *LowDigest, risks int, ongoing []ongoingItem, now time.Time,
 	rendered *notification.Listed,
 ) *notification.Listed {
+	fresh := compose.NewProblems(g.Opened)
 	listed := &notification.Listed{
-		Opened: opened(g.Opened), Resolved: len(g.Resolved), Risks: risks,
-		Ongoing: len(ongoing) + len(g.Opened) - opened(g.Opened),
+		Opened: fresh, Resolved: len(g.Resolved), Risks: risks,
+		Ongoing: len(ongoing) + len(g.Opened) - fresh,
 	}
 	if rendered != nil {
 		listed.Lines, listed.Summaries = rendered.Lines, rendered.Summaries

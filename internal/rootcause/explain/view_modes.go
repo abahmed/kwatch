@@ -169,7 +169,7 @@ func (v *view) sharedServiceModes(
 ) []modeHealth {
 	switch id.Kind {
 	case kube.KindRegistry:
-		if class, ok := v.registryClass(effect); ok {
+		if class, ok := v.registryClass(effect, id.Name); ok {
 			return pseudoFailing(class)
 		}
 	case kube.KindNode:
@@ -186,6 +186,8 @@ func (v *view) sharedServiceModes(
 			v.text(effect)) {
 			return pseudoFailing(ModeMetricsUnserved)
 		}
+	case kindResourceClaim:
+		return v.claimUnallocatedModes(id, effect, link)
 	}
 	return nil
 }
@@ -243,13 +245,50 @@ func (v *view) missingModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
 	if (link == LinkUses || link == LinkMounts || link == LinkRoutesTo) &&
-		!v.s.Model.Exists(id) &&
+		!v.s.Model.Exists(id) && !v.spelledWithoutGroup(id) &&
 		!v.schedulerSaysOtherwise(id, effect) &&
 		!v.namespaceTerminating(id.Namespace) &&
 		kube.BootstrapPending(v.s.Model, id, v.s.Now) == 0 {
 		return pseudoFailing(ModeMissing)
 	}
 	return nil
+}
+
+// spelledWithoutGroup reports a reference that names a kind and no API
+// group when an object of that kind and name exists in a group: the
+// reference is not dangling, only its group was left out (an issuerRef
+// of a custom resource, a store of an operator kwatch has no data on).
+func (v *view) spelledWithoutGroup(id inventory.EntityID) bool {
+	return id.Group == "" && v.groupedNames(id.Kind, id.Namespace)[id.Name]
+}
+
+// kindPlace is a kind in a namespace.
+type kindPlace struct {
+	kind      inventory.Kind
+	namespace string
+}
+
+// groupedNames are the names of the objects of kind in namespace that
+// live in an API group, memoised per view: one lookup per reference
+// would copy and sort the whole namespace each time.
+func (v *view) groupedNames(
+	kind inventory.Kind, namespace string,
+) map[string]bool {
+	key := kindPlace{kind: kind, namespace: namespace}
+	if names, ok := v.grouped[key]; ok {
+		return names
+	}
+	names := map[string]bool{}
+	for _, other := range v.s.Model.EntitiesIn(kind, namespace) {
+		if other.Group != "" {
+			names[other.Name] = true
+		}
+	}
+	if v.grouped == nil {
+		v.grouped = map[kindPlace]map[string]bool{}
+	}
+	v.grouped[key] = names
+	return names
 }
 
 // namespaceTerminating reports a namespace being deleted: what it held

@@ -1,0 +1,12 @@
+{
+  "name": "provisioner-scaled-down-claim-waits-for-consumer",
+  "description": "A volume driver's controller has no ready pods while a WaitForFirstConsumer claim waits for a pod that no node has the memory to run.",
+  "root": "scheduling//Insufficient memory",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/kube-system/ebs-csi-controller",
+    "persistentvolumeclaim/data/orders-db"
+  ],
+  "tail": "10m0s"
+}

@@ -67,7 +67,8 @@ func badConfigValueChange() scenario {
 				"host that does not exist; the pods of the new " +
 				"revision crash-loop and the previous one stays healthy.",
 			Root: "deployment/shop/checkout", Tier: "notify",
-			MaxMessages: 2, MustNotBlame: []string{"node//n1", "node//n2"},
+			MaxMessages: 2, MustNotBlame: []string{"node//n1", "node//n2",
+				"service/shop/db-new"},
 		},
 		build: func(c *cluster) {
 			w := revisionBase(c, "", func(c *corev1.Container) {

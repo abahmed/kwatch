@@ -100,6 +100,14 @@ const (
 	// Fields holds the name of a very close existing Service, if any
 	// (missing call).
 	ProofMissingCall ProofCode = "missing-call"
+	// ProofLimitHit: the container's memory use reached Count percent of
+	// its limit (limit hit).
+	ProofLimitHit ProofCode = "limit-hit"
+	// ProofRootObserved: the cause has no finding, change or other proof
+	// of its own, so the record keeps what kwatch saw of the root: the
+	// mode that matched the row, or the root's own symptom, in Fields. A
+	// note: it is not worded and never counts as corroboration.
+	ProofRootObserved ProofCode = "root-observed"
 	// ProofErrorFits: the errors describe a kind of failure that the
 	// cause's kind of object produces (error class).
 	ProofErrorFits ProofCode = "error-fits"

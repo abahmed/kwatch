@@ -25,15 +25,25 @@ import (
 // notification.Message.ReopenWithin): the thread is kept until then so a
 // "failing again" update replies in it. Zero while the incident is open.
 //
+// ResolveTS and Resolve are the reply that said the incident resolved
+// and the message it was written from, kept while the thread waits out
+// its reopen window so the fix confirmation can be added to that reply
+// in place (see confirm.go). They are persisted with the conversation.
+//
 // Posted names the message already posted into the thread whose root edit
 // was rate limited, so the delivery retry does not post it again. It lives
 // in memory only: after a restart the retry may post once more.
+// PostedTS is the timestamp of that reply, so the retry that finishes
+// the edit can still record it as the resolve reply.
 type conversationState struct {
 	ThreadTS    string
 	Root        *notification.Message
 	Rollup      string
 	ReopenUntil time.Time
+	ResolveTS   string
+	Resolve     *notification.Message
 	Posted      postedMark
+	PostedTS    string
 }
 
 // postedMark identifies one message of a conversation.

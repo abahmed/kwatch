@@ -8,10 +8,9 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// EvidenceReadinessGate labels an unmet pod readiness gate, valued
-// "type=status (reason)". A pod stays NotReady until every gate is True,
-// even when all its containers are ready.
-const EvidenceReadinessGate = "readiness gate"
+// EvidenceReadinessGate labels an unmet pod readiness gate
+// (detection.EvidenceReadinessGate).
+const EvidenceReadinessGate = detection.EvidenceReadinessGate
 
 // unmetReadinessGates names the gates in spec.readinessGates whose pod
 // condition is not True. A gate nobody has set yet reads "Missing".

@@ -40,6 +40,7 @@ func render(root string) ([]byte, error) {
 		"are left out of the Secret watch and watched for their labels " +
 		"only (`metadata`), never their payload; with `watch.secrets: " +
 		"false` they are not watched either.\n")
+	renderTools(&b)
 	b.WriteString("\n## Failure modes\n\n")
 	b.WriteString("Health is taken from the severity each detector " +
 		"assigns: warning is degraded, critical is failing; `varies` " +
@@ -89,4 +90,88 @@ func codeList(items []string) string {
 		quoted[i] = "`" + item + "`"
 	}
 	return strings.Join(quoted, ", ")
+}
+
+// toolsIntro says what the tools table is.
+const toolsIntro = "\n## Tools\n\nkwatch reads these tools when " +
+	"they are installed, as evidence for its own incidents; they raise " +
+	"no alert of their own. `/health` lists the installed ones under " +
+	"`coverage.tools` as `read`, or `not_readable` when kwatch's role " +
+	"cannot list their kinds. The default role grants read-only " +
+	"list/watch on the kinds below; `rbac.tools=false` leaves them " +
+	"out. Gatekeeper constraints have a kind per template, which no " +
+	"fixed role can name: they are read with `rbac.mode=full`. A " +
+	"metrics or log backend kwatch found but may not read without " +
+	"credentials is listed as `needs_config` (see `observability` in " +
+	"the configuration).\n\n"
+
+// columnsNote says how any other operator's health is read.
+const columnsNote = "\nAny other custom resource is read too when its " +
+	"CRD declares a printer column named Status, State, Phase, Health " +
+	"or Ready that points under `.status`: a value of Failed, Failure, " +
+	"Error, Errored, Degraded, Invalid, CrashLoopBackOff, Unhealthy, " +
+	"red or HEALTH_ERR counts as not ready, with the sibling Message " +
+	"or Reason column as the explanation. A kind that reports a Ready " +
+	"condition, or has an entry above, is read from that instead.\n"
+
+// renderTools writes the tools table from kube.Tools.
+func renderTools(b *strings.Builder) {
+	b.WriteString(toolsIntro)
+	b.WriteString("| Tool | API group | What kwatch reads |\n|:--|:--|:--|\n")
+	tools := append([]kube.Tool(nil), kube.Tools...)
+	sort.Slice(tools, func(i, j int) bool {
+		return strings.ToLower(tools[i].Name) <
+			strings.ToLower(tools[j].Name)
+	})
+	for _, t := range tools {
+		fmt.Fprintf(b, "| %s | %s | %s |\n", t.Name, t.Group,
+			strings.Join(toolReads(t), "; "))
+	}
+	b.WriteString(columnsNote)
+}
+
+// toolReads describes what kwatch reads from a tool, one item per facet.
+func toolReads(t kube.Tool) []string {
+	var out []string
+	for _, p := range t.Products {
+		made := string(p.Makes)
+		if made == "" {
+			made = "secret or configmap"
+		}
+		if p.Anywhere {
+			out = append(out, fmt.Sprintf("the %s each object of any "+
+				"group that names one in spec.%s makes", made,
+				strings.Join(p.Name[:len(p.Name)-1], ".")))
+			continue
+		}
+		out = append(out, fmt.Sprintf("the %s each %s makes", made,
+			p.Kind))
+	}
+	for _, g := range t.Targets {
+		out = append(out, fmt.Sprintf("the %ss each %s acts on",
+			g.On, g.Words))
+	}
+	for _, c := range t.CSIRefs {
+		out = append(out, fmt.Sprintf("the %s each pod volume names",
+			c.Kind))
+	}
+	for _, d := range t.Deploys {
+		out = append(out, fmt.Sprintf("the commits each %s deployed",
+			d.Kind))
+	}
+	for _, r := range t.Routes {
+		out = append(out, fmt.Sprintf("the services each %s routes to",
+			r.Kind))
+	}
+	for _, r := range t.Repos {
+		out = append(out, fmt.Sprintf("the repository each %s names",
+			r.Kind))
+	}
+	for _, h := range t.Health {
+		out = append(out, fmt.Sprintf("whether each %s is failing", h.Kind))
+	}
+	if len(t.Refusals) > 0 {
+		out = append(out, "the policy its refusals name")
+	}
+	return out
 }

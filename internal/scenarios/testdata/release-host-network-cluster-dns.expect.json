@@ -7,6 +7,7 @@
   "mustNotBlame": [
     "node//n1",
     "node//n2",
-    "cluster-dns//cluster-dns"
+    "cluster-dns//cluster-dns",
+    "service/shop/ledger"
   ]
 }

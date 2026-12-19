@@ -1,0 +1,7 @@
+{
+  "name": "healthy-pod-volume-refresh-failing-digest",
+  "description": "A ready pod keeps failing to refresh a ConfigMap volume for twenty-five minutes.",
+  "root": "deployment/shop/service-a",
+  "tier": "digest",
+  "maxMessages": 1
+}

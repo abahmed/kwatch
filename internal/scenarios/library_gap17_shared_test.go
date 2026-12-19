@@ -25,7 +25,9 @@ func gap17PostgresDown() scenario {
 				"namespaces log its cross-namespace name with no "+
 				"endpoints. One incident, rooted at the database.",
 			"statefulset/data/pg", "notify", "deployment/shop/api",
-			"deployment/service-c/ledger", "deployment/reports/gen").
+			"deployment/service-c/ledger", "deployment/reports/gen",
+			"failure-signature//dial tcp pg.data.svc.cluster.local:5432: "+
+				"connect: connection refused").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
@@ -152,7 +154,10 @@ func gap17EgressProxyDown() scenario {
 			"deployment/egress/proxy", "notify", "deployment/shop/api",
 			"deployment/shop/service-a", "deployment/service-c/api",
 			"deployment/service-c/sync", "deployment/reports/gen",
-			"deployment/reports/mail").tail(10 * time.Minute),
+			"deployment/reports/mail",
+			"failure-signature//proxyconnect tcp: dial tcp "+
+				"proxy.egress.svc.cluster.local:3128: connect: connect").
+			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))
 			proxy := g17Up(c, "egress", "proxy", 2)

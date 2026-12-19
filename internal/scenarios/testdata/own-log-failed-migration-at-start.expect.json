@@ -1,0 +1,12 @@
+{
+  "name": "own-log-failed-migration-at-start",
+  "description": "A new Deployment runs its database migration at start; it fails on a missing column and every replica exits.",
+  "root": "deployment/billing/ledger",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "zone//zone-a"
+  ]
+}

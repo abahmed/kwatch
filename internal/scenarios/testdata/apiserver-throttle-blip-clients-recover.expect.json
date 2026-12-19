@@ -1,0 +1,7 @@
+{
+  "name": "apiserver-throttle-blip-clients-recover",
+  "description": "A short spell of API server throttling makes two workloads restart once; both recover with the API server within a minute.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "10m0s"
+}

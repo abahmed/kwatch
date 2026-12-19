@@ -187,7 +187,9 @@ func gap2CorefileEdit() scenario {
 				"several namespaces and the DNS probe fails.",
 			"configmap/kube-system/coredns", "page", "node//n1",
 			"node//n2", "deployment/shop/cart",
-			"deployment/service-c/invoices"),
+			"deployment/service-c/invoices", "service/shop/db",
+			"service/service-c/service-b-api",
+			"cluster-dns//cluster-dns"),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 			cm := configMap(c, "kube-system", "coredns", map[string]string{
@@ -255,7 +257,9 @@ func gap2NodeLocalDNS() scenario {
 			"daemonset/kube-system/node-local-dns", "notify",
 			"node//n1", "node//n2", "cluster-dns//cluster-dns",
 			"deployment/shop/service-a", "deployment/service-c/invoices",
-			"deployment/media/transcode").budget(3).tail(10 * time.Minute),
+			"deployment/media/transcode",
+			"failure-signature//dial tcp: lookup db on <ip>:53: read udp "+
+				"<ip>-><ip>:53: i/o timeout").budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			nodes := []string{"n1", "n2", "n3"}
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),

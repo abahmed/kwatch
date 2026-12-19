@@ -102,9 +102,15 @@ var preferredGroups = map[string]bool{
 var operatorGroups = []string{
 	"cert-manager.io", "argoproj.io", "fluxcd.io", "keda.sh",
 	"karpenter.sh", "external-secrets.io", "kyverno.io",
+	"gatekeeper.sh",
 }
 
 func operatorGroup(group string) bool {
+	for _, r := range ToolResources() {
+		if r.Group == group {
+			return true
+		}
+	}
 	for _, g := range operatorGroups {
 		if group == g || strings.HasSuffix(group, "."+g) {
 			return true
@@ -281,5 +287,7 @@ func auditedDynamicResources() []Resource {
 		}
 		return metadata[i].Name < metadata[j].Name
 	})
-	return append(out, metadata...)
+	out = append(out, metadata...)
+	// The tools kwatch reads as evidence (tools.go).
+	return append(out, ToolResources()...)
 }

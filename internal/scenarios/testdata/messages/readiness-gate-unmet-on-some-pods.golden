@@ -1,8 +1,8 @@
 10:09:15 settled
-🟠 api in shop (prod-eu-1) has only 3 of 5 replicas ready. Cause not found yet: its node and registry are healthy and unchanged. To see the pods' state and events, run kubectl describe pods api- -n shop
+🟠 api in shop (prod-eu-1) has only 3 of 5 replicas ready. Two pods are not ready and their readiness gate lb.example/target-healthy is not seen True: a pod is not ready until every readiness gate is True. To see the pods' state and events, run kubectl describe pods api- -n shop
 🟠 api in shop (prod-eu-1) has only 3 of 5 replicas ready.
 | 🟠 **api** in **shop** (**prod-eu-1**) has only 3 of 5 replicas ready.
-| Cause not found yet: its node and registry are healthy and unchanged.
+| Two pods are not ready and their readiness gate lb.example/target-healthy is not seen True: a pod is not ready until every readiness gate is True.
 | To see the pods' state and events, run
 | ```
 | kubectl describe pods api- -n shop

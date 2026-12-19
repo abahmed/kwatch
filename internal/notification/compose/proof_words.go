@@ -60,6 +60,10 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 	rootcause.ProofChanged: func(p rootcause.Proof) string {
 		return changedFieldsWords(p.Fields)
 	},
+	rootcause.ProofLimitHit: func(p rootcause.Proof) string {
+		return "its memory use reached " + strconv.Itoa(p.Count) +
+			"% of the limit"
+	},
 	rootcause.ProofBaseline: func(p rootcause.Proof) string {
 		return "it deviates " + strconv.Itoa(p.Count) +
 			"% from its baseline"
@@ -72,6 +76,7 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 var proofPhrases = map[rootcause.ProofCode]string{
 	// Timing alone convinces nobody reading the note.
 	rootcause.ProofBeganBefore:     "",
+	rootcause.ProofRootObserved:    "",
 	rootcause.ProofNothingUpstream: "nothing it depends on is failing",
 	rootcause.ProofCreated:         "it was created shortly before",
 	rootcause.ProofSiblingsHealthy: "replicas that do not depend on it " +

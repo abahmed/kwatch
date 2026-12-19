@@ -1,7 +1,10 @@
 {
   "name": "crash-looping-pods-exhaust-node-inodes",
-  "description": "Four pods crash-looping for days on one node leave an empty file per restart; the node reports disk pressure for inodes and evicts other pods.",
+  "description": "Four pods crash-looping for days on one node leave an empty file per restart; the node reports disk pressure for inodes and evicts other pods. The evictions are rooted at the node: which workload used the inodes is not observable.",
   "root": "deployment/batch/flapper",
+  "otherRoots": [
+    "node//n1"
+  ],
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [

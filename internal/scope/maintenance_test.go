@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/config"
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -101,4 +102,22 @@ func TestScopeMaintenanceOwningPodBlocksContainer(t *testing.T) {
 	assert.False(t, maintenanceScope(t, true).Allows(model, sig))
 	other := containerFinding("app", "api", "c", "CrashLoopBackOff")
 	assert.True(t, maintenanceScope(t, true).Allows(model, other))
+}
+
+func TestScopeHoldSilencedWinsOverMaintenance(t *testing.T) {
+	cfg := config.Config{}
+	scope, err := New(config.RuntimeConfigFor(&cfg).Scope(),
+		[]config.SilenceRule{{Namespaces: []string{"app"}}}, true,
+		func() time.Time { return maintenanceNow })
+	require.NoError(t, err)
+	model := inventory.NewModel(inventory.Options{})
+	pod := inventory.CoreID(kube.KindPod, "app", "service-a")
+	observe(model, pod, held("true"))
+	other := inventory.CoreID(kube.KindPod, "web", "service-b")
+	observe(model, other, held("true"))
+
+	assert.Equal(t, HoldSilenced, scope.Hold(model,
+		detection.Finding{Entity: pod, Reason: "Error"}))
+	assert.Equal(t, HoldMaintenance, scope.Hold(model,
+		detection.Finding{Entity: other, Reason: "Error"}))
 }

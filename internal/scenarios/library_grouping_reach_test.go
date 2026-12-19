@@ -71,6 +71,9 @@ func cniAgentCrashQuoted() scenario {
 				"new pods there cannot be networked.",
 			Root: "node//n1", Tier: "notify", MaxMessages: 4,
 			Tail: duration(20 * time.Minute),
+			MustNotBlame: []string{
+				"pod/kube-system/aws-node-n1",
+			},
 		},
 		build: func(c *cluster) {
 			n1, n2 := c.node("n1", "zone-a"), c.node("n2", "zone-a")
@@ -156,6 +159,10 @@ func dependencyClusterIPDial() scenario {
 				"while the Service has no ready endpoints.",
 			Root: "deployment/data/postgres", Tier: "notify",
 			MaxMessages: 6, Tail: duration(15 * time.Minute),
+			MustNotBlame: []string{
+				"failure-signature//error: connect econnrefused " +
+					"postgres.data.svc.cluster.local:5432 (dial tcp <ip>:",
+			},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))

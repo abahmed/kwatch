@@ -36,7 +36,8 @@ var listenerFailingWhenTrue = map[string]bool{
 func (s UnstructuredSchema) conditions(
 	u *unstructured.Unstructured,
 ) []condition {
-	merged := statusConditions(u)
+	merged := withHealth(s.group, s.kind, u, statusConditions(u))
+	merged = s.withColumnHealth(u, merged)
 	nested := nestedConditions(u, "ancestors", ancestorName)
 	if s.kind == "resourceclaim" {
 		nested = append(nested, nestedConditions(u, "devices", deviceName)...)

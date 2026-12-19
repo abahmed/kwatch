@@ -1,7 +1,10 @@
 {
   "name": "kubelet-preempts-pods-for-critical-agent",
-  "description": "A node agent of critical priority is admitted on a full node by killing two application pods; their replacements stay Pending for lack of CPU.",
+  "description": "A node agent of critical priority is admitted on a full node by killing two application pods; their replacements stay Pending for lack of CPU, as the scheduler says.",
   "root": "unknown",
+  "otherRoots": [
+    "scheduling//Insufficient cpu"
+  ],
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [

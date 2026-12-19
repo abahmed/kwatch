@@ -63,6 +63,11 @@ type Startup struct {
 	// baselineOver is set when the startup window closed and the
 	// baseline was released.
 	baselineOver bool
+	// pagedNS are the namespaces whose first page-tier member paged
+	// during the window; deferred are the incidents whose page waits
+	// for the outage verdict (see pageStartupMember).
+	pagedNS  map[string]bool
+	deferred []string
 }
 
 // HoldUntilSync starts collecting the startup summary on a cold start,
@@ -146,7 +151,7 @@ func (c *Collector) holdStartup(
 		c.env.Incidents.RecordRolledUp(id)
 		if held < 0 && d.Incident.Tier == incident.Page &&
 			!c.pagedAlready(d) {
-			c.pageOnly(ctx, now, d, "startup summary")
+			c.pageStartupMember(ctx, now, d)
 			return true
 		}
 		c.recordCarried(ctx, now, d, "startup summary")
@@ -155,7 +160,7 @@ func (c *Collector) holdStartup(
 		s.Collected[held].Incident = d.Incident
 		if c.risesToPage(d) {
 			// The summary goes to chat only: the page is not delayed.
-			c.pageOnly(ctx, now, d, "startup summary")
+			c.pageStartupMember(ctx, now, d)
 			return true
 		}
 		if !c.lowerAtPagers(ctx, now, d, "startup summary") {
@@ -205,6 +210,7 @@ func (s *Startup) indexOf(id string) int {
 // so they are persisted as announced only after delivery has them.
 func (c *Collector) finishStartup(ctx context.Context, now time.Time) {
 	s := &c.Startup
+	c.settleStartupPages(ctx, now)
 	state := StartupState{Complete: true, Rollups: s.Summary.Rollups,
 		Digest: s.Summary.Digest, Restored: s.Summary.Restored,
 		Spoke: s.Summary.Spoke}

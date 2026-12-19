@@ -1,0 +1,12 @@
+11:04:45 settled
+🟠 api-service in shop (prod-eu-1) can't run: its image api-service:3.2.0 is not built for this node's CPU (arm64). It fails with "exec /app/api-service: exec format error". Its last run lasted ten seconds; two restarts since its pod was created two minutes ago. To see the CPU architecture of each node, run kubectl get nodes -L kubernetes.io/arch
+Proof: both replicas fail, on 2 nodes.
+🟠 api-service in shop (prod-eu-1) can't run: its image api-service:3.2.0 is not built for this node's CPU (arm64).
+| 🟠 **api-service** in **shop** (**prod-eu-1**) can't run: its image api-service:3.2.0 is not built for this node's CPU (arm64).
+| It fails with `exec /app/api-service: exec format error`.
+| Its last run lasted ten seconds; two restarts since its pod was created two minutes ago.
+| To see the CPU architecture of each node, run
+| ```
+| kubectl get nodes -L kubernetes.io/arch
+| ```
+| *Proof: both replicas fail, on 2 nodes.*

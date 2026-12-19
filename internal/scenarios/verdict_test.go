@@ -161,6 +161,7 @@ func rootCases(e expectation, incidents []reported) []scorecard.Case {
 			c.Hedged = got.Cause != nil && got.Cause.Rival != nil
 			c.Unconfirmed = got.Cause != nil &&
 				!rootcause.Confirmed(got.Cause)
+			got.markSelf(&c)
 		}
 		cases = append(cases, c)
 	}

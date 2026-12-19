@@ -8,6 +8,7 @@
   "tier": "notify",
   "maxMessages": 4,
   "mustNotBlame": [
-    "node//n2"
+    "node//n2",
+    "deployment/batch/indexer"
   ]
 }

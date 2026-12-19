@@ -174,6 +174,33 @@ func TestFingerprintIgnoresRootFindingsThatAgeOut(t *testing.T) {
 	}
 }
 
+// The root's own finding that leaves the members while a neighbour keeps
+// the incident open (its probe cleared) is still the finding the cause
+// names. Moving from a member to an "extra" root finding of the cause is
+// no news: nothing worse happened, the same words were already told.
+func TestFingerprintIgnoresRootFindingLeavingMembers(t *testing.T) {
+	root := entity(kube.KindDeployment, "operator")
+	down := sig(root, reasons.DeploymentUnavailable, detection.Warning)
+	pod := podSig("service-a")
+	p := incidentOf(root, nil)
+	p.Members[down.Key()] = down
+	p.Members[pod.Key()] = pod
+	p.Cause = &rootcause.CauseRecord{
+		Rule: "own", Root: root, RootFindings: []detection.Finding{down},
+	}
+	p.rememberRootReasons()
+	p.recordCause()
+	before := fingerprint(p)
+
+	delete(p.Members, down.Key())
+	p.rememberRootReasons()
+
+	if fingerprint(p) != before {
+		t.Fatal("the root's finding leaving the members changed the " +
+			"fingerprint")
+	}
+}
+
 // A workload behind a Service with no endpoints, already reported,
 // gains "pods run but never become ready": a later stage of the same
 // story, not news. After plain unavailability it is a milestone.
@@ -236,4 +263,22 @@ func TestFailingPodsCountsThePodOfAFailingContainer(t *testing.T) {
 	if got := failingPods(p); got != 1 {
 		t.Fatalf("failingPods = %d, want 1", got)
 	}
+}
+
+// An incident told for its root alone, an endpoint kwatch's probe finds
+// down, gains the first workload that fails on it: that is news, as more
+// workloads are.
+func TestManagerFingerprintUpdatesWhenTheFirstWorkloadJoins(t *testing.T) {
+	r := newRig(t, Config{})
+	db := inventory.CoreID(kube.KindExternalEndpoint, "",
+		"db.example.com:5432")
+	announced(t, r, sig(db, reasons.ActiveProbeFailure, detection.Warning))
+
+	id := entity(kube.KindDeployment, "api")
+	pod := entity(kube.KindPod, "api-0")
+	r.relate(pod, inventory.OwnedBy, id)
+	r.cause(pod, db, "endpoint down")
+	r.raise(at(2*time.Minute),
+		sig(pod, reasons.CrashLoopBackOff, detection.Warning))
+	wantAction(t, r.tick(at(3*time.Minute)), Update, "material change")
 }

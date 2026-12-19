@@ -30,7 +30,9 @@ import (
 // testdata/restore_parity_known.txt lists the scenarios known to diverge
 // today and how. A listed scenario may diverge in the kinds its line
 // names; any other divergence fails, and so does a listed one that no
-// longer diverges, so the list only shrinks. After a deliberate change,
+// longer diverges, so the list only shrinks. Every listed scenario is
+// restarted on every run, whatever the sample, so a fix that makes one
+// pass fails the run until its line is removed. After a deliberate change,
 // rewrite it for the sample and review the diff:
 //
 //	KWATCH_RESTORE_SAMPLE=all go test ./internal/scenarios \
@@ -42,9 +44,14 @@ func TestScenarioRestoreParity(t *testing.T) {
 		t.Fatal(err)
 	}
 	all := restoreScenarios(t)
+	known, knownErr := readRestoreKnown()
+	if knownErr != nil && !*updateRestoreParity {
+		t.Fatal(knownErr)
+	}
 	var sampled []restoreScenario
 	for _, s := range all {
-		if restoreSampled(s.name, every) {
+		_, listed := known[s.name]
+		if listed || restoreSampled(s.name, every) {
 			sampled = append(sampled, s)
 		}
 	}
@@ -52,10 +59,6 @@ func TestScenarioRestoreParity(t *testing.T) {
 	if *updateRestoreParity {
 		writeRestoreKnown(t, found, sampled)
 		return
-	}
-	known, err := readRestoreKnown()
-	if err != nil {
-		t.Fatal(err)
 	}
 	for _, failure := range restoreFailures(known, found, sampled, all) {
 		t.Error(failure)

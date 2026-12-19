@@ -29,6 +29,7 @@ const (
 	levelOverride   = "override"
 	levelNoPaging   = "paging-off"
 	levelNonProd    = "non-production"
+	levelRecurring  = "recurring"
 	// levelOwnStart is in own_start.go, levelYoungNetwork in
 	// young_node_page.go, levelPageUnchanged in page_unchanged.go.
 )
@@ -133,6 +134,9 @@ var levelTexts = map[string]string{
 		"made it Urgent have cleared.",
 	levelSilenced: "Lowered to no alert: the failures left need no " +
 		"one's attention.",
+	levelRecurring: "Lowered to Low: it keeps coming back. kwatch " +
+		"lists its returns in the daily summary and tells the thread " +
+		"when it recovers for good or fails differently.",
 	levelOverride: "Set by a severity override in kwatch's " +
 		"configuration.",
 	levelNoPaging: "Needs attention instead of Urgent: paging is " +

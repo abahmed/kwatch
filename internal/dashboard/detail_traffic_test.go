@@ -32,7 +32,7 @@ func TestDetailTrafficCountsReadyEndpoints(t *testing.T) {
 	for _, id := range []inventory.EntityID{serviceB, healthy, empty, ing} {
 		tm.observe(id, nil)
 	}
-	tm.relate(serviceB, inventory.Selects, pod)
+	tm.selects(serviceB, pod)
 	tm.slice(serviceB, "service-b-a", 1, 0)
 	tm.slice(serviceB, "service-b-b", 1, 0)
 	tm.slice(healthy, "service-a-a", 3, 3)
@@ -65,7 +65,7 @@ func TestDetailTrafficIsBoundedAndHiddenWithoutServices(t *testing.T) {
 		svc := inventory.CoreID(kube.KindService, "shop",
 			fmt.Sprintf("s%02d", i))
 		tm.observe(svc, nil)
-		tm.relate(svc, inventory.Selects, pod)
+		tm.selects(svc, pod)
 		tm.slice(svc, fmt.Sprintf("s%02d-a", i), 1, 1)
 	}
 	d := detailOf(t, contextServer(tm.m, false, p), "t")
@@ -80,7 +80,7 @@ func TestDetailTrafficSkipsServicesWithoutKnownSlices(t *testing.T) {
 	root, pod := tm.deployment()
 	svc := inventory.CoreID(kube.KindService, "shop", "service-b")
 	tm.observe(svc, nil)
-	tm.relate(svc, inventory.Selects, pod)
+	tm.selects(svc, pod)
 	d := detailOf(t, contextServer(tm.m, false,
 		failingAt("t", root, testEpoch.Add(-time.Hour))), "t")
 	if d.Traffic != nil {

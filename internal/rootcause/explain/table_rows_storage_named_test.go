@@ -26,6 +26,19 @@ var namedStorageRowCases = []rowCase{
 				"VolumeSnapshotContent \"imported\" is missing")
 			return snap
 		}},
+	{row: "used-missing",
+		want: "secretproviderclass.secrets-store.csi.x-k8s.io/shop/azure-kv",
+		build: func(f *fixture) inventory.EntityID {
+			f.add(inventory.CoreID(kube.KindNode, "", "n1"))
+			pods := f.workload("shop", "db", 1)
+			f.fail(pods[0], modeFailedMount, failingH, 2,
+				"MountVolume.SetUp failed for volume \"secrets\" : rpc "+
+					"error: code = Unknown desc = failed to get "+
+					"secretproviderclass shop/azure-kv, error: "+
+					"SecretProviderClass.secrets-store.csi.x-k8s.io "+
+					"\"azure-kv\" not found")
+			return pods[0]
+		}},
 	{row: RuleAttacherDown, want: "deployment/kube-system/ebs-csi",
 		build: func(f *fixture) inventory.EntityID {
 			ctl := f.workload("kube-system", "ebs-csi", 1)
@@ -83,5 +96,38 @@ func TestSelectedNodeThatExistsIsNotBlamed(t *testing.T) {
 	if c, ok := f.explain().CauseOf(effect); ok &&
 		c.Row == RuleClaimSelectedNodeGone {
 		t.Fatalf("blamed %s for a node that exists", c.Root)
+	}
+}
+
+// TestSecretProviderClassIsBlamedOnlyWhenItIsMissing: a class that exists,
+// or a mount error that is not "not found", is not the cause.
+func TestSecretProviderClassIsBlamedOnlyWhenItIsMissing(t *testing.T) {
+	class := inventory.NewEntityID(secretsStoreGroup,
+		kindSecretProviderClass, "shop", "azure-kv")
+	tests := []struct {
+		name    string
+		present bool
+		text    string
+	}{
+		{"the class exists", true, "failed to get secretproviderclass " +
+			"shop/azure-kv, error: not found"},
+		{"another error", false, "failed to get secretproviderclass " +
+			"shop/azure-kv, error: forbidden"},
+		{"another message", false, "mount failed: timeout"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			if tt.present {
+				f.add(class)
+			}
+			pods := f.workload("shop", "db", 1)
+			f.fail(pods[0], modeFailedMount, failingH, 2, tt.text)
+
+			if c, ok := f.explain().CauseOf(pods[0]); ok &&
+				c.Root == class {
+				t.Fatalf("blamed %s: %v", c.Root, c.Contributions)
+			}
+		})
 	}
 }

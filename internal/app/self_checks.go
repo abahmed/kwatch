@@ -59,7 +59,9 @@ type accessProver interface{ ProveAccess(name string) }
 // is built after the source health.
 func (p *pipelineBuild) withSelfChecks(h *sourceHealth) *sourceHealth {
 	sink := healthSink(p.deps)
+	h.coverage.extraTools = p.observeTools
 	return h.withCheck(func() {
+		p.refreshObserve()
 		if p.crashLogs != nil {
 			reportPodLogs(sink, p.crashLogs)
 		}

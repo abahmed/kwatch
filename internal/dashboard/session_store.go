@@ -34,6 +34,9 @@ type StoredSessions struct {
 	Key      []byte               `json:"key"`
 	Check    []byte               `json:"check"`
 	Sessions map[string]time.Time `json:"sessions"`
+	// Users are the people of single sign-on sessions, by the same ID:
+	// what the provider said (email, name, groups), never a token.
+	Users map[string]Identity `json:"users,omitempty"`
 }
 
 const (
@@ -57,6 +60,9 @@ type storedSessions struct {
 	seed    []byte
 	check   []byte
 	records map[string]time.Time
+	// loaded are the people read with the records, handed to the
+	// session on attach (restoreUsers).
+	loaded map[string]Identity
 }
 
 // recordID is how a session is named at rest: the SHA-256 of its
@@ -137,6 +143,7 @@ func (s *sessions) save() {
 		return
 	}
 	store, state := s.stored.store, s.stored.snapshot()
+	state.Users = s.usersOf(state.Sessions)
 	s.mu.Unlock()
 	if err := store.SaveSessions(state); err != nil {
 		klog.V(1).InfoS("dashboard sessions not saved", "error", err)
@@ -174,6 +181,7 @@ func (s *sessions) rekeyStored(password, token string) bool {
 	s.key.Store(&key)
 	s.stored.check = check
 	s.stored.records = make(map[string]time.Time)
+	s.users = nil
 	s.mu.Unlock()
 	s.save()
 	return true
@@ -209,6 +217,7 @@ func (s *sessions) attach(store SessionStore, password, token string) {
 	s.stored = stored
 	s.revoked = make(map[string]time.Time)
 	s.expiry = nil
+	s.restoreUsers(stored)
 	s.mu.Unlock()
 	s.save()
 }
@@ -237,6 +246,7 @@ func loadStored(
 		for id, until := range state.Sessions {
 			r.records[id] = until
 		}
+		r.loaded = state.Users
 	}
 	r.prune(now)
 	r.trim(maxStoredSessions)

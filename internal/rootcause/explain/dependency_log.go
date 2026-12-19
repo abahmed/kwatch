@@ -98,7 +98,8 @@ func (v *view) dependencyModes(effect inventory.EntityID) []detection.Mode {
 		return nil
 	}
 	if service, ok := v.dependencyService(d, unit); ok {
-		if v.noReadyEndpoints(service) || v.backendsFailing(service) {
+		if v.noReadyEndpoints(service) || v.backendsFailing(service) ||
+			v.backendsSaturated(service) {
 			// The called-service rows show it with structure.
 			return nil
 		}
