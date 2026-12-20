@@ -43,6 +43,10 @@ func Rows() []Row {
 	checks = append(checks, kube.Access{Resource: kube.Resource{
 		Group: "authorization.k8s.io", Name: "selfsubjectaccessreviews"},
 		Verb: "create", Required: true})
+	// The one Event kwatch writes, in its own namespace only: no alert
+	// destination is configured (internal/app/provider_event.go).
+	checks = append(checks, kube.Access{Resource: kube.Resource{
+		Name: "events"}, Verb: "create", Namespace: Namespace})
 	rows := map[Row]bool{}
 	for _, a := range checks {
 		rows[fromAccess(a)] = true

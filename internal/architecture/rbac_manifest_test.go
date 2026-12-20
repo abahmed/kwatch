@@ -164,6 +164,11 @@ func writeAllowed(g grant, installNS string) bool {
 		g.resource == "selfsubjectaccessreviews" && g.verb == "create" {
 		return true
 	}
+	// The single Event write, in kwatch's own namespace only.
+	if g.group == "" && g.resource == "events" && g.verb == "create" &&
+		g.namespace == installNS {
+		return true
+	}
 	// Update must be limited to kwatch's own Lease by name; create cannot
 	// be limited by name in RBAC.
 	return g.group == "coordination.k8s.io" && g.resource == "leases" &&
@@ -213,6 +218,8 @@ func extraLeastPrivilege(g grant) bool {
 	case g.group == "authorization.k8s.io":
 		return g.resource == "selfsubjectaccessreviews" &&
 			g.verb == "create"
+	case g.group == "" && g.resource == "events" && g.verb == "create":
+		return g.namespace == "kwatch"
 	case g.group == "kwatch.abahmed.dev":
 		return g.resource == "kwatchconfigs"
 	}

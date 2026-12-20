@@ -88,10 +88,8 @@ type Dependencies struct {
 	// ProDetectorsOff names the Pro detector families the edition does
 	// not run, and CommunitySends the provider a capped edition keeps
 	// (with the inactive ones), for /status.
-	ProDetectorsOff []string
-	CommunitySends  string
-	// Alerting is status.AlertingNone or empty, for /status.
-	Alerting string
+	ProDetectorsOff          []string
+	CommunitySends, Alerting string
 	// Observability words the metrics and log backends read, or why
 	// none is, for /status. Optional.
 	Observability func() string
