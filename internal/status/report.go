@@ -14,10 +14,20 @@ const (
 	maxLine     = 240
 )
 
+// AlertingNone is Report.Alerting when no alert destination is
+// configured: kwatch watches but nothing can reach anyone.
+const AlertingNone = "none_configured"
+
+// AlertingNoneLabel is the text form of AlertingNone.
+const AlertingNoneLabel = "Alerting: no destination"
+
 // Report is everything /status shows.
 type Report struct {
 	At      time.Time `json:"at"`
 	Cluster string    `json:"cluster,omitempty"`
+	// Alerting is AlertingNone when no destination is configured;
+	// empty otherwise.
+	Alerting string `json:"alerting,omitempty"`
 	// Problems are the open incidents.
 	Problems Problems `json:"problems"`
 	// ControlPlane is the state of the components kwatch probes.

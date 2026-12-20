@@ -24,13 +24,12 @@ from a wildcard grant. Keep Secrets watched to use rbac.mode=full.
 {{- end }}
 {{- if not .Values.configSecretName }}
 
-WARNING: no alert provider is configured, so kwatch watches the cluster but
-sends no notification. Alert providers need credentials, which the chart does
-not accept in values: put a config.yaml with an alert: section in a Secret and
-install with --set configSecretName=<secret> (credentials are referenced as
-${file:/config/<name>}). See the chart README.
+No alert destination is configured. kwatch is watching, but no alert will reach you.
+Add one: https://docs.kwatch.dev/providers
+(Put a config.yaml with an alert: section in a Secret and install with
+--set configSecretName=<secret>; see the chart README.)
 {{- end }}
-{{- if .Values.persistence.emptyDir }}
+{{- if (include "kwatch.emptyDir" .) }}
 
 WARNING: persistence.emptyDir=true. Kwatch state (open incidents, baselines,
 thread IDs) is stored on an emptyDir volume (limit

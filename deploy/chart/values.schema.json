@@ -283,7 +283,8 @@
           "default": ""
         },
         "emptyDir": {
-          "type": "boolean",
+          "type": ["boolean", "string"],
+          "enum": [true, false, "auto"],
           "default": false
         },
         "emptyDirSizeLimit": {
@@ -1185,6 +1186,29 @@
         "cluster-autoscaler.kubernetes.io/safe-to-evict": "false"
       },
       "description": "Annotations for the kwatch Pod; the default asks the cluster autoscaler not to scale down its node"
+    },
+    "profile": {
+      "type": "string",
+      "enum": ["", "small", "standard", "large"],
+      "default": "",
+      "description": "Sizing preset for the kwatch container (small, standard, large); overrides resources when set"
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "podLabels": {"type": "object", "additionalProperties": {"type": "string"}},
+        "podAnnotations": {"type": "object", "additionalProperties": {"type": "string"}},
+        "sacAnnotations": {"type": "object", "additionalProperties": {"type": "string"}},
+        "extraVolumes": {"type": "array"},
+        "extraVolumeMounts": {"type": "array"},
+        "affinity": {"type": "object"},
+        "tolerations": {"type": "array"},
+        "nodeSelector": {"type": "object"},
+        "priorityClassName": {"type": "string"}
+      },
+      "default": {},
+      "description": "Pod plumbing; the same keys at the top level still work but are deprecated"
     },
     "podLabels": {
       "type": "object",

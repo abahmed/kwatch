@@ -5,6 +5,7 @@ group	resource	verb	namespace	name	required
 	/version	get			false
 	configmaps	list			false
 	configmaps	watch			false
+	events	create	kwatch		false
 	events	list			false
 	events	watch			false
 	limitranges	list			false

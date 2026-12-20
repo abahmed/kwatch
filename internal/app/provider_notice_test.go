@@ -19,7 +19,7 @@ func TestNoProvidersNoticeWarnsWhenNothingWouldReceiveAnAlert(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			cfg.Runtime = config.CompileRuntimeConfig(cfg)
 			require.Contains(t, noProvidersNotice(cfg.Runtime),
-				"no alert provider is configured")
+				"no alert destination configured")
 		})
 	}
 }
@@ -38,6 +38,6 @@ func TestLogNoProvidersWritesAWarning(t *testing.T) {
 	logNoProviders(cfg.Runtime)
 	klog.Flush()
 
-	require.Equal(t, 1, distinctLines(out.String(), "no alert provider"))
+	require.Equal(t, 1, distinctLines(out.String(), "no alert destination"))
 	require.Contains(t, out.String(), "W")
 }

@@ -637,6 +637,10 @@ rules:
 - apiGroups: [""]
   resources: ["pods"]
   verbs: ["get"]
+# The one Event kwatch writes: no alert destination is configured.
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create"]
 ---
 # Source: kwatch/templates/rbac.yaml
 # The scheduler and controller-manager leader Leases show whether those

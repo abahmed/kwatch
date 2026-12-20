@@ -51,12 +51,12 @@ spec:
         {{- else if $license.key }}
         checksum/license: {{ $license.key | sha256sum }}
         {{- end }}
-        {{- with .Values.podAnnotations }}
+        {{- with (include "kwatch.dep" (list . "podAnnotations") | fromYaml) }}
           {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
         {{- include "kwatch.selectorLabels" . | nindent 8 }}
-        {{- with .Values.podLabels }}
+        {{- with (include "kwatch.dep" (list . "podLabels") | fromYaml) }}
           {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
@@ -124,7 +124,7 @@ spec:
             mountPath: /var/run/secrets/kwatch-observability
             readOnly: true
           {{- end }}
-          {{- with .Values.extraVolumeMounts }}
+          {{- with (include "kwatch.depList" (list . "extraVolumeMounts") | fromYamlArray) }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
           env:
@@ -153,7 +153,7 @@ spec:
             # Scrubbed text in the flight recording (replay-export).
             - name: KWATCH_FLIGHT_TEXT
               value: {{ ternary "true" "false" (ne .Values.persistence.flightRecorderText false) | quote }}
-            {{- if .Values.persistence.emptyDir }}
+            {{- if (include "kwatch.emptyDir" .) }}
             # Tells kwatch the real size cap of the emptyDir volume, so
             # its storage limits follow it.
             - name: KWATCH_VOLUME_LIMIT
@@ -282,12 +282,12 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
-      {{- with .Values.nodeSelector }}
+            {{- include "kwatch.resources" . | nindent 12 }}
+      {{- with (include "kwatch.dep" (list . "nodeSelector") | fromYaml) }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with (include "kwatch.dep" (list . "affinity") | fromYaml) }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- else }}
@@ -361,7 +361,7 @@ spec:
             secretName: {{ .Values.dashboard.tls.secretName }}
         {{- end }}
         - name: data
-          {{- if .Values.persistence.emptyDir }}
+          {{- if (include "kwatch.emptyDir" .) }}
           emptyDir:
             sizeLimit: {{ .Values.persistence.emptyDirSizeLimit | default "2Gi" | quote }}
           {{- else }}
@@ -378,6 +378,6 @@ spec:
             name: {{ .Release.Name }}
             defaultMode: 0444
           {{- end }}
-        {{- with .Values.extraVolumes }}
+        {{- with (include "kwatch.depList" (list . "extraVolumes") | fromYamlArray) }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

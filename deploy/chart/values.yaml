@@ -186,6 +186,8 @@ persistence:
   size: 2Gi
   storageClass: ""
   existingClaim: ""
+  # false, true, or "auto": an emptyDir when the cluster has no default
+  # StorageClass (looked up at install time; offline renders keep the PVC).
   emptyDir: false
   # -- sizeLimit applied to the emptyDir volume (emptyDir mode only).
   emptyDirSizeLimit: 2Gi
@@ -205,6 +207,18 @@ persistence:
   # images and credentials inside the text are hidden. false drops all
   # free text, as before. Sets KWATCH_FLIGHT_TEXT.
   flightRecorderText: true
+
+# -- Sizing preset: small (256Mi), standard (512Mi, same as the default
+# resources) or large (1Gi). When set it replaces `resources`.
+# Measured live heap is about 24 KB per pod (internal/app memory tests),
+# so standard suits about 5,000 pods and large about 20,000.
+profile: ""
+
+# -- Pod plumbing: podLabels, podAnnotations, sacAnnotations, extraVolumes,
+# extraVolumeMounts, affinity, tolerations, nodeSelector, priorityClassName.
+# The same keys at the top level still work but are deprecated; the value
+# here wins when both are set.
+deployment: {}
 
 nodeSelector: {}
 

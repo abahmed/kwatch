@@ -520,10 +520,10 @@ grep -Fq "rbac.mode=full is not in effect" <<<"$OUT_FULL_NS" || {
   echo "FAIL: full with watch.secrets=false must say it is least-privilege"; exit 1;
 }
 # Providers need a Secret: without configSecretName none is configured.
-grep -Fq "no alert provider is configured" <<<"$OUT_NOTES" || {
+grep -Fq "No alert destination is configured" <<<"$OUT_NOTES" || {
   echo "FAIL: an install with no providers must say so"; exit 1;
 }
-if grep -Fq "no alert provider" <<<"$(render_notes --set configSecretName=kwatch-config)"; then
+if grep -Fq "No alert destination" <<<"$(render_notes --set configSecretName=kwatch-config)"; then
   echo "FAIL: configSecretName holds the providers; do not warn"; exit 1;
 fi
 echo "PASS: Secret access warning"

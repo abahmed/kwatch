@@ -114,4 +114,19 @@ if ! diff -u "$tmp/raw.txt" "$tmp/chart.txt" >"$tmp/diff.txt"; then
 	exit 1
 fi
 
+# deploy-no-secrets.yaml is the same install without Secret access: it
+# must match the chart rendered with watch.secrets=false.
+helm template kwatch deploy/chart --namespace kwatch \
+	--set license.key=parity --set watch.secrets=false >"$tmp/chart-ns.yaml"
+"$tmp/manifestfields" deploy/deploy-no-secrets.yaml |
+	grep -vF -f "$tmp/allow" >"$tmp/raw-ns.txt"
+"$tmp/manifestfields" "$tmp/chart-ns.yaml" | grep -vF -f "$tmp/allow" \
+	>"$tmp/chart-ns.txt"
+if ! diff -u "$tmp/raw-ns.txt" "$tmp/chart-ns.txt" >"$tmp/diff-ns.txt"; then
+	echo "manifest parity: deploy/deploy-no-secrets.yaml (-) and the" \
+		"chart (+) differ:" >&2
+	cat "$tmp/diff-ns.txt" >&2
+	exit 1
+fi
+
 echo "manifest parity: PASS"

@@ -181,6 +181,7 @@ func (g generationEnv) prepare(
 	g.logs.apply(boot.runtime.Application().LogFormatter)
 	logSecretsAccess(boot.runtime, entitlements)
 	logNoProviders(boot.runtime)
+	go announceNoDestination(ctx, boot)
 	deps := newServerDeps(ctx, cancel, boot)
 	if !deps.licenseKeyConfigured() {
 		deps.logEdition()
