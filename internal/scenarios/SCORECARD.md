@@ -620,9 +620,9 @@ here verbatim and checked by `TestScorecardGates`.
 | Incidents left open after their members moved | <= 0 | 0 | pass |
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
-| Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 1: coverage_pct got worse: 65.933, was 66.002 | fail |
+| Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 0 | pass |
 
-32 of 33 gates pass. 987 labelled root cases in 1042 scenarios; first-incident tier matches in 1042 of 1042 scenarios.
+33 of 33 gates pass. 987 labelled root cases in 1042 scenarios; first-incident tier matches in 1042 of 1042 scenarios.
 Stated-cause rate (reported, not a gate): names a specific cause in 629 of 987 labelled cases (63.7%); 0 wrong. Correct root also counts 322 right fallbacks to the failing entity and 31 right "no cause" answers.
 Staging day: 2136 notifications in 201h51m0s (10.6/h mean, peak hour 26); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.

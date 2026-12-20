@@ -792,6 +792,7 @@ OUT_PROXY=$(helm template kwatch . --set dashboard.enabled=true \
   --set dashboard.auth.proxy.enabled=true \
   --set dashboard.auth.proxy.mode=header \
   --set dashboard.auth.proxy.existingSecret=proxy-sec 2>&1)
+# shellcheck disable=SC2016 # ${file:...} is the literal kwatch config reference
 for want in 'secretName: proxy-sec' 'path: proxy-secret' \
   'mountPath: /var/run/secrets/kwatch-dashboard-proxy' \
   'secret: ${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}'; do
