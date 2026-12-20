@@ -89,26 +89,7 @@ if ! command -v helm >/dev/null 2>&1; then
 		exit 1
 	fi
 	echo "manifest parity: SKIP chart comparison (helm is not installed)"
-	# deploy-no-secrets.yaml is the same install without Secret access: it
-# must match the chart rendered with watch.secrets=false.
-helm template kwatch deploy/chart --namespace kwatch \
-	--set license.key=parity --set watch.secrets=false >"$tmp/chart-ns.yaml"
-"$tmp/manifestfields" deploy/deploy-no-secrets.yaml |
-	grep -vF -f "$tmp/allow" >"$tmp/raw-ns.txt"
-"$tmp/manifestfields" "$tmp/chart-ns.yaml" | grep -vF -f "$tmp/allow" \
-	>"$tmp/chart-ns.txt"
-if ! diff -u "$tmp/raw-ns.txt" "$tmp/chart-ns.txt" >"$tmp/diff-ns.txt"; then
-	echo "manifest parity: deploy/deploy-no-secrets.yaml (-) and the" \
-		"chart (+) differ:" >&2
-	cat "$tmp/diff-ns.txt" >&2
-	exit 1
-fi
-
-# deploy-full.yaml is checked against the chart as parsed objects by
-# TestDeployFullMatchesChart (a byte compare would depend on the Helm
-# version).
-
-echo "manifest parity: PASS"
+	echo "manifest parity: PASS"
 	exit 0
 fi
 tmp=$(mktemp -d)
@@ -145,15 +126,6 @@ if ! diff -u "$tmp/raw-ns.txt" "$tmp/chart-ns.txt" >"$tmp/diff-ns.txt"; then
 	echo "manifest parity: deploy/deploy-no-secrets.yaml (-) and the" \
 		"chart (+) differ:" >&2
 	cat "$tmp/diff-ns.txt" >&2
-	exit 1
-fi
-
-# deploy-full.yaml is generated from the chart: it must be byte-identical
-# to a fresh render apart from the release image tag.
-./scripts/render-deploy-full.sh "$tmp/full.yaml"
-if ! diff -q "$tmp/full.yaml" deploy/deploy-full.yaml >/dev/null; then
-	echo "manifest parity: deploy/deploy-full.yaml is stale; run" \
-		"./scripts/render-deploy-full.sh" >&2
 	exit 1
 fi
 
