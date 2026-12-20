@@ -83,7 +83,7 @@ func (h *HealthServer) componentGaps() []status.Gap {
 		}
 	}
 	sort.Strings(names)
-	var out []status.Gap
+	out := h.heapShedGap(degraded)
 	for _, name := range names {
 		out = append(out, status.Gap{What: gapComponents[name],
 			Reason: "unreachable or degraded (" + degraded[name] + ")"})

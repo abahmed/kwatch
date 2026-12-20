@@ -295,7 +295,7 @@ func (p *pipelineBuild) newRunners(
 	p.source, p.dynamic = source, dynamicSource
 	stats := p.newStatsPoller(submit)
 	runners := []func(context.Context){
-		source.Run, dynamicSource.Run,
+		source.Run, dynamicSource.Run, p.heapPressureRunner(source),
 		func(ctx context.Context) {
 			pruneModel(ctx, p.model, p.clock.Now,
 				p.incidents.OpenEntities)

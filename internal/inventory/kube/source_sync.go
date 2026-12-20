@@ -97,6 +97,9 @@ type watchState struct {
 	failVersion  string
 	// resynced are the times a stale run ended (see noteResync).
 	resynced []time.Time
+	// paused reports a watch heap pressure stopped (see Source.Shed);
+	// nil for the kinds that never stop.
+	paused func() bool
 }
 
 func (w *watchState) failure() string {
@@ -174,6 +177,9 @@ func syncFailureReason(err error) string {
 // settled reports whether an optional watch no longer holds up startup:
 // it synced, or the API refused it in a way a retry will not fix soon.
 func (w *watchState) settled() bool {
+	if w.paused != nil && w.paused() {
+		return true
+	}
 	if w.hasSynced() {
 		return true
 	}
@@ -303,6 +309,9 @@ func (s *Source) Unavailable() []SourceStatus {
 	expired := s.syncExpired.Load()
 	var out []SourceStatus
 	for _, w := range s.watches {
+		if w.paused != nil && w.paused() {
+			continue
+		}
 		if w.hasSynced() {
 			if w.accessLost() {
 				out = append(out, SourceStatus{
