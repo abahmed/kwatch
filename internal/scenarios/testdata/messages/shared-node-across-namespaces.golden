@@ -1,0 +1,11 @@
+10:03:35 settled
+🟠 invoices in billing (prod-eu-1) keeps crashing; node n1 is what the failing workloads have in common, though it looks healthy, which might be related. It fails with "fatal: invoices worker lost its socket". Every app that uses it is failing. Affected: indexer in search; orders in shop. To check the node's conditions and recent events, run kubectl describe node n1
+🟠 invoices in billing (prod-eu-1) keeps crashing; node n1 is what the failing workloads have in common, though it looks healthy, which might be related.
+| 🟠 **invoices** in **billing** (**prod-eu-1**) keeps crashing; node n1 is what the failing workloads have in common, though it looks healthy, which might be related.
+| It fails with `fatal: invoices worker lost its socket`.
+| Every app that uses it is failing.
+| Affected: **indexer** in **search**; **orders** in **shop**.
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```
