@@ -914,6 +914,7 @@ shared-dependency-removed-overnight found-high,found-likely
 shared-dependency-removed-unused quiet
 shared-egress-proxy-down found-high
 shared-nfs-server-down-mount-timeouts found-likely
+shared-node-across-namespaces found-possible
 shared-node-suspected found-possible
 shared-node-three-of-eight-pods-fail self,self,self
 shared-node-three-of-five-pods-fail found-possible
