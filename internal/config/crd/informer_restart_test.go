@@ -2,6 +2,7 @@ package crd
 
 import (
 	"context"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -76,8 +77,15 @@ func TestRunInformerRebuildsAfterPanicsAndReportsHealth(t *testing.T) {
 	}
 	waitStatus(true)  // three crashes in a row: degraded
 	waitStatus(false) // the rebuilt informer synced: healthy again
-	if got := runs.Load(); got != int32(safego.SickAfter)+1 {
-		t.Fatalf("informer runs = %d, want %d", got, safego.SickAfter+1)
+	// The healthy status can arrive before the last Run bumps the
+	// counter, so wait for it with a bounded deadline.
+	want := int32(safego.SickAfter) + 1
+	deadline := time.Now().Add(10 * time.Second)
+	for runs.Load() < want && time.Now().Before(deadline) {
+		runtime.Gosched()
+	}
+	if got := runs.Load(); got != want {
+		t.Fatalf("informer runs = %d, want %d", got, want)
 	}
 
 	cancel()
