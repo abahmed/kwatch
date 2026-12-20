@@ -104,14 +104,9 @@ if ! diff -u "$tmp/raw-ns.txt" "$tmp/chart-ns.txt" >"$tmp/diff-ns.txt"; then
 	exit 1
 fi
 
-# deploy-full.yaml is generated from the chart: it must be byte-identical
-# to a fresh render apart from the release image tag.
-./scripts/render-deploy-full.sh "$tmp/full.yaml"
-if ! diff -q "$tmp/full.yaml" deploy/deploy-full.yaml >/dev/null; then
-	echo "manifest parity: deploy/deploy-full.yaml is stale; run" \
-		"./scripts/render-deploy-full.sh" >&2
-	exit 1
-fi
+# deploy-full.yaml is checked against the chart as parsed objects by
+# TestDeployFullMatchesChart (a byte compare would depend on the Helm
+# version).
 
 echo "manifest parity: PASS"
 	exit 0
