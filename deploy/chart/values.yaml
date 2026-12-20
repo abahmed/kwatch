@@ -45,6 +45,14 @@ rbac:
   # release namespace, in both modes and even with watch.secrets=false.
   # Opt back into the wildcard with --set rbac.mode=full.
   mode: least-privilege
+  # -- Read-only list/watch on the custom resources of the tools kwatch
+  # reads as evidence (Argo CD, Flux, cert-manager, External Secrets,
+  # Kyverno, Gatekeeper templates, Traefik and others; the full list is
+  # in docs/kubernetes-coverage.md under Tools). Used by the
+  # least-privilege role only: rbac.mode=full already reads every kind.
+  # false leaves these grants out, and the tools show as not_readable
+  # in /health coverage.
+  tools: true
 
 watch:
   # -- Watch Secrets. They feed checks such as missing Secret references
@@ -397,6 +405,24 @@ license:
   # or an extra environment variable, so the license can activate.
   instanceSecret: false
 
+# -- Metrics and logs backends for incidents (Pro). Empty `{}` keeps the
+# default: kwatch looks for Prometheus, Thanos, VictoriaMetrics and Loki
+# Services in the cluster and reads one only when it answers without
+# credentials. Rendered into kwatch's `observability` settings. A token
+# comes from a Secret the chart mounts as a file (`existingSecret`).
+#   observability:
+#     disabled: false                 # true = no detection, no reads
+#     metrics:                        # Prometheus-compatible API
+#       url: http://prometheus.monitoring.svc:9090
+#       pathPrefix: ""                # for example /prometheus (Mimir)
+#       tenant: ""                    # X-Scope-OrgID (Mimir, Cortex)
+#       existingSecret: ""            # Secret with the bearer token
+#       secretKey: token              # its key (mounted as a file)
+#     logs:                           # Loki API, same fields as metrics
+#       url: http://loki.monitoring.svc:3100
+#       labels: {namespace: namespace, pod: pod, container: container}
+observability: {}
+
 # -- Read-only dashboard: web UI and API. Pro only, off by default. Runs
 # on its own listener and ClusterIP Service. The <release>-dashboard
 # Secret holds the sign-in password (key password) and the API bearer
@@ -439,6 +465,34 @@ dashboard:
   # empty and kwatch writes a generated password and token into it once.
   # An edit to the Secret takes effect when kwatch restarts.
   existingSecret: ""
+  # -- Single sign-on (Pro, off by default). Rendered into kwatch's
+  # `dashboard.auth` settings, see docs/dashboard.md "Single sign-on".
+  # Empty keeps the shared password. Needs trustedProxies for `proxy`,
+  # and an allow rule (emails, domains or groups) for any method:
+  #   auth:
+  #     password: {enabled: true}      # false = SSO only (break-glass off)
+  #     allow: {domains: [example.com], groups: [sre]}
+  #     oidc:
+  #       enabled: true
+  #       name: Example                # "Sign in with Example"
+  #       issuer: https://idp.example.com
+  #       clientID: kwatch
+  #       redirectURL: https://kwatch.example.com/auth/oidc/callback
+  #       existingSecret: kwatch-oidc  # Secret with the client secret
+  #       secretKey: client-secret     # its key (mounted as a file)
+  #     proxy:
+  #       enabled: true
+  #       mode: assertion              # or header (single-address
+  #                                    # trustedProxies only, see docs)
+  #       header: Cf-Access-Jwt-Assertion
+  #       jwksURL: https://team.cloudflareaccess.com/cdn-cgi/access/certs
+  #       audience: <application audience tag>
+  #       # header mode: also secretHeader and the shared secret:
+  #       secretHeader: X-Kwatch-Proxy-Secret
+  #       existingSecret: kwatch-proxy  # Secret with the shared secret
+  #       secretKey: proxy-secret       # its key (mounted as a file)
+  #     sessionLifetime: 2h            # SSO sessions, shorter than above
+  auth: {}
   # -- With networkPolicy.enabled: extra NetworkPolicy peers (your
   # ingress controller, ipBlocks for load balancer clients) allowed to
   # reach the dashboard port. The release namespace and

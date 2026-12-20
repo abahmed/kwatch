@@ -1,0 +1,14 @@
+{
+  "name": "change-blast-overlap-two-of-five-pods",
+  "description": "Two ConfigMaps are edited within twenty seconds; every failing pod reads one and two of five read the other.",
+  "root": "configmap/shop/shared-defaults",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "configmap/shop/orders-tuning",
+    "deployment/shop/orders",
+    "deployment/shop/batch",
+    "deployment/shop/reports",
+    "node//n1"
+  ]
+}

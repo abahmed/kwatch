@@ -56,3 +56,35 @@ func reachList(reach []incident.Reach) string {
 
 // joinNames joins names with commas.
 func joinNames(names []string) string { return strings.Join(names, ", ") }
+
+// maxServedNamed is how many addresses the "Serves" line names; the
+// rest are counted.
+const maxServedNamed = 5
+
+// servesSentences say which public addresses lead to what is affected,
+// and the Ingress or route that publishes each: "Serves
+// shop.example.com/checkout via ingress web." It is told when the
+// addresses are not already named as unreachable (reachSentences), so
+// an incident behind a Service that still has ready endpoints says who
+// is in front of it too, and not when the sentence that names an
+// Ingress as unable to serve traffic already gives its addresses.
+func servesSentences(f caseFacts) []sentence {
+	if len(f.reach) == 0 || len(reachSentences(f)) > 0 {
+		return nil
+	}
+	traffic, _ := impactGroups(f, leadSubject(f))
+	if len(servedBy(f, traffic)) > 0 {
+		return nil
+	}
+	named := min(len(f.reach), maxServedNamed)
+	parts := make([]string, named)
+	for i, r := range f.reach[:named] {
+		parts[i] = r.Address() + " via " + shortName(r.Source)
+	}
+	text := "Serves " + strings.Join(parts, ", ")
+	if rest := len(f.reach) - named; rest > 0 {
+		text += " and " + strconv.Itoa(rest) + " more"
+	}
+	return []sentence{{part: partConsequence, weight: 0.8,
+		keepCase: true, text: text + "."}}
+}

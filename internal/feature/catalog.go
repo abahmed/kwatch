@@ -94,7 +94,7 @@ var definitions = []Definition{
 		Runtime, nil,
 	},
 	{
-		CertificateDetection, "Detect expiring and invalid TLS certificates",
+		CertificateDetection, "Detect expired, expiring and invalid TLS certificates",
 		Runtime, nil,
 	},
 	{
@@ -144,6 +144,11 @@ var definitions = []Definition{
 	{
 		Investigation, "Attach a redacted log excerpt to announcements",
 		Runtime, nil,
+	},
+	{
+		Observability, "Add metric history and logs from the cluster's " +
+			"Prometheus-compatible and Loki backends to the evidence",
+		Runtime, []ID{Investigation},
 	},
 	{
 		NoiseControl, "Settle, group related alerts into one incident and " +
@@ -224,6 +229,11 @@ var definitions = []Definition{
 		DashboardMCP, "Serve read-only incident tools to MCP clients " +
 			"on the dashboard listener",
 		Runtime, []ID{RootCause},
+	},
+	{
+		DashboardSSO, "Sign in to the dashboard with an OpenID Connect " +
+			"provider or an authenticating proxy",
+		Runtime, nil,
 	},
 }
 

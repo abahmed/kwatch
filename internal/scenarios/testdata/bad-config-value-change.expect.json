@@ -6,6 +6,7 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n1",
-    "node//n2"
+    "node//n2",
+    "service/shop/db-new"
   ]
 }

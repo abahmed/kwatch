@@ -15,7 +15,7 @@ To see why the container cannot start, run kubectl describe pods builder- -n sho
 | kubectl describe pods builder- -n shop
 | ```
 10:05:30 material change
-🔴 builder in shop (prod-eu-1) is getting worse: api now crash-loops. Nothing it depends on is failing.
+🔴 builder in shop (prod-eu-1) is getting worse: api now crash-loops. Both failing apps use it.
 🔴 builder in shop (prod-eu-1) is getting worse: api now crash-loops.
 | 🔴 **builder** in **shop** (**prod-eu-1**) is getting worse: **api** now crash-loops.
-| Nothing it depends on is failing.
+| Both failing apps use it.

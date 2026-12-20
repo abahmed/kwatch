@@ -14,9 +14,8 @@ const LinkComponentPod LinkType = "component-pod"
 // componentPods maps the "component" label of a control-plane pod to
 // the component kwatch probes.
 var componentPods = map[string]inventory.EntityID{
-	"etcd":                    kube.Etcd,
-	"kube-scheduler":          kube.Scheduler,
-	"kube-controller-manager": kube.ControllerManager,
+	"etcd":           kube.Etcd,
+	"kube-scheduler": kube.Scheduler,
 }
 
 var componentPodModes = []detection.Mode{
@@ -28,8 +27,7 @@ var componentPodModes = []detection.Mode{
 // componentRows blame a failing control-plane component for its pod.
 var componentRows = func() []Row {
 	var rows []Row
-	for _, name := range []string{"etcd", "kube-scheduler",
-		"kube-controller-manager"} {
+	for _, name := range []string{"etcd", "kube-scheduler"} {
 		id := componentPods[name]
 		rows = append(rows, Row{
 			Name: "component-pod-" + name,

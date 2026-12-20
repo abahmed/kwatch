@@ -48,7 +48,9 @@ func twoIndependentProblems() scenario {
 			Root:       "node//n1",
 			OtherRoots: []string{"deployment/shop/checkout"},
 			Tier:       "notify", MaxMessages: 4,
-			MustNotBlame: []string{"node//n2"},
+			MustNotBlame: []string{
+				"node//n2", "deployment/batch/indexer",
+			},
 		},
 		build: func(c *cluster) {
 			n1 := c.node("n1", "zone-a")

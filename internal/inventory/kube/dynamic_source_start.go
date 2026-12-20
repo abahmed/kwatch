@@ -137,18 +137,20 @@ func (d *DynamicSource) informerFor(
 			d.cfg.Resync, metav1.NamespaceAll, r.gvr,
 			guardTransform(r.gvr.Resource,
 				capTransform(admission, transformFor(r.gvr))))
-		return informer, statusSchema(r), err
+		return informer, statusSchema(r, d.columns), err
 	}
 	return nil, nil, fmt.Errorf("watch mode %q is not dynamic", r.mode)
 }
 
 // statusSchema is the schema of a status watch: ControllerRevisions
 // have their own, every other kind is described generically.
-func statusSchema(r plannedResource) Schema {
+func statusSchema(r plannedResource, columns *columnIndex) Schema {
 	if isControllerRevision(r.gvr) {
 		return ControllerRevisionSchema{}
 	}
-	return NewUnstructuredSchema(r.gvr.Group, r.kind)
+	s := NewUnstructuredSchema(r.gvr.Group, r.kind)
+	s.columns = columns.lookup
+	return s
 }
 
 func (d *DynamicSource) addHandlers(
@@ -166,6 +168,12 @@ func (d *DynamicSource) addHandlers(
 	// The kind is synced once the handler, not only the informer's
 	// store, has seen the initial list: only then does the model hold it.
 	w.hasSynced = handle.HasSynced
+	if r.gvr == crdResource {
+		_, err := informer.AddEventHandler(d.columns.handler())
+		if err != nil {
+			return err
+		}
+	}
 	if r.tier == tierAnchor {
 		if _, err := informer.AddEventHandler(kubeclient.SafeEventHandler(
 			"inventory", r.gvr.Resource,

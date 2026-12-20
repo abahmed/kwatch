@@ -96,6 +96,11 @@ func acceptsPagingOnly(entry providerEntry, job deliverJob) bool {
 	if job.kind != jobIncident || job.incident == nil {
 		return true
 	}
+	if job.incident.Confirmation {
+		// Only a thread can hear it: a provider that cannot add to
+		// one would show it as a message of its own.
+		return takesConfirmations(entry.provider)
+	}
 	if job.incident.SkipPaging && skipsPlainMessages(entry.provider) {
 		return false
 	}
@@ -104,6 +109,13 @@ func acceptsPagingOnly(entry providerEntry, job deliverJob) bool {
 	}
 	return skipsPlainMessages(entry.provider) ||
 		receivesPagingOnly(entry.provider)
+}
+
+// takesConfirmations reports whether the provider adds a fix confirmation
+// to an incident's thread (Message.Confirmation).
+func takesConfirmations(p Provider) bool {
+	receiver, ok := p.(deliveryapi.ConfirmationReceiver)
+	return ok && receiver.TakesConfirmations()
 }
 
 // receivesPagingOnly reports whether the provider asked for paging-only

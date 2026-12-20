@@ -47,6 +47,7 @@ func (s Snapshot) Record(c Cause) rootcause.CauseRecord {
 	}
 	if blamed := s.BlamedChanges(c); len(blamed) > 0 {
 		change := latestEdit(blamed)
+		WithDeploySource(s.Model, &change)
 		out.Change = &change
 		out.ChangeGap = changeGap(change, c.Onset)
 		if s.undoable(c, blamed) {
@@ -69,12 +70,16 @@ func (s Snapshot) Record(c Cause) rootcause.CauseRecord {
 	if out.SharedError == "" {
 		out.SharedError = s.startupLine(c)
 	}
+	if out.SharedError == "" {
+		out.SharedError = s.ownLogLine(c)
+	}
 	for _, e := range c.Contributions {
 		out.Proof = append(out.Proof, rootcause.Proof{
 			Code: e.Code, Count: e.Count, Total: e.Total, Fields: e.Fields,
 			Edits: e.Edits, Text: e.Text, Weight: abs(e.Weight), Supports: e.Weight > 0,
 		})
 	}
+	out.Proof = append(out.Proof, s.rootObserved(c, out)...)
 	return out
 }
 

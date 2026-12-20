@@ -66,6 +66,7 @@ narrowing the watch list and turning off the noisy reasons.
 |:---|---|
 | `resyncSeconds` | How often informers re-list everything (default: 300). It is a safety net for lost watch events, not the detection path; `0` turns it off, and any other value must be at least 30 so a typo cannot re-list every object every second |
 | `rootcause.logLines` | Name a likely cause from the last error line when no other signal names one (default: `true`). The cause is worded as likely and shows the line it was read from. It never changes a cause another signal names. `false` turns it off |
+| `certExpiryDays` | How many days before its end a TLS certificate in a Secret that nothing renews is reported (default: 14). It is a low finding for the daily summary: the certificate is not managed by cert-manager, or its cert-manager Certificate is missing, not Ready or has been renewing for over an hour, and a pod or Ingress uses it. The finding states the end date and what renews it. `0` turns it off |
 | `oldProblemDays` | How old, in days, a problem that was already there when kwatch first saw it must be to count as old (default: 30). An old low problem (one that would only reach the digest: a Job that failed long ago, an expired certificate nothing uses) opens no issue; the dashboard overview counts it as an old problem not shown. An old problem that needs attention (an issuer that has been failing for months) is lowered to Low, and its issue says why. An issue kwatch opened before the rule, or kept from before a restart, whose every failure is such an old low problem is closed without a message and counted with the old problems: an object is never both an issue and an old problem. A new failure, a new onset or a finding that gets worse opens or raises the issue as usual; a critical one, or one that loses users traffic, is never lowered. `0` turns it off |
 | `namespaces` | 🔽 Deliver only incidents in these namespaces — or use `!kube-system` to deliver *everything except* it |
 | `namespaceSelector` | 🏷️ Pick namespaces by K8s label selector (use *instead of* `namespaces`, not with it). Pro; ignored on Community and listed at startup |
@@ -158,6 +159,19 @@ goes out, and so does the resolve. Remove the annotation
 
 - An incident that comes back within the repage window is the same
   incident and stays acknowledged.
+- A notification that comes back soon after its recovery was told waits
+  an hour of health before it says "healthy again". The same failure
+  coming back in that hour continues the incident without a new message; a
+  failure of another kind is told as "failing again". A page waits 30
+  minutes.
+- An incident that keeps coming back (three told returns in a row, each
+  within the repage window) is told once in its thread, `keeps coming back:
+  3rd time in 2h`, and falls to the digest: each later return is a short update in the same
+  thread ("failing again: 4th time in 2h", no page, no mention, no new
+  message at the top of the channel), and the digest lists it as ongoing
+  ("keeps coming back: 4 times in 2h"). Its recovery, after an hour of
+  health, and any new cause are posted in the thread. A page is not
+  lowered this way.
 - The annotation acknowledges the incident it was written for. One that
   was already on the object before a new incident opened is ignored for
   that incident: it is announced, reminds and pages as usual. To
@@ -178,6 +192,16 @@ For each issue, kwatch applies these in order:
 2. Acknowledgement (`kwatch.dev/ack`): a sent issue stops reminding,
    and its news still goes out.
 3. Routes: where each message that is sent goes.
+
+An incident people were already told about keeps its end. If a silence,
+a maintenance annotation or an acknowledgement holds it back afterwards, its
+recovery is still posted in the same thread, and says what held it back:
+`api in shop is healthy again (it was silenced at 14:10 UTC).`,
+`(it was under maintenance at 14:10 UTC)` or
+`(it was acknowledged: "looking into it")`. The time is when kwatch first saw
+the hold, and is left out when kwatch restarted since. An incident nobody
+was told about stays quiet through its recovery. The resolve closes the
+alert a paging provider opened, as for any incident.
 
 ## 📱 App settings
 
@@ -616,11 +640,18 @@ listener, never on the health port. Everything about reaching it from outside
 | `dashboard.tlsCertFile`, `dashboard.tlsKeyFile` | empty | Make kwatch serve TLS on the dashboard port itself. Set both or neither |
 | `dashboard.sessionLifetime` | `12h` | How long a sign-in lasts, from sign-in, as a duration between `15m` and `168h` (7 days). A value outside that range, or not a duration, is a configuration error |
 | `dashboard.signInHelp` | empty | Plain text the sign-in page shows above the link "How to get the password", for example where your team keeps the password. It is shown as text (escaped, never HTML); line breaks are kept. At most 500 characters, no control characters |
+| `dashboard.auth.allow.emails`, `.domains`, `.groups` | empty | Who may sign in with `oidc` or `proxy` (Pro): email addresses, email domains, provider groups. Any match lets a person in; with oidc or proxy enabled and no entry kwatch does not start |
+| `dashboard.auth.sessionLifetime` | empty | Ends a single sign-on session sooner than `dashboard.sessionLifetime`, as a duration between `15m` and `168h`. A person disabled at the provider keeps their session until it ends, so a short value bounds that. The password's sessions are not affected |
+| `dashboard.auth.password.enabled` | `true` | The shared password sign-in. `false` is allowed only with `oidc` or `proxy` enabled; the API token is not affected |
+| `dashboard.auth.oidc.*` | off | OpenID Connect sign-in with Authorization Code and PKCE: `enabled`, `name` (the button), `issuer`, `clientID`, `clientSecret` (a `${file:/path}` reference), `redirectURL` (ends in `/auth/oidc/callback`), `scopes`, `emailClaim`, `nameClaim`, `groupsClaim`, `hostedDomain` (Google: the token's `hd` claim must be this Workspace domain). An `email_verified` of `false` (also the text `"false"`) is refused. Pro |
+| `dashboard.auth.proxy.*` | off | Take the user from a trusted authenticating proxy (needs `dashboard.trustedProxies`): `enabled`, `mode` (`assertion` or `header`), `header`, `jwksURL` or `keyURL`, `issuer`, `audience`, `signer`, claim names, `nameHeader`, `groupsHeader`, `secretHeader` and `secret` (a shared secret the proxy sends; `${file:/path}`). Header mode needs every `dashboard.trustedProxies` entry to be a single address (`/32`, `/128`); a header with more than one value is refused; with `keyURL` (AWS ALB) `audience` (the client ID) is required. Pro |
 | `investigation.logs` | `true` | Reads container logs as evidence (redacted, bounded). `false` reads no log at all, and the dashboard shows the log section as turned off |
 | `investigation.sampleLogs` | `true` | Samples a bounded slice of the log (the last 2 minutes, one pod per workload, at most 6 reads per 30 seconds) of Running and Ready pods and reports a burst of errors new against the workload's own earlier windows (`LogErrorBurst`: at least 20 error lines in the window, at least 5 times the earlier rate per window with that rate counted as at least 8, so a quiet service needs 40 lines, and at least 10 minutes of earlier windows). A window judged a burst is left out of the baseline of the windows after it, so an error storm that goes on stays a burst instead of raising its own bar; once the quiet windows of the last hour cover less than 10 minutes, the storm's rate is the workload's new normal and every window counts again. Only error-level lines count: a line that states a level (`level=`, JSON `level`/`severity`, klog `I`/`W`/`E`/`F`, or `INFO`/`DEBUG`/`ERROR` tokens) must be error, fatal, panic or critical, and a line with no level counts when it looks like an error, ignoring empty fields such as `error=null`. Pro users can mute just this finding with `reasons: ["!LogErrorBurst"]` or a silence instead of turning sampling off. The same samples report, as a low finding listed in the daily summary (`LogServiceMissing`), a workload whose log keeps failing to resolve a name shaped like a Service of the cluster (`name`, `name.namespace`, `name.namespace.svc…`) when no such Service exists in a namespace that does: the name must show in at least 3 sampled windows spread over at least 20 minutes, it clears when the Service appears or the lookups stop for 30 minutes, and a similar existing Service name is given as a hint. The samples also report, as `LogCallsFailing`, a workload whose log starts reporting calls that time out or are refused (`dial tcp … i/o timeout`, `connection refused`) while every pod stays Ready: the newest window and the one before it must show it, over at least 2 minutes, after at least 3 windows that did not, so a service that always logs such errors stays quiet. When a NetworkPolicy blocks that call, or was created lately and selects the workload's pods, the policy is named as the cause. It never pages and reads no more logs. Reads nothing when `investigation.logs` is `false`. A refused log read pauses it quietly for 5 minutes |
 | `redact.entropy` | `true` | Redacts tokens that look random, such as keys in formats no pattern knows, in every edition. `KWATCH_REDACT_ENTROPY=false` turns it off |
 | `redact.allow` | `[]` | Patterns (matched against a whole token) whose tokens the entropy rule keeps; they never override a key or format rule |
 | `redact.extraPatterns` | `[]` | Your own patterns as `name` and `pattern` pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup |
+
+Single sign-on is described in [dashboard](./dashboard.md#single-sign-on).
 
 The bearer token and the sign-in password are not in the file. The chart
 ships the Secret `<release>-dashboard` empty and kwatch fills both values
@@ -635,6 +666,75 @@ verdict; a healthy release sends no message and is not added to the
 digest, and one that goes wrong is reported by the issue it causes. They
 need no extra permission and follow the namespace scope. See
 the dashboard's Releases page.
+
+### Metrics and log backends (Pro)
+
+With `investigation` on, kwatch can read the history your cluster already
+keeps, read-only, when it builds an incident's evidence. Two APIs are
+supported: the Prometheus HTTP API (Prometheus, Thanos, Mimir, Cortex,
+VictoriaMetrics) and the Loki API. They add these sections to the report,
+each only when the backend returned something:
+
+- **Memory, from metrics.** For a container killed or evicted for memory:
+  the working set over the hour before the incident opened (start, peak and
+  when, the last value, and whether it rose steadily, jumped or stayed
+  flat). It reads `container_memory_working_set_bytes`.
+- **CPU throttling, from metrics.** For a crash or a failing probe: the
+  share of CPU periods that were throttled over the last 30 minutes, shown
+  only when it reached 5%. It reads `container_cpu_cfs_throttled_periods_total`
+  and `container_cpu_cfs_periods_total`.
+- **Volume use, from metrics.** For a volume-full incident: used against
+  capacity over 6 hours, from `kubelet_volume_stats_used_bytes` and
+  `kubelet_volume_stats_capacity_bytes`.
+- **Dependency load, from metrics.** For an incident whose pods call a
+  Service of the cluster: the workload behind that Service, measured in the
+  incident window against the two hours before it. Per signal, the first
+  query that returns data decides: the 5xx share and the p95 duration of
+  `http_requests_total`, `http_server_requests_seconds_count` and the
+  matching duration histograms; CPU throttling; memory against its limit;
+  connections against their maximum (gauges named like `*_connected_clients`
+  or `*_max_connections`, then `process_open_fds` against
+  `process_max_fds`); and restarts. A signal that is high in the window and
+  was not before it is recorded as evidence about that workload. It adds
+  a cause for callers that fail on a Service whose pods are all ready, and
+  raises a cause that already blames the workload, never to high on its own;
+  a measured error rate or duration that stayed normal lowers a cause that
+  blames it. A signal that was already high before the incident, or a
+  backend with no such metric, changes nothing: no backend never lowers a
+  confidence. At most 2 workloads and 16 queries per investigation.
+- **Logs, from the log backend.** The lines of an incident's pods in the
+  10 minutes before it opened and the 2 after, for pods kwatch can no
+  longer read: the pod is gone and no lines were kept of its failed runs,
+  or live log reads are not available. When the incident names a workload
+  as its root, the failure lines of one of its pods too. The lines are
+  redacted and capped like a container log, and nothing is read when
+  `investigation.logs` is `false`.
+
+| Option | Default | What it does |
+|:---|:---|:---|
+| `observability.disabled` | `false` | Turns off detection and every read of both backends |
+| `observability.metrics.url` | empty | Base URL of the metrics API, for example `http://prometheus.monitoring.svc:9090`. Empty looks for one in the cluster |
+| `observability.metrics.pathPrefix` | empty | Path before the API; Mimir and Cortex use `/prometheus` |
+| `observability.metrics.tenant` | empty | Sent as `X-Scope-OrgID` |
+| `observability.metrics.tokenFile` | empty | Path of a mounted file with a bearer token, read on every request |
+| `observability.logs.url`, `.pathPrefix`, `.tenant`, `.tokenFile` | empty | The same four, for Loki |
+| `observability.logs.labels.namespace`, `.pod`, `.container` | empty | The stream labels of a pod's logs when kwatch cannot tell them from `/loki/api/v1/labels`. Set namespace and pod together |
+
+With no URL, kwatch looks at the Services of the namespaces it watches for
+the usual names (`prometheus-operated`, `*-prometheus`, `thanos-query`,
+`vmsingle-*`, `vmselect-*`, Mimir's gateway and query-frontend, `loki-gateway`,
+`loki`) and uses one only after a cheap read answers
+(`/api/v1/status/buildinfo`, `/loki/api/v1/labels`) without credentials. It
+never guesses a token or a tenant: a backend that answers 401 or 403 is
+listed under `coverage.tools` as `needs_config`, and kwatch reads nothing
+from it until `tokenFile` or `tenant` is set. Without namespace access to
+the backend's Service, set the URL.
+
+Every read is a GET with a 2 second timeout, a 1 MiB response limit, at
+most 20 series, 400 points and 200 lines, and never follows a redirect.
+At most four reads run at once across all incidents. kwatch needs network
+access to the backend: with the chart's NetworkPolicy, allow the port with
+`networkPolicy.extraEgress`.
 
 ## 🌱 Environment variables
 
@@ -658,6 +758,7 @@ letter case; an empty value counts as unset, and any other text fails startup
 | `KWATCH_DASHBOARD_PORT` | Overrides `dashboard.port`; a value that is not a port is warned about and the file's setting stays |
 | `KWATCH_DASHBOARD_TLS_CERT`, `KWATCH_DASHBOARD_TLS_KEY` | Override `dashboard.tlsCertFile` and `dashboard.tlsKeyFile` |
 | `KWATCH_DASHBOARD_SESSION_LIFETIME`, `KWATCH_DASHBOARD_SIGNIN_HELP` | Override `dashboard.sessionLifetime` and `dashboard.signInHelp` when set; the chart sets them from `dashboard.sessionLifetime` and `dashboard.signInHelp` |
+| `KWATCH_DASHBOARD_OIDC_CLIENT_SECRET`, `KWATCH_DASHBOARD_PROXY_SECRET` | Override `dashboard.auth.oidc.clientSecret` and `dashboard.auth.proxy.secret` when set |
 | `KWATCH_DASHBOARD_TOKEN` | The dashboard bearer token (API requests); the chart fills it from a Secret |
 | `KWATCH_DASHBOARD_PASSWORD` | The dashboard sign-in password; the chart fills it from a Secret |
 | `KWATCH_DEPLOYMENT_NAME` | The name of kwatch's own Deployment (default `kwatch`); the dashboard Service is `<name>-dashboard`, which is how kwatch finds the Ingress or HTTPRoute that exposes it. The chart sets it |
@@ -812,6 +913,26 @@ never leave the value) and opens a TCP connection from its own Pod. A
 dependency that refuses connections is then named as the cause of the pods
 that call it, with the probe as proof.
 
+Two more settings read what the same connection shows, always from kwatch's
+own Pod, whose network path and trust store may differ from the app's:
+
+- `dependencyTLS: true` starts a TLS handshake over the connection, only on
+  ports that speak TLS from the first byte (443, 465, 636, 853, 993, 995,
+  5671, 6380 and 8443). kwatch sends the ClientHello and reads the answer; it
+  sends no application bytes and no credentials, and closes at once. An
+  expired certificate or one for another host name fails the probe and is
+  named as the cause. A certificate from an authority kwatch does not know is
+  only blamed when the callers' own errors say the same, worded "from
+  kwatch".
+- `dependencySlowMs` (default 1000, 0 turns it off) is the connect time past
+  which a dependency counts as slow. A slow dependency is blamed only when
+  the failing pods of at least two workloads time out calling it, worded
+  "from kwatch's pod". A dependency whose probe connects normally is not
+  blamed: the failure is then more likely in the app itself.
+
+A dependency whose address is private (a database in the same network) is
+never dialled, for either check.
+
 Explicit `http`, `tcp`, and `dns` targets are the recommended low-noise mode.
 `autoServices` is opt-in. It reads Services from kwatch's in-memory
 inventory, so it adds no API requests.
@@ -825,6 +946,8 @@ inventory, so it adds no API requests.
 | `activeProbeMonitor.autoServices` | 🔗 Probe each ClusterIP Service's first TCP port automatically, at most 200 per round (default: false) |
 | `activeProbeMonitor.excludeNamespaces` | 🚫 Namespaces `autoServices` and `autoDependencies` skip entirely |
 | `activeProbeMonitor.autoDependencies` | 🔌 Probe the endpoints outside the cluster that pod environments name, over TCP (default: false) |
+| `activeProbeMonitor.dependencyTLS` | 🔐 Also handshake TLS, with no application bytes, with the dependencies on a TLS port (default: false) |
+| `activeProbeMonitor.dependencySlowMs` | 🐢 Connect time in milliseconds past which a dependency counts as slow; 0 turns it off (default: 1000) |
 | `activeProbeMonitor.http` | 🌐 Explicit HTTP targets with optional status and latency limits |
 | `activeProbeMonitor.tcp` | 🔌 Explicit TCP targets |
 | `activeProbeMonitor.dns` | 🔎 Explicit DNS targets |
@@ -1049,6 +1172,13 @@ links it to its source using only what the objects already carry:
   on any other host the repository is linked and the revision is shown as
   text. A value that is not valid is ignored. `deployment.kubernetes.io/revision`
   and `app.kubernetes.io/version` are not commits and are never read as one.
+  An SSH repository address (`git@host:org/repo.git` or
+  `ssh://git@host/org/repo`) is read as the `https` address of the same host
+  and path.
+- **Deployed commit**: when the object carries no commit and an Argo CD
+  Application deployed it, the revision and repository from the
+  Application's `status.history` entry whose deploy was running when the
+  change was made. kwatch needs read access to `applications.argoproj.io`.
 - **Image** (dashboard only): linked to its page on Docker Hub or Quay; any
   other registry is shown as text.
 

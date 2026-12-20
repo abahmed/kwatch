@@ -13,7 +13,8 @@
 | ```
 | kubectl logs deploy/gadget-controller -c app -n gadget-system --previous
 | ```
-10:03:45 material change
-🟠 gadget-controller in gadget-system (prod-eu-1) is now also affecting gadget primary in team-a; gadget primary in team-b: they are not ready (reconciling).
-🟠 gadget-controller in gadget-system (prod-eu-1) is now also affecting gadget primary in team-a; gadget primary in team-b: they are not ready (reconciling).
-| 🟠 **gadget-controller** in **gadget-system** (**prod-eu-1**) is now also affecting gadget **primary** in **team-a**; gadget **primary** in team-b: they are not ready (reconciling).
+10:06:45 material change
+🟠 gadget-controller in gadget-system (prod-eu-1) now has no ready replicas (0 of 1). It is now also affecting gadget primary in team-a; gadget primary in team-b: they are waiting for their controller to process the latest change.
+🟠 gadget-controller in gadget-system (prod-eu-1) now has no ready replicas (0 of 1).
+| 🟠 **gadget-controller** in **gadget-system** (**prod-eu-1**) now has no ready replicas (0 of 1).
+| It is now also affecting gadget **primary** in **team-a**; gadget **primary** in team-b: they are waiting for their controller to process the latest change.

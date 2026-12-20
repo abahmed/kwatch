@@ -122,8 +122,10 @@ func coupledImageFaults() scenario {
 				"arrive together and the pods crash with a nil " +
 				"pointer in new code.",
 			Root: "deployment/stock/sync", Tier: "notify",
-			MaxMessages:  2,
-			MustNotBlame: []string{"node//n1", "node//n2"},
+			MaxMessages: 2,
+			MustNotBlame: []string{
+				"node//n1", "node//n2", "configmap/stock/sync-config",
+			},
 		},
 		build: func(c *cluster) {
 			coupledChange(c, coupling{namespace: "stock", name: "sync",

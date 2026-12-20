@@ -36,12 +36,23 @@ const (
 	LevelNone     Level = ""
 )
 
+// ScoreEpsilon is the rounding a score may carry and still count as
+// the threshold it was built to reach: weights sum to 0.49999999999999994
+// where 0.5 was meant. Every compare of a score with a threshold goes
+// through AtLeast, so one cause never reads as two levels.
+const ScoreEpsilon = 1e-9
+
+// AtLeast reports whether score reaches threshold, up to ScoreEpsilon.
+func AtLeast(score, threshold float64) bool {
+	return score+ScoreEpsilon >= threshold
+}
+
 // LevelOf words a bare score, with no rival to consider.
 func LevelOf(score float64) Level {
 	switch {
-	case score >= High:
+	case AtLeast(score, High):
 		return LevelHigh
-	case score >= Likely:
+	case AtLeast(score, Likely):
 		return LevelLikely
 	}
 	return LevelPossible
@@ -86,7 +97,7 @@ func Confirmed(cause *CauseRecord) bool {
 func corroboration(cause *CauseRecord) int {
 	count := len(cause.Checked)
 	for _, p := range cause.Proof {
-		if p.Supports {
+		if p.Supports && p.Code != ProofRootObserved {
 			count++
 		}
 	}

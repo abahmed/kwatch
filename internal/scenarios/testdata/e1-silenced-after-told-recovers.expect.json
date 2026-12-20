@@ -1,0 +1,11 @@
+{
+  "name": "e1-silenced-after-told-recovers",
+  "description": "A crash-looping Deployment that was announced is annotated as under maintenance, then recovers.",
+  "root": "deployment/shop/mailer",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

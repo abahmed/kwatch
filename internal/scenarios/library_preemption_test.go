@@ -24,9 +24,11 @@ func preemptedByImporter() scenario {
 				"higher-priority batch importer and cannot be " +
 				"rescheduled.",
 			Root: "deployment/batch/importer", Tier: "notify",
-			MaxMessages:  4,
-			MustNotBlame: []string{"node//n1", "node//n2"},
-			Tail:         duration(10 * time.Minute),
+			MaxMessages: 4,
+			MustNotBlame: []string{
+				"node//n1", "node//n2", "scheduling//Insufficient cpu",
+			},
+			Tail: duration(10 * time.Minute),
 		},
 		build: func(c *cluster) { buildPreemption(c, false) },
 	}

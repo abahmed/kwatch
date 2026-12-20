@@ -41,6 +41,15 @@ func setNodeIP(attrs map[string]inventory.Value, node *corev1.Node) {
 	}
 }
 
+// setNodeMark records whether the node is being deleted and the tool, if
+// any, that has marked it for disruption.
+func setNodeMark(attrs map[string]inventory.Value, node *corev1.Node) {
+	attrs[AttrDeleting] = inventory.Bool(node.DeletionTimestamp != nil)
+	if words := nodeMark(node.Annotations); words != "" {
+		attrs[AttrDisruptedBy] = inventory.Text(words)
+	}
+}
+
 // Describe implements Schema.
 func (NodeSchema) Describe(obj any) (Description, bool) {
 	node, ok := obj.(*corev1.Node)
@@ -59,7 +68,7 @@ func (NodeSchema) Describe(obj any) (Description, bool) {
 		AttrInstanceType: inventory.Text(
 			node.Labels[corev1.LabelInstanceTypeStable]),
 	}
-	attrs[AttrDeleting] = inventory.Bool(node.DeletionTimestamp != nil)
+	setNodeMark(attrs, node)
 	setNodeIP(attrs, node)
 	if !node.CreationTimestamp.IsZero() {
 		attrs[AttrCreated] = inventory.Time(node.CreationTimestamp.Time)

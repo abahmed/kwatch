@@ -351,6 +351,8 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 .pw .eye { display: inline-flex; align-items: center; justify-content: center; width: var(--hit); min-height: var(--hit); padding: 0; right: 2px; color: var(--text-muted); position: absolute; top: 50%; transform: translateY(-50%); margin-top: 3px; }
 .pw .eye:hover { background: var(--surface); }
 .pw .eye .icon { width: 20px; height: 20px; vertical-align: 0; }
+.signin a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.signin .or { margin-top: 18px; font-size: var(--t-small); color: var(--text-muted); text-align: center; }
 .signin .help { margin-top: 12px; font-size: var(--t-small); }
 .signin h1 { font-size: 1.5rem; line-height: 1.25; overflow-wrap: break-word; }
 .signin .help a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--text); }

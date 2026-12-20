@@ -30,7 +30,9 @@ func threadIDs(
 	}
 	base := shortHash(msg.AlertKey(cluster)+"|"+msg.ThreadKey(), 12)
 	opening := fmt.Sprintf("<kwatch.%s.1@%s>", base, domain)
-	if msg.Revision <= 1 && !msg.Resolved() {
+	// The fix confirmation always answers the opening, whatever the
+	// revision: it must never take the opening's own ID.
+	if msg.Revision <= 1 && !msg.Resolved() && !msg.Confirmation {
 		return opening, ""
 	}
 	// Two different mails must never share an ID, also when they share

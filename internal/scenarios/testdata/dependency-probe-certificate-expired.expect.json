@@ -1,0 +1,11 @@
+{
+  "name": "dependency-probe-certificate-expired",
+  "description": "A partner HTTPS API presents an expired certificate: kwatch's TLS handshake fails on it and the checkout replicas quote the same error.",
+  "root": "external-endpoint//api.partner.example.com:8443",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/checkout",
+    "node//n1"
+  ]
+}

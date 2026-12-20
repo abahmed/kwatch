@@ -37,7 +37,7 @@ func newProximityRig(t *testing.T) proximityRig {
 	r.relate(pod, inventory.OwnedBy, rs)
 	r.relate(pod, inventory.RunsOn, p.node)
 	r.relate(p.root, inventory.References, p.config)
-	r.relate(p.service, inventory.Selects, pod)
+	r.selectPod(p.service, pod)
 	return p
 }
 

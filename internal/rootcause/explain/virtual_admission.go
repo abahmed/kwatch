@@ -88,7 +88,7 @@ func (v *view) admissionModes(
 	if deniedBy(text, names) {
 		return pseudoFailing(ModeWebhookDenied)
 	}
-	return nil
+	return v.injectedModes(id, effect, link)
 }
 
 // callEnd is where the call at calls[i] stops: at the next failed call

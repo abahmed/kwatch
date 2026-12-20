@@ -10,7 +10,8 @@
     "node//n3",
     "deployment/shop/orders",
     "deployment/shop/service-b",
-    "deployment/shop/cart"
+    "deployment/shop/cart",
+    "zone//zone-a"
   ],
   "tail": "10m0s"
 }

@@ -1,0 +1,22 @@
+11:01:30 settled
+🔴 Node n1 (prod-eu-1) has not reported for about two minutes. It reports "Kubelet stopped posting node status." The kubelet stopped reporting and the cause is outside the cluster's view; check the machine behind node n1.
+Related alerts: 1 node problem
+To check the node's conditions and recent events, run kubectl describe node n1
+🔴 Node n1 (prod-eu-1) has not reported for about two minutes.
+| 🔴 Node n1 (**prod-eu-1**) has not reported for about two minutes.
+| It reports `Kubelet stopped posting node status.`
+| The kubelet stopped reporting and the cause is outside the cluster's view; check the machine behind node n1.
+| Related alerts: 1 node problem
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```
+11:03:40 material change
+🔴 Node n1 (prod-eu-1) is now also affecting ebs-csi-controller in kube-system: it has not been ready for three minutes.
+🔴 Node n1 (prod-eu-1) is now also affecting ebs-csi-controller in kube-system: it has not been ready for three minutes.
+| 🔴 Node n1 (**prod-eu-1**) is now also affecting **ebs-csi-controller** in kube-system: it has not been ready for three minutes.
+11:13:40 material change
+🔴 Node n1 (prod-eu-1) is now also affecting volume claim orders-db in data: it has been waiting for a volume for two minutes. It is also affecting orders-db in data: it has waited two minutes for a node and has no ready replicas (0 of 1).
+🔴 Node n1 (prod-eu-1) is now also affecting volume claim orders-db in data: it has been waiting for a volume for two minutes.
+| 🔴 Node n1 (**prod-eu-1**) is now also affecting volume claim **orders-db** in data: it has been waiting for a volume for two minutes.
+| It is also affecting **orders-db** in data: it has waited two minutes for a node and has no ready replicas (0 of 1).

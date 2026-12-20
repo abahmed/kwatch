@@ -22,8 +22,11 @@ func podIPsExhausted() scenario {
 				"start on three nodes: the CNI has no free pod " +
 				"addresses.",
 			Root: "zone//zone-a", Tier: "notify", MaxMessages: 3,
-			MustNotBlame: []string{"deployment/shop/api", "node//n4"},
-			Tail:         duration(10 * time.Minute),
+			MustNotBlame: []string{
+				"deployment/shop/api", "node//n4", "node//n1", "node//n2",
+				"node//n3",
+			},
+			Tail: duration(10 * time.Minute),
 		},
 		build: buildIPExhausted,
 	}

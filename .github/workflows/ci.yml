@@ -94,8 +94,17 @@ jobs:
         include:
         - shard: gates
           filter: -run '^TestScorecardGates$$'
-        - shard: replays
-          filter: -skip '^TestScorecardGates$$'
+          race: ''
+        # The replays are split by test name: the slow robustness
+        # replays run in one shard, everything else in the other. The
+        # second shard skips exactly what the first runs (and the gates),
+        # so each test runs in exactly one shard.
+        - shard: replays-robustness
+          filter: -run '^(TestDegradedInputsStayHonest|TestMetamorphic|TestMissingEvidenceNeverStatesAWrongRoot|TestScenarioRestoreParity)$$'
+          race: -race
+        - shard: replays-rest
+          filter: -skip '^(TestScorecardGates|TestDegradedInputsStayHonest|TestMetamorphic|TestMissingEvidenceNeverStatesAWrongRoot|TestScenarioRestoreParity)$$'
+          race: -race
     permissions:
       contents: read
     steps:
@@ -114,6 +123,7 @@ jobs:
       # make-escaped $$ anchors (bash reads $$ as its own process id).
       env:
         SCENARIOS_FILTER: ${{ matrix.filter }}
+        SCENARIOS_RACE: ${{ matrix.race }}
       run: make scenarios-gate
 
     - name: Publish alert-quality report

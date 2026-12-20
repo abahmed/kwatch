@@ -1,0 +1,7 @@
+{
+  "name": "warning-failedcreate-replicas-missing",
+  "description": "A ReplicaSet cannot create its third pod (quota) and stays short for twenty minutes.",
+  "root": "deployment/shop/service-a",
+  "tier": "notify",
+  "maxMessages": 2
+}

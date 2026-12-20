@@ -17,6 +17,7 @@ read the header there for how they relate.
 | `DefaultFlapWindow`, `DefaultFlapCycles` | 30m, 3 | how far back recoveries count as flaps; how many make a flapper |
 | `ChronicWindow`, `ChronicOccurrences`, `ChronicFactor` | 1h, 2, x4 | a fast flapper must not say "healthy" and "failing" in turn |
 | `RepageWindow` | 2h | the same outage must not page twice |
+| `recurringHold` | 2 x `MaxHold`, at most `ReopenWindow` (1h) | a recurring incident resolves after this much health; its returns inside it are told as quiet thread updates |
 | `ReopenWindow` | 1h | a quick return reopens the incident; a later outage is a new incident linked to it |
 | `PageRemindAfter` | 6h | a long outage does not go quiet |
 | `RemindEvery` / `ChronicRemindEvery` | 7d / 24h, then 3d, 7d | still-open reminders; ones with no message of their own back off |
@@ -43,7 +44,7 @@ read the header there for how they relate.
 | `kube.LeftBehindGrace` | 15m | a routed workload a planned scale-down set to 0 and the following wake-up left at 0 is told this long after that wake-up was over |
 | incident `PlannedRuns` / `PlannedMinDays` / `PlannedDays` / `PlannedTolerance` | 3 / 2 / 7 / 30m | a mass scale-down or scale-up with at least `PlannedMinDays` of its previous `PlannedRuns` runs (the same kind begun at the same time of day, ± the tolerance, on an earlier day; days without one are skipped) at most `PlannedDays` days old is a scheduled operation |
 | incident `PlannedGrace` | 15m | what a scheduled scale-down explains stays held until this long after the scale-up that followed it was over (24h when none does) |
-| announce `OngoingEvery` | 6h | an open digest problem that came back is listed again after this long, even when no other digest is due |
+| announce `OngoingEvery` | 6h | an open digest problem that came back and changed since it was listed in full is listed again after this long, even when no other digest is due; an unchanged one waits a day (`DigestReportEvery`) |
 
 ---
 

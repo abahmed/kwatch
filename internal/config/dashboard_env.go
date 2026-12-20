@@ -51,6 +51,7 @@ func applyDashboardEnv(c *Config) {
 	if v := strings.TrimSpace(os.Getenv(dashboardHelpEnv)); v != "" {
 		c.Dashboard.SignInHelp = v
 	}
+	applyDashboardAuthEnv(c)
 }
 
 // splitList splits a comma-separated list, dropping blanks.

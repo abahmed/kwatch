@@ -1,6 +1,7 @@
 package explain
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -34,44 +35,47 @@ type admissionCheck struct {
 // Each kind that can refuse a create is listed under its entity kind.
 var admissionChecks = []struct {
 	kinds []inventory.Kind
-	check admissionCheck
+	// groups are API groups whose objects of every kind have the
+	// check: a tool that makes a kind per policy.
+	groups []string
+	check  admissionCheck
 }{
-	{admitKinds, admissionCheck{
+	{kinds: admitKinds, check: admissionCheck{
 		hops:      (*view).webhookAdmitHops,
 		modes:     (*view).admissionModes,
 		exclusive: true,
 		ruledOut:  (*view).otherWebhook,
 	}},
-	{[]inventory.Kind{kube.KindQuota}, admissionCheck{
+	{kinds: []inventory.Kind{kube.KindQuota}, check: admissionCheck{
 		hops:     (*view).quotaAdmitHops,
 		ruledOut: (*view).otherQuota,
 	}},
-	{[]inventory.Kind{kube.KindNamespace}, admissionCheck{
+	{kinds: []inventory.Kind{kube.KindNamespace}, check: admissionCheck{
 		modes: (*view).podSecurityModes,
 	}},
-	{[]inventory.Kind{kube.KindLimitRange}, admissionCheck{
+	{kinds: []inventory.Kind{kube.KindLimitRange}, check: admissionCheck{
 		modes: (*view).limitRangeModes,
 	}},
-	{[]inventory.Kind{kindAdmissionPolicy}, admissionCheck{
+	{kinds: []inventory.Kind{kindAdmissionPolicy}, check: admissionCheck{
 		hops:  (*view).policyAdmitHops,
 		modes: (*view).policyModes,
 	}},
-	{[]inventory.Kind{kube.KindRole}, admissionCheck{
+	{groups: kube.RefusalGroups(), check: toolPolicyCheck},
+	{kinds: []inventory.Kind{kube.KindRole}, check: admissionCheck{
 		modes: (*view).roleShortModes,
 	}},
-	{[]inventory.Kind{kube.KindAccount}, admissionCheck{
+	{kinds: []inventory.Kind{kube.KindAccount}, check: admissionCheck{
 		hops: (*view).accountAdmitHops,
 	}},
 }
 
-// admissionCheckFor is the check of an entity kind, if it can refuse
-// creates.
-func admissionCheckFor(kind inventory.Kind) (admissionCheck, bool) {
+// admissionCheckFor is the check of an entity, if it can refuse
+// creates: by its kind, or by its API group.
+func admissionCheckFor(id inventory.EntityID) (admissionCheck, bool) {
 	for _, entry := range admissionChecks {
-		for _, k := range entry.kinds {
-			if k == kind {
-				return entry.check, true
-			}
+		if slices.Contains(entry.kinds, id.Kind) ||
+			id.Group != "" && slices.Contains(entry.groups, id.Group) {
+			return entry.check, true
 		}
 	}
 	return admissionCheck{}, false
@@ -94,7 +98,7 @@ func (v *view) allAdmitHops(controller inventory.EntityID) []hop {
 func (v *view) refusalModes(
 	id, effect inventory.EntityID, link LinkType,
 ) (modes []modeHealth, ok bool) {
-	check, found := admissionCheckFor(id.Kind)
+	check, found := admissionCheckFor(id)
 	if !found || check.modes == nil {
 		return nil, false
 	}
@@ -104,10 +108,12 @@ func (v *view) refusalModes(
 
 // admitsElsewhere reports whether an admission candidate is ruled out
 // by the effect's own words: the error names another webhook or quota,
-// or the webhook fails open, so its failed call rejected nothing.
+// or the webhook fails open, so its failed call rejected nothing. A
+// webhook that added what Pod Security refused is never ruled out: it
+// mutated the pod whatever its failure policy.
 func (v *view) admitsElsewhere(id, effect inventory.EntityID) bool {
-	check, ok := admissionCheckFor(id.Kind)
-	if !ok || check.ruledOut == nil {
+	check, ok := admissionCheckFor(id)
+	if !ok || check.ruledOut == nil || v.injectedInto(id, effect) {
 		return false
 	}
 	return check.ruledOut(v, id, strings.ToLower(v.text(effect)))

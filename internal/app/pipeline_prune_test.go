@@ -20,7 +20,7 @@ func TestPruneOnceLeavesBaselinesToTheHistoryWriter(t *testing.T) {
 	id := inventory.CoreID(kube.KindDeployment, "apps", "old")
 	model.Baselines().Add(id, inventory.MetricReadySeconds, 1, at)
 
-	pruneOnce(model, at.Add(inventory.BaselineTTL+time.Hour))
+	pruneOnce(model, at.Add(inventory.BaselineTTL+time.Hour), nil)
 
 	_, ok := model.Baselines().Stat(id, inventory.MetricReadySeconds)
 	require.True(t, ok)
@@ -46,4 +46,31 @@ func TestPipelineClockUsesInjectedTimers(t *testing.T) {
 	if fallback.After(0) == nil {
 		t.Fatal("fallback timer missing")
 	}
+}
+
+// A removed pod is forgotten after modelRetention unless an open
+// incident names it.
+func TestPruneOnceHoldsTheTombstonesOfOpenIncidents(t *testing.T) {
+	model := inventory.NewModel(inventory.Options{})
+	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	named := inventory.CoreID(kube.KindPod, "apps", "named")
+	other := inventory.CoreID(kube.KindPod, "apps", "other")
+	for _, id := range []inventory.EntityID{named, other} {
+		for _, kind := range []inventory.ObservationKind{
+			inventory.Observed, inventory.Gone,
+		} {
+			_, err := model.Apply(inventory.Observation{Kind: kind,
+				Source: "k8s", At: at, Entity: id})
+			require.NoError(t, err)
+		}
+	}
+	open := func() []inventory.EntityID {
+		return []inventory.EntityID{named}
+	}
+
+	pruneOnce(model, at.Add(modelRetention+time.Hour), open)
+
+	require.Equal(t, 1, model.Stats().PodTombstones)
+	require.NotEmpty(t, model.Changes(named, time.Time{}))
+	require.Empty(t, model.Changes(other, time.Time{}))
 }

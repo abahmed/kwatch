@@ -60,7 +60,7 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 	p.Resolved, p.RecoveringSince, p.Reminded = time.Time{}, time.Time{},
 		time.Time{}
 	p.Reminders = 0
-	p.Fix, p.FixedBy = "", nil
+	p.Fix, p.FixedBy, p.Recovery = "", nil, Recovery{}
 	// A fix attempt of the earlier occurrence says nothing about this one.
 	p.Attempt, p.attemptSeen, p.attemptLate = nil, nil, false
 	if p.Tier != Digest {
@@ -90,7 +90,9 @@ func (m *Manager) reopenUpdate(p *Incident, now time.Time) (Decision, bool) {
 	// The update says where a failure that never stopped was.
 	from := p.Pending.leftFrom
 	p.Pending.ClearReopen()
+	m.markRecurring(p, now)
 	d := m.decide(p, Update, ReasonFailingAgain)
+	p.sayRecurring(&d)
 	d.Incident.Pending.leftFrom = from
 	return d, true
 }
@@ -101,6 +103,7 @@ func (m *Manager) reopenUpdate(p *Incident, now time.Time) (Decision, bool) {
 // closes without a decision. It keeps its history and can reopen again.
 func (m *Manager) closeUnheardReopen(p *Incident, now time.Time) {
 	p.State, p.Resolved = Resolved, now
+	p.clearReturns()
 	p.Pending.ClearReopen()
 	p.Pending.ClearRevised()
 	p.Fix = fixOf(m.model, p, now)

@@ -23,9 +23,20 @@ func (a *areaPlacer) annotate(record *rootcause.CauseRecord, c explain.Cause) {
 			(slices.Contains(c.Covers, alt.Root) &&
 				len(alt.Changes) == 0) ||
 			slices.Contains(c.Chain, alt.Root) ||
-			slices.Contains(alt.Chain, c.Root) {
-			// One cause upstream of the other is the same story told
-			// at two depths, not a second explanation.
+			slices.Contains(alt.Chain, c.Root) ||
+			isMemberOf(a.s.Model, alt.Root, c.Root) ||
+			isServedBy(a.s.Model, alt.Root, c.Root) ||
+			explainsOwnPods(a.s.Model, alt, c) ||
+			explain.FillsReason(c.Row, alt.Root) ||
+			addedAfterIsolation(a.s.Model, alt, c) ||
+			a.beganAfterShared(alt, c) {
+			// One cause upstream of the other, a group and its own
+			// member, a front and its own backend, what keeps the
+			// cause's own pods failing, or the scheduling reason the
+			// cause's own pods produce, is the same story told at two
+			// depths, not a second explanation; nor is a policy that
+			// only added traffic to pods another had isolated, nor what
+			// began after the failures were under way.
 			continue
 		}
 		// An alternative that outscores the chosen cause is a rival

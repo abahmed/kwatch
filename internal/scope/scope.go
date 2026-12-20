@@ -78,17 +78,22 @@ func (s *Scope) Allows(model inventory.Reader, sig detection.Finding) bool {
 func (s *Scope) findingAllowed(
 	model inventory.Reader, sig detection.Finding,
 ) bool {
+	return !s.ruleHolds(sig) && !s.underMaintenance(model, sig.Entity)
+}
+
+// ruleHolds reports a finding the reasons or a silence keep out of
+// scope, whatever its maintenance.
+func (s *Scope) ruleHolds(sig detection.Finding) bool {
 	if !s.allowedReasons.allows(sig.Reason) ||
-		s.forbiddenReasons.has(sig.Reason) ||
-		s.underMaintenance(model, sig.Entity) {
-		return false
+		s.forbiddenReasons.has(sig.Reason) {
+		return true
 	}
 	for _, rule := range s.silences {
 		if rule.matches(sig) {
-			return false
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 // namespaceAllowed keeps cluster-scoped findings: a node or storage class

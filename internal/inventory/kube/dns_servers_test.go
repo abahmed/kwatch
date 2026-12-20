@@ -46,8 +46,9 @@ func dnsSetup(
 			AttrSelector: inventory.Text(selector)}),
 		dnsSeen(workload, nil),
 		dnsSeen(pod, map[string]inventory.Value{
-			AttrPodIP: inventory.Text("10.244.0.9")}),
-		dnsLink(svc, inventory.Selects, pod),
+			AttrPodIP: inventory.Text("10.244.0.9"),
+			// The selector is equality-based, so it is the pod's labels.
+			AttrLabels: inventory.Text(selector)}),
 	}
 	owner := workload
 	if workload.Kind == KindDeployment {

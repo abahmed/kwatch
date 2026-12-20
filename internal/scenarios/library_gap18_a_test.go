@@ -174,7 +174,9 @@ func gap18PoolDiskPressure() scenario {
 		expect: g2Exp("one-pool-disk-pressure-evictions",
 			"All three nodes of pool-logs raise DiskPressure; kubelets "+
 				"evict seven pods of a Deployment on ephemeral storage. "+
-				"Other pools are healthy.", "nodepool//pool-logs", "notify").
+				"Other pools are healthy.", "nodepool//pool-logs", "notify",
+			"node//pool-logs-1", "node//pool-logs-2", "node//pool-logs-3",
+			"deployment/logs/shipper", "zone//zone-a").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			names := []string{"pool-logs-1", "pool-logs-2", "pool-logs-3"}

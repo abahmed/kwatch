@@ -1,0 +1,11 @@
+{
+  "name": "oom-by-overcommitted-node-without-pressure",
+  "description": "The kernel of a node whose pods' limits add up to far more than its memory kills a container far below its own limit; the kubelet reports no memory pressure.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/service-a/api"
+  ],
+  "tail": "5m0s"
+}

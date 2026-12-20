@@ -4,12 +4,50 @@
 
 ### Highlights
 
+- **A release that stops its new pod from starting is named as the cause.** When only the newest revision's pod stays Pending, is rejected by the kubelet, cannot mount a volume or cannot be started by the runtime, while the previous revision serves and none of its pods fails, the message now blames the release instead of saying the cause was not found. A container of an evicted pod is no longer blamed on a rollout, and neither is an object whose creates fail because a webhook could not be called. A crash that quotes a failed memory allocation on a node under memory pressure is blamed on the node when the same revision runs on other nodes.
+
+- **A down dependency is named for the pods that wait on it, not the autoscaler.** When kwatch's own probe of a database or other endpoint outside the cluster fails, and pods configured to call it keep running but turn unready (their readiness checks time out), that endpoint is the cause, for the pods and for their workload short of ready replicas. An autoscaler at its maximum is then not blamed: "raise maxReplicas" is no longer advised while the workload it scales is configured to call a dependency that does not answer. A new release's pod that stays unready while the previous release's pods, calling the same endpoint, stay ready is the release's, not the endpoint's. The first workload that fails on such an endpoint is news: its incident gets an update, "now also affecting worker in orders: it has only 4 of 8 replicas ready." While cluster DNS fails, an endpoint whose probe fails on its own name lookup joins the cluster DNS incident instead of an alert of its own, and is never blamed for the pods that call it: kwatch never reached it.
+
+- **A failing certificate is named for the Ingress that waits for it.** When an Ingress, or any other object, waits for a TLS Secret that a Certificate or a similar tool object should make, and that object reports why it cannot (a certificate authority that refuses the order, for example), that object is named as the cause: its incident gets an update that the Ingress is affected, instead of a separate "secret does not exist" alert. Any object a cause reaches through a dependency is told once it joins; an Ingress without its TLS Secret is told as it is: "Ingress shop serves HTTPS with the controller's default certificate: its TLS Secret shop-tls does not exist." A Pod Security refusal of a part no template declares now blames a mutating webhook only when it is the only one called for those pods; with several, the namespace's level stays the cause.
+
+- **Quieter incidents that keep coming back.** A failure that returns a third time in a row within the repage window says once, in its thread, that it keeps coming back, then falls to the digest: each later return is a short update in the same thread (no page, no new message at the top) and a line of the digest, and it resolves after an hour of health. A new cause, or a failure worse than a notification, alerts as before; a page is not lowered. See [reopen and supersede](docs/incident-lifecycle/reopen.md).
+
+- **No "healthy again" just before it fails again.** A notification that came back soon after its recovery was told now waits an hour of health, not 30 minutes, before it says "healthy again": a failure back every 25 to 40 minutes stays one open incident instead of a "healthy again" and a "failing again" each time. The same failure coming back in that hour says nothing new; a failure of another kind is told as "failing again". A page still waits 30 minutes. See [the resolve hold](docs/incident-lifecycle/resolve.md).
+
+- **A failure that is never fixed costs one digest line a day.** An incident that keeps coming back inside its resolve hold for a day gets one digest line, "keeps coming back: 90 times in one day", never a message that interrupts. A failure that comes back more slowly, every couple of hours, no longer posts a digest for each return and its recovery: once a digest listed it, its returns ride along with a digest that goes out anyway, at most one a day of its own, and their recoveries are left out. An open problem the digest listed that keeps coming back unchanged also opens at most one digest of its own a day, not one every six hours. A new cause, a page and the final recovery are told as before.
+
+- **A notification nobody fixed is in the daily digest.** A notification that stays failing, such as a crash loop at startup, used to be told once and reminded a week later, with nothing in between. Now each day the digest lists it as one line, "mailer in shop keeps crashing; still failing, for three days now", next to the other ongoing problems and capped with them. It never interrupts: it rides along a digest that goes out anyway, and when none is pending it opens one digest at most in 24 hours. Pages, acknowledged, silenced and out-of-scope incidents, and incidents in a maintenance window, are not listed; neither is anything when reminders are off. See [reminders](docs/incident-lifecycle/reminders.md#notifications-still-failing).
+
+- **"Failing again" counts every return.** The "Nth time in 2h" of a "failing again" now counts the returns that came inside the resolve hold without a message, and its window reaches the latest of them: a return told after three silent ones says "6th time in four hours", not "3rd time in two hours".
+
+- **TLS and slowness of your dependencies, seen from kwatch (Pro).** With `activeProbeMonitor.autoDependencies`, kwatch can also start a TLS handshake with a dependency on a TLS port (`dependencyTLS`, no application bytes) and notes a connect slower than `dependencySlowMs`. An expired certificate, a certificate for another name or a route that does not exist names the dependency as the cause; a slow connect or a certificate kwatch does not trust is blamed only when the callers' own errors say the same, worded "from kwatch". See [configuration](docs/configuration.md#-active-probes).
+
+- **Fix confirmed, in the same conversation (Pro for who fixed it).** An incident that stays healthy for 30 minutes after its resolve now gets one quiet follow-up: "Fix confirmed: healthy for 30 minutes." With Pro and a change kwatch saw, it adds how it was fixed ("Rollback to revision 13 held."). Slack with a bot token edits the resolve reply, or replies once in the thread; GitHub, GitLab, Gitea, Jira, ClickUp and ServiceNow add one comment to the incident's issue and never reopen or create one; SMTP sends one more mail in the thread. It never posts at the top level of a channel, and an incident that failed again inside the 30 minutes is not confirmed. There is no setting for it. See [resolve](docs/incident-lifecycle/resolve.md#fix-confirmed).
+
+- **Causes from a log that names the app's own setup.** When every pod of a workload fails with a log line that is plainly about its own setup, kwatch says so as a likely cause with the line quoted: an invalid setting (unknown flag, missing required variable, unreadable config), a port already in use, or a failed migration. A line that mentions a refused connection, a timeout, a certificate or a login is never read this way, and a change or rollout upstream of the workload still wins. With restricted access to Secrets or ConfigMaps, an invalid-setting line is not trusted, because the unreadable object may be the cause.
+
+- **A dependency's load as evidence (Pro).** With `investigation` on and a metrics backend, kwatch checks the workload behind a Service that failing pods call. A 5xx share, response time, CPU throttling, memory against its limit, connections against their maximum or restarts that were high during the incident and not in the two hours before it can name that workload as saturated. It never raises a cause to high on its own, and a measured error rate or response time that stayed normal lowers a cause that blames the workload. Without such metrics nothing changes. When the metrics arrive after the first message, the cause can be revised with a "cause revised" update. See [configuration](docs/configuration.md#metrics-and-log-backends-pro).
+
+- **A kill on an overcommitted node is blamed on the node, pressure or not.** When the kernel kills a container far below its own memory limit in a system OOM, on a node whose pods' memory limits add up to far more than it has, the node is now the cause in one incident even when the kubelet never reported MemoryPressure. Before, the killed workload got an incident of its own and the node's overcommit a separate digest line. A container killed at its own limit is still blamed on the container.
+
+- **Node problems from node events.** Events from a node problem detector with no matching condition (a hung container runtime, a kernel oops, a read-only filesystem, an I/O error, frequent restarts) now give the node a finding of its own: "Node n2 reports DockerHung, a hung container runtime (node problem detector)." Clock events are kept as evidence only. A kernel OOM of the whole node that no container's own OOM kill explains is reported on the node, and pods that die with exit code 137 and no OOMKilled reason are blamed on it. A container that hit its own limit is still blamed on the container.
+
+- **Secret and ConfigMap edits made while kwatch was down.** kwatch now reads the time of the last edit of a Secret or ConfigMap from the object itself and keeps that time, never a value, key name or user. After a start, a pod that failed because of an edit made before kwatch started is blamed on that edit, worded "unknown (edited before kwatch started)", when a pod that was running read the object before the edit and no rollout since the edit is the likelier cause.
+
+- **Alerts, users and the map for Services work again.** A Service was never linked to the pods it selects in several places. Now a failing Service-backed pod lists the Services in front of it, and messages say "Users can't reach shop.example.com" where an Ingress routes to that Service; an Alertmanager alert about a Service resolves to its workload; the dashboard map draws the Service-to-pod links and the traffic table lists the Services in front of the failing pods; a pod that a Service, PodDisruptionBudget or NetworkPolicy selects is no longer treated as a rival of a cause that names it; and DNS server pods are found through the DNS Service's selector.
+
+- **When kwatch cannot read a kind, it says so and does not guess.** A cause that rests only on a kind kwatch is not allowed to read (a Service, EndpointSlice, NetworkPolicy and so on, with limited access) is stated with a hedge that names the kind, instead of as the cause, and weaker candidates inside it are held back. The failures it would have covered stay grouped under their root in one incident. The page tier is kept: an outage that paged with full access still pages.
+
+- **A recovery is still told after the incident was held back.** An incident people were told about that a silence, maintenance annotation or acknowledgement then held back still posts its recovery to the same thread and says what held it back, for example `(it was silenced at 14:10 UTC)`. An incident nobody was told about stays quiet. See [configuration](docs/configuration.md#-acknowledging-an-incident).
+
 - **Secure by default.** A fresh install now asks for only what kwatch needs:
   - **Least-privilege installer manifests.** `deploy/deploy.yaml` grants the chart's explicit list instead of `list` and `watch` on everything. `deploy/deploy-no-secrets.yaml` is the same install with no Secret access at all.
   - **NetworkPolicy on by default** in the chart and the manifest. Traffic inside the cluster works on any port (`networkPolicy.allowClusterEgress`); outside the cluster kwatch reaches DNS, the API server, kubelets and HTTPS (443). Add anything else with `networkPolicy.extraEgress` or `extraEgressPorts`, or opt out with `networkPolicy.enabled: false`.
   - **The digest key is in a Secret.** The key behind the hashes of Secret and ConfigMap values moves from the state file to the Secret `kwatch-digest-key`, so a copy of the state volume holds no key. An existing key is moved on first start.
   - **Less leaks into the state file.** Init container arguments and connection strings in environment variables are redacted before they are cached.
   - **Less access to ask for.** `watch.configmaps: false` removes ConfigMap access, and `upgrader.notifyProviders` sends the update notice to the providers you choose.
+
+- **Metric history and logs from your cluster (Pro).** With `investigation` on, an incident's report can show the memory of a killed container over the hour before it, CPU throttling for a crash or failing probe, volume use for a full volume, and the logs of pods kwatch can no longer read. kwatch reads them from a Prometheus-compatible API (Prometheus, Thanos, Mimir, Cortex, VictoriaMetrics) and a Loki API, read-only and bounded. Set `observability.metrics.url` and `observability.logs.url`, or leave them empty and kwatch uses the backends it finds in the cluster when they answer without credentials; one that needs a token is listed under `coverage.tools` as `needs_config`. See [configuration](docs/configuration.md#metrics-and-log-backends-pro).
 
 - **Control over what is kept.** `state.retention.*` sets how long resolved incidents, changes, evidence and the flight recording stay, and `state.maxSizeMiB` sets how big the state file may grow (default 512).
 
@@ -21,11 +59,20 @@
 
 - **Evidence stays after the pod is gone.** An incident whose pods were deleted (a finished Job's, a replaced or an evicted one) keeps its containers as they were at the last break (`containersAsOf` in `/api/incidents/{id}`) and still lists the Warning events those pods raised.
 
+- **kwatch reads the tools in your cluster (Pro).** Installed tools become evidence for kwatch's own incidents; they raise no alert of their own. `/health` lists the ones kwatch found under `coverage.tools`, and [Kubernetes coverage](docs/kubernetes-coverage.md#tools) lists what it reads from each. Tool kinds need read access: the least-privilege role has none, so use the chart's `rbac.mode=full`.
+  - **A missing Secret is blamed on what should make it.** A pod waiting for a Secret that a failing cert-manager Certificate, External Secrets `ExternalSecret`, Vault Secrets Operator secret or `SealedSecret` should create now names that object and its error.
+  - **The commit behind an Argo CD rollout.** A change Argo CD made links to the revision and repository it was deploying at that moment, read from the Application's history. SSH repository addresses are now linked as `https`.
+- **Blocked autoscaler drains are reported.** Karpenter and the Cluster Autoscaler drain a node by tainting it, without cordoning it. A disruption budget, or a pod with no controller, that holds up such a drain is now reported like one that blocks a cordoned node's drain.
+- **API server throttling and pod-slot hogs are named as the cause.** When the API server rejects requests (HTTP 429) and pods of two or more workloads fail quoting its "too many requests" refusal, the API server is the cause instead of their shared error; one workload refused alone, which may be the client flooding it, is not blamed on the API server. When the scheduler finds every node at its pod limit ("Too many pods") and one failing workload's new pods hold more than half of the pods on those nodes, that workload (a runaway CronJob, say) is the cause of the pods left waiting; otherwise the scheduler's verdict stays the cause. "Too many pods" is then a step of that cause, not a second possible cause, and the update names the Deployments left waiting instead of the CronJob's own run pods; a run's pods are the CronJob doing its work, not the failure spreading.
+- **A mutating webhook that breaks Pod Security is named.** When pods are refused for a container or volume their own template does not declare, kwatch blames the mutating webhook that added it instead of the namespace's Pod Security level.
+
 - **More failures reported.** A Service that a workload calls but whose selector matches no pod or template, and a CronJob with a negative `startingDeadlineSeconds`, now raise an alert. A failed DaemonSet rollout, a one-node anti-affinity deadlock, an HPA that cannot read its scale target and a PersistentVolume in the Failed phase are covered by replay scenarios.
 
 - **Rate-limited license checks are told once.** When the license server rate limits kwatch and Pro is not running, one notice says "Pro paused: license check rate limited until HH:MM UTC. kwatch runs as Community until then." The `/status` license section shows the same line, and the log carries one Warning per episode.
 
 - **Alertmanager receiver (Pro).** Keep Prometheus, and kwatch tells you why. `alertmanager.enabled: true` opens a listener of its own (port 8062, bearer token, in-cluster Service `<release>-alertmanager`) that takes the standard Alertmanager webhook. An alert that names a workload kwatch watches becomes evidence on that workload's incident, or starts an on-demand check, and the cause goes to the channels you already use. An alert with no workload is shown on the dashboard Activity page and never sends a message. Repeats of the same alert send nothing. The Helm values are `alertmanager.*`; see `alertmanager.labels` for label names that differ from the kube-state-metrics defaults.
+
+- **Single sign-on for the dashboard (Pro).** People can sign in with the account they already have: `dashboard.auth.oidc` signs them in with Google, Entra ID, Okta, Keycloak, Auth0, GitLab or Dex (Authorization Code with PKCE, state and nonce, ID token checked), and `dashboard.auth.proxy` takes the user from a signed assertion of Cloudflare Access, Google IAP or an AWS load balancer, or from a plain header of oauth2-proxy or Pomerium, believed only from `dashboard.trustedProxies`. `dashboard.auth.allow` (emails, domains, groups) says who may in, and kwatch does not start with single sign-on and no rule. The sidebar shows who is signed in, sign-in and sign-out are logged with the email and method, and the shared password stays as break-glass until `dashboard.auth.password.enabled: false`. Off by default; without it nothing changes. Plain-header mode is the strictest: every trusted proxy must be one address, a header with two values is refused (the proxy must overwrite, not append), and an optional shared secret (`proxy.secretHeader`, `proxy.secret`) proves the request came through the proxy. An address the provider calls unverified (`email_verified` false, as a boolean or as text) is refused, non-ASCII addresses never match a rule, `oidc.hostedDomain` adds Google's `hd` check, and `auth.sessionLifetime` can end single sign-on sessions sooner than the password's. See [dashboard](docs/dashboard.md#single-sign-on); the Helm values are `dashboard.auth.*`.
 
 - **MCP for your editor (Pro).** The dashboard serves a read-only MCP endpoint at `/mcp` on its own port, with the same TLS and the same bearer token. Three tools, `list_incidents`, `get_incident` and `cluster_status`, give a coding assistant read access to incidents and their cause. Nothing can be changed through it. `/api/incidents` also takes `workload` (with `namespace`) to narrow a list.
 
@@ -34,6 +81,19 @@
 ### Editions
 
 ### Dashboard
+
+- **Noisiest this week (Pro).** The Overview lists up to five failures that
+  sent the most messages in the last 7 days, with plain evidence (paged at
+  least twice and every page cleared on its own within 10 minutes with no
+  person's change and no lost traffic, cleared on its own in under 3
+  minutes, keeps coming back) and what to change: fix the workload first;
+  for one workload only the narrowest silence rule (namespace, pod names and
+  reason, with a warning that a silence hides it completely), and the
+  cluster-wide `severityByReason` setting only when the same reason is noisy
+  on two or more workloads. Pages that did not clear by themselves, and
+  anything that lost traffic, get no setting. Acknowledgement is shown as
+  extra evidence only. It changes nothing itself. `insights.noisyWeek` in
+  `/api/overview`.
 
 - Clicking a browser notification now always opens the issue in a new
   tab, which brings the browser to the front. Before, when a kwatch tab
@@ -126,6 +186,11 @@
 
 ### Evidence (Pro)
 
+- The report has a new section, "Checked and found fine", listing the
+  tool objects linked to the incident that were read and say Ready, such
+  as the cert-manager Certificate that makes a Secret the pods use. At
+  most six are listed; objects that are not Ready or not linked are left
+  out.
 - The log of a container that failed and was never restarted, such as a
   failed Job's pod (restartPolicy Never), is read once when the failure
   is seen, within the crash-log round's 20 reads per round. Before, only
@@ -143,6 +208,41 @@
 
 ### Incidents and messages
 
+- The daily "keeps coming back" digest line no longer swallows news: a
+  new cause, a worse stage or a higher tier that arrives on the same
+  return is still told as an update.
+- The "keeps coming back" line routes at info: a page's line no longer
+  turns the digest into a page, jumps the urgent queue or reaches
+  critical-only routes.
+- A pending "keeps coming back" line leaves the digest when the incident
+  resolves or has a new cause told in its thread, so a digest never says
+  a resolved incident keeps coming back.
+- After a restart, the pending "keeps coming back" line says the count
+  it was decided with, not "1 times in one hour".
+- A digest update with nothing to list no longer opens a digest window.
+- A failure while collecting the digest no longer sends the "keeps
+  coming back" line as an update of its own.
+- A resource claim with no device allocated is now named in the first
+  message ("ResourceClaim gpu-claim has no device allocated, so its pod
+  cannot start.") instead of the scheduler, and no "cause revised"
+  update follows.
+- The metrics API is no longer offered as a second possibility next to
+  the metrics-server whose Service it fronts. They are one failure.
+- The line "Cause not found yet." is left out when the failing object
+  itself names its reason (an expired certificate, a deleted claim, a
+  missing class). The reason is the message.
+- Dependency probes now word what they saw "from kwatch": a route that
+  does not exist, an expired certificate or one for another host name, a
+  slow connect, and (opt in) a TLS handshake that fails. A slow or
+  untrusted result is blamed only when the callers' own errors say the
+  same.
+- A message about a Service, or the pods or workload behind one, now says
+  where users reach it: "Serves shop.example.com/checkout via ingress
+  web." It names up to five addresses and counts the rest, and covers
+  Ingress, Gateway API HTTPRoute and Traefik IngressRoute. When an
+  address has lost its endpoints the existing "Users can't reach"
+  sentence is used instead. The dashboard names the Ingress or route
+  next to each address.
 - Review fixes before the next release candidate:
   - An alert check that timed out, panicked or read nothing is no longer
     recorded as "healthy and unchanged"; the dashboard says the check did
@@ -371,6 +471,14 @@
 
 ### Detection
 
+- A custom resource of any operator is now judged from its CRD's printer
+  columns when it reports no Ready condition and has no entry of its
+  own. A column named Status, State, Phase, Health or Ready that points
+  under `.status` and holds a plain failure word (Failed, Error,
+  Degraded, Invalid, CrashLoopBackOff, Unhealthy, red, HEALTH_ERR and a
+  few more) reads as not ready, with the Message or Reason column as the
+  explanation. Pending, Unknown, Warning, yellow and NotReady are never
+  read as failures.
 - A log error storm that goes on no longer resolves after about 12
   minutes while the errors continue: a window that was a burst is left
   out of the baseline of the windows after it. A rate that stays high
@@ -391,6 +499,29 @@
 
 ### Root cause
 
+- A chain of preemptions is blamed on the workload that began it: when a
+  preemptor's own pods were preempted first, the incident names the
+  first preemptor, and the message names each victim's own preemptor
+  instead of counting them all under one. The link holds after the
+  preemption finding ages out, read from the scheduler's own words on
+  the preempted pod.
+- Firm facts now settle two close causes: a NetworkPolicy created after
+  another isolated the same pods only adds allowed traffic, so the first
+  one is stated alone, and a policy created beside one that has stood
+  unchanged since before kwatch's history is no longer blamed; a pod waiting after nodes were removed waits for
+  the node its predecessor ran on; a candidate that began after the
+  failures were under way, or that explains why the cause's own pods
+  fail, is no longer offered as a second possible cause.
+- A mount error that names the storage driver a node plugin registers
+  now counts as evidence for that plugin.
+
+- The scorecard shows two coverage numbers: causes found upstream (93.1%
+  of root cases in the current set) and failures that are rooted in the
+  workload itself, with how many of them give a concrete failure. It
+  also counts messages with a class-level "Likely cause:" line and
+  messages that state the object's own condition, such as an expired
+  certificate or a quota, without a cause sentence. A score within a
+  rounding error of a confidence limit is now treated as on the limit.
 - A Deployment whose progress deadline is shorter than the time its
   pods take to become ready now gets "the start budget is too short"
   as its cause once a ready pod shows how long a start takes, and
@@ -857,6 +988,7 @@
 - A cordoned node is named for an unschedulable pod only when the pod would fit it with the cordon lifted: the node's allocatable CPU and memory minus what its running pods request cover the pod's requests, and its taints, node selector and required node affinity allow it.
 - A Service that only the pods' configuration names and that does not exist is no longer blamed when their own errors name another Service they call and not that one: the failure points at that dependency.
 - A node removed just before a workload's replacement pods began crashing on nodes of another CPU, when the workload's pods ran on it, is the cause (new `node-removed-arch` row), above the image's own CPU fault.
+- A node removed before a restart stays a cause after it: its saved deletion now names the owners of the pods that ran on it, so a workload whose replacement pods fail after the restart is still tied to the removal.
 - Every rule name constant lives in `rule_names.go`, and a test keeps it so.
 - A link that ends is a change kwatch can blame. When a Service stops routing to a workload, a NetworkPolicy stops covering one, a workload stops mounting or naming a ConfigMap, Secret or volume claim, or an Ingress, route or webhook stops pointing at a Service, and the link stays gone for a minute, the object that held it records the change ("network policy orders-egress stopped covering orders"). It counts against the change history caps, is listed among the changes next to a failure and on the issue page with why it is shown, and a policy that stopped covering a workload is blamed for its connection failures. Links of pods, containers and node assignment, and those of a deleted object, are never recorded.
 

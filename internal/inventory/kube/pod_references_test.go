@@ -109,3 +109,52 @@ func TestPullSecretOnlyReferenceIsOptional(t *testing.T) {
 	assert.Equal(t, "secret/regcred",
 		desc.Attributes[kube.AttrOptionalRefs].AsText())
 }
+
+// A CSI volume that names an object of its driver's API makes the pod use
+// that object, in the pod's namespace.
+func TestPodReferencesTheSecretProviderClassOfACSIVolume(t *testing.T) {
+	volume := func(driver string, attrs map[string]string) corev1.Volume {
+		return corev1.Volume{Name: "v", VolumeSource: corev1.VolumeSource{
+			CSI: &corev1.CSIVolumeSource{
+				Driver: driver, VolumeAttributes: attrs}}}
+	}
+	class := inventory.NewEntityID("secrets-store.csi.x-k8s.io",
+		"secretproviderclass", "ns", "azure-kv")
+	tests := []struct {
+		name   string
+		volume corev1.Volume
+		want   []inventory.EntityID
+	}{
+		{"secrets store volume", volume("secrets-store.csi.k8s.io",
+			map[string]string{"secretProviderClass": "azure-kv"}),
+			[]inventory.EntityID{class}},
+		// Negative cases.
+		{"another driver with the same attribute", volume(
+			"other.csi.example.com", map[string]string{
+				"secretProviderClass": "azure-kv"}), nil},
+		{"secrets store volume naming no class", volume(
+			"secrets-store.csi.k8s.io", map[string]string{}), nil},
+		{"secrets store volume, another attribute", volume(
+			"secrets-store.csi.k8s.io", map[string]string{
+				"class": "azure-kv"}), nil},
+		{"not a CSI volume", corev1.Volume{Name: "v"}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pod := &corev1.Pod{
+				ObjectMeta: metav1.ObjectMeta{Name: "p", Namespace: "ns"},
+				Spec:       corev1.PodSpec{Volumes: []corev1.Volume{tt.volume}}}
+
+			d, ok := kube.PodSchema{}.Describe(pod)
+
+			require.True(t, ok)
+			var got []inventory.EntityID
+			for _, id := range d.Relations[inventory.References] {
+				if id.Kind == class.Kind {
+					got = append(got, id)
+				}
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

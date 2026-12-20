@@ -5,13 +5,6 @@
 |
 | **Problems**
 | - Service **ingress-internal** (**kube-system**) — a controller cannot delete an external resource that is still in use
-17:06:00 digest
-🟡 kwatch summary (prod-eu-1): one problem still open. Still open and unchanged: ingress-internal. Not urgent: kwatch alerts on its own if it gets worse.
-🟡 kwatch summary (prod-eu-1): one problem still open.
-| 🟡 **kwatch summary** · prod-eu-1 — 1 ongoing
-|
-| **Ongoing**
-| - Still open and unchanged: ingress-internal
 18:35:00 digest
 🟡 kwatch summary (prod-eu-1): one problem resolved. Resolved: Service ingress-internal in kube-system is healthy again.
 🟡 kwatch summary (prod-eu-1): one problem resolved.

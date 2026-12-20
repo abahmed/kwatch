@@ -1,0 +1,8 @@
+{
+  "name": "cron-configmap-edited-hours-before",
+  "description": "A CronJob run fails hours after the ConfigMap it reads was edited and no run read it in between.",
+  "root": "configmap/service-c/sync-settings",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "10m0s"
+}

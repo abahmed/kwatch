@@ -132,7 +132,7 @@ func failureWords(e inventory.Entity) (string, bool) {
 	case kube.FailureDNSLookup:
 		return "DNS lookup failed", true
 	}
-	return "", false
+	return dependencyFailureWords(text(e, kube.AttrProbeFailureKind))
 }
 
 // networkRestricted reports that every dependency kwatch probed failed

@@ -107,3 +107,32 @@ func TestOwnChangeExplainsZeroOnlyWhenItSetTheReplicas(t *testing.T) {
 		}
 	}
 }
+
+// ReplicaSets kwatch first saw together, as after a restart, are told
+// apart by when they were created; without a later one, none is newest.
+func TestNewestReplicaSetAfterARelistReadsCreation(t *testing.T) {
+	for _, later := range []bool{false, true} {
+		f := newFixture(t)
+		dep := inventory.CoreID(kube.KindDeployment, "shop", "api")
+		f.add(dep)
+		var sets []inventory.EntityID
+		for i, name := range []string{"api-a", "api-b"} {
+			rs := inventory.CoreID(kube.KindReplicaSet, "shop", name)
+			created := t0
+			if later && i == 1 {
+				created = t0.Add(5 * time.Minute)
+			}
+			f.apply(inventory.Observation{Kind: inventory.Observed,
+				Entity: rs, Attributes: map[string]inventory.Value{
+					kube.AttrCreated: inventory.Time(created)}})
+			f.relate(rs, inventory.OwnedBy, dep)
+			sets = append(sets, rs)
+		}
+
+		newest, ok := f.snapshot().newestReplicaSet(dep)
+
+		if ok != later || (later && newest != sets[1]) {
+			t.Errorf("created apart %v: newest %v (%v)", later, newest, ok)
+		}
+	}
+}

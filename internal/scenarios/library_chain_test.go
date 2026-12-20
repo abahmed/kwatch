@@ -188,8 +188,12 @@ func chainCappedAtThree() scenario {
 				"fail one after another, from a database.",
 			Root: "deployment/shop/postgres", Tier: "notify", MaxMessages: 6,
 			OtherRoots: []string{"service/shop/service-a"},
-			MustNotBlame: []string{"deployment/shop/api",
-				"deployment/shop/gateway", "deployment/shop/service-a"},
+			MustNotBlame: []string{
+				"deployment/shop/api", "deployment/shop/gateway",
+				"deployment/shop/service-a", "pod/shop/edge-d32aa5be-a",
+				"pod/shop/edge-d32aa5be-b", "pod/shop/service-a-58cde454-a",
+				"pod/shop/service-a-58cde454-b",
+			},
 		},
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))

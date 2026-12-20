@@ -6,9 +6,9 @@
 | **Problems**
 | - Autoscaler **orders** in **shop** targets Deployment **orders**, which does not exist
 11:16:00 digest
-🟡 kwatch summary (prod-eu-1): one new low-priority problem. Autoscaler orders in shop is failing again: 2nd time in two hours. Not urgent: kwatch alerts on its own if it gets worse.
-🟡 kwatch summary (prod-eu-1): one new low-priority problem.
+🟡 kwatch summary (prod-eu-1): one problem still open. Autoscaler orders in shop is failing again 19 minutes after it recovered: 2nd time in two hours. Not urgent: kwatch alerts on its own if it gets worse.
+🟡 kwatch summary (prod-eu-1): one problem still open.
 | 🟡 **kwatch summary** · prod-eu-1 — 1 problem
 |
 | **Problems**
-| - Autoscaler **orders** (**shop**) — failing again (2nd time in 2h)
+| - Autoscaler **orders** (**shop**) — failing again 19 minutes after it recovered (2nd time in 2h)

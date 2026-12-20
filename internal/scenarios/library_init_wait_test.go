@@ -27,7 +27,9 @@ func initWaitsOnBrokenService() scenario {
 			Description: "An init container waits for a Service whose " +
 				"pods crash-loop, holding its pod in Init.",
 			Root: "deployment/shop/db", Tier: "notify", MaxMessages: 3,
-			MustNotBlame: []string{"deployment/shop/api"},
+			MustNotBlame: []string{
+				"deployment/shop/api", "service/shop/db",
+			},
 		},
 		build: func(c *cluster) {
 			db := initWaitDB(c)

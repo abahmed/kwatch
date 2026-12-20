@@ -45,6 +45,10 @@ func PublicAddresses(r inventory.Reader, namespace string) []PublicAddress {
 	for id, value := range values {
 		out = append(out, parseAddresses(id, value.AsText())...)
 	}
+	values = r.AttributeIn(KindIngressRoute, namespace, AttrPublicAddresses)
+	for id, value := range values {
+		out = append(out, parseAddresses(id, value.AsText())...)
+	}
 	values = r.AttributeIn(KindHTTPRoute, namespace, AttrPublicAddresses)
 	for id, value := range values {
 		listeners := routeListeners(r, id)

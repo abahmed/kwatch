@@ -1,0 +1,5 @@
+# Labelled scenarios that do not pass yet and are not in ratchet.txt.
+# One per line: "name reason". ratchet_coverage_test.go fails when a
+# labelled scenario is in neither list, and when a scenario listed here
+# passes: move it to ratchet.txt (-update-ratchet) and delete its line.
+# This list only shrinks.

@@ -85,6 +85,12 @@ type Collector struct {
 	// ongoingShown is how each ongoing problem was last listed in full
 	// (see ongoing_compact.go), by incident ID.
 	ongoingShown map[string]shown
+	// failingShown is when each notification was last listed as still
+	// failing, failingWoke when the collector last opened a window for
+	// such lines, failingChecked when it last looked and failingNext
+	// when it may open the next (ongoing_failing.go).
+	failingShown                             map[string]time.Time
+	failingWoke, failingChecked, failingNext time.Time
 	// seenAt is when the collector first ran; wakeDone is the start of
 	// the last wake-up summarised and wake the summary the next digest
 	// carries (see noteWake).

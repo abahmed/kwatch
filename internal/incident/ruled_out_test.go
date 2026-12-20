@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -79,4 +80,44 @@ func TestRuledOutSkipsANodeIncident(t *testing.T) {
 		Checked: []string{string(kube.KindZone)}}
 
 	assert.True(t, RuledOutOf(p, nil, "quiet").Empty())
+}
+
+func TestRuledOutDropsAKindWithAFailingMember(t *testing.T) {
+	cases := []struct {
+		kind       inventory.Kind
+		fine, also []string
+	}{
+		{kube.KindService, []string{"its node is healthy"},
+			[]string{"its node"}},
+		{kube.KindNode, []string{
+			"the Services it uses are healthy"},
+			[]string{"the Services it uses"}},
+	}
+	for _, c := range cases {
+		p := ruledOutIncident(string(kube.KindService),
+			string(kube.KindNode))
+		id := inventory.CoreID(c.kind, "shop", "x")
+		p.Members = map[detection.Key]detection.Finding{
+			{Entity: id, Reason: "r"}: {Entity: id}}
+
+		assert.Equal(t, c.fine, RuledOutOf(p, nil, "").Fine,
+			string(c.kind))
+
+		p.Cause = &rootcause.CauseRecord{Score: 0.9,
+			Rival: &rootcause.CauseRecord{Score: 0.88}}
+		assert.Equal(t, c.also, RuledOutOf(p, nil, "").Fine,
+			string(c.kind))
+	}
+}
+
+func TestRuledOutKeepsAKindWhoseMemberIsAdvisoryOrAbsent(t *testing.T) {
+	p := ruledOutIncident(string(kube.KindService))
+	assert.Equal(t, []string{"the Services it uses are healthy"},
+		RuledOutOf(p, nil, "").Fine)
+
+	id := inventory.CoreID(kube.KindService, "shop", "x")
+	p.Members = map[detection.Key]detection.Finding{
+		{Entity: id, Reason: "r"}: {Entity: id, Advisory: true}}
+	assert.Equal(t, []string{"the Services it uses are healthy"},
+		RuledOutOf(p, nil, "").Fine)
 }

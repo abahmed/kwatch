@@ -12,7 +12,7 @@ import (
 // It is fixed, so the day and every scenario's place in it stay the same
 // when the library grows; TestStagingDayHasRoomForTheLibrary fails
 // before the library outgrows it.
-const stagingSlots = 1024
+const stagingSlots = 1280
 
 // stagingRoom is how many slots the library may fill. The rest keeps
 // the runs of taken slots short, so a new scenario rarely lands in the

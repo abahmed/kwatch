@@ -1,0 +1,14 @@
+{
+  "name": "rollout-unready-while-dependency-down",
+  "description": "A release's one new pod never turns ready, its readiness check timing out, while the database the workload calls stops answering kwatch's probe; the old pods calling it stay ready.",
+  "root": "deployment/orders/api",
+  "otherRoots": [
+    "external-endpoint//db.example.com:5432"
+  ],
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

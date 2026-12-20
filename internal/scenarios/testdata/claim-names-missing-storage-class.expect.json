@@ -5,7 +5,8 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "node//w2"
+    "node//w2",
+    "persistentvolumeclaim/ledger/journal"
   ],
   "tail": "10m0s"
 }

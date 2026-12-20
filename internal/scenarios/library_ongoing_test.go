@@ -9,9 +9,9 @@ func ongoingScenarios() []scenario {
 
 // digestOngoing: Kubernetes reports the same load balancer failure on a
 // Service every sixteen minutes for hours. The first digest names it
-// once; without more it would never be mentioned again. The digest that
-// follows hours later lists it as still failing, with how often it was
-// seen and since when.
+// once. It comes back unchanged, so it opens no digest of its own again
+// for a day: one hours later could only say it is still open and
+// unchanged. Its recovery is told.
 func digestOngoing() scenario {
 	return scenario{
 		expect: expectation{

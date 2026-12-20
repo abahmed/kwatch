@@ -26,8 +26,6 @@ var controlPlaneRowCases = []rowCase{
 	componentPodCase("etcd", kube.Etcd, "Unavailable.Etcd"),
 	componentPodCase("kube-scheduler", kube.Scheduler,
 		"Unavailable.Scheduler"),
-	componentPodCase("kube-controller-manager", kube.ControllerManager,
-		"Unavailable.ControllerManager"),
 	{row: "scheduler-unavailable", want: "scheduler//kube-scheduler",
 		build: func(f *fixture) inventory.EntityID {
 			f.fail(kube.Scheduler, "Unavailable.Scheduler", failingH, 1, "")

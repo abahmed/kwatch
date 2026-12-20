@@ -1,0 +1,16 @@
+{
+  "name": "backends-self-cause-not-its-service-or-pods",
+  "description": "A Service has no endpoints because its own pods crash on their own fault: the Deployment is the root, not the Service or the pods that back it.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "bootHeld": true,
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "nodepool//workers",
+    "node//n1",
+    "service/shop/api",
+    "pod/shop/api-4dffe2cd-a",
+    "pod/shop/api-4dffe2cd-b"
+  ],
+  "tail": "30m0s"
+}

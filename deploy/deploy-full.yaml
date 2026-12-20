@@ -1,0 +1,977 @@
+---
+# Source: kwatch/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kwatch
+      app.kubernetes.io/instance: kwatch
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Health port (/health, /metrics, /status): pods in this namespace,
+    # the node ranges in kubeletCIDRs (kubelet probes, when your network
+    # plugin enforces policy on node traffic) and the scrapers listed in
+    # healthIngressFrom. No other pod in the cluster can reach it.
+    # /metrics is part of Pro; Community answers it with 404.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kwatch
+      ports:
+        - protocol: TCP
+          port: 8060
+  egress:
+    # DNS.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Kubernetes API server and HTTPS alert providers. The API server
+    # address differs per cluster, so these ports are open to any address.
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+    # External HTTPS: api.kwatch.dev (license and telemetry), api.github.com
+    # (update check) and HTTPS alert providers. They sit behind CDNs, so
+    # there is no fixed address. Listed on its own because apiServerPorts
+    # may omit 443.
+    - ports:
+        - protocol: TCP
+          port: 443
+    # Cluster DNS metrics (CoreDNS or kube-dns pods): DNS request and
+    # SERVFAIL rates.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: TCP
+          port: 9153
+    # Kubelet on every node: kwatch reads node stats and metrics directly.
+    - ports:
+        - protocol: TCP
+          port: 10250
+    # Pods in any namespace, on any port: in-cluster alert receivers, probe
+    # targets and Services. External traffic stays limited to the ports
+    # above; set allowClusterEgress=false to list peers yourself.
+    - to:
+        - namespaceSelector: {}
+---
+# Source: kwatch/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+automountServiceAccountToken: true
+---
+# Source: kwatch/templates/digest-key-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+---
+# Source: kwatch/templates/state-key-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-state-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+---
+# Source: kwatch/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kwatch
+  namespace: kwatch
+data:
+  config.yaml: |
+    crd:
+      enabled: true
+    weeklySummary:
+      day: monday
+      enabled: false
+      hour: 9
+      timezone: UTC
+---
+# Source: kwatch/templates/pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kwatch-data
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    # Keep state across uninstall/reinstall unless deleted deliberately.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Source: kwatch/templates/kwatchconfig-crd.yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: kwatchconfigs.kwatch.abahmed.dev
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  group: kwatch.abahmed.dev
+  scope: Namespaced
+  names:
+    plural: kwatchconfigs
+    singular: kwatchconfig
+    kind: KwatchConfig
+    shortNames:
+      - kwc
+  versions:
+    - name: v1beta1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                namespaces:
+                  type: array
+                  items:
+                    type: string
+                reasons:
+                  type: array
+                  items:
+                    type: string
+                ignoreContainerNames:
+                  type: array
+                  items:
+                    type: string
+                ignorePodNames:
+                  type: array
+                  items:
+                    type: string
+                severityByOwnerKind:
+                  type: object
+                  additionalProperties:
+                    type: string
+                resyncSeconds:
+                  type: integer
+                  minimum: 0
+                  x-kubernetes-validations:
+                    - rule: "self == 0 || self >= 30"
+                      message: "resyncSeconds must be 0 (off) or at least 30"
+                crd:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                namespaceSelector:
+                  type: string
+                ignoreContainerMessages:
+                  type: array
+                  items:
+                    type: string
+                ignoreNodeReasons:
+                  type: array
+                  items:
+                    type: string
+                ignoreNodeMessages:
+                  type: array
+                  items:
+                    type: string
+                severityByReason:
+                  type: object
+                  additionalProperties:
+                    type: string
+                silences:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      namespaces:
+                        type: array
+                        items:
+                          type: string
+                      reasons:
+                        type: array
+                        items:
+                          type: string
+                      podNamePatterns:
+                        type: array
+                        items:
+                          type: string
+                      containerNames:
+                        type: array
+                        items:
+                          type: string
+                      containerMessages:
+                        type: array
+                        items:
+                          type: string
+                      eventMessages:
+                        type: array
+                        items:
+                          type: string
+                      nodeReasons:
+                        type: array
+                        items:
+                          type: string
+                      nodeMessages:
+                        type: array
+                        items:
+                          type: string
+                activeProbeMonitor:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                heartbeatMonitor:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                    interval:
+                      type: integer
+                      minimum: 0
+                clusterCheckins:
+                  type: boolean
+                telemetry:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                maintenance:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                    annotation:
+                      type: string
+                    untilAnnotation:
+                      type: string
+                app:
+                  type: object
+                  properties:
+                    clusterName:
+                      type: string
+                    disableStartupMessage:
+                      type: boolean
+                    logFormatter:
+                      type: string
+                      enum:
+                        - text
+                        - json
+                    environment:
+                      type: string
+                      enum:
+                        - production
+                        - non-production
+                templates:
+                  type: object
+                  additionalProperties:
+                    type: string
+                runbooks:
+                  type: object
+                  additionalProperties:
+                    type: string
+                auditLog:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                upgrader:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+    - name: v1alpha1
+      served: true
+      storage: false
+      deprecated: true
+      deprecationWarning: "kwatch.abahmed.dev/v1alpha1 KwatchConfig is deprecated; use kwatch.abahmed.dev/v1beta1"
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                namespaces:
+                  type: array
+                  items:
+                    type: string
+                reasons:
+                  type: array
+                  items:
+                    type: string
+                ignoreContainerNames:
+                  type: array
+                  items:
+                    type: string
+                ignorePodNames:
+                  type: array
+                  items:
+                    type: string
+                severityByOwnerKind:
+                  type: object
+                  additionalProperties:
+                    type: string
+                resyncSeconds:
+                  type: integer
+                  minimum: 0
+                  x-kubernetes-validations:
+                    - rule: "self == 0 || self >= 30"
+                      message: "resyncSeconds must be 0 (off) or at least 30"
+                crd:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                namespaceSelector:
+                  type: string
+                ignoreContainerMessages:
+                  type: array
+                  items:
+                    type: string
+                ignoreNodeReasons:
+                  type: array
+                  items:
+                    type: string
+                ignoreNodeMessages:
+                  type: array
+                  items:
+                    type: string
+                severityByReason:
+                  type: object
+                  additionalProperties:
+                    type: string
+                silences:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      namespaces:
+                        type: array
+                        items:
+                          type: string
+                      reasons:
+                        type: array
+                        items:
+                          type: string
+                      podNamePatterns:
+                        type: array
+                        items:
+                          type: string
+                      containerNames:
+                        type: array
+                        items:
+                          type: string
+                      containerMessages:
+                        type: array
+                        items:
+                          type: string
+                      eventMessages:
+                        type: array
+                        items:
+                          type: string
+                      nodeReasons:
+                        type: array
+                        items:
+                          type: string
+                      nodeMessages:
+                        type: array
+                        items:
+                          type: string
+                activeProbeMonitor:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                heartbeatMonitor:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                    interval:
+                      type: integer
+                      minimum: 0
+                clusterCheckins:
+                  type: boolean
+                telemetry:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                maintenance:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                    annotation:
+                      type: string
+                    untilAnnotation:
+                      type: string
+                app:
+                  type: object
+                  properties:
+                    clusterName:
+                      type: string
+                    disableStartupMessage:
+                      type: boolean
+                    logFormatter:
+                      type: string
+                      enum:
+                        - text
+                        - json
+                    environment:
+                      type: string
+                      enum:
+                        - production
+                        - non-production
+                templates:
+                  type: object
+                  additionalProperties:
+                    type: string
+                runbooks:
+                  type: object
+                  additionalProperties:
+                    type: string
+                auditLog:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                upgrader:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+---
+# Source: kwatch/templates/rbac.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+# rbac.mode=full: list and watch on every resource so the dynamic source
+# can watch any API kind. Secret values are hashed in the informer
+# transform and never stored. The only write is the audit's
+# SelfSubjectAccessReview.
+- apiGroups: ["*"]
+  resources: ["*"]
+  verbs: ["list", "watch"]
+# get only where kwatch reads a single object. Wildcard get is avoided: it
+# would also match subresources such as nodes/proxy, pods/exec and
+# pods/attach for every kind.
+- apiGroups: [""]
+  resources: ["namespaces", "nodes"]
+  verbs: ["get"]
+# Kubelet stats and metrics are read from each kubelet directly; the
+# kubelet authorizes them as get on nodes/stats and nodes/metrics.
+# nodes/proxy is not granted.
+- apiGroups: [""]
+  resources: ["nodes/stats", "nodes/metrics", "pods/log"]
+  verbs: ["get"]
+# /readyz: the prober and Pro evidence read the API server readiness checks.
+- nonResourceURLs: ["/readyz", "/metrics", "/version"]
+  verbs: ["get"]
+- apiGroups: ["authorization.k8s.io"]
+  resources: ["selfsubjectaccessreviews"]
+  verbs: ["create"]
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kwatch-kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kwatch-kwatch
+subjects:
+  - kind: ServiceAccount
+    name: kwatch
+    namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-leader-election
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+# Create cannot be limited by name in RBAC (the name is not known until
+# the object exists), so it is granted on leases in this namespace only.
+- apiGroups: ["coordination.k8s.io"]
+  resources: ["leases"]
+  verbs: ["create"]
+# Get and update only on kwatch's own Lease.
+- apiGroups: ["coordination.k8s.io"]
+  resources: ["leases"]
+  resourceNames: ["kwatch-leader"]
+  verbs: ["get", "update"]
+---
+# Source: kwatch/templates/rbac.yaml
+# The digest key lives in one Secret in this namespace, shipped pre-created
+# and empty by templates/digest-key-secret.yaml. kwatch keys the hashes of
+# Secret and ConfigMap values with it, so the key is kept away from the
+# state volume, which holds the hashes. kwatch only reads and updates it,
+# so the grant is limited by resourceNames and there is no create. It does
+# not depend on rbac.mode, watch.secrets or watch.configmaps.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-digest-key"]
+  verbs: ["get", "update"]
+---
+# Source: kwatch/templates/rbac.yaml
+# The state encryption key lives in one Secret in this namespace, shipped
+# pre-created and empty by templates/state-key-secret.yaml, so the key is
+# kept away from the state volume it encrypts. kwatch only reads and
+# updates it, so the grant is limited by resourceNames and there is no
+# create. It does not depend on rbac.mode or watch.secrets.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-state-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-state-key"]
+  verbs: ["get", "update"]
+---
+# Source: kwatch/templates/rbac.yaml
+# Restart evidence reads the previous kwatch Pod by name, so get on pods
+# is granted only in kwatch's own namespace.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-restart-evidence
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get"]
+---
+# Source: kwatch/templates/rbac.yaml
+# The scheduler and controller-manager leader Leases show whether those
+# control-plane components are alive.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-kwatch-control-plane-leases
+  namespace: kube-system
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: ["coordination.k8s.io"]
+  resources: ["leases"]
+  resourceNames: ["kube-scheduler", "kube-controller-manager"]
+  verbs: ["get"]
+---
+# Source: kwatch/templates/rbac.yaml
+# The KwatchConfig overlay is read from kwatch's own namespace only, so the
+# list and watch grant is a Role here, not a cluster-wide rule.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-config-overlay
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: ["kwatch.abahmed.dev"]
+  resources: ["kwatchconfigs"]
+  verbs: ["list", "watch"]
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-leader-election
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-leader-election
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-digest-key
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-state-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-state-key
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-restart-evidence
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-restart-evidence
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-kwatch-control-plane-leases
+  namespace: kube-system
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-kwatch-control-plane-leases
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-config-overlay
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-config-overlay
+subjects:
+  - kind: ServiceAccount
+    name: kwatch
+    namespace: kwatch
+---
+# Source: kwatch/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  # One writer: the Lease is a lock and Recreate keeps two pods from
+  # sharing the RWO state volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+    # A 0.10.x release used RollingUpdate, and the API server stored its
+    # rollingUpdate defaults; null removes them on upgrade, which
+    # Recreate requires.
+    rollingUpdate: null
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kwatch
+      app.kubernetes.io/instance: kwatch
+  template:
+    metadata:
+      annotations:
+        checksum/config: 4182e4322dbc47396bfeeeeaa7cc52350545c69254d5be4792d5dfe6d1a7993c
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+      labels:
+        app.kubernetes.io/name: kwatch
+        app.kubernetes.io/instance: kwatch
+    spec:
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 60
+      serviceAccountName:  kwatch
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: kwatch
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          image: "ghcr.io/abahmed/kwatch:v1.5.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 8060
+          volumeMounts:
+          - name: config-volume
+            mountPath: /config
+          - name: data
+            mountPath: /var/lib/kwatch
+          env:
+            - name: CONFIG_FILE
+              value: "/config/config.yaml"
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: KWATCH_LEADER_ELECTION_NAME
+              value: "kwatch-leader"
+            - name: KWATCH_DATA_DIR
+              value: "/var/lib/kwatch"
+            # Scrubbed text in the flight recording (replay-export).
+            - name: KWATCH_FLIGHT_TEXT
+              value: "true"
+            # kwatch sets the Go soft memory limit to 90% of this
+            # container limit, unless GOMEMLIMIT is set explicitly.
+            - name: KWATCH_MEMORY_LIMIT
+              valueFrom:
+                resourceFieldRef:
+                  resource: limits.memory
+                  divisor: "1"
+            # config.crd.enabled reaches kwatch even when config.yaml
+            # comes from configSecretName, so the overlay matches the CRD
+            # and RBAC this chart installs.
+            - name: KWATCH_CRD_ENABLED
+              value: "true"
+            # The license key. optional: true lets the pod start, as the
+            # Community edition, when the Secret does not exist.
+            - name: KWATCH_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: kwatch-license
+                  key: license-key
+                  optional: true
+            # The dashboard settings and its Secret. optional: true lets
+            # the pod start without the dashboard (Community, or the
+            # dashboard disabled).
+            # ENABLED and TRUSTED_PROXIES are always set, on or off: the
+            # environment wins over the config file, so the chart values
+            # decide both ways.
+            # The receiver is on or off by the chart values, both ways.
+            - name: KWATCH_ALERTMANAGER_ENABLED
+              value: "false"
+            - name: KWATCH_DASHBOARD_ENABLED
+              value: "false"
+            - name: KWATCH_DASHBOARD_TRUSTED_PROXIES
+              value: ""
+          # A slow cold start (large cluster, first sync) must not be
+          # killed by liveness: up to 30 x 10s before liveness begins.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /availabilityz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      tolerations:
+        - effect: NoExecute
+          key: node.kubernetes.io/not-ready
+          operator: Exists
+          tolerationSeconds: 30
+        - effect: NoExecute
+          key: node.kubernetes.io/unreachable
+          operator: Exists
+          tolerationSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kwatch-data
+        - name: config-volume
+          configMap:
+            name: kwatch
+            defaultMode: 0444

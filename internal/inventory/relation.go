@@ -70,6 +70,16 @@ const (
 	// deployed by its Helm release. The release may not exist: the
 	// marks name it whether kwatch sees it or not.
 	DeployedBy RelationType = "deployed-by"
+	// Produces points from a tool's object to the object the tool makes
+	// from it: a Certificate or an ExternalSecret produces its Secret.
+	// The made object depends on it, as a workload on its autoscaler.
+	// It may not exist: the spec names it whether it was made or not.
+	Produces RelationType = "produces"
+	// Disrupts points from a tool's object to an object it is acting on
+	// at this moment, on purpose: a chaos experiment to the pods it has
+	// injected a fault into, an upgrade plan to the nodes it is
+	// upgrading. The edge exists only while the tool says so.
+	Disrupts RelationType = "disrupts"
 )
 
 // Relation is one directed edge.

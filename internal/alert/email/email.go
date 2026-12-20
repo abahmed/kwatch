@@ -205,6 +205,11 @@ func (e *Email) toEnvelope() []string {
 	return out
 }
 
+// TakesConfirmations implements api.ConfirmationReceiver: the fix
+// confirmation is one more mail in the incident's thread (see
+// threadIDs).
+func (e *Email) TakesConfirmations() bool { return true }
+
 // SendMessage mails a plain operator message as a notice.
 func (e *Email) SendMessage(ctx context.Context, s string) error {
 	return e.SendIncident(ctx, notification.Notice(s))

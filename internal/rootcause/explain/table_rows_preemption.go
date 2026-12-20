@@ -2,6 +2,7 @@ package explain
 
 import (
 	"strings"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -59,23 +60,79 @@ func (v *view) preemptionHops(pod inventory.EntityID) []hop {
 
 // preemptorHop is the hop from pod to the workload that preempted
 // victim, if victim was preempted and that workload is not pod's own.
+// When that workload's own pods were preempted first, the hop goes on
+// to the workload that began the chain.
 func (v *view) preemptorHop(pod, victim inventory.EntityID) []hop {
+	own := rootcause.TopOwner(v.s.Model, pod)
 	for _, f := range v.s.Findings[victim] {
-		if f.Mode != detection.ModePreempted {
+		top, ok := v.findingPreemptor(f)
+		if !ok {
 			continue
 		}
-		name := evidenceValue(f, detection.EvidencePreemptor)
-		ns, short, ok := strings.Cut(name, "/")
-		preemptor := inventory.CoreID(kube.KindPod, ns, short)
-		if !ok || !v.s.Model.Exists(preemptor) {
-			continue
-		}
-		top := rootcause.TopOwner(v.s.Model, preemptor)
-		if top != rootcause.TopOwner(v.s.Model, pod) {
+		top = v.firstPreemptor(top, f.Since)
+		if top != own {
 			return []hop{{link: LinkPreemptedBy, to: top}}
 		}
 	}
 	return nil
+}
+
+// findingPreemptor is the workload of the pod a preemption finding
+// names, when the model holds that pod.
+func (v *view) findingPreemptor(
+	f detection.Finding) (inventory.EntityID, bool) {
+	if f.Mode != detection.ModePreempted {
+		return inventory.EntityID{}, false
+	}
+	name := evidenceValue(f, detection.EvidencePreemptor)
+	ns, short, ok := strings.Cut(name, "/")
+	preemptor := inventory.CoreID(kube.KindPod, ns, short)
+	if !ok || !v.s.Model.Exists(preemptor) {
+		return inventory.EntityID{}, false
+	}
+	return rootcause.TopOwner(v.s.Model, preemptor), true
+}
+
+// firstPreemptor follows preempted-by links from top while its own pods
+// were preempted by another workload no later than the preemption it
+// caused, and stops at a workload seen before.
+func (v *view) firstPreemptor(top inventory.EntityID,
+	by time.Time) inventory.EntityID {
+	seen := map[inventory.EntityID]bool{top: true}
+	for {
+		next, at, ok := v.workloadPreemptor(top, by)
+		if !ok || seen[next] {
+			return top
+		}
+		seen[next] = true
+		top, by = next, at
+	}
+}
+
+// workloadPreemptor is the other workload that preempted a pod of top
+// no later than by, and when.
+func (v *view) workloadPreemptor(top inventory.EntityID,
+	by time.Time) (inventory.EntityID, time.Time, bool) {
+	for _, pod := range v.podsUnder(top) {
+		next, at, ok := v.podPreemptor(pod)
+		if ok && next != top && !at.After(by) {
+			return next, at, true
+		}
+	}
+	return inventory.EntityID{}, time.Time{}, false
+}
+
+// podPreemptor is the workload that preempted pod, and when: from its
+// finding, else from the scheduler's words its DisruptionTarget
+// condition keeps once the finding has aged out.
+func (v *view) podPreemptor(
+	pod inventory.EntityID) (inventory.EntityID, time.Time, bool) {
+	for _, f := range v.s.Findings[pod] {
+		if top, ok := v.findingPreemptor(f); ok {
+			return top, f.Since, true
+		}
+	}
+	return v.conditionPreemptor(pod)
 }
 
 // preemptionModes is ModePreempting for the end of a preempted-by hop.

@@ -121,6 +121,11 @@ func (o LifecycleRuntime) Alertmanager() Alertmanager {
 	return cloneAlertmanager(o.values.alertmanager)
 }
 
+// Observability returns the metrics and log backend settings.
+func (o LifecycleRuntime) Observability() Observability {
+	return o.values.observe
+}
+
 // AuditLog returns the audit log settings.
 func (o LifecycleRuntime) AuditLog() AuditLogConfig {
 	return o.values.auditLog
@@ -148,6 +153,12 @@ func (o LifecycleRuntime) ResyncInterval() time.Duration {
 // there is old (oldProblemDays); zero is off.
 func (o LifecycleRuntime) OldProblem() time.Duration {
 	return o.values.oldProblem
+}
+
+// CertExpiry returns how long before its end a TLS certificate that
+// nothing renews is reported (certExpiryDays); zero is off.
+func (o LifecycleRuntime) CertExpiry() time.Duration {
+	return o.values.certExpiry
 }
 
 // LogLines reports whether a likely cause may be named from the last

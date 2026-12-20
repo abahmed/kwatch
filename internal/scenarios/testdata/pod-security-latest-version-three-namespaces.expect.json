@@ -9,7 +9,10 @@
   "tier": "notify",
   "maxMessages": 4,
   "mustNotBlame": [
-    "node//n1"
+    "node//n1",
+    "deployment/team-a/app",
+    "deployment/team-b/app",
+    "deployment/team-c/app"
   ],
   "tail": "10m0s"
 }

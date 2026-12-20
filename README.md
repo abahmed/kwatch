@@ -284,7 +284,7 @@ An incident over time:
 | **Workloads** | Stuck rollouts, failed Jobs, missed CronJobs |
 | **Storage** | Pending claims, attach failures, full volumes |
 | **Network** | Services with no endpoints, Ingress, policies |
-| **Certificates** | Expiring and invalid TLS |
+| **Certificates** | Expired, expiring and invalid TLS |
 | **Control plane** | API server, etcd, DNS, webhooks |
 | **Custom resources** | Failing conditions on CRDs |
 

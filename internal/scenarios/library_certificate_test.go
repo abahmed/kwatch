@@ -11,7 +11,8 @@ import (
 // close to expiry while its pods crash for another reason.
 func certificateScenarios() []scenario {
 	return []scenario{certificateExpired(), certificateExpiringAppCrash(),
-		certificateExpiredUnused(), certificateExpiredIngress()}
+		certificateExpiredUnused(), certificateExpiredIngress(),
+		certificateExpiringUnrenewed()}
 }
 
 // certificateExpired: the client certificate the service-b pods present
@@ -47,21 +48,22 @@ func certificateExpired() scenario {
 	}
 }
 
-// certificateExpiringAppCrash: the same certificate has ten days left,
-// which is no finding at all, while the service-b pods crash on a nil map.
+// certificateExpiringAppCrash: the same certificate has twenty days
+// left, outside the finding's window, while the service-b pods crash on
+// a nil map.
 // The application is the root; the certificate must not be blamed.
 func certificateExpiringAppCrash() scenario {
 	return scenario{
 		expect: expectation{
 			Name: "certificate-expiring-app-crash",
-			Description: "A mounted TLS certificate expires in ten days " +
+			Description: "A mounted TLS certificate expires in twenty days " +
 				"while its pods crash for an unrelated reason.",
 			Root: "deployment/shop/service-b", Tier: "notify",
 			MaxMessages:  2,
 			MustNotBlame: []string{"secret/shop/bank-client-tls"},
 		},
 		build: func(c *cluster) {
-			w := certificatePool(c, c.start.Add(10*24*time.Hour))
+			w := certificatePool(c, c.start.Add(20*24*time.Hour))
 			c.after(time.Minute)
 			for restarts := int32(1); restarts <= 5; restarts++ {
 				c.update(w.pod(0, "n1", crashLoop(2, "Error",

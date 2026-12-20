@@ -44,6 +44,9 @@ func TrimToLatestManager(obj any) (any, error) {
 	}
 	stampFinalizerManagers(meta)
 	stampAckManager(meta)
+	if holdsValues(obj) {
+		stampDataEdited(meta)
+	}
 	entries := meta.GetManagedFields()
 	if len(entries) == 0 {
 		return obj, nil

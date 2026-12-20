@@ -6,7 +6,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
 	"github.com/abahmed/kwatch/internal/replay"
 )
@@ -28,11 +30,24 @@ func scenarioNotes(t *testing.T, name string) string {
 // paragraph, with the time and the decision that sent it.
 func renderNotes(result replay.Result) string {
 	var b strings.Builder
-	for i, m := range result.Messages {
-		b.WriteString(result.Times[i].Format("15:04:05") + " " +
-			string(result.Decisions[i].Reason) + "\n")
+	followups := result.Followups
+	write := func(at time.Time, reason incident.Reason,
+		m notification.Message) {
+		b.WriteString(at.Format("15:04:05") + " " + string(reason) + "\n")
 		b.WriteString(m.Note + "\n" + m.Short + "\n")
 		b.WriteString(layout(m) + "\n")
+	}
+	for i, m := range result.Messages {
+		// A follow-up goes where its time puts it among the messages.
+		for len(followups) > 0 && followups[0].At.Before(result.Times[i]) {
+			write(followups[0].At, followups[0].Decision.Reason,
+				followups[0].Message)
+			followups = followups[1:]
+		}
+		write(result.Times[i], result.Decisions[i].Reason, m)
+	}
+	for _, f := range followups {
+		write(f.At, f.Decision.Reason, f.Message)
 	}
 	return b.String()
 }

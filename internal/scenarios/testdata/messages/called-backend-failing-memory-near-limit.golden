@@ -1,0 +1,12 @@
+10:11:15 settled
+🟠 ledger in shop (prod-eu-1) keeps crashing: it stops at start with "FATAL: cannot allocate memory". orders fails calling service ledger with "ledger client: dial tcp ledger:9000: i/o timeout", and the service has had no ready endpoints since 10:10 UTC. Every app that uses it is failing. Service ledger can't serve traffic. Affected: orders. To read the output of the last crash, run kubectl logs deploy/ledger -c app -n shop --previous
+🟠 ledger in shop (prod-eu-1) keeps crashing: it stops at start with "FATAL: cannot allocate memory".
+| 🟠 **ledger** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `FATAL: cannot allocate memory`.
+| **orders** fails calling service **ledger** with `ledger client: dial tcp ledger:9000: i/o timeout`, and the service has had no ready endpoints since 10:10 UTC.
+| Every app that uses it is failing.
+| Service **ledger** can't serve traffic.
+| Affected: **orders**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/ledger -c app -n shop --previous
+| ```

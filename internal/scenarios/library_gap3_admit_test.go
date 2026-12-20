@@ -239,7 +239,9 @@ func gap3PSAVersion() scenario {
 		"After a cluster upgrade three namespaces enforce "+
 			"restricted:latest; the next rollout of each is refused "+
 			"for a newly required field.",
-		"namespace//team-a", "notify", "node//n1").budget(4).
+		"namespace//team-a", "notify", "node//n1",
+		"deployment/team-a/app", "deployment/team-b/app",
+		"deployment/team-c/app").budget(4).
 		tail(10 * time.Minute)
 	e.OtherRoots = []string{"namespace//team-b", "namespace//team-c"}
 	return scenario{

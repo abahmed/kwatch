@@ -22,8 +22,17 @@ type Entry struct {
 // Entries returns the production detector set, in the order the
 // registry evaluates them, with default thresholds, each with the
 // capability that entitles it.
-func Entries() []Entry {
-	return append([]Entry{
+func Entries(opts ...Option) []Entry {
+	var set settings
+	for _, opt := range opts {
+		opt(&set)
+	}
+	return append(coreEntries(set), logEntries()...)
+}
+
+// coreEntries are the detectors that read the model.
+func coreEntries(set settings) []Entry {
+	return []Entry{
 		{Feature: feature.PodDetection, Detector: Container{},
 			Governs: containerGoverns,
 			Also:    []feature.ID{feature.PodReadiness}},
@@ -40,7 +49,8 @@ func Entries() []Entry {
 		{Feature: feature.StorageDetection, Detector: Claim{}},
 		{Feature: feature.StorageDetection, Detector: Volume{}},
 		{Feature: feature.NetworkDetection, Detector: Service{}},
-		{Feature: feature.CertificateDetection, Detector: Certificate{}},
+		{Feature: feature.CertificateDetection,
+			Detector: Certificate{Window: set.certWindow}},
 		{Feature: feature.ConfigurationRisks, Detector: Missing{}},
 		{Feature: feature.UnusualEvents, Detector: Event{}},
 		{Feature: feature.DisruptionBudgets, Detector: Budget{}},
@@ -70,7 +80,7 @@ func Entries() []Entry {
 		{Feature: feature.ControlPlane, Detector: APIServerLoad{}},
 		{Feature: feature.AdmissionDetection, Detector: WebhookCalls{}},
 		{Feature: feature.ChangeCorrelation, Detector: ReleaseWatch{}},
-	}, logEntries()...)
+	}
 }
 
 // logEntries are the detectors that read sampled container log lines.
@@ -137,11 +147,11 @@ func Default() []detection.Detector {
 // findings come through, and the withheld ones are counted in withheld
 // (optional). A nil e is the Community edition.
 func Entitled(
-	e feature.Entitlements, withheld *feature.Withheld,
+	e feature.Entitlements, withheld *feature.Withheld, opts ...Option,
 ) []detection.Detector {
 	e = feature.OrCommunity(e)
 	var out []detection.Detector
-	for _, entry := range Entries() {
+	for _, entry := range Entries(opts...) {
 		det := entry.Detector
 		if node, ok := det.(Node); ok &&
 			!e.Has(drainFeature()) {

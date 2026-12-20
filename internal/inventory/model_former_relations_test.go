@@ -39,3 +39,33 @@ func TestFormerRelatedOfUnknownEntityIsEmpty(t *testing.T) {
 	m := NewModel(Options{})
 	assert.Empty(t, m.FormerRelated(CoreID("pod", "shop", "x"), RunsOn))
 }
+
+func TestFormerSourcesListsWhatWasJoinedToATarget(t *testing.T) {
+	m := NewModel(Options{})
+	node := CoreID("node", "", "n1")
+	other := CoreID("node", "", "n2")
+	now := time.Date(2025, 6, 15, 10, 0, 0, 0, time.UTC)
+	for _, p := range []struct {
+		name string
+		on   EntityID
+	}{{"api-b", node}, {"api-a", node}, {"api-c", other}} {
+		pod := CoreID("pod", "shop", p.name)
+		_, _ = m.Apply(Observation{Kind: Observed, Source: "k8s",
+			At: now, Entity: pod})
+		_, _ = m.Apply(Observation{Kind: Related, Source: "k8s", At: now,
+			Entity: pod, Relation: RunsOn, Targets: []EntityID{p.on}})
+	}
+	live := CoreID("pod", "shop", "api-live")
+	_, _ = m.Apply(Observation{Kind: Related, Source: "k8s", At: now,
+		Entity: live, Relation: RunsOn, Targets: []EntityID{node}})
+	assert.Empty(t, m.FormerSources(node, RunsOn),
+		"nothing is deleted yet")
+
+	for _, name := range []string{"api-b", "api-a", "api-c"} {
+		_, _ = m.Apply(Observation{Kind: Gone, Source: "k8s",
+			At: now.Add(time.Minute), Entity: CoreID("pod", "shop", name)})
+	}
+	assert.Equal(t, []EntityID{CoreID("pod", "shop", "api-a"),
+		CoreID("pod", "shop", "api-b")}, m.FormerSources(node, RunsOn))
+	assert.Empty(t, m.FormerSources(node, OwnedBy))
+}

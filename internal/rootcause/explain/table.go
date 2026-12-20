@@ -44,6 +44,10 @@ const (
 	// LinkRoutesTo: the effect routes traffic to the cause (an Ingress
 	// or a route to its backend Service).
 	LinkRoutesTo LinkType = "routes-to"
+	// LinkProduces: the cause is a tool's object that makes the
+	// effect's dependency (a Certificate or an ExternalSecret makes a
+	// Secret).
+	LinkProduces LinkType = "produces"
 )
 
 // AnyKind and AnyGroup make a side match every kind or every group.
@@ -118,6 +122,12 @@ type Side struct {
 	// Custom limits the side to custom resources: an entity of an API
 	// group kube-apiserver does not serve itself.
 	Custom bool
+	// NewRevision limits an effect side to a pod of its workload's
+	// newest revision while the previous one serves (onNewRevision).
+	NewRevision bool
+	// NotNewRevision is the opposite: such a pod never matches, as the
+	// release is what differs from the pods that serve.
+	NotNewRevision bool
 }
 
 // Row says that a cause in some modes, through one link, explains

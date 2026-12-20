@@ -95,6 +95,8 @@ type watchState struct {
 	now          func() time.Time
 	failingSince time.Time
 	failVersion  string
+	// resynced are the times a stale run ended (see noteResync).
+	resynced []time.Time
 }
 
 func (w *watchState) failure() string {

@@ -58,7 +58,9 @@ func csiNodePluginFailing() scenario {
 				"CSI driver is not registered on its node, whose node " +
 				"plugin pod crash-loops.",
 			Root: "daemonset/kube-system/ebs-csi-node", Tier: "notify",
-			MaxMessages: 3, MustNotBlame: []string{"node//n1"},
+			MaxMessages: 3, MustNotBlame: []string{
+				"node//n1", "deployment/shop/api",
+			},
 			Tail: duration(15 * time.Minute),
 		},
 		build: func(c *cluster) {

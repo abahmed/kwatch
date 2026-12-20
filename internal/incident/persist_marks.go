@@ -42,6 +42,12 @@ type Marks struct {
 	// latest evaluation noted. Zero when unknown, before any message
 	// and in older records. Set only on the saved record.
 	Reported int `json:",omitempty"`
+	// Returns counts the returns of the failure inside the resolve
+	// hold since ReturnsSince; ReturnsSaid is when the digest last
+	// told such a count (held_returns.go). Zero in older records.
+	Returns      int       `json:",omitempty"`
+	ReturnsSince time.Time `json:",omitzero"`
+	ReturnsSaid  time.Time `json:",omitzero"`
 }
 
 // savedMarks are p's marks as its record keeps them.

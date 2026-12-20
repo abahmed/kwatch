@@ -1,0 +1,12 @@
+{
+  "name": "own-log-unknown-flag-new-deployment",
+  "description": "A new Deployment passes --port to a binary that does not know it; both replicas exit at start with \"unknown flag\".",
+  "root": "deployment/billing/invoicer",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "zone//zone-a"
+  ]
+}

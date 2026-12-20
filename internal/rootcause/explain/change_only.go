@@ -20,7 +20,8 @@ var discriminating = map[rootcause.ProofCode]bool{
 }
 
 // changeOnlyDependency reports a candidate that is not a workload, is
-// matched only as a change, has no discriminating proof, and whose
+// matched only as a change (or as a policy that would cut a configured
+// call), has no discriminating proof, and whose
 // failures quote a defect of their own program. An edit of what a
 // workload reads may still have triggered such a defect, but nothing in
 // the words says so.
@@ -33,7 +34,8 @@ func (v *view) changeOnlyDependency(c *candidate, got []Contribution) bool {
 		if how.derived || how.match.row.Name == selfRow.Name {
 			continue
 		}
-		if !how.match.causeMode.Within(ModeChanged) {
+		if !how.match.causeMode.Within(ModeChanged) &&
+			!how.match.causeMode.Within(ModeBlocksCall) {
 			return false
 		}
 		changed = true

@@ -18,7 +18,6 @@ import (
 	"github.com/abahmed/kwatch/internal/pipeline"
 	"github.com/abahmed/kwatch/internal/pipeline/announce"
 	"github.com/abahmed/kwatch/internal/replay"
-	"github.com/abahmed/kwatch/internal/rootcause"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 	"github.com/abahmed/kwatch/internal/scope"
 )
@@ -56,6 +55,17 @@ func newDependenciesLosingSight(
 	return composeDependencies(nil, kindSet(lost), explain.Ablation{})
 }
 
+// newDependenciesStale is newDependencies for a watch that was stale for
+// a while (replay.Options.Stale): the detectors that raise from time alone
+// wait, and nothing read from the stale cache is verifiable, until the
+// window ends with the relist. A nil window is newDependencies.
+func newDependenciesStale(
+	w *replay.StaleWindow, unobservable ...inventory.Kind,
+) pipeline.Dependencies {
+	return composeStale(kindSet(unobservable), nil, w,
+		ablated{explain.NewSolver(), explain.Ablation{}})
+}
+
 // newAblatedDependencies is newDependencies with parts of the
 // root-cause scoring switched off, for the scorecard's mutation check.
 func newAblatedDependencies(a explain.Ablation) pipeline.Dependencies {
@@ -85,18 +95,42 @@ func kindSet(kinds []inventory.Kind) map[inventory.Kind]bool {
 func composeDependencies(
 	neverSynced, lost map[inventory.Kind]bool, ablation explain.Ablation,
 ) pipeline.Dependencies {
+	return composeWithExplainer(neverSynced, lost,
+		ablated{explain.NewSolver(), ablation})
+}
+
+// composeWithExplainer is composeDependencies with the explainer given,
+// so a test can watch every solve (see rule_firing_test.go).
+func composeWithExplainer(
+	neverSynced, lost map[inventory.Kind]bool, explainer incident.Explainer,
+) pipeline.Dependencies {
+	return composeStale(neverSynced, lost, nil, explainer)
+}
+
+// composeStale is composeWithExplainer with a stale window: the
+// registry's Fresh and the incident configuration's Verifiable read it,
+// as production reads kube.Source.Fresh (app/pipeline_incident_config.go).
+func composeStale(
+	neverSynced, lost map[inventory.Kind]bool, stale *replay.StaleWindow,
+	explainer incident.Explainer,
+) pipeline.Dependencies {
 	synced := func(kind inventory.Kind) bool { return !neverSynced[kind] }
 	policy := config.RuntimeConfigFor(config.DefaultConfig()).Policy()
 	model := inventory.NewModel(inventory.Options{})
+	registry := detection.NewRegistry(synced, appDetectors()...)
+	if stale != nil {
+		registry.SetFresh(stale.Fresh)
+	}
 	return pipeline.Dependencies{
 		Entitlements: feature.ProEntitlements(),
 		Model:        model,
-		Detectors:    detection.NewRegistry(synced, appDetectors()...),
+		Detectors:    registry,
 		Incidents: incident.NewManager(incident.Config{
 			SeverityByReason:    policy.SeverityByReason(),
 			SeverityByOwnerKind: policy.SeverityByOwnerKind(),
 			Verifiable: func(kind inventory.Kind) bool {
-				return !neverSynced[kind] && !lost[kind]
+				return !neverSynced[kind] && !lost[kind] &&
+					stale.Fresh(kind)
 			},
 			// A fixed nonce keeps incident IDs, and the order of
 			// incidents announced at the same moment, reproducible.
@@ -108,11 +142,13 @@ func composeDependencies(
 			// The default old-problem horizon, as the app sets it.
 			OldProblem: config.RuntimeConfigFor(
 				config.DefaultConfig()).Lifecycle().OldProblem(),
-		}, ablated{explain.NewSolver(), ablation}),
-		Synced:  synced,
-		Writer:  compose.NewWriter(scenarioCluster, policy.Runbooks()),
-		Store:   &memoryStore{},
-		InScope: pipeline.IncidentScope(model, defaultScope()),
+		}, explainer),
+		Synced:   synced,
+		Resynced: stale.Resynced,
+		Writer:   compose.NewWriter(scenarioCluster, policy.Runbooks()),
+		Store:    &memoryStore{},
+		InScope:  pipeline.IncidentScope(model, defaultScope()),
+		HeldBy:   pipeline.IncidentHold(model, defaultScope()),
 	}
 }
 
@@ -135,12 +171,17 @@ func appDetectors() []detection.Detector {
 	return detectors.Default()
 }
 
+// maintenanceKey is the annotation that holds an object's incidents
+// back, as the default configuration names it.
+const maintenanceKey = "kwatch.dev/maintenance"
+
 // defaultScope is the finding scope of the default configuration. It
-// has no silences or maintenance windows, so its clock is never read.
-func defaultScope() pipeline.FindingScope {
+// has no silences, and honours the maintenance annotation without an
+// expiry, so its clock is never read.
+func defaultScope() *scope.Scope {
 	runtime := config.RuntimeConfigFor(config.DefaultConfig())
 	s, err := scope.New(runtime.Scope(), runtime.Scope().Silences(),
-		false, func() time.Time { return time.Time{} })
+		true, func() time.Time { return time.Time{} })
 	if err != nil {
 		panic("scenarios: default scope: " + err.Error())
 	}
@@ -205,26 +246,6 @@ func replayLog(
 	return result
 }
 
-// reported is one incident people heard about, in its final state. Tier
-// is the loudest tier it reached, not its final one: a page that was
-// later held to notify still paged.
-type reported struct {
-	ID    string
-	Root  string
-	Cause *rootcause.CauseRecord
-	Tier  incident.Tier
-	// First is when people first heard about it.
-	First time.Time
-}
-
-// confidence is the stated confidence of the cause; zero without one.
-func (r reported) confidence() float64 {
-	if r.Cause == nil {
-		return 0
-	}
-	return r.Cause.Score
-}
-
 // reportedIncidents returns the incidents a replay told people about,
 // first announced first, each in its final state. An incident superseded
 // by a revised cause is reported as the incident that took it over.
@@ -274,7 +295,7 @@ func reportedIncidents(result replay.Result) []reported {
 		index[p.ID] = len(out)
 		out = append(out, reported{
 			ID: p.ID, Root: p.Root.String(), Cause: p.Cause, Tier: tier,
-			First: at,
+			First: at, Note: lastNote(result, p.ID),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool {

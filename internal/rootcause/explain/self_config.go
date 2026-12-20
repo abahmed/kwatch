@@ -76,6 +76,7 @@ func (v *view) selfConfigModes(effect inventory.EntityID) []modeHealth {
 	modes := v.podConfigModes(effect)
 	modes = append(modes, v.claimConfigModes(effect)...)
 	modes = append(modes, v.dependencyModes(effect)...)
+	modes = append(modes, v.ownLogModes(effect)...)
 	modes = append(modes, v.deadlineConfigModes(effect)...)
 	for _, id := range containers {
 		modes = append(modes, v.containerConfigModes(id, effect)...)

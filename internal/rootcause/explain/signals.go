@@ -39,8 +39,8 @@ const (
 	SignalPodSecurity Signal = "pod-security-error"
 	// SignalLimitRange is a LimitRange refusing a pod or claim.
 	SignalLimitRange Signal = "limit-range-error"
-	// SignalAdmissionPolicy is a ValidatingAdmissionPolicy denying a
-	// request.
+	// SignalAdmissionPolicy is a ValidatingAdmissionPolicy, or the
+	// policy engine of an admission webhook, denying a request.
 	SignalAdmissionPolicy Signal = "admission-policy-error"
 	// SignalNodeAgent is an error naming what a node agent does: the
 	// network plugin (CNI) or a storage driver (CSI) not ready.
@@ -48,6 +48,8 @@ const (
 	// SignalSpread is a pod the scheduler cannot place because of the
 	// spread its own template asks for: required anti-affinity.
 	SignalSpread Signal = "spread-error"
+	// SignalAllocation is a process the kernel refused memory to.
+	SignalAllocation Signal = "allocation-error"
 )
 
 // signalPatterns match each signal in lower-case text.
@@ -61,6 +63,8 @@ var signalPatterns = map[Signal]*regexp.Regexp{
 	SignalDiskFull: regexp.MustCompile(`no space left on device|enospc|` +
 		`disk quota exceeded|file system is full|filesystem is full`),
 	SignalQuota: regexp.MustCompile(`exceeded quota|failed quota`),
+	SignalAPIThrottled: regexp.MustCompile(`the server has received ` +
+		`too many requests and has asked us to try again later`),
 	SignalUnauthorized: regexp.MustCompile(`must be logged in to the ` +
 		`server|\(unauthorized\)|401 unauthorized|status code 401: ` +
 		`unauthorized`),
@@ -72,7 +76,8 @@ var signalPatterns = map[Signal]*regexp.Regexp{
 		`request ratio per|must be less than or equal to (cpu|memory) ` +
 		`limit`),
 	SignalAdmissionPolicy: regexp.MustCompile(`admissionpolicy '[^']+' ` +
-		`with binding '[^']*' denied request`),
+		`with binding '[^']*' denied request|admission webhook "[^"]+" ` +
+		`denied the request`),
 	SignalMetricsAPI: regexp.MustCompile(`unable to fetch metrics from|` +
 		`unable to handle the request \(get [a-z.]*metrics\.k8s\.io`),
 	SignalForbidden: regexp.MustCompile(`cannot (get|list|watch|create|` +
@@ -87,6 +92,9 @@ var signalPatterns = map[Signal]*regexp.Regexp{
 		`csinode \S+ does not contain driver`),
 	SignalSpread: regexp.MustCompile(`didn't match pod anti-affinity ` +
 		`rules`),
+	SignalAllocation: regexp.MustCompile(`cannot allocate memory|` +
+		`\benomem\b|std::bad_alloc|memory allocation failed|` +
+		`failed to allocate memory`),
 	SignalTLS: regexp.MustCompile(`x509:|certificate has expired|` +
 		`tls: (bad|expired|unknown) certificate|certificate is not ` +
 		`yet valid`),
@@ -125,9 +133,15 @@ const (
 	pullStatus detection.Mode = "Status"
 	// pullUnexplained is a pull that keeps failing with no text naming
 	// why: kubelet event dedup and the back-off message drop the dial or
-	// status error. It blames the registry only when several pulls from
-	// it fail (the row's MinCovered), never one image.
+	// status error. It is no evidence against a registry: a missing
+	// tag looks the same until the kubelet's NotFound arrives. No row
+	// blames a registry on it; see pullSilent.
 	pullUnexplained detection.Mode = "Failing"
+	// pullSilent is a pullUnexplained that has outlasted PullReasonWait
+	// at a registry none of whose pulls shows an image-level error: the
+	// reason is not coming, and the registry is blamed like one that
+	// answered with an error status.
+	pullSilent detection.Mode = "Silent"
 	// pullNodeThrottled is the kubelet holding a pull back under its
 	// own pull rate limit (registryPullQPS, registryBurst): the request
 	// never reached the registry, and the kubelet retries it.
@@ -190,7 +204,9 @@ func classifyPull(text string) detection.Mode {
 }
 
 // classifyRegistryPull is classifyPull for blaming a registry: a pull
-// that fails without any cause text becomes pullUnexplained.
+// that fails without any cause text becomes pullUnexplained, which
+// registryClass lets through only once the pull has waited long enough
+// for its reason (PullReasonWait).
 func classifyRegistryPull(text string) detection.Mode {
 	class := classifyPull(text)
 	lower := strings.ToLower(text)

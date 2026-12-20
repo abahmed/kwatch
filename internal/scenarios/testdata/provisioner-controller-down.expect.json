@@ -6,6 +6,8 @@
   "maxMessages": 2,
   "mustNotBlame": [
     "node//n1",
-    "storageclass//gp"
+    "storageclass//gp",
+    "deployment/data/orders-db",
+    "persistentvolumeclaim/data/orders-db"
   ]
 }

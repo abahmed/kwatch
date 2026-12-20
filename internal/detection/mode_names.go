@@ -139,6 +139,7 @@ const (
 // Control-plane, certificate and watch modes.
 const (
 	ModeCertExpired                  Mode = "Cert.Expired"
+	ModeCertExpiring                 Mode = "Cert.Expiring"
 	ModeUnavailableAPIServer         Mode = "Unavailable.APIServer"
 	ModeLatencyAPIServer             Mode = "Latency.APIServer"
 	ModeLatencyWrites                Mode = "Latency.APIServer.Writes"

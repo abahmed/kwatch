@@ -4,5 +4,8 @@
   "root": "node//n1",
   "tier": "notify",
   "maxMessages": 4,
+  "mustNotBlame": [
+    "pod/kube-system/aws-node-n1"
+  ],
   "tail": "20m0s"
 }

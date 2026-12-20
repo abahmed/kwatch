@@ -1,0 +1,13 @@
+{
+  "name": "routed-missing-cause-not-the-route-edit",
+  "description": "A route edit names a Service nobody created: the missing Service is the root, not the route whose own edit named it.",
+  "root": "service/storefront/search-v3",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "gateway.gateway.networking.k8s.io/storefront/edge",
+    "service/storefront/search",
+    "deployment/storefront/search",
+    "httproute.gateway.networking.k8s.io/storefront/api"
+  ]
+}

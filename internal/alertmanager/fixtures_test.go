@@ -14,13 +14,59 @@ type fakeModel struct {
 	inventory.Reader
 	exists map[inventory.EntityID]bool
 	owners map[inventory.EntityID]inventory.EntityID
-	pods   map[inventory.EntityID][]inventory.EntityID
+	attrs  map[inventory.EntityID]map[string]inventory.Value
 }
 
 func newFakeModel() *fakeModel {
 	return &fakeModel{exists: map[inventory.EntityID]bool{},
 		owners: map[inventory.EntityID]inventory.EntityID{},
-		pods:   map[inventory.EntityID][]inventory.EntityID{}}
+		attrs:  map[inventory.EntityID]map[string]inventory.Value{}}
+}
+
+// Attribute reads an attribute of a present entity.
+func (m *fakeModel) Attribute(
+	id inventory.EntityID, name string,
+) (inventory.Attribute, bool) {
+	value, ok := m.attrs[id][name]
+	return inventory.Attribute{Value: value}, ok
+}
+
+// EntitiesIn lists the present entities of one kind and namespace.
+func (m *fakeModel) EntitiesIn(
+	kind inventory.Kind, ns string,
+) []inventory.EntityID {
+	var out []inventory.EntityID
+	for id := range m.exists {
+		if id.Kind == kind && id.Namespace == ns {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// AttributeIn reads one attribute of the entities EntitiesIn lists.
+func (m *fakeModel) AttributeIn(
+	kind inventory.Kind, ns, name string,
+) map[inventory.EntityID]inventory.Value {
+	out := map[inventory.EntityID]inventory.Value{}
+	for _, id := range m.EntitiesIn(kind, ns) {
+		if value, ok := m.attrs[id][name]; ok {
+			out[id] = value
+		}
+	}
+	return out
+}
+
+// selects makes svc select pod by label, as a Service does: the selector
+// is an attribute, never a stored relation.
+func (m *fakeModel) selects(svc, pod inventory.EntityID) {
+	for id, name := range map[inventory.EntityID]string{
+		svc: kube.AttrSelector, pod: kube.AttrLabels} {
+		if m.attrs[id] == nil {
+			m.attrs[id] = map[string]inventory.Value{}
+		}
+		m.attrs[id][name] = inventory.Text("app=" + svc.Name)
+	}
 }
 
 func (m *fakeModel) Exists(id inventory.EntityID) bool { return m.exists[id] }
@@ -34,8 +80,6 @@ func (m *fakeModel) Related(
 		if o, ok := m.owners[id]; ok {
 			return []inventory.EntityID{o}
 		}
-	case inventory.Selects:
-		return m.pods[id]
 	}
 	return nil
 }
@@ -59,7 +103,7 @@ func shopModel() *fakeModel {
 	m.add(kube.KindStatefulSet, "shop", "api")
 	m.add(kube.KindNode, "", "node-1")
 	svc := m.add(kube.KindService, "shop", "api")
-	m.pods[svc] = []inventory.EntityID{pod}
+	m.selects(svc, pod)
 	m.add(kube.KindJob, "shop", "kube-state-metrics")
 	return m
 }

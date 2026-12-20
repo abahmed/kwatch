@@ -39,6 +39,9 @@ type Model struct {
 	history history
 	// clocks are saved clocks still to restore (since_apply.go).
 	clocks *clockRestore
+	// held are the entities whose pod or container tombstones outlive
+	// the short retention (HoldTombstones).
+	held map[EntityID]bool
 }
 
 // record is the mutable state behind one entity. A record outlives its

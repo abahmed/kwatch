@@ -27,6 +27,28 @@
 //     change-set outcomes and baselines; Record turns a Cause into the
 //     rootcause.CauseRecord an incident keeps.
 //
+// Evidence that is not a finding (what a probe saw of an endpoint, what
+// a metrics backend measured, what a node's events say) is written into
+// the inventory by its source; the engine reads it back and never
+// queries a source. A source enters at the layer it belongs to, and a
+// new one picks the layer rather than adding a pattern:
+//
+//   - It changes which pseudo modes a hop has: register an
+//     evidenceSource from init() (evidence_source.go) for the entity
+//     kind and link, and read the entity's attributes or notes in it.
+//     Probes (virtual_probe_degraded.go) and metrics
+//     (virtual_backend_saturated.go) do. Sources of one kind and link
+//     must not overlap; the first to answer wins.
+//   - It moves a score: append a scorer to scorers from init()
+//     (scorer_metrics.go). It may also read the notes of a source.
+//   - It is a finding about an entity: it is not explain's. Add a
+//     function to that entity's Detect in internal/detection/detectors
+//     (nodeSignalFindings for node health), and an existing row matches
+//     its mode.
+//
+// A source with a row of its own adds the row to its own table file and
+// its name to rule_names.go; it adds nothing else to the shared reads.
+//
 // Rows match finding modes by the detection.Mode constants; the modes
 // explain reads itself for candidates without a finding (a change, an
 // absence, a failed call) are its pseudo modes. A Cause's Summary and a

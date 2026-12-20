@@ -50,12 +50,19 @@ const (
 	CheckInitWait     = "init-wait"
 	CheckImage        = "image"
 	CheckCertificate  = "certificate"
+	CheckTools        = "tools"
 	CheckQuota        = "quota"
 	CheckHPA          = "hpa"
 	CheckJob          = "job"
 	CheckProbe        = "probe"
 	CheckProbeLog     = "probe-log"
 	CheckCloseCall    = "close-call"
+	// The metrics and log backends of the cluster (Pro, when
+	// configured or found).
+	CheckMetricsMemory   = "metrics-memory"
+	CheckMetricsThrottle = "metrics-throttle"
+	CheckMetricsVolume   = "metrics-volume"
+	CheckBackendLogs     = "backend-logs"
 )
 
 // StepChecks are the checks that cover a read-only suggested step. The

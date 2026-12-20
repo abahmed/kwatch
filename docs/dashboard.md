@@ -83,6 +83,283 @@ The generated password (`XXXX-XXXX-XXXX-XXXX`) is accepted in any case and
 with or without its dashes. A password you choose (`existingSecret`) must
 be typed exactly as set.
 
+## Single sign-on
+
+Single sign-on is Pro and off by default. With none of it configured,
+the shared password and the API token work exactly as described above.
+It lets people sign in with the account they already have, shows who is
+signed in, and names them in kwatch's log. There are two ways, and you can
+use both:
+
+- **OpenID Connect** (`dashboard.auth.oidc`): kwatch itself signs people
+  in with Google, Microsoft Entra ID, Okta, Keycloak, Auth0, GitLab, Dex
+  or any provider that speaks OpenID Connect.
+- **A proxy in front of kwatch** (`dashboard.auth.proxy`): your
+  authenticating proxy (Cloudflare Access, Google IAP, an AWS load
+  balancer, oauth2-proxy, Pomerium) signs people in and tells kwatch who
+  they are.
+
+Either way, `dashboard.auth.allow` says who may see the dashboard: an
+`emails` list, a `domains` list, a `groups` list. A person is let in when
+any entry matches. With single sign-on on and no rule, kwatch does not
+start and says so: with no rule nobody would be let in. Emails and domains
+are compared in lower case and a domain is exact (`example.com` does not
+match `mail.example.com`); groups are compared exactly as the provider
+sends them.
+
+```yaml
+dashboard:
+  auth:
+    allow:
+      domains: [example.com]     # anyone with an example.com address
+      emails: [pat@partner.test] # plus this person
+      groups: [sre]              # plus members of this group
+```
+
+Sign-in, sign-out and every refusal are logged with the person's email and
+the method (`oidc`, `proxy` or `password`), and a reason for a refusal:
+`dashboard sign-in user="alice@example.com" method="oidc"`. A token, a code
+or a password is never logged. A person behind a proxy is logged once an
+hour, not on every request.
+
+After sign-in the sidebar shows the email instead of "Read-only
+dashboard". The session is kwatch's own cookie (as for the password above);
+it keeps the email, the name and the groups the provider sent, and never a
+token of the provider. The allow rules are applied again on every request,
+so tightening them, or removing a person from a group at the next sign-in,
+takes effect without waiting for the session to end. The session records
+who signed in so that a later release can map groups to roles (viewer,
+responder); today everyone allowed sees the same read-only dashboard.
+
+What to know about sessions:
+
+- **A person disabled at the provider keeps their kwatch session** until it
+  ends (`dashboard.sessionLifetime`, 12h by default): kwatch does not call
+  the provider again after sign-in, and a person's groups are as they were
+  at sign-in. Removing the person from `dashboard.auth.allow` works at
+  once. To bound the delay, set `dashboard.auth.sessionLifetime` (for
+  example `2h`): single sign-on sessions then end that soon, the password's
+  do not. It can only shorten `dashboard.sessionLifetime`.
+- **The person is kept in kwatch's state file** (the same Secret or volume
+  that holds the session seed): email, name and the groups kwatch kept
+  (at most 64), in plain text, for the life of the session and removed
+  when it ends. Treat that file like the sessions in it. Nothing else of
+  the provider is stored.
+
+### Password as break-glass
+
+`dashboard.auth.password.enabled` is `true` by default, so the shared
+password keeps working beside single sign-on: if the provider is down you
+can still get in. Set it to `false` to turn the password sign-in off once
+single sign-on works (it is a configuration error without oidc or proxy
+enabled, so the dashboard is never left without a way in). The API bearer
+token is not affected by any of this.
+
+### OpenID Connect
+
+```yaml
+dashboard:
+  trustedProxies: ["10.1.2.3"]     # the one proxy or Ingress that ends TLS
+  auth:
+    allow:
+      domains: [example.com]
+    oidc:
+      enabled: true
+      name: Example                # the button: "Sign in with Example"
+      issuer: https://idp.example.com
+      clientID: kwatch
+      clientSecret: ${file:/var/run/secrets/kwatch-dashboard/oidc-client-secret}
+      redirectURL: https://kwatch.example.com/auth/oidc/callback
+```
+
+Register `redirectURL` with the provider (it must end in
+`/auth/oidc/callback`; kwatch serves it). The client secret is never
+written in the config file: use a `${file:...}` reference to a mounted
+Secret, or set `KWATCH_DASHBOARD_OIDC_CLIENT_SECRET`. With the Helm chart,
+give `dashboard.auth.oidc.existingSecret` (and `secretKey`, default
+`client-secret`) and the chart mounts the Secret and sets the reference. A
+provider that issues a public client with PKCE alone needs no secret.
+
+How it works: kwatch reads the provider's discovery document
+(`<issuer>/.well-known/openid-configuration`, https only), sends the
+browser to the provider with the Authorization Code flow, PKCE (S256), a
+`state` and a `nonce`, and on return exchanges the code, then checks the ID
+token's signature against the provider's keys, its issuer, its audience
+(your client ID), its expiry and its nonce. A mismatch of any of them
+refuses the sign-in. While the sign-in is in progress the state, nonce and
+PKCE verifier live only in a short-lived (10 minutes), signed, `HttpOnly`
+cookie of that browser; nothing about it is kept on the server. kwatch
+uses the ID token only: it does not keep the access or refresh token, and
+it does not call the provider again. A provider that is down when kwatch
+starts does not stop kwatch: discovery is retried when someone signs in.
+If the provider says the email is not verified (`email_verified` as the
+boolean `false` or the text `"false"`, which Cognito and AWS load balancers
+send; also `"0"` and `0`), the sign-in is refused, whichever claim `emailClaim` names. A
+provider that sends no `email_verified` at all (Entra ID) is not refused:
+kwatch then trusts that the provider only issues addresses its people
+own. If you read the address from another claim (`emailClaim`), the
+provider's check of `email_verified` still applies, but nothing says that
+the other claim is verified: authorize by `groups` in that case.
+
+`scopes` default to `openid`, `email`, `profile`. Providers send the
+groups only when asked: add `groups` (Okta, Keycloak, Dex) as the
+provider requires. `emailClaim`, `nameClaim` and `groupsClaim` rename the
+claims read (defaults `email`, `name`, `groups`).
+
+**Groups and Entra ID.** Microsoft Entra ID sends at most 200 groups; for a
+person in more it sends no `groups` claim and points at the Graph API
+instead (`_claim_names`, the "overage"). kwatch never calls Graph. It then
+treats the groups as unknown: a group rule cannot match, so the person is
+refused unless an email or domain rule lets them in, and the log says that
+the provider did not send groups. Fix it in Entra by sending only the
+groups assigned to the application, or use `domains`/`emails` rules.
+
+Examples (only the changing lines):
+
+```yaml
+# Google (no groups: use domains or emails). hostedDomain also requires
+# the token's hd claim: a consumer Google account that happens to have an
+# example.com address has no hd and is refused.
+oidc: {issuer: https://accounts.google.com, name: Google, clientID: <id>.apps.googleusercontent.com, hostedDomain: example.com}
+
+# Microsoft Entra ID: authorize by group object ID. Entra's email claim is
+# optional (add it to the app registration) and preferred_username is
+# mutable and not verified for some account types, which Microsoft says
+# not to use for authorization: use them to name a person at most, and
+# let only group rules (object IDs) let people in
+oidc: {issuer: "https://login.microsoftonline.com/<tenant-id>/v2.0", name: Microsoft, clientID: <app-id>, emailClaim: preferred_username}
+allow: {groups: ["<group-object-id>"]}
+
+# Okta (add a Groups claim to the ID token in the authorization server)
+oidc: {issuer: https://example.okta.com, name: Okta, clientID: <id>, scopes: [openid, email, profile, groups]}
+
+# Keycloak (add a "Group Membership" mapper, claim name groups)
+oidc: {issuer: https://keycloak.example.com/realms/ops, name: Keycloak, clientID: kwatch, scopes: [openid, email, profile, groups]}
+
+# Dex in front of GitHub (Dex lists organisations and teams as groups)
+oidc: {issuer: https://dex.example.com, name: GitHub, clientID: kwatch, scopes: [openid, email, profile, groups]}
+```
+
+Auth0 (`https://<tenant>.auth0.com/`), GitLab (`https://gitlab.com`) and
+others work the same way: their issuer, client ID and secret.
+
+### A proxy in front of kwatch
+
+`dashboard.auth.proxy` believes a user only from the peers in
+`dashboard.trustedProxies`, which must be set. A request from any other
+peer that carries the proxy's header is treated as having no user (the
+header is ignored), so someone who reaches kwatch around the proxy cannot
+name themselves. Keep it that way: allow only the proxy to reach the
+dashboard port (the chart's NetworkPolicy and `networkPolicyFrom`), and
+list only the proxy in `trustedProxies`: any pod in a listed range can
+forge the header. Before this setting, `trustedProxies` only decided which
+`X-Forwarded-*` headers to believe; with `proxy` enabled it also grants
+sign-in, so keep it narrow (a signed assertion needs less of it, see
+below).
+
+Whatever the mode, kwatch refuses a request whose identity header (or, in
+header mode, name or groups header) has more than one value. A proxy that
+**adds** its header to the one the client sent, instead of replacing it,
+leaves two, and kwatch cannot tell which is the proxy's. Configure the
+proxy to **overwrite** (set, not append) the identity header and the groups
+header on every request, including when it has nothing to say: a groups
+header that is only copied "when present" lets a client with any login
+send itself into an allowed group.
+
+**Signed assertion (preferred).** Cloudflare Access, Google IAP and an AWS
+load balancer add a signed JWT. kwatch verifies its signature against the
+published keys, the audience, the issuer where set and the expiry, so even
+a request that slipped past the network rule cannot name a user. Algorithms
+are asymmetric only.
+
+```yaml
+# Cloudflare Access
+proxy: {enabled: true, mode: assertion, header: Cf-Access-Jwt-Assertion,
+  jwksURL: https://<team>.cloudflareaccess.com/cdn-cgi/access/certs,
+  issuer: https://<team>.cloudflareaccess.com, audience: <application AUD tag>}
+
+# Google IAP
+proxy: {enabled: true, mode: assertion, header: x-goog-iap-jwt-assertion,
+  jwksURL: https://www.gstatic.com/iap/verify/public_key-jwk,
+  issuer: https://cloud.google.com/iap,
+  audience: /projects/<project-number>/global/backendServices/<id>}
+
+# AWS Application Load Balancer (ES256; one public key per key ID)
+proxy: {enabled: true, mode: assertion, header: x-amzn-oidc-data,
+  keyURL: "https://public-keys.auth.elb.<region>.amazonaws.com/{kid}",
+  signer: <the load balancer ARN>,
+  audience: <the OIDC client ID of the authenticate rule>}
+```
+
+`jwksURL` needs `audience`; `keyURL` needs `signer` and `audience`. An ALB does not publish a JWKS: it publishes one PEM key per
+key ID at a regional address, and signs with base64 padding that ordinary
+JWT libraries refuse, so kwatch checks that one itself (ES256 only, the
+key ID must be a UUID as AWS names them, the signer pinned, the expiry
+checked). On a load balancer that several applications share, every
+authenticate rule has the same signer, and two rules that share a
+provider have the same issuer, so the client ID (`audience`, compared with
+the `client` field of the ALB's token header) must be pinned: kwatch
+refuses to start the ALB mode without it (`issuer` stays optional).
+Keys are fetched once per key ID, at most two fetches at a time, with
+other callers queued briefly (and turned away when the queue is full), so
+a client that sends made-up key IDs cannot slow sign-in down for long or
+keep a real new key from being fetched. Sign-in of a person with a
+fresh key may take a retry while such a flood lasts. Claims `email`, `name` and `groups` are read; rename them
+with `emailClaim`, `nameClaim` and `groupsClaim`.
+Cognito sends `email_verified` as text; kwatch refuses `"false"`.
+
+**Plain header.** oauth2-proxy, Pomerium and similar set a header with the
+email and nothing signs it. Use it only when the proxy is the only way to
+reach kwatch:
+
+```yaml
+dashboard:
+  trustedProxies: ["10.1.2.3"]        # one address: /32 or /128
+  auth:
+    allow: {domains: [example.com]}
+    proxy:
+      enabled: true
+      mode: header
+      header: X-Auth-Request-Email    # oauth2-proxy --set-xauthrequest
+      groupsHeader: X-Auth-Request-Groups
+      secretHeader: X-Kwatch-Proxy-Secret   # optional, see below
+      secret: ${file:/var/run/secrets/kwatch-dashboard/proxy-secret}
+```
+
+The risk is spoofing: anyone who can reach kwatch from a trusted peer
+(or whose request the proxy forwards without clearing the header) can
+become anyone. So kwatch asks more of header mode than of a signed
+assertion:
+
+- Every `dashboard.trustedProxies` entry must be a **single address**
+  (`/32` or `/128`). A range is a configuration error (and kwatch leaves
+  the proxy sign-in off if it is set another way), because any pod in the
+  range could name any user. Assertion mode keeps CIDR ranges: the
+  signature, not the peer, says who the user is.
+- The proxy must overwrite the identity, name and groups headers on every
+  request (see above); a header with two values is refused.
+- Optionally the proxy adds a **shared secret** header (`secretHeader`,
+  and `secret` as a `${file:...}` reference or
+  `KWATCH_DASHBOARD_PROXY_SECRET`); a request without the right value
+  names nobody, so a pod that gets onto the proxy's address, or a proxy
+  rule that does not run, still cannot name a user. The secret is
+  compared in constant time. The chart takes it with the other values of
+  `dashboard.auth.proxy`; mount it as a file as for the OIDC client secret
+  (`extraVolumes` and `extraVolumeMounts`).
+- Do not list a loopback address (a sidecar proxy in the same pod): then
+  anything on the pod, and anyone allowed to `kubectl port-forward` to it,
+  speaks as the proxy and can name any user. kwatch accepts it and logs a
+  warning at start.
+- An IPv4-mapped IPv6 entry (`::ffff:10.1.2.3`, or a range such as
+  `::ffff:10.0.0.0/104`) never matches, because the peer address is
+  compared in its IPv4 form: such a proxy is not trusted. Write the IPv4
+  address. A request whose peer is IPv4-mapped does match an IPv4 entry.
+
+Prefer a signed assertion.
+
+A proxy signs people out, not kwatch: the sidebar shows the email and no
+"Sign out".
+
 ## How to get the password
 
 The sign-in page asks for one password and does not show how to find it.
@@ -223,6 +500,107 @@ where the trouble is, each with a small colour key and each number
 saying what it counts ("105 issues this week"). **Nodes with the most
 issues** shows only when it shows a pattern: three issues or more on the
 nodes listed, and a node with two or more.
+
+**Noisiest this week** (Pro) lists up to five failures that sent the most
+messages in the last 7 days, worst first, only those with three messages or
+more, and shows only when there is one. Each says why in plain words and
+what to change, and always says to fix the workload first. Three kinds:
+paged at least twice where every page cleared on its own within 10 minutes,
+with no change by a person blamed and no lost traffic; told three times or
+more and cleared on its own in under 3 minutes; and one that keeps coming
+back. A setting, as YAML you can copy, is offered only when it is safe. For
+one noisy workload that is a `silences` rule limited to its namespace, pod
+names and reason, with a warning that a silence hides it completely; a page
+never gets one. When the same reason is noisy on two or more workloads that
+week (the card says how many) it is the cluster-wide `severityByReason`
+setting instead (`high` for pages that cleared on their own, `normal` for the
+rest), which applies to every workload with that reason. A failure that lost
+traffic, a Service, Ingress, node or webhook, and a page that did not clear
+on its own get no setting. Whether someone acknowledged it is shown only as
+extra evidence, never as the reason to lower anything. It is read only:
+kwatch changes no setting itself. The same list is `insights.noisyWeek` in
+`GET /api/overview` (`id`, `title`, `kind`, `messages`, `evidence`, `advice`
+and `setting`; absent when empty and on Community).
+
+**Issues** (`/issues`): every issue in one table, with search, filters
+  and saved views. Active, Resolved and All are tabs on it; with no
+  filter, Active shows every active issue. The quick views
+  **Ongoing** (open for over a day and unchanged since: it did not
+  recover, come back or flap) and **Cleanup** (leftovers that are not
+  urgent: groups of objects a removed controller left behind, objects
+  stuck while deleted, unused Services or claims, expired certificates)
+  narrow it like any filter (`bucket=ongoing` in the address). Old
+  links with `bucket=attention` or `bucket=all` open every active
+  issue. A saved view keeps the filters, search, order and columns;
+  View options can update it with what is shown, rename it, make it
+  the default or delete it. At most three quick views with issues
+  (each with its count) and three saved views (the default, then the
+  most recently used) show as chips; the **Views** menu lists them
+  all, with "Save current view…" and "Edit views". An issue that
+  groups the objects a removed controller left behind carries a small
+  "12 objects" chip.
+- **Issue page** (`/issues/<id>`): one issue, as plain questions, with the
+  tabs Timeline, Proof, Impact, Alerts and Details. When kwatch lowered or
+  capped the alert level, or holds the page while the cluster scales, one
+  line under the level says why ("Lowered to Low: already failing for
+  about 2 years when kwatch first saw it …"). When kwatch has held the
+  issue's findings for 10 minutes because it can no longer read their
+  kind, that line says "kwatch can't verify this right now: …" instead;
+  no alert is sent for it. A group of left-behind
+  objects lists them in Impact, under **Objects left behind**: kind,
+  namespace/name and what is wrong, the first ten shown and "Show all".
+- **Activity** (`/activity`): what changed recently, newest first.
+- An address the dashboard has no page for says "Page not found", with
+  links to the Overview and the Issues.
+- **kwatch health** (`/kwatch`): whether kwatch itself is working, what it
+  watches and where its alerts go. A cluster set as non-production says
+  "Non-production cluster: nothing pages" under the verdict.
+- **Sign-in**: a password field, shown when nobody is signed in. It links to
+  "How to get the password" below.
+
+## Overview and Issues
+
+**Overview** (`/`) is four blocks. A status line says how many issues
+are happening now by level, such as "1 urgent · 10 need attention · 29
+low" (each part opens that level's issues); it is red only while
+something is urgent, amber while something needs attention, and calm
+otherwise. Under it, after an earlier visit from this browser, one line
+says what changed since: "Since your last visit (14:02): 2 new · 1
+resolved · 3 changes", with a link to Activity. **Look at these first**
+lists up to eight issues in a list that scrolls inside the card after
+about five, most urgent first and then the longest running, each with a short cause, where it is, its level and how long
+ago it started; every urgent issue shows, up to eight, and "+3 more
+urgent →" links the rest. **Bad releases and
+recent changes** joins the releases of the last 24
+hours that failed, went down or got worse with the active issues that
+started right after a change; each release links the issue it opened
+(resolved or not), or says none opened in the 30 minutes after it and
+links its workload's issues. It shows only when there is one. **This
+week** has four numbers, all over the issues someone was alerted about
+(alerted, resolved this week, the urgent issues: "Alerted the
+on-call person" when a pager such as PagerDuty or Opsgenie is
+connected, else "Sent as urgent" with "No pager is connected, so urgent
+issues go to chat only.", the median time to resolve those same
+resolved issues), one line saying how many issues settled on their own before
+anyone was alerted, the day-by-day chart, and the top causes beside
+where the trouble is, each with a small colour key and each number
+saying what it counts ("105 issues this week"). **Nodes with the most
+issues** shows only when it shows a pattern: three issues or more on the
+nodes listed, and a node with two or more.
+
+**Noisiest this week** (Pro) lists up to five failures that sent the most
+messages in the last 7 days, worst first, only those with three messages or
+more, and shows only when there is one. Each says why in plain words and
+gives the setting to change as YAML you can copy: a failure paged at least
+twice and never acknowledged (`severityByReason` set to `high`, so it is
+sent as Needs attention), one told three times or more that recovered on its
+own in under 3 minutes (`severityByReason` set to `normal`, so it goes to the
+30-minute summary), and one that keeps coming back (fix the workload, or
+`normal`). The setting applies to every workload with that reason. It is
+read only: kwatch changes no setting itself. The same list is
+`insights.noisyWeek` in `GET /api/overview` (`id`, `title`, `kind`,
+`messages`, `evidence`, `advice` and `setting`; absent when empty and on
+Community).
 
 **Issues** (`/issues`) shows one toolbar row: the Active, Resolved and
 All tabs, the search box, **Filters (N)**, which opens the other
@@ -392,7 +770,10 @@ errors" and "nothing near it was changed in the 30 minutes before it
 started". It then says what it could not check, such as "kwatch cannot
 read pod logs here." When the cause is only possible, the same list
 follows it as "Also ruled out: its node, its image". When nothing was
-checked there is no list.
+checked there is no list. The sentence "Cause not found yet." is left out
+when the failing object itself names its reason, such as an expired
+certificate, a deleted claim or an exceeded quota: that reason is the
+message, and a line saying the cause is unknown would contradict it.
 
 A change, in **What changed just before**, on the release line of
 **Why?** and on a blamed change's proof, links to where it came from:
@@ -422,7 +803,7 @@ stream (`/api/events`) never is.
 | `GET /api/session` | `204` when signed in; `{"signedIn":false}` (with `"reason":"restarted"` after a restart) otherwise. |
 | `GET /api/incidents` | Paged, filtered and sorted issue list (`state` is `active` (default), `resolved` or `all`, and `status` is the same filter; `state=open` or `flapping` with a `status` picks one state; `severity`, `namespace`, `q`, `sort`, `page`, `pageSize`, ...; `bucket` is `attention`, `ongoing` or `cleanup`, one part of the active list, counted in `facets.bucket`; `presetCounts=true` adds `presetCounts`, the number of issues each quick view would show, with `todayStart` the reader's start of day). |
 | `GET /api/incidents/{id}` | One issue with its timeline, evidence, delivery trail and similar issues. |
-| `GET /api/overview` | Counts, what to look at first, releases, and the week's insights and trends (`tz`, `tzName`). |
+| `GET /api/overview` | Counts, what to look at first, releases, and the week's insights (including `noisyWeek`, Pro) and trends (`tz`, `tzName`). |
 | `GET /api/status` | Version, edition, last scan, scope, per-channel delivery health (including failing channels), kwatch's own state, and the `kwatch` part: coverage totals, sends per channel, state file and resources. |
 | `GET /api/activity` | Recent changes (`since` 1h, 24h or 7d, `untold`, `limit` 1 to 200), with totals by kind for the whole window. |
 | `GET /api/push`; `POST /api/push`, `/api/push/status`, `/api/push/remove`, `/api/push/test` | Browser notifications: the push key; subscribe this browser, read its state, unsubscribe, send a test. |

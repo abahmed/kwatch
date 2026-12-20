@@ -45,6 +45,7 @@ func buildCoverage(
 		// partial discovery to report, as in kube.BuildCoverage.
 		Complete: !dynamic.Ran || dynamic.Complete,
 		Ran:      dynamic.Ran,
+		Tools:    coverageTools(dynamic.Tools),
 	}
 	if len(reasons) > 0 {
 		summary.Reasons = reasons
@@ -120,6 +121,9 @@ type coveragePublisher struct {
 	sink    coverageSink
 	typed   sourceAvailability
 	dynamic dynamicCoverage
+	// extraTools lists tools that are not Kubernetes types, such as the
+	// metrics and log backends; nil adds none.
+	extraTools func() []health.CoverageTool
 }
 
 // disabledSources is the optional part of the typed source that lists
@@ -143,6 +147,18 @@ func (p coveragePublisher) publish() (
 		typed = append(typed, d.Disabled()...)
 	}
 	summary = buildCoverage(typed, p.dynamic.Status())
+	if p.extraTools != nil {
+		summary.Tools = append(summary.Tools, p.extraTools()...)
+	}
 	p.sink.SetCoverage(summary)
 	return summary, true
+}
+
+// coverageTools is the tool list as /health publishes it.
+func coverageTools(tools []kube.ToolState) []health.CoverageTool {
+	var out []health.CoverageTool
+	for _, t := range tools {
+		out = append(out, health.CoverageTool{Name: t.Name, State: t.State})
+	}
+	return out
 }

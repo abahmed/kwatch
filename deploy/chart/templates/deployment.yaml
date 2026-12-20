@@ -109,6 +109,21 @@ spec:
             mountPath: /var/run/secrets/kwatch
             readOnly: true
           {{- end }}
+          {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).oidc).existingSecret }}
+          - name: dashboard-oidc
+            mountPath: /var/run/secrets/kwatch-dashboard
+            readOnly: true
+          {{- end }}
+          {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).proxy).existingSecret }}
+          - name: dashboard-proxy
+            mountPath: /var/run/secrets/kwatch-dashboard-proxy
+            readOnly: true
+          {{- end }}
+          {{- if or (default dict (default dict .Values.observability).metrics).existingSecret (default dict (default dict .Values.observability).logs).existingSecret }}
+          - name: observability-tokens
+            mountPath: /var/run/secrets/kwatch-observability
+            readOnly: true
+          {{- end }}
           {{- with .Values.extraVolumeMounts }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
@@ -291,6 +306,46 @@ spec:
         {{- . | nindent 8 }}
       {{- end }}
       volumes:
+        {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).oidc).existingSecret }}
+        - name: dashboard-oidc
+          secret:
+            secretName: {{ .Values.dashboard.auth.oidc.existingSecret }}
+            defaultMode: 0400
+            items:
+              - key: {{ .Values.dashboard.auth.oidc.secretKey | default "client-secret" }}
+                path: oidc-client-secret
+        {{- end }}
+        {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).proxy).existingSecret }}
+        - name: dashboard-proxy
+          secret:
+            secretName: {{ .Values.dashboard.auth.proxy.existingSecret }}
+            defaultMode: 0400
+            items:
+              - key: {{ .Values.dashboard.auth.proxy.secretKey | default "proxy-secret" }}
+                path: proxy-secret
+        {{- end }}
+        {{- $obsM := default dict (default dict .Values.observability).metrics }}
+        {{- $obsL := default dict (default dict .Values.observability).logs }}
+        {{- if or $obsM.existingSecret $obsL.existingSecret }}
+        - name: observability-tokens
+          projected:
+            defaultMode: 0400
+            sources:
+              {{- if $obsM.existingSecret }}
+              - secret:
+                  name: {{ $obsM.existingSecret }}
+                  items:
+                    - key: {{ $obsM.secretKey | default "token" }}
+                      path: metrics-token
+              {{- end }}
+              {{- if $obsL.existingSecret }}
+              - secret:
+                  name: {{ $obsL.existingSecret }}
+                  items:
+                    - key: {{ $obsL.secretKey | default "token" }}
+                      path: logs-token
+              {{- end }}
+        {{- end }}
         {{- if (default dict .Values.alertmanager).enabled }}
         - name: alertmanager-token
           secret:

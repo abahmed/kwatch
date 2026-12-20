@@ -121,8 +121,8 @@ func twoRemovals(f *fixture) []inventory.EntityID {
 
 // TestRemovedNodeRoomForUnplacedPods: a pod the scheduler cannot place
 // for lack of cpu waits for the room any node removed just before had,
-// whether or not its workload ran there. For another verdict only the
-// node its workload left is tied.
+// unless its workload ran on one of them: then it waits for that one.
+// For another verdict only the node its workload left is tied.
 func TestRemovedNodeRoomForUnplacedPods(t *testing.T) {
 	rs := func(name string) inventory.EntityID {
 		return inventory.CoreID(kube.KindReplicaSet, "shop", name+"-1")
@@ -132,7 +132,7 @@ func TestRemovedNodeRoomForUnplacedPods(t *testing.T) {
 		want                 []string
 	}{
 		{"moved, no cpu", "api", "Insufficient cpu",
-			[]string{"node//n1", "node//n2"}},
+			[]string{"node//n1"}},
 		{"new, no cpu", "etl", "Insufficient cpu",
 			[]string{"node//n1", "node//n2"}},
 		{"moved, taint", "api", "node(s) had untolerated taint",

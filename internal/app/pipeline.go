@@ -228,19 +228,21 @@ func startSources(
 // treats every kind as fresh.
 func newDetectorRegistry(
 	synced, fresh func(inventory.Kind) bool, e feature.Entitlements,
-	withheld *feature.Withheld,
+	withheld *feature.Withheld, opts ...detectors.Option,
 ) *detection.Registry {
 	r := detection.NewRegistry(synced,
-		detectors.Entitled(e, withheld)...)
+		detectors.Entitled(e, withheld, opts...)...)
 	r.SetFresh(fresh)
 	return r
 }
 
-// pruneModel drops old change history every modelPruneInterval. Expired
+// pruneModel drops old change history every modelPruneInterval, keeping
+// the tombstones of the objects open lists (the open incidents'). Expired
 // baselines are removed by the pipeline's history writer, the only
 // goroutine that writes baselines, so a delete never races a save.
 func pruneModel(
 	ctx context.Context, model *inventory.Model, now func() time.Time,
+	open func() []inventory.EntityID,
 ) {
 	ticker := time.NewTicker(modelPruneInterval)
 	defer ticker.Stop()
@@ -249,7 +251,7 @@ func pruneModel(
 	pass := func(prune bool) {
 		safego.Do("model-prune", func() {
 			if prune {
-				pruneOnce(model, now())
+				pruneOnce(model, now(), open)
 			}
 			health.log(model, now())
 		})
@@ -267,8 +269,14 @@ func pruneModel(
 
 // pruneOnce drops notes older than modelRetention and changes and health
 // marks older than inventory.ChangeRetention, the day a restart restores.
-// It leaves baselines alone.
-func pruneOnce(model *inventory.Model, now time.Time) {
+// It leaves baselines alone, and the tombstones of the objects open
+// names, when it is not nil.
+func pruneOnce(
+	model *inventory.Model, now time.Time, open func() []inventory.EntityID,
+) {
+	if open != nil {
+		model.HoldTombstones(open())
+	}
 	model.PruneKeeping(now.Add(-modelRetention),
 		now.Add(-inventory.ChangeRetention))
 }
@@ -309,9 +317,13 @@ func newActiveProber(
 	for _, ns := range cfg.ExcludeNamespaces {
 		excluded[ns] = true
 	}
+	logSlowDetectionOff(cfg)
 	probe := kube.ActiveProbeConfig{
 		Targets: targets, AutoServices: cfg.AutoServices, Excluded: excluded,
 		AutoDependencies: cfg.AutoDependencies,
+		DependencyTLS:    cfg.DependencyTLS,
+		SlowConnect: time.Duration(cfg.DependencySlowMs) *
+			time.Millisecond,
 		Interval:         time.Duration(cfg.IntervalSeconds) * time.Second,
 		Timeout:          time.Duration(cfg.TimeoutSeconds) * time.Second,
 		FailureThreshold: cfg.FailureThreshold,

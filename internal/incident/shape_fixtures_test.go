@@ -39,6 +39,19 @@ func (s *shapeModel) relate(from inventory.EntityID,
 	require.NoError(s.t, err)
 }
 
+// selectPods makes svc select pods by their labels, as a Service does.
+func (s *shapeModel) selectPods(
+	svc inventory.EntityID, pods ...inventory.EntityID,
+) {
+	s.t.Helper()
+	s.set(svc, map[string]inventory.Value{
+		kube.AttrSelector: inventory.Text("app=" + svc.Name)})
+	for _, pod := range pods {
+		s.set(pod, map[string]inventory.Value{
+			kube.AttrLabels: inventory.Text("app=" + svc.Name)})
+	}
+}
+
 // node adds a node with an architecture label and an instance type.
 func (s *shapeModel) node(name, arch, instance string) inventory.EntityID {
 	id := inventory.CoreID(kube.KindNode, "", name)

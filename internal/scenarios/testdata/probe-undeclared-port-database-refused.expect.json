@@ -1,0 +1,12 @@
+{
+  "name": "probe-undeclared-port-database-refused",
+  "description": "Two services probe an undeclared admin port that worked for months; their shared database refuses connections so they exit at start and the probes are refused.",
+  "root": "external-endpoint//10.20.4.8:5432",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/orders",
+    "deployment/shop/billing"
+  ]
+}

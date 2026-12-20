@@ -228,6 +228,14 @@ bottom:
      count in words), `s-done` the rest of a count that is not a
      level ("Other levels" on the nodes card), striped so it never
      reads as Low's solid grey;
+   - **Noisiest this week** (Pro, `js/ovnoisy.js`, from
+     `insights.noisyWeek`): up to five failures that caused the most
+     messages in 7 days, each with its issue link, one line of
+     evidence, one line of advice (always fix the workload first) and,
+     only when safe, the YAML to paste, in the same copyable block as
+     the coverage rules. It is read only (it says
+     kwatch changes nothing itself) and is left out when empty and on
+     Community;
    - **Kept coming back** beside **Nodes with the most issues**
      (`nodes`), cards like the others, each only when it has
      something to show. Nothing on the Overview is folded away.
@@ -1742,6 +1750,7 @@ resolved and not quiet.
 | `nodes` | Nodes with the most issues | the 5 nodes with the most active issues (the issue is about the node, or its pods run there, from the live inventory), with how many are urgent; each links to `/issues?status=active&node=` |
 | `causes` | Top causes this week | the 5 failure families with the most issues kwatch holds (it keeps a week), counted as `/issues?status=all&mode=` lists them (active quiet issues left out), with a plain label ("Image pull failures", "Out of memory"; other families split into words) and how many are still active |
 | `namespaces` | Namespaces with active issues | one tile per namespace with active issues: its most urgent severity and count, with `urgent`, `attention` and `low` counts, most urgent first, then most issues, then A to Z; at most 60 (`more` counts the rest). Each tile is a link to `/issues?status=active&namespace=`, in a list, with the count and severity in words, not color alone. Cluster-wide issues have no tile |
+| `noisyWeek` | Noisiest this week | Pro only, absent when empty (insights_noisy.go, insights_noisy_words.go): at most 5 failures (one failing object and failure family), worst first by messages, then pages. `messages` counts the times people were told in the last 7 days (occurrences kwatch kept; digest and quiet issues left out), at least 3. `kind`: `paged_self_cleared` (paged at least twice and every page recovered on its own within 10 minutes, no fix or trigger by a person recorded, no traffic loss; acknowledgement is only extra evidence), `blips` (no page, 3 or more told and recovered on their own in under 3 minutes), else `recurring`. `advice` always says to fix the workload first. `setting` (YAML) is set only when safe: `severityByReason` (`high` for `paged_self_cleared`, else `normal`) only when the same reason is noisy on 2 or more workloads that week (the advice says how many); for one non-page workload a `silences` rule limited to its namespace, pod names and reason (the advice warns a silence hides it completely); never a silence for a page; none for traffic loss, a Service, Ingress, node or webhook root, or pages that did not clear on their own. Nothing predictive |
 | `days` | the week chart | the 7 calendar days ending today in the requested zone (`tzName`, else `tz`, as on `/api/trends`, so a daylight-saving change is counted right): `{date, opened, resolved, paged, untold, resolvedAlerted}` (`resolvedAlerted`: the resolves of issues someone was alerted about); `opened` counts every kept opening (reopens included), `resolved` every resolve (earlier occurrences included, a superseded incident not), `paged` the openings that paged (an earlier occurrence that paged, or the current one while the issue is urgent and a message of it went out), `untold` the openings no message reached (settled, recovered or moved before alerting, or an earlier occurrence that was not heard; counted as `untold` on `/api/trends`, and also in `opened`, always present, 0 when none), `seconds` (how much of the day has passed) and `offSeconds` (how much of it kwatch was not running, from `self.notWatching`); quiet issues left out |
 | `quiet` | not drawn now | only when nothing is active: `objects` (the inventory's size), `namespaces` and `kinds` watched (coverage) and `lastScan`, with the scope from `/api/status` in the Issues page's words: "Watching every namespace (34 namespaces now) · 2,841 objects · last checked 10 s ago · What kwatch is watching" |
 
@@ -1831,7 +1840,37 @@ true while the stream is quiet.
   (a standby, an unreadable store) the seed is drawn at each start and
   sign-outs are remembered in memory, as before: a restart, like a new
   or reset state file, signs everyone out and the sign-in page says
-  kwatch restarted. Nothing about a session is logged.
+  kwatch restarted. A password session is never logged; a single
+  sign-on session is logged by its owner's email (below).
+- **Single sign-on** (`sso*.go`, `session_user.go`; Pro, off unless
+  `dashboard.auth` is set). `AuthOptions` hold the allow rules, the
+  OpenID Connect settings and the trusted-proxy settings. A sign-in by
+  OIDC (`/auth/oidc/login`, `/auth/oidc/callback`, `https` only) uses
+  the Authorization Code flow with PKCE, state and nonce kept in a
+  signed `kwatch_oidc_flow` cookie (10 minutes, `SameSite=Lax` so it
+  survives the provider's redirect, path of the callback only), then
+  verifies the ID token (go-oidc: signature, issuer, audience, expiry)
+  and the nonce, applies the allow rules and issues kwatch's own session.
+  Such a session carries one more payload byte (`flagSSO`), so it is told
+  from a password session by its signed bytes; its `Identity` (email,
+  name, groups, method, a reserved `Roles` list) lives beside the record
+  in the state file (`users`), never a provider token. The rules are
+  checked again on every request. A trusted proxy's identity is read per
+  request (`sso_proxy.go`; AWS ALB tokens in `sso_alb.go`) and only from
+  `dashboard.trustedProxies` peers; from other peers its header is
+  dropped. Every header it reads must have exactly one value; header mode
+  also needs single-address peers (`sso_peers.go`) and may check a shared
+  secret header. The ALB key fetch, the OIDC discovery and the refusal log
+  never hold a lock over the network (`sso_flight.go`: one call per key). `GET /api/me` says who is signed in (`email`, `name`,
+  `method`, `canSignOut`) and the sidebar shows it; Sign out is hidden when
+  `canSignOut` is false (a proxy signs people out). The phone menu is the
+  same element as the sidebar's, so one `hidden` covers both
+  (`TestBrowserPhoneMenuHidesSignOutForProxyUsers`). The signed-out
+  answer of `GET /api/session` adds `auth` (`password`, and `sso` with the
+  button's `name` and `url`) only when single sign-on is configured, so
+  the sign-in page shows "Sign in with NAME" and/or the password form.
+  Refusals send the browser to `/signin?reason=sso_denied`,
+  `sso_failed` or `sso_expired`; the cause is only in the log.
 - **Asking whether you are signed in.** `GET /api/session` is the one
   `/api/*` route that does not answer `401` to a visitor with no
   credentials: the sign-in page asks it on every load, and a `401`

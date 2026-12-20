@@ -10,12 +10,17 @@ import (
 
 // defaultRoot maps a root to the entity incidents are keyed by: a pod or
 // container belongs to its workload, so replicas and their controller
-// share one incident. Other roots are kept.
+// share one incident. A ReplicaSet is a revision of its Deployment, and
+// revisions come and go under it, so one that fails on its own is the
+// Deployment's failure too. Other roots are kept.
 func defaultRoot(
 	model inventory.Reader, id inventory.EntityID,
 ) inventory.EntityID {
 	if pod, ok := rootcause.PodOf(model, id); ok {
 		return rootcause.TopOwner(model, pod)
+	}
+	if id.Kind == kube.KindReplicaSet {
+		return rootcause.TopOwner(model, id)
 	}
 	return id
 }

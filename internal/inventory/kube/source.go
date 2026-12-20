@@ -108,6 +108,8 @@ func trimTransform(d Digester) cache.TransformFunc {
 		switch o := obj.(type) {
 		case *corev1.Pod:
 			trimPod(o)
+		case *corev1.Node:
+			trimNode(o)
 		case *corev1.Secret:
 			return d.HashSecretData(obj)
 		case *corev1.ConfigMap:
@@ -136,10 +138,9 @@ func dropLastAppliedTyped(obj any) {
 type Source struct {
 	cfg     SourceConfig
 	factory informers.SharedInformerFactory
-	// scaleEvents hold the Normal autoscaler events (event_autoscaler.go).
-	scaleEvents []informers.SharedInformerFactory
-	synced      map[inventory.Kind]cache.InformerSynced
-	watches     []*watchState
+	scale   scaleGate
+	synced  map[inventory.Kind]cache.InformerSynced
+	watches []*watchState
 	// disabled are the resources configuration turned off.
 	disabled []registration
 	// helm is the Helm release Secret watch; nil when not watched.
@@ -207,8 +208,7 @@ func NewSource(cfg SourceConfig) (*Source, error) {
 	return s, nil
 }
 
-// watchEvents registers the Warning event informer and the autoscaler
-// event factories.
+// watchEvents registers the Warning event informer.
 func (s *Source) watchEvents(factory informers.SharedInformerFactory) error {
 	events := warningEventInformer(factory)
 	handle, err := events.AddEventHandler(kubeclient.SafeEventHandler(
@@ -219,8 +219,8 @@ func (s *Source) watchEvents(factory informers.SharedInformerFactory) error {
 	if err := s.track(eventsResource, false, events, handle); err != nil {
 		return err
 	}
-	s.scaleEvents, err = scaleEventFactories(s.cfg, s.eventHandler())
-	return err
+	s.synced[KindEvent] = handle.HasSynced
+	return nil
 }
 
 // context returns the Run context, or a cancelled context before Run.
@@ -250,15 +250,20 @@ func (s *Source) eventHandler() cache.ResourceEventHandler {
 func (s *Source) Run(ctx context.Context) {
 	s.lifecycle.Store(&ctx)
 	s.factory.Start(ctx.Done())
-	for _, f := range s.scaleEvents {
-		f.Start(ctx.Done())
-	}
+	scaleDone := make(chan struct{})
+	go func() {
+		defer close(scaleDone)
+		s.watchScaleEvents(ctx)
+	}()
 	helm := s.runHelm(ctx)
 	close(s.started)
 	<-ctx.Done()
 	<-helm
+	<-scaleDone
 	s.factory.Shutdown()
-	for _, f := range s.scaleEvents {
+	s.scale.mu.Lock()
+	defer s.scale.mu.Unlock()
+	for _, f := range s.scale.factories {
 		f.Shutdown()
 	}
 }

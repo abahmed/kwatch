@@ -177,10 +177,21 @@ func scoreEntry(report *Report, state *keyState, entry audit.Entry) {
 			report.CircularCause++
 		}
 	}
-	state.messages++
+	if !quietThreadNote(entry) {
+		state.messages++
+	}
 	if entry.ContentHash != "" {
 		state.lastHash = entry.ContentHash
 	}
+}
+
+// quietThreadNote reports a message sent at the digest tier: a short
+// note in the incident's thread with no mention, page or push, such as
+// "failing again: 4th time" of an incident that keeps coming back. It
+// reaches people, so it counts as a notification, but it does not
+// interrupt anyone and adds nothing to the messages of its incident.
+func quietThreadNote(entry audit.Entry) bool {
+	return entry.Tier == "digest" && entry.Action != audit.ActionCreate
 }
 
 func perIncident(keys map[string]*keyState) (float64, int) {

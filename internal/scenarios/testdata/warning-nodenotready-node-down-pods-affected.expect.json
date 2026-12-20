@@ -1,0 +1,10 @@
+{
+  "name": "warning-nodenotready-node-down-pods-affected",
+  "description": "A node stays NotReady and its pod, not ready, gets NodeNotReady events.",
+  "root": "node//n1",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/service-a"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "own-log-config-edit-upstream-wins",
+  "description": "A ConfigMap edit breaks the file a new app mounts; the pods exit with \"invalid configuration\". The edit, not the log line, is the cause.",
+  "root": "configmap/shop/frontend-config",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/frontend",
+    "node//n1"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "startup-budget-short-one-replica-restarts-once-quiet",
+  "description": "One new replica is killed once by a startup probe that allows 30s and starts fine on its second run; the other replicas are ready.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "30m0s"
+}

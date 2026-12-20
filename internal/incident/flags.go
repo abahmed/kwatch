@@ -45,7 +45,19 @@ type Delivery struct {
 	// coming back was decided (see pagesFlapper). Persisted, so a
 	// restart does not allow a second one.
 	flapPaged bool
+	// recurring: the incident came back RecurringReturns times in its
+	// run of returns and now alerts quietly (see recurring.go).
+	// recurringSaid: the one message that says so was decided.
+	// Both are persisted.
+	recurring, recurringSaid bool
 }
+
+// Recurring reports an incident that keeps coming back: its returns
+// are short updates of its thread and lines of the digest.
+func (d *Delivery) Recurring() bool { return d.recurring }
+
+// MarkRecurring marks the incident as one that keeps coming back.
+func (d *Delivery) MarkRecurring() { d.recurring = true }
 
 // Demoted reports an incident that fell to the digest tier after it was
 // announced above it: its thread is still open.

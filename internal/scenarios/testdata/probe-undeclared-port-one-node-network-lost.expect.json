@@ -1,0 +1,13 @@
+{
+  "name": "probe-undeclared-port-one-node-network-lost",
+  "description": "A probe on an undeclared admin port works on two nodes and times out on the third, where other workloads also time out dialing the cache.",
+  "root": "node//n3",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/service-a",
+    "service/shop/cache",
+    "zone//zone-a"
+  ],
+  "ambiguous": true
+}

@@ -54,6 +54,7 @@ Each line matches the package's `doc.go`.
 | `internal/license` | Verifies Pro license keys and activation leases offline; no network I/O. |
 | `internal/safego` | Runs work so that a panic cannot end the process. |
 | `internal/format`, `internal/ratelimit`, `internal/clock` | Pure text helpers, the rate-limit error type, the time dependency. |
+| `internal/observe` | Pro read-only clients for the cluster's Prometheus-compatible and Loki APIs, and detection of the in-cluster Services that serve them. A leaf: bounded reads, no kwatch imports. |
 | `internal/alertmanager` | Pro receiver for Alertmanager webhooks: auth, limits, label mapping, workload resolution, dedup. |
 | `internal/mcp` | Pro read-only MCP endpoint at `/mcp` on the dashboard listener. Its tools read the dashboard's own GET endpoints. |
 | `internal/audit` | One JSON line per incident decision, for offline scoring. |

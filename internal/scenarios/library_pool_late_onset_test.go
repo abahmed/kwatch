@@ -36,6 +36,10 @@ func oldFailuresBeforePoolFails() scenario {
 				"nodepool//" + latePool},
 			MaxMessages: 3, Alone: true,
 			Tail: duration(10 * time.Minute),
+			MustNotBlame: []string{
+				"node//n1", "node//n2", "deployment/web/api-service",
+				"deployment/web/job-runner", "deployment/web/report",
+			},
 		},
 		build: buildOldFailuresBeforePoolFails,
 	}

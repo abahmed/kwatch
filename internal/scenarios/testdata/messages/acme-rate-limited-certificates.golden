@@ -9,12 +9,16 @@
 | - Certificate **shop-tls-3** (**shop**) — not ready (`too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`)
 |
 | *Each one alerts on its own when it changes or resolves.*
-10:11:15 settled
-🟠 Ingress shop in shop (prod-eu-1) is failing because secret shop-tls does not exist. Fix: renew or replace the TLS secret of ingress/shop (now shop-tls). To see where the pods use the Secret and which keys they expect from it, run kubectl get pods -o yaml -n shop | grep -n -B2 -E '(name|secretName): shop-tls$'
-🟠 Ingress shop in shop (prod-eu-1) is failing because secret shop-tls does not exist.
-| 🟠 Ingress **shop** in **shop** (**prod-eu-1**) is failing because secret **shop-tls** does not exist.
-| Fix: renew or replace the TLS secret of ingress/shop (now **shop-tls**).
-| To see where the pods use the Secret and which keys they expect from it, run
+10:10:00 material change
+🟠 Certificate shop-tls-1 in shop (prod-eu-1) is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Also changed before it broke: certificate shop-tls-1 was created at 10:02 UTC. Ingress shop has no certificate for HTTPS: its TLS Secret shop-tls does not exist.
+Related alerts: 1 missing reference
+To see the object's state and events, run kubectl describe certificate shop-tls-1 -n shop
+🟠 Certificate shop-tls-1 in shop (prod-eu-1) is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…".
+| 🟠 Certificate **shop-tls-1** in **shop** (**prod-eu-1**) is not ready: `too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…`.
+| Also changed before it broke: certificate **shop-tls-1** was created at 10:02 UTC.
+| Ingress **shop** has no certificate for HTTPS: its TLS Secret shop-tls does not exist.
+| Related alerts: 1 missing reference
+| To see the object's state and events, run
 | ```
-| kubectl get pods -o yaml -n shop | grep -n -B2 -E '(name|secretName): shop-tls$'
+| kubectl describe certificate shop-tls-1 -n shop
 | ```

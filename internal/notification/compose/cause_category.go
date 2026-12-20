@@ -41,6 +41,7 @@ const (
 	categoryBudget        = "a disruption budget"
 	categoryNamespace     = "a namespace being deleted"
 	categorySharedError   = "an error several workloads share"
+	categoryOwnSetup      = "its own setup"
 	// categoryOther is the category of a row this table does not know.
 	categoryOther = "a related object"
 )
@@ -54,9 +55,10 @@ var causeCategories = map[string]string{
 	"account-missing-at-create":             categoryAccount,
 	"admission-policy-denies":               categoryAdmission,
 	"apiserver-unavailable":                 categoryControlPlane,
+	"apiserver-throttles-clients":           categoryControlPlane,
+	"owner-fills-pod-slots":                 categoryShortage,
 	"component-pod-etcd":                    categoryControlPlane,
 	"component-pod-kube-scheduler":          categoryControlPlane,
-	"component-pod-kube-controller-manager": categoryControlPlane,
 	"apiservice-backend-missing":            categoryControlPlane,
 	"apiservice-unavailable":                categoryControlPlane,
 	"autoscaling-limit":                     categoryScaling,
@@ -81,6 +83,7 @@ var causeCategories = map[string]string{
 	"conversion-webhook-down":               categoryAdmission,
 	"claim-pins-pod":                        categoryStorage,
 	"cluster-dns-failing":                   categoryDNS,
+	"cluster-dns-fails-probe":               categoryDNS,
 	"dns-servers-not-resolving":             categoryDNS,
 	"dns-config-changed":                    categoryConfigChange,
 	"dns-service-changed":                   categoryConfigChange,
@@ -90,12 +93,13 @@ var causeCategories = map[string]string{
 	"config-missing-or-changed":             categoryMissingConfig,
 	"configmap-missing-or-changed":          categoryMissingConfig,
 	"controller-failing":                    categoryController,
-	"controller-failing-condition":          categoryController,
 	"custom-resource-failing":               categoryController,
 	"ephemeral-limit-too-low":               categoryResourceLimit,
 	"etcd-unavailable":                      categoryControlPlane,
 	"external-endpoint-failing":             categoryExternal,
 	"external-endpoint-unreachable":         categoryExternal,
+	"external-endpoint-unready-callers":     categoryExternal,
+	"external-endpoint-unavailable-callers": categoryExternal,
 	"finalizer-handler-stopped":             categoryFinalizer,
 	"finalizer-unhandled":                   categoryFinalizer,
 	"helper-container-blocks-pod":           categoryHelper,
@@ -107,6 +111,7 @@ var causeCategories = map[string]string{
 	"limit-range-rejects":                   categoryAdmission,
 	"liveness-kills-before-ready":           categoryProbe,
 	"log-names-dependency":                  categoryDependency,
+	explain.OwnLogRow:                       categoryOwnSetup,
 	"liveness-shorter-than-start":           categoryProbe,
 	"memory-limit-too-low":                  categoryMemoryLimit,
 	"memory-over-request":                   categoryMemoryLimit,
@@ -147,6 +152,10 @@ var causeCategories = map[string]string{
 	"rbac-change":                           categoryPermissions,
 	"registry-refuses":                      categoryImagePull,
 	"webhook-injects-image":                 categoryImagePull,
+	explain.RuleWebhookInjectsRefused:       categoryAdmission,
+	explain.RuleProducerFailing:             categoryMissingConfig,
+	explain.RuleToolDependencyFailing:       categoryDependency,
+	explain.RuleToolControllerDown:          categoryDependency,
 	"resource-claim-unallocated":            categoryShortage,
 	"rollout":                               categoryRollout,
 	"routed-missing":                        categoryMissingDep,

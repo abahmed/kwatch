@@ -19,6 +19,9 @@ const (
 	MaxSessionLifetime = 7 * 24 * time.Hour
 	// MaxSignInHelp bounds the sign-in help text, in characters.
 	MaxSignInHelp = 500
+	// DefaultSessionLifetime is the sign-in length when
+	// dashboard.sessionLifetime is empty.
+	DefaultSessionLifetime = 12 * time.Hour
 )
 
 // Lifetime is how long a dashboard sign-in lasts: the parsed

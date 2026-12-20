@@ -24,7 +24,8 @@ func scoreSpecificity(v *view, c *candidate) outcome {
 	named, byLookup := 0, 0
 	for _, effect := range effects {
 		if mentionsAny(v.specificityText(c, effect), names) ||
-			v.errorNamesBlockedCall(c, effect) {
+			v.errorNamesBlockedCall(c, effect) ||
+			v.errorNamesDriver(c.id, effect) {
 			named++
 			if hasSignal(SignalDNS, v.errorText(effect)) {
 				byLookup++

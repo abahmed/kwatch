@@ -43,8 +43,8 @@ func mapShop(t *testing.T) (*testModel, map[string]inventory.EntityID) {
 	tm.relate(ids["rs"], inventory.OwnedBy, ids["deploy"])
 	tm.relate(ids["dbpod"], inventory.OwnedBy, ids["sts"])
 	tm.relate(ids["ing"], inventory.RoutesTo, ids["svc"])
-	tm.relate(ids["svc"], inventory.Selects, ids["pod"])
-	tm.relate(ids["db"], inventory.Selects, ids["dbpod"])
+	tm.selects(ids["svc"], ids["pod"])
+	tm.selects(ids["db"], ids["dbpod"])
 	tm.relate(ids["pod"], inventory.Calls, ids["db"], ids["hidden"])
 	tm.relate(ids["pod"], inventory.RunsOn, ids["node"])
 	return tm, ids

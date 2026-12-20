@@ -16,7 +16,7 @@ core.detection.storage|runtime|Detect claim, volume and attachment failures||pro
 core.storage.usage|runtime|Detect volumes nearly full|core.detection.storage|pro
 core.detection.network|runtime|Detect Service, Ingress and NetworkPolicy failures||pro
 core.detection.admission|runtime|Detect admission webhook and policy failures||pro
-core.detection.certificates|runtime|Detect expiring and invalid TLS certificates||pro
+core.detection.certificates|runtime|Detect expired, expiring and invalid TLS certificates||pro
 core.detection.quota|runtime|Detect exhausted ResourceQuotas and LimitRange rejections||pro
 core.detection.custom-resources|runtime|Detect failing conditions on custom and built-in resources||pro
 core.detection.control-plane|runtime|Check API server, etcd, DNS, scheduler and controller-manager||pro
@@ -28,6 +28,7 @@ analysis.shared-factors|runtime|Suspect a node that workloads failing together s
 analysis.changes|runtime|Relate incidents to recent changes and who made them|analysis.root-cause|pro
 analysis.impact|runtime|Show which workloads and services an incident affects|analysis.root-cause|pro
 analysis.investigation|runtime|Attach a redacted log excerpt to announcements||pro
+analysis.observability|runtime|Add metric history and logs from the cluster's Prometheus-compatible and Loki backends to the evidence|analysis.investigation|pro
 incidents.noise-control|runtime|Settle, group related alerts into one incident and send only material changes|analysis.root-cause|community
 incidents.flapping|runtime|Recognise flapping and routine recurring incidents|incidents.noise-control|pro
 incidents.startup-summary|startup|Summarise pre-existing incidents once at cold start||pro
@@ -47,3 +48,4 @@ delivery.heartbeat|runtime|Ping an external monitor so it notices when kwatch st
 security.rbac-audit|runtime|Report missing permissions||community
 alertmanager-receiver|runtime|Receive Alertmanager alerts and attach them to the incident of the workload they name|analysis.root-cause|pro
 dashboard.mcp|runtime|Serve read-only incident tools to MCP clients on the dashboard listener|analysis.root-cause|pro
+dashboard.sso|runtime|Sign in to the dashboard with an OpenID Connect provider or an authenticating proxy||pro

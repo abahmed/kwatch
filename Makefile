@@ -83,11 +83,17 @@ ALERT_QUALITY_ABLATION_TEST := $(GOTEST) -count=1 -timeout 600s \
 # the scenario replay.
 TEST_TIMEOUT ?= 30m
 # The scenario gate replays every labelled scenario under -race and grows
-# with the corpus, so it gets its own, longer limit.
+# with the corpus, so it gets its own, longer limit. The staging day is
+# one replay of every scenario in a single log, so the gates shard cannot
+# be split further and takes as long as that replay does.
 SCENARIOS_TIMEOUT ?= 50m
 # SCENARIOS_FILTER picks a shard, e.g. -run '^TestScorecardGates$$' or
-# -skip '^TestScorecardGates$$'; CI runs the two shards in parallel.
+# -skip '^TestScorecardGates$$'; CI runs the shards in parallel (see the scenarios job in ci.yml).
 SCENARIOS_FILTER ?=
+# SCENARIOS_RACE is -race by default. The gates shard clears it: its
+# long serial staging and storms replays are 5-10x slower under the race
+# detector, while the replays shard and unit tests keep -race coverage.
+SCENARIOS_RACE ?= -race
 
 help:
 	@echo "kwatch Makefile"
@@ -183,7 +189,7 @@ coverage-check: coverage
 scenarios-gate:
 	@mkdir -p $(dir $(ALERT_QUALITY_REPORT))
 	KWATCH_SCORECARD_GATE=1 $(ALERT_QUALITY_ENV) \
-		$(GOTEST) -race -count=1 -timeout $(SCENARIOS_TIMEOUT) \
+		$(GOTEST) $(SCENARIOS_RACE) -count=1 -timeout $(SCENARIOS_TIMEOUT) \
 		$(SCENARIOS_FILTER) ./internal/scenarios/
 
 verify-core: build vet lint coverage-check verify-latency line-check \
@@ -218,13 +224,17 @@ verify-fast:
 # 5,000 pods and the memory budget. The race detector slows the engine
 # several times over, so the lag test skips under -race and both run here
 # once more without it, after the race run. The soak test measures the heap
-# of a simulated day, which -race inflates, so it runs here only.
+# of a simulated day, which -race inflates, so it runs here only. The scale
+# budget replays a 500-node, 15,000-pod cluster and enforces the budgets of
+# internal/scenarios/scale_budget_test.go (heap, allocations, look CPU and
+# state file size).
 LATENCY_LAG := TestEngineDecisionLagAt5000Pods
 LATENCY_MEMORY := TestMemoryBudget.*
 LATENCY_SOAK := TestSoakHeapPlateaus
+LATENCY_SCALE := TestScaleBudget
 verify-latency:
 	$(GOTEST) -count=1 -timeout $(TEST_TIMEOUT) \
-		-run '$(LATENCY_LAG)|$(LATENCY_MEMORY)|$(LATENCY_SOAK)' \
+		-run '$(LATENCY_LAG)|$(LATENCY_MEMORY)|$(LATENCY_SOAK)|$(LATENCY_SCALE)' \
 		./internal/pipeline/ ./internal/app/ ./internal/scenarios/
 
 # Serialized race run for workstream or release milestones.
@@ -298,7 +308,9 @@ verify-catalogs:
 	$(GOCMD) run ./cmd/featurecatalog -output "$$tmp/feature.tsv" && \
 	cmp deploy/feature-catalog.tsv "$$tmp/feature.tsv" && \
 	$(GOCMD) run ./cmd/providercatalog -output "$$tmp/provider.tsv" && \
-	cmp deploy/provider-catalog.tsv "$$tmp/provider.tsv"
+	cmp deploy/provider-catalog.tsv "$$tmp/provider.tsv" && \
+	$(GOCMD) run ./cmd/accesscatalog -output "$$tmp/access.tsv" && \
+	cmp deploy/access.tsv "$$tmp/access.tsv"
 
 # Go lines added since the merge base with BASE (committed, staged and
 # unstaged) plus untracked Go files must fit in 80 columns.

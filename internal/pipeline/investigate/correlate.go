@@ -184,8 +184,7 @@ func describeTarget(model inventory.Reader, id inventory.EntityID) string {
 	if ready, ok := modelEndpoints(model, id); ok {
 		text += ", " + strconv.Itoa(ready) + " ready endpoints"
 	}
-	selected := relatedOf(model, id, inventory.Selects, inventory.Outgoing,
-		kube.KindPod)
+	selected := kube.SelectedPodsOf(model, id)
 	return text + ", selects " + strconv.Itoa(len(selected)) + " pods"
 }
 

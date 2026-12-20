@@ -1,0 +1,7 @@
+{
+  "name": "quota-surge-refused-once-then-admitted",
+  "description": "A rolling update's surge pod is refused once by a full quota, then admitted as an old pod ends.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "30m0s"
+}

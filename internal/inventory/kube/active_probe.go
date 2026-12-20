@@ -2,6 +2,7 @@ package kube
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -57,6 +58,14 @@ type ActiveProbeConfig struct {
 	// AutoDependencies probes, over TCP, every external endpoint a pod
 	// in scope is configured to call (see podDependencies).
 	AutoDependencies bool
+	// DependencyTLS also handshakes TLS with the dependencies on a TLS
+	// port (see secureDependency).
+	DependencyTLS bool
+	// SlowConnect is the connect time past which a dependency is slow;
+	// zero turns it off.
+	SlowConnect time.Duration
+	// TLSRoots verifies the peers' certificates; nil uses the system's.
+	TLSRoots         *x509.CertPool
 	Excluded         map[string]bool
 	Interval         time.Duration
 	Timeout          time.Duration
@@ -249,16 +258,22 @@ func (p *ActiveProber) dependencyTargets() (
 }
 
 // checkDependency opens one TCP connection to the endpoint named
-// "host:port" and records the result on the endpoint entity.
+// "host:port" and records the result on the endpoint entity: whether it
+// connected, how long that took and, when TLS probing is on, how the
+// handshake went.
 func (p *ActiveProber) checkDependency(
 	ctx context.Context, endpoint inventory.EntityID,
 ) inventory.Observation {
 	probeCtx, cancel := context.WithTimeout(ctx, p.cfg.Timeout)
 	defer cancel()
 	start := p.cfg.Now()
-	err := closeDialed(p.dependencyDial(probeCtx, "tcp", endpoint.Name))
-	observation := probeObservation(endpoint, p.cfg.Now(),
-		p.cfg.Now().Sub(start), err)
+	conn, err := p.dependencyDial(probeCtx, "tcp", endpoint.Name)
+	latency := p.cfg.Now().Sub(start)
+	state := ""
+	if err == nil {
+		state, err = p.secureDependency(probeCtx, conn, endpoint.Name)
+	}
+	observation := probeObservation(endpoint, p.cfg.Now(), latency, err)
 	if errors.Is(err, errBlockedAddress) {
 		// Not an outage of the dependency: kwatch refused to dial it.
 		delete(observation.Attributes, AttrHealthy)
@@ -268,5 +283,6 @@ func (p *ActiveProber) checkDependency(
 	}
 	observation.Source = dependencyProbeSource
 	p.stampLimits(&observation)
+	p.stampDependencyLimits(&observation, state)
 	return observation
 }

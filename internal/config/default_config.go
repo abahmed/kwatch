@@ -14,6 +14,7 @@ func DefaultConfig() *Config {
 		ResyncSeconds: 300,
 		// Old problems age out after 30 days (incident/old_problem.go).
 		OldProblemDays: 30,
+		CertExpiryDays: 14,
 		Maintenance: MaintenanceConfig{
 			Enabled:         true,
 			Annotation:      "kwatch.dev/maintenance",
@@ -21,7 +22,7 @@ func DefaultConfig() *Config {
 		},
 		ActiveProbeMonitor: ActiveProbeMonitor{
 			IntervalSeconds: 30, TimeoutSeconds: 5,
-			FailureThreshold: 3,
+			FailureThreshold: 3, DependencySlowMs: 1000,
 		},
 		Upgrader: Upgrader{DisableUpdateCheck: false},
 		WeeklySummary: WeeklySummary{

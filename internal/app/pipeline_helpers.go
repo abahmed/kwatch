@@ -21,7 +21,7 @@ func (p *pipelineBuild) newInvestigator() investigate.Investigator {
 	}
 	client := p.deps.clients.Kubernetes
 	logs := kube.LogReader{Client: client}
-	return investigate.NewInvestigator(investigate.Sources{
+	sources := investigate.Sources{
 		Model:       p.model,
 		Logs:        logs.Lines,
 		CurrentLogs: logs.CurrentLines,
@@ -33,7 +33,13 @@ func (p *pipelineBuild) newInvestigator() investigate.Investigator {
 			p.clock.Now).Check,
 		LogsOff: !p.deps.runtime.Application().InvestigationLogs,
 		Now:     p.clock.Now,
-	})
+		// The engine is built after the investigator; see evidence.
+		Evidence: p.submitEvidence,
+	}
+	if d := p.observer(); d != nil {
+		sources.Metrics, sources.BackendLogs = d.QueryRange, d.ReadLogs
+	}
+	return investigate.NewInvestigator(sources)
 }
 
 // newStatsPoller builds the kubelet stats poller of the nodes the model

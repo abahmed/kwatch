@@ -299,6 +299,19 @@ const ChangeOnlyMaxConfidence = ConfidenceLikely - 0.01
 // the release is a suspect, worded "possibly".
 const ReleaseUnclaimedMaxConfidence = ConfidenceLikely - 0.01
 
+// LimitHitWeight is what a reading of memory use near the limit adds
+// to a memory limit blamed for an OOM kill, and LimitHitShare the
+// share of the limit a run must have used for it to count.
+const (
+	LimitHitWeight = 0.05
+	LimitHitShare  = 0.9
+)
+
+// MemoryLimitUnprovenMaxConfidence caps a memory limit blamed for an
+// OOM kill that has no supporting evidence but the kill: it is stated
+// as likely, never as certain.
+const MemoryLimitUnprovenMaxConfidence = rootcause.High - 0.01
+
 // CorrelatedCap is the most that the timing, change and outcome
 // scorers add together: they all read that something changed before
 // the failures began, so three agreeing readings are not three

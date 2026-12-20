@@ -35,3 +35,37 @@ func TestLevelOfIgnoresRivals(t *testing.T) {
 		t.Error("LevelOf does not follow High and Likely")
 	}
 }
+
+// What kwatch saw of the root is recorded, not corroboration: a cause
+// with nothing else is still unconfirmed at the possible level.
+func TestObservedRootIsNoCorroboration(t *testing.T) {
+	cause := &CauseRecord{Score: 0.3, Proof: []Proof{{
+		Code: ProofRootObserved, Supports: true}}}
+	if Confirmed(cause) {
+		t.Error("an observed root alone confirmed a possible cause")
+	}
+	cause.Proof = append(cause.Proof, Proof{Supports: true})
+	if !Confirmed(cause) {
+		t.Error("a supporting proof no longer confirms")
+	}
+}
+
+// Weights that sum to 0.5 can come out a rounding error below it.
+func TestLevelOfReadsARoundingMissAsTheThreshold(t *testing.T) {
+	for _, c := range []struct {
+		score float64
+		want  Level
+	}{
+		{0.49999999999999994, LevelLikely},
+		{0.6999999999999999, LevelHigh},
+		{0.4999, LevelPossible},
+		{0.6999, LevelLikely},
+	} {
+		if got := LevelOf(c.score); got != c.want {
+			t.Errorf("score %v: got %q, want %q", c.score, got, c.want)
+		}
+	}
+	if !AtLeast(0.49999999999999994, Likely) || AtLeast(0.499, Likely) {
+		t.Error("AtLeast must absorb rounding only")
+	}
+}

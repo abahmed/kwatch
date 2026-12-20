@@ -15,7 +15,8 @@ import (
 // kill by the container's own limit.
 func nodeOOMScenarios() []scenario {
 	return []scenario{oomByNode(), oomAtOwnLimitDuringNodeOOM(),
-		oomByOvercommittedNode(), limitsOvercommittedQuiet()}
+		oomByOvercommittedNode(), limitsOvercommittedQuiet(),
+		oomOvercommittedNoPressure(), oomOwnLimitOnOvercommittedNode()}
 }
 
 // oomByNode: the node's kernel kills api at 180Mi of its 512Mi limit

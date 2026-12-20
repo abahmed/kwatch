@@ -1,0 +1,8 @@
+{
+  "name": "spot-interruption-no-capacity-told",
+  "description": "A spot node is interrupted and removed; the replacement pod stays unschedulable for twenty minutes.",
+  "root": "node//n2",
+  "tier": "notify",
+  "maxMessages": 3,
+  "tail": "10m0s"
+}

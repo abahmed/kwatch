@@ -1,0 +1,13 @@
+{
+  "name": "policy-applied-before-startup-panic",
+  "description": "A caller-excluding NetworkPolicy is created a minute before the caller crashes on a startup panic that names no network call.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "networkpolicy/shop/payments-ingress",
+    "deployment/shop/payments",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

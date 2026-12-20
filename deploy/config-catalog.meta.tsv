@@ -1,5 +1,6 @@
 # kwatch config metadata v1
 resyncSeconds|Performance|Periodic safety resync interval in seconds; zero keeps event-driven mode, otherwise at least 30.|active|
+certExpiryDays|Alerts|Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off.|active|
 oldProblemDays|Performance|Days after which a problem kwatch found already there is old: a low one opens no issue and is only counted, one that needs attention is lowered to Low; zero turns it off.|active|
 namespaces|Scope|Comma-separated namespaces to watch; leave empty to watch every namespace.|active|
 namespaceSelector|Scope|Pro only. Kubernetes label selector used to choose namespaces.|active|
@@ -16,6 +17,8 @@ activeProbeMonitor.failureThreshold|Monitors|Pro only. Consecutive probe failure
 activeProbeMonitor.autoServices|Monitors|Pro only. Probe discoverable Service ports automatically; opt in to avoid unexpected traffic.|active|
 activeProbeMonitor.excludeNamespaces|Monitors|Pro only. Namespaces automatic Service probing skips, for default-deny ingress that does not admit kwatch.|active|
 activeProbeMonitor.autoDependencies|Monitors|Pro only. Probe the endpoints outside the cluster that pod environments name, over TCP; a refused dependency explains its callers.|active|
+activeProbeMonitor.dependencyTLS|Monitors|Pro only. Also start a TLS handshake (a ClientHello, no application bytes) with the probed dependencies on a TLS port, so an expired or mismatched certificate is seen from kwatch's pod.|active|
+activeProbeMonitor.dependencySlowMs|Monitors|Pro only. Connect time in milliseconds past which a probed dependency counts as slow from kwatch's pod; zero turns it off.|active|
 activeProbeMonitor.http|Monitors|Pro only. JSON array of HTTP probe targets with optional paths, headers, and latency limits.|active|
 activeProbeMonitor.tcp|Monitors|Pro only. JSON array of TCP probe targets.|active|
 activeProbeMonitor.dns|Monitors|Pro only. JSON array of DNS probe targets.|active|
@@ -49,6 +52,37 @@ dashboard.tlsCertFile|Security|Certificate file kwatch serves on the dashboard p
 dashboard.tlsKeyFile|Security|Key file for dashboard.tlsCertFile.|active|
 dashboard.sessionLifetime|Security|How long a dashboard sign-in lasts, as a duration between 15m and 168h (7 days); empty keeps 12h.|active|
 dashboard.signInHelp|Operations|Plain text the sign-in page shows above the link on getting the password (escaped, at most 500 characters).|active|
+dashboard.auth.password.enabled|Security|Sign in with the shared dashboard password; false (only with oidc or proxy enabled) turns it off. Default true.|active|
+dashboard.auth.proxy.enabled|Security|Pro only. Accept the user a trusted authenticating proxy names (needs dashboard.trustedProxies and an allow rule); off by default.|active|
+dashboard.auth.proxy.mode|Security|assertion (a signed JWT the proxy adds; preferred) or header (a plain header; needs single-address dashboard.trustedProxies, and a proxy that overwrites the header).|active|
+dashboard.auth.proxy.header|Security|Header that carries the proxy's signed assertion, or in header mode the user's email.|active|
+dashboard.auth.proxy.jwksURL|Security|Where the assertion's signing keys are published (Cloudflare Access, Google IAP); needs audience.|active|
+dashboard.auth.proxy.keyURL|Security|Public key address with {kid} in it, for AWS ALB assertions; needs signer and audience.|active|
+dashboard.auth.proxy.issuer|Security|Issuer the assertion must carry; checked when set.|active|
+dashboard.auth.proxy.audience|Security|Audience the assertion must carry (for an AWS ALB, the OIDC client ID); required with jwksURL and with keyURL.|active|
+dashboard.auth.proxy.signer|Security|AWS ALB load balancer ARN the assertion must be signed by; required with keyURL, with audience.|active|
+dashboard.auth.proxy.emailClaim|Security|Assertion claim that holds the email address; default email.|active|
+dashboard.auth.proxy.nameClaim|Security|Assertion claim that holds the display name; default name.|active|
+dashboard.auth.proxy.groupsClaim|Security|Assertion claim that holds the groups; default groups.|active|
+dashboard.auth.proxy.nameHeader|Security|Header that holds the display name in header mode.|active|
+dashboard.auth.proxy.groupsHeader|Security|Header that holds comma-separated groups in header mode.|active|
+dashboard.auth.proxy.secretHeader|Security|Header the proxy adds with a shared secret; a request without it names nobody. Set with secret.|active|
+dashboard.auth.proxy.secret|Security|Shared secret the proxy sends in secretHeader, as a ${file:/path} reference (or KWATCH_DASHBOARD_PROXY_SECRET).|active|
+dashboard.auth.oidc.enabled|Security|Pro only. Sign people in with an OpenID Connect provider (Authorization Code with PKCE); off by default.|active|
+dashboard.auth.oidc.name|Security|Provider name on the sign-in button (Sign in with NAME); default SSO.|active|
+dashboard.auth.oidc.issuer|Security|OpenID Connect issuer URL (https); discovery reads its .well-known/openid-configuration.|active|
+dashboard.auth.oidc.clientID|Security|OAuth client ID registered with the provider.|active|
+dashboard.auth.oidc.clientSecret|Security|OAuth client secret as a ${file:/path} reference to a mounted Secret (or KWATCH_DASHBOARD_OIDC_CLIENT_SECRET); empty for a public PKCE client.|active|
+dashboard.auth.oidc.redirectURL|Security|Address people reach kwatch at plus /auth/oidc/callback; register it with the provider.|active|
+dashboard.auth.oidc.scopes|Security|OAuth scopes requested; default openid, email and profile. Add groups where the provider needs it.|active|
+dashboard.auth.oidc.emailClaim|Security|ID token claim that holds the email address; default email.|active|
+dashboard.auth.oidc.nameClaim|Security|ID token claim that holds the display name; default name.|active|
+dashboard.auth.oidc.groupsClaim|Security|ID token claim that holds the groups; default groups.|active|
+dashboard.auth.oidc.hostedDomain|Security|Google Workspace domain the ID token hd claim must name; empty checks nothing.|active|
+dashboard.auth.allow.emails|Security|Email addresses allowed to sign in with oidc or proxy (case-insensitive).|active|
+dashboard.auth.allow.domains|Security|Email domains allowed to sign in with oidc or proxy (exact, case-insensitive).|active|
+dashboard.auth.allow.groups|Security|Provider groups allowed to sign in with oidc or proxy (case-sensitive).|active|
+dashboard.auth.sessionLifetime|Security|How long a single sign-on session lasts at most, as a duration between 15m and 168h; empty keeps dashboard.sessionLifetime.|active|
 alertmanager.enabled|Operations|Receive Alertmanager alerts on a separate listener and attach each to the incident of the workload it names; Pro only, off by default.|active|
 alertmanager.port|Operations|Port for the Alertmanager receiver; must not equal healthCheck.port or dashboard.port.|active|
 alertmanager.token|Security|Bearer token Alertmanager sends, at least 24 characters; required when the receiver is on. Use ${file:/path} to read it from a mounted Secret.|active|
@@ -88,3 +122,15 @@ weeklySummary.day|Operations|Day of the week the weekly summary is sent, in week
 weeklySummary.hour|Operations|Hour of the day the weekly summary is sent, 0 to 23, in weeklySummary.timezone.|active|
 weeklySummary.timezone|Operations|IANA zone for the weekly summary day and hour, for example Europe/Berlin; times inside the message stay UTC.|active|
 weeklySummary.channel|Operations|Name of the one configured alert channel that gets the weekly summary; empty uses the first configured channel.|active|
+observability.disabled|Scope|Turn off detection of the cluster's metrics and log backends and every read of them; Pro only.|active|
+observability.metrics.url|Scope|Base URL of a Prometheus-compatible API (Prometheus, Thanos, Mimir, Cortex, VictoriaMetrics); empty looks for one in the cluster. Pro only.|active|
+observability.metrics.pathPrefix|Scope|Path before the metrics API, such as /prometheus for Mimir.|active|
+observability.metrics.tenant|Scope|Tenant sent as the X-Scope-OrgID header to the metrics backend.|active|
+observability.metrics.tokenFile|Security|Path of a mounted file holding a bearer token for the metrics backend; read on every request.|active|
+observability.logs.url|Scope|Base URL of a Loki API; empty looks for one in the cluster. Pro only.|active|
+observability.logs.pathPrefix|Scope|Path before the Loki API.|active|
+observability.logs.tenant|Scope|Tenant sent as the X-Scope-OrgID header to the log backend.|active|
+observability.logs.tokenFile|Security|Path of a mounted file holding a bearer token for the log backend; read on every request.|active|
+observability.logs.labels.namespace|Scope|Stream label that holds the namespace, when kwatch cannot find it (default namespace or k8s_namespace_name).|active|
+observability.logs.labels.pod|Scope|Stream label that holds the pod name; set together with the namespace label.|active|
+observability.logs.labels.container|Scope|Stream label that holds the container name.|active|

@@ -42,7 +42,8 @@ func (p *Incident) resetBackoff(why Reason) {
 // isNews reports a decision that tells something new about the problem.
 func isNews(why Reason) bool {
 	switch why {
-	case ReasonReminder, ReasonIntroduced, ReasonTierLowered:
+	case ReasonReminder, ReasonIntroduced, ReasonTierLowered,
+		ReasonStillReturning:
 		return false
 	}
 	return true

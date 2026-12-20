@@ -132,7 +132,7 @@ func (r *Resolver) found(id inventory.EntityID) Resolution {
 // selected pods share one.
 func (r *Resolver) foundService(id inventory.EntityID) Resolution {
 	res := Resolution{Object: id, Chain: []inventory.EntityID{id}}
-	pods := r.model.Related(id, inventory.Selects, inventory.Outgoing)
+	pods := kube.SelectedPodsOf(r.model, id)
 	if len(pods) > maxServicePods {
 		pods = pods[:maxServicePods]
 	}

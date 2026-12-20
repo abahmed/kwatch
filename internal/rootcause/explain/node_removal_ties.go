@@ -25,6 +25,20 @@ type formerRelations interface {
 // own node (its sandbox, image or volume), which no removal elsewhere
 // explains, whatever its timing.
 func (v *view) removalTouches(pod, node inventory.EntityID) bool {
+	if v.ranThere(pod, node) {
+		return true
+	}
+	if len(v.s.Model.Related(pod, inventory.RunsOn,
+		inventory.Outgoing)) > 0 {
+		return false
+	}
+	reason, ok := v.schedulerVerdict(pod)
+	return ok && strings.HasPrefix(reason, "Insufficient")
+}
+
+// ranThere reports a pod that ran on node, or replaces a pod of its
+// owner that ran there: what was on the node, not only room it had.
+func (v *view) ranThere(pod, node inventory.EntityID) bool {
 	if v.runsOn(pod, node) || v.ranOn(pod, node) {
 		return true
 	}
@@ -33,12 +47,29 @@ func (v *view) removalTouches(pod, node inventory.EntityID) bool {
 			return true
 		}
 	}
-	if len(v.s.Model.Related(pod, inventory.RunsOn,
-		inventory.Outgoing)) > 0 {
+	return v.hostedBy(pod, node)
+}
+
+// hostedBy reports a pod whose owner had pods on a node that was removed,
+// as the node's tombstone says (kube.AttrNodeHosted). It is what is left
+// of the pods' own deletions after a restart, which does not keep them.
+func (v *view) hostedBy(pod, node inventory.EntityID) bool {
+	gone, ok := v.s.Model.(goneAttributes)
+	if !ok {
 		return false
 	}
-	reason, ok := v.schedulerVerdict(pod)
-	return ok && strings.HasPrefix(reason, "Insufficient")
+	hosted, ok := gone.GoneAttribute(node, kube.AttrNodeHosted)
+	if !ok {
+		return false
+	}
+	keys := strings.Fields(hosted.AsText())
+	for _, owner := range v.s.Model.Related(pod, inventory.OwnedBy,
+		inventory.Outgoing) {
+		if slices.Contains(keys, owner.String()) {
+			return true
+		}
+	}
+	return false
 }
 
 // ranOn reports a pod deleted in the window that ran on node when it

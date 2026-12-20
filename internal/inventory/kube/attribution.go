@@ -57,6 +57,9 @@ func Attribute(obj any, created bool) Attribution {
 		Actor: actor, App: GitOpsApp(meta), Revision: Revision(obj),
 		Cause: evidenceText(meta.GetAnnotations()[changeCauseAnnotation]),
 	}
+	if created && out.Cause == "" {
+		out.Cause = restoredBy(meta)
+	}
 	out.Repo, out.Commit = changeSource(obj)
 	if created {
 		out.At = meta.GetCreationTimestamp().Time
@@ -82,6 +85,29 @@ func latestSpecTime(meta metav1.Object) time.Time {
 		return entries[index].Time.Time
 	}
 	return time.Time{}
+}
+
+// Labels Velero puts on every object it restores. They stay on the
+// object for good, so they say how it came to exist, never who wrote a
+// later change: only a creation is attributed by them.
+const (
+	veleroRestoreLabel = "velero.io/restore-name"
+	veleroBackupLabel  = "velero.io/backup-name"
+)
+
+// restoredBy words how a Velero restore made meta, or returns "" when
+// meta does not carry its restore label.
+func restoredBy(meta metav1.Object) string {
+	labels := meta.GetLabels()
+	restore := labels[veleroRestoreLabel]
+	if restore == "" {
+		return ""
+	}
+	out := "restored by Velero restore " + evidenceText(restore)
+	if backup := labels[veleroBackupLabel]; backup != "" {
+		out += " from backup " + evidenceText(backup)
+	}
+	return out
 }
 
 // GitOps markers, from the tools' documented labels and annotations.

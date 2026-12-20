@@ -29,9 +29,10 @@ func scoreCoverage(v *view, c *candidate) outcome {
 	if len(dependents) < CoverageMinDependents {
 		return outcome{}
 	}
+	unready := callsFromUnready(c)
 	failing := 0
 	for _, id := range dependents {
-		if v.unitFailing(id) {
+		if v.unitFailing(id) || unready && v.runningUnready(id) {
 			failing++
 		}
 	}

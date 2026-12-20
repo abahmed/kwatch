@@ -85,6 +85,9 @@ type DynamicSource struct {
 	cfg     DynamicConfig
 	budget  *objectBudget
 	trigger chan struct{}
+	// columns holds the printer columns of the CRDs seen (see
+	// printer_columns.go).
+	columns *columnIndex
 	mu      sync.Mutex
 	running map[schema.GroupVersionResource]*dynamicWatch
 	// refused holds types the API refused; they are retried on the
@@ -165,16 +168,19 @@ func NewDynamicSource(cfg DynamicConfig) *DynamicSource {
 	if cfg.RestartWait == nil {
 		cfg.RestartWait = safego.Wait
 	}
-	return &DynamicSource{
+	d := &DynamicSource{
 		cfg: cfg,
 		budget: &objectBudget{limit: int64(cfg.ObjectBudget),
 			floor: DefaultObjectFloor},
 		trigger: make(chan struct{}, 1),
+		columns: newColumnIndex(),
 		running: make(map[schema.GroupVersionResource]*dynamicWatch),
 		refused: make(map[schema.GroupVersionResource]*refusal),
 		parked:  make(map[schema.GroupVersionResource]*dynamicWatch),
 		left:    make(map[schema.GroupVersionResource]kindIssue),
 	}
+	d.columns.changed = d.recolumn
+	return d
 }
 
 // Run discovers and watches resources until ctx ends, then waits for every
@@ -243,7 +249,31 @@ func (d *DynamicSource) statusLocked() DynamicStatus {
 	}
 	out.OptionalDenied = optionalDenied(kinds)
 	out.Kinds, out.KindsTruncated = boundDynamicKinds(kinds)
+	out.Tools = d.toolsLocked()
 	return out
+}
+
+// ServesGroup reports whether the cluster serves a type of the API
+// group, watched or not.
+func (d *DynamicSource) ServesGroup(group string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for gvr := range d.running {
+		if gvr.Group == group {
+			return true
+		}
+	}
+	for gvr := range d.refused {
+		if gvr.Group == group {
+			return true
+		}
+	}
+	for gvr := range d.left {
+		if gvr.Group == group {
+			return true
+		}
+	}
+	return false
 }
 
 // requestDiscovery schedules a discovery pass without blocking; pending

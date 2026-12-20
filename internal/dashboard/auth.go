@@ -25,6 +25,11 @@ type Auth struct {
 	trusted         proxySet
 	warnedForwarded atomic.Bool
 	sessions        *sessions
+	// sso is single sign-on (sso.go); nil when none is configured.
+	sso *ssoAuth
+	// ssoSecure marks the cookies Secure when the OpenID Connect
+	// redirect URL is https.
+	ssoSecure bool
 	// failRate limits failures per connecting peer; clientRate per
 	// client a trusted proxy names. proxyRate only counts the failures
 	// that came through each proxy, to log when there are many: it
@@ -116,19 +121,10 @@ func (a *Auth) check(r *http.Request) (ok, viaToken bool) {
 	if has && a.validToken(token) {
 		return true, true
 	}
-	if a.validCookie(r) {
+	if _, ok := a.who(r); ok {
 		return true, false
 	}
 	return false, has
-}
-
-// validCookie reports whether r carries a valid session cookie.
-func (a *Auth) validCookie(r *http.Request) bool {
-	c, err := r.Cookie(sessionCookie)
-	if err != nil || c.Value == "" || a.secret().password == "" {
-		return false
-	}
-	return a.sessions.valid(c.Value)
 }
 
 // validToken compares token with the configured bearer token in

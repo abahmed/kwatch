@@ -99,7 +99,8 @@ func badConditions(
 		}
 		key := "cond/" + rule.Type + "/" + rule.Bad
 		if status != rule.Bad || !rule.Applies(e.ID.Group) ||
-			!sustained(ctx, key, since, conditionGrace(rule)) {
+			!sustained(ctx, key, since,
+				conditionGrace(ctx, e, rule, reason)) {
 			continue
 		}
 		out = append(out, conditionFinding(e, rule, reason, since))
@@ -107,10 +108,18 @@ func badConditions(
 	return out
 }
 
-// conditionGrace is how long a condition must hold. One that says the
-// controller cannot tell yet (Unknown) gets the reconcile window, the
-// same one custom resources use.
-func conditionGrace(rule kube.ConditionRule) time.Duration {
+// conditionGrace is how long a condition must hold, the same windows
+// the custom resource detector uses so both see a condition fail in one
+// evaluation: one that says the controller cannot tell yet (Unknown)
+// gets the reconcile window, and a Ready=False that means work in
+// progress the provisioning window while its controller runs.
+func conditionGrace(
+	ctx detection.Context, e inventory.Entity, rule kube.ConditionRule,
+	reason string,
+) time.Duration {
+	if workOf(ctx, e, rule, reason) {
+		return DefaultProvisioningGrace
+	}
 	if rule.Bad == "Unknown" {
 		return DefaultGenerationGrace
 	}

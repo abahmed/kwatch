@@ -47,6 +47,8 @@ type Config struct {
 	// by default.
 	Alertmanager Alertmanager `yaml:"alertmanager"`
 
+	// Observability: metrics and log backends for evidence. Pro only.
+	Observability Observability `yaml:"observability"`
 	// Maintenance names the annotations that mark deliberate maintenance.
 	// Incidents whose objects are under maintenance are not delivered.
 	Maintenance MaintenanceConfig `yaml:"maintenance"`
@@ -108,6 +110,11 @@ type Config struct {
 	// incident and is only counted, and one that needs attention is
 	// lowered to Low. Zero turns it off.
 	OldProblemDays int `yaml:"oldProblemDays"`
+
+	// CertExpiryDays is how many days before its end a TLS Secret
+	// certificate that nothing renews is reported as a low finding. Zero
+	// turns it off. Default 14.
+	CertExpiryDays int `yaml:"certExpiryDays"`
 
 	// SeverityByOwnerKind raises or lowers incidents by the kind of the
 	// affected workload, e.g. {"StatefulSet": "critical"}.
@@ -323,16 +330,16 @@ type Dashboard struct {
 	TLSCertFile string `yaml:"tlsCertFile"`
 	TLSKeyFile  string `yaml:"tlsKeyFile"`
 
-	// SessionLifetime is how long a dashboard sign-in lasts, as a Go
-	// duration ("12h", "168h"), between 15m and 168h (7 days). Empty
-	// keeps the default, 12h.
+	// SessionLifetime is how long a sign-in lasts, a Go duration between
+	// 15m and 168h (7 days) such as "12h". Empty keeps the default, 12h.
 	SessionLifetime string `yaml:"sessionLifetime"`
 
 	// SignInHelp is plain text the sign-in page shows above the link
 	// "How to get the password": where people of this cluster find the
-	// password. It is shown as text, never as HTML. At most 500
-	// characters.
+	// password. Shown as text, never HTML. At most 500 characters.
 	SignInHelp string `yaml:"signInHelp"`
+	// Auth is single sign-on beside the password (Pro, off by default).
+	Auth DashboardAuth `yaml:"auth"`
 }
 
 // AlertRoute defines routing filters for a provider. An incident matching at
@@ -369,29 +376,4 @@ type KubeletConfig struct {
 	// signed by the cluster CA; set it only for clusters whose kubelets
 	// use self-signed certificates. Default false.
 	InsecureSkipVerify bool `yaml:"insecureSkipVerify"`
-}
-
-// InvestigationConfig tunes the evidence Pro gathers for an incident.
-type InvestigationConfig struct {
-	// Logs reads container logs for evidence (redacted, bounded). When
-	// false no log is read at all and the dashboard shows the log
-	// section as turned off. Default true.
-	Logs bool `yaml:"logs"`
-	// SampleLogs samples a bounded slice of the log of Running and Ready
-	// pods to find a burst of errors Kubernetes cannot see. It reads
-	// nothing while Logs is false. Default true.
-	SampleLogs bool `yaml:"sampleLogs"`
-}
-
-// WatchConfig turns optional watched resources on or off.
-type WatchConfig struct {
-	// Secrets watches Secrets (values are hashed, never stored). When
-	// false kwatch needs no Secret RBAC and checks that need Secrets
-	// report that they cannot verify. Default true.
-	Secrets bool `yaml:"secrets"`
-	// ConfigMaps watches ConfigMaps (values are hashed; host and endpoint
-	// values are kept for dependency checks). When false kwatch needs no
-	// ConfigMap RBAC and checks that need ConfigMaps report that they
-	// cannot verify. Default true.
-	ConfigMaps bool `yaml:"configmaps"`
 }

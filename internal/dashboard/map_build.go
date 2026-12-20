@@ -149,8 +149,7 @@ func (b *mapBuilder) namespace(ns string) *graph {
 	}
 	for _, svc := range b.model.EntitiesIn(kube.KindService, ns) {
 		g.add(svc)
-		for _, pod := range b.model.Related(svc, inventory.Selects,
-			inventory.Outgoing) {
+		for _, pod := range kube.SelectedPodsOf(b.model, svc) {
 			g.link(svc, b.fold(pod), "selects")
 		}
 	}

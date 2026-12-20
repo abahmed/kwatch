@@ -1,0 +1,13 @@
+{
+  "name": "shared-node-three-of-five-pods-fail",
+  "description": "Three Deployments crash-loop their replicas on a healthy node that also runs two calm pods; sixty percent of the node's pods fail.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/orders",
+    "deployment/shop/service-b",
+    "deployment/shop/cart",
+    "zone//zone-a"
+  ]
+}

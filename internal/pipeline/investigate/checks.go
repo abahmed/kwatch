@@ -27,6 +27,8 @@ func reportChecks() []check {
 			apiReadBudget, hasServices, readServices),
 		report(incident.CheckIngress, "Ingress", apiReadBudget,
 			hasIngresses, readIngresses),
+		report(incident.CheckTools, "Checked and found fine",
+			modelReadBudget, hasHealthyTools, readTools),
 		report(incident.CheckRollout, "Rollout", modelReadBudget,
 			hasWorkload, readRollout),
 		report(incident.CheckControlPlane, "Control plane", apiReadBudget,

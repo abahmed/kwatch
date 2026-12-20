@@ -1,0 +1,17 @@
+{
+  "name": "issuer-failing-many-certificates-one-incident",
+  "description": "Three Certificates share a ClusterIssuer that cannot sign; the pods that mount their Secrets wait. One incident, rooted at the issuer.",
+  "root": "clusterissuer.cert-manager.io//corp-ca",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "secret/shop/api-tls",
+    "secret/shop/web-tls",
+    "secret/shop/admin-tls",
+    "certificate.cert-manager.io/shop/api-tls",
+    "certificate.cert-manager.io/shop/web-tls",
+    "deployment/shop/api-service",
+    "deployment/shop/web-service"
+  ],
+  "tail": "10m0s"
+}

@@ -31,3 +31,19 @@ func TestNoteSightingCountingUpIsOneOccurrence(t *testing.T) {
 func TestNoteSeparateSightingsAddUp(t *testing.T) {
 	assert.Equal(t, 3, sightings(t, 1, 1, 1))
 }
+
+// The same Event delivered twice (a re-list, a retry) is one sighting:
+// the second delivery adds no occurrence.
+func TestNoteRedeliveredSightingIsNotCountedTwice(t *testing.T) {
+	m := NewModel(Options{})
+	id := CoreID("order", "ops", "service-a")
+	at := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
+	for range 2 {
+		m.Apply(Observation{Kind: Noted, Source: "test", At: at,
+			Entity: id, Note: Note{At: at, Source: "s", Reason: "Failed",
+				Count: 1}})
+	}
+	notes := m.Notes(id, at)
+	assert.Len(t, notes, 1)
+	assert.Equal(t, 1, notes[0].CountSince(at))
+}

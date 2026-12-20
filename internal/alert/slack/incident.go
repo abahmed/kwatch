@@ -27,6 +27,9 @@ type postFunc func(
 func (s *Slack) SendIncident(
 	ctx context.Context, m notification.Message,
 ) error {
+	if m.Confirmation {
+		return s.sendConfirmation(ctx, m)
+	}
 	if s.compact {
 		return s.SendMessage(ctx, m.ShortText())
 	}
@@ -84,10 +87,13 @@ func (s *Slack) continueConversation(
 	m notification.Message,
 ) error {
 	threadTS := state.ThreadTS
-	if !state.posted(m) {
+	var replyTS string
+	if state.posted(m) {
+		replyTS = state.PostedTS
+	} else {
 		var err error
-		threadTS, err = postWithThreadFallback(ctx, post,
-			noteBlocks(m), state.ThreadTS)
+		threadTS, err = postWithThreadFallback(ctx,
+			rememberingTS(post, &replyTS), noteBlocks(m), state.ThreadTS)
 		if err != nil {
 			return err
 		}
@@ -98,7 +104,7 @@ func (s *Slack) continueConversation(
 	} else if state.Rollup == "" {
 		root, err := s.editRoot(ctx, state, m)
 		if err != nil {
-			state.Posted = markOf(m)
+			state.Posted, state.PostedTS = markOf(m), replyTS
 			s.saveConversation(m.Key, state)
 			return err
 		}
@@ -107,8 +113,8 @@ func (s *Slack) continueConversation(
 	// A roll-up member keeps the roll-up message as its root, which one
 	// member never edits.
 	state.ThreadTS = threadTS
-	state.Posted = postedMark{}
-	s.keepOrForget(m, state)
+	state.Posted, state.PostedTS = postedMark{}, ""
+	s.keepOrForget(m, withResolveReply(state, m, replyTS))
 	return nil
 }
 

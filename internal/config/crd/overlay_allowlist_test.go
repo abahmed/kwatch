@@ -28,6 +28,9 @@ func TestOverlayRefusesSettingsOutsideTheAllowlist(t *testing.T) {
 			"hideProHints": true}},
 		"app.communityProvider": {"app": map[string]interface{}{
 			"communityProvider": "x"}},
+		"dashboard.auth": {"dashboard": map[string]interface{}{
+			"auth": map[string]interface{}{"allow": map[string]interface{}{
+				"domains": []interface{}{"example.com"}}}}},
 		"kubelet.insecureSkipVerify": {"kubelet": map[string]interface{}{
 			"insecureSkipVerify": true}},
 	} {

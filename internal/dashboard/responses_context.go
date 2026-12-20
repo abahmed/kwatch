@@ -63,6 +63,13 @@ type PastOccurrence struct {
 	Mode     string    `json:"mode,omitempty"`
 }
 
+// RecoveryInfo says a resolved incident stayed healthy for
+// ConfirmMinutes (the fix was confirmed at ConfirmedAt).
+type RecoveryInfo struct {
+	ConfirmedAt    time.Time `json:"confirmedAt"`
+	ConfirmMinutes int       `json:"confirmMinutes"`
+}
+
 // ContainerRow is one container of the affected pods as kwatch sees it
 // now. Usage fields are set only when kwatch reads kubelet usage (Pro);
 // UsageAt is when it last read them. Bytes and millicores, 0 when

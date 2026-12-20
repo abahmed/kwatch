@@ -165,13 +165,16 @@ func (v *view) refusalOf(id inventory.EntityID) string {
 // registryClass is the way a registry refuses the pulls of effect, when
 // it is the registry's doing.
 func (v *view) registryClass(
-	effect inventory.EntityID,
+	effect inventory.EntityID, host string,
 ) (detection.Mode, bool) {
 	text, ok := v.pullText(effect)
 	if !ok {
 		return "", false
 	}
 	class := classifyRegistryPull(text)
+	if class == pullUnexplained && v.pullReasonKnown(effect, host) {
+		class = pullSilent
+	}
 	if class == pullImage && v.removedImage(text) {
 		return pullRemoved, true
 	}

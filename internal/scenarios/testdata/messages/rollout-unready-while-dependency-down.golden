@@ -1,0 +1,16 @@
+10:02:15 settled
+🟠 External endpoint db.example.com:5432 (prod-eu-1) does not accept connections. It reports "dial tcp: i/o timeout".
+🟠 External endpoint db.example.com:5432 (prod-eu-1) does not accept connections.
+| 🟠 External endpoint **db.example.com:5432** (**prod-eu-1**) does not accept connections.
+| It reports `dial tcp: i/o timeout`.
+10:10:15 settled
+🟠 api is failing in orders (prod-eu-1) after the 10:01 UTC release of registry.example.com/api:3.2, and its new pods run but never become ready. The previous image was registry.example.com/api:3.1. Only the new revision fails; the previous one stays healthy. Fix: change the image of container app in deployment/api. To see the rollout state, run kubectl rollout status deployment/api -n orders
+🟠 api is failing in orders (prod-eu-1) after the 10:01 UTC release of registry.example.com/api:3.2, and its new pods run but never become ready.
+| 🟠 **api** is failing in **orders** (**prod-eu-1**) after the 10:01 UTC release of registry.example.com/api:3.2, and its new pods run but never become ready.
+| The previous image was registry.example.com/api:3.1.
+| Only the new revision fails; the previous one stays healthy.
+| Fix: change the image of container app in deployment/api.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/api -n orders
+| ```

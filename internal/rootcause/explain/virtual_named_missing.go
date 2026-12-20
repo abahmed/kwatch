@@ -15,6 +15,10 @@ const (
 	kindSnapshotContent inventory.Kind = "volumesnapshotcontent"
 	kindVolumeSnapshot  inventory.Kind = "volumesnapshot"
 	snapshotGroup                      = "snapshot.storage.k8s.io"
+
+	// The Secrets Store CSI driver's class, which a pod volume names.
+	kindSecretProviderClass inventory.Kind = "secretproviderclass"
+	secretsStoreGroup                      = "secrets-store.csi.x-k8s.io"
 )
 
 // namedMissing says that an error of one kind of entity names an object
@@ -25,15 +29,19 @@ type namedMissing struct {
 	from inventory.Kind
 	// pattern finds the name in lower-case error text: group 1.
 	pattern *regexp.Regexp
-	// group, kind and namespace-less name build the missing object.
-	group string
-	kind  inventory.Kind
+	// group and kind build the missing object, named without a
+	// namespace unless namespaced says it lives in the namespace of
+	// the entity whose error names it.
+	group      string
+	kind       inventory.Kind
+	namespaced bool
 }
 
 // namedMissingTable lists the errors that name a missing storage
 // object. The kubelet waits for a volume attachment that a driver
 // without a CSIDriver object never gets; the snapshot controller
-// reports the content a snapshot names.
+// reports the content a snapshot names; the Secrets Store driver
+// reports a SecretProviderClass it cannot get when it mounts.
 var namedMissingTable = []namedMissing{
 	{from: kube.KindPod, kind: kindCSIDriver,
 		pattern: regexp.MustCompile(
@@ -42,6 +50,10 @@ var namedMissingTable = []namedMissing{
 		kind: kindSnapshotContent,
 		pattern: regexp.MustCompile(
 			`volumesnapshotcontent "([^"]+)" is missing`)},
+	{from: kube.KindPod, group: secretsStoreGroup,
+		kind: kindSecretProviderClass, namespaced: true,
+		pattern: regexp.MustCompile(`failed to get secretproviderclass ` +
+			`[a-z0-9.-]+/([a-z0-9][a-z0-9.-]*), error: .*not found`)},
 }
 
 // namedMissingRows say the object an error names, when it does not
@@ -62,6 +74,15 @@ var namedMissingRows = []Row{
 		Effect: Side{Group: snapshotGroup, Kind: kindVolumeSnapshot},
 		Prior:  0.8,
 	},
+	{
+		// A pod cannot mount the secrets of a class that does not exist.
+		Name: "used-missing",
+		Cause: Side{Group: secretsStoreGroup, Kind: kindSecretProviderClass,
+			Modes: missingOnly},
+		Link:   LinkUses,
+		Effect: podSide(modeFailedMount),
+		Prior:  0.7,
+	},
 }
 
 var missingOnly = []detection.Mode{ModeMissing}
@@ -79,7 +100,11 @@ func (v *view) namedMissingHops(id inventory.EntityID) []hop {
 		if name == "" {
 			continue
 		}
-		target := inventory.NewEntityID(n.group, n.kind, "", name)
+		namespace := ""
+		if n.namespaced {
+			namespace = id.Namespace
+		}
+		target := inventory.NewEntityID(n.group, n.kind, namespace, name)
 		if !v.s.Model.Exists(target) {
 			out = append(out, target)
 		}

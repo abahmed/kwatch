@@ -8,7 +8,10 @@
     "node//n1",
     "deployment/shop/db",
     "deployment/service-c/ledger",
-    "deployment/media/store"
+    "deployment/media/store",
+    "persistentvolumeclaim/media/data-store",
+    "persistentvolumeclaim/service-c/data-ledger",
+    "persistentvolumeclaim/shop/data-db"
   ],
   "tail": "10m0s"
 }

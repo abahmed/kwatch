@@ -12,10 +12,29 @@ import (
 // written or when kwatch first saw it that way. A restarting kwatch
 // replays the events of the last minutes; one about a failure the
 // object has since recovered from must not open an incident.
-// An event that arrives after the object was seen ready still counts.
+// An event that arrives after the object was seen ready still counts,
+// unless its reason is one a ready object gets without any effect
+// (steadyReasons) and it is not a volume that keeps failing to refresh
+// (staleVolume).
 func recoveredBefore(e inventory.Entity, note inventory.Note) bool {
 	since, ok := readySince(e)
-	return ok && since.After(note.At)
+	return ok && (since.After(note.At) ||
+		steadyReasons[note.Reason] && !staleVolume(note))
+}
+
+// steadyReasons are Warning events that a pod or workload gets while it
+// stays fully ready, and that never change that: a volume refresh that
+// timed out (the kubelet retries it), a probe that passed with a warning,
+// a controller that met a transient quota or admission refusal and then
+// created every pod. They matter only while the object is not ready (a pod
+// stuck in ContainerCreating, a controller still short of pods), so a
+// ready object keeps them as evidence and opens no incident. A volume
+// event that keeps repeating is the exception (staleVolume).
+var steadyReasons = map[string]bool{
+	"FailedMount":        true,
+	"FailedAttachVolume": true,
+	"FailedCreate":       true,
+	"ProbeWarning":       true,
 }
 
 // readySince says whether e is fully ready, and since when: for a

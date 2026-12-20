@@ -82,6 +82,10 @@ func (p *ServiceNow) SendMessage(ctx context.Context, msg string) error {
 // SkipsPlainMessages implements api.PlainMessageSkipper.
 func (p *ServiceNow) SkipsPlainMessages() bool { return true }
 
+// TakesConfirmations implements api.ConfirmationReceiver: the fix
+// confirmation is one comment on the incident's issue.
+func (p *ServiceNow) TakesConfirmations() bool { return true }
+
 // HasThread implements delivery.ThreadLookup.
 func (p *ServiceNow) HasThread(key string) bool {
 	return p.issues.HasThread(key)

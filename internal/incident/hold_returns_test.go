@@ -14,9 +14,10 @@ func told(from, to time.Duration) Occurrence {
 	return Occurrence{Opened: at(from), Resolved: at(to), Heard: true}
 }
 
-// A failure back within ReopenWindow of a told resolve waits MaxHold
+// A notification back within ReopenWindow of a told resolve waits as
+// a recurring incident does (twice MaxHold, at most ReopenWindow)
 // before its next resolve, even when the gap was too long to be a flap
-// cycle. A one-off failure keeps the base hold.
+// cycle; a page waits MaxHold. A one-off failure keeps the base hold.
 func TestHoldIsMaxAfterAReturnSoonAfterAResolve(t *testing.T) {
 	m := NewManager(Config{}, nil)
 	now := at(4*time.Hour + 20*time.Minute)
@@ -26,10 +27,14 @@ func TestHoldIsMaxAfterAReturnSoonAfterAResolve(t *testing.T) {
 	assert.False(t, returnedSoon(oneOff, now))
 	assert.Equal(t, DefaultHold, m.holdFor(oneOff, now))
 
-	once := &Incident{Opened: at(4 * time.Hour),
+	once := &Incident{Opened: at(4 * time.Hour), Tier: Notify,
 		History: []Occurrence{told(3*time.Hour, 3*time.Hour+20*time.Minute)}}
 	assert.True(t, returnedSoon(once, now))
-	assert.Equal(t, DefaultMaxHold, m.holdFor(once, now))
+	assert.Equal(t, returnWait, m.holdFor(once, now))
+
+	page := &Incident{Opened: at(4 * time.Hour), Tier: Page,
+		History: once.History}
+	assert.Equal(t, DefaultMaxHold, m.holdFor(page, now))
 }
 
 // Only a told return of the same failure, soon after its resolve,
@@ -66,8 +71,12 @@ func TestReturnedSoonEndsWhenTheFailureStaysDown(t *testing.T) {
 		"a return inside the hold keeps it coming back")
 }
 
+// returnWait is how long a notification that came back soon after a
+// told resolve stays healthy before it resolves (Manager.returnHold).
+const returnWait = 2 * DefaultMaxHold
+
 // A failure told, resolved and back 37 minutes later (no flap cycle)
-// for 20 minutes holds MaxHold before it resolves, not 3: the two
+// for 20 minutes holds returnWait before it resolves, not 3: the two
 // openings are more than ChronicWindow apart by then, so before this
 // the chronic factor never applied either.
 func TestReturnAfterFlapWindowHoldsLonger(t *testing.T) {
@@ -86,9 +95,9 @@ func TestReturnAfterFlapWindowHoldsLonger(t *testing.T) {
 	end := back.Add(20 * time.Minute)
 	r.clear(end, serviceA)
 	r.tick(end)
-	hold := DefaultMaxHold
+	hold := returnWait
 	wantNone(t, r.tick(end.Add(hold-time.Second)))
-	wantAction(t, r.tick(end.Add(hold)), Resolve, "healthy for 30m0s")
+	wantAction(t, r.tick(end.Add(hold)), Resolve, "healthy for 1h0m0s")
 }
 
 // The hold reads only what a restart keeps: a restored incident that
@@ -104,7 +113,7 @@ func TestQuickReturnHoldSurvivesRestore(t *testing.T) {
 	id := old.only().ID
 	now := back.Add(20 * time.Minute)
 	want := old.m.holdFor(old.m.incidents[id], now)
-	require.Equal(t, DefaultMaxHold, want)
+	require.Equal(t, returnWait, want)
 
 	fresh := newRig(t, Config{})
 	fresh.m.Restore(old.m.Export(), now)

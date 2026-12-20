@@ -1,0 +1,11 @@
+{
+  "name": "gatekeeper-constraint-denies-pods",
+  "description": "A Gatekeeper constraint denies pods without a team label; a scale-up of a Deployment is refused and the denial names the constraint.",
+  "root": "k8srequiredlabels.constraints.gatekeeper.sh//require-team",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/mailing/service-d"
+  ]
+}

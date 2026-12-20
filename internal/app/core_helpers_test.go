@@ -78,7 +78,8 @@ func TestPruneModelReturnsWhenContextIsCanceled(t *testing.T) {
 	done := make(chan struct{})
 
 	go func() {
-		pruneModel(ctx, inventory.NewModel(inventory.Options{}), time.Now)
+		pruneModel(ctx, inventory.NewModel(inventory.Options{}), time.Now,
+			nil)
 		close(done)
 	}()
 

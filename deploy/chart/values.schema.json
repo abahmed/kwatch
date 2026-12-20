@@ -35,7 +35,11 @@
             "least-privilege"
           ],
           "default": "least-privilege",
-          "description": "least-privilege (default) grants an explicit list/watch set; full grants read-only list/watch on every resource"
+          "description": "least-privilege (default) grants an explicit list/watch set; full grants read-only list/watch on every resource"        },
+        "tools": {
+          "type": "boolean",
+          "default": true,
+          "description": "Read-only list/watch on the custom resources of the tools kwatch reads as evidence; false leaves them out of the least-privilege role"
         }
       },
       "additionalProperties": false
@@ -147,6 +151,38 @@
         }
       }
     },
+    "observability": {
+      "type": "object",
+      "default": {},
+      "description": "Metrics and logs backends for incidents (Pro): rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
+      "properties": {
+        "disabled": {"type": "boolean"},
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "url": {"type": "string"},
+            "pathPrefix": {"type": "string"},
+            "tenant": {"type": "string"},
+            "existingSecret": {"type": "string"},
+            "secretKey": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "logs": {
+          "type": "object",
+          "properties": {
+            "url": {"type": "string"},
+            "pathPrefix": {"type": "string"},
+            "tenant": {"type": "string"},
+            "existingSecret": {"type": "string"},
+            "secretKey": {"type": "string"},
+            "labels": {"type": "object"}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "dashboard": {
       "type": "object",
       "description": "Read-only incident dashboard: web UI and API. Pro only, off by default.",
@@ -177,6 +213,19 @@
           "default": "",
           "maxLength": 500,
           "description": "Plain text shown above the link How to get the password on the sign-in page"
+        },
+        "auth": {
+          "type": "object",
+          "default": {},
+          "description": "Single sign-on (Pro): rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey name the Secret holding the client secret",
+          "properties": {
+            "password": {"type": "object"},
+            "allow": {"type": "object"},
+            "oidc": {"type": "object"},
+            "proxy": {"type": "object"},
+            "sessionLifetime": {"type": "string"}
+          },
+          "additionalProperties": false
         },
         "networkPolicyFrom": {
           "type": "array",
@@ -466,6 +515,12 @@
       ],
       "description": "kwatch configuration (see deploy/config.yaml for full reference)",
       "properties": {
+        "certExpiryDays": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 14,
+          "description": "Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off."
+        },
         "oldProblemDays": {
           "type": "integer",
           "minimum": 0,
@@ -919,6 +974,15 @@
             "autoDependencies": {
               "type": "boolean",
               "description": "Probe external endpoints named in pod environments over TCP; needs egress, see networkPolicy"
+            },
+            "dependencyTLS": {
+              "type": "boolean",
+              "description": "Also start a TLS handshake (no application bytes) with the probed dependencies on a TLS port, so an expired or mismatched certificate is seen from kwatch"
+            },
+            "dependencySlowMs": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Connect time in milliseconds past which a probed dependency counts as slow from kwatch; 0 turns it off"
             }
           },
           "additionalProperties": false

@@ -11,6 +11,21 @@ var unverifiedConsequences = map[string]string{
 	"volume claims":    "a failing volume claim",
 	"network policies": "a blocking network policy",
 	"nodes":            "a node problem",
+
+	"events":              "the reason the cluster gave",
+	"resource quotas":     "an exhausted quota",
+	"limit ranges":        "a limit range that refuses the pods",
+	"endpoint slices":     "a backend that is not ready",
+	"services":            "a changed or misdirected service",
+	"helm releases":       "a failed release",
+	"validating webhooks": "a webhook that rejects or cannot be reached",
+	"mutating webhooks":   "a webhook that changed the pods",
+
+	"horizontal pod autoscalers": "a workload scaled down to none",
+	"storage classes":            "a storage class that refuses the claim",
+	"persistent volumes":         "a volume that cannot be bound",
+	"cluster roles":              "a role the cluster lost",
+	"cluster role bindings":      "a role binding the cluster lost",
 }
 
 // unverifiedLine states in one sentence what kwatch could not check, as

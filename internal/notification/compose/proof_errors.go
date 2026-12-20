@@ -26,6 +26,10 @@ func errorSentences(f caseFacts) []sentence {
 		return nil
 	case said != "" && !restartNoise.MatchString(said):
 		out := likelyCause(f, said)
+		if ownLogCause(f.p.Cause) {
+			// The sentence quotes the line itself.
+			return out
+		}
 		return append(out, sentence{part: partProof, weight: weightError,
 			text: errorIntro(f) + " " + namedError(f, said, out) +
 				quoted(said) + "."})
@@ -176,6 +180,9 @@ func consequenceSentences(f caseFacts) []sentence {
 // cause: credentials the server rejects." A cause the markers give is
 // told as "Cause" by the sentences that state it.
 func likelyCause(f caseFacts, said string) []sentence {
+	if ownLogCause(f.p.Cause) {
+		return ownLogSentences(f, said)
+	}
 	if f.noLogLines || f.p.Cause != nil || f.possible != nil {
 		return nil
 	}

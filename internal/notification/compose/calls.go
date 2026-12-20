@@ -21,6 +21,9 @@ var endpointClassWords = map[string]string{
 // endpointWords follow an external endpoint's name: "external endpoint
 // db.example.com:5432 refuses connections".
 func endpointWords(mode detection.Mode) string {
+	if words, ok := probeEndpointWords(mode); ok {
+		return words
+	}
 	_, class, _ := strings.Cut(string(mode), ".")
 	if words, ok := endpointClassWords[strings.ToLower(class)]; ok {
 		return words

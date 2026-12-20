@@ -18,14 +18,20 @@ const maxSummaryRoutes = 64
 // so a provider routed by reason or namespace is not left out of the
 // startup summary, roll-up, outage message or digest that holds a
 // problem it would be sent on its own. The severity is the highest of
-// the problems, for providers that list only the loudest.
+// the problems, for providers that list only the loudest. The daily
+// count of a louder incident's returns (incident.ReasonStillReturning)
+// is a digest line and routes as one, at info: it reaches the
+// providers of its incident, and never makes the digest a page.
 func summaryRoute(
 	decisions []incident.Decision, risks []detection.Finding,
 ) notification.Route {
 	var alternatives []notification.Route
 	for _, d := range decisions {
-		alternatives = append(alternatives,
-			route(d.Incident, sortedMembers(d.Incident)))
+		r := route(d.Incident, sortedMembers(d.Incident))
+		if d.Reason == incident.ReasonStillReturning {
+			r.Severity = "info"
+		}
+		alternatives = append(alternatives, r)
 	}
 	for _, risk := range risks {
 		r := notification.Route{Severity: "info",

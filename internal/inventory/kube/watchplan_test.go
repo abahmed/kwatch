@@ -93,6 +93,17 @@ func TestOperatorGroupMatchesSubgroups(t *testing.T) {
 	}
 }
 
+// Every group a tool is read from ranks with the operators, so a
+// cluster full of other custom kinds does not push it out of the
+// watch budget.
+func TestToolGroupsRankAsOperators(t *testing.T) {
+	for _, group := range []string{"traefik.io", "bitnami.com",
+		"secrets.hashicorp.com", "templates.gatekeeper.sh"} {
+		assert.True(t, operatorGroup(group), group)
+	}
+	assert.False(t, operatorGroup("hashicorp.com"))
+}
+
 func TestPlanResourceTiersAndModes(t *testing.T) {
 	typed := typedResources()
 	tt := []struct {

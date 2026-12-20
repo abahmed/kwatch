@@ -787,7 +787,44 @@ grep -Fq "name: kwatch-dashboard-credentials" <<<"$OUT_EXIST" && {
 grep -Fq "name: mine" <<<"$OUT_EXIST" || {
   echo "FAIL: existingSecret must feed the dashboard env"; exit 1;
 }
+OUT_PROXY=$(helm template kwatch . --set dashboard.enabled=true \
+  --set 'dashboard.trustedProxies[0]=10.0.0.1' \
+  --set dashboard.auth.proxy.enabled=true \
+  --set dashboard.auth.proxy.mode=header \
+  --set dashboard.auth.proxy.existingSecret=proxy-sec 2>&1)
+# shellcheck disable=SC2016 # ${file:...} is the literal kwatch config reference
+for want in 'secretName: proxy-sec' 'path: proxy-secret' \
+  'mountPath: /var/run/secrets/kwatch-dashboard-proxy' \
+  'secret: ${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}'; do
+  grep -Fq -- "$want" <<<"$OUT_PROXY" || {
+    echo "FAIL: proxy secret render lacks $want"; exit 1;
+  }
+done
+grep -Fq 'existingSecret: proxy-sec' <<<"$OUT_PROXY" && {
+  echo "FAIL: proxy existingSecret must not reach the config"; exit 1
+}
 echo "PASS: dashboard"
+
+echo "=== observability ==="
+if helm template kwatch . | grep -q 'observability'; then
+  echo "FAIL: observability must be absent by default"; exit 1
+fi
+OUT_OBS=$(helm template kwatch . \
+  --set observability.metrics.url=http://prom.monitoring.svc:9090 \
+  --set observability.metrics.existingSecret=prom-token \
+  --set observability.logs.url=http://loki.monitoring.svc:3100 2>&1)
+for want in 'observability:' 'url: http://prom.monitoring.svc:9090' \
+  'tokenFile: /var/run/secrets/kwatch-observability/metrics-token' \
+  'name: prom-token' 'path: metrics-token' \
+  'mountPath: /var/run/secrets/kwatch-observability'; do
+  grep -qF -- "$want" <<<"$OUT_OBS" || {
+    echo "FAIL: observability render lacks $want"; exit 1;
+  }
+done
+if grep -q 'existingSecret\|secretKey:' <<<"$OUT_OBS"; then
+  echo "FAIL: chart-only keys leaked into the kwatch config"; exit 1
+fi
+echo "PASS: observability"
 
 echo "=== every rendered object has one kind ==="
 # A missing "---" merges two objects into one, which still renders as valid

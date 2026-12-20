@@ -193,7 +193,8 @@ func changedWhat(path string) string {
 		return "probes"
 	case strings.HasPrefix(path, "template.references"):
 		return "config"
-	case strings.HasPrefix(path, "template.restartedAt"):
+	case strings.HasPrefix(path, "template.restartedAt"),
+		strings.HasPrefix(path, "template.reloadedFrom"):
 		return "restart"
 	case strings.Contains(path, "volume"):
 		return "volumes"

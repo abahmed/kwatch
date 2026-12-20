@@ -98,6 +98,7 @@ func validateActiveProbeMonitor(cfg *Config) []error {
 		errs = append(errs, errors.New(
 			"activeProbeMonitor.failureThreshold must be > 0"))
 	}
+	errs = append(errs, validateDependencySlow(m)...)
 	for _, target := range m.HTTP {
 		errs = append(errs, validateHTTPProbeTarget(target)...)
 	}
@@ -146,4 +147,16 @@ func validateHTTPProbeTarget(target HTTPProbeTarget) []error {
 func validateProbes(cfg *Config) []error {
 	return append(validateHeartbeatMonitor(cfg),
 		validateActiveProbeMonitor(cfg)...)
+}
+
+// validateDependencySlow checks the slow-connect limit: zero is off. A
+// limit at or above the probe timeout is not an error, because the
+// default must stay valid beside a short timeout; the probe then leaves
+// slow detection off (see ActiveProber.slowDetection).
+func validateDependencySlow(m ActiveProbeMonitor) []error {
+	if m.DependencySlowMs < 0 {
+		return []error{errors.New(
+			"activeProbeMonitor.dependencySlowMs must be >= 0")}
+	}
+	return nil
 }

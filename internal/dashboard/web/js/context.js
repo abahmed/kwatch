@@ -178,12 +178,14 @@
 
   /* fixedLine: "Likely fixed by …" when kwatch judged a fix. */
   function fixedLine(inc) {
-    var c = inc.fixedBy;
-    if (c) return "Likely fixed by: " + objName(c) + ", " + c.summary + (who(c) ? " (" + who(c) + ")" : "");
-    if (inc.state === "resolved" && FIX[inc.fix] && inc.fix !== "recovered without change") {
-      return "How it ended: " + FIX[inc.fix] + ".";
+    var c = inc.fixedBy, r = inc.recovery || {}, line = "";
+    if (c) line = "Likely fixed by: " + objName(c) + ", " + c.summary + (who(c) ? " (" + who(c) + ")" : "");
+    else if (inc.state === "resolved" && FIX[inc.fix] && inc.fix !== "recovered without change") {
+      line = "How it ended: " + FIX[inc.fix] + ".";
     }
-    return "";
+    if (line && r.confirmedAt) line += " Fix confirmed: healthy for " + r.confirmMinutes + " min.";
+    else if (r.confirmedAt) line = "Fix confirmed: healthy for " + r.confirmMinutes + " min.";
+    return line;
   }
 
   function changes(root, inc) {

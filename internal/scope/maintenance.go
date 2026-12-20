@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -84,4 +85,31 @@ func maintenanceTruthy(value string) bool {
 		return true
 	}
 	return false
+}
+
+// The holds Hold names.
+const (
+	HoldSilenced    = "silenced"
+	HoldMaintenance = "maintenance"
+)
+
+// Hold says what keeps a finding out of scope: HoldMaintenance when
+// only an annotated object holds it, HoldSilenced when any other rule
+// does (a silence, the namespaces, the reasons), which wins over
+// maintenance because it outlasts it. It is empty when the finding is
+// in scope.
+func (s *Scope) Hold(
+	model inventory.Reader, sig detection.Finding,
+) string {
+	if s == nil {
+		return ""
+	}
+	if !s.namespaceAllowed(model, sig.Entity.Namespace) ||
+		s.ruleHolds(sig) {
+		return HoldSilenced
+	}
+	if s.underMaintenance(model, sig.Entity) {
+		return HoldMaintenance
+	}
+	return ""
 }

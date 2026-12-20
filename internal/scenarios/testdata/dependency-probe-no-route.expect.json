@@ -1,0 +1,11 @@
+{
+  "name": "dependency-probe-no-route",
+  "description": "A database outside the cluster has no route from kwatch's pod; the checkout replicas cannot connect to it either.",
+  "root": "external-endpoint//db.orders.example.com:5432",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/checkout",
+    "node//n1"
+  ]
+}

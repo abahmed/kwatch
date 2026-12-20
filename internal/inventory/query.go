@@ -1,6 +1,9 @@
 package inventory
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // Entity returns a detached snapshot of a present entity.
 func (m *Model) Entity(id EntityID) (Entity, bool) {
@@ -58,6 +61,29 @@ func (m *Model) FormerRelated(
 	for _, entry := range rec.former {
 		if entry.key.relation == relation {
 			out = append(out, entry.targets...)
+		}
+	}
+	out = uniqueIDs(out)
+	sortIDs(out)
+	return out
+}
+
+// FormerSources returns the entities that were joined to target by one
+// relation when they were last deleted, such as the pods that ran on a
+// node, in deterministic order. It scans every record, so it is for rare
+// questions such as a node's removal.
+func (m *Model) FormerSources(
+	target EntityID, relation RelationType,
+) []EntityID {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var out []EntityID
+	for id, rec := range m.records {
+		for _, entry := range rec.former {
+			if entry.key.relation == relation &&
+				slices.Contains(entry.targets, target) {
+				out = append(out, id)
+			}
 		}
 	}
 	out = uniqueIDs(out)
@@ -140,8 +166,14 @@ func (m *Model) Changes(id EntityID, since time.Time) []Change {
 type Stats struct {
 	Entities   int
 	Tombstones int
-	Relations  int
-	Changes    int
+	// PodTombstones counts the tombstones of pods and containers, the
+	// ones MaxPodTombstones bounds; Tombstones includes them.
+	PodTombstones int
+	// CustomTombstones counts those of custom resources; the ones of
+	// churning kinds are bounded by MaxChurnTombstones.
+	CustomTombstones int
+	Relations        int
+	Changes          int
 	// Notes counts event notes, NoteParts the per-origin counters behind
 	// them, and Health the failing/recovered marks, over all records.
 	Notes     int
@@ -169,6 +201,12 @@ func (m *Model) Stats() Stats {
 			stats.Entities++
 		} else {
 			stats.Tombstones++
+			if rec.shortLived() {
+				stats.PodTombstones++
+			}
+			if rec.custom() {
+				stats.CustomTombstones++
+			}
 		}
 		stats.Changes += len(rec.changes)
 		stats.Notes += len(rec.notes)
@@ -188,7 +226,10 @@ func (m *Model) Prune(before time.Time) int {
 // PruneKeeping is Prune with a longer memory for changes and health
 // marks: notes older than before go, changes and marks older than
 // keepFrom go. A restart restores a day of changes, so the owner keeps
-// that day while notes stay short-lived.
+// that day while notes stay short-lived. The tombstones of pods and
+// containers, and of custom resources of a churning kind, are as
+// short-lived as the notes, and past their caps the oldest go sooner
+// (tombstone_prune.go).
 //
 // The records are pruned in chunks of pruneChunk, and the lock is released
 // between chunks so a large model does not stall every reader and the
@@ -198,6 +239,7 @@ func (m *Model) Prune(before time.Time) int {
 func (m *Model) PruneKeeping(before, keepFrom time.Time) int {
 	m.mu.Lock()
 	m.history.prune(keepFrom)
+	sc := &pruneScope{before: before, churn: m.churning(before)}
 	ids := make([]EntityID, 0, len(m.records))
 	for id := range m.records {
 		ids = append(ids, id)
@@ -206,8 +248,10 @@ func (m *Model) PruneKeeping(before, keepFrom time.Time) int {
 	removed := 0
 	for start := 0; start < len(ids); start += pruneChunk {
 		chunk := ids[start:min(start+pruneChunk, len(ids))]
-		removed += m.pruneRecords(chunk, before, keepFrom)
+		removed += m.pruneRecords(chunk, keepFrom, sc)
 	}
+	m.capTombstones(sc.pods, MaxPodTombstones, sc.churn)
+	m.capTombstones(sc.custom, MaxChurnTombstones, sc.churn)
 	return removed
 }
 
@@ -215,16 +259,22 @@ func (m *Model) PruneKeeping(before, keepFrom time.Time) int {
 const pruneChunk = 2048
 
 // pruneRecords prunes the named records under the lock and returns the
-// changes it removed.
+// changes it removed. The short-lived tombstones it keeps go to the
+// scope for the count caps (tombstone_prune.go).
 func (m *Model) pruneRecords(
-	ids []EntityID, before, keepFrom time.Time,
+	ids []EntityID, keepFrom time.Time, sc *pruneScope,
 ) int {
+	before := sc.before
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	removed := 0
 	for _, id := range ids {
 		rec := m.records[id]
 		if rec == nil {
+			continue
+		}
+		if m.dropShortLived(rec, sc) {
+			removed += len(rec.changes)
 			continue
 		}
 		rec.notes = pruneNotes(rec.notes, before)

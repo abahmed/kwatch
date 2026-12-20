@@ -156,8 +156,9 @@ func pronoun(many bool) string {
 }
 
 // partOfRoot reports a pod or container that belongs to the incident's
-// own root: a container of the root pod, or a pod of the root workload.
-// The root failing through its parts is the root failing, not spreading.
+// own root: a container of the root pod, a pod of the root workload, or
+// a pod of a run of the root CronJob. The root failing through its parts
+// is the root failing, not spreading.
 func partOfRoot(f caseFacts, id inventory.EntityID) bool {
 	root := f.p.Root
 	switch id.Kind {
@@ -170,6 +171,9 @@ func partOfRoot(f caseFacts, id inventory.EntityID) bool {
 		id = inventory.CoreID(kube.KindPod, id.Namespace, pod)
 		fallthrough
 	case kube.KindPod:
+		if runPodOf(root, id) {
+			return true
+		}
 		owner, ok := ownerIn(append([]inventory.EntityID{root},
 			f.p.Impact...), id)
 		return ok && owner == root

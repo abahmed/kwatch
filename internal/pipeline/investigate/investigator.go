@@ -8,6 +8,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/observe"
 	"github.com/abahmed/kwatch/internal/redact"
 )
 
@@ -83,6 +84,16 @@ type Sources struct {
 	// CloseCall checks one external endpoint, read-only, to settle a
 	// close call between two causes. Nil leaves the check out.
 	CloseCall func(ctx context.Context, endpoint string) kube.CloseCallResult
+	// Metrics runs a range query on the metrics backend of the cluster
+	// (a Prometheus-compatible API). Nil leaves the metric checks out.
+	Metrics observe.RangeQuery
+	// Evidence submits the observations a check read from a backend
+	// (kube.MetricEvidenceNote) to the engine, through the recorder of
+	// the sources, so a recorded log carries them. Nil leaves them out.
+	Evidence func(context.Context, ...inventory.Observation)
+	// BackendLogs reads a pod's lines from the log backend of the
+	// cluster. Nil leaves the check out.
+	BackendLogs observe.LogQuery
 	// LogsOff is set when log capture is turned off
 	// (investigation.logs: false): no log is read at all.
 	LogsOff bool
@@ -107,7 +118,7 @@ const maxAPIReads = 4
 func NewInvestigator(sources Sources) *RootInvestigator {
 	if sources.LogsOff {
 		sources.Logs, sources.CurrentLogs, sources.Tail = nil, nil, nil
-		sources.Kept = nil
+		sources.Kept, sources.BackendLogs = nil, nil
 	}
 	return &RootInvestigator{sources: sources,
 		slots: make(chan struct{}, maxAPIReads)}
@@ -122,6 +133,7 @@ func (r *RootInvestigator) Plan(p incident.Incident) (Investigation, bool) {
 	if len(checks) == 0 {
 		return Investigation{}, false
 	}
+	checks = append(checks, backendChecks(r.sources, p)...)
 	lead := leadOf(p, r.sources.Model, checks)
 	kind := checks[0].name
 	if lead >= 0 {

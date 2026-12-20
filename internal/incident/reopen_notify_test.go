@@ -41,7 +41,7 @@ func TestNotifyIncidentReopensWithAFailingAgainUpdate(t *testing.T) {
 	// And it resolves under the same ID again.
 	r.clear(again.Add(3*time.Minute), serviceA)
 	r.tick(again.Add(3 * time.Minute))
-	ds = r.tick(again.Add(3*time.Minute + DefaultMaxHold))
+	ds = r.tick(again.Add(3*time.Minute + returnWait))
 	require.Len(t, ds, 1)
 	assert.Equal(t, Resolve, ds[0].Action)
 	assert.Equal(t, first.ID, ds[0].Incident.ID)
@@ -97,8 +97,8 @@ func TestUnlistedDigestIncidentIsNotReopened(t *testing.T) {
 	assert.NotEqual(t, ReasonFailingAgain, d.Reason)
 }
 
-// After one re-opening the next resolve waits MaxHold, so a flap
-// collapses into fewer messages.
+// After one re-opening the next resolve waits returnWait, so a failure
+// that keeps coming back collapses into fewer messages.
 func TestReopenedIncidentWaitsLongerBeforeResolving(t *testing.T) {
 	r := newRig(t, Config{})
 	serviceA := podSig("service-a")
@@ -115,10 +115,10 @@ func TestReopenedIncidentWaitsLongerBeforeResolving(t *testing.T) {
 	r.clear(again.Add(2*time.Minute), serviceA)
 	r.tick(again.Add(2 * time.Minute))
 	// It came back soon after a told resolve (returnedSoon).
-	hold := DefaultMaxHold
+	hold := returnWait
 	wantNone(t, r.tick(again.Add(2*time.Minute+hold-time.Second)))
 	wantAction(t, r.tick(again.Add(2*time.Minute+hold)), Resolve,
-		"healthy for 30m0s")
+		"healthy for 1h0m0s")
 }
 
 // The incident's mode follows whichever of its findings the root has at

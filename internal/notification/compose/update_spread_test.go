@@ -149,3 +149,24 @@ func TestUpdateNamesTheSubjectOnce(t *testing.T) {
 		t.Fatalf("the subject must be named once: %s", note)
 	}
 }
+
+// A cause that replaces one told says why in a few words: new evidence,
+// or that the earlier cause recovered. No reason known, none claimed.
+func TestCauseChangedSaysWhy(t *testing.T) {
+	p := badRollout()
+	p.Pending.MarkRevised(at(8, 0))
+	p.Pending.MarkReplaced()
+	d := incident.Decision{Action: incident.Update, Incident: p,
+		Reason: incident.ReasonCauseRevised}
+
+	plain := Writer{}.Write(d, at(9, 0)).Short
+	d.Incident.SetCauseWhy("new evidence", at(8, 30))
+	withWhy := Writer{}.Write(d, at(9, 0)).Short
+
+	if !strings.HasPrefix(plain, "🔴 Cause changed: ") {
+		t.Fatalf("plain = %q", plain)
+	}
+	if !strings.HasPrefix(withWhy, "🔴 Cause changed (new evidence): ") {
+		t.Fatalf("with a reason = %q", withWhy)
+	}
+}

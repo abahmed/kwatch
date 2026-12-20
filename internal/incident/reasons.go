@@ -34,6 +34,10 @@ const (
 	// is in, it says the incident in full, with what was read, as an
 	// announcement would have (introduce.go).
 	ReasonIntroduced Reason = "introduced"
+	// ReasonFixConfirmed is the quiet follow-up of a told recovery that
+	// stayed healthy for ConfirmWindow (TakeConfirmed). It goes to the
+	// incident's own chat thread only, never as a message of its own.
+	ReasonFixConfirmed Reason = "fix confirmed"
 )
 
 // ReasonRecoveredUnheard closes the pager alert of an incident that paged
@@ -77,6 +81,7 @@ var AllReasons = []Reason{
 	ReasonFlapping, ReasonSuperseded, ReasonReminder,
 	ReasonFixAttempt, ReasonFixStillFailing, ReasonFailingAgain,
 	ReasonAcknowledged, ReasonAckRemoved, ReasonTierLowered,
+	ReasonFixConfirmed, ReasonStillReturning,
 }
 
 // RecoveredPrefix starts the timeline note of a member that recovered;

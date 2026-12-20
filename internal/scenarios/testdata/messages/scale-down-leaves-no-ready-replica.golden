@@ -1,0 +1,15 @@
+10:31:35 settled
+🟠 api in web (prod-eu-1) is not ready: its readiness check (/ready on port 8080) answers HTTP 503. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Users can't reach api.example.com. To see the pod's state and events, run kubectl describe pods api- -n web
+🟠 api in web (prod-eu-1) is not ready: its readiness check (/ready on port 8080) answers HTTP 503.
+| 🟠 **api** in **web** (**prod-eu-1**) is not ready: its readiness check (/ready on port 8080) answers HTTP 503.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Users can't reach api.example.com.
+| To see the pod's state and events, run
+| ```
+| kubectl describe pods api- -n web
+| ```
+10:35:20 material change
+🔴 api in web (prod-eu-1) now has no ready replicas (0 of 1). This is now critical.
+🔴 api in web (prod-eu-1) now has no ready replicas (0 of 1).
+| 🔴 **api** in **web** (**prod-eu-1**) now has no ready replicas (0 of 1).
+| This is now critical.

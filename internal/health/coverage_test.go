@@ -144,3 +144,21 @@ func TestCoverageKeepsTheOptionalRefusals(t *testing.T) {
 		t.Fatalf("kinds = %+v", got.UnavailableKinds)
 	}
 }
+
+// The installed tools are published as given, and a reader's copy is
+// its own.
+func TestCoveragePublishesTools(t *testing.T) {
+	server := newCoverageServer()
+	server.SetCoverage(CoverageSummary{Complete: true, Tools: []CoverageTool{
+		{Name: "cert-manager", State: "read"}}})
+
+	got := server.Coverage()
+	if len(got.Tools) != 1 || got.Tools[0] != (CoverageTool{
+		Name: "cert-manager", State: "read"}) {
+		t.Fatalf("tools = %+v", got.Tools)
+	}
+	got.Tools[0].State = "changed"
+	if server.Coverage().Tools[0].State != "read" {
+		t.Fatal("tools are not detached")
+	}
+}

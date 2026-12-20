@@ -71,6 +71,10 @@ type Facts struct {
 	// on an announcement or an update; nil when unknown or none is
 	// short (ReplicaCountOf).
 	Replicas *ReplicaCount
+	// HeldBack is what held the incident back after people were told
+	// about it (a silence, maintenance, an acknowledgement), set on a
+	// resolve only; nil when nothing did.
+	HeldBack *HeldBack
 }
 
 // WakeContext is a cluster wake-up, as a message mentions it: the
@@ -118,4 +122,12 @@ type Decision struct {
 	// still fails under a root of its own: its failures moved there.
 	// The resolve must not say the subject is healthy again.
 	SubjectFailing bool
+	// KeepsComingBack marks the one update that tells the thread the
+	// incident keeps coming back (see recurring.go). It is the last
+	// message its returns send on their own.
+	KeepsComingBack bool
+	// Recurring marks every decision of an incident that keeps coming
+	// back, the one above included: its returns are short updates of
+	// the thread, listed by the digest (see Decision.RecurringReturn).
+	Recurring bool
 }

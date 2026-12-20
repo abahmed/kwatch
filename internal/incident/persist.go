@@ -52,9 +52,12 @@ type Record struct {
 	Reminders int `json:",omitempty"`
 	// Mode, Fix and History were added for recurrence memory; older
 	// records restore without them.
-	Mode    detection.Mode `json:",omitempty"`
-	Fix     Fix            `json:",omitempty"`
-	History []Occurrence   `json:",omitempty"`
+	Mode detection.Mode `json:",omitempty"`
+	Fix  Fix            `json:",omitempty"`
+	// Recovery was added with the "resolved after" memory and the fix
+	// confirmation; older records restore without it.
+	Recovery Recovery     `json:",omitzero"`
+	History  []Occurrence `json:",omitempty"`
 	// ImpactPeak, Revised and RevisedAt were added so a restart neither
 	// re-reports impact that already peaked nor drops a pending "cause
 	// revised" update. Older records restore without them: the peak is
@@ -91,6 +94,11 @@ type Record struct {
 	// page keeps coming back stays once per incident across a restart.
 	// Older records restore without it.
 	FlapPaged bool `json:",omitempty"`
+	// Recurring and RecurringSaid were added with the quiet returns of
+	// an incident that keeps coming back; older records restore
+	// without them and the next return that counts sets them.
+	Recurring     bool `json:",omitempty"`
+	RecurringSaid bool `json:",omitempty"`
 	// Modes are every failure mode the incident's members had, so a
 	// restart does not make the same failure of a root look new. Older
 	// records restore without them.
@@ -323,7 +331,7 @@ func restored(r Record) *Incident {
 		Unverified: r.Unverified, CauseUnclear: r.CauseUnclear,
 		Checked: r.Checked, Considered: r.Considered, Reminded: r.Reminded,
 		Reminders: r.Reminders, marks: r.Marks, pastRoots: r.PastRoots,
-		Mode: r.Mode, Fix: r.Fix, History: r.History,
+		Mode: r.Mode, Fix: r.Fix, History: r.History, Recovery: r.Recovery,
 		Members:    make(map[detection.Key]detection.Finding),
 		impactPeak: r.ImpactPeak, AlertKey: r.AlertKey,
 		sent: restoredSent(r), restored: true,
@@ -340,6 +348,7 @@ func restored(r Record) *Incident {
 			paged: r.Paged, rolledUp: r.RolledUp,
 			podPeak: r.PodPeak, pageHeld: r.PageHeld,
 			demoted: r.Demoted, flapPaged: r.FlapPaged,
+			recurring: r.Recurring, recurringSaid: r.RecurringSaid,
 		},
 		Pending: Pending{
 			reopenedAt: r.ReopenedAt, leftFrom: r.ReopenedFrom,
@@ -350,6 +359,7 @@ func restored(r Record) *Incident {
 	restoreSets(p, r)
 	p.awaited = awaitedReasons(r)
 	p.formerMembers, p.formerKeys = r.Members, formerKeys(r)
+	p.formerAdvisories = r.AdvisoryKeys
 	restoreDefaults(p, r)
 	restoreTiers(p, r)
 	restoreJournal(p, r)

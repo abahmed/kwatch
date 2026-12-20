@@ -109,18 +109,6 @@ func (c *candidate) selfPrior() float64 {
 	return SelfPrior
 }
 
-// bestMatch is the covered row with the highest prior.
-func (c *candidate) bestMatch() coverage {
-	var best coverage
-	for _, effect := range c.direct() {
-		how := c.covers[effect]
-		if best.chain == nil || how.match.row.Prior > best.match.row.Prior {
-			best = how
-		}
-	}
-	return best
-}
-
 // candidateSet collects candidates and the reasons others were
 // dropped.
 type candidateSet struct {
@@ -262,10 +250,15 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 // that explains it, as checked only when id has no failure of its own.
 // A Service whose empty endpoints only repeat its failing pods has no
 // mode for its caller (withoutRepeatedEmptiness), but it is not
-// healthy: "the Services it uses are healthy" would be false.
+// healthy: "the Services it uses are healthy" would be false. Neither
+// is a Service with no ready endpoint that no finding was raised for
+// yet (the detector waits before it does).
 func (v *view) noteIfHealthy(
 	cs *candidateSet, effect, id inventory.EntityID,
 ) {
+	if id.Kind == kube.KindService && v.noReadyEndpoints(id) {
+		return
+	}
 	for _, f := range v.s.Findings[id] {
 		if unhealthy(f) {
 			return

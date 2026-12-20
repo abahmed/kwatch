@@ -15,6 +15,39 @@
 {{- if $am.labels }}{{- $_ := set $block "labels" $am.labels }}{{- end }}
 {{- $config = mergeOverwrite (deepCopy $config) (dict "alertmanager" $block) }}
 {{- end }}
+{{- $dash := default dict .Values.dashboard }}
+{{- if and $dash.enabled $dash.auth }}
+{{- $auth := deepCopy $dash.auth }}
+{{- $oidc := default dict $auth.oidc }}
+{{- if $oidc.existingSecret }}
+{{- $_ := set $oidc "clientSecret" "${file:/var/run/secrets/kwatch-dashboard/oidc-client-secret}" }}
+{{- end }}
+{{- $_ := unset $oidc "existingSecret" }}
+{{- $_ := unset $oidc "secretKey" }}
+{{- if $auth.oidc }}{{- $_ := set $auth "oidc" $oidc }}{{- end }}
+{{- $proxy := default dict $auth.proxy }}
+{{- if $proxy.existingSecret }}
+{{- $_ := set $proxy "secret" "${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}" }}
+{{- end }}
+{{- $_ := unset $proxy "existingSecret" }}
+{{- $_ := unset $proxy "secretKey" }}
+{{- if $auth.proxy }}{{- $_ := set $auth "proxy" $proxy }}{{- end }}
+{{- $config = mergeOverwrite (deepCopy $config) (dict "dashboard" (dict "auth" $auth)) }}
+{{- end }}
+{{- $obs := default dict .Values.observability }}
+{{- if $obs }}
+{{- $o := deepCopy $obs }}
+{{- range $name := list "metrics" "logs" }}
+{{- $b := default dict (index $o $name) }}
+{{- if $b.existingSecret }}
+{{- $_ := set $b "tokenFile" (printf "/var/run/secrets/kwatch-observability/%s-token" $name) }}
+{{- end }}
+{{- $_ := unset $b "existingSecret" }}
+{{- $_ := unset $b "secretKey" }}
+{{- if index $o $name }}{{- $_ := set $o $name $b }}{{- end }}
+{{- end }}
+{{- $config = mergeOverwrite (deepCopy $config) (dict "observability" $o) }}
+{{- end }}
 {{- if not .Values.configSecretName }}
 apiVersion: v1
 kind: ConfigMap

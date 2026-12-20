@@ -1,0 +1,14 @@
+10:02:15 settled
+🟠 reports in billing (prod-eu-1) has never worked since it was created at 10:01 UTC. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: invalid configuration: cannot reach the database at 10.20.3.8:5432: connection refused". Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/reports -c app -n billing --previous
+🟠 reports in billing (prod-eu-1) has never worked since it was created at 10:01 UTC.
+| 🟠 **reports** in **billing** (**prod-eu-1**) has never worked since it was created at 10:01 UTC.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with
+| ```
+| fatal: invalid configuration: cannot reach the database at 10.20.3.8:5432: connection refused
+| ```
+| Its last run lasted ten seconds.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/reports -c app -n billing --previous
+| ```

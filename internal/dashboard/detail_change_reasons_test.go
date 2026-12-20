@@ -39,8 +39,8 @@ func reasonsFixture(
 	tm.relate(pod, inventory.Mounts, ids["mounted"])
 	tm.relate(pod, inventory.References, ids["account"])
 	tm.relate(pod, inventory.RunsOn, ids["node"])
-	tm.relate(ids["service"], inventory.Selects, pod)
-	tm.relate(ids["policy"], inventory.Selects, pod)
+	tm.selects(ids["service"], pod)
+	tm.selects(ids["policy"], pod)
 	tm.relate(ids["hpa"], inventory.Scales, root)
 	tm.relate(ids["ingress"], inventory.RoutesTo, ids["service"])
 	f := detection.Finding{Entity: pod, Reason: "CrashLoopBackOff",

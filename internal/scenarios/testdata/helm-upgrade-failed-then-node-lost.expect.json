@@ -1,0 +1,14 @@
+{
+  "name": "helm-upgrade-failed-then-node-lost",
+  "description": "A Helm upgrade fails on a hook without touching the Deployment; a minute later the node running its pod stops reporting.",
+  "root": "node//n1",
+  "tier": "page",
+  "maxMessages": 4,
+  "unrelated": [
+    "helmrelease/shop/service-b"
+  ],
+  "mustNotBlame": [
+    "deployment/shop/service-b"
+  ],
+  "tail": "20m0s"
+}

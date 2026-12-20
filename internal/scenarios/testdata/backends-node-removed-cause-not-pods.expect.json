@@ -1,0 +1,15 @@
+{
+  "name": "backends-node-removed-cause-not-pods",
+  "description": "A removed node leaves replacements Pending and Services short of endpoints: the node is the root, not the pods that fail to replace its own.",
+  "root": "node//n3",
+  "tier": "page",
+  "bootHeld": true,
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n2",
+    "pod/shop/frontend-96b1c6d8-b",
+    "pod/shop/service-h-18f616fb-b",
+    "pod/shop/storage-9dec5f4b-b"
+  ],
+  "tail": "5m0s"
+}

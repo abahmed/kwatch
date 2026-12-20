@@ -10,7 +10,8 @@
     "deployment/service-c/api",
     "deployment/service-c/sync",
     "deployment/reports/gen",
-    "deployment/reports/mail"
+    "deployment/reports/mail",
+    "failure-signature//proxyconnect tcp: dial tcp proxy.egress.svc.cluster.local:3128: connect: connect"
   ],
   "tail": "10m0s"
 }

@@ -47,6 +47,10 @@ type Report struct {
 	// ProDetectorsOff names the Pro detector families the edition does
 	// not run.
 	ProDetectorsOff []string `json:"proDetectorsNotRunning,omitempty"`
+	// Observability words the metrics and log backends kwatch reads,
+	// or says they are off and why; empty for a report that does not
+	// say.
+	Observability string `json:"observability,omitempty"`
 	// CommunitySends names the provider a capped edition sends to and the
 	// ones it leaves inactive, such as "slack (inactive: pagerduty)".
 	CommunitySends string `json:"communitySends,omitempty"`

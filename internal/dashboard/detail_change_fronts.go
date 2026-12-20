@@ -64,16 +64,10 @@ func (l *changeLinks) reaches(
 func (l *changeLinks) targets(
 	id inventory.EntityID, kind inventory.RelationType,
 ) []inventory.EntityID {
-	out := l.model.Related(id, kind, inventory.Outgoing)
-	if kind != inventory.Selects {
-		return out
+	if kind == inventory.Selects {
+		return kube.SelectedPodsOf(l.model, id)
 	}
-	for _, link := range kube.Links(l.model, id) {
-		if link.Type == inventory.Selects {
-			out = append(out, link.To)
-		}
-	}
-	return out
+	return l.model.Related(id, kind, inventory.Outgoing)
 }
 
 // kindWords spell the kinds a reason names the way people say them.

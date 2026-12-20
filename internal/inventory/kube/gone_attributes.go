@@ -11,6 +11,13 @@ import (
 // among its labels (AttrNodeLabels).
 const AttrNodeArch = "node.arch"
 
+// AttrNodeHosted is the owners (such as ReplicaSets), as entity keys
+// separated by spaces, of the pods that ran on a node when it was
+// deleted. The pipeline adds it to the persisted tombstone, so after a
+// restart the engine still knows which workloads the removal took pods
+// from.
+const AttrNodeHosted = "node.hosted"
+
 // nodeArchLabel is the well-known node label naming its CPU
 // architecture.
 const nodeArchLabel = "kubernetes.io/arch"

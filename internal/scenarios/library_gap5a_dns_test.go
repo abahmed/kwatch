@@ -195,7 +195,8 @@ func gap5aKubeDNSSelector() scenario {
 				"everywhere and CoreDNS pods stay Ready.",
 			"service/kube-system/kube-dns", "page", "node//n1",
 			"node//n2", "deployment/kube-system/coredns",
-			"deployment/shop/cart", "deployment/service-c/invoices").
+			"deployment/shop/cart", "deployment/service-c/invoices",
+			"cluster-dns//cluster-dns").
 			budget(3),
 		build: func(c *cluster) {
 			_, pool := gap5aDNS(c)
@@ -253,7 +254,9 @@ func gap5aUpgradeOverwritesCorefile() scenario {
 				"resolving.",
 			"configmap/kube-system/coredns", "notify", "node//n1",
 			"node//n2", "deployment/shop/cart",
-			"deployment/service-c/invoices").budget(3).tail(10 * time.Minute),
+			"deployment/service-c/invoices",
+			"external-endpoint//service-c-db.corp.internal").
+			budget(3).tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 			cm := configMap(c, "kube-system", "coredns", map[string]string{

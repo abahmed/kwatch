@@ -39,7 +39,8 @@ var routeKinds = map[inventory.Kind]bool{
 func kindFindings(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
-	if routeKinds[e.ID.Kind] {
+	if routeKinds[e.ID.Kind] ||
+		kube.IsToolRoute(e.ID.Group, e.ID.Kind) {
 		return routeBackends(ctx, e)
 	}
 	if e.ID.Kind == kindCRD {

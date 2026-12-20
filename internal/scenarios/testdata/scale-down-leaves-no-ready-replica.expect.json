@@ -1,0 +1,8 @@
+{
+  "name": "scale-down-leaves-no-ready-replica",
+  "description": "A routed Deployment scales from two replicas to one and the replica left fails its readiness probe for fifteen minutes.",
+  "root": "deployment/web/api",
+  "tier": "page",
+  "maxMessages": 3,
+  "tail": "10m0s"
+}

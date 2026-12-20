@@ -117,8 +117,11 @@ func sandboxFindings(
 		pod, ok := ctx.Model.Entity(id)
 		anyPending = anyPending ||
 			ok && text(pod, kube.AttrPhase) == "Pending"
-		// A pod that got its address since is ready, or done.
-		stuck := ok && !podFinished(pod) && !flag(pod, kube.AttrReady)
+		// A pod that got its address since is past its network: it is
+		// ready, done, or held by something else (an init container
+		// waiting on a dependency, a failing probe).
+		stuck := ok && !podFinished(pod) && !flag(pod, kube.AttrReady) &&
+			text(pod, kube.AttrPodIP) == ""
 		for mode, note := range podSandboxFailures(ctx, id) {
 			t.add(mode, note, stuck)
 		}

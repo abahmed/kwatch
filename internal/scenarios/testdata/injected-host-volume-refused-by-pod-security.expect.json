@@ -1,0 +1,12 @@
+{
+  "name": "injected-host-volume-refused-by-pod-security",
+  "description": "A mutating webhook adds a hostPath volume the Deployment does not declare; Pod Security of the namespace refuses the new pods.",
+  "root": "mutatingwebhookconfiguration//agent-injector",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "namespace//shop",
+    "node//n1",
+    "deployment/shop/api-service"
+  ]
+}

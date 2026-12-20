@@ -287,9 +287,7 @@ func confirmNoPods(
 	if p.Root.Kind != kube.KindService || !model.Exists(p.Root) {
 		return ""
 	}
-	selected := relatedOf(model, p.Root, inventory.Selects,
-		inventory.Outgoing, kube.KindPod)
-	if len(selected) > 0 {
+	if len(kube.SelectedPodsOf(model, p.Root)) > 0 {
 		return ""
 	}
 	return "the selector of " + p.Root.Name + " matches no pod"

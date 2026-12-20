@@ -38,10 +38,10 @@ func webhookUnknownAuthority() scenario {
 
 // webhookServingCertExpired: the same failure, and the certificate the
 // webhook's pods serve (Secret policy-tls) expired seconds before the first
-// failure: a present fact the message adds. A certificate that has not
-// expired is no finding, so the Secret opens its own incident only when
-// the certificate has expired and settles like any new incident; the
-// paging webhook incident is heard first and the Secret second.
+// failure: a present fact the message adds. Nothing renews that Secret, so
+// it was already a low incident while the certificate neared its end; the
+// moment it expires that incident rises and is heard first, and the
+// paging webhook incident follows.
 func webhookServingCertExpired() scenario {
 	return scenario{
 		expect: expectation{
@@ -50,9 +50,10 @@ func webhookServingCertExpired() scenario {
 				"call with an expired certificate error; the Secret " +
 				"its pods serve expired seconds before, and is its " +
 				"own incident.",
-			Root:       "validatingwebhookconfiguration//image-policy",
-			OtherRoots: []string{"secret/policy-system/policy-tls"},
-			Tier:       "page", MaxMessages: 3,
+			Root: "secret/policy-system/policy-tls",
+			OtherRoots: []string{
+				"validatingwebhookconfiguration//image-policy"},
+			Tier: "notify", MaxMessages: 3,
 			MustNotBlame: []string{"deployment/service-b/gateway",
 				"deployment/search/api", "node//n1", "node//n2"},
 		},

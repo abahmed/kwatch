@@ -105,6 +105,10 @@ func (g *Gitlab) SendMessage(ctx context.Context, msg string) error {
 // become notices, which SendIncident skips.
 func (g *Gitlab) SkipsPlainMessages() bool { return true }
 
+// TakesConfirmations implements api.ConfirmationReceiver: the fix
+// confirmation is one comment on the incident's issue.
+func (g *Gitlab) TakesConfirmations() bool { return true }
+
 // Create implements issues.Tracker.
 func (g *Gitlab) Create(
 	ctx context.Context, title, body string,

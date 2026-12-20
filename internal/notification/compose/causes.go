@@ -25,19 +25,22 @@ type causeWording struct {
 // causeWords are keyed by the explain row that blamed the cause
 // (rootcause.CauseRecord.Rule). A row missing here reads "is failing".
 var causeWords = map[string]causeWording{
-	"account-missing-at-create":             {words: "does not exist"},
-	"apiserver-unavailable":                 {words: "is not answering"},
-	"component-pod-etcd":                    {words: "is not running"},
-	"component-pod-kube-scheduler":          {words: "is not running"},
-	"component-pod-kube-controller-manager": {words: "is not running"},
-	"apiservice-backend-missing":            {words: "does not exist"},
-	"apiservice-unavailable":                {words: "is unavailable"},
-	"backends-failing":                      {words: "has no healthy backends"},
-	"called-service-backend-changed":        {words: "changed shortly before"},
-	"called-service-backends-failing":       {words: "is failing"},
-	"called-service-no-endpoints":           {words: "has no ready endpoints"},
+	"account-missing-at-create":       {words: "does not exist"},
+	"apiserver-unavailable":           {words: "is not answering"},
+	"component-pod-etcd":              {words: "is not running"},
+	"component-pod-kube-scheduler":    {words: "is not running"},
+	"apiservice-backend-missing":      {words: "does not exist"},
+	"apiservice-unavailable":          {words: "is unavailable"},
+	"backends-failing":                {words: "has no healthy backends"},
+	"called-service-backend-changed":  {words: "changed shortly before"},
+	"called-service-backends-failing": {words: "is failing"},
+	"called-service-no-endpoints":     {words: "has no ready endpoints"},
 	"autoscaling-limit": {
 		words: "has reached its autoscaling limit"},
+	"apiserver-throttles-clients": {
+		words: "is rejecting their requests (too many requests)"},
+	"owner-fills-pod-slots": {
+		words: "fills every node to its pod limit with its new pods"},
 	"autoscaler-flaps-replicas": {
 		words: "keeps changing the replica count"},
 	"scheduler-names-priority-class": {
@@ -64,6 +67,8 @@ var causeWords = map[string]causeWording{
 	"claim-pins-pod": {
 		words: "is bound to a volume in a zone with no node for the pod"},
 	"cluster-dns-failing": {words: "is not resolving names"},
+	"cluster-dns-fails-probe": {
+		words: "is not resolving names"},
 	"dns-config-changed":  {words: "changed shortly before"},
 	"dns-service-changed": {words: "changed shortly before"},
 	"dns-role-changed": {
@@ -75,8 +80,6 @@ var causeWords = map[string]causeWording{
 	"config-missing-or-changed":    {words: "does not exist"},
 	"configmap-missing-or-changed": {words: "does not exist"},
 	"controller-failing": {
-		words: "is down, so nothing processes their changes"},
-	"controller-failing-condition": {
 		words: "is down, so nothing processes their changes"},
 	"custom-resource-failing": {words: "is not ready"},
 	"ephemeral-limit-too-low": {own: true,
@@ -91,6 +94,10 @@ var causeWords = map[string]causeWording{
 	// external-endpoint-failing is worded by endpointWords.
 	"external-endpoint-failing":     {words: "cannot be reached"},
 	"external-endpoint-unreachable": {words: "does not accept connections"},
+	"external-endpoint-unready-callers": {
+		words: "does not accept connections"},
+	"external-endpoint-unavailable-callers": {
+		words: "does not accept connections"},
 	// helper-container-blocks-pod is worded by containerPhrase.
 	"helper-container-blocks-pod": {words: "keeps failing and blocks its pod"},
 	"init-waits-on-service":       {words: "has no ready endpoints"},
@@ -106,6 +113,8 @@ var causeWords = map[string]causeWording{
 	// log-names-dependency is worded by dependencyWords.
 	"log-names-dependency": {own: true,
 		words: "it cannot connect to a service it depends on"},
+	// log-names-own-setup is worded by ownLogWords.
+	explain.OwnLogRow: {words: "its own setup is wrong"},
 	"liveness-kills-before-ready": {own: true,
 		words: "its containers are not ready when liveness gives up"},
 	"memory-over-request": {own: true,
@@ -174,6 +183,15 @@ var causeWords = map[string]causeWording{
 		words: "enforces a Pod Security level the new pods do not meet"},
 	"limit-range-rejects": {
 		words: "has bounds the new pods are outside of"},
+	"tool-dependency-failing": {
+		words: "is not ready, so the objects that depend on it fail too"},
+	"tool-controller-down": {
+		words: "is failing, so the objects it reconciles are not updated"},
+	"producer-failing": {
+		words: "fails to make the Secret the pods need"},
+	"webhook-injects-refused": {
+		words: "adds a container or volume to the new pods that their " +
+			"namespace's Pod Security level refuses"},
 	"admission-policy-denies":    {words: "denies the pods being created"},
 	"rbac-change":                {words: "no longer grants the access it needs"},
 	"registry-refuses":           {words: "refuses the image pulls"},
@@ -248,6 +266,9 @@ func ownCause(cause *rootcause.CauseRecord) bool {
 // causeWordsFor is what follows the cause's name when it has no
 // finding of its own.
 func causeWordsFor(cause *rootcause.CauseRecord) string {
+	if ownLogCause(cause) {
+		return ownLogWords(cause)
+	}
 	return measuredGap(cause, tableWordsFor(cause))
 }
 

@@ -14,7 +14,9 @@ const weightPreempted = 0.76
 
 // preemptedSentences say which pods the scheduler preempted, for whom,
 // and when. The preemptor and the priorities are the scheduler's own
-// words, read by the detector; nothing is guessed here.
+// words, read by the detector; nothing is guessed here. Victims of
+// other preemptors, as in a chain of preemptions, are named with their
+// own preemptor, never counted under the first one.
 func preemptedSentences(f caseFacts) []sentence {
 	var victims []detection.Finding
 	for _, m := range f.members {
@@ -25,6 +27,18 @@ func preemptedSentences(f caseFacts) []sentence {
 	if len(victims) == 0 {
 		return nil
 	}
+	groups := byPreemptor(victims)
+	text := preemptedText(groups[0]) + stuckReplacements(f)
+	for _, g := range groups[1:] {
+		text += "; " + preemptedText(g)
+	}
+	return []sentence{{part: partProof, weight: weightPreempted,
+		text: endSentence(text)}}
+}
+
+// preemptedText says that victims, all preempted by one pod, were
+// preempted, by whom, at which priorities and when.
+func preemptedText(victims []detection.Finding) string {
 	first := victims[0]
 	by := evidence(first, detection.EvidencePreemptor)
 	var subject string
@@ -45,9 +59,26 @@ func preemptedSentences(f caseFacts) []sentence {
 			detection.EvidencePreemptedAt)); err == nil {
 		text += " at " + clock(at)
 	}
-	text += stuckReplacements(f)
-	return []sentence{{part: partProof, weight: weightPreempted,
-		text: endSentence(text)}}
+	return text
+}
+
+// byPreemptor groups victims by the pod that preempted them, in the
+// order of their first victim. Members come earliest first, so the
+// first group holds the preemption that began a chain.
+func byPreemptor(victims []detection.Finding) [][]detection.Finding {
+	var groups [][]detection.Finding
+	index := map[string]int{}
+	for _, v := range victims {
+		by := evidence(v, detection.EvidencePreemptor)
+		i, ok := index[by]
+		if !ok {
+			i = len(groups)
+			index[by] = i
+			groups = append(groups, nil)
+		}
+		groups[i] = append(groups[i], v)
+	}
+	return groups
 }
 
 // stuckReplacements say how many pods of the victims' workload wait for

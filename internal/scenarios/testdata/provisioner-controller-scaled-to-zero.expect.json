@@ -5,6 +5,7 @@
   "tier": "notify",
   "maxMessages": 2,
   "mustNotBlame": [
-    "storageclass//gp"
+    "storageclass//gp",
+    "persistentvolumeclaim/data/orders-db"
   ]
 }
