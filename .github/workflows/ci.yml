@@ -87,7 +87,7 @@ jobs:
   scenarios:
     name: Scenarios (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -95,8 +95,15 @@ jobs:
         - shard: gates
           filter: -run '^TestScorecardGates$$'
           race: ''
-        - shard: replays
-          filter: -skip '^TestScorecardGates$$'
+        # The replays are split by test name: the slow robustness
+        # replays run in one shard, everything else in the other. The
+        # second shard skips exactly what the first runs (and the gates),
+        # so each test runs in exactly one shard.
+        - shard: replays-robustness
+          filter: -run '^(TestDegradedInputsStayHonest|TestMetamorphic|TestMissingEvidenceNeverStatesAWrongRoot|TestScenarioRestoreParity)$$'
+          race: -race
+        - shard: replays-rest
+          filter: -skip '^(TestScorecardGates|TestDegradedInputsStayHonest|TestMetamorphic|TestMissingEvidenceNeverStatesAWrongRoot|TestScenarioRestoreParity)$$'
           race: -race
     permissions:
       contents: read

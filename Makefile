@@ -86,9 +86,9 @@ TEST_TIMEOUT ?= 30m
 # with the corpus, so it gets its own, longer limit. The staging day is
 # one replay of every scenario in a single log, so the gates shard cannot
 # be split further and takes as long as that replay does.
-SCENARIOS_TIMEOUT ?= 58m
+SCENARIOS_TIMEOUT ?= 50m
 # SCENARIOS_FILTER picks a shard, e.g. -run '^TestScorecardGates$$' or
-# -skip '^TestScorecardGates$$'; CI runs the two shards in parallel.
+# -skip '^TestScorecardGates$$'; CI runs the shards in parallel (see the scenarios job in ci.yml).
 SCENARIOS_FILTER ?=
 # SCENARIOS_RACE is -race by default. The gates shard clears it: its
 # long serial staging and storms replays are 5-10x slower under the race
