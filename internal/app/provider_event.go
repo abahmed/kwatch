@@ -57,6 +57,16 @@ func emitNoDestination(
 	ctx context.Context, client kubernetes.Interface,
 	namespace, deployment string, c clock.Clock,
 ) {
+	emitOwnWarning(ctx, client, namespace, deployment, c,
+		noDestinationReason, noDestinationMessage)
+}
+
+// emitOwnWarning records one Warning Event on kwatch's own Deployment.
+// A failure is logged and dropped: the event is a courtesy, not state.
+func emitOwnWarning(
+	ctx context.Context, client kubernetes.Interface,
+	namespace, deployment string, c clock.Clock, reason, message string,
+) {
 	ctx, cancel := context.WithTimeout(ctx, noDestinationTimeout)
 	defer cancel()
 	now := metav1.NewTime(c.Now())
@@ -70,15 +80,15 @@ func emitNoDestination(
 			Namespace: namespace, Name: deployment,
 		},
 		Type:           corev1.EventTypeWarning,
-		Reason:         noDestinationReason,
-		Message:        noDestinationMessage,
+		Reason:         reason,
+		Message:        message,
 		Source:         corev1.EventSource{Component: "kwatch"},
 		FirstTimestamp: now, LastTimestamp: now, Count: 1,
 	}
 	_, err := client.CoreV1().Events(namespace).Create(
 		ctx, ev, metav1.CreateOptions{})
 	if err != nil {
-		klog.V(2).InfoS("could not record the no-destination event",
-			"err", err)
+		klog.V(2).InfoS("could not record the event",
+			"reason", reason, "err", err)
 	}
 }

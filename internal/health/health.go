@@ -23,6 +23,7 @@ type HealthServer struct {
 	ready           atomic.Bool
 	componentMu     sync.RWMutex
 	componentErrors map[string]string
+	heapShed        []string
 	componentStatus map[string]ComponentStatus
 	accessProven    map[string]bool
 	clock           clock.Clock

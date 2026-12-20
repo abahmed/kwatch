@@ -251,7 +251,8 @@ func normalizeReason(reason string) string {
 		"kubelet_unreachable", "kubelet_partially_unreachable",
 		"provider_unavailable", "provider_rejected", "provider_rate_limited",
 		"license_invalid", "license_expired", "license_revoked",
-		"license_conflict", "license_pending", "handler_panics":
+		"license_conflict", "license_pending", "handler_panics",
+		"heap_pressure":
 		return reason
 	default:
 		if reason == "" {

@@ -3,6 +3,7 @@ package kube
 import (
 	"context"
 	"errors"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -146,6 +147,13 @@ type Source struct {
 	// helm is the Helm release Secret watch; nil when not watched.
 	helm    cache.SharedIndexInformer
 	started chan struct{}
+	// transform and join are shared by every informer, including the
+	// ones heap pressure rebuilds (source_optional.go).
+	transform cache.TransformFunc
+	join      *ConfigJoin
+	optionals []*optionalWatch
+	optMu     sync.Mutex
+	optWG     sync.WaitGroup
 	// lifecycle is the Run context. Handlers submit with it, so a handler
 	// blocked on a full pipeline returns when the source stops.
 	lifecycle atomic.Pointer[context.Context]
@@ -167,37 +175,24 @@ func NewSource(cfg SourceConfig) (*Source, error) {
 	if cfg.OptionalSyncTimeout <= 0 {
 		cfg.OptionalSyncTimeout = DefaultOptionalSyncTimeout
 	}
+	transform := newTransform(NewDigester(cfg.DigestKey))
 	factory := informers.NewSharedInformerFactoryWithOptions(
-		cfg.Client, cfg.Resync,
-		informers.WithTransform(newTransform(NewDigester(cfg.DigestKey))),
+		cfg.Client, cfg.Resync, informers.WithTransform(transform),
 	)
 	s := &Source{
-		cfg: cfg, factory: factory,
+		cfg: cfg, factory: factory, transform: transform,
+		join:    NewConfigJoin().WithModel(cfg.Model),
 		synced:  make(map[inventory.Kind]cache.InformerSynced),
 		started: make(chan struct{}),
 	}
-	join := NewConfigJoin().WithModel(cfg.Model)
 	for _, r := range registrations() {
 		if cfg.disables(r.resource) {
 			s.disabled = append(s.disabled, r)
 			continue
 		}
-		informer := r.informer(factory)
-		// A panicking translator must not stop the informer from
-		// delivering later updates; SafeEventHandler counts and logs it.
-		handler := kubeclient.SafeEventHandler("inventory", r.resource.Name,
-			translatorHandler(s.context, &s.listed,
-				joinTranslator(r, cfg, join),
-				cfg.Submit, cfg.Now))
-		handle, err := informer.AddEventHandler(handler)
-		if err != nil {
+		if err := s.register(r); err != nil {
 			return nil, err
 		}
-		err = s.track(r.resource, r.required(), informer, handle)
-		if err != nil {
-			return nil, err
-		}
-		s.synced[r.schema.Kind()] = handle.HasSynced
 	}
 	if err := s.watchHelmReleases(); err != nil {
 		return nil, err
@@ -250,6 +245,7 @@ func (s *Source) eventHandler() cache.ResourceEventHandler {
 func (s *Source) Run(ctx context.Context) {
 	s.lifecycle.Store(&ctx)
 	s.factory.Start(ctx.Done())
+	s.startOptionals(ctx)
 	scaleDone := make(chan struct{})
 	go func() {
 		defer close(scaleDone)
@@ -261,6 +257,7 @@ func (s *Source) Run(ctx context.Context) {
 	<-helm
 	<-scaleDone
 	s.factory.Shutdown()
+	s.stopOptionals()
 	s.scale.mu.Lock()
 	defer s.scale.mu.Unlock()
 	for _, f := range s.scale.factories {
