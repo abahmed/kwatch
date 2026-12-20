@@ -45,6 +45,7 @@ func (p *pipelineBuild) selfReport() health.SelfReport {
 	}
 	out.Startup = p.startupProgress()
 	out.NotWatching = recentNotWatching(self.notWatching, now)
+	out.Alerting = alertingState(p.deps.runtime)
 	return out
 }
 

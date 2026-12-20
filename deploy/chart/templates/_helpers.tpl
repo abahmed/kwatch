@@ -59,7 +59,7 @@ of its key and so replaces the defaults for that key.
 {{- define "kwatch.tolerations" -}}
 {{- $seen := dict -}}
 {{- $out := list -}}
-{{- range .Values.tolerations -}}
+{{- range (include "kwatch.depList" (list . "tolerations") | fromYamlArray) -}}
 {{- if .key }}{{- $_ := set $seen (printf "%s|%s" .key (.effect | default "*")) true -}}{{- end -}}
 {{- $out = append $out . -}}
 {{- end -}}
@@ -146,7 +146,7 @@ Immediately, when the volume is not a claim, or when the render cannot look
 the cluster up.
 */}}
 {{- define "kwatch.storageTopologyKey" -}}
-{{- if .Values.persistence.emptyDir -}}
+{{- if (include "kwatch.emptyDir" .) -}}
 {{- else if .Values.persistence.storageDriverTopologyKey -}}
 {{- .Values.persistence.storageDriverTopologyKey -}}
 {{- else if and .Values.persistence.pinToStorageDriverNodes (not .Values.persistence.existingClaim) -}}
@@ -288,8 +288,9 @@ Name of the PriorityClass the kwatch pod uses: an explicit
 priorityClassName wins, then the class the chart creates, else none.
 */}}
 {{- define "kwatch.priorityClassName" -}}
-{{- if .Values.priorityClassName -}}
-{{- .Values.priorityClassName -}}
+{{- $pcn := include "kwatch.depScalar" (list . "priorityClassName") -}}
+{{- if $pcn -}}
+{{- $pcn -}}
 {{- else if .Values.priorityClass.create -}}
 {{- include "kwatch.priorityClassCreatedName" . -}}
 {{- end -}}
@@ -311,4 +312,71 @@ the name like the ClusterRole.
 */}}
 {{- define "kwatch.controlPlaneLeasesName" -}}
 {{- printf "%s-control-plane-leases" (include "kwatch.clusterRoleName" .) | trunc 253 | trimSuffix "-" -}}
+{{- end }}
+
+{{/*
+Pod plumbing lives under deployment.<key>. The older top-level key of the
+same name still works (deprecated); deployment.<key> wins when both are set.
+kwatch.dep returns a map as YAML, kwatch.depList a list as YAML,
+kwatch.depScalar a string.
+*/}}
+{{- define "kwatch.dep" -}}
+{{- $root := index . 0 -}}{{- $k := index . 1 -}}
+{{- $new := index (default dict $root.Values.deployment) $k -}}
+{{- $old := index $root.Values $k -}}
+{{- toYaml (mergeOverwrite (deepCopy (default dict $old)) (default dict $new)) -}}
+{{- end }}
+{{- define "kwatch.depList" -}}
+{{- $root := index . 0 -}}{{- $k := index . 1 -}}
+{{- $new := index (default dict $root.Values.deployment) $k -}}
+{{- $old := index $root.Values $k -}}
+{{- toYaml (default (default list $old) $new) -}}
+{{- end }}
+{{- define "kwatch.depScalar" -}}
+{{- $root := index . 0 -}}{{- $k := index . 1 -}}
+{{- $new := index (default dict $root.Values.deployment) $k -}}
+{{- default (default "" (index $root.Values $k)) $new -}}
+{{- end }}
+
+{{/*
+Container resources: profile (small, standard, large) when set, else the
+resources value. The memory limit also sets KWATCH_MEMORY_LIMIT.
+*/}}
+{{- define "kwatch.resources" -}}
+{{- $profiles := dict
+  "small" (dict "limits" (dict "memory" "256Mi" "cpu" "250m") "requests" (dict "memory" "128Mi" "cpu" "50m"))
+  "standard" (dict "limits" (dict "memory" "512Mi" "cpu" "500m") "requests" (dict "memory" "128Mi" "cpu" "100m"))
+  "large" (dict "limits" (dict "memory" "1Gi" "cpu" "1") "requests" (dict "memory" "384Mi" "cpu" "250m")) -}}
+{{- if .Values.profile -}}
+{{- if not (hasKey $profiles .Values.profile) -}}
+{{- fail (printf "profile must be small, standard or large, not %q" .Values.profile) -}}
+{{- end -}}
+{{- toYaml (index $profiles .Values.profile) -}}
+{{- else -}}
+{{- toYaml .Values.resources -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+"true" when the state volume is an emptyDir. persistence.emptyDir=auto
+looks for a default StorageClass at install time and uses an emptyDir
+only when the cluster has none and persistence.storageClass is empty.
+An offline render (helm template, Argo CD) cannot look, so it keeps the
+PersistentVolumeClaim.
+*/}}
+{{- define "kwatch.emptyDir" -}}
+{{- $e := .Values.persistence.emptyDir -}}
+{{- if eq (toString $e) "auto" -}}
+{{- if and (not .Values.persistence.storageClass) (not .Values.persistence.existingClaim) -}}
+{{- $l := lookup "storage.k8s.io/v1" "StorageClass" "" "" -}}
+{{- if $l -}}
+{{- $has := false -}}
+{{- range $l.items -}}
+{{- $a := default dict .metadata.annotations -}}
+{{- if or (eq (index $a "storageclass.kubernetes.io/is-default-class") "true") (eq (index $a "storageclass.beta.kubernetes.io/is-default-class") "true") -}}{{- $has = true -}}{{- end -}}
+{{- end -}}
+{{- if not $has -}}true{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- else if $e -}}true{{- end -}}
 {{- end }}

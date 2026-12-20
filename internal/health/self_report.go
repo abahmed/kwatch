@@ -120,6 +120,9 @@ type SelfReport struct {
 	// NotWatching are the times of the last NotWatchingWindow kwatch
 	// was not running, oldest first (NotWatchingSpan).
 	NotWatching []NotWatchingSpan `json:"notWatching"`
+	// Alerting is "none_configured" when no alert destination is set;
+	// the dashboard shows a banner. Empty otherwise.
+	Alerting string `json:"alerting,omitempty"`
 }
 
 // NotWatchingWindow is how far back NotWatching reaches: the week the

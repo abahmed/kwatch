@@ -213,6 +213,7 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 
 		ProDetectorsOff: deps.notice.detectors,
 		CommunitySends:  deps.notice.sends,
+		Alerting:        alertingState(deps.runtime),
 		Observability:   p.observeStatus,
 		Gap:             p.gap.gap,
 		Notify:          p.notify,

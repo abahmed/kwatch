@@ -90,6 +90,8 @@ type Dependencies struct {
 	// (with the inactive ones), for /status.
 	ProDetectorsOff []string
 	CommunitySends  string
+	// Alerting is status.AlertingNone or empty, for /status.
+	Alerting string
 	// Observability words the metrics and log backends read, or why
 	// none is, for /status. Optional.
 	Observability func() string

@@ -32,6 +32,7 @@ func (e *Engine) Status() status.Report {
 	report.ProInactive = e.deps.InactivePro
 	report.ProDetectorsOff = e.deps.ProDetectorsOff
 	report.CommunitySends = e.deps.CommunitySends
+	report.Alerting = e.deps.Alerting
 	if e.deps.Observability != nil {
 		report.Observability = e.deps.Observability()
 	}

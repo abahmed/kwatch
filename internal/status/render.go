@@ -28,6 +28,9 @@ func (r Report) Text() string {
 		r.writeCauseChecks(&b)
 		r.writeUnexplained(&b)
 	}
+	if r.Alerting == AlertingNone {
+		line(&b, AlertingNoneLabel)
+	}
 	r.writeEdition(&b)
 	r.writeLicense(&b)
 	return b.String()
