@@ -1,8 +1,11 @@
 package architecture
 
 import (
+	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -87,4 +90,31 @@ func describe(g grant) string {
 	}
 	return g.verb + " " + g.group + "/" + g.resource + " ns=" +
 		g.namespace + " name=" + g.name
+}
+
+// deploy/deploy-full.yaml is the chart rendered with rbac.mode=full. It
+// is compared as parsed objects, so a Helm version that prints the same
+// manifest differently does not matter.
+func TestDeployFullMatchesChart(t *testing.T) {
+	if _, err := exec.LookPath("helm"); err != nil {
+		t.Skip("helm is not installed")
+	}
+	out, err := exec.Command("helm", "template", "kwatch",
+		"../../deploy/chart", "--namespace", "kwatch",
+		"--set", "rbac.mode=full").CombinedOutput()
+	if err != nil {
+		t.Fatalf("helm template failed: %v\n%s", err, out)
+	}
+	want := decodeManifestDocuments(t, bytes.NewReader(out))
+	path := filepath.Join(repositoryRoot(t), "deploy", "deploy-full.yaml")
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	got := decodeManifestDocuments(t, file)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatal("deploy/deploy-full.yaml is stale; run " +
+			"./scripts/render-deploy-full.sh")
+	}
 }

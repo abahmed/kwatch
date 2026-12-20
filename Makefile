@@ -86,7 +86,7 @@ TEST_TIMEOUT ?= 30m
 # with the corpus, so it gets its own, longer limit. The staging day is
 # one replay of every scenario in a single log, so the gates shard cannot
 # be split further and takes as long as that replay does.
-SCENARIOS_TIMEOUT ?= 50m
+SCENARIOS_TIMEOUT ?= 58m
 # SCENARIOS_FILTER picks a shard, e.g. -run '^TestScorecardGates$$' or
 # -skip '^TestScorecardGates$$'; CI runs the two shards in parallel.
 SCENARIOS_FILTER ?=
@@ -256,7 +256,6 @@ verify-manifests:
 	@$(call tool_gate,helm,$(HELM)); \
 		$(HELM) lint deploy/chart && ./deploy/chart/test_helm.sh
 	./scripts/check-manifest-parity.sh
-	./scripts/check-deploy-full.sh
 	./scripts/check-release-consistency.sh
 	@command -v kubectl >/dev/null 2>&1 || { \
 		if [ "$${CI:-}" = true ]; then \

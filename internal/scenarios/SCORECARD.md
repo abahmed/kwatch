@@ -600,8 +600,8 @@ here verbatim and checked by `TestScorecardGates`.
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 19 messages in 7 days | pass |
-| Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (82 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 3m45s, max 5m0s (737 scenarios) | pass |
+| Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (81 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 3m45s, max 5m0s (738 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (10 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -620,29 +620,29 @@ here verbatim and checked by `TestScorecardGates`.
 | Incidents left open after their members moved | <= 0 | 0 | pass |
 | Recoveries said while members still fail | <= 0 | 0 | pass |
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
-| Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 0 | pass |
+| Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 1: coverage_pct got worse: 65.933, was 66.002 | fail |
 
-33 of 33 gates pass. 986 labelled root cases in 1041 scenarios; first-incident tier matches in 1041 of 1041 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 629 of 986 labelled cases (63.8%); 0 wrong. Correct root also counts 321 right fallbacks to the failing entity and 31 right "no cause" answers.
-Staging day: 2135 notifications in 201h51m0s (10.6/h mean, peak hour 26); 0 from non-events, 0 of them notify or page.
+32 of 33 gates pass. 987 labelled root cases in 1042 scenarios; first-incident tier matches in 1042 of 1042 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 629 of 987 labelled cases (63.7%); 0 wrong. Correct root also counts 322 right fallbacks to the failing entity and 31 right "no cause" answers.
+Staging day: 2136 notifications in 201h51m0s (10.6/h mean, peak hour 26); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 629 with a stated cause, 321 by falling back to the failing entity with no stated cause, 31 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 3 scenarios, 2 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
-Wrong cause stated: 0 of 986 labelled cases.
-No cause stated: 357 of 986 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 895 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Right roots: 629 with a stated cause, 322 by falling back to the failing entity with no stated cause, 31 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 3 scenarios, 2 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
+Wrong cause stated: 0 of 987 labelled cases.
+No cause stated: 358 of 987 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 896 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
 Cause changes per incident told (616 incidents): most 1, mean 0.008. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1, init-crash-loop-pages-for-hours 1, init-crash-calls-down-service 1.
-Wrong cause told at any time: 2 of 1041 scenarios. Wrong before the correct one: 2 of 589 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
+Wrong cause told at any time: 2 of 1042 scenarios. Wrong before the correct one: 2 of 589 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
 Time to first correct told cause: p50 1m15s, p95 4m15s over 583 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, young-node-persists 600s.
-Coverage: 629 of 953 root cases answered with one cause (66.0%), 8 hedged, 316 not found; selective accuracy 100.0%, accuracy over all 99.7%.
+Coverage: 629 of 954 root cases answered with one cause (65.9%), 8 hedged, 317 not found; selective accuracy 100.0%, accuracy over all 99.7%.
 Upstream cause found: 629 of 637 root cases whose root is not the failing object itself (98.7%); the other 8 hedged, were unconfirmed or had none.
-Self-rooted (the failing object is the root, no cause outside it): 316 cases (33.2% of root cases); 190 give a concrete failure in their own message.
+Self-rooted (the failing object is the root, no cause outside it): 317 cases (33.2% of root cases); 190 give a concrete failure in their own message.
 Object's own failing condition stated (no "cause not found" sentence, not counted as answered): 105 cases.
-Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 45 cases; answered plus class-level 70.7%.
-Trivial baseline (blame the entity with the most failing findings): 51.9% right over 905 scenarios, 53.9% of the 872 whose label names a root; the engine 99.4% (65.7% with a stated cause).
+Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 45 cases; answered plus class-level 70.6%.
+Trivial baseline (blame the entity with the most failing findings): 52.1% right over 906 scenarios, 54.1% of the 873 whose label names a root; the engine 99.4% (65.6% with a stated cause).
 
 ## Scenarios
 
@@ -720,6 +720,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.9% right 
 | certificate-expiring-app-crash | `deployment/shop/service-b` | `deployment/shop/service-b (no cause)` | none | notify/notify | 1 (2) | pass |
 | certificate-expired-unused | `secret/shop/old-operator-tls` | `secret/shop/old-operator-tls (no cause)` | none | digest/digest | 1 (2) | pass |
 | certificate-expired-ingress | `secret/shop/shop-tls` | `secret/shop/shop-tls (no cause)` | none | notify/notify | 1 (2) | pass |
+| certificate-expiring-unrenewed | `secret/shop/bank-client-tls` | `secret/shop/bank-client-tls (no cause)` | none | digest/digest | 1 (2) | pass |
 | spot-node-removed | `node//n3` | `node//n3` | high 1.00 | notify/notify | 1 (2) | pass |
 | node-removed-earlier-scale-up | `scheduling//Insufficient cpu` | `scheduling//Insufficient cpu` | high 1.00 | notify/notify | 1 (2) | pass |
 | budget-blocks-drain | `poddisruptionbudget/shop/ledger` | `poddisruptionbudget/shop/ledger` | high 0.90 | notify/notify | 1 (2) | pass |
@@ -771,7 +772,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.9% right 
 | webhook-idle-backend-gone | `validatingwebhookconfiguration//widget-operator` | `validatingwebhookconfiguration//widget-operator (no cause)` | none | notify/notify | 1 (1) | pass |
 | webhook-idle-then-rejects | `validatingwebhookconfiguration//widget-operator` | `validatingwebhookconfiguration//widget-operator` | high 1.00 | page/page | 2 (3) | pass |
 | webhook-tls-unknown-authority | `validatingwebhookconfiguration//image-policy` | `validatingwebhookconfiguration//image-policy` | high 1.00 | page/page | 1 (2) | pass |
-| webhook-tls-serving-cert-expired | `validatingwebhookconfiguration//image-policy`, `secret/policy-system/policy-tls` | `validatingwebhookconfiguration//image-policy`, `secret/policy-system/policy-tls (no cause)` | high 1.00 | page/page | 2 (3) | pass |
+| webhook-tls-serving-cert-expired | `secret/policy-system/policy-tls`, `validatingwebhookconfiguration//image-policy` | `secret/policy-system/policy-tls (no cause)`, `validatingwebhookconfiguration//image-policy` | none | notify/notify | 2 (3) | pass |
 | webhook-closed-on-pods-backend-gone | `validatingwebhookconfiguration//guard-pods` | `validatingwebhookconfiguration//guard-pods (no cause)` | none | notify/notify | 1 (2) | pass |
 | webhook-closed-on-gone-crds-backend-gone | `validatingwebhookconfiguration//widget-guard` | `validatingwebhookconfiguration//widget-guard (no cause)` | none | digest/digest | 1 (2) | pass |
 | webhook-ignore-on-pods-backend-gone | `validatingwebhookconfiguration//guard-pods` | `validatingwebhookconfiguration//guard-pods (no cause)` | none | digest/digest | 1 (2) | pass |
