@@ -861,7 +861,7 @@ spec:
             runAsUser: 1000
             seccompProfile:
               type: RuntimeDefault
-          image: "ghcr.io/abahmed/kwatch:v1.5.0"
+          image: "ghcr.io/abahmed/kwatch:v1.6.0-rc.2"
           imagePullPolicy: IfNotPresent
           ports:
             - name: health
