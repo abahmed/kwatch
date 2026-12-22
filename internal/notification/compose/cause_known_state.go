@@ -10,8 +10,9 @@ import (
 
 // ownStateKnown reports a message that already tells what is wrong
 // with the failing object itself: its lead says the kubelet keeps
-// killing it for a failing liveness check, or a readiness gate holds
-// its pods out of service (gateSentences). A "Cause not found yet"
+// killing it for a failing liveness check, a readiness gate holds its
+// pods out of service (gateSentences), or the numbers of the quota or
+// limit range that refuses its pods are told (refusalSentences). A "Cause not found yet"
 // sentence would read as if nothing were known, so checkedSentences
 // leave it out and the known kill or condition leads.
 func ownStateKnown(f caseFacts) bool {
@@ -19,7 +20,7 @@ func ownStateKnown(f caseFacts) bool {
 		return true
 	}
 	gates, _ := unmetGates(f.members)
-	return len(gates) > 0
+	return len(gates) > 0 || len(refusalSentences(f)) > 0
 }
 
 // gateSentences say which readiness gate the pods wait on: a pod is

@@ -19,6 +19,24 @@ var ownLogClassWords = map[string]string{
 		"already in use",
 	string(explain.ModeOwnSchema): "its database schema does not match " +
 		"what the code expects",
+	string(explain.ModeOwnLibrary): "its image lacks a library it needs",
+	string(explain.ModeOwnUnservedAPI): "it uses an API version this " +
+		"cluster does not serve",
+	string(explain.ModeOwnBinary): "its program file cannot run on " +
+		"this node",
+	string(explain.ModeOwnThreads): "it cannot start another thread",
+	string(explain.ModeOwnDataFiles): "its data files are damaged or " +
+		"from another version",
+	string(explain.ModeOwnClusterState): "its volume holds the state of " +
+		"another cluster",
+	string(explain.ModeOwnRootImage): "its image runs as root and " +
+		"runAsNonRoot forbids it",
+	string(explain.ModeOwnMountShare): "it needs a shared mount the node " +
+		"does not have",
+	string(explain.ModeOwnMissingConfig): "it refers to configuration " +
+		"that does not exist",
+	string(explain.ModeOwnMissingImage): "its registry does not have " +
+		"the image",
 }
 
 // ownLogWords is the clause of an own-log cause about its workload:
@@ -41,6 +59,22 @@ var ownLogClassNames = map[string]string{
 	string(explain.ModeOwnPortInUse):      "a port already in use",
 	string(explain.ModeOwnSchema): "a database schema the code " +
 		"does not match",
+	string(explain.ModeOwnLibrary): "a library missing from the image",
+	string(explain.ModeOwnUnservedAPI): "an API version this cluster " +
+		"does not serve",
+	string(explain.ModeOwnBinary): "a program file this node cannot " +
+		"run (built for another CPU, or a script without #!)",
+	string(explain.ModeOwnThreads):   "a limit on threads or processes",
+	string(explain.ModeOwnDataFiles): "damaged or incompatible data files",
+	string(explain.ModeOwnClusterState): "cluster state on its volume " +
+		"that does not match",
+	string(explain.ModeOwnRootImage): "an image that runs as root under " +
+		"runAsNonRoot",
+	string(explain.ModeOwnMountShare): "a host mount that is not shared",
+	string(explain.ModeOwnMissingConfig): "a reference to configuration " +
+		"that does not exist",
+	string(explain.ModeOwnMissingImage): "an image its registry does " +
+		"not have",
 }
 
 // ownLogSentences tell an own-log cause the way a class read from a
@@ -58,6 +92,15 @@ func ownLogSentences(f caseFacts, said string) []sentence {
 	if cause.SharedError != "" {
 		said = cause.SharedError
 	}
-	return []sentence{{part: partCause, weight: 100,
-		text: LikelyCausePrefix + name + " (log: " + quoted(said) + ")."}}
+	if _, told := archLead(f); told {
+		// The lead says it already: the line is its proof.
+		return []sentence{{part: partProof, weight: weightError,
+			text: errorIntro(f) + " " + quoted(said) + "."}}
+	}
+	source := "log"
+	if explain.KubeletAnswer(cause.Mode) {
+		source = "error"
+	}
+	return []sentence{{part: partCause, weight: 100, text: LikelyCausePrefix +
+		name + " (" + source + ": " + quoted(said) + ")."}}
 }

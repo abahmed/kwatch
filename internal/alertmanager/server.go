@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/abahmed/kwatch/internal/certreload"
 )
 
 // shutdownGrace bounds how long Serve waits for requests to finish.
@@ -46,12 +48,18 @@ func (s *Server) ServeOn(ctx context.Context, ln net.Listener) error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second}
 	if s.certFile != "" {
-		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		certs := certreload.New(s.certFile, s.keyFile)
+		if _, err := certs.Get(nil); err != nil {
+			_ = ln.Close()
+			return err
+		}
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12,
+			GetCertificate: certs.Get}
 	}
 	done := make(chan error, 1)
 	go func() {
 		if s.certFile != "" {
-			done <- srv.ServeTLS(ln, s.certFile, s.keyFile)
+			done <- srv.ServeTLS(ln, "", "")
 			return
 		}
 		done <- srv.Serve(ln)

@@ -44,6 +44,9 @@ var pseudoModes = []detection.Mode{
 	ModeClassRejects, ModeClaimPinsVolume,
 	ModeSelectedNodeGone, ModeEndedPods, ModeKubeletSilent,
 	ModeOwnInvalidSetting, ModeOwnPortInUse, ModeOwnSchema,
+	ModeOwnLibrary, ModeOwnUnservedAPI, ModeOwnBinary, ModeOwnThreads,
+	ModeOwnDataFiles, ModeOwnClusterState, ModeOwnRootImage,
+	ModeOwnMountShare, ModeOwnMissingConfig, ModeOwnMissingImage,
 	ModeFillsPodSlots,
 }
 

@@ -1,0 +1,8 @@
+{
+  "name": "create-container-deadline-names-no-cause",
+  "description": "The container runtime answers CreateContainerError with \"context deadline exceeded\" for the one pod of a Deployment.",
+  "root": "deployment/shop/render",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "10m0s"
+}

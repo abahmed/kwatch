@@ -251,8 +251,10 @@ entry point and each silent when it has nothing:
 
 - **The workload's own log.** When every pod of a workload fails and the
   quoted log line is about its own setup (`log-names-own-setup`: an invalid
-  setting, a port already in use, a failed migration), the line is a likely
-  cause, never a high one. A line with upstream words (refused, timeout, tls,
+  setting, a port already in use, a failed migration, a library missing from
+  the image), the line is a likely cause, never a high one. The kubelet's own
+  answer to a container start (an image that runs as root under
+  `runAsNonRoot`, a missing ConfigMap or image) is read the same way. A line with upstream words (refused, timeout, tls,
   auth, a remote address) is not read this way, a unit that disagrees with
   the others cancels it, and an upstream change or rollout still wins. The
   invalid-setting class is not read while Secrets or ConfigMaps are unreadable.

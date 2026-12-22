@@ -39,7 +39,6 @@ no-win reason/ContainerCreating
 no-negative reason/ContainerCreating
 no-win reason/ContainerEphemeralStorageUsageHigh
 no-negative reason/ContainerEphemeralStorageUsageHigh
-no-win reason/ContainerExitAborted
 no-win reason/ContainerExitBusError
 no-negative reason/ContainerExitBusError
 no-win reason/ContainerExitCommandNotFound

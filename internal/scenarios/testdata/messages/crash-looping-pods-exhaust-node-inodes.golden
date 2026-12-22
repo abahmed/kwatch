@@ -1,9 +1,8 @@
 10:01:15 settled
-🟠 flapper in batch (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "exec /app/run: exec format error". Its last run lasted ten seconds; 2800 restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/flapper -c app -n batch --previous
+🟠 flapper in batch (prod-eu-1) keeps crashing. Likely cause: a program file this node cannot run (built for another CPU, or a script without #!) (log: "exec /app/run: exec format error"). Its last run lasted ten seconds; 2800 restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/flapper -c app -n batch --previous
 🟠 flapper in batch (prod-eu-1) keeps crashing.
 | 🟠 **flapper** in **batch** (**prod-eu-1**) keeps crashing.
-| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
-| It fails with `exec /app/run: exec format error`.
+| Likely cause: a program file this node cannot run (built for another CPU, or a script without \#!) (log: `exec /app/run: exec format error`).
 | Its last run lasted ten seconds; 2800 restarts since its pod was created one hour ago.
 | To read the output of the last crash, run
 | ```

@@ -153,7 +153,9 @@ func changeWords(f caseFacts) string {
 func strongestProof(f caseFacts) []sentence {
 	var proof []sentence
 	for _, s := range writeAll(f, noteWriters) {
-		if s.part == partProof {
+		// An own-log cause quotes the line that would be the proof.
+		if s.part == partProof || ownLogCause(f.p.Cause) &&
+			strings.HasPrefix(s.text, LikelyCausePrefix) {
 			proof = append(proof, s)
 		}
 	}
