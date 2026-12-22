@@ -16,7 +16,8 @@ import (
 // Running and Ready: only a caller's log tells.
 func silentCallScenarios() []scenario {
 	return []scenario{proxyRefusedByTargetPort(), cacheTimesOutByPolicy(),
-		strayBackendErrors(), canaryBackendHealthy()}
+		strayBackendErrors(), canaryBackendHealthy(),
+		oneProxyReadsNewConfig()}
 }
 
 // proxyRefusedByTargetPort: the Service api starts sending its traffic
@@ -220,5 +221,56 @@ func buildSharedService(c *cluster, line string) {
 		clean = append(clean, []string{"info: request received"})
 		c.emit(kube.LogSampleObservation(stable, c.now, clean))
 		c.after(time.Minute)
+	}
+}
+
+// oneProxyReadsNewConfig: the proxy's ConfigMap points at a port the api
+// does not serve, and one of its two pods was replaced since: half of
+// the requests time out while every pod is Ready.
+func oneProxyReadsNewConfig() scenario {
+	const refused = "2026/12/22 23:23:11 [error] 31#31: *635 upstream " +
+		"timed out (110: Operation timed out) while connecting to " +
+		"upstream, client: 10.244.1.6, server: , request: \"GET " +
+		"/api/items HTTP/1.1\", upstream: \"http://10.96.139.136:8000" +
+		"/items\", host: \"frontend\""
+	return scenario{
+		expect: expectation{
+			Name: "one-pod-reads-edited-config",
+			Description: "A proxy's ConfigMap is edited to a wrong " +
+				"upstream port and one of its two pods is replaced: only " +
+				"that pod fails, and it stays Ready.",
+			Root: "configmap/shop/web-nginx", Tier: "notify", MaxMessages: 2,
+			MustNotBlame: []string{"deployment/shop/web",
+				"deployment/shop/api", "node//n1"},
+			Tail: duration(8 * time.Minute),
+		},
+		build: func(c *cluster) {
+			c.list(c.node("n1", "zone-a"))
+			web := c.deployment("shop", "web", "registry.example.com/web:1", 2)
+			configTemplate(web, func(spec *corev1.PodSpec) {
+				mountConfig("web-nginx")(c, spec)
+			})
+			c.list(web.objects())
+			old := web.pod(0, "n1")
+			c.list(old, web.pod(1, "n1"))
+			id := inventory.CoreID(kube.KindDeployment, "shop",
+				web.deployment.Name)
+			var windows [][]string
+			for range 5 {
+				windows = cleanWindow(c, id, windows)
+			}
+			c.update(configMap(c, "shop", "web-nginx",
+				map[string]string{"main": "edited"}))
+			c.after(5 * time.Second)
+			c.remove(old)
+			replaced := web.pod(2, "n1")
+			replaced.CreationTimestamp = metav1.NewTime(c.now)
+			c.create(replaced)
+			for range 5 {
+				c.after(2 * time.Minute)
+				windows = append(windows, []string{refused, refused, refused})
+				c.emit(kube.LogSampleObservation(id, c.now, windows))
+			}
+		},
 	}
 }

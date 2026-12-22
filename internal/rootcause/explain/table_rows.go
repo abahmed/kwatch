@@ -258,7 +258,7 @@ var workloadRows = []Row{
 			Unless: []detection.Mode{detection.ModeEvicted}},
 		Prior: 0.7,
 	},
-	rolloutStartRow,
+	rolloutStartRow, rolloutInitRow,
 	{
 		// A new template explains the new pod that cannot be placed:
 		// what it asks for or how it spreads is what the release set.
@@ -285,6 +285,21 @@ var workloadRows = []Row{
 		Cause: Side{Kind: kube.KindConfigMap, Modes: []detection.Mode{
 			ModeMissing, ModeChanged, ModeKeyMissing}},
 		Link: LinkUses, Effect: podSide(configModes...), Prior: 0.7,
+	},
+	{
+		// A restart that loaded an edited ConfigMap or Secret: the
+		// edit is all that differs, so however the new pods fail, it
+		// is the cause.
+		Name: RuleConfigMissingOrChanged,
+		Cause: Side{Kind: kube.KindSecret,
+			Modes: []detection.Mode{ModeLoadedByRestart}},
+		Link: LinkUses, Effect: podSide(podFailures...), Prior: 0.8,
+	},
+	{
+		Name: RuleConfigMapMissingOrChanged,
+		Cause: Side{Kind: kube.KindConfigMap,
+			Modes: []detection.Mode{ModeLoadedByRestart}},
+		Link: LinkUses, Effect: podSide(podFailures...), Prior: 0.8,
 	},
 	{
 		Name: "claim-not-usable",

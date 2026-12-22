@@ -41,8 +41,9 @@ func placeOfChange(
 	var places []*detection.Place
 	for _, field := range change.Fields {
 		if fieldOfAddedContainer(change, field) {
-			// Setting it back would mean nothing: there was none.
-			continue
+			// Setting it back would mean nothing: there was none. The
+			// change's other settings are then a guess too.
+			return nil
 		}
 		if place := placeOfField(root, field); place != nil {
 			places = append(places, place)

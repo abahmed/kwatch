@@ -237,8 +237,10 @@ func causeProofSentences(f caseFacts) []sentence {
 			// cause found by timing: it ranks above the other proof.
 			next.weight = weightCoOnset
 		}
-		if item.Code == rootcause.ProofNamesMissingService {
-			// Why the changed name fails: before the quoted error.
+		if item.Code == rootcause.ProofNamesMissingService ||
+			item.Code == rootcause.ProofOwnDNS ||
+			item.Code == rootcause.ProofPartlyLoaded {
+			// Why the changed setting fails: before the quoted error.
 			next.weight = weightChange - 0.01
 		}
 		if item.Code == rootcause.ProofErrorsName {

@@ -1,10 +1,12 @@
 package scenarios
 
 import (
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // stuckReleaseScenarios are releases whose new pods never start while
@@ -12,7 +14,8 @@ import (
 func stuckReleaseScenarios() []scenario {
 	return []scenario{stuckMissingTag(), stuckMissingSecret(),
 		stuckSidecarMemory(), stuckProxyDirective(), stuckCPURequest(),
-		stuckUnknownHost()}
+		stuckUnknownHost(), stuckRestartBadConfig(), stuckRestartLeak(),
+		stuckOwnDNSConfig(), stuckInitWait()}
 }
 
 func stuckExpect(name, description, root string) expectation {
@@ -28,6 +31,16 @@ func stuckRelease(
 	expect expectation, before, edit func(*cluster, *corev1.PodSpec),
 	state func(restarts int32) podState,
 ) scenario {
+	return stuckReleaseWith(expect, before, func(c *cluster, w *workload) {
+		edit(c, &w.deployment.Spec.Template.Spec)
+	}, state)
+}
+
+// stuckReleaseWith is stuckRelease with an edit of the whole workload.
+func stuckReleaseWith(
+	expect expectation, before func(*cluster, *corev1.PodSpec),
+	edit func(*cluster, *workload), state func(restarts int32) podState,
+) scenario {
 	return scenario{expect: expect, build: func(c *cluster) {
 		c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 		w := c.deployment("shop", "web", "registry.example.com/web:1.27", 2)
@@ -39,7 +52,9 @@ func stuckRelease(
 		c.list(old[0], old[1], clusterService(c, "shop", "web", 8080),
 			trafficSlice(c, "web", old...))
 		c.after(10 * time.Minute)
-		rs := w.rollout(func(spec *corev1.PodSpec) { edit(c, spec) })
+		w.deployment = w.deployment.DeepCopy()
+		edit(c, w)
+		rs := w.rollout(func(*corev1.PodSpec) {})
 		w.deployment.Status.Replicas = 3
 		w.deployment.Status.UpdatedReplicas = 1
 		w.deployment.Status.UnavailableReplicas = 1
@@ -163,4 +178,96 @@ func stuckUnknownHost() scenario {
 			return crashLoop(1, "Error", "redis connection failed (attempt "+
 				"1/5): [Errno -3] Try again", restarts)
 		})
+}
+
+// mountConfig mounts a ConfigMap as a plain volume, which the program
+// reads when it starts.
+func mountConfig(name string) func(*cluster, *corev1.PodSpec) {
+	return func(c *cluster, spec *corev1.PodSpec) {
+		cm := configMap(c, "shop", name, map[string]string{"main": "good"})
+		c.list(cm)
+		spec.Volumes = append(spec.Volumes, corev1.Volume{Name: "conf",
+			VolumeSource: corev1.VolumeSource{
+				ConfigMap: &corev1.ConfigMapVolumeSource{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: cm.Name}}}})
+	}
+}
+
+// restartAfterEdit edits the ConfigMap and restarts the Deployment as
+// kubectl rollout restart does.
+func restartAfterEdit(name string) func(*cluster, *workload) {
+	return func(c *cluster, w *workload) {
+		c.update(configMap(c, "shop", name,
+			map[string]string{"main": "edited"}))
+		c.after(time.Second)
+		w.deployment.Spec.Template.Annotations = map[string]string{
+			"kubectl.kubernetes.io/restartedAt": c.now.Format(time.RFC3339)}
+	}
+}
+
+func stuckRestartBadConfig() scenario {
+	expect := stuckExpect("restart-loads-bad-config",
+		"A mounted proxy configuration is edited with a mistyped "+
+			"directive and the Deployment restarted: the new pod refuses "+
+			"it, the previous pods keep serving.", "configmap/shop/web-conf")
+	expect.MustNotBlame = append(expect.MustNotBlame, "deployment/shop/web")
+	return stuckReleaseWith(expect, mountConfig("web-conf"),
+		restartAfterEdit("web-conf"), func(restarts int32) podState {
+			return crashLoop(1, "Error", "2026/12/22 22:30:21 [emerg] 1#1: "+
+				"unknown directive \"proxy_conect_timeout\" in "+
+				"/etc/nginx/conf.d/default.conf:9", restarts)
+		})
+}
+
+func stuckRestartLeak() scenario {
+	expect := stuckExpect("restart-loads-leaking-code",
+		"A script kept in a ConfigMap is edited and the Deployment "+
+			"restarted: its new pod grows until the memory limit kills "+
+			"it, again and again.", "configmap/shop/web-code")
+	expect.MustNotBlame = append(expect.MustNotBlame, "deployment/shop/web")
+	return stuckReleaseWith(expect, func(c *cluster, spec *corev1.PodSpec) {
+		mountConfig("web-code")(c, spec)
+		spec.Containers[0].Resources.Limits = corev1.ResourceList{
+			corev1.ResourceMemory: resource.MustParse("192Mi")}
+	}, restartAfterEdit("web-code"), func(restarts int32) podState {
+		return crashLoop(137, "OOMKilled", "", restarts)
+	})
+}
+
+func stuckOwnDNSConfig() scenario {
+	const redis = "redis"
+	return stuckRelease(stuckExpect("stuck-release-own-dns-config",
+		"A release sets its own resolver settings, with the search "+
+			"domains of another cluster: short Service names stop "+
+			"resolving in its pods only.", "deployment/shop/web"),
+		func(c *cluster, spec *corev1.PodSpec) {
+			c.list(clusterService(c, "shop", redis, 6379))
+			spec.Containers[0].Env = []corev1.EnvVar{
+				{Name: "REDIS_HOST", Value: c.n(redis)}}
+		}, func(_ *cluster, spec *corev1.PodSpec) {
+			spec.DNSPolicy = corev1.DNSNone
+			spec.DNSConfig = &corev1.PodDNSConfig{
+				Nameservers: []string{"10.96.0.10"},
+				Searches: strings.Fields("shop.svc.cluster.internal " +
+					"svc.cluster.internal cluster.internal")}
+		}, func(restarts int32) podState {
+			return crashLoop(1, "Error", "redis connection failed (attempt "+
+				"1/5): [Errno -2] Name does not resolve", restarts)
+		})
+}
+
+func stuckInitWait() scenario {
+	var started metav1.Time
+	return stuckRelease(stuckExpect("stuck-release-init-waits-missing-service",
+		"A release adds an init container that waits for a Service "+
+			"nobody created.", "deployment/shop/web"), nil,
+		func(c *cluster, spec *corev1.PodSpec) {
+			started = metav1.NewTime(c.now)
+			spec.InitContainers = []corev1.Container{{Name: "wait-for-db",
+				Image: "registry.example.com/busybox:1.37",
+				Command: []string{"sh", "-c", "until nc -z " +
+					c.n("postgres") + " 5432; do echo waiting for " +
+					c.n("postgres") + ":5432; sleep 2; done"}}}
+		}, func(int32) podState { return initRunning(started.Time) })
 }

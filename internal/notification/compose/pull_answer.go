@@ -19,16 +19,18 @@ var pullError = regexp.MustCompile(`(?i)failed to (pull|resolve|authorize)|` +
 // missingImage matches a registry answering that it has no such image or
 // tag. A refused login can answer the same for a private repository, so
 // an answer that also speaks of access is left to its own words.
-var missingImage = regexp.MustCompile(`(?i)^(?:[^:]*: )*.*` +
-	`(?:failed to resolve reference .*: not found|manifest unknown|` +
-	`manifest for \S+ not found)`)
+var missingImage = regexp.MustCompile(`(?:failed to resolve ` +
+	`reference|failed to pull image|manifest for) "?([^\s"]+)"?` +
+	`(?:: | )[^"]*?(?:not found|manifest unknown)`)
 
-// missingImageText is "Image web:1.27-alpne does not exist: docker.io
-// answers "not found"."
-func missingImageText(m detection.Finding) string {
-	return "Image " + evidence(m, "image") + " does not exist: " +
-		rootcause.RegistryHost(evidence(m, "image")) +
-		" answers " + quoted("not found") + "."
+// missingImageText is "Image docker.io/library/web:1.27-alpne does not
+// exist: docker.io answers "not found"." The image is the one the error
+// names, since a pod can pull several.
+func missingImageText(said string) string {
+	image := missingImage.FindStringSubmatch(said)[1]
+	return "Image " + image + " does not exist: " +
+		rootcause.RegistryHost(image) + " answers " + quoted("not found") +
+		"."
 }
 
 // pullSentence says that the image cannot be pulled, from which

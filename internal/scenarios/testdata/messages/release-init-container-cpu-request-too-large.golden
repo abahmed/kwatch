@@ -1,7 +1,7 @@
 10:05:15 settled
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release of registry.example.com/migrate:3. The release changed the image and two other fields. It needs 6 CPU; the most any node has free is 4 CPU, on n1. To see the rollout state, run kubectl rollout status deployment/api -n shop
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release of registry.example.com/migrate:3.
-| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release of registry.example.com/migrate:3.
+🟠 api in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving. The release changed the image and two other fields. It needs 6 CPU; the most any node has free is 4 CPU, on n1. To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving.
+| 🟠 **api** in **shop** (**prod-eu-1**): the new version is Pending because no node can take it; the previous version is still serving.
 | The release changed the image and two other fields.
 | It needs 6 CPU; the most any node has free is 4 CPU, on n1.
 | To see the rollout state, run

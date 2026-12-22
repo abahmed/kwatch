@@ -67,6 +67,25 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 		return "there is no Service " + p.Fields[0] + " in " + p.Fields[1] +
 			"; Service " + p.Fields[2] + ", which it named before, exists"
 	},
+	rootcause.ProofOwnDNS: func(p rootcause.Proof) string {
+		text := "its pods no longer use the cluster's own DNS " +
+			"settings and names do not resolve in them"
+		if len(p.Fields) == 2 {
+			text += "; Service " + p.Fields[0] + " in " + p.Fields[1] +
+				" exists"
+		}
+		return text
+	},
+	rootcause.ProofPartlyLoaded: func(p rootcause.Proof) string {
+		who := numberWord(p.Count) + " of its " +
+			numberWord(p.Count+p.Total) + " pods"
+		if p.Count == 1 && len(p.Fields) == 1 {
+			who = "pod " + p.Fields[0]
+		}
+		return "only " + who + " started since and reads the new " +
+			"content; " + plural(p.Total, "older pod") + " still " +
+			verb(p.Total, "runs", "run") + " the old one"
+	},
 	rootcause.ProofLimitHit: func(p rootcause.Proof) string {
 		return "its memory use reached " + strconv.Itoa(p.Count) +
 			"% of the limit"

@@ -38,6 +38,25 @@ var loggedCallRows = []Row{
 			Modes: loggedCalls, Signal: SignalConnection},
 		Prior: 0.6,
 	},
+	{
+		// Only some of the pods have started since the edit.
+		Name: RuleConfigMapMissingOrChanged,
+		Cause: Side{Kind: kube.KindConfigMap,
+			Modes: []detection.Mode{ModeLoadedByRestart}},
+		Link: LinkUses,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls},
+		Prior: 0.75,
+	},
+	{
+		Name: RuleConfigMissingOrChanged,
+		Cause: Side{Kind: kube.KindSecret,
+			Modes: []detection.Mode{ModeLoadedByRestart}},
+		Link: LinkUses,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls},
+		Prior: 0.75,
+	},
 }
 
 // loggedCaller is the pod that stands for a workload whose log reports
@@ -68,7 +87,7 @@ func (v *view) loggedCallHops(id inventory.EntityID) []hop {
 	if call, ok := v.clusterCallOf(id); ok {
 		out = append(out, hop{link: LinkCalls, to: call.service})
 	}
-	return out
+	return append(out, hopsTo(LinkUses, v.partlyLoadedConfigs(id)...)...)
 }
 
 // loggedCallOf is the call to an existing Service that the log of a

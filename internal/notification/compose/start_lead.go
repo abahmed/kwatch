@@ -20,7 +20,8 @@ import (
 // "(it is not built for this node's CPU (arm64): "…")". A cause in
 // another object (a missing Secret) keeps its own lead.
 func startLead(f caseFacts) (string, bool) {
-	if !f.p.PreviousServes || blamesAnother(f) {
+	if !f.p.PreviousServes || blamesAnother(f) ||
+		causeRuleIs(f, "probe-port-mismatch") && !restarts(f.members) {
 		return "", false
 	}
 	name := f.leadName(affectedWorkload(f)) + ": the new version" +
@@ -43,7 +44,13 @@ func newVersionState(f caseFacts) string {
 			m.Entity.Kind != kube.KindContainer {
 			continue
 		}
+		if m.Mode == detection.ModeInitWaiting {
+			return findingState(m)
+		}
 		if m.Mode != detection.ModeUnschedulable {
+			if newPodsNotReady(f) != "" {
+				return "runs but never becomes ready"
+			}
 			return "keeps failing"
 		}
 		unplaced = true

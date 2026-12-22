@@ -1,0 +1,13 @@
+{
+  "name": "restart-loads-leaking-code",
+  "description": "A script kept in a ConfigMap is edited and the Deployment restarted: its new pod grows until the memory limit kills it, again and again.",
+  "root": "configmap/shop/web-code",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/web"
+  ],
+  "tail": "12m0s"
+}

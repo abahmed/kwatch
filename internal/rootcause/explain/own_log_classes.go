@@ -95,7 +95,7 @@ var ownLogClasses = []ownLogClass{
 	{mode: ModeOwnUnservedAPI, words: regexp.MustCompile(
 		`failed to (list|watch) \*?v\d+((alpha|beta)\d+)?\.\w+: ` +
 			`the server could not find the requested resource`)},
-	{mode: ModeOwnBinary, present: true, proof: true, words: regexp.MustCompile(
+	{mode: ModeOwnBinary, present: true, words: regexp.MustCompile(
 		`\bexec format error\b`)},
 	{mode: ModeOwnThreads, words: regexp.MustCompile(
 		`unable to create (new )?native thread|` +

@@ -104,6 +104,14 @@ const (
 	// that does not exist. Fields holds the missing name, its namespace
 	// and the existing Service the setting named before.
 	ProofNamesMissingService ProofCode = "names-missing-service"
+	// ProofOwnDNS: the change gave the pods their own resolver settings
+	// and their lookups fail. Fields holds the name and namespace of the
+	// existing Service the error names, if any.
+	ProofOwnDNS ProofCode = "own-dns"
+	// ProofPartlyLoaded: Count of the workload's pods started since the
+	// config was edited and read the new content, Total still run the
+	// old. Fields holds the name of a pod that read it.
+	ProofPartlyLoaded ProofCode = "partly-loaded"
 	// ProofLimitHit: the container's memory use reached Count percent of
 	// its limit (limit hit).
 	ProofLimitHit ProofCode = "limit-hit"

@@ -36,6 +36,19 @@ var rolloutStartRow = Row{
 	Prior: 0.55,
 }
 
+// rolloutInitRow lets a new template explain an init container of its
+// newest revision that waits without end while the revision before it
+// serves: what it waits for, or that it waits, is what the release set.
+var rolloutInitRow = Row{
+	Name: RuleRollout,
+	Cause: Side{Group: AnyGroup, Kind: AnyKind,
+		Modes: []detection.Mode{ModeSpecChanged}},
+	Link: LinkOwns,
+	Effect: Side{Kind: kube.KindContainer, NewRevision: true,
+		Modes: []detection.Mode{detection.ModeInitWaiting}},
+	Prior: 0.6,
+}
+
 // onNewRevision reports an effect whose pod runs the newest revision
 // of its Deployment, StatefulSet or DaemonSet while the previous
 // revision has served and none of the earlier revisions' pods fails,

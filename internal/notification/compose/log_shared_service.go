@@ -44,3 +44,18 @@ func sharedBackendSentences(f caseFacts) []sentence {
 			" since it started."},
 	}
 }
+
+// loggedCallSentences quote the line of a workload whose pods are Ready
+// while its log keeps reporting calls that fail: nothing else shows it.
+func loggedCallSentences(f caseFacts) []sentence {
+	for _, m := range failing(f.members) {
+		line := evidence(m, detection.EvidenceLogLine)
+		if m.Mode != detection.ModeLogCallFailing || line == "" {
+			continue
+		}
+		return []sentence{{part: partProof, weight: weightLogBurst,
+			text: "Its pods are Ready, but its log keeps reporting " +
+				quoted(line) + "."}}
+	}
+	return nil
+}

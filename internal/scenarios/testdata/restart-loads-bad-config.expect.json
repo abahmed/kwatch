@@ -1,0 +1,13 @@
+{
+  "name": "restart-loads-bad-config",
+  "description": "A mounted proxy configuration is edited with a mistyped directive and the Deployment restarted: the new pod refuses it, the previous pods keep serving.",
+  "root": "configmap/shop/web-conf",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/web"
+  ],
+  "tail": "12m0s"
+}

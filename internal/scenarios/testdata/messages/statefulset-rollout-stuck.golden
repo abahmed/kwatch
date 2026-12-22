@@ -1,7 +1,7 @@
 10:09:15 settled
-🟠 queue in streaming (prod-eu-1): the new version (queue:5) keeps failing; the previous version (queue:4) is still serving. Fix: change the image of container app in statefulset/queue. To see the rollout state, run kubectl rollout status statefulset/queue -n streaming
-🟠 queue in streaming (prod-eu-1): the new version (queue:5) keeps failing; the previous version (queue:4) is still serving.
-| 🟠 **queue** in **streaming** (**prod-eu-1**): the new version (queue:5) keeps failing; the previous version (queue:4) is still serving.
+🟠 queue in streaming (prod-eu-1): the new version (queue:5) runs but never becomes ready; the previous version (queue:4) is still serving. Fix: change the image of container app in statefulset/queue. To see the rollout state, run kubectl rollout status statefulset/queue -n streaming
+🟠 queue in streaming (prod-eu-1): the new version (queue:5) runs but never becomes ready; the previous version (queue:4) is still serving.
+| 🟠 **queue** in **streaming** (**prod-eu-1**): the new version (queue:5) runs but never becomes ready; the previous version (queue:4) is still serving.
 | Fix: change the image of container app in statefulset/queue.
 | To see the rollout state, run
 | ```

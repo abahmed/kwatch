@@ -32,8 +32,13 @@ func (v *view) changeModes(
 			change.Created && v.ownCreation(id, effect) ||
 			v.repeatsEarlierFailure(id, change) ||
 			v.tooOldFor(id, effect, change) ||
-			link == LinkOwns && v.notRollout(id, effect, change) {
+			link == LinkOwns && v.notRollout(id, effect, change) ||
+			v.onlyLoadedConfig(id, change) {
 			continue
+		}
+		if link == LinkUses && v.loadedByRestart(id, effect) {
+			out = append(out, modeHealth{mode: ModeLoadedByRestart,
+				health: detection.Failing, pseudo: true})
 		}
 		out = append(out, modeHealth{mode: changeMode(change),
 			health: detection.Failing, pseudo: true})

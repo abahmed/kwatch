@@ -1,0 +1,12 @@
+{
+  "name": "stuck-release-init-waits-missing-service",
+  "description": "A release adds an init container that waits for a Service nobody created.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

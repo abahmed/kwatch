@@ -56,7 +56,8 @@ const (
 var signalPatterns = map[Signal]*regexp.Regexp{
 	SignalDNS: regexp.MustCompile(`no such host|temporary failure in ` +
 		`name resolution|name or service not known|could not resolve ` +
-		`host|server misbehaving|lookup .*: i/o timeout`),
+		`host|server misbehaving|lookup .*: i/o timeout|` +
+		`name does not resolve`),
 	SignalWebhook: regexp.MustCompile(`webhook`),
 	SignalTimeout: regexp.MustCompile(`deadline exceeded|timeout|` +
 		`timed out`),

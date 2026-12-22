@@ -1,0 +1,10 @@
+10:11:35 settled
+🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed the dnsConfig to searches shop.svc.cluster.internal, svc.cluster.internal, cluster.internal; nameservers 10.96.0.… Its pods no longer use the cluster's own DNS settings and names do not resolve in them; Service redis in shop exists. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
+| 🟠 **web** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
+| The release changed the dnsConfig to searches shop.svc.cluster.internal, svc.cluster.internal, cluster.internal; nameservers 10.96.0.…
+| Its pods no longer use the cluster's own DNS settings and names do not resolve in them; Service redis in **shop** exists.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/web -n shop
+| ```
