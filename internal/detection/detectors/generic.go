@@ -242,6 +242,8 @@ func stuckDeletion(
 // failedPhases are status phases that mean the object does not work.
 var failedPhases = map[string]bool{
 	"Failed": true, "Error": true, "Lost": true,
+	// A Velero backup or restore that is incomplete or never ran.
+	"PartiallyFailed": true, "FailedValidation": true,
 }
 
 // badPhase reports a failed phase at once and Pending after

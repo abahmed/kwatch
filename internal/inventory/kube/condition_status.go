@@ -18,6 +18,9 @@ type ConditionRule struct {
 	Failing bool
 }
 
+// argoGroup is the API group of the Argo projects.
+const argoGroup = "argoproj.io"
+
 // ruleGroups limit rows to the objects of one API group. A type's
 // meaning at one status may belong to one API: Accepted=Unknown is a
 // Gateway API object no controller has taken yet, and means nothing
@@ -25,10 +28,20 @@ type ConditionRule struct {
 var ruleGroups = map[ConditionRule]string{
 	{"Accepted", "Unknown", false}:   GatewayGroup,
 	{"Programmed", "Unknown", false}: GatewayGroup,
+	// CloudNativePG stays Ready while its backups or WAL archive fail.
+	{"ContinuousArchiving", "False", false}: "postgresql.cnpg.io",
+	{"LastBackupSucceeded", "False", false}: "postgresql.cnpg.io",
+	// An ApplicationSet that cannot generate its Applications.
+	{"ErrorOccurred", "True", true}: argoGroup,
 }
 
 // Applies reports whether the row holds for an object of the API group.
+// Argo Rollouts sets Healthy=False on every Rollout that is mid-release
+// or paused at a canary step; its Degraded phase tells a failure.
 func (r ConditionRule) Applies(group string) bool {
+	if r.Type == "Healthy" && group == argoGroup {
+		return false
+	}
 	only, limited := ruleGroups[r]
 	return !limited || only == group
 }
@@ -68,6 +81,9 @@ var ConditionRules = []ConditionRule{
 	{"ACKTerminal", "True", true},
 	{"ACKRecoverable", "True", false},
 	{"ACKReferencesResolved", "False", false},
+	{"ContinuousArchiving", "False", false},
+	{"LastBackupSucceeded", "False", false},
+	{"ErrorOccurred", "True", true},
 }
 
 // healthyTrueSuffixes end the type of a condition that is good news when

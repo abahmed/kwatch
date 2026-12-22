@@ -1,0 +1,108 @@
+name: Aurora Lab benchmark
+
+# Runs kwatch on the 19 public Aurora Lab faults, each in its own Kind
+# cluster, and uploads every message it sent. See test/aurora-lab/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: kwatch tag or commit to run
+        default: v1.5.0
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  KIND_VERSION: v0.33.0
+  LAB_REF: 1c3379a595ab096d002b0e831dba2a43fac99925
+  KWATCH_REF: ${{ inputs.ref || 'v1.5.0' }}
+
+jobs:
+  build:
+    name: Build images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.build.outputs.sha }}
+    steps:
+      - name: Check out the kwatch version under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.KWATCH_REF }}
+          persist-credentials: false
+      - name: Build and save images
+        id: build
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          ./scripts/build-e2e-images.sh "${RUNNER_TEMP}/images.tar.gz"
+      - name: Upload images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  run:
+    name: ${{ matrix.scenario }} r${{ matrix.repeat }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        repeat: [1, 2]
+        scenario: ["01", "02", "03", "04", "05", "06", "07", "08", "09",
+          "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"]
+    steps:
+      - name: Check out the harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: harness
+          persist-credentials: false
+      - name: Check out the kwatch version under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.KWATCH_REF }}
+          path: kwatch
+          persist-credentials: false
+      - name: Check out Aurora Lab
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Arvo-AI/aurora-lab
+          ref: ${{ env.LAB_REF }}
+          path: lab
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: kwatch/go.mod
+          cache: false
+      - name: Install Kind
+        run: |
+          go install "sigs.k8s.io/kind@${KIND_VERSION}"
+          go env GOPATH | sed 's#$#/bin#' >> "$GITHUB_PATH"
+      - name: Download images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}
+      - name: Load images
+        run: docker load --input "${RUNNER_TEMP}/images.tar.gz"
+      - name: Run the scenario
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+          REPEAT: ${{ matrix.repeat }}
+          LAB_DIR: lab
+          KWATCH_DIR: kwatch
+          KWATCH_SHA: ${{ needs.build.outputs.sha }}
+        run: harness/test/aurora-lab/run.sh "$SCENARIO" "out/r${REPEAT}/${SCENARIO}"
+      - name: Upload messages and evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r${{ matrix.repeat }}-${{ matrix.scenario }}
+          path: out
+          retention-days: 30
