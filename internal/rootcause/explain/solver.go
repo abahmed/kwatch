@@ -17,7 +17,7 @@ func Explain(s Snapshot) Explanation {
 	graph := v.chainGraph(every)
 	all := focused(every, s.Focus)
 	if s.Focus != nil {
-		all = graph.widen(all)
+		all = v.withApplied(graph.widen(all), every)
 	}
 	ranked := v.rank(v.candidates(all))
 	sort.SliceStable(ranked, func(i, j int) bool {

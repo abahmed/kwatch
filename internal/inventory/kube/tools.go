@@ -36,6 +36,10 @@ type Tool struct {
 	// ControllerNames). Objects of the tool stop being reconciled when
 	// they fail.
 	Controllers []string
+	// Managed are the kinds of the tool whose status lists the objects
+	// it applied, and Installs those that install a Helm release.
+	Managed  []ResourceList
+	Installs []ReleaseSpec
 	// Targets are the kinds of the tool whose status names the objects
 	// it is acting on.
 	Targets []Target
@@ -82,7 +86,7 @@ type Product struct {
 
 // Tools are the tools kwatch reads, one per tools_*.go file.
 var Tools = []Tool{certManager, externalSecrets, vaultSecrets, sealedSecrets,
-	argoCD, fluxKustomize, fluxSources, traefik, traefikLegacy, ackExports,
+	argoCD, fluxKustomize, fluxHelm, fluxSources, traefik, traefikLegacy, ackExports,
 	configConnector, kyverno, gatekeeper, tofuController,
 	cloudNativePG, zalandoPostgres, elasticECK, kibanaECK, perconaXtraDB,
 	perconaMongo, mongoCommunity, argoRollouts, flagger, contour,

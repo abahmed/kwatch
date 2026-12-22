@@ -1,0 +1,8 @@
+10:05:15 settled
+🟠 HelmRepository charts in flux-system (prod-eu-1) is not ready: "failed to fetch index: 401 Unauthorized". To see the object's state and events, run kubectl describe helmrelease orders -n shop
+🟠 HelmRepository charts in flux-system (prod-eu-1) is not ready: "failed to fetch index: 401 Unauthorized".
+| 🟠 HelmRepository **charts** in **flux-system** (**prod-eu-1**) is not ready: `failed to fetch index: 401 Unauthorized`.
+| To see the object's state and events, run
+| ```
+| kubectl describe helmrelease orders -n shop
+| ```

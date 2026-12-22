@@ -95,11 +95,11 @@ Helm's release Secrets (type `helm.sh/release.v1`) are left out of the Secret wa
 
 ## Tools
 
-kwatch reads these tools when they are installed, as evidence for its own incidents; they raise no alert of their own. `/health` lists the installed ones under `coverage.tools` as `read`, or `not_readable` when kwatch's role cannot list their kinds. The default role grants read-only list/watch on the kinds below; `rbac.tools=false` leaves them out. Gatekeeper constraints have a kind per template, which no fixed role can name: they are read with `rbac.mode=full`. A metrics or log backend kwatch found but may not read without credentials is listed as `needs_config` (see `observability` in the configuration).
+kwatch reads these tools when they are installed, as evidence for its own incidents; a tool's object also alerts when it reports that it fails. `/health` lists the installed ones under `coverage.tools` as `read`, or `not_readable` when kwatch's role cannot list their kinds. The default role grants read-only list/watch on the kinds below; `rbac.tools=false` leaves them out. Gatekeeper constraints have a kind per template, which no fixed role can name: they are read with `rbac.mode=full`. A metrics or log backend kwatch found but may not read without credentials is listed as `needs_config` (see `observability` in the configuration).
 
 | Tool | API group | What kwatch reads |
 |:--|:--|:--|
-| Argo CD | argoproj.io | the commits each application deployed |
+| Argo CD | argoproj.io | the workloads each application manages; the commits each application deployed; whether each application is failing |
 | Argo Rollouts | argoproj.io | whether each rollout is failing |
 | AWS Controllers for Kubernetes | services.k8s.aws | the secret or configmap each fieldexport makes |
 | cert-manager | cert-manager.io | the secret each certificate makes |
@@ -112,6 +112,7 @@ kwatch reads these tools when they are installed, as evidence for its own incide
 | Elastic Cloud on Kubernetes (Kibana) | kibana.k8s.elastic.co | whether each kibana is failing |
 | External Secrets Operator | external-secrets.io | the secret each externalsecret makes |
 | Flagger | flagger.app | whether each canary is failing |
+| Flux (HelmRelease) | helm.toolkit.fluxcd.io | the Helm release each helmrelease installs; the source each helmrelease reads; the chart versions each helmrelease deployed |
 | Flux (Kustomization) | kustomize.toolkit.fluxcd.io | the commits each kustomization deployed |
 | Flux (sources) | source.toolkit.fluxcd.io | the repository each gitrepository names |
 | Kyverno | kyverno.io | the policy its refusals name |

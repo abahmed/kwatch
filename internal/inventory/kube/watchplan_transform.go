@@ -57,6 +57,7 @@ func statusTransform(obj any) (any, error) {
 		}
 	}
 	keepProductName(u, out)
+	keepUsedRefs(u, out)
 	keepRouteSpec(u, out)
 	return out, nil
 }

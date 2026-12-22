@@ -51,6 +51,10 @@ func impact(model inventory.Reader, p *Incident) []inventory.EntityID {
 		}
 	}
 	for key := range p.Members {
+		// A GitOps object that applied the root only restates it.
+		if p.Root.Group == "" && kube.IsApplier(key.Entity) {
+			continue
+		}
 		pod, ok := rootcause.PodOf(model, key.Entity)
 		if !ok {
 			// A ReplicaSet and its Deployment are one workload.

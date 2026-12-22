@@ -1,0 +1,12 @@
+{
+  "name": "flux-helmrelease-follows-workload",
+  "description": "A Flux upgrade times out on crash-looping pods: the HelmRelease, its release and the workload are one incident.",
+  "root": "helmrelease/shop/orders",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "helmrelease.helm.toolkit.fluxcd.io/shop/orders"
+  ],
+  "tail": "20m0s"
+}

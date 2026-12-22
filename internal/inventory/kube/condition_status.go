@@ -33,6 +33,10 @@ var ruleGroups = map[ConditionRule]string{
 	{"LastBackupSucceeded", "False", false}: "postgresql.cnpg.io",
 	// An ApplicationSet that cannot generate its Applications.
 	{"ErrorOccurred", "True", true}: argoGroup,
+	// An Application's error conditions (see withPresence).
+	{"ComparisonError", "True", true}:  argoGroup,
+	{"InvalidSpecError", "True", true}: argoGroup,
+	{"SyncError", "True", true}:        argoGroup,
 }
 
 // Applies reports whether the row holds for an object of the API group.
@@ -84,6 +88,9 @@ var ConditionRules = []ConditionRule{
 	{"ContinuousArchiving", "False", false},
 	{"LastBackupSucceeded", "False", false},
 	{"ErrorOccurred", "True", true},
+	{"ComparisonError", "True", true},
+	{"InvalidSpecError", "True", true},
+	{"SyncError", "True", true},
 }
 
 // healthyTrueSuffixes end the type of a condition that is good news when
