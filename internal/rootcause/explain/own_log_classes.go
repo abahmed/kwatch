@@ -51,6 +51,10 @@ type ownLogClass struct {
 	// kubelet's or the kernel's words. An edit out of sight may have led
 	// to it, but the line stays true, so it is read all the same.
 	present bool
+	// proof marks a line of the kubelet or the kernel that is about the
+	// workload's own spec or image alone: no other object can be behind
+	// it, so the cause it names is not capped below high confidence.
+	proof bool
 }
 
 // ownLogClasses are the only classes read. Each regexp holds the words
@@ -91,7 +95,7 @@ var ownLogClasses = []ownLogClass{
 	{mode: ModeOwnUnservedAPI, words: regexp.MustCompile(
 		`failed to (list|watch) \*?v\d+((alpha|beta)\d+)?\.\w+: ` +
 			`the server could not find the requested resource`)},
-	{mode: ModeOwnBinary, present: true, words: regexp.MustCompile(
+	{mode: ModeOwnBinary, present: true, proof: true, words: regexp.MustCompile(
 		`\bexec format error\b`)},
 	{mode: ModeOwnThreads, words: regexp.MustCompile(
 		`unable to create (new )?native thread|` +
@@ -105,10 +109,10 @@ var ownLogClasses = []ownLogClass{
 		`\bcluster id mismatch\b|doesn't match stored clusterid|` +
 			`previous cluster state found|` +
 			`it may not be safe to bootstrap the cluster`)},
-	{mode: ModeOwnRootImage, present: true, words: regexp.MustCompile(
+	{mode: ModeOwnRootImage, present: true, proof: true, words: regexp.MustCompile(
 		`container has runasnonroot and image (will run as root|` +
 			`has non-numeric user)`)},
-	{mode: ModeOwnMountShare, present: true, words: regexp.MustCompile(
+	{mode: ModeOwnMountShare, present: true, proof: true, words: regexp.MustCompile(
 		`is not a shared( or slave)? mount`)},
 	{mode: ModeOwnMissingConfig, present: true, words: regexp.MustCompile(
 		`^(configmap|secret) "[^"]+" not found$|` +
@@ -131,6 +135,16 @@ func KubeletAnswer(mode detection.Mode) bool {
 	case ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
 		ModeOwnMissingImage:
 		return true
+	}
+	return false
+}
+
+// proofMode reports a mode whose line is proof by itself.
+func proofMode(mode detection.Mode) bool {
+	for _, c := range ownLogClasses {
+		if c.mode == mode {
+			return c.proof
+		}
 	}
 	return false
 }

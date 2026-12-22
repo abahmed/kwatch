@@ -155,9 +155,8 @@ func (r *LogSampleRound) sampleTarget(
 	w inventory.EntityID,
 ) (inventory.EntityID, bool) {
 	var ready []inventory.EntityID
-	for _, pod := range r.cfg.Model.Related(w, inventory.OwnedBy,
-		inventory.Incoming) {
-		if pod.Kind == KindPod && r.runningReady(pod) {
+	for _, pod := range OwnedPods(r.cfg.Model, w) {
+		if r.runningReady(pod) {
 			ready = append(ready, pod)
 		}
 	}

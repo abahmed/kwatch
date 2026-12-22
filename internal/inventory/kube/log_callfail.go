@@ -38,8 +38,10 @@ const (
 var callFailureHints = []string{"i/o timeout", "connection refused",
 	"timed out", "no route to host", "network is unreachable"}
 
-// callContext says the failure is a connection or a lookup.
-var callContext = regexp.MustCompile(`dial |lookup |connect`)
+// callContext says the failure is a connection, a lookup or a call to a
+// store the program names in its own words ("redis error: timed out").
+var callContext = regexp.MustCompile(`dial |lookup |connect|` +
+	`upstream|\brpc\b|redis|postgres|mysql|mongo|kafka|amqp|memcached`)
 
 // callFailureIn is the first error line of a window that reports a call
 // that timed out or was refused.
@@ -51,7 +53,7 @@ func callFailureIn(lines []string) string {
 		}
 		for _, hint := range callFailureHints {
 			if strings.Contains(lower, hint) {
-				return clipEnds120(line)
+				return clipCall(line, hint)
 			}
 		}
 	}
@@ -106,6 +108,26 @@ func addCallFailure(
 	attrs[AttrLogCallLine] = inventory.Text(newest.callFailure)
 	attrs[AttrLogCallSamples] = inventory.Number(float64(newest.callRun))
 	attrs[AttrLogCallSince] = inventory.Time(newest.callSince)
+}
+
+// clipCall is clipEnds120 for a line whose words for the failure, hint,
+// may sit in the middle, as in a proxy's log: the part up to them and the
+// end, where the address is, are kept.
+func clipCall(line, hint string) string {
+	short := clipEnds120(line)
+	if strings.Contains(strings.ToLower(short), hint) {
+		return short
+	}
+	line = strings.TrimSpace(line)
+	at := strings.Index(strings.ToLower(line), hint)
+	if at < 0 || at+len(hint) > len(line) {
+		return short
+	}
+	head := []rune(line[:at+len(hint)])
+	tail := []rune(line[at+len(hint):])
+	head = head[max(0, len(head)-maxQuotedLine/2):]
+	tail = tail[max(0, len(tail)-(maxQuotedLine/2-2)):]
+	return "…" + string(head) + "…" + string(tail)
 }
 
 // clipEnds120 cuts a long line to maxQuotedLine runes from the middle:

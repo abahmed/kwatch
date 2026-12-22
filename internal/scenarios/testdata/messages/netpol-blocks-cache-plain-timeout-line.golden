@@ -1,0 +1,8 @@
+10:11:35 settled
+🟠 api in shop (prod-eu-1) can't reach redis: network policy redis (created 10:08 UTC) admits ingress only from pods app=worker, which excludes api. To see the object's state and events, run kubectl describe deployment api -n shop
+🟠 api in shop (prod-eu-1) can't reach redis: network policy redis (created 10:08 UTC) admits ingress only from pods app=worker, which excludes api.
+| 🟠 **api** in **shop** (**prod-eu-1**) can't reach redis: network policy **redis** (created 10:08 UTC) admits ingress only from pods app=worker, which excludes **api**.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment api -n shop
+| ```

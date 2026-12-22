@@ -56,7 +56,7 @@ func (v *view) loggedCaller(id inventory.EntityID) (inventory.EntityID, bool) {
 }
 
 // loggedCallHops lead from such a workload to the policies that block
-// its calls or select its pods.
+// its calls or select its pods, and to the Service its log names.
 func (v *view) loggedCallHops(id inventory.EntityID) []hop {
 	pod, ok := v.loggedCaller(id)
 	if !ok {
@@ -64,5 +64,29 @@ func (v *view) loggedCallHops(id inventory.EntityID) []hop {
 	}
 	// The pod is Ready: only its containers gate the hop.
 	v.unitGate(pod)
-	return append(v.blockHops(pod), v.policyHops(pod)...)
+	out := append(v.blockHops(pod), v.policyHops(pod)...)
+	if call, ok := v.clusterCallOf(id); ok {
+		out = append(out, hop{link: LinkCalls, to: call.service})
+	}
+	return out
+}
+
+// loggedCallOf is the call to an existing Service that the log of a
+// Ready workload reports as failing.
+func (v *view) loggedCallOf(id inventory.EntityID) (clusterCall, bool) {
+	pod, ok := v.loggedCaller(id)
+	if !ok {
+		return clusterCall{}, false
+	}
+	for _, f := range v.s.Findings[id] {
+		if f.Mode != detection.ModeLogCallFailing {
+			continue
+		}
+		for _, text := range v.evidenceTexts(f) {
+			if call, ok := v.serviceIn(text, pod); ok {
+				return call, true
+			}
+		}
+	}
+	return clusterCall{}, false
 }

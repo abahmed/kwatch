@@ -1,0 +1,10 @@
+10:11:35 settled
+🟠 frontend is failing in shop (prod-eu-1) after the 10:08 UTC change to service api. Service api targets port 9090, but its pods declare only port 8080. Fix: correct the ports of service/api (now port 8080 → 9090). To see the object's state and events, run kubectl describe deployment frontend -n shop
+🟠 frontend is failing in shop (prod-eu-1) after the 10:08 UTC change to service api.
+| 🟠 **frontend** is failing in **shop** (**prod-eu-1**) after the 10:08 UTC change to service **api**.
+| Service **api** targets port 9090, but its pods declare only port 8080.
+| Fix: correct the ports of service/api (now port 8080 → 9090).
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment frontend -n shop
+| ```

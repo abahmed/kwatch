@@ -147,14 +147,16 @@ func (s Snapshot) ownLogLine(c Cause) string {
 }
 
 // ownLogOnly reports a candidate blamed only through the own-log row:
-// what it stands on is text.
+// what it stands on is text. A line that is proof by itself
+// (ownLogClass.proof) is not capped.
 func ownLogOnly(c *candidate) bool {
 	found := false
 	for _, how := range c.covers {
 		if how.derived || how.match.row.Name == selfRow.Name {
 			continue
 		}
-		if how.match.row.Name != OwnLogRow {
+		if how.match.row.Name != OwnLogRow ||
+			proofMode(how.match.causeMode) {
 			return false
 		}
 		found = true

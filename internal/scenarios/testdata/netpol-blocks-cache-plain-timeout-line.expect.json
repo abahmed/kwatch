@@ -1,0 +1,14 @@
+{
+  "name": "netpol-blocks-cache-plain-timeout-line",
+  "description": "A NetworkPolicy leaves the api out of the cache; its log says only \"redis error: timed out\" while every pod stays Ready.",
+  "root": "networkpolicy/shop/redis",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/redis",
+    "deployment/shop/api",
+    "service/shop/redis",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -69,14 +69,17 @@ func (h *sampleHarness) put(
 	}
 }
 
-// workload adds a Deployment with one pod and its container.
+// workload adds a Deployment with one pod, owned through a ReplicaSet as
+// in a cluster, and its container.
 func (h *sampleHarness) workload(name string, ready bool) {
 	dep := inventory.CoreID(kube.KindDeployment, "shop", name)
+	set := inventory.CoreID(kube.KindReplicaSet, "shop", name+"-5d8f")
 	pod := inventory.CoreID(kube.KindPod, "shop", name+"-0")
 	h.put(dep, nil, nil)
+	h.put(set, nil, &dep)
 	h.put(pod, map[string]inventory.Value{
 		kube.AttrPhase: inventory.Text("Running"),
-		kube.AttrReady: inventory.Bool(ready)}, &dep)
+		kube.AttrReady: inventory.Bool(ready)}, &set)
 	h.put(inventory.CoreID(kube.KindContainer, "shop", name+"-0/app"), nil, nil)
 }
 

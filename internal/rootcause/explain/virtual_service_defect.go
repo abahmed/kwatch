@@ -34,6 +34,16 @@ var serviceDefectRows = []Row{
 	serviceDefectRow(RuleServiceFamilyMismatch, ModeFamilyMismatch),
 	serviceDefectRow(RuleServiceTargetPortUnlistened,
 		ModeTargetPortUnlistened),
+	{
+		// The callers stay Ready and only their log tells of the call.
+		Name: RuleServiceTargetPortUnlistened,
+		Cause: Side{Kind: kube.KindService,
+			Modes: []detection.Mode{ModeTargetPortUnlistened}},
+		Link: LinkCalls,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls},
+		Prior: 0.8,
+	},
 }
 
 func serviceDefectRow(name string, mode detection.Mode) Row {
