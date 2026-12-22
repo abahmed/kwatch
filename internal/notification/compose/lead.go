@@ -215,6 +215,11 @@ func changeNoun(change inventory.Change) string {
 // releasedImage is the new image of a release, or "".
 func releasedImage(change inventory.Change) string {
 	for _, field := range change.Fields {
+		if _, added := addedContainer(change, field.Path); added {
+			// The image of a container the release added is not the
+			// version it released.
+			continue
+		}
 		if lastSegment(field.Path) == "image" && field.After != "" {
 			return field.After
 		}

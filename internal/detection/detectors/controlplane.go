@@ -103,6 +103,10 @@ const (
 	apiErrorShare    = 5.0
 	dnsServfailShare = 10.0
 	minRequestRate   = 1.0
+	// minFailureRate keeps one client that retries a wrong name, which
+	// an upstream resolver may answer with SERVFAIL, from reading as a
+	// failure of the whole cluster in a quiet one.
+	minFailureRate = 2.0
 )
 
 // errorRates reports an API server answering many requests with 5xx,
@@ -132,7 +136,8 @@ func shareFinding(
 ) []detection.Finding {
 	failed, ok1 := number(e, failedAttr)
 	total, ok2 := number(e, totalAttr)
-	if !ok1 || !ok2 || total < minRequestRate {
+	if !ok1 || !ok2 || total < minRequestRate ||
+		failed < minFailureRate {
 		return nil
 	}
 	share := 100 * failed / total

@@ -17,6 +17,10 @@ func errorSentences(f caseFacts) []sentence {
 	}
 	said := errorSaid(f)
 	switch {
+	case missingImage.MatchString(said) &&
+		evidence(f.lead, "image") != "":
+		return []sentence{{part: partProof, weight: weightError,
+			text: missingImageText(f.lead)}}
 	case pullNoise.MatchString(said):
 		if !strings.Contains(leadText(f), " pull") {
 			return []sentence{{part: partProof, weight: weightError,

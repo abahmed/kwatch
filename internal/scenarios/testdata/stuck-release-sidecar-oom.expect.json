@@ -1,0 +1,12 @@
+{
+  "name": "stuck-release-sidecar-oom",
+  "description": "A release adds a log shipper with a 16Mi memory limit that is OOMKilled at once; the app container is healthy.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

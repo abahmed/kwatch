@@ -113,10 +113,10 @@ func TestContainerOOMNotesAKillSoonAfterStarting(t *testing.T) {
 	assert.Equal(t, "30 seconds", got[detection.EvidenceKilledAfter])
 }
 
-func TestContainerOOMWithoutUsageHistoryAddsNothingExtra(t *testing.T) {
+func TestContainerOOMWithoutUsageHistoryStillNamesTheLimit(t *testing.T) {
 	got := oomEvidence(t, nil)
 
-	assert.NotContains(t, got, detection.EvidenceMemoryLimit)
+	assert.Equal(t, "512Mi", got[detection.EvidenceMemoryLimit])
 	assert.NotContains(t, got, detection.EvidenceMemoryPeak)
 	assert.NotContains(t, got, detection.EvidenceMemoryRise)
 	assert.NotContains(t, got, detection.EvidenceKilledAfter)

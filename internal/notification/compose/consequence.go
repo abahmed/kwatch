@@ -22,6 +22,13 @@ func impactSentences(f caseFacts) []sentence {
 	subject := leadSubject(f)
 	traffic, workloads := impactGroups(f, subject)
 	out, traffic := impactWhySentences(f, subject, traffic)
+	traffic, serving := splitServing(f, traffic)
+	if len(serving) > 0 && !f.p.PreviousServes {
+		out = append(out, sentence{part: partConsequence, weight: 1,
+			text: upperFirst(nameList(subject, serving)) + " still " +
+				verb(len(serving), "serves", "serve") +
+				" from other pods."})
+	}
 	if len(traffic) > 0 {
 		text := upperFirst(nameList(subject, traffic)) +
 			" can't serve traffic"
@@ -38,6 +45,21 @@ func impactSentences(f caseFacts) []sentence {
 			text: "Affected: " + nameList(subject, workloads) + "."})
 	}
 	return out
+}
+
+// splitServing separates what still answers from healthy pods
+// (incident.Incident.Serving) from what can't serve traffic.
+func splitServing(
+	f caseFacts, traffic []inventory.EntityID,
+) (lost, serving []inventory.EntityID) {
+	for _, id := range traffic {
+		if slices.Contains(f.p.Serving, id) {
+			serving = append(serving, id)
+		} else {
+			lost = append(lost, id)
+		}
+	}
+	return lost, serving
 }
 
 // servedBy are the public addresses that one of ids publishes.

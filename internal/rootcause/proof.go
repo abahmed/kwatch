@@ -100,6 +100,10 @@ const (
 	// Fields holds the name of a very close existing Service, if any
 	// (missing call).
 	ProofMissingCall ProofCode = "missing-call"
+	// ProofNamesMissingService: the change made the pods call a Service
+	// that does not exist. Fields holds the missing name, its namespace
+	// and the existing Service the setting named before.
+	ProofNamesMissingService ProofCode = "names-missing-service"
 	// ProofLimitHit: the container's memory use reached Count percent of
 	// its limit (limit hit).
 	ProofLimitHit ProofCode = "limit-hit"

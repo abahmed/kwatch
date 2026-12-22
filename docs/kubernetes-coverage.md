@@ -234,6 +234,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | LoadBalancer.SyncFailed | degraded | `LoadBalancerSyncFailed` | `loadbalancer` |
 | LoadBalancerPending | degraded | `LoadBalancerProvisioning` | `loadbalancer_wait` |
 | LogCallFailing | degraded | `LogCallsFailing` | `log_calls_failing` |
+| SharedBackendErrors | degraded | `SharedServiceErrors` | `shared_service_errors` |
 | LogServiceMissing | degraded | `LogServiceMissing` | `log_missing_service` |
 | MemoryHigh | varies | `ContainerMemoryUsageHigh` | `resources` |
 | MemoryOvercommitted | degraded | `NodeMemoryOvercommitted` | `node_commitment` |

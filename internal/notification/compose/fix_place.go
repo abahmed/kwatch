@@ -34,8 +34,11 @@ func placeSentences(f caseFacts) []sentence {
 // place wins; a failure's place counts only when no cause was found.
 func (f caseFacts) fixPlace() (detection.Place, bool) {
 	if f.p.Cause != nil {
-		if f.p.Cause.Rival != nil || f.p.Cause.Place == nil {
+		if f.p.Cause.Rival != nil {
 			return detection.Place{}, false
+		}
+		if f.p.Cause.Place == nil {
+			return addedContainerPlace(f)
 		}
 		return f.withObject(*f.p.Cause.Place)
 	}

@@ -16,6 +16,21 @@ var pullError = regexp.MustCompile(`(?i)failed to (pull|resolve|authorize)|` +
 	`pull access denied|manifest unknown|\bnot found\b|\bunauthorized\b|` +
 	`\bforbidden\b|toomanyrequests`)
 
+// missingImage matches a registry answering that it has no such image or
+// tag. A refused login can answer the same for a private repository, so
+// an answer that also speaks of access is left to its own words.
+var missingImage = regexp.MustCompile(`(?i)^(?:[^:]*: )*.*` +
+	`(?:failed to resolve reference .*: not found|manifest unknown|` +
+	`manifest for \S+ not found)`)
+
+// missingImageText is "Image web:1.27-alpne does not exist: docker.io
+// answers "not found"."
+func missingImageText(m detection.Finding) string {
+	return "Image " + evidence(m, "image") + " does not exist: " +
+		rootcause.RegistryHost(evidence(m, "image")) +
+		" answers " + quoted("not found") + "."
+}
+
 // pullSentence says that the image cannot be pulled, from which
 // registry host, and what the registry answered: `Its image cannot be
 // pulled: ghcr.io answers "403 Forbidden".` The answer is the end of the

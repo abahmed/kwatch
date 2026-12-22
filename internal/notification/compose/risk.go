@@ -50,6 +50,10 @@ func riskCost(f caseFacts, risk string) string {
 				"traffic while the container runs."
 		}
 	case reasons.RiskNoMemoryLimit:
+		if killedAtLimit(f) {
+			// The killed container has a limit; others do not matter.
+			return ""
+		}
 		if anyMemberMode(f, detection.ModeOOMKilled) || memoryEviction(f) ||
 			causeRuleIs(f, explain.RuleNodeMemoryPressure,
 				explain.RuleNodeOvercommitted) {
@@ -67,6 +71,18 @@ func riskCost(f caseFacts, risk string) string {
 		}
 	}
 	return ""
+}
+
+// killedAtLimit reports a container killed for memory that has a memory
+// limit of its own.
+func killedAtLimit(f caseFacts) bool {
+	for _, m := range failing(f.members) {
+		if m.Reason == reasons.OOMKilled &&
+			evidence(m, detection.EvidenceMemoryLimit) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // anyMemberMode reports whether a failing member shows one of modes, or

@@ -60,6 +60,13 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 	rootcause.ProofChanged: func(p rootcause.Proof) string {
 		return changedFieldsWords(p.Fields)
 	},
+	rootcause.ProofNamesMissingService: func(p rootcause.Proof) string {
+		if len(p.Fields) < 3 {
+			return ""
+		}
+		return "there is no Service " + p.Fields[0] + " in " + p.Fields[1] +
+			"; Service " + p.Fields[2] + ", which it named before, exists"
+	},
 	rootcause.ProofLimitHit: func(p rootcause.Proof) string {
 		return "its memory use reached " + strconv.Itoa(p.Count) +
 			"% of the limit"

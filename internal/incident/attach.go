@@ -221,6 +221,7 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 		if p := m.incidents[id]; p != nil {
 			p.Mode = incidentMode(p)
 			p.Impact = impact(model, p)
+			p.Serving = stillServing(model, p)
 			p.Belongs = belongsOf(model, p)
 			p.noteServing(model, now)
 			p.PreviousServes = previousServes(model, p)

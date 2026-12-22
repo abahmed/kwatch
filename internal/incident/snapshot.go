@@ -15,6 +15,7 @@ func (inc *Incident) Snapshot() Incident {
 		out.Members[key] = s
 	}
 	out.Impact = append([]inventory.EntityID(nil), inc.Impact...)
+	out.Serving = append([]inventory.EntityID(nil), inc.Serving...)
 	out.Merged = append([]inventory.EntityID(nil), inc.Merged...)
 	out.Belongs = inc.Belongs.clone()
 	out.Removed = append([]inventory.EntityID(nil), inc.Removed...)

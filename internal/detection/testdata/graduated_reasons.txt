@@ -191,6 +191,7 @@ LivenessProbeFailed
 LoadBalancerProvisioning
 LoadBalancerSyncFailed
 LogCallsFailing
+SharedServiceErrors
 LogErrorBurst
 MaxFailedIndexesExceeded
 MemoryPressure

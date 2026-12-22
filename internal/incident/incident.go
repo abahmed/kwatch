@@ -41,6 +41,9 @@ type Incident struct {
 	// PreviousServes: the previous version serves while the new rollout
 	// fails (serving_ease.go). Recomputed.
 	PreviousServes bool
+	// Serving are the Services and Ingresses of Impact that still answer
+	// from ready pods which are not part of the failure. Recomputed.
+	Serving []inventory.EntityID
 	// CauseUnclear is set when no cause reached the confidence floor
 	// although something outside the root's own workload was considered
 	// and dropped: the failure could have an upstream cause kwatch could

@@ -125,7 +125,7 @@ func library() []scenario {
 	var out []scenario
 	for _, group := range [][]scenario{
 		workloadScenarios(), releaseReportScenarios(), configScenarios(),
-		selfCauseScenarios(), ownSetupScenarios(), silentCallScenarios(),
+		selfCauseScenarios(), ownSetupScenarios(), silentCallScenarios(), stuckReleaseScenarios(),
 		revisionRollbackScenarios(), rollbackEvidenceScenarios(),
 		endedLinkScenarios(),
 		droppedCallScenarios(),
