@@ -38,7 +38,7 @@ kubectl wait --for=condition=Established \
 kubectl create namespace kwatch
 url=http://kwatch-e2e-receiver.kwatch-e2e-system.svc.cluster.local:8080
 kubectl -n kwatch create secret generic kwatch \
-	--from-file=config.yaml="$here/config.yaml" \
+	--from-file=config.yaml="$here/kwatch-config.yaml" \
 	--from-literal=webhook-url="$url/webhook"
 sed -e "s#image: ghcr.io/abahmed/kwatch:.*#image: $image#" \
 	-e 's#imagePullPolicy: IfNotPresent#imagePullPolicy: Never#' \
