@@ -15,7 +15,8 @@ import (
 // silentCallScenarios are failing requests behind pods that all stay
 // Running and Ready: only a caller's log tells.
 func silentCallScenarios() []scenario {
-	return []scenario{proxyRefusedByTargetPort(), cacheTimesOutByPolicy()}
+	return []scenario{proxyRefusedByTargetPort(), cacheTimesOutByPolicy(),
+		strayBackendErrors(), canaryBackendHealthy()}
 }
 
 // proxyRefusedByTargetPort: the Service api starts sending its traffic
@@ -143,5 +144,81 @@ func failingWindows(
 			line, line, line, line})
 		c.emit(kube.LogSampleObservation(id, c.now, sampled))
 		c.after(2 * time.Minute)
+	}
+}
+
+// strayBackendErrors: a second Deployment is applied with the label the
+// Service api selects. Its pod passes the readiness check and fails every
+// request it is sent.
+func strayBackendErrors() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "stray-deployment-behind-shared-service",
+			Description: "An old build is deployed with the app label of " +
+				"another workload's Service: it is Ready, gets a share of " +
+				"the requests and fails them on a missing variable.",
+			Root: "deployment/shop/shop-api", Tier: "notify",
+			MaxMessages: 2,
+			MustNotBlame: []string{"deployment/shop/api",
+				"service/shop/api", "node//n1"},
+			Tail: duration(10 * time.Minute),
+		},
+		build: func(c *cluster) {
+			buildSharedService(c, "KeyError: 'DATABASE_URL'")
+		},
+	}
+}
+
+// canaryBackendHealthy is the same picture with a second Deployment that
+// logs nothing wrong: a canary.
+func canaryBackendHealthy() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "canary-behind-shared-service",
+			Description: "A canary Deployment shares the Service of the " +
+				"stable one and logs no errors.",
+			Quiet: true, Tail: duration(10 * time.Minute),
+		},
+		build: func(c *cluster) { buildSharedService(c, "") },
+	}
+}
+
+func buildSharedService(c *cluster, line string) {
+	c.list(c.node("n1", "zone-a"))
+	api := c.deployment("shop", "api", "registry.example.com/api:2", 2)
+	c.list(api.objects())
+	pods := []*corev1.Pod{api.pod(0, "n1"), api.pod(1, "n1")}
+	c.list(pods[0], pods[1], clusterService(c, "shop", "api", 8080),
+		trafficSlice(c, "api", pods...))
+	stable := inventory.CoreID(kube.KindDeployment, "shop",
+		api.deployment.Name)
+	var clean, sampled [][]string
+	for range 4 {
+		clean = cleanWindow(c, stable, clean)
+	}
+	stray := c.deployment("shop", "shop-api",
+		"registry.example.com/api:0.9", 1)
+	c.create(stray.objects())
+	pod := stray.pod(0, "n1")
+	pod.CreationTimestamp = metav1.NewTime(c.now)
+	for k, v := range pods[0].Labels {
+		pod.Labels[k] = v
+	}
+	c.create(pod)
+	c.update(trafficSlice(c, "api", append(pods, pod)...))
+	id := inventory.CoreID(kube.KindDeployment, "shop",
+		stray.deployment.Name)
+	for range 6 {
+		c.after(time.Minute)
+		window := []string{"info: GET /healthz 200"}
+		if line != "" {
+			window = append(window, "Traceback (most recent call last):",
+				line, "Traceback (most recent call last):", line)
+		}
+		sampled = append(sampled, window)
+		c.emit(kube.LogSampleObservation(id, c.now, sampled))
+		clean = append(clean, []string{"info: request received"})
+		c.emit(kube.LogSampleObservation(stable, c.now, clean))
+		c.after(time.Minute)
 	}
 }

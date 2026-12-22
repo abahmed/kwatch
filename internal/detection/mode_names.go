@@ -87,6 +87,7 @@ const (
 	ModeErrorBurst             Mode = "ErrorBurst"
 	ModeLogServiceMissing      Mode = "LogServiceMissing"
 	ModeLogCallFailing         Mode = "LogCallFailing"
+	ModeSharedBackendErrors    Mode = "SharedBackendErrors"
 	ModeLeaseStale             Mode = "LeaseStale"
 	ModeDeprecatedAPI          Mode = "DeprecatedAPI"
 	ModeAPIServerErrors        Mode = "APIServer.Errors"

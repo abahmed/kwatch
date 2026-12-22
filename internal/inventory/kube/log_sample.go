@@ -25,6 +25,9 @@ const (
 	AttrLogBaseline = "log.baseline.errors"
 	// AttrLogBaselineSpan is how many seconds those windows cover.
 	AttrLogBaselineSpan = "log.baseline.seconds"
+	// AttrLogErrorWindows is how many windows in a row, the last one
+	// included, held an error line, when no earlier window was clean.
+	AttrLogErrorWindows = "log.errors.windows"
 	// AttrLogTopLine is the most frequent error line, as first seen.
 	AttrLogTopLine = "log.top.line"
 	// AttrLogTopCount is how many times that line came up.
@@ -171,6 +174,9 @@ func sampleObservation(
 		last), now)
 	addCallFailure(attrs, append(append([]windowCount(nil), earlier...),
 		last))
+	if n := alwaysFailing(earlier, last); n > 0 {
+		attrs[AttrLogErrorWindows] = inventory.Number(float64(n))
+	}
 	if count > 0 {
 		attrs[AttrLogTopLine] = inventory.Text(last.shown[key])
 		attrs[AttrLogTopCount] = inventory.Number(float64(count))
@@ -183,6 +189,17 @@ func sampleObservation(
 		Kind: inventory.Observed, Source: logSampleSource, At: now,
 		Entity: workload, Attributes: attrs,
 	}
+}
+
+// alwaysFailing is how many windows there are when every one of them
+// held an error line, and 0 when one was clean.
+func alwaysFailing(earlier []windowCount, last windowCount) int {
+	for _, w := range append([]windowCount{last}, earlier...) {
+		if w.errors == 0 {
+			return 0
+		}
+	}
+	return len(earlier) + 1
 }
 
 // SampleLines returns the last since of a running container's output,

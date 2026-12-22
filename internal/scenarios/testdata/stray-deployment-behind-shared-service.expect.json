@@ -1,0 +1,13 @@
+{
+  "name": "stray-deployment-behind-shared-service",
+  "description": "An old build is deployed with the app label of another workload's Service: it is Ready, gets a share of the requests and fails them on a missing variable.",
+  "root": "deployment/shop/shop-api",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "service/shop/api",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

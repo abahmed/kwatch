@@ -221,7 +221,7 @@ var noteWriters = []sentenceWriter{
 	errorSentences,
 	probeLogSentences,
 	probeFailureSentences,
-	logBurstSentences,
+	logBurstSentences, sharedBackendSentences,
 	logMissingSentences,
 	nodeWhySentences,
 	calledServiceSentences,

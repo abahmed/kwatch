@@ -32,7 +32,7 @@ func leadSentences(f caseFacts) []sentence {
 // specificLeads are the leads for a case the evidence names exactly, in
 // order: the first that applies is the lead.
 var specificLeads = []func(caseFacts) (string, bool){
-	unconfirmedLead, leftoverLead, logBurstLead, logMissingLead,
+	unconfirmedLead, leftoverLead, logBurstLead, sharedBackendLead, logMissingLead,
 	releaseLeads, archLead, firstRolloutLead, createdLead,
 	volumeHeldLead, provisionerLead, finalizerLead, attachmentLead,
 	removedDependencyLead, removalLead, targetPortLead,

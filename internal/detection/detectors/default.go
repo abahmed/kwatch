@@ -89,6 +89,7 @@ func logEntries() []Entry {
 		{Feature: feature.Investigation, Detector: LogErrors{}},
 		{Feature: feature.Investigation, Detector: LogServiceMissing{}},
 		{Feature: feature.Investigation, Detector: LogCallsFailing{}},
+		{Feature: feature.Investigation, Detector: SharedServiceErrors{}},
 	}
 }
 
