@@ -669,7 +669,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | netpol-blocks-cache-plain-timeout-line | `networkpolicy/shop/redis` | `networkpolicy/shop/redis` | high 1.00 | notify/notify | 1 (2) | pass |
 | stray-deployment-behind-shared-service | `deployment/shop/shop-api` | `deployment/shop/shop-api (no cause)` | none | notify/notify | 1 (2) | pass |
 | canary-behind-shared-service | quiet | - | - | -/- | 0 (0) | pass |
-| one-pod-reads-edited-config | `configmap/shop/web-nginx` | `configmap/shop/web-nginx` | high 0.75 | notify/notify | 1 (2) | pass |
+| one-pod-reads-edited-config | `configmap/shop/web-nginx` | `configmap/shop/web-nginx` | high 0.80 | notify/notify | 1 (2) | pass |
 | stuck-release-missing-tag | `deployment/shop/web` | `deployment/shop/web` | high 0.84 | notify/notify | 1 (3) | pass |
 | stuck-release-missing-secret | `secret/shop/web-secrets` | `secret/shop/web-secrets` | high 0.85 | notify/notify | 1 (3) | pass |
 | stuck-release-sidecar-oom | `deployment/shop/web` | `deployment/shop/web` | high 0.91 | notify/notify | 1 (3) | pass |
@@ -1617,8 +1617,8 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | udp-only-blocked-by-policy | quiet | - | - | -/- | 0 (0) | pass |
 | readiness-gate-unmet-on-some-pods | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (1) | pass |
 | local-traffic-policy-unhealthy-nodes-quiet | quiet | - | - | -/digest | 0 (0) | pass |
-| netpol-blocks-service-port | `networkpolicy/shop/payments-ingress` | `networkpolicy/shop/payments-ingress` | high 0.90 | notify/notify | 1 (2) | pass |
-| netpol-blocks-service-port-long-outage | `networkpolicy/shop/payments-ingress` | `networkpolicy/shop/payments-ingress` | high 0.90 | notify/notify | 1 (2) | pass |
+| netpol-blocks-service-port | `networkpolicy/shop/payments-ingress` | `networkpolicy/shop/payments-ingress` | high 0.95 | notify/notify | 1 (2) | pass |
+| netpol-blocks-service-port-long-outage | `networkpolicy/shop/payments-ingress` | `networkpolicy/shop/payments-ingress` | high 0.95 | notify/notify | 1 (2) | pass |
 | acme-rate-limited-certificates | `certificate.cert-manager.io/shop/shop-tls-1`, `certificate.cert-manager.io/shop/shop-tls-2`, `certificate.cert-manager.io/shop/shop-tls-3` | `certificate.cert-manager.io/shop/shop-tls-1`, `certificate.cert-manager.io/shop/shop-tls-2 (no cause)`, `certificate.cert-manager.io/shop/shop-tls-3 (no cause)` | high 0.88 | notify/notify | 2 (2) | pass |
 | netpol-silent-dns-blocked | `networkpolicy/orders/own-namespace-only` | `networkpolicy/orders/own-namespace-only` | likely 0.60 | notify/notify | 1 (2) | pass |
 | shared-postgres-down-three-namespaces | `statefulset/data/pg` | `statefulset/data/pg` | high 0.80 | notify/notify | 1 (2) | pass |

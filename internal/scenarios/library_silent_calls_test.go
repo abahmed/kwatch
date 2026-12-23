@@ -251,6 +251,12 @@ func oneProxyReadsNewConfig() scenario {
 				mountConfig("web-nginx")(c, spec)
 			})
 			c.list(web.objects())
+			api := c.deployment("shop", "api", "registry.example.com/api:1", 1)
+			backend := api.pod(0, "n1")
+			service := clusterService(c, "shop", "api", 8080)
+			service.Spec.ClusterIP = "10.96.139.136"
+			c.list(api.objects())
+			c.list(backend, service, trafficSlice(c, "api", backend))
 			old := web.pod(0, "n1")
 			c.list(old, web.pod(1, "n1"))
 			id := inventory.CoreID(kube.KindDeployment, "shop",

@@ -179,11 +179,11 @@ reason/ResourceClaimFailure 0 0 0 0 | - | -
 reason/ResourceClaimUnallocated 1 0 0 0 | resourceclaim-unallocated-pod-pending | -
 reason/ResourceQuotaExhausted 8 6 3 3 | adv-quota-after-hpa-scale-up | adv-quota-full-no-refusal-quiet
 reason/RestrictiveNetworkPolicy 4 2 2 2 | networkpolicy-blocks-busy-backend | networkpolicy-selector-flips-back
-reason/Risk. 528 511 253 402 | ack-annotation | acme-rate-limited-certificates
+reason/Risk. 528 512 254 403 | ack-annotation | acme-rate-limited-certificates
 reason/Risk.MutableImageTag 1 1 1 1 | same-tag-new-digest | same-tag-mixed-digests-healthy
-reason/Risk.NoMemoryLimit 510 497 252 399 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.NoReadinessProbe 519 498 250 399 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.SingleReplica 146 166 68 121 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
+reason/Risk.NoMemoryLimit 510 498 253 400 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.NoReadinessProbe 519 499 251 400 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.SingleReplica 146 167 69 122 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
 reason/RuntimeClassMissing 0 0 0 0 | - | -
 reason/ScaledToZeroRouted 1 6 0 1 | scaled-to-zero-with-release | parked-routes-one-line
 reason/ScalingDisabled 0 0 0 0 | - | -

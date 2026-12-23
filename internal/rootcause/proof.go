@@ -116,6 +116,13 @@ const (
 	// no ready pod, for want of an object. Fields holds the caller, the
 	// Service, and the kind and name of what its pods wait for.
 	ProofCallerWaits ProofCode = "caller-waits"
+	// ProofPortNotServed: the workload's failed calls go to a Service on
+	// port Count, which the Service does not have. Fields holds the
+	// Service and the ports it has.
+	ProofPortNotServed ProofCode = "port-not-served"
+	// ProofCalleeReady: the Service whose calls a policy blocks has ready
+	// endpoints, so it is not down. Fields holds its name.
+	ProofCalleeReady ProofCode = "callee-ready"
 	// ProofLimitHit: the container's memory use reached Count percent of
 	// its limit (limit hit).
 	ProofLimitHit ProofCode = "limit-hit"

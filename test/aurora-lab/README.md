@@ -46,15 +46,17 @@ message kwatch sent. The rules below were written before the first run.
    failed before the fault was visible, and that is written down.
 7. The released version ran first and its result is published as it came
    out. kwatch was then improved, partly because of what that run showed, and
-   run again on the same faults, twice while the work went on and once at
-   the end. The result of the last run is published next to the first, so
-   it shows what the work changed, not how kwatch does on faults it has
-   never seen. The runs in between are
-   [51207651897](https://github.com/abahmed/kwatch/actions/runs/51207651897)
-   and
-   [51229908002](https://github.com/abahmed/kwatch/actions/runs/51229908002). A third,
-   [51245134418](https://github.com/abahmed/kwatch/actions/runs/51245134418),
-   was stopped halfway because kwatch changed again.
+   run again on the same faults. The result of the last run is published next
+   to the first, so it shows what the work changed, not how kwatch does on
+   faults it has never seen. The runs in between:
+   - [51207651897](https://github.com/abahmed/kwatch/actions/runs/51207651897)
+     and [51229908002](https://github.com/abahmed/kwatch/actions/runs/51229908002),
+     while the work went on.
+   - [51245134418](https://github.com/abahmed/kwatch/actions/runs/51245134418),
+     stopped halfway because kwatch changed again.
+   - [51254989963](https://github.com/abahmed/kwatch/actions/runs/51254989963),
+     complete: 36 of 38 correct. Both runs of fault 19 were partial, because
+     no message said what the edited ConfigMap got wrong.
 
 ## Run it
 

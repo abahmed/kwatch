@@ -1,9 +1,10 @@
 10:06:15 settled
-🟠 orders in shop (prod-eu-1) can't reach ledger:9000: network policy deny-all (created 10:05 UTC by bob) blocks the call. orders fails with "ledger client: dial tcp ledger:9000: i/o timeout". The apps that use it failed soon after it changed.
+🟠 orders in shop (prod-eu-1) can't reach ledger:9000: network policy deny-all (created 10:05 UTC by bob) blocks the call. Service ledger itself has ready pods. orders fails with "ledger client: dial tcp ledger:9000: i/o timeout". The apps that use it failed soon after it changed.
 Related alerts: 2 crash loops
 To read the output of the last crash, run kubectl logs deploy/orders -c app -n shop --previous
 🟠 orders in shop (prod-eu-1) can't reach ledger:9000: network policy deny-all (created 10:05 UTC by bob) blocks the call.
 | 🟠 **orders** in **shop** (**prod-eu-1**) can't reach ledger:9000: network policy **deny-all** (created 10:05 UTC by bob) blocks the call.
+| Service ledger itself has ready pods.
 | **orders** fails with `ledger client: dial tcp ledger:9000: i/o timeout`.
 | The apps that use it failed soon after it changed.
 | Related alerts: 2 crash loops
