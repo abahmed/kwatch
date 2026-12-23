@@ -39,6 +39,35 @@ var loggedCallRows = []Row{
 		Prior: 0.6,
 	},
 	{
+		// The Service the log names has nothing to answer with, or the
+		// workload behind it fails: the caller only reports it.
+		Name: "called-service-no-endpoints",
+		Cause: Side{Kind: kube.KindService,
+			Modes: []detection.Mode{detection.ModeNoEndpoints}},
+		Link: LinkCalls,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls},
+		Prior: 0.6,
+	},
+	{
+		Name: RuleCalledServiceBackendsFailing,
+		Cause: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: []detection.Mode{ModeBackendsFailing}},
+		Link: LinkBacks,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls},
+		Prior: 0.7,
+	},
+	{
+		Name: "called-service-backend-changed",
+		Cause: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: []detection.Mode{ModeBackendChanged}},
+		Link: LinkBacks,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls},
+		Prior: 0.65,
+	},
+	{
 		// Only some of the pods have started since the edit.
 		Name: RuleConfigMapMissingOrChanged,
 		Cause: Side{Kind: kube.KindConfigMap,
@@ -86,6 +115,11 @@ func (v *view) loggedCallHops(id inventory.EntityID) []hop {
 	out := append(v.blockHops(pod), v.policyHops(pod)...)
 	if call, ok := v.clusterCallOf(id); ok {
 		out = append(out, hop{link: LinkCalls, to: call.service})
+		for _, owner := range v.backendOwners(call.service) {
+			if owner != id {
+				out = append(out, hop{link: LinkBacks, to: owner})
+			}
+		}
 	}
 	return append(out, hopsTo(LinkUses, v.partlyLoadedConfigs(id)...)...)
 }

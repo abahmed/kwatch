@@ -54,6 +54,32 @@ func (v *view) onlyLoadedConfig(
 	return false
 }
 
+// onlyReloaded reports a workload whose newest release is a restart that
+// loaded an edited config: that it restarts more than before then says
+// again what its pods show.
+func (v *view) onlyReloaded(workload inventory.EntityID) bool {
+	var newest inventory.Change
+	for _, change := range v.changesOf(workload) {
+		if change.At.After(newest.At) {
+			newest = change
+		}
+	}
+	return v.onlyLoadedConfig(workload, newest)
+}
+
+// restartMetOutage reports a restart after which effect fails on a call
+// to a Service that has no ready endpoint: the new pods run what the old
+// ones did and only found the dependency down.
+func (v *view) restartMetOutage(
+	effect inventory.EntityID, change inventory.Change,
+) bool {
+	if !onlyRestarts(change) {
+		return false
+	}
+	call, ok := v.clusterCallOf(effect)
+	return ok && v.noReadyEndpoints(call.service)
+}
+
 // loadedByRestart reports a config whose edit the newest restart of the
 // effect's workload loaded.
 func (v *view) loadedByRestart(config, effect inventory.EntityID) bool {

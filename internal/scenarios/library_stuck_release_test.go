@@ -5,6 +5,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -15,6 +16,7 @@ func stuckReleaseScenarios() []scenario {
 	return []scenario{stuckMissingTag(), stuckMissingSecret(),
 		stuckSidecarMemory(), stuckProxyDirective(), stuckCPURequest(),
 		stuckUnknownHost(), stuckRestartBadConfig(), stuckRestartLeak(),
+		restartMeetsDeadDependency(),
 		stuckOwnDNSConfig(), stuckInitWait()}
 }
 
@@ -270,4 +272,60 @@ func stuckInitWait() scenario {
 					c.n("postgres") + " 5432; do echo waiting for " +
 					c.n("postgres") + ":5432; sleep 2; done"}}}
 		}, func(int32) podState { return initRunning(started.Time) })
+}
+
+// callsRedis configures the web pods to call the Service redis.
+func callsRedis(c *cluster, spec *corev1.PodSpec) {
+	spec.Containers[0].Env = []corev1.EnvVar{
+		{Name: "REDIS_HOST", Value: c.n("redis")}}
+}
+
+// restartMeetsDeadDependency: redis moves to a claim whose StorageClass
+// does not exist and never starts again; the web Deployment is restarted
+// at the same time and its new pod gives up connecting to redis.
+func restartMeetsDeadDependency() scenario {
+	expect := stuckExpect("restart-meets-dependency-without-volume",
+		"A cache is moved to a claim of a StorageClass that does not "+
+			"exist, and its caller is restarted: the caller crashes for "+
+			"want of the cache, not because of the restart.",
+		"storageclass//fast-ssd")
+	expect.MustNotBlame = append(expect.MustNotBlame, "deployment/shop/web")
+	const refused = "redis connection failed (attempt 1/5): [Errno 111] " +
+		"Connection refused"
+	return stuckReleaseWith(expect,
+		func(c *cluster, spec *corev1.PodSpec) {
+			callsRedis(c, spec)
+			redis := c.deployment("shop", "redis", "registry.example.com/"+
+				"redis:7", 1)
+			c.list(redis.objects())
+			c.list(scheduleClass(c, "standard",
+				storagev1.VolumeBindingImmediate))
+			c.list(redis.pod(0, "n1"),
+				clusterService(c, "shop", "redis", 6379),
+				trafficSlice(c, "redis", redis.pod(0, "n1")))
+		},
+		func(c *cluster, w *workload) {
+			redis := c.deployment("shop", "redis", "registry.example.com/"+
+				"redis:7", 1)
+			c.remove(redis.pod(0, "n1"))
+			claim := scheduleClaim(c, "shop", "redis-data", "fast-ssd")
+			c.create(claim)
+			c.warn(c.warningEvent(claim, "PersistentVolumeClaim",
+				"ProvisioningFailed", "storageclass.storage.k8s.io \""+
+					c.n("fast-ssd")+"\" not found",
+				"persistentvolume-controller", 3))
+			storageMount(redis, claim.Name)
+			redis.setReady(0)
+			c.update(redis.objects())
+			c.create(redis.pod(1, "", pendingUnscheduled("0/2 nodes are "+
+				"available: pod has unbound immediate "+
+				"PersistentVolumeClaims.")))
+			c.update(trafficSlice(c, "redis"))
+			c.after(time.Second)
+			w.deployment.Spec.Template.Annotations = map[string]string{
+				"kubectl.kubernetes.io/restartedAt": c.now.Format(
+					time.RFC3339)}
+		}, func(restarts int32) podState {
+			return crashLoop(1, "Error", refused, restarts)
+		})
 }

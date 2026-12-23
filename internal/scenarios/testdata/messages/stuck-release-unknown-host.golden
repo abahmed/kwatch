@@ -1,9 +1,10 @@
 10:11:35 settled
-🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed env REDIS_HOST from redis to redis-master. There is no Service redis-master in shop; Service redis, which it named before, exists. Fix: correct env var REDIS_HOST of container app in deployment/web. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed env REDIS_HOST from redis to redis-master. There is no Service redis-master in shop; Service redis, which it named before, exists. It fails with "redis connection failed (attempt 1/5): [Errno -3] Try again". Fix: correct env var REDIS_HOST of container app in deployment/web. To see the rollout state, run kubectl rollout status deployment/web -n shop
 🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
 | 🟠 **web** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
 | The release changed env REDIS\_HOST from redis to redis-master.
 | There is no Service redis-master in **shop**; Service redis, which it named before, exists.
+| It fails with `redis connection failed (attempt 1/5): [Errno -3] Try again`.
 | Fix: correct env var REDIS\_HOST of container app in deployment/web.
 | To see the rollout state, run
 | ```

@@ -17,7 +17,6 @@ no-lookalike rule/apiservice-backend-missing
 no-lookalike rule/apiservice-unavailable
 no-lookalike rule/attacher-down
 no-lookalike rule/autoscaler-flaps-replicas
-no-lookalike rule/called-service-backend-changed
 no-lookalike rule/called-service-backends-not-ready
 no-lookalike rule/claim-no-storage-class
 no-lookalike rule/claim-pins-pod

@@ -52,14 +52,20 @@ func pullSentence(f caseFacts) string {
 			}
 		}
 	}
+	what := "Its image"
+	if image := evidence(f.lead, "image"); image != "" &&
+		previousSaidByLead(f) {
+		// The lead says the release by its short name only.
+		what = "Image " + image
+	}
 	switch {
 	case host != "" && answer != "":
-		return "Its image cannot be pulled: " + host + " answers " +
+		return what + " cannot be pulled: " + host + " answers " +
 			quoted(answer) + "."
 	case host != "":
-		return "Its image cannot be pulled from " + host + "."
+		return what + " cannot be pulled from " + host + "."
 	}
-	return "Its image cannot be pulled."
+	return what + " cannot be pulled."
 }
 
 // registryAnswer is the end of a pull error, after its last ": ", kept

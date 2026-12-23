@@ -45,12 +45,27 @@ func stillServing(
 	}
 	var out []inventory.EntityID
 	for _, id := range p.Impact {
-		if serves(id) || id.Kind == kube.KindIngress && !broken[id] &&
-			allRoutesServe(model, id, serves) {
+		if refusedWhileFull(model, p, id) || serves(id) ||
+			id.Kind == kube.KindIngress && !broken[id] &&
+				allRoutesServe(model, id, serves) {
 			out = append(out, id)
 		}
 	}
 	return out
+}
+
+// refusedWhileFull reports a workload that a quota or a limit range
+// refuses new pods, while the pods it has cover its desired count: its
+// rollout is stuck and nothing is down.
+func refusedWhileFull(
+	model inventory.Reader, p *Incident, id inventory.EntityID,
+) bool {
+	if p.Root.Kind != kube.KindQuota &&
+		p.Root.Kind != kube.KindLimitRange {
+		return false
+	}
+	desired, ready, ok := ReplicasOf(model, id)
+	return ok && desired > 0 && ready >= desired
 }
 
 func hasReadyPod(

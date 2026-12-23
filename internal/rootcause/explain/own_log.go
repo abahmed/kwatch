@@ -92,11 +92,26 @@ func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 	case !ok,
 		!class.ordinal && !v.siblingsAllFail(unit),
 		!class.present && v.changeWindowIncomplete(unit),
+		class.mode == ModeOwnBinary && v.archNamed(unit),
 		(class.mode == ModeOwnInvalidSetting ||
 			class.mode == ModeOwnMissingConfig) && v.configHidden():
 		return nil
 	}
 	return []detection.Mode{class.mode}
+}
+
+// archNamed reports a unit whose failure already names its node's CPU:
+// the image or the choice of node may be wrong, and the line does not
+// say which. The finding states the mismatch, so no side is blamed.
+func (v *view) archNamed(unit inventory.EntityID) bool {
+	for _, f := range v.unitFindingsIn(unit, ownSetupFailures) {
+		for _, e := range f.Evidence {
+			if e.Label == detection.EvidenceArchNode {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // configHidden reports that kwatch cannot read Secrets or ConfigMaps

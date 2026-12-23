@@ -46,9 +46,11 @@ message kwatch sent. The rules below were written before the first run.
    failed before the fault was visible, and that is written down.
 7. The released version ran first and its result is published as it came
    out. kwatch was then improved, partly because of what that run showed, and
-   run again on the same faults. The second result is published next to the
-   first and says so: it shows what was fixed, not how kwatch does on
-   faults nobody has looked at.
+   run again on the same faults, once while the work went on and once at
+   the end. The result of the last run is published next to the first, so
+   it shows what the work changed, not how kwatch does on faults it has
+   never seen. The run in between is
+   [51207651897](https://github.com/abahmed/kwatch/actions/runs/51207651897).
 
 ## Run it
 

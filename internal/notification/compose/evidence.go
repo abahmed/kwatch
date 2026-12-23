@@ -2,7 +2,10 @@ package compose
 
 import (
 	"github.com/abahmed/kwatch/internal/incident"
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"slices"
+	"strings"
 )
 
 // Proof weights of investigated facts. A changed config key is almost
@@ -95,6 +98,9 @@ func proof(weight float64, text string) sentence {
 func evidenceSentences(f caseFacts) []sentence {
 	var out []sentence
 	for _, e := range f.evidence {
+		if e.Kind == incident.FactKeys && changeNamesKeys(f) {
+			continue
+		}
 		if write, ok := evidenceWriters[e.Kind]; ok {
 			if s, ok := write(e); ok {
 				out = append(out, s)
@@ -102,6 +108,16 @@ func evidenceSentences(f caseFacts) []sentence {
 		}
 	}
 	return out
+}
+
+// changeNamesKeys reports a cause whose change sentence already says
+// which keys of the config were edited.
+func changeNamesKeys(f caseFacts) bool {
+	return f.p.Cause != nil && f.p.Cause.Change != nil &&
+		slices.ContainsFunc(f.p.Cause.Change.Fields,
+			func(field inventory.FieldChange) bool {
+				return strings.HasPrefix(field.Path, "data.")
+			})
 }
 
 // investigated is the text of the first investigated fact of kind fact.

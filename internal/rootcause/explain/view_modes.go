@@ -52,7 +52,8 @@ func (v *view) innocentChange(
 		v.repeatsEarlierFailure(id, change) ||
 		v.tooOldFor(id, effect, change) ||
 		link == LinkOwns && v.notRollout(id, effect, change) ||
-		v.onlyLoadedConfig(id, change)
+		v.onlyLoadedConfig(id, change) ||
+		v.restartMetOutage(effect, change)
 }
 
 // changeCutoff is the latest a change of id may be made and still count

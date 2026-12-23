@@ -590,18 +590,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.5% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 557 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 575 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (542 of 542 right) | pass |
-| Calibration: likely confidence | 50-95% (at least 10 cases) | 94.1% (80 of 85 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (560 of 560 right) | pass |
+| Calibration: likely confidence | 50-95% (at least 10 cases) | 94.9% (93 of 98 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (542 of 542 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (560 of 560 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 19 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (81 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 3m45s, max 5m0s (739 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 3m45s, max 5m0s (760 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (10 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -622,27 +622,27 @@ here verbatim and checked by `TestScorecardGates`.
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 | Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 0 | pass |
 
-33 of 33 gates pass. 988 labelled root cases in 1043 scenarios; first-incident tier matches in 1043 of 1043 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 630 of 988 labelled cases (63.8%); 0 wrong. Correct root also counts 322 right fallbacks to the failing entity and 31 right "no cause" answers.
-Staging day: 2138 notifications in 201h51m0s (10.6/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+33 of 33 gates pass. 1009 labelled root cases in 1067 scenarios; first-incident tier matches in 1067 of 1067 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 660 of 1009 labelled cases (65.4%); 0 wrong. Correct root also counts 313 right fallbacks to the failing entity and 31 right "no cause" answers.
+Staging day: 2166 notifications in 201h51m0s (10.7/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 630 with a stated cause, 322 by falling back to the failing entity with no stated cause, 31 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 3 scenarios, 2 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
-Wrong cause stated: 0 of 988 labelled cases.
-No cause stated: 358 of 988 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 897 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
-Cause changes per incident told (617 incidents): most 1, mean 0.008. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1, init-crash-loop-pages-for-hours 1, init-crash-calls-down-service 1.
-Wrong cause told at any time: 2 of 1043 scenarios. Wrong before the correct one: 2 of 590 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
-Time to first correct told cause: p50 1m15s, p95 4m15s over 584 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, young-node-persists 600s.
-Coverage: 630 of 955 root cases answered with one cause (66.0%), 8 hedged, 317 not found; selective accuracy 100.0%, accuracy over all 99.7%.
-Upstream cause found: 630 of 638 root cases whose root is not the failing object itself (98.7%); the other 8 hedged, were unconfirmed or had none.
-Self-rooted (the failing object is the root, no cause outside it): 317 cases (33.2% of root cases); 190 give a concrete failure in their own message.
+Right roots: 660 with a stated cause, 313 by falling back to the failing entity with no stated cause, 31 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 4 scenarios, 2 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
+Wrong cause stated: 0 of 1009 labelled cases.
+No cause stated: 349 of 1009 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 918 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Cause changes per incident told (652 incidents): most 1, mean 0.008. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1, init-crash-loop-pages-for-hours 1, init-crash-calls-down-service 1.
+Wrong cause told at any time: 2 of 1067 scenarios. Wrong before the correct one: 2 of 621 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
+Time to first correct told cause: p50 1m15s, p95 4m15s over 615 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, young-node-persists 600s.
+Coverage: 660 of 976 root cases answered with one cause (67.6%), 9 hedged, 307 not found; selective accuracy 100.0%, accuracy over all 99.7%.
+Upstream cause found: 660 of 669 root cases whose root is not the failing object itself (98.7%); the other 9 hedged, were unconfirmed or had none.
+Self-rooted (the failing object is the root, no cause outside it): 307 cases (31.5% of root cases); 181 give a concrete failure in their own message.
 Object's own failing condition stated (no "cause not found" sentence, not counted as answered): 105 cases.
-Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 45 cases; answered plus class-level 70.7%.
-Trivial baseline (blame the entity with the most failing findings): 52.0% right over 907 scenarios, 54.0% of the 874 whose label names a root; the engine 99.4% (65.6% with a stated cause).
+Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 60 cases; answered plus class-level 73.8%.
+Trivial baseline (blame the entity with the most failing findings): 52.0% right over 928 scenarios, 54.0% of the 895 whose label names a root; the engine 99.5% (67.3% with a stated cause).
 
 ## Scenarios
 
@@ -654,7 +654,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | secret-key-removed | `secret/shop/db-creds` | `secret/shop/db-creds` | high 1.00 | notify/notify | 1 (2) | pass |
 | missing-secret | `secret/service-c/stripe-api` | `secret/service-c/stripe-api` | high 1.00 | notify/notify | 1 (2) | pass |
 | configmap-change | `configmap/service-a/frontend-config` | `configmap/service-a/frontend-config` | high 1.00 | notify/notify | 1 (2) | pass |
-| config-run-as-non-root-rejected | `deployment/service-c/ledger` | `deployment/service-c/ledger (no cause)` | none | notify/notify | 1 (2) | pass |
+| config-run-as-non-root-rejected | `deployment/service-c/ledger` | `deployment/service-c/ledger` | high 1.00 | notify/notify | 1 (2) | pass |
 | own-log-unknown-flag-new-deployment | `deployment/billing/invoicer` | `deployment/billing/invoicer` | likely 0.69 | notify/notify | 1 (2) | pass |
 | own-log-port-already-in-use | `deployment/data/exporter` | `deployment/data/exporter` | likely 0.69 | notify/notify | 1 (2) | pass |
 | own-log-failed-migration-at-start | `deployment/billing/ledger` | `deployment/billing/ledger` | likely 0.69 | notify/notify | 1 (2) | pass |
@@ -663,6 +663,30 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | own-log-upstream-rollout-wins | `deployment/shop/settings` | `deployment/shop/settings` | high 1.00 | notify/notify | 1 (3) | pass |
 | missing-ref-optional-configmap-quiet | quiet | - | - | -/- | 0 (0) | pass |
 | missing-ref-secret-recreated-within-window | quiet | - | - | -/- | 0 (0) | pass |
+| abort-heap-corruption-names-no-cause | `deployment/shop/render` | `deployment/shop/render (no cause)` | none | notify/notify | 1 (2) | pass |
+| create-container-deadline-names-no-cause | `deployment/shop/render` | `deployment/shop/render (no cause)` | none | notify/notify | 1 (2) | pass |
+| service-target-port-edit-proxy-refused | `service/shop/api` | `service/shop/api` | high 1.00 | notify/notify | 1 (2) | pass |
+| netpol-blocks-cache-plain-timeout-line | `networkpolicy/shop/redis` | `networkpolicy/shop/redis` | high 1.00 | notify/notify | 1 (2) | pass |
+| stray-deployment-behind-shared-service | `deployment/shop/shop-api` | `deployment/shop/shop-api (no cause)` | none | notify/notify | 1 (2) | pass |
+| canary-behind-shared-service | quiet | - | - | -/- | 0 (0) | pass |
+| one-pod-reads-edited-config | `configmap/shop/web-nginx` | `configmap/shop/web-nginx` | high 0.75 | notify/notify | 1 (2) | pass |
+| stuck-release-missing-tag | `deployment/shop/web` | `deployment/shop/web` | high 0.84 | notify/notify | 1 (3) | pass |
+| stuck-release-missing-secret | `secret/shop/web-secrets` | `secret/shop/web-secrets` | high 0.85 | notify/notify | 1 (3) | pass |
+| stuck-release-sidecar-oom | `deployment/shop/web` | `deployment/shop/web` | high 0.91 | notify/notify | 1 (3) | pass |
+| stuck-release-unknown-directive | `deployment/shop/web` | `deployment/shop/web` | high 0.91 | notify/notify | 1 (3) | pass |
+| stuck-release-cpu-request-too-big | `deployment/shop/web` | `deployment/shop/web` | high 0.72 | notify/notify | 1 (3) | pass |
+| stuck-release-unknown-host | `deployment/shop/web` | `deployment/shop/web` | high 1.00 | notify/notify | 1 (3) | pass |
+| restart-loads-bad-config | `configmap/shop/web-conf` | `configmap/shop/web-conf` | high 0.88 | notify/notify | 1 (3) | pass |
+| restart-loads-leaking-code | `configmap/shop/web-code` | `configmap/shop/web-code` | high 0.88 | notify/notify | 1 (3) | pass |
+| restart-meets-dependency-without-volume | `storageclass//fast-ssd` | `storageclass//fast-ssd` | likely 0.69 | notify/notify | 2 (3) | pass |
+| stuck-release-own-dns-config | `deployment/shop/web` | `deployment/shop/web` | high 1.00 | notify/notify | 1 (3) | pass |
+| stuck-release-init-waits-missing-service | `deployment/shop/web` | `deployment/shop/web` | high 0.82 | notify/notify | 1 (3) | pass |
+| argo-cd-sync-fails | `application.argoproj.io/argocd/shop` | `application.argoproj.io/argocd/shop (no cause)` | none | notify/notify | 1 (2) | pass |
+| argo-cd-degraded-app-follows-workload | `deployment/shop/orders` | `deployment/shop/orders` | high 0.98 | notify/notify | 1 (3) | pass |
+| argo-cd-app-at-work-quiet | quiet | - | - | -/- | 0 (0) | pass |
+| flux-helmrelease-source-fails | `helmrepository.source.toolkit.fluxcd.io/flux-system/charts` | `helmrepository.source.toolkit.fluxcd.io/flux-system/charts` | high 0.95 | notify/notify | 1 (3) | pass |
+| flux-helmrelease-follows-workload | `helmrelease/shop/orders` | `helmrelease/shop/orders` | high 1.00 | notify/notify | 1 (3) | pass |
+| flux-helmrelease-reconciling-quiet | quiet | - | - | -/- | 0 (0) | pass |
 | statefulset-release-rollback | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.77 | notify/notify | 2 (2) | pass |
 | statefulset-release-previous-unseen | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.83 | notify/notify | 2 (2) | pass |
 | daemonset-gitops-release | `daemonset/ops/agent` | `daemonset/ops/agent` | high 0.83 | notify/notify | 2 (2) | pass |
@@ -946,8 +970,8 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | oom-at-own-limit-on-overcommitted-node | `deployment/service-a/api` | `deployment/service-a/api (no cause)` | none | notify/notify | 1 (3) | pass |
 | hook-job-fails-at-creation | `unknown` | `job/batch/migrate-7f3a9c2e1b (no cause)` | none | notify/notify | 1 (2) | pass |
 | hook-job-missing-secret | `secret/batch/migrate-credentials` | `secret/batch/migrate-credentials` | high 1.00 | notify/notify | 1 (2) | pass |
-| fix-rollout-also-fails | `deployment/shop/orders` | `deployment/shop/orders` | high 0.90 | notify/notify | 3 (3) | pass |
-| fix-rollout-works-late | `deployment/shop/api-service` | `deployment/shop/api-service (no cause)` | none | notify/notify | 3 (3) | pass |
+| fix-rollout-also-fails | `deployment/shop/orders` | `deployment/shop/orders` | likely 0.69 | notify/notify | 3 (3) | pass |
+| fix-rollout-works-late | `deployment/shop/api-service` | `deployment/shop/api-service` | likely 0.69 | notify/notify | 3 (3) | pass |
 | oom-limit-on-pressured-node | `deployment/service-c/ledger`, `node//n3` | `deployment/service-c/ledger (no cause)`, `node//n3 (no cause)` | none | notify/notify | 3 (5) | pass |
 | oom-under-limit-on-pressured-node | `node//n3` | `node//n3` | likely 0.52 | notify/notify | 2 (3) | pass |
 | namespace-delete-crashing-pods | `deployment/preview-4/mailer` | `deployment/preview-4/mailer (no cause)` | none | notify/notify | 1 (3) | pass |
@@ -966,7 +990,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | known-boot-still-demotes | `deployment/shop/sync` | `deployment/shop/sync (no cause)` | none | notify/notify | 5 (5) | pass |
 | known-crashloop-past-boot | `deployment/shop/sync` | `deployment/shop/sync (no cause)` | none | notify/notify | 6 (7) | pass |
 | hpa-resolve-while-workload-broken | `deployment/shop/service-a` | `deployment/shop/service-a (no cause)` | none | notify/notify | 1 (2) | pass |
-| crash-loop-during-node-replacement | `deployment/data/frontend` | `deployment/data/frontend (no cause)` | none | notify/notify | 6 (6) | pass |
+| crash-loop-during-node-replacement | `deployment/data/frontend` | `deployment/data/frontend` | likely 0.69 | notify/notify | 6 (6) | pass |
 | metrics-blip-short | quiet | - | - | -/- | 0 (0) | pass |
 | metrics-blip-long | `apiservice//v1beta1.metrics.k8s.io` | `apiservice//v1beta1.metrics.k8s.io` | high 0.95 | digest/digest | 0 (3) | pass |
 | digest-flap-reopens | `horizontalpodautoscaler/shop/orders` | `horizontalpodautoscaler/shop/orders (no cause)` | none | digest/digest | 2 (3) | pass |
@@ -1016,7 +1040,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | pod-replaced-not-the-fix | `unknown` | `deployment/shop/reports (no cause)` | none | notify/notify | 2 (2) | pass |
 | owner-routed | `deployment/shop/service-b` | `deployment/shop/service-b` | high 0.91 | notify/notify | 1 (2) | pass |
 | e2-keeps-coming-back | `deployment/shop/mailer` | `deployment/shop/mailer (no cause)` | none | notify/notify | 3 (8) | pass |
-| e2-return-with-new-cause | `deployment/shop/mailer` | `deployment/shop/mailer (no cause)` | none | notify/notify | 4 (8) | pass |
+| e2-return-with-new-cause | `deployment/shop/mailer` | `deployment/shop/mailer` | likely 0.69 | notify/notify | 4 (8) | pass |
 | e1-silenced-after-told-recovers | `deployment/shop/mailer` | `deployment/shop/mailer (no cause)` | none | notify/notify | 2 (2) | pass |
 | config-edited-new-pods-fail | `configmap/shop/api-config` | `configmap/shop/api-config` | high 1.00 | notify/notify | 1 (2) | pass |
 | config-edited-plain-mount | `configmap/shop/api-config` | `configmap/shop/api-config` | high 0.91 | notify/notify | 1 (2) | pass |
@@ -1083,7 +1107,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | warning-nodenotready-node-down-pods-affected | `node//n1` | `node//n1` | high 0.85 | page/page | 1 (2) | pass |
 | healthy-pod-volume-refresh-failing-digest | `deployment/shop/service-a` | `deployment/shop/service-a (no cause)` | none | digest/digest | 0 (1) | pass |
 | crash-loop-for-hours | `service/staging/regional` | `service/staging/regional` | high 0.85 | notify/notify | 1 (3) | pass |
-| crash-quotes-other-error | `deployment/staging/service-a` | `deployment/staging/service-a (no cause)` | none | notify/notify | 1 (2) | pass |
+| crash-quotes-other-error | `deployment/staging/service-a` | `deployment/staging/service-a` | likely 0.69 | notify/notify | 1 (2) | pass |
 | daemonset-node-replaced | quiet | - | - | -/- | 0 (0) | pass |
 | daemonset-settled-node-fails | `daemonset/kube-system/aws-node` | `daemonset/kube-system/aws-node (no cause)` | none | notify/notify | 1 (2) | pass |
 | pressure-spike-fresh-node | quiet | - | - | -/- | 0 (0) | pass |
@@ -1255,7 +1279,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | release-previous-version-fails | `deployment/shop/orders` | `deployment/shop/orders` | high 0.87 | notify/notify | 1 (2) | pass |
 | scaled-to-zero-then-released | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
 | probe-refused-then-http-500 | `deployment/external-secrets/cert-controller` | `deployment/external-secrets/cert-controller (no cause)` | none | notify/notify | 1 (3) | pass |
-| crash-loop-before-node-drain | `deployment/shop/report` | `deployment/shop/report (no cause)` | none | notify/notify | 1 (3) | pass |
+| crash-loop-before-node-drain | `deployment/shop/report` | `deployment/shop/report` | likely 0.69 | notify/notify | 1 (3) | pass |
 | crash-everywhere-node-pressure | `deployment/shop/worker` | `deployment/shop/worker (no cause)` | none | notify/notify | 1 (4) | pass |
 | helm-upgrade-failed | `helmrelease/shop/service-b` | `helmrelease/shop/service-b (no cause)` | none | notify/notify | 1 (2) | pass |
 | helm-pending-upgrade-stuck | `helmrelease/shop/service-b` | `helmrelease/shop/service-b (no cause)` | none | notify/notify | 1 (2) | pass |
@@ -1422,7 +1446,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | node-runtime-class-handler-missing | `node//n3` | `node//n3` | high 0.79 | notify/notify | 1 (2) | pass |
 | release-user-namespace-volume-unsupported | `deployment/shop/api` | `deployment/shop/api` | high 0.77 | notify/notify | 1 (2) | pass |
 | release-image-volume-not-found | `deployment/shop/api` | `deployment/shop/api` | high 0.77 | notify/notify | 1 (2) | pass |
-| workload-hits-pod-pids-limit | `deployment/shop/worker` | `deployment/shop/worker (no cause)` | none | notify/notify | 1 (2) | pass |
+| workload-hits-pod-pids-limit | `deployment/shop/worker` | `deployment/shop/worker` | likely 0.69 | notify/notify | 1 (2) | pass |
 | node-hugepages-allocatable-lost | `node//n2` | `node//n2` | likely 0.60 | notify/notify | 1 (2) | pass |
 | node-invalid-disk-capacity | `node//n1` | `node//n1 (no cause)` | none | digest/digest | 0 (2) | pass |
 | node-allocatable-enforcement-failed | `node//n1` | `node//n1 (no cause)` | none | digest/digest | 1 (2) | pass |
@@ -1483,19 +1507,19 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | release-exec-probe-hangs-pid-pressure | `deployment/shop/api` | `deployment/shop/api` | high 0.91 | notify/notify | 2 (2) | pass |
 | statefulset-rollout-wedged-after-template-fix | `statefulset/streaming/queue` | `statefulset/streaming/queue` | likely 0.67 | notify/notify | 3 (4) | pass |
 | node-disk-full-by-deleted-open-file | `node//n1` | `node//n1` | high 1.00 | notify/notify | 1 (2) | pass |
-| crash-looping-pods-exhaust-node-inodes | `deployment/batch/flapper`, `node//n1` | `deployment/batch/flapper (no cause)`, `node//n1` | none | notify/notify | 2 (3) | pass |
+| crash-looping-pods-exhaust-node-inodes | `deployment/batch/flapper`, `node//n1` | `deployment/batch/flapper`, `node//n1` | likely 0.69 | notify/notify | 2 (3) | pass |
 | claim-terminating-held-by-completed-job-pod | `persistentvolumeclaim/batch/results` | `persistentvolumeclaim/batch/results (no cause)` | none | notify/notify | 1 (2) | pass |
 | pvc-selected-node-removed-before-provisioning | `persistentvolumeclaim/shop/data` | `persistentvolumeclaim/shop/data` | high 1.00 | notify/notify | 1 (2) | pass |
 | cronjob-pull-failures-fill-pod-capacity | `cronjob/ops/sync-feed` | `cronjob/ops/sync-feed` | high 0.87 | notify/notify | 2 (3) | pass |
 | job-on-failure-restarts-in-place-forever | `job/batch/import` | `job/batch/import (no cause)` | none | notify/notify | 1 (2) | pass |
-| crash-looping-statefulset-blocks-drain | `statefulset/streaming/queue` | `statefulset/streaming/queue (no cause)` | none | notify/notify | 2 (2) | pass |
+| crash-looping-statefulset-blocks-drain | `statefulset/streaming/queue` | `statefulset/streaming/queue` | likely 0.69 | notify/notify | 2 (2) | pass |
 | release-volume-hides-image-files | `deployment/shop/api` | `deployment/shop/api` | high 0.91 | notify/notify | 1 (2) | pass |
 | release-writes-into-configmap-volume | `deployment/shop/api` | `deployment/shop/api` | high 0.91 | notify/notify | 1 (2) | pass |
 | service-external-name-is-an-ip-address | `service/shop/db` | `service/shop/db` | high 0.95 | notify/notify | 1 (2) | pass |
 | registry-removes-tags-shared-by-workloads | `registry//registry.example.com` | `registry//registry.example.com` | high 1.00 | notify/notify | 1 (3) | pass |
-| daemonset-host-root-mount-not-shared | `daemonset/monitoring/host-agent` | `daemonset/monitoring/host-agent (no cause)` | none | notify/notify | 1 (2) | pass |
+| daemonset-host-root-mount-not-shared | `daemonset/monitoring/host-agent` | `daemonset/monitoring/host-agent` | high 0.70 | notify/notify | 1 (2) | pass |
 | release-post-start-hook-hangs | `deployment/shop/api` | `deployment/shop/api` | high 0.77 | notify/notify | 1 (2) | pass |
-| statefulset-ordinal-refuses-restart-after-drain | `statefulset/streaming/queue` | `statefulset/streaming/queue (no cause)` | none | notify/notify | 1 (2) | pass |
+| statefulset-ordinal-refuses-restart-after-drain | `statefulset/streaming/queue` | `statefulset/streaming/queue` | likely 0.68 | notify/notify | 1 (2) | pass |
 | coredns-pod-removed-lookups-stall-briefly | `deployment/kube-system/coredns` | `deployment/kube-system/coredns` | high 0.80 | notify/notify | 2 (2) | pass |
 | sporadic-connection-reset-no-cause | `unknown` | `deployment/shop/api (no cause)` | none | digest/digest | 0 (2) | pass |
 | node-memory-starved-by-low-requests | `node//n1` | `node//n1` | high 1.00 | page/page | 3 (3) | pass |
@@ -1505,7 +1529,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | control-plane-failover-nodes-unknown-then-recover | `unknown` | `node//n1 (no cause)` | none | page/page | 3 (3) | pass |
 | etcd-wal-corrupt-after-reboot | `etcd//etcd` | `etcd//etcd` | high 1.00 | page/page | 2 (3) | pass |
 | in-cluster-nfs-server-restarts-consumers-hang | `unknown` | `deployment/media/transcode (no cause)` | none | notify/notify | 1 (3) | pass |
-| upgrade-removes-api-version-controller-crashes | `deployment/ingress-system/legacy-controller` | `deployment/ingress-system/legacy-controller (no cause)` | none | notify/notify | 1 (2) | pass |
+| upgrade-removes-api-version-controller-crashes | `deployment/ingress-system/legacy-controller` | `deployment/ingress-system/legacy-controller` | likely 0.69 | notify/notify | 1 (2) | pass |
 | webhook-v1-defaults-fail-closed-after-upgrade | `validatingwebhookconfiguration//legacy-labels` | `validatingwebhookconfiguration//legacy-labels` | high 1.00 | page/page | 1 (3) | pass |
 | webhook-certificate-common-name-only-after-upgrade | `validatingwebhookconfiguration//cert-policy` | `validatingwebhookconfiguration//cert-policy` | high 1.00 | page/page | 1 (3) | pass |
 | upgrade-enforces-exec-probe-timeout | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
@@ -1561,7 +1585,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | clock-skew-node-events-predate-the-edit | `configmap/shop/api-config` | `configmap/shop/api-config` | high 1.00 | notify/notify | 1 (1) | pass |
 | clock-skew-future-events-secret-missing | `secret/media/encoder-creds` | `secret/media/encoder-creds` | high 0.85 | notify/notify | 1 (1) | pass |
 | event-before-pod-object-missing-secret | `secret/shop/checkout-creds` | `secret/shop/checkout-creds` | high 0.85 | notify/notify | 1 (1) | pass |
-| event-before-owner-replicaset-cached | `deployment/reports/gen` | `deployment/reports/gen (no cause)` | none | notify/notify | 1 (1) | pass |
+| event-before-owner-replicaset-cached | `deployment/reports/gen` | `deployment/reports/gen` | likely 0.69 | notify/notify | 1 (1) | pass |
 | rbac-hides-events-status-suffices | `deployment/shop/api` | `deployment/shop/api` | high 1.00 | notify/notify | 1 (1) | pass |
 | rbac-hides-nodes-pods-unknown-phase | `unknown` | `statefulset/data/pg (no cause)` | none | notify/notify | 1 (1) | pass |
 | rbac-hides-configmaps-event-names-it | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (1) | pass |
@@ -1589,7 +1613,7 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | tenant-quota-forbids-storageclass | `resourcequota/tenant-c/storage-caps` | `resourcequota/tenant-c/storage-caps` | high 1.00 | notify/notify | 1 (2) | pass |
 | zone-spread-leaves-replicas-pending | `scheduling//didn't match pod topology spread constraints` | `scheduling//didn't match pod topology spread constraints` | high 1.00 | notify/notify | 1 (2) | pass |
 | one-pool-runtimeclass-handler-missing | `nodepool//pool-b` | `nodepool//pool-b` | high 0.82 | notify/notify | 1 (2) | pass |
-| statefulset-one-ordinal-data-corrupt | `statefulset/data/db` | `statefulset/data/db (no cause)` | none | notify/notify | 1 (1) | pass |
+| statefulset-one-ordinal-data-corrupt | `statefulset/data/db` | `statefulset/data/db` | likely 0.53 | notify/notify | 1 (1) | pass |
 | udp-only-blocked-by-policy | quiet | - | - | -/- | 0 (0) | pass |
 | readiness-gate-unmet-on-some-pods | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (1) | pass |
 | local-traffic-policy-unhealthy-nodes-quiet | quiet | - | - | -/digest | 0 (0) | pass |
@@ -1641,12 +1665,12 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | selector-no-pool-rollout | `scheduling//didn't match Pod's node affinity/selector` | `scheduling//didn't match Pod's node affinity/selector` | high 1.00 | notify/notify | 2 (3) | pass |
 | init-crash-loop-pages-for-hours | `deployment/shop/model-builder` | `deployment/shop/model-builder` | high 0.85 | page/page | 3 (5) | pass |
 | init-crash-calls-down-service | `deployment/shop/model-builder` | `deployment/shop/model-builder` | high 0.85 | page/page | 3 (5) | pass |
-| crash-loop-pod-replaced-keeps-service | `deployment/shop/warehouse` | `deployment/shop/warehouse` | likely 0.55 | page/page | 1 (4) | pass |
+| crash-loop-pod-replaced-keeps-service | `deployment/shop/warehouse` | `deployment/shop/warehouse` | likely 0.69 | page/page | 1 (4) | pass |
 | init-fetch-from-unpullable-backend | `deployment/shop/builder` | `deployment/shop/builder` | high 0.85 | page/page | 2 (5) | pass |
 | init-fetch-backend-pull-flaps | `deployment/shop/builder` | `deployment/shop/builder` | high 0.90 | page/page | 2 (5) | pass |
 | two-missing-images-healthy-registry | `deployment/shop/builder`, `deployment/shop/shield` | `deployment/shop/builder`, `deployment/shop/shield` | high 0.91 | notify/notify | 1 (6) | pass |
 | quota-surge-refused-once-then-admitted | quiet | - | - | -/- | 0 (0) | pass |
-| policy-second-allow-callee-crashing | `deployment/shop/payments` | `deployment/shop/payments` | likely 0.69 | notify/notify | 2 (2) | pass |
+| policy-second-allow-callee-crashing | `deployment/shop/payments` | `deployment/shop/payments` | high 1.00 | notify/notify | 1 (2) | pass |
 | policy-applied-before-startup-panic | `deployment/shop/web` | `deployment/shop/web (no cause)` | none | notify/notify | 1 (2) | pass |
 | node-condition-true-shared-database-refused | `external-endpoint//10.20.4.8:5432` | `external-endpoint//10.20.4.8:5432` | high 1.00 | notify/notify | 1 (2) | pass |
 | probe-undeclared-port-database-refused | `external-endpoint//10.20.4.8:5432` | `external-endpoint//10.20.4.8:5432` | high 1.00 | notify/notify | 1 (3) | pass |

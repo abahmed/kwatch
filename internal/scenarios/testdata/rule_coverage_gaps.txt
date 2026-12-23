@@ -122,6 +122,7 @@ no-negative reason/LeaseStale
 no-win reason/LimitRangeInvalid
 no-negative reason/LimitRangeInvalid
 no-win reason/LoadBalancerSyncFailed
+no-negative reason/LogCallsFailing
 no-win reason/LogErrorBurst
 no-negative reason/LogErrorBurst
 no-win reason/LogServiceMissing
@@ -211,6 +212,8 @@ no-negative reason/ServiceBackendsDegraded
 no-negative reason/ServicePortMismatch
 no-win reason/ServiceUnused
 no-negative reason/ServiceUnused
+no-win reason/SharedServiceErrors
+no-negative reason/SharedServiceErrors
 no-win reason/StartupProbeFailed
 no-negative reason/StartupProbeFailed
 no-negative reason/StatefulSetRolloutStuck
@@ -245,7 +248,6 @@ no-negative rule/autoscaler-flaps-replicas
 no-win rule/autoscaling-limit-unavailable
 no-win rule/backends-failing
 no-win rule/backends-not-ready
-no-negative rule/called-service-backend-changed
 no-win rule/called-service-backends-not-ready
 no-negative rule/called-service-backends-not-ready
 no-negative rule/claim-no-storage-class

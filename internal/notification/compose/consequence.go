@@ -41,8 +41,16 @@ func impactSentences(f caseFacts) []sentence {
 	}
 	if len(workloads) > 0 {
 		// The first word is a workload's own name: it keeps its case.
+		text := "Affected: " + nameList(subject, workloads)
+		if lost, _ := splitServing(f, workloads); len(lost) == 0 {
+			text += "; the pods it already has still serve"
+			if len(workloads) > 1 {
+				text = strings.Replace(text, "it already has",
+					"they already have", 1)
+			}
+		}
 		out = append(out, sentence{part: partConsequence, keepCase: true,
-			text: "Affected: " + nameList(subject, workloads) + "."})
+			text: text + "."})
 	}
 	return out
 }

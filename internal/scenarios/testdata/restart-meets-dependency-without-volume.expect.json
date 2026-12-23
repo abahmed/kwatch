@@ -1,0 +1,13 @@
+{
+  "name": "restart-meets-dependency-without-volume",
+  "description": "A cache is moved to a claim of a StorageClass that does not exist, and its caller is restarted: the caller crashes for want of the cache, not because of the restart.",
+  "root": "storageclass//fast-ssd",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/web"
+  ],
+  "tail": "12m0s"
+}

@@ -278,7 +278,7 @@ func (v *view) serviceIn(
 			}
 		}
 	}
-	return clusterCall{}, false
+	return v.configuredCall(lower, class, text, pod)
 }
 
 // serviceNamed resolves one regexp match (host, optional port) to an

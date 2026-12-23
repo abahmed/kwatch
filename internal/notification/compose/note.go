@@ -188,6 +188,9 @@ type sentence struct {
 	// which keeps its case even when the name is also a kind word
 	// ("storage").
 	keepCase bool
+	// extra marks a proof that says why the change breaks things: it does
+	// not use up one of the maxProof places.
+	extra bool
 	// shortSwap, on a lead, replaces its first text with its second in
 	// the message's Short only (see startShortSwap).
 	shortSwap [2]string
@@ -226,6 +229,8 @@ var noteWriters = []sentenceWriter{
 	nodeWhySentences,
 	calledServiceSentences,
 	missingEnvSentences,
+	createErrorSentences,
+	buildUpSentences,
 	targetPortSentences,
 	missingServiceSentences,
 	readinessFlapSentences,
@@ -317,10 +322,13 @@ func arrange(sentences []sentence) []sentence {
 			continue
 		}
 		if s.part == partProof {
-			if proof == maxProof || repeatsQuote(quotes, s.text) {
+			if proof == maxProof && !s.extra ||
+				repeatsQuote(quotes, s.text) {
 				continue
 			}
-			proof++
+			if !s.extra {
+				proof++
+			}
 		}
 		seen[key] = true
 		s.text = strings.TrimSpace(s.text)
