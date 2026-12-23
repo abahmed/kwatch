@@ -210,9 +210,9 @@ func TestFingerprintFieldsListsChangedAttributes(t *testing.T) {
 // downtime is told as a data edit, never as the digest or as a key.
 func TestFingerprintFieldsTellDataDigestAsAnEdit(t *testing.T) {
 	cases := map[string]struct{ before, after, want string }{
-		"changed": {"data.digest=aa", "data.digest=bb", "changed"},
-		"added":   {"x=1", "x=1;data.digest=bb", "added"},
-		"removed": {"data.digest=aa", "data.digest=", "removed"},
+		"changed": {"data.sum=aa", "data.sum=bb", "changed"},
+		"added":   {"data.sum=", "data.sum=bb", "added"},
+		"removed": {"data.sum=aa", "data.sum=", "removed"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
