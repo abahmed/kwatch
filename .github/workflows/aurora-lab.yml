@@ -19,7 +19,7 @@ permissions:
 env:
   KIND_VERSION: v0.33.0
   LAB_REF: 1c3379a595ab096d002b0e831dba2a43fac99925
-  KWATCH_REF: ${{ inputs.ref || '6a2e103be2a2d3f986a803e606b27e7d3b9ca38a' }}
+  KWATCH_REF: ${{ inputs.ref || '01195424bb8f9328e83387b764e19f49209d71bd' }}
 
 jobs:
   build:
