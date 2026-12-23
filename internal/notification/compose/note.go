@@ -333,23 +333,6 @@ func arrange(sentences []sentence) []sentence {
 	return out
 }
 
-// proofRoom counts the proof sentences of a note and what they quote.
-type proofRoom struct {
-	quotes map[string]bool
-	taken  int
-}
-
-// takes reports whether the note has a place for s, and gives it one.
-func (r *proofRoom) takes(s sentence) bool {
-	if r.taken == maxProof && !s.extra || repeatsQuote(r.quotes, s.text) {
-		return false
-	}
-	if !s.extra {
-		r.taken++
-	}
-	return true
-}
-
 // fill sets the narrative fields and the legacy Title and Lines from
 // arranged sentences; the first sentence is the lead. The action stays
 // out of Lines because legacy renderers show Steps already.
