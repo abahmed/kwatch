@@ -94,8 +94,9 @@ func codeList(items []string) string {
 
 // toolsIntro says what the tools table is.
 const toolsIntro = "\n## Tools\n\nkwatch reads these tools when " +
-	"they are installed, as evidence for its own incidents; they raise " +
-	"no alert of their own. `/health` lists the installed ones under " +
+	"they are installed, as evidence for its own incidents; a tool's " +
+	"object also alerts when it reports that it fails. `/health` " +
+	"lists the installed ones under " +
 	"`coverage.tools` as `read`, or `not_readable` when kwatch's role " +
 	"cannot list their kinds. The default role grants read-only " +
 	"list/watch on the kinds below; `rbac.tools=false` leaves them " +
@@ -151,13 +152,30 @@ func toolReads(t kube.Tool) []string {
 		out = append(out, fmt.Sprintf("the %ss each %s acts on",
 			g.On, g.Words))
 	}
+	for _, l := range t.Managed {
+		out = append(out, fmt.Sprintf("the workloads each %s manages",
+			l.Kind))
+	}
+	for _, r := range t.Installs {
+		out = append(out, fmt.Sprintf("the Helm release each %s installs",
+			r.Kind))
+	}
+	for _, u := range t.Uses {
+		if u.Kind == "helmrelease" && u.Name[0] == "chart" {
+			out = append(out, "the source each helmrelease reads")
+		}
+	}
 	for _, c := range t.CSIRefs {
 		out = append(out, fmt.Sprintf("the %s each pod volume names",
 			c.Kind))
 	}
 	for _, d := range t.Deploys {
-		out = append(out, fmt.Sprintf("the commits each %s deployed",
-			d.Kind))
+		what := "commits"
+		if d.Kind == "helmrelease" {
+			what = "chart versions"
+		}
+		out = append(out, fmt.Sprintf("the %s each %s deployed",
+			what, d.Kind))
 	}
 	for _, r := range t.Routes {
 		out = append(out, fmt.Sprintf("the services each %s routes to",

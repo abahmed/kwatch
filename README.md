@@ -456,10 +456,11 @@ overrides, runbook links and a message budget per channel. See the
 <details>
 <summary><b>Why is Pro free?</b></summary>
 
-We want kwatch proven on real clusters before we charge anything. Each
-license is free for 3 months, with up to 2 clusters per account or
-company. There are no payment details. If that changes, you will
-hear well in advance.
+We want kwatch proven on real clusters before we charge anything. During
+early access, licenses renew for free, with up to 5 clusters per company
+with a work email, or 2 with a personal email. There are no payment
+details. After early access, Pro is $49 per cluster per month, announced
+in advance.
 </details>
 
 ## 📏 Tested like a product

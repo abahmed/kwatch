@@ -88,6 +88,8 @@ var communityCauseLeaks = map[string][]string{
 	"start-mid-outage-missing-secret": {"invoicer-creds"},
 	"spot-node-removed":               {"node n3", "was removed"},
 	"adv-two-causes-stable":           {"checkout-flags", "checkout-keys"},
+	"crash-loop-during-node-replacement": {
+		"missing from the image", "Retail.Models.Common"},
 	"cache-unreachable-at-start": {"cannot connect", "Redis address",
 		"from its log"},
 }

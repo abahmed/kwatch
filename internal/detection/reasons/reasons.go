@@ -211,6 +211,10 @@ const (
 	// while their log keeps reporting calls that time out or are
 	// refused.
 	LogCallsFailing = "LogCallsFailing"
+	// SharedServiceErrors is a new workload that logs errors since it
+	// started while a Service another workload already serves sends it a
+	// share of the requests.
+	SharedServiceErrors = "SharedServiceErrors"
 	// ReleaseRegression is a Deployment whose new revision restarts far
 	// more often than the revision it replaced did.
 	ReleaseRegression = "ReleaseRegression"

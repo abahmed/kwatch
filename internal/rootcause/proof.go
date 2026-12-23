@@ -100,6 +100,29 @@ const (
 	// Fields holds the name of a very close existing Service, if any
 	// (missing call).
 	ProofMissingCall ProofCode = "missing-call"
+	// ProofNamesMissingService: the change made the pods call a Service
+	// that does not exist. Fields holds the missing name, its namespace
+	// and the existing Service the setting named before.
+	ProofNamesMissingService ProofCode = "names-missing-service"
+	// ProofOwnDNS: the change gave the pods their own resolver settings
+	// and their lookups fail. Fields holds the name and namespace of the
+	// existing Service the error names, if any.
+	ProofOwnDNS ProofCode = "own-dns"
+	// ProofPartlyLoaded: Count of the workload's pods started since the
+	// config was edited and read the new content, Total still run the
+	// old. Fields holds the name of a pod that read it.
+	ProofPartlyLoaded ProofCode = "partly-loaded"
+	// ProofCallerWaits: a workload fails because the Service it calls has
+	// no ready pod, for want of an object. Fields holds the caller, the
+	// Service, and the kind and name of what its pods wait for.
+	ProofCallerWaits ProofCode = "caller-waits"
+	// ProofPortNotServed: the workload's failed calls go to a Service on
+	// port Count, which the Service does not have. Fields holds the
+	// Service and the ports it has.
+	ProofPortNotServed ProofCode = "port-not-served"
+	// ProofCalleeReady: the Service whose calls a policy blocks has ready
+	// endpoints, so it is not down. Fields holds its name.
+	ProofCalleeReady ProofCode = "callee-ready"
 	// ProofLimitHit: the container's memory use reached Count percent of
 	// its limit (limit hit).
 	ProofLimitHit ProofCode = "limit-hit"

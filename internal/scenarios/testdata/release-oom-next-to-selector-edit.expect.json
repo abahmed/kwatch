@@ -1,0 +1,16 @@
+{
+  "name": "release-oom-next-to-selector-edit",
+  "description": "A release raises BATCH_SIZE and is OOMKilled while the selector of another app's Service is edited to match no pod; two unrelated failures.",
+  "root": "deployment/shop/web",
+  "otherRoots": [
+    "service/shop/store"
+  ],
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/store"
+  ],
+  "tail": "12m0s"
+}

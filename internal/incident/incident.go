@@ -38,9 +38,10 @@ type Incident struct {
 	// Previous is the ID of the resolved incident this one repeats.
 	Previous string
 	Cause    *rootcause.CauseRecord
-	// PreviousServes: the previous version serves while the new rollout
-	// fails (serving_ease.go). Recomputed.
+	// PreviousServes: a new rollout fails, the old serves. Recomputed.
 	PreviousServes bool
+	// Serving is the Impact still served (still_serving.go). Recomputed.
+	Serving []inventory.EntityID
 	// CauseUnclear is set when no cause reached the confidence floor
 	// although something outside the root's own workload was considered
 	// and dropped: the failure could have an upstream cause kwatch could
@@ -53,8 +54,7 @@ type Incident struct {
 	// found: "node", "image", "configmap". A message says so instead of
 	// leaving the reader with no cause at all. Sorted, without repeats.
 	Checked []string
-	// Considered: the other causes weighed for the latest placement,
-	// best first, as "root (row, confidence"). Audit log only.
+	// Considered: other causes weighed, best first. Audit log only.
 	Considered []string
 	// held is a cause held back for an unreadable kind; never stated.
 	held *heldCause

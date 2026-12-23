@@ -1,0 +1,13 @@
+{
+  "name": "service-target-port-edit-proxy-refused",
+  "description": "A Service's targetPort is changed to a port nothing listens on; every pod stays Ready and only the proxy's log shows refused connections.",
+  "root": "service/shop/api",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/frontend",
+    "deployment/shop/api",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -110,16 +110,43 @@ func TestManagerKeepsRenewingExpiredKeyWithExtendingLease(t *testing.T) {
 	}
 }
 
-func TestManagerExpiredKeyWithoutLeaseStaysQuiet(t *testing.T) {
+// A new install with a key past its own end holds no lease: only the
+// server knows whether the license was extended.
+func TestManagerExpiredKeyActivatesAnExtendedLicense(t *testing.T) {
 	h := newHarness(t)
 	_, priv := testEnv()
 	h.m = h.newManager(SignKey(testKey(testNow.Add(-time.Hour)), priv))
 	h.run()
-	if n := h.worker.total(); n != 0 {
-		t.Fatalf("requests = %d for an expired key", n)
+	if n := h.worker.count("/license/activate"); n != 1 {
+		t.Fatalf("activations = %d", n)
 	}
+	if st := h.m.Status(); st.State != StateActive {
+		t.Fatalf("status = %+v", st)
+	}
+}
+
+func TestManagerExpiredKeyStaysExpiredWhenRefused(t *testing.T) {
+	h := newHarness(t)
+	_, priv := testEnv()
+	h.worker.set(func(string) (int, map[string]any, map[string]string) {
+		return 403, map[string]any{"error": "expired"}, nil
+	})
+	h.m = h.newManager(SignKey(testKey(testNow.Add(-time.Hour)), priv))
+	h.run()
 	if st := h.m.Status(); st.State != StateExpired {
 		t.Fatalf("status = %+v", st)
+	}
+	if d := h.m.cycle(context.Background()); d < time.Hour {
+		t.Fatalf("asked again after %v", d)
+	}
+}
+
+func TestManagerInvalidKeyStaysQuiet(t *testing.T) {
+	h := newHarness(t)
+	h.m = h.newManager(h.key[:len(h.key)-6] + "AAAAAA")
+	h.run()
+	if n := h.worker.total(); n != 0 {
+		t.Fatalf("requests = %d for an invalid key", n)
 	}
 }
 

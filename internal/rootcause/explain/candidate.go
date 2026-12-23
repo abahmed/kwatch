@@ -191,6 +191,7 @@ func (v *view) candidates(failures []inventory.EntityID) *candidateSet {
 	// After pruning, so a summary is never covered through an effect
 	// that was dropped.
 	v.addSummaries(cs, failures)
+	v.addAppliers(cs, failures)
 	v.addMetricsBackends(cs)
 	for id, c := range cs.byID {
 		c.findings = v.s.Findings[id]
@@ -349,7 +350,8 @@ func (v *view) onlySummaries(id inventory.EntityID) bool {
 		if !unhealthy(f) {
 			continue
 		}
-		if id.Kind == kube.KindPod || anyModeMatches(summaryModes, f.Mode) {
+		if id.Kind == kube.KindPod || anyModeMatches(summaryModes, f.Mode) ||
+			f.Mode == detection.ModeReleaseRegression && v.onlyReloaded(id) {
 			continue
 		}
 		return false

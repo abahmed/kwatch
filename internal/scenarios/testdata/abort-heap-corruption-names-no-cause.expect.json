@@ -1,0 +1,12 @@
+{
+  "name": "abort-heap-corruption-names-no-cause",
+  "description": "Both replicas abort (exit 134) on \"double free or corruption\"; nothing they depend on changed or fails.",
+  "root": "deployment/shop/render",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

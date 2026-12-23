@@ -43,6 +43,9 @@ type DeployHistory struct {
 	// one that names no repository in an entry leaves Repo unset (see
 	// SourceRef).
 	Started, Finished, Revision, Repo []string
+	// Revisions and Sources are the lists an entry of an application
+	// with several sources has instead: one revision per source.
+	Revisions, Sources []string
 	// NewestFirst marks a list that starts with its newest entry.
 	NewestFirst bool
 	// Lead is how long before Finished a deploy may have begun, for a
@@ -75,8 +78,12 @@ func setDeploys(
 		slices.Reverse(entries)
 	}
 	var lines []string
-	for _, entry := range entries {
-		if line, ok := deployLine(h, entry); ok {
+	for i, entry := range entries {
+		var older any
+		if i+1 < len(entries) {
+			older = entries[i+1]
+		}
+		if line, ok := deployLine(h, oneSource(h, entry, older)); ok {
 			if lines = append(lines, line); len(lines) == maxDeploys {
 				break
 			}

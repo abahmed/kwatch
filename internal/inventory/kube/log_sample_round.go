@@ -155,9 +155,8 @@ func (r *LogSampleRound) sampleTarget(
 	w inventory.EntityID,
 ) (inventory.EntityID, bool) {
 	var ready []inventory.EntityID
-	for _, pod := range r.cfg.Model.Related(w, inventory.OwnedBy,
-		inventory.Incoming) {
-		if pod.Kind == KindPod && r.runningReady(pod) {
+	for _, pod := range OwnedPods(r.cfg.Model, w) {
+		if r.runningReady(pod) {
 			ready = append(ready, pod)
 		}
 	}
@@ -168,6 +167,9 @@ func (r *LogSampleRound) sampleTarget(
 		return ready[a].Name < ready[b].Name
 	})
 	pod := ready[len(r.history[w])%len(ready)]
+	if newest, ok := r.newcomer(ready); ok {
+		pod = newest
+	}
 	for _, c := range r.cfg.Model.Entities(KindContainer) {
 		if c.Namespace == pod.Namespace &&
 			strings.HasPrefix(c.Name, pod.Name+"/") {
@@ -175,6 +177,38 @@ func (r *LogSampleRound) sampleTarget(
 		}
 	}
 	return inventory.EntityID{}, false
+}
+
+// newcomerAge is how long a pod started after its siblings is the one
+// read, and newcomerGap by how much later it must have started.
+const (
+	newcomerAge = 30 * time.Minute
+	newcomerGap = 2 * time.Minute
+)
+
+// newcomer is the one pod that started well after every other pod of
+// its workload, a short while ago. It may have read a newer config or
+// landed on another node: what broke since shows in its log first, and
+// rotating would mix it with its siblings' clean windows.
+func (r *LogSampleRound) newcomer(
+	pods []inventory.EntityID,
+) (inventory.EntityID, bool) {
+	var newest inventory.EntityID
+	var at, before time.Time
+	for _, pod := range pods {
+		created, ok := r.cfg.Model.Attribute(pod, AttrCreated)
+		if !ok {
+			return newest, false
+		}
+		switch t := created.Value.AsTime(); {
+		case t.After(at):
+			newest, at, before = pod, t, at
+		case t.After(before):
+			before = t
+		}
+	}
+	return newest, !before.IsZero() && at.Sub(before) >= newcomerGap &&
+		r.cfg.Now().Sub(at) <= newcomerAge
 }
 
 func (r *LogSampleRound) runningReady(pod inventory.EntityID) bool {

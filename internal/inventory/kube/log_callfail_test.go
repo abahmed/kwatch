@@ -16,11 +16,19 @@ func TestCallFailureInReadsFailedCalls(t *testing.T) {
 		"error: lookup cart on 10.96.0.10:53: read udp: i/o timeout": true,
 		"error: connect: connection refused":                         true,
 		"error: request took too long, timed out waiting for a lock": false,
+		"request failed: redis error: timed out":                     true,
 		"error: query failed":                                        false,
 	}
 	for line, want := range cases {
 		assert.Equal(t, want, callFailureIn([]string{line}) != "", line)
 	}
+	proxy := callFailureIn([]string{"2026/12/22 22:45:48 [error] 30#30: " +
+		"*1136 connect() failed (111: Connection refused) while " +
+		"connecting to upstream, client: 10.244.1.6, server: , request: " +
+		"\"GET /api/items HTTP/1.1\", upstream: " +
+		"\"http://10.96.29.89:8080/items\", host: \"frontend\""})
+	assert.Contains(t, proxy, "Connection refused")
+	assert.Contains(t, proxy, "10.96.29.89:8080")
 	long := "error: dial tcp: lookup cart " + strings.Repeat("x", 200) +
 		": i/o timeout"
 	got := callFailureIn([]string{long})

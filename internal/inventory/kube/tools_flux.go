@@ -50,6 +50,39 @@ var fluxKustomize = Tool{
 // the health checks.
 const fluxApplyLead = 2 * time.Minute
 
+// fluxHelm reads a HelmRelease (helm.toolkit.fluxcd.io/v2): its chart
+// comes from spec.chart.spec.sourceRef or spec.chartRef, and
+// status.history lists its releases newest first (Snapshot:
+// chartVersion, lastDeployed).
+var fluxHelm = Tool{
+	Name: "Flux (HelmRelease)", Group: "helm.toolkit.fluxcd.io",
+	Controllers: []string{"flux"},
+	Deploys: []DeployHistory{{
+		Kind: "helmrelease", App: "flux",
+		List:        []string{"status", "history"},
+		NewestFirst: true,
+		Finished:    []string{"lastDeployed"},
+		Lead:        fluxApplyLead,
+		Revision:    []string{"chartVersion"},
+		Managers:    []string{"helm-controller"},
+	}},
+	Uses: []Use{{Kind: "helmrelease",
+		Name:        []string{"chart", "spec", "sourceRef", "name"},
+		KindAt:      []string{"chart", "spec", "sourceRef", "kind"},
+		NamespaceAt: []string{"chart", "spec", "sourceRef", "namespace"},
+		Group:       "source.toolkit.fluxcd.io",
+		Targets: []inventory.Kind{
+			"helmrepository", "gitrepository", "bucket"},
+	}, {Kind: "helmrelease",
+		Name:        []string{"chartRef", "name"},
+		KindAt:      []string{"chartRef", "kind"},
+		NamespaceAt: []string{"chartRef", "namespace"},
+		Group:       "source.toolkit.fluxcd.io",
+		Targets:     []inventory.Kind{"ocirepository", "helmchart"},
+	}},
+	Installs: []ReleaseSpec{{Kind: "helmrelease"}},
+}
+
 // fluxSources tells the repository of a Git source.
 var fluxSources = Tool{
 	Name: "Flux (sources)", Group: "source.toolkit.fluxcd.io",

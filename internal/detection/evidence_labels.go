@@ -163,6 +163,12 @@ const EvidenceWebhookIntercepts = "intercepts"
 const (
 	// EvidenceLogLine is the most frequent error line, as first seen.
 	EvidenceLogLine = "log line"
+	// EvidenceSharedService, EvidenceSharedPeer and EvidenceSharedSelector
+	// name the Service that sends a new workload requests, the workload
+	// that already served it and the labels both carry.
+	EvidenceSharedService  = "shared service"
+	EvidenceSharedPeer     = "shared with"
+	EvidenceSharedSelector = "service selector"
 	// EvidenceLogLineCount is how many times that line came up.
 	EvidenceLogLineCount = "log line count"
 	// EvidenceLogLineBefore is how often it came up in the baseline.

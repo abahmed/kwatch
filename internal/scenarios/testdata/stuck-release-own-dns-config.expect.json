@@ -1,0 +1,12 @@
+{
+  "name": "stuck-release-own-dns-config",
+  "description": "A release sets its own resolver settings, with the search domains of another cluster: short Service names stop resolving in its pods only.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

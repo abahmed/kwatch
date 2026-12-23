@@ -44,6 +44,7 @@ func templateDiff(
 	fields = append(fields, resourceDiff(oldPod, newPod)...)
 	fields = append(fields, containerFieldChanges(before, after)...)
 	fields = append(fields, volumeChanges(before, after)...)
+	fields = append(fields, podSettingChanges(before, after)...)
 	fields = append(fields, restartMarkChanges(before, after)...)
 	if len(fields) == 0 {
 		fields = append(fields, inventory.FieldChange{

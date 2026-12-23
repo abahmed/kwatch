@@ -156,8 +156,7 @@ func previousRate(
 
 func releaseSummary(r release, count int, before, after float64) string {
 	line := "Rollout " + r.revision + " restarted " +
-		countText(float64(count)) + " times in its first " + r.age() +
-		" minutes"
+		countText(float64(count)) + " times in its first " + r.age()
 	if before <= 0 {
 		return line + "; rollout " + r.previous + " did not restart"
 	}

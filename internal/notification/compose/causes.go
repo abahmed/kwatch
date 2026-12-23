@@ -156,7 +156,7 @@ var causeWords = map[string]causeWording{
 	"owner-failing":      {words: "is failing"},
 	"policy-restricts":   {words: "blocks its traffic"},
 	"policy-blocks-call": {words: "blocks its traffic"},
-	"probe-port-mismatch": {own: true,
+	explain.RuleProbePortMismatch: {own: true,
 		words: "its probe checks a port the container does not listen on"},
 	"pull-without-secret": {own: true,
 		words: "it names no image pull Secret, though other workloads " +

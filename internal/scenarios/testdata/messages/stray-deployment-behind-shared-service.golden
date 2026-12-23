@@ -1,0 +1,10 @@
+10:12:15 settled
+🟠 shop-api in shop (prod-eu-1) answers part of the requests to service api and logs errors. Its pods carry the labels the service selects (app=api), as deployment api does, which logs no errors. It has logged "KeyError: 'DATABASE_URL'" since it started. To see the object's state and events, run kubectl describe deployment shop-api -n shop
+🟠 shop-api in shop (prod-eu-1) answers part of the requests to service api and logs errors.
+| 🟠 **shop-api** in **shop** (**prod-eu-1**) answers part of the requests to service api and logs errors.
+| Its pods carry the labels the service selects (app=api), as deployment api does, which logs no errors.
+| It has logged `KeyError: 'DATABASE_URL'` since it started.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment shop-api -n shop
+| ```

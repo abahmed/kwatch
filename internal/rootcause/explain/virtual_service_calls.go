@@ -220,7 +220,7 @@ func (v *view) selectingWorkloads(
 func (v *view) clusterCallOf(id inventory.EntityID) (clusterCall, bool) {
 	unit, ok := v.unitOf(id)
 	if !ok {
-		return clusterCall{}, false
+		return v.loggedCallOf(id)
 	}
 	if cached, ok := v.clusterCalls[unit]; ok {
 		return cached, cached.line != ""
@@ -278,7 +278,7 @@ func (v *view) serviceIn(
 			}
 		}
 	}
-	return clusterCall{}, false
+	return v.configuredCall(lower, class, text, pod)
 }
 
 // serviceNamed resolves one regexp match (host, optional port) to an

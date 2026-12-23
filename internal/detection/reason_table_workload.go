@@ -57,6 +57,7 @@ var workloadReasons = []ReasonInfo{
 	reason(reasons.ReleaseRegression, ModeReleaseRegression),
 	reason(reasons.LogErrorBurst, ModeErrorBurst),
 	reason(reasons.LogCallsFailing, ModeLogCallFailing),
+	reason(reasons.SharedServiceErrors, ModeSharedBackendErrors),
 	// Pods stay Ready: worth a look, never a page.
 	reason(reasons.LogServiceMissing, ModeLogServiceMissing).digest().
 		trial(),

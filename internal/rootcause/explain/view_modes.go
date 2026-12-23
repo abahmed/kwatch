@@ -29,16 +29,31 @@ func (v *view) changeModes(
 			continue
 		}
 		if cutoff.ok && change.At.After(cutoff.t) ||
-			change.Created && v.ownCreation(id, effect) ||
-			v.repeatsEarlierFailure(id, change) ||
-			v.tooOldFor(id, effect, change) ||
-			link == LinkOwns && v.notRollout(id, effect, change) {
+			v.innocentChange(id, effect, link, change) {
 			continue
+		}
+		if link == LinkUses && v.loadedByRestart(id, effect) {
+			out = append(out, modeHealth{mode: ModeLoadedByRestart,
+				health: detection.Failing, pseudo: true})
 		}
 		out = append(out, modeHealth{mode: changeMode(change),
 			health: detection.Failing, pseudo: true})
 	}
 	return out
+}
+
+// innocentChange reports a change of id that cannot have broken effect:
+// its own creation, one that repeats an earlier failure or is too old,
+// one that is no rollout, or a restart that only loaded a config.
+func (v *view) innocentChange(
+	id, effect inventory.EntityID, link LinkType, change inventory.Change,
+) bool {
+	return change.Created && v.ownCreation(id, effect) ||
+		v.repeatsEarlierFailure(id, change) ||
+		v.tooOldFor(id, effect, change) ||
+		link == LinkOwns && v.notRollout(id, effect, change) ||
+		v.onlyLoadedConfig(id, change) ||
+		v.restartMetOutage(effect, change)
 }
 
 // changeCutoff is the latest a change of id may be made and still count

@@ -1,0 +1,10 @@
+10:11:35 settled
+🟠 web in shop (prod-eu-1): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving. Image registry.example.com/web:1.27-alpne does not exist: registry.example.com answers "not found". Fix: change the image of container app in deployment/web. To see why the container cannot start, run kubectl describe pods web- -n shop
+🟠 web in shop (prod-eu-1): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving.
+| 🟠 **web** in **shop** (**prod-eu-1**): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving.
+| Image registry.example.com/web:1.27-alpne does not exist: registry.example.com answers `not found`.
+| Fix: change the image of container app in deployment/web.
+| To see why the container cannot start, run
+| ```
+| kubectl describe pods web- -n shop
+| ```

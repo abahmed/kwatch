@@ -1,10 +1,9 @@
 10:06:15 settled
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release of registry.example.com/proxy:1.4. The release changed the image and one other field. Only the new revision fails; the previous one stays healthy. Fix: change the image of container proxy in deployment/api. To see the rollout state, run kubectl rollout status deployment/api -n shop
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release of registry.example.com/proxy:1.4.
-| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release of registry.example.com/proxy:1.4.
-| The release changed the image and one other field.
+🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release added container proxy. Only the new revision fails; the previous one stays healthy. To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
+| 🟠 **api** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
+| The release added container proxy.
 | Only the new revision fails; the previous one stays healthy.
-| Fix: change the image of container proxy in deployment/api.
 | To see the rollout state, run
 | ```
 | kubectl rollout status deployment/api -n shop

@@ -1,0 +1,12 @@
+{
+  "name": "stuck-release-unknown-host",
+  "description": "A release points REDIS_HOST at a Service that does not exist; the program logs only that the lookup should be tried again.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

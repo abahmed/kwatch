@@ -1,0 +1,12 @@
+{
+  "name": "stuck-release-cpu-request-too-big",
+  "description": "A release asks for 64 CPUs, more than any node has; the new pod stays Pending.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

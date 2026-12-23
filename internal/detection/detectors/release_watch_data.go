@@ -44,7 +44,11 @@ func (r release) started() time.Time {
 
 // age is the whole minutes the revision has run, for the summary.
 func (r release) age() string {
-	return strconv.Itoa(int(r.revisionAge.Minutes()))
+	minutes := int(r.revisionAge.Minutes())
+	if minutes <= 1 {
+		return "minute"
+	}
+	return strconv.Itoa(minutes) + " minutes"
 }
 
 func (r release) containers() []inventory.Entity {

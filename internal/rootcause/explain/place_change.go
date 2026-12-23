@@ -40,6 +40,11 @@ func placeOfChange(
 	}
 	var places []*detection.Place
 	for _, field := range change.Fields {
+		if fieldOfAddedContainer(change, field) {
+			// Setting it back would mean nothing: there was none. The
+			// change's other settings are then a guess too.
+			return nil
+		}
 		if place := placeOfField(root, field); place != nil {
 			places = append(places, place)
 		}
@@ -53,6 +58,23 @@ func placeOfChange(
 		}
 	}
 	return nil
+}
+
+// fieldOfAddedContainer reports a field of a container the same change
+// added.
+func fieldOfAddedContainer(
+	change inventory.Change, field inventory.FieldChange,
+) bool {
+	name, _, ok := containerPath(field.Path)
+	if !ok {
+		return false
+	}
+	for _, other := range change.Fields {
+		if other.Path == "containers["+name+"]" && other.Before == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // replicasField is the object field that holds a workload's replicas.

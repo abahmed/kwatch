@@ -85,6 +85,9 @@ type chainCtx struct {
 	// ownCause marks the workloads with a cause of their own: a change
 	// or a fault of their own such as a memory limit too low.
 	ownCause map[inventory.EntityID]bool
+	// askers are the workloads that fail only for want of an object that
+	// does not exist (withoutAskers): their change is no cause of its own.
+	askers map[inventory.EntityID]bool
 	// claimed are the failures a chain has taken so far.
 	claimed map[inventory.EntityID]bool
 	// reached are the anchors some chain has reached so far.
@@ -99,10 +102,12 @@ type chainCtx struct {
 func (v *view) extendChains(
 	viable []scored, graph *chainGraph, all []inventory.EntityID,
 ) []scored {
+	viable, askers := v.withoutAskers(viable)
 	if graph.empty() {
 		return viable
 	}
-	cx := &chainCtx{v: v, graph: graph, inAll: map[inventory.EntityID]bool{},
+	cx := &chainCtx{v: v, graph: graph, askers: askers,
+		inAll:      map[inventory.EntityID]bool{},
 		specificBy: map[inventory.EntityID][]inventory.EntityID{},
 		ownCause:   map[inventory.EntityID]bool{},
 		claimed:    map[inventory.EntityID]bool{},
@@ -168,7 +173,8 @@ func (cx *chainCtx) index(viable []scored) {
 // hasOwnCause reports a workload that explains its own failure: a
 // specific fault of its own, or a change inside the causal window.
 func (cx *chainCtx) hasOwnCause(anchor inventory.EntityID) bool {
-	return cx.ownCause[anchor] || len(cx.v.changesOf(anchor)) > 0
+	return !cx.askers[anchor] && (cx.ownCause[anchor] ||
+		len(cx.v.changesOf(anchor)) > 0)
 }
 
 // grow walks the chain graph out of one cause, nearest first, and adds

@@ -1,0 +1,11 @@
+{
+  "name": "argo-cd-sync-fails",
+  "description": "An Argo CD sync fails to apply; the workload still serves. The Application is reported.",
+  "root": "application.argoproj.io/argocd/shop",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/orders"
+  ],
+  "tail": "20m0s"
+}

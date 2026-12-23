@@ -1,7 +1,7 @@
 10:09:45 settled
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release, and its new pods run but never become ready. The release changed env LISTEN and one other field. Only the new revision fails; the previous one stays healthy. To see the rollout state, run kubectl rollout status deployment/api -n shop
-🟠 api is failing in shop (prod-eu-1) after the 10:02 UTC release, and its new pods run but never become ready.
-| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:02 UTC release, and its new pods run but never become ready.
+🟠 api in shop (prod-eu-1): the new version runs but never becomes ready; the previous version is still serving. The release changed env LISTEN and one other field. Only the new revision fails; the previous one stays healthy. To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): the new version runs but never becomes ready; the previous version is still serving.
+| 🟠 **api** in **shop** (**prod-eu-1**): the new version runs but never becomes ready; the previous version is still serving.
 | The release changed env LISTEN and one other field.
 | Only the new revision fails; the previous one stays healthy.
 | To see the rollout state, run

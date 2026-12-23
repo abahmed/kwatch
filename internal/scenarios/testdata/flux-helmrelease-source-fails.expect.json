@@ -1,0 +1,11 @@
+{
+  "name": "flux-helmrelease-source-fails",
+  "description": "A HelmRepository cannot be fetched and the HelmRelease that needs its chart fails: one incident, at the source.",
+  "root": "helmrepository.source.toolkit.fluxcd.io/flux-system/charts",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "helmrelease.helm.toolkit.fluxcd.io/shop/orders"
+  ],
+  "tail": "20m0s"
+}

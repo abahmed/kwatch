@@ -154,6 +154,8 @@ gateway.networking.k8s.io	tlsroutes	list			false
 gateway.networking.k8s.io	tlsroutes	watch			false
 gateway.networking.k8s.io	udproutes	list			false
 gateway.networking.k8s.io	udproutes	watch			false
+helm.toolkit.fluxcd.io	helmreleases	list			false
+helm.toolkit.fluxcd.io	helmreleases	watch			false
 iam.cnrm.cloud.google.com	iamserviceaccountkeys	list			false
 iam.cnrm.cloud.google.com	iamserviceaccountkeys	watch			false
 infra.contrib.fluxcd.io	terraforms	list			false
@@ -226,6 +228,10 @@ source.toolkit.fluxcd.io	buckets	list			false
 source.toolkit.fluxcd.io	buckets	watch			false
 source.toolkit.fluxcd.io	gitrepositories	list			false
 source.toolkit.fluxcd.io	gitrepositories	watch			false
+source.toolkit.fluxcd.io	helmcharts	list			false
+source.toolkit.fluxcd.io	helmcharts	watch			false
+source.toolkit.fluxcd.io	helmrepositories	list			false
+source.toolkit.fluxcd.io	helmrepositories	watch			false
 source.toolkit.fluxcd.io	ocirepositories	list			false
 source.toolkit.fluxcd.io	ocirepositories	watch			false
 storage.k8s.io	storageclasses	list			false

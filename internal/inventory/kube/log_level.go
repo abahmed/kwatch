@@ -18,7 +18,8 @@ var (
 	logLevelToken = regexp.MustCompile(
 		`^(?:\d{4}[-/]\d\d[-/]\d\d[T ][\d:.,]+\S*\s+)?` +
 			`[\[<]?(` + levelWords + `)[\]>:]?(?:\s|$)`)
-	logLevelBracket = regexp.MustCompile(`\[\s*(` + levelWords + `)\s*\]`)
+	logLevelBracket = regexp.MustCompile(
+		`(?i)\[\s*(` + levelWords + `)\s*\]`)
 	// nullErrorField is an error field that says there was none.
 	nullErrorField = regexp.MustCompile(
 		`(?i)"?\b(?:error|err)"?\s*[=:]\s*` +

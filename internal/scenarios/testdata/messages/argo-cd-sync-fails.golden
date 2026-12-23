@@ -1,0 +1,8 @@
+10:05:15 settled
+🟠 Application shop in argocd (prod-eu-1) reports Ready=False: "Failed sync attempt: one or more objects failed to apply, reason: Deployment.apps "orders" is invalid: spec.selector…". To see the object's state and events, run kubectl describe application shop -n argocd
+🟠 Application shop in argocd (prod-eu-1) reports Ready=False: "Failed sync attempt: one or more objects failed to apply, reason: Deployment.apps "orders" is invalid: spec.selector…".
+| 🟠 Application **shop** in **argocd** (**prod-eu-1**) reports Ready=False: `Failed sync attempt: one or more objects failed to apply, reason: Deployment.apps "orders" is invalid: spec.selector…`.
+| To see the object's state and events, run
+| ```
+| kubectl describe application shop -n argocd
+| ```

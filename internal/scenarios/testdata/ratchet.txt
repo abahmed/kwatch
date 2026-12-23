@@ -1,6 +1,7 @@
 # Labelled scenarios that pass, and how each root was found.
 # Every line must keep passing: see ratchet_test.go for the rules and for
 # how to update this file on purpose. One scenario per line, sorted.
+abort-heap-corruption-names-no-cause self
 ack-annotation found-high
 ack-at-announce found-high
 ack-stale-ignored found-high
@@ -72,6 +73,9 @@ apiserver-throttling-stalls-controllers found-high
 apiserver-writes-slow self
 apiservice-backend-service-missing found-high
 apiservice-cabundle-mismatch-discovery-fails found-high
+argo-cd-app-at-work-quiet quiet
+argo-cd-degraded-app-follows-workload found-high
+argo-cd-sync-fails self
 attachment-node-gone self,self
 attachment-volume-gone self,self
 attachments-detach-error-disk-gone self,self
@@ -110,6 +114,7 @@ called-backend-not-ready-refused found-high
 called-backend-not-ready-timeout found-high
 called-backend-saturated-throttled found-likely
 called-database-connections-saturated found-likely
+canary-behind-shared-service quiet
 canary-five-percent-bad-image self
 cause-flip-stable found-high
 cause-revised found-high
@@ -151,7 +156,7 @@ config-breaks-image-runs-elsewhere found-high
 config-change-long-crash-loop found-high
 config-edited-new-pods-fail found-high
 config-edited-plain-mount found-high
-config-run-as-non-root-rejected self
+config-run-as-non-root-rejected found-high
 config-versions-mixed-digest quiet
 configmap-change found-high
 control-plane-certificate-expired self
@@ -183,21 +188,22 @@ cr-controller-crash-default-manager found-high
 cr-controller-crash-manager-is-deployment-name found-high
 cr-single-resource-default-manager found-high
 crash-everywhere-node-pressure self
-crash-loop-before-node-drain self
-crash-loop-during-node-replacement self
+crash-loop-before-node-drain found-likely
+crash-loop-during-node-replacement found-likely
 crash-loop-for-hours found-high
 crash-loop-pod-replaced-keeps-service found-likely
 crash-loop-ready-between-crashes self
 crash-loop-short-backoff self
-crash-looping-pods-exhaust-node-inodes self,found-high
-crash-looping-statefulset-blocks-drain self
+crash-looping-pods-exhaust-node-inodes found-likely,found-high
+crash-looping-statefulset-blocks-drain found-likely
 crash-on-arm64-node-other-error self
-crash-quotes-other-error self
+crash-quotes-other-error found-likely
 crashloop-after-announce self
 crd-conversion-webhook-gone found-high
 crd-conversion-webhook-no-endpoints found-likely
 crd-instances-grow-unbounded-list-times-out unknown
 crd-version-removed-operators-log-no-match found-high
+create-container-deadline-names-no-cause self
 cron-active-deadline-exceeded found-high
 cron-configmap-edited-hours-before found-high
 cron-run-failed-then-recovered found-high
@@ -227,7 +233,7 @@ custom-task-succeeded-false self
 custom-warnings-then-recovery self
 daemonset-failed-pod-recreated-loop found-high
 daemonset-gitops-release found-high
-daemonset-host-root-mount-not-shared self
+daemonset-host-root-mount-not-shared found-high
 daemonset-misscheduled-stays self
 daemonset-node-replaced quiet
 daemonset-pod-pending-briefly-quiet quiet
@@ -278,7 +284,7 @@ dropped-kill-events-liveness-kills self
 dropped-oom-event-crash-loop found-high
 e1-silenced-after-told-recovers self
 e2-keeps-coming-back self
-e2-return-with-new-cause self
+e2-return-with-new-cause found-likely
 encryption-key-dropped-old-secrets-unreadable unknown
 encryption-provider-down-secret-reads-fail unknown
 endpoint-answers-probe-three-workloads unknown
@@ -298,7 +304,7 @@ etcd-down found-high
 etcd-path-intermittent-during-maintenance self
 etcd-restarted-by-own-liveness-probe found-high
 etcd-wal-corrupt-after-reboot found-high
-event-before-owner-replicaset-cached self
+event-before-owner-replicaset-cached found-likely
 event-before-pod-object-missing-secret found-high
 event-ttl-expired-before-kwatch-start self
 evicted-pods-linger-after-recovery-quiet quiet
@@ -328,10 +334,13 @@ fit-volume-zone-no-nodes found-high
 fit-volume-zone-node-full found-high
 fix-attempt-fails found-high
 fix-attempt-works found-high
-fix-rollout-also-fails found-high
-fix-rollout-works-late self
+fix-rollout-also-fails found-likely
+fix-rollout-works-late found-likely
 flapping-workload self
 flowschema-dangling-priority-level self
+flux-helmrelease-follows-workload found-high
+flux-helmrelease-reconciling-quiet quiet
+flux-helmrelease-source-fails found-high
 fresh-issuer-notifies self
 gatekeeper-constraint-denies-pods found-high
 gateway-class-missing self
@@ -505,6 +514,7 @@ namespace-outage-with-services found-likely,found-likely,found-likely,found-like
 namespace-stuck-on-unavailable-apiservice found-likely
 namespace-stuck-terminating self
 namespace-two-failures-stay-separate self,self
+netpol-blocks-cache-plain-timeout-line found-high
 netpol-blocks-service-port found-high
 netpol-blocks-service-port-long-outage found-high
 netpol-silent-dns-blocked found-likely
@@ -612,6 +622,7 @@ old-nodes-lose-network-together self
 one-hpa-bad-target self
 one-path-large-responses-time-out quiet
 one-path-slow-dependency-health-ok quiet
+one-pod-reads-edited-config found-high
 one-pool-disk-pressure-evictions found-high
 one-pool-new-taint-pods-pending found-high
 one-pool-runtimeclass-handler-missing found-high
@@ -681,7 +692,7 @@ pods-bound-to-node-that-no-longer-exists found-high
 policy-applied-before-startup-panic self
 policy-blocks-call-by-address found-high
 policy-created-before-code-crash self
-policy-second-allow-callee-crashing found-likely
+policy-second-allow-callee-crashing found-high
 pool-boot-broken self
 pool-boot-quiet quiet
 pool-one-of-two-nodes-lost-replicas-split found-high
@@ -759,6 +770,7 @@ registry-rate-limited found-high
 registry-removes-tags-shared-by-workloads found-high
 registry-unavailable self
 release-after-completed-rollout found-high
+release-batch-size-oom found-high
 release-bind-low-port-non-root found-high
 release-blamed-possible found-likely
 release-command-not-found found-high
@@ -777,9 +789,11 @@ release-image-volume-not-found found-high
 release-init-container-cpu-request-too-large found-high
 release-invalid-image-name found-high
 release-legacy-token-secret-missing found-high
+release-liveness-probe-wrong-port found-high
 release-memory-emptydir-oom found-high
 release-node-name-missing found-high
 release-old-revision-rescheduled quiet
+release-oom-next-to-selector-edit found-high,found-high
 release-pod-affinity-target-scaled-to-zero found-high
 release-pod-level-memory-limit-oom found-high
 release-post-start-hook-fails found-high
@@ -793,6 +807,7 @@ release-pull-secret-wrong-type found-high
 release-pvc-not-found found-high
 release-read-only-root-filesystem found-high
 release-readiness-gate-never-set found-high
+release-refused-by-memory-quota found-high
 release-registry-unknown-authority found-high
 release-regression found-high
 release-run-as-user-without-passwd-entry found-high
@@ -826,6 +841,9 @@ replicas-fail-only-on-arm64 self
 resolve-cause-recovered found-high
 resolve-cause-still-present found-high
 resourceclaim-unallocated-pod-pending found-high
+restart-loads-bad-config found-high
+restart-loads-leaking-code found-high
+restart-meets-dependency-without-volume found-likely
 restart-rule-exit-code quiet
 restart-rule-other-code self
 resync-replays-resolved-warnings quiet
@@ -900,6 +918,7 @@ service-protocol-udp-for-tcp-app found-high
 service-selector-change found-high
 service-stuck-deleting-old-quiet quiet
 service-stuck-deleting-warning self
+service-target-port-edit-proxy-refused found-high
 service-target-port-name-missing found-high
 service-target-port-never-listened-on found-high
 service-target-port-not-listened-on found-high
@@ -949,10 +968,10 @@ startup-readiness-churn quiet
 statefulset-claim-refused-by-storage-quota found-high
 statefulset-fsgroup-recursive-mount-timeout self
 statefulset-governing-service-missing found-high
-statefulset-one-ordinal-data-corrupt self
+statefulset-one-ordinal-data-corrupt found-likely
 statefulset-ordered-scale-up quiet
 statefulset-ordinal-name-taken-by-bare-pod self
-statefulset-ordinal-refuses-restart-after-drain self
+statefulset-ordinal-refuses-restart-after-drain found-likely
 statefulset-recreated-restarts-all-pods found-high
 statefulset-release-previous-fails found-high
 statefulset-release-previous-unseen found-high
@@ -963,6 +982,15 @@ statefulset-scale-up-stalls self
 storageclass-parameter-rejected-claims-pending found-high
 storageclass-provisioner-secret-missing found-high
 storageclass-recreated-wrong-parameters found-high
+stray-deployment-behind-shared-service self
+stuck-release-cpu-request-too-big found-high
+stuck-release-init-waits-missing-service found-high
+stuck-release-missing-secret found-high
+stuck-release-missing-tag found-high
+stuck-release-own-dns-config found-high
+stuck-release-sidecar-oom found-high
+stuck-release-unknown-directive found-high
+stuck-release-unknown-host found-high
 tenant-default-deny-breaks-dns found-high
 tenant-quota-forbids-storageclass found-high
 terminating-pods-hold-addresses found-high
@@ -985,7 +1013,7 @@ upgrade-garbage-collects-cross-namespace-owner-ref quiet
 upgrade-in-tree-volume-plugin-removed self
 upgrade-overwrites-coredns-stub-domain found-high
 upgrade-readiness-digest quiet
-upgrade-removes-api-version-controller-crashes self
+upgrade-removes-api-version-controller-crashes found-likely
 upgrade-without-cloud-controller-nodes-uninitialized found-high
 user-endpoints-named found-high
 validating-webhook-deadline found-high
@@ -1031,7 +1059,7 @@ wording-oom-limit-too-low found-high
 wording-probe-port-mismatch found-high
 wording-quota-forbids-pods found-high
 wording-registry-rate-limited found-high
-workload-hits-pod-pids-limit self
+workload-hits-pod-pids-limit found-likely
 young-and-old-nodes-fail found-high
 young-node-address-warm-up quiet
 young-node-persists found-high

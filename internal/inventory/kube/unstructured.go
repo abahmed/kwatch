@@ -57,6 +57,9 @@ func (s UnstructuredSchema) RelationTypes() []inventory.RelationType {
 	if _, ok := targetOf(s.group, s.kind); ok {
 		types = append(types, inventory.Disrupts)
 	}
+	if applies(s.group, s.kind) {
+		types = append(types, inventory.Applies)
+	}
 	return types
 }
 
@@ -103,6 +106,7 @@ func (s UnstructuredSchema) Describe(obj any) (Description, bool) {
 	toolRouteRelations(s.group, s.kind, u, rel)
 	toolRelations(s.group, s.kind, u, rel)
 	targetRelations(s.group, s.kind, u, rel)
+	appliedRelations(s.group, s.kind, u, rel)
 	return Description{
 		ID: s.id(u), UID: string(u.GetUID()),
 		Attributes: attrs, Relations: rel,

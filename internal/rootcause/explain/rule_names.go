@@ -45,6 +45,7 @@ const (
 	RuleLivenessShorterThanStart     = "liveness-shorter-than-start"
 	RuleLivenessKillsBeforeReady     = "liveness-kills-before-ready"
 	RuleStartupBudgetTooShort        = "startup-budget-too-short"
+	RuleProbePortMismatch            = "probe-port-mismatch"
 	RuleHelmReleaseFailed            = "helm-release-failed"
 	RuleNodeRefusesPods              = "node-refuses-pods"
 	RuleNodeEndedPod                 = "node-ended-pod"

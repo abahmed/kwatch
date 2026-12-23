@@ -61,9 +61,15 @@ func IsRuntimeLogFailure(text string) bool {
 	return runtimeLogFailure.MatchString(strings.TrimSpace(text))
 }
 
-// IsErrorLine reports whether a log line looks like it carries a failure.
+// IsErrorLine reports whether a log line looks like it carries a failure:
+// by its words, or by an explicit level of error or worse ("[emerg]
+// unknown directive").
 func IsErrorLine(line string) bool {
-	return errorLine.MatchString(line)
+	if errorLine.MatchString(line) {
+		return true
+	}
+	isErr, found := lineLevel(line)
+	return found && isErr
 }
 
 // LogReader fetches a container's recent output for evidence.

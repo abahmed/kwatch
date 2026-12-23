@@ -48,7 +48,7 @@ type placeRule struct {
 var placeRules = []placeRule{
 	{"memory-limit-too-low", Snapshot.memoryLimitPlace},
 	{"ephemeral-limit-too-low", Snapshot.ephemeralLimitPlace},
-	{"probe-port-mismatch", Snapshot.probePortPlace},
+	{RuleProbePortMismatch, Snapshot.probePortPlace},
 	{RuleStartupBudgetTooShort, Snapshot.startupBudgetPlace},
 	{RuleLivenessShorterThanStart, Snapshot.livenessPlace},
 	{RuleLivenessKillsBeforeReady, Snapshot.livenessPlace},

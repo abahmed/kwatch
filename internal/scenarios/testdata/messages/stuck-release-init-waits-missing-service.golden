@@ -1,0 +1,10 @@
+10:14:35 settled
+🟠 web in shop (prod-eu-1): the new version is stuck in init: container wait-for-db has been waiting 3m for postgres:5432 (Service postgres in shop does not exist); the previous version is still serving. The release added container wait-for-db. Only the new revision fails; the previous one stays healthy. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version is stuck in init: container wait-for-db has been waiting 3m for postgres:5432 (Service postgres in shop does not exist); the previous version is still serving.
+| 🟠 **web** in **shop** (**prod-eu-1**): the new version is stuck in init: container wait-for-db has been waiting 3m for postgres:5432 (Service postgres in **shop** does not exist); the previous version is still serving.
+| The release added container wait-for-db.
+| Only the new revision fails; the previous one stays healthy.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/web -n shop
+| ```

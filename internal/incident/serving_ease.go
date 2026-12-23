@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"slices"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -34,6 +35,7 @@ func previousServes(model inventory.Reader, p *Incident) bool {
 	if !ok || desired == 0 || ready < desired {
 		return false
 	}
+	failingPods := memberPods(model, p)
 	failingSets := map[inventory.EntityID]bool{}
 	var readySets []inventory.EntityID
 	for _, pod := range rootcause.OwnedPods(model, p.Root) {
@@ -42,20 +44,13 @@ func previousServes(model inventory.Reader, p *Incident) bool {
 			switch {
 			case podReady(model, pod):
 				readySets = append(readySets, rs)
-			case podRestarts(model, pod) > 0:
+			case podRestarts(model, pod) > 0 || failingPods[pod]:
 				failingSets[rs] = true
 			}
 		}
 	}
-	if len(failingSets) == 0 {
-		return false
-	}
-	for _, rs := range readySets {
-		if !failingSets[rs] {
-			return true
-		}
-	}
-	return false
+	return len(failingSets) > 0 && slices.ContainsFunc(readySets,
+		func(rs inventory.EntityID) bool { return !failingSets[rs] })
 }
 
 // easePage lowers a page to a notification when nothing pages any more

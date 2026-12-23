@@ -71,13 +71,13 @@ func (m *Manager) cycle(ctx context.Context) time.Duration {
 	if released {
 		return m.interval()
 	}
-	if _, err := m.v.VerifyKey(m.cfg.Key, m.effective()); err != nil {
-		// An expired key is still renewed while a verified lease extends
-		// the license past it; the server delivers extensions that way.
-		if !errors.Is(err, ErrExpired) || !m.leaseExtends(ctx) {
-			m.refresh(ctx) // invalid or expired key: nothing to ask the server
-			return m.interval()
-		}
+	// A key past its own end is still sent: the server may have extended
+	// the license, and its answer decides. That includes a new install
+	// with a key issued long ago, which holds no lease yet.
+	if _, err := m.v.VerifyKey(m.cfg.Key, m.effective()); err != nil &&
+		!errors.Is(err, ErrExpired) {
+		m.refresh(ctx) // invalid key: nothing to ask the server
+		return m.interval()
 	}
 	if err := m.ensureInstance(ctx); err != nil {
 		m.refresh(ctx)
@@ -96,21 +96,6 @@ func (m *Manager) cycle(ctx context.Context) time.Duration {
 	delay := m.nextDelay(err)
 	m.refresh(ctx)
 	return delay
-}
-
-// leaseExtends reports whether the cached lease verifies for this cluster
-// and carries a license end that is still in the future.
-func (m *Manager) leaseExtends(ctx context.Context) bool {
-	b, err := m.binding(ctx)
-	if err != nil {
-		return false
-	}
-	m.mu.Lock()
-	lease := m.lease
-	m.mu.Unlock()
-	eff := m.effective()
-	l, err := m.v.VerifyLease(lease, b, eff)
-	return err == nil && l.LicenseEnd().After(eff)
 }
 
 func (m *Manager) nextDelay(err error) time.Duration {

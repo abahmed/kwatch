@@ -16,6 +16,23 @@ var pullError = regexp.MustCompile(`(?i)failed to (pull|resolve|authorize)|` +
 	`pull access denied|manifest unknown|\bnot found\b|\bunauthorized\b|` +
 	`\bforbidden\b|toomanyrequests`)
 
+// missingImage matches a registry answering that it has no such image or
+// tag. A refused login can answer the same for a private repository, so
+// an answer that also speaks of access is left to its own words.
+var missingImage = regexp.MustCompile(`(?:failed to resolve ` +
+	`reference|failed to pull image|manifest for) "?([^\s"]+)"?` +
+	`(?:: | )[^"]*?(?:not found|manifest unknown)`)
+
+// missingImageText is "Image docker.io/library/web:1.27-alpne does not
+// exist: docker.io answers "not found"." The image is the one the error
+// names, since a pod can pull several.
+func missingImageText(said string) string {
+	image := missingImage.FindStringSubmatch(said)[1]
+	return "Image " + image + " does not exist: " +
+		rootcause.RegistryHost(image) + " answers " + quoted("not found") +
+		"."
+}
+
 // pullSentence says that the image cannot be pulled, from which
 // registry host, and what the registry answered: `Its image cannot be
 // pulled: ghcr.io answers "403 Forbidden".` The answer is the end of the
@@ -35,14 +52,20 @@ func pullSentence(f caseFacts) string {
 			}
 		}
 	}
+	what := "Its image"
+	if image := evidence(f.lead, "image"); image != "" &&
+		previousSaidByLead(f) {
+		// The lead says the release by its short name only.
+		what = "Image " + image
+	}
 	switch {
 	case host != "" && answer != "":
-		return "Its image cannot be pulled: " + host + " answers " +
+		return what + " cannot be pulled: " + host + " answers " +
 			quoted(answer) + "."
 	case host != "":
-		return "Its image cannot be pulled from " + host + "."
+		return what + " cannot be pulled from " + host + "."
 	}
-	return "Its image cannot be pulled."
+	return what + " cannot be pulled."
 }
 
 // registryAnswer is the end of a pull error, after its last ": ", kept

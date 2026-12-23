@@ -75,6 +75,11 @@ const (
 	// The made object depends on it, as a workload on its autoscaler.
 	// It may not exist: the spec names it whether it was made or not.
 	Produces RelationType = "produces"
+	// Applies points from a GitOps tool's object to what it applied: an
+	// Argo CD Application to its workloads, a Flux HelmRelease to its
+	// Helm release. A failing workload explains the tool object's own
+	// poor health.
+	Applies RelationType = "applies"
 	// Disrupts points from a tool's object to an object it is acting on
 	// at this moment, on purpose: a chaos experiment to the pods it has
 	// injected a fault into, an upgrade plan to the nodes it is

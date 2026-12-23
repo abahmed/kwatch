@@ -1,0 +1,7 @@
+{
+  "name": "canary-behind-shared-service",
+  "description": "A canary Deployment shares the Service of the stable one and logs no errors.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "10m0s"
+}

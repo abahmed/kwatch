@@ -5,6 +5,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
@@ -19,7 +20,8 @@ import (
 // "(it is not built for this node's CPU (arm64): "…")". A cause in
 // another object (a missing Secret) keeps its own lead.
 func startLead(f caseFacts) (string, bool) {
-	if !f.p.PreviousServes || blamesAnother(f) {
+	if !f.p.PreviousServes || blamesAnother(f) ||
+		causeRuleIs(f, explain.RuleProbePortMismatch) && !restarts(f.members) {
 		return "", false
 	}
 	name := f.leadName(affectedWorkload(f)) + ": the new version" +
@@ -30,7 +32,33 @@ func startLead(f caseFacts) (string, bool) {
 		return name + " can't start (it " + startErrorWords(f) + ")" +
 			serving, true
 	}
-	return name + " keeps failing" + serving, true
+	return name + " " + newVersionState(f) + serving, true
+}
+
+// newVersionState is what the new version does: a pod no node can take
+// has not failed, it was never placed.
+func newVersionState(f caseFacts) string {
+	unplaced := false
+	for _, m := range failing(f.members) {
+		if m.Entity.Kind != kube.KindPod &&
+			m.Entity.Kind != kube.KindContainer {
+			continue
+		}
+		if m.Mode == detection.ModeInitWaiting {
+			return findingState(m)
+		}
+		if m.Mode != detection.ModeUnschedulable {
+			if newPodsNotReady(f) != "" {
+				return "runs but never becomes ready"
+			}
+			return "keeps failing"
+		}
+		unplaced = true
+	}
+	if unplaced {
+		return "is Pending because no node can take it"
+	}
+	return "keeps failing"
 }
 
 // previousLabel is " (api:2.2)", the image the blamed release replaced,

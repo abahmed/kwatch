@@ -1,0 +1,12 @@
+10:11:36 settled
+🟠 web is failing in shop (prod-eu-1) after the 10:10 UTC change to config map web-code. Key main changed. The apps that use it failed soon after it changed. Service web still serves from other pods. It hit its 192Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 21 seconds after the 10:10 UTC release. To check the object the pods depend on, run kubectl get configmap web-code -n shop -o yaml
+🟠 web is failing in shop (prod-eu-1) after the 10:10 UTC change to config map web-code.
+| 🟠 **web** is failing in **shop** (**prod-eu-1**) after the 10:10 UTC change to config map **web-code**.
+| Key main changed.
+| The apps that use it failed soon after it changed.
+| Service **web** still serves from other pods.
+| It hit its 192Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 21 seconds after the 10:10 UTC release.
+| To check the object the pods depend on, run
+| ```
+| kubectl get configmap web-code -n shop -o yaml
+| ```

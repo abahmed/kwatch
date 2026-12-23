@@ -44,7 +44,10 @@ var pseudoModes = []detection.Mode{
 	ModeClassRejects, ModeClaimPinsVolume,
 	ModeSelectedNodeGone, ModeEndedPods, ModeKubeletSilent,
 	ModeOwnInvalidSetting, ModeOwnPortInUse, ModeOwnSchema,
-	ModeFillsPodSlots,
+	ModeOwnLibrary, ModeOwnUnservedAPI, ModeOwnBinary, ModeOwnThreads,
+	ModeOwnDataFiles, ModeOwnClusterState, ModeOwnRootImage,
+	ModeOwnMountShare, ModeOwnMissingConfig, ModeOwnMissingImage,
+	ModeFillsPodSlots, ModeLoadedByRestart,
 }
 
 // TestTableModesAreKnown checks every mode a row names is one some

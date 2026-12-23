@@ -43,7 +43,7 @@ func TestSingleReplicaCrashQuotesTheFirstLogLine(t *testing.T) {
 	text := strings.Join(all, "\n")
 	// The message shortens a long line, with an ellipsis, after the part
 	// that names the missing assembly.
-	want := `It fails with "` + dotnetLine[:strings.Index(dotnetLine,
+	want := `"` + dotnetLine[:strings.Index(dotnetLine,
 		"Culture")-2]
 	if !strings.Contains(text, want) {
 		t.Errorf("the crash line is not quoted:\n%s", text)

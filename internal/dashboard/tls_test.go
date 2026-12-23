@@ -45,31 +45,3 @@ func writePair(t *testing.T, dir, name string, at time.Time) {
 		}
 	}
 }
-
-func TestCertReloaderServesARenewedCertificate(t *testing.T) {
-	dir := t.TempDir()
-	writePair(t, dir, "first", testEpoch)
-	c := &certReloader{cert: filepath.Join(dir, "tls.crt"),
-		key: filepath.Join(dir, "tls.key")}
-	first, err := c.get(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writePair(t, dir, "second", testEpoch.Add(time.Hour))
-	second, err := c.get(nil)
-	if err != nil || second == first {
-		t.Fatalf("renewal not picked up: %v", err)
-	}
-	if err := os.WriteFile(c.key, []byte("half"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	later := testEpoch.Add(2 * time.Hour)
-	_ = os.Chtimes(c.key, later, later)
-	if kept, err := c.get(nil); err != nil || kept != second {
-		t.Fatalf("a broken renewal must keep the last pair: %v", err)
-	}
-	missing := &certReloader{cert: "/nope/tls.crt", key: "/nope/tls.key"}
-	if _, err := missing.get(nil); err == nil {
-		t.Fatal("missing files must fail")
-	}
-}

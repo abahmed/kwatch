@@ -1,0 +1,11 @@
+10:24:35 settled
+🟠 web in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving. The release changed the cpu to 64. It needs 64 CPU; the most any node has free is 4 CPU, on n1. Fix: change resources.requests.cpu of container app in deployment/web (now 64). To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving.
+| 🟠 **web** in **shop** (**prod-eu-1**): the new version is Pending because no node can take it; the previous version is still serving.
+| The release changed the cpu to 64.
+| It needs 64 CPU; the most any node has free is 4 CPU, on n1.
+| Fix: change resources.requests.cpu of container app in deployment/web (now 64).
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/web -n shop
+| ```

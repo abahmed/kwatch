@@ -2,7 +2,9 @@ package compose
 
 import (
 	"strconv"
+	"strings"
 
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
@@ -59,6 +61,59 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 	},
 	rootcause.ProofChanged: func(p rootcause.Proof) string {
 		return changedFieldsWords(p.Fields)
+	},
+	rootcause.ProofNamesMissingService: func(p rootcause.Proof) string {
+		if len(p.Fields) < 3 {
+			return ""
+		}
+		return "there is no Service " + p.Fields[0] + " in " + p.Fields[1] +
+			"; Service " + p.Fields[2] + ", which it named before, exists"
+	},
+	rootcause.ProofOwnDNS: func(p rootcause.Proof) string {
+		text := "its pods no longer use the cluster's own DNS " +
+			"settings and names do not resolve in them"
+		if len(p.Fields) == 2 {
+			text += "; Service " + p.Fields[0] + " in " + p.Fields[1] +
+				" exists"
+		}
+		return text
+	},
+	rootcause.ProofCallerWaits: func(p rootcause.Proof) string {
+		if len(p.Fields) < 4 {
+			return ""
+		}
+		return "service " + p.Fields[1] + ", which " + p.Fields[0] +
+			" calls, has no ready pod: its pods wait for " +
+			kindWord(inventory.Kind(p.Fields[2])) + " " + p.Fields[3]
+	},
+	rootcause.ProofPartlyLoaded: func(p rootcause.Proof) string {
+		who := numberWord(p.Count) + " of its " +
+			numberWord(p.Count+p.Total) + " pods"
+		if p.Count == 1 && len(p.Fields) == 1 {
+			who = "pod " + p.Fields[0]
+		}
+		return "only " + who + " started since and reads the new " +
+			"content; " + plural(p.Total, "older pod") + " still " +
+			verb(p.Total, "runs", "run") + " the old one"
+	},
+	rootcause.ProofPortNotServed: func(p rootcause.Proof) string {
+		if len(p.Fields) < 2 {
+			return ""
+		}
+		ports := p.Fields[1:]
+		word := " only has port "
+		if len(ports) > 1 {
+			word = " only has ports "
+		}
+		return "its failed calls go to service " + p.Fields[0] +
+			" on port " + strconv.Itoa(p.Count) +
+			", but that service" + word + strings.Join(ports, ", ")
+	},
+	rootcause.ProofCalleeReady: func(p rootcause.Proof) string {
+		if len(p.Fields) == 0 {
+			return ""
+		}
+		return "service " + p.Fields[0] + " itself has ready pods"
 	},
 	rootcause.ProofLimitHit: func(p rootcause.Proof) string {
 		return "its memory use reached " + strconv.Itoa(p.Count) +

@@ -1,9 +1,8 @@
 10:03:15 settled
-🟠 worker is failing in service-c (prod-eu-1) after the 10:02 UTC release of registry.example/worker:v2.1O. The previous image was registry.example/worker:v2.1. Its image cannot be pulled: registry.example answers "manifest unknown". Fix: change the image of container app in deployment/worker. To see why the container cannot start, run kubectl describe pods worker- -n service-c
-🟠 worker is failing in service-c (prod-eu-1) after the 10:02 UTC release of registry.example/worker:v2.1O.
-| 🟠 **worker** is failing in **service-c** (**prod-eu-1**) after the 10:02 UTC release of registry.example/worker:v2.1O.
-| The previous image was registry.example/worker:v2.1.
-| Its image cannot be pulled: registry.example answers `manifest unknown`.
+🟠 worker in service-c (prod-eu-1): the new version (worker:v2.1O) keeps failing; the previous version (worker:v2.1) is still serving. Image registry.example/worker:v2.1O cannot be pulled: registry.example answers "manifest unknown". Fix: change the image of container app in deployment/worker. To see why the container cannot start, run kubectl describe pods worker- -n service-c
+🟠 worker in service-c (prod-eu-1): the new version (worker:v2.1O) keeps failing; the previous version (worker:v2.1) is still serving.
+| 🟠 **worker** in **service-c** (**prod-eu-1**): the new version (worker:v2.1O) keeps failing; the previous version (worker:v2.1) is still serving.
+| Image registry.example/worker:v2.1O cannot be pulled: registry.example answers `manifest unknown`.
 | Fix: change the image of container app in deployment/worker.
 | To see why the container cannot start, run
 | ```

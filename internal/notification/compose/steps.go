@@ -84,7 +84,7 @@ func rootKindSteps(
 		return nodeRootSteps(p)
 	case root.Kind == kube.KindSecret:
 		return secretSteps(root, members)
-	case root.Kind == kube.KindHelmRelease:
+	case root.Kind == kube.KindHelmRelease && root.Group == "":
 		return helmSteps(root, p.Cause, members)
 	case root.Kind == kube.KindConfigMap:
 		return []notification.Step{{

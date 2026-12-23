@@ -1,0 +1,13 @@
+{
+  "name": "one-pod-reads-edited-config",
+  "description": "A proxy's ConfigMap is edited to a wrong upstream port and one of its two pods is replaced: only that pod fails, and it stays Ready.",
+  "root": "configmap/shop/web-nginx",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web",
+    "deployment/shop/api",
+    "node//n1"
+  ],
+  "tail": "8m0s"
+}

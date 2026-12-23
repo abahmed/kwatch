@@ -18,7 +18,7 @@ func revisionEdits(f caseFacts) (int, []inventory.FieldChange) {
 		for _, item := range f.p.Cause.Proof {
 			if item.Code == rootcause.ProofNewRevisionFails &&
 				item.Supports && len(item.Edits) > 0 {
-				return item.Count, item.Edits
+				return item.Count, withoutAddedFields(item.Edits)
 			}
 		}
 	}
@@ -41,7 +41,7 @@ func evidenceEdits(own detection.Finding) (int, []inventory.FieldChange) {
 		edits = append(edits, inventory.FieldChange{Path: path,
 			Before: setIfUnset(before), After: setIfUnset(after)})
 	}
-	return revision, edits
+	return revision, withoutAddedFields(edits)
 }
 
 func setIfUnset(value string) string {

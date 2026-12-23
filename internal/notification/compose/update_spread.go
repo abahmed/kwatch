@@ -37,6 +37,10 @@ func spreadSentences(f caseFacts, spread []detection.Finding) []sentence {
 			named = named || f.leadName(s.Entity) == f.leadName(home)
 			continue
 		}
+		// A GitOps object that applied the lead restates it.
+		if home.Group == "" && kube.IsApplier(s.Entity) {
+			continue
+		}
 		if s.Entity == home {
 			// The lead's own subject is not spreading to itself.
 			continue

@@ -95,6 +95,13 @@ func blamedChangeText(change inventory.Change) string {
 		}
 		return "The previous image was " + field.Before
 	}
+	if added, ok := addedContainerText(change); ok {
+		who := "the release"
+		if change.Actor != "" {
+			who = change.Actor
+		}
+		return who + " added " + added
+	}
 	if change.Actor != "" {
 		return change.Actor + " changed " + fieldList(change) +
 			changeValues(change)
@@ -229,6 +236,15 @@ func causeProofSentences(f caseFacts) []sentence {
 			// When the workloads began failing is the point of a
 			// cause found by timing: it ranks above the other proof.
 			next.weight = weightCoOnset
+		}
+		if item.Code == rootcause.ProofNamesMissingService ||
+			item.Code == rootcause.ProofOwnDNS ||
+			item.Code == rootcause.ProofPartlyLoaded ||
+			item.Code == rootcause.ProofCallerWaits ||
+			item.Code == rootcause.ProofPortNotServed ||
+			item.Code == rootcause.ProofCalleeReady {
+			// Why the changed setting fails: before the quoted error.
+			next.weight, next.extra = weightChange-0.01, true
 		}
 		if item.Code == rootcause.ProofErrorsName {
 			var ok bool

@@ -40,7 +40,7 @@ var workloadConfigRows = []Row{
 	ephemeralConfigRow,
 	memoryOverRequestRow,
 	{
-		Name: "probe-port-mismatch",
+		Name: RuleProbePortMismatch,
 		Cause: Side{Group: AnyGroup, Kind: AnyKind,
 			Modes: []detection.Mode{ModeProbePortMismatch}},
 		Link: LinkSelf,

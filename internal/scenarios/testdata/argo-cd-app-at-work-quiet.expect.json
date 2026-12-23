@@ -1,0 +1,7 @@
+{
+  "name": "argo-cd-app-at-work-quiet",
+  "description": "An Argo CD Application is OutOfSync, Progressing with a retrying operation, then Suspended and Missing: nothing fails.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

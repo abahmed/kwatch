@@ -1,0 +1,12 @@
+{
+  "name": "stuck-release-unknown-directive",
+  "description": "The proxy's new pods refuse a mistyped directive in their configuration; the previous pods keep serving.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

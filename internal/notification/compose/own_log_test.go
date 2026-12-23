@@ -99,3 +99,23 @@ func TestOwnLogCauseOnlyForItsRow(t *testing.T) {
 		t.Fatal("another cause was read as an own-log cause")
 	}
 }
+
+// An update that says the problem is back quotes the line, inside the
+// cause it was read as.
+func TestOwnLogUpdateKeepsTheLine(t *testing.T) {
+	f := ownCauseFacts(string(explain.ModeOwnInvalidSetting))
+	f.lead.Evidence = []detection.Evidence{{Label: "error",
+		Value: ownFlagLine}}
+	got := strongestProof(f)
+	if len(got) != 1 || !strings.Contains(got[0].text, ownFlagLine) {
+		t.Fatalf("sentences = %+v", got)
+	}
+}
+
+func TestOwnLogTellsTheKubeletAnswerAsAnError(t *testing.T) {
+	got := ownLogSentences(
+		ownCauseFacts(string(explain.ModeOwnRootImage)), "")
+	if len(got) != 1 || !strings.Contains(got[0].text, " (error: ") {
+		t.Fatalf("sentences = %+v", got)
+	}
+}

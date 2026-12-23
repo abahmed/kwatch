@@ -142,7 +142,7 @@ var causeCategories = map[string]string{
 	"policy-blocks-call":                    categoryNetwork,
 	"policy-restricts":                      categoryNetwork,
 	"preemptor":                             categoryScheduling,
-	"probe-port-mismatch":                   categoryProbe,
+	explain.RuleProbePortMismatch:           categoryProbe,
 	"provisioner-down":                      categoryStorage,
 	"provisioner-down-pending":              categoryStorage,
 	"pull-without-secret":                   categoryImagePull,

@@ -48,12 +48,12 @@ func memoryEvidence(e inventory.Entity) []detection.Evidence {
 	if lived, ok := livedBeforeKill(e); ok {
 		add(detection.EvidenceKilledAfter, seconds(lived))
 	}
+	if limit, ok := judge.MemoryLimit(e); ok {
+		add(detection.EvidenceMemoryLimit, quantity(limit))
+	}
 	peak, ok := number(e, kube.AttrMemoryPeak24h)
 	if !ok || peak <= 0 {
 		return out
-	}
-	if limit, ok := judge.MemoryLimit(e); ok {
-		add(detection.EvidenceMemoryLimit, quantity(limit))
 	}
 	add(detection.EvidenceMemoryPeak, quantity(peak))
 	if jump, ok := lastJump(e); ok {

@@ -1,0 +1,12 @@
+{
+  "name": "argo-cd-degraded-app-follows-workload",
+  "description": "A synced rollout crash-loops and its Argo CD Application turns Degraded: one incident, at the workload.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "application.argoproj.io/argocd/shop"
+  ],
+  "tail": "20m0s"
+}
