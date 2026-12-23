@@ -44,3 +44,21 @@ func TestMemoryThatBuildsUpAfterAConfigEdit(t *testing.T) {
 		}
 	}
 }
+
+// The sentence stays when another one already tells the memory readings.
+func TestMemoryBuildUpSurvivesACarriedMemoryFact(t *testing.T) {
+	f := caseFacts{
+		p: incident.Incident{Cause: &rootcause.CauseRecord{
+			Root: inventory.EntityID{Kind: kube.KindConfigMap,
+				Namespace: "shop", Name: "api-code"}}},
+		members: []detection.Finding{{Reason: reasons.OOMKilled,
+			Severity: detection.Warning, Evidence: []detection.Evidence{
+				{Label: detection.EvidenceRanFor, Value: "4m10s"}}}},
+	}
+	out := arrange(append([]sentence{{part: partProof, text: "It jumped.",
+		weight: weightWhyNow, carries: []factKey{factMemory}}},
+		buildUpSentences(f)...))
+	if len(out) != 2 {
+		t.Errorf("got %d sentences, want both: %v", len(out), out)
+	}
+}

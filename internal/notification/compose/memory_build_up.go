@@ -28,12 +28,13 @@ func builtUpFor(m detection.Finding) string {
 // script kept in a ConfigMap) and reached its memory limit only after a
 // while: its log looks clean, and memory that builds up over a run is
 // what the reader has to look for in the edit. A kill right after the
-// start has its own words (memoryText).
+// start has its own words (memoryText). It has no factMemory: the
+// readings before the kill, when there are any, are told beside it.
 func buildUpSentences(f caseFacts) []sentence {
 	if f.p.Cause == nil || f.p.Cause.Root.Kind != kube.KindConfigMap {
 		return nil
 	}
-	for _, m := range failing(f.members) {
+	for _, m := range f.members {
 		ran := builtUpFor(m)
 		if m.Reason != reasons.OOMKilled || ran == "" ||
 			evidence(m, detection.EvidenceKilledByNode) != "" {
@@ -44,7 +45,7 @@ func buildUpSentences(f caseFacts) []sentence {
 			limit = value + " "
 		}
 		return []sentence{{part: partProof, weight: weightChange - 0.02,
-			extra: true, fact: factMemory,
+			extra: true,
 			text: "It reached its " + limit + "memory limit " +
 				spokenSeconds(ran) + " after it started and was killed " +
 				"(OOMKilled, exit code 137): memory builds up while it " +

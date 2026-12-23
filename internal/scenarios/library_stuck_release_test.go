@@ -269,7 +269,7 @@ func stuckOwnDNSConfig() scenario {
 					"svc.cluster.internal cluster.internal")}
 		}, func(restarts int32) podState {
 			return crashLoop(1, "Error", "redis connection failed (attempt "+
-				"1/5): [Errno -2] Name does not resolve", restarts)
+				"1/5): [Errno -3] Try again", restarts)
 		})
 }
 
