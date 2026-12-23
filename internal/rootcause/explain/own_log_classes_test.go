@@ -17,15 +17,22 @@ func TestOwnLogModeReadsFixedSentences(t *testing.T) {
 			"libssl.so.3: cannot open shared object file": ModeOwnLibrary,
 		"failed to list *v1beta1.CronJob: the server could not find " +
 			"the requested resource": ModeOwnUnservedAPI,
-		"exec /app/run: exec format error":                           ModeOwnBinary,
-		"sh: fork: retry: Resource temporarily unavailable":          ModeOwnThreads,
-		"sqlite3.DatabaseError: database disk image is malformed":    ModeOwnDataFiles,
-		"FATAL: database files are incompatible with server":         ModeOwnDataFiles,
-		"It may not be safe to bootstrap the cluster from this node": ModeOwnClusterState,
-		"container has runAsNonRoot and image will run as root":      ModeOwnRootImage,
-		"path /sys is mounted on /sys but it is not a shared mount":  ModeOwnMountShare,
-		`configmap "app" not found`:                                  ModeOwnMissingConfig,
-		"couldn't find key TOKEN in Secret shop/api":                 ModeOwnMissingConfig,
+		"exec /app/run: exec format error": ModeOwnBinary,
+		"sh: fork: retry: Resource temporarily " +
+			"unavailable": ModeOwnThreads,
+		"sqlite3.DatabaseError: database disk image is " +
+			"malformed": ModeOwnDataFiles,
+		"FATAL: database files are incompatible with " +
+			"server": ModeOwnDataFiles,
+		"It may not be safe to bootstrap the cluster from " +
+			"this node": ModeOwnClusterState,
+		"container has runAsNonRoot and image will run as " +
+			"root": ModeOwnRootImage,
+		"path /sys is mounted on /sys but it is not a shared " +
+			"mount": ModeOwnMountShare,
+		`configmap "app" not found`: ModeOwnMissingConfig,
+		"couldn't find key TOKEN in Secret " +
+			"shop/api": ModeOwnMissingConfig,
 		"rpc error: code = NotFound desc = failed to pull and unpack " +
 			"image \"r.example/api:9\"": ModeOwnMissingImage,
 	} {

@@ -109,11 +109,11 @@ var ownLogClasses = []ownLogClass{
 		`\bcluster id mismatch\b|doesn't match stored clusterid|` +
 			`previous cluster state found|` +
 			`it may not be safe to bootstrap the cluster`)},
-	{mode: ModeOwnRootImage, present: true, proof: true, words: regexp.MustCompile(
-		`container has runasnonroot and image (will run as root|` +
-			`has non-numeric user)`)},
-	{mode: ModeOwnMountShare, present: true, proof: true, words: regexp.MustCompile(
-		`is not a shared( or slave)? mount`)},
+	{mode: ModeOwnRootImage, present: true, proof: true,
+		words: regexp.MustCompile(`container has runasnonroot and ` +
+			`image (will run as root|has non-numeric user)`)},
+	{mode: ModeOwnMountShare, present: true, proof: true,
+		words: regexp.MustCompile(`is not a shared( or slave)? mount`)},
 	{mode: ModeOwnMissingConfig, present: true, words: regexp.MustCompile(
 		`^(configmap|secret) "[^"]+" not found$|` +
 			`^couldn't find key \S+ in (configmap|secret) `)},

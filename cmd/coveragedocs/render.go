@@ -95,7 +95,8 @@ func codeList(items []string) string {
 // toolsIntro says what the tools table is.
 const toolsIntro = "\n## Tools\n\nkwatch reads these tools when " +
 	"they are installed, as evidence for its own incidents; a tool's " +
-	"object also alerts when it reports that it fails. `/health` lists the installed ones under " +
+	"object also alerts when it reports that it fails. `/health` " +
+	"lists the installed ones under " +
 	"`coverage.tools` as `read`, or `not_readable` when kwatch's role " +
 	"cannot list their kinds. The default role grants read-only " +
 	"list/watch on the kinds below; `rbac.tools=false` leaves them " +

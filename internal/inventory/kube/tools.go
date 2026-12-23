@@ -86,7 +86,8 @@ type Product struct {
 
 // Tools are the tools kwatch reads, one per tools_*.go file.
 var Tools = []Tool{certManager, externalSecrets, vaultSecrets, sealedSecrets,
-	argoCD, fluxKustomize, fluxHelm, fluxSources, traefik, traefikLegacy, ackExports,
+	argoCD, fluxKustomize, fluxHelm, fluxSources, traefik, traefikLegacy,
+	ackExports,
 	configConnector, kyverno, gatekeeper, tofuController,
 	cloudNativePG, zalandoPostgres, elasticECK, kibanaECK, perconaXtraDB,
 	perconaMongo, mongoCommunity, argoRollouts, flagger, contour,

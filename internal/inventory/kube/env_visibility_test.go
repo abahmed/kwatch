@@ -168,3 +168,26 @@ func TestEnvChangesTellALiteralFromAReferenceWithTheSameWords(t *testing.T) {
 	assert.Equal(t, "changed", fields[0].Before)
 	assert.Equal(t, "from secret db/pass", fields[0].After)
 }
+
+func TestEnvChangesShowAPlainQuantityOfASizeSetting(t *testing.T) {
+	for _, c := range []struct{ name, before, after string }{
+		{"BATCH_SIZE", "500", "2500"},
+		{"MAX_WORKERS", "4", "32"},
+		{"cacheLimit", "64Mi", "2Gi"},
+		{"POLL_INTERVAL", "1.5s", "10ms"},
+	} {
+		before, after := envDiff(c.name, c.before, c.after)
+		assert.Equal(t, c.before, before, c.name)
+		assert.Equal(t, c.after, after, c.name)
+	}
+	for _, c := range []struct{ name, value string }{
+		{"BATCH_SIZE", "hunter2"},
+		{"MAX_ID", "4111111111111111"},
+		{"KEY_SIZE", "2048"},
+		{"TOKEN_LIMIT", "500"},
+		{"ACCOUNT", "500"},
+	} {
+		before, _ := envDiff(c.name, c.value, "")
+		assert.Equal(t, "changed", before, c.name)
+	}
+}

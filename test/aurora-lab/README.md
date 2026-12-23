@@ -24,7 +24,7 @@ message kwatch sent. The rules below were written before the first run.
   is injected once the nodes are 12 minutes old, because kwatch treats
   younger nodes as still starting.
 - **No model.** The answer is the text of the messages.
-- **Edition.** kwatch runs as Pro, built from the release tag with the
+- **Edition.** kwatch runs as Pro, built from the tested commit with the
   `licensetest` build tag the e2e suite uses. Default configuration, plus the
   webhook that collects the messages, the audit log, and the kubelet flag
   kind needs.
@@ -44,7 +44,11 @@ message kwatch sent. The rules below were written before the first run.
    required item.
 6. Every run is kept. A run is repeated only when the cluster or the lab
    failed before the fault was visible, and that is written down.
-7. kwatch is not changed between seeing a result and publishing it.
+7. The released version ran first and its result is published as it came
+   out. kwatch was then improved, partly because of what that run showed, and
+   run again on the same faults. The second result is published next to the
+   first and says so: it shows what was fixed, not how kwatch does on
+   faults nobody has looked at.
 
 ## Run it
 

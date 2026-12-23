@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"slices"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -48,15 +49,8 @@ func previousServes(model inventory.Reader, p *Incident) bool {
 			}
 		}
 	}
-	if len(failingSets) == 0 {
-		return false
-	}
-	for _, rs := range readySets {
-		if !failingSets[rs] {
-			return true
-		}
-	}
-	return false
+	return len(failingSets) > 0 && slices.ContainsFunc(readySets,
+		func(rs inventory.EntityID) bool { return !failingSets[rs] })
 }
 
 // easePage lowers a page to a notification when nothing pages any more

@@ -19,22 +19,30 @@ func scoreRenamedService(v *view, c *candidate) outcome {
 	}
 	for _, change := range v.changesOf(c.id) {
 		for _, field := range change.Fields {
-			_, rest, ok := containerPath(field.Path)
-			if !ok || !strings.HasPrefix(rest, "env.") {
-				continue
+			before, after, ok := v.renamedService(field, c.id)
+			if ok {
+				return renamedServiceOutcome(before, after)
 			}
-			before, ok := clusterServiceID(hostOf(field.Before), c.id)
-			if !ok || !v.s.Model.Exists(before) {
-				continue
-			}
-			after, ok := clusterServiceID(hostOf(field.After), c.id)
-			if !ok || !v.namesMissingService(after, c.id) {
-				continue
-			}
-			return renamedServiceOutcome(before, after)
 		}
 	}
 	return outcome{}
+}
+
+// renamedService are the Services an edited variable named before, which
+// exists, and names now, which does not.
+func (v *view) renamedService(
+	field inventory.FieldChange, workload inventory.EntityID,
+) (before, after inventory.EntityID, ok bool) {
+	_, rest, ok := containerPath(field.Path)
+	if !ok || !strings.HasPrefix(rest, "env.") {
+		return before, after, false
+	}
+	before, ok = clusterServiceID(hostOf(field.Before), workload)
+	if !ok || !v.s.Model.Exists(before) {
+		return before, after, false
+	}
+	after, ok = clusterServiceID(hostOf(field.After), workload)
+	return before, after, ok && v.namesMissingService(after, workload)
 }
 
 func renamedServiceOutcome(before, after inventory.EntityID) outcome {

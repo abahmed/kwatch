@@ -21,6 +21,21 @@ var visibleNameTokens = map[string]bool{
 	"MODE": true, "ADDR": true,
 }
 
+// sizeNameTokens are the words of a name that sets a size, a count or a
+// time. Its value is shown only when it is a plain quantity: BATCH_SIZE
+// from 500 to 2500 is often the whole story of an incident.
+var sizeNameTokens = map[string]bool{
+	"SIZE": true, "BATCH": true, "LIMIT": true, "MAX": true, "MIN": true,
+	"COUNT": true, "WORKERS": true, "THREADS": true, "CONCURRENCY": true,
+	"INTERVAL": true, "RETRIES": true, "MEMORY": true, "BUFFER": true,
+	"POOL": true, "CONNECTIONS": true, "TIMEOUT": true,
+}
+
+// quantity is a short number with an optional unit of size or time.
+var quantity = regexp.MustCompile(
+	`^(?i)[0-9]{1,9}(?:\.[0-9]{1,3})?` +
+		`(?:%|ms|[smhdkgb]|[kmg]i|[kmg]i?b)?$`)
+
 // secretNameWords make a name hidden even next to a visible token
 // (WEBHOOK_URL, SECRET_HOST).
 var secretNameWords = []string{
@@ -76,6 +91,9 @@ func envValueVisible(name, value string) bool {
 	}
 	named, url := false, false
 	for _, token := range nameTokens(name) {
+		if sizeNameTokens[token] && quantity.MatchString(value) {
+			return true
+		}
 		named = named || visibleNameTokens[token]
 		url = url || token == "URL"
 	}
