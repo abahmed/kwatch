@@ -92,16 +92,17 @@ func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 	case !ok,
 		!class.ordinal && !v.siblingsAllFail(unit),
 		!class.present && v.changeWindowIncomplete(unit),
-		class.mode == ModeOwnInvalidSetting && v.configHidden():
+		(class.mode == ModeOwnInvalidSetting ||
+			class.mode == ModeOwnMissingConfig) && v.configHidden():
 		return nil
 	}
 	return []detection.Mode{class.mode}
 }
 
 // configHidden reports that kwatch cannot read Secrets or ConfigMaps
-// (a trimmed RBAC): the line "invalid configuration" may be the doing
-// of an object it cannot see, so the line alone is not read as the
-// cause.
+// (a trimmed RBAC): the line "invalid configuration", or one that a Secret
+// is not found, may be the doing of an object it cannot see, so the line
+// alone is not read as the cause.
 func (v *view) configHidden() bool {
 	return !v.s.verifiable(kube.KindConfigMap) ||
 		!v.s.verifiable(kube.KindSecret)

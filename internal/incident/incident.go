@@ -54,8 +54,7 @@ type Incident struct {
 	// found: "node", "image", "configmap". A message says so instead of
 	// leaving the reader with no cause at all. Sorted, without repeats.
 	Checked []string
-	// Considered: the other causes weighed for the latest placement,
-	// best first, as "root (row, confidence"). Audit log only.
+	// Considered: other causes weighed, best first. Audit log only.
 	Considered []string
 	// held is a cause held back for an unreadable kind; never stated.
 	held *heldCause

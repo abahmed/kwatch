@@ -235,7 +235,6 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | LoadBalancer.SyncFailed | degraded | `LoadBalancerSyncFailed` | `loadbalancer` |
 | LoadBalancerPending | degraded | `LoadBalancerProvisioning` | `loadbalancer_wait` |
 | LogCallFailing | degraded | `LogCallsFailing` | `log_calls_failing` |
-| SharedBackendErrors | degraded | `SharedServiceErrors` | `shared_service_errors` |
 | LogServiceMissing | degraded | `LogServiceMissing` | `log_missing_service` |
 | MemoryHigh | varies | `ContainerMemoryUsageHigh` | `resources` |
 | MemoryOvercommitted | degraded | `NodeMemoryOvercommitted` | `node_commitment` |
@@ -304,6 +303,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Schedule.NoRecentSuccess | degraded | `CronJobNoRecentSuccess` | `schedule_stale` |
 | Schedule.RepeatedFailure | degraded | `CronJobRepeatedFailure` | `schedule`, `schedule_history` |
 | SchedulingGated | degraded | `SchedulingGated` | `pod` |
+| SharedBackendErrors | degraded | `SharedServiceErrors` | `log_shared_service` |
 | SnapshotFailed | varies | `VolumeSnapshotFailure` | `custom` |
 | StatusUnknown | degraded | `PodStatusUnknown` | `pod` |
 | Storage.ObjectsHigh | degraded | `StorageObjectsHigh` | `control_plane_storage` |

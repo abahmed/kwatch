@@ -21,7 +21,7 @@ import (
 // another object (a missing Secret) keeps its own lead.
 func startLead(f caseFacts) (string, bool) {
 	if !f.p.PreviousServes || blamesAnother(f) ||
-		causeRuleIs(f, "probe-port-mismatch") && !restarts(f.members) {
+		causeRuleIs(f, explain.RuleProbePortMismatch) && !restarts(f.members) {
 		return "", false
 	}
 	name := f.leadName(affectedWorkload(f)) + ": the new version" +
