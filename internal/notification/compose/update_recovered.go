@@ -3,6 +3,7 @@ package compose
 import (
 	"slices"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -13,7 +14,7 @@ import (
 func recoveredSentences(
 	f caseFacts, ids []inventory.EntityID,
 ) []sentence {
-	ids = withoutRecoveredParts(ids)
+	ids = withoutRecoveredParts(withoutStillFailing(f, ids))
 	switch len(ids) {
 	case 0:
 		return nil
@@ -32,6 +33,26 @@ func recoveredSentences(
 	}
 	return []sentence{{part: partLead,
 		text: capitalName(ids[0], text+".")}}
+}
+
+// withoutStillFailing drops the workloads whose own pods still fail: one
+// of their findings ended, such as a release no longer being judged, but
+// "api has recovered" would be false.
+func withoutStillFailing(
+	f caseFacts, ids []inventory.EntityID,
+) []inventory.EntityID {
+	var out []inventory.EntityID
+	for _, id := range ids {
+		if slices.Contains(kube.WorkloadKinds, id.Kind) &&
+			slices.ContainsFunc(failing(f.members),
+				func(m detection.Finding) bool {
+					return m.Entity != id && f.owns(id, m.Entity)
+				}) {
+			continue
+		}
+		out = append(out, id)
+	}
+	return out
 }
 
 // withoutRecoveredParts drops the containers whose pod is among ids.

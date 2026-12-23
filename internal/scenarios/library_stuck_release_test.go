@@ -8,6 +8,9 @@ import (
 	storagev1 "k8s.io/api/storage/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // stuckReleaseScenarios are releases whose new pods never start while
@@ -42,6 +45,7 @@ func stuckRelease(
 func stuckReleaseWith(
 	expect expectation, before func(*cluster, *corev1.PodSpec),
 	edit func(*cluster, *workload), state func(restarts int32) podState,
+	logs ...func(c *cluster, w *workload, pod *corev1.Pod, restarts int32),
 ) scenario {
 	return scenario{expect: expect, build: func(c *cluster) {
 		c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
@@ -68,6 +72,9 @@ func stuckReleaseWith(
 			pod := w.pod(0, "n1", startedNow, state(restarts))
 			c.update(pod)
 			c.update(trafficSlice(c, "web", append(old, pod)...))
+			for _, emit := range logs {
+				emit(c, w, pod, restarts)
+			}
 			c.after(40 * time.Second)
 		}
 	}}
@@ -216,9 +223,16 @@ func stuckRestartBadConfig() scenario {
 	expect.MustNotBlame = append(expect.MustNotBlame, "deployment/shop/web")
 	return stuckReleaseWith(expect, mountConfig("web-conf"),
 		restartAfterEdit("web-conf"), func(restarts int32) podState {
-			return crashLoop(1, "Error", "2026/12/22 22:30:21 [emerg] 1#1: "+
-				"unknown directive \"proxy_conect_timeout\" in "+
-				"/etc/nginx/conf.d/default.conf:9", restarts)
+			return crashLoop(1, "Error", "", restarts)
+		}, func(c *cluster, _ *workload, pod *corev1.Pod, _ int32) {
+			// nginx writes its reason to the log only.
+			c.emit(kube.CrashLogObservation(
+				kube.ContainerID(pod.Namespace, pod.Name, "app"), c.now,
+				[]string{"/docker-entrypoint.sh: Configuration complete; " +
+					"ready for start up",
+					"2026/12/22 22:30:21 [emerg] 1#1: unknown directive " +
+						"\"proxy_conect_timeout\" in " +
+						"/etc/nginx/conf.d/default.conf:9"}))
 		})
 }
 
@@ -327,5 +341,16 @@ func restartMeetsDeadDependency() scenario {
 					time.RFC3339)}
 		}, func(restarts int32) podState {
 			return crashLoop(1, "Error", refused, restarts)
+		}, func(c *cluster, w *workload, _ *corev1.Pod, restarts int32) {
+			// The pods that still run answer with errors, not crashes.
+			const line = "request failed: redis error: [Errno 111] " +
+				"Connection refused"
+			sampled := [][]string{{"info: ready"}, {"info: ready"}}
+			for range restarts {
+				sampled = append(sampled, []string{"info: request received",
+					line, line, line, line, line})
+			}
+			c.emit(kube.LogSampleObservation(inventory.CoreID(
+				kube.KindDeployment, "shop", w.deployment.Name), c.now, sampled))
 		})
 }
