@@ -19,12 +19,13 @@ const transformLogEvery = 100
 // and logged without its value, and stub(obj) replaces the object. The
 // stub must hold no part of obj: the transform may have stopped halfway
 // through trimming a Secret. An empty resource names the panic after the
-// object's Go type.
+// object's Go type. The transform and the stub apply once per object (see
+// onceTransform).
 func SafeTransform(
 	component, resource string, transform cache.TransformFunc,
 	stub func(obj any) any,
 ) cache.TransformFunc {
-	return func(obj any) (out any, err error) {
+	return onceTransform(func(obj any) (out any, err error) {
 		defer func() {
 			if recover() == nil {
 				return
@@ -43,7 +44,7 @@ func SafeTransform(
 			out, err = stub(obj), nil
 		}()
 		return transform(obj)
-	}
+	})
 }
 
 // objectName is the namespace and name of obj, for the log only.

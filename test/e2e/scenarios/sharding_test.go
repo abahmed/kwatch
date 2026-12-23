@@ -97,7 +97,7 @@ var scenarioCosts = map[string]scenarioCost{
 	// Kwatch raises a PDB violation ten minutes after it first sees the
 	// budget, so this scenario sets the length of the whole run. It has a
 	// Kind cluster to itself and starts as soon as Kwatch is running.
-	"TestScenarioPDBDisruption":                ownShared(665),
+	"TestScenarioPDBDisruption":                ownShared(725),
 	"TestScenarioPersistentVolumeClaimFailure": shared(131),
 	"TestScenarioPodCrashLoop":                 shared(87),
 	"TestScenarioPodEphemeralStorageEviction":  shared(94),

@@ -51,6 +51,21 @@ var fingerprintAttributes = map[inventory.Kind][]string{
 	kube.KindLimitRange:   {kube.AttrLimitsDigest},
 }
 
+// dataDigestName is the name the values digest of a Secret or ConfigMap
+// is saved under. Older versions saved it under the attribute's own
+// name, where an object listed at start was digested twice and one seen
+// later once, so those values cannot be compared: a fingerprint without
+// this name says nothing about the values.
+const dataDigestName = "data.sum"
+
+// savedName is the name an attribute has in a fingerprint.
+func savedName(attribute string) string {
+	if attribute == kube.AttrDataDigest {
+		return dataDigestName
+	}
+	return attribute
+}
+
 // downtimePaths name an attribute as the live diff of its kind does, so
 // the change reads the same whether kwatch saw it or found it later.
 var downtimePaths = map[string]string{
@@ -98,7 +113,8 @@ func fingerprint(
 		if attribute, ok := model.Attribute(id, name); ok {
 			value = attribute.Value.AsText()
 		}
-		parts = append(parts, name+"="+fingerprintEscaper.Replace(value))
+		parts = append(parts,
+			savedName(name)+"="+fingerprintEscaper.Replace(value))
 	}
 	return strings.Join(parts, ";")
 }
@@ -151,7 +167,8 @@ func downtimeChange(
 	case known && present && before != after:
 		fields := fingerprintFields(before, after)
 		if len(fields) == 0 {
-			// Only the spelling differs (an older escape): no edit.
+			// Only the spelling differs (an older escape or digest
+			// name): no edit.
 			return inventory.Change{}, false
 		}
 		return inventory.Change{Fields: fields}, true
@@ -200,13 +217,18 @@ func changeTime(
 }
 
 // fingerprintFields lists the attributes that differ between two
-// fingerprints.
+// fingerprints. A values digest the saved one does not hold is not one
+// (see dataDigestName).
 func fingerprintFields(before, after string) []inventory.FieldChange {
 	old := parseFingerprint(before)
 	var fields []inventory.FieldChange
 	for _, part := range splitFingerprint(after) {
 		name, value, _ := strings.Cut(part, "=")
-		if old[name] != value {
+		previous, saved := old[name]
+		if name == dataDigestName && !saved {
+			continue
+		}
+		if previous != value {
 			fields = append(fields, fingerprintField(name, old[name], value))
 		}
 	}
@@ -217,7 +239,7 @@ func fingerprintFields(before, after string) []inventory.FieldChange {
 // Secret's or ConfigMap's values names no key and must not be shown:
 // the change is told as "data" with the edit word a live diff writes.
 func fingerprintField(name, before, after string) inventory.FieldChange {
-	if name != kube.AttrDataDigest {
+	if name != dataDigestName {
 		return inventory.FieldChange{
 			Path: downtimePath(name), Before: before, After: after,
 		}
