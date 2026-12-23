@@ -239,7 +239,8 @@ func causeProofSentences(f caseFacts) []sentence {
 		}
 		if item.Code == rootcause.ProofNamesMissingService ||
 			item.Code == rootcause.ProofOwnDNS ||
-			item.Code == rootcause.ProofPartlyLoaded {
+			item.Code == rootcause.ProofPartlyLoaded ||
+			item.Code == rootcause.ProofCallerWaits {
 			// Why the changed setting fails: before the quoted error.
 			next.weight, next.extra = weightChange-0.01, true
 		}

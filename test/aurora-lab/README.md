@@ -52,7 +52,9 @@ message kwatch sent. The rules below were written before the first run.
    never seen. The runs in between are
    [51207651897](https://github.com/abahmed/kwatch/actions/runs/51207651897)
    and
-   [51229908002](https://github.com/abahmed/kwatch/actions/runs/51229908002).
+   [51229908002](https://github.com/abahmed/kwatch/actions/runs/51229908002). A third,
+   [51245134418](https://github.com/abahmed/kwatch/actions/runs/51245134418),
+   was stopped halfway because kwatch changed again.
 
 ## Run it
 

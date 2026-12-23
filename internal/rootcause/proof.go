@@ -112,6 +112,10 @@ const (
 	// config was edited and read the new content, Total still run the
 	// old. Fields holds the name of a pod that read it.
 	ProofPartlyLoaded ProofCode = "partly-loaded"
+	// ProofCallerWaits: a workload fails because the Service it calls has
+	// no ready pod, for want of an object. Fields holds the caller, the
+	// Service, and the kind and name of what its pods wait for.
+	ProofCallerWaits ProofCode = "caller-waits"
 	// ProofLimitHit: the container's memory use reached Count percent of
 	// its limit (limit hit).
 	ProofLimitHit ProofCode = "limit-hit"

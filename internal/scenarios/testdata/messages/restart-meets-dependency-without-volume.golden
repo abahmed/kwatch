@@ -1,9 +1,10 @@
 10:11:15 settled
-🟠 web in shop (prod-eu-1) keeps crashing because storage class fast-ssd does not exist. The provisioner says "storageclass.storage.k8s.io "fast-ssd" not found". It fails with "redis connection failed (attempt 1/5): [Errno 111] Connection refused". Service web still serves from other pods. Fix: set a storage class that exists on persistentvolumeclaim/redis-data (now fast-ssd).
+🟠 web in shop (prod-eu-1) keeps crashing because storage class fast-ssd does not exist. Service redis, which web calls, has no ready pod: its pods wait for volume claim redis-data. The provisioner says "storageclass.storage.k8s.io "fast-ssd" not found". It fails with "redis connection failed (attempt 1/5): [Errno 111] Connection refused". Service web still serves from other pods. Fix: set a storage class that exists on persistentvolumeclaim/redis-data (now fast-ssd).
 Related alerts: 1 volume alert
 To read the output of the last crash, run kubectl logs deploy/web -c app -n shop --previous
 🟠 web in shop (prod-eu-1) keeps crashing because storage class fast-ssd does not exist.
 | 🟠 **web** in **shop** (**prod-eu-1**) keeps crashing because storage class **fast-ssd** does not exist.
+| Service redis, which **web** calls, has no ready pod: its pods wait for volume claim **redis-data**.
 | The provisioner says `storageclass.storage.k8s.io "fast-ssd" not found`.
 | It fails with `redis connection failed (attempt 1/5): [Errno 111] Connection refused`.
 | Service **web** still serves from other pods.

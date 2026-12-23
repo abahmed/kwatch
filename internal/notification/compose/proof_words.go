@@ -3,6 +3,7 @@ package compose
 import (
 	"strconv"
 
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
@@ -75,6 +76,14 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 				" exists"
 		}
 		return text
+	},
+	rootcause.ProofCallerWaits: func(p rootcause.Proof) string {
+		if len(p.Fields) < 4 {
+			return ""
+		}
+		return "service " + p.Fields[1] + ", which " + p.Fields[0] +
+			" calls, has no ready pod: its pods wait for " +
+			kindWord(inventory.Kind(p.Fields[2])) + " " + p.Fields[3]
 	},
 	rootcause.ProofPartlyLoaded: func(p rootcause.Proof) string {
 		who := numberWord(p.Count) + " of its " +
