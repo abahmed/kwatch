@@ -30,9 +30,14 @@ func TestScenarioDaemonSetFailure(t *testing.T) {
 // from when Kwatch first sees it, so the scenario starts early. The
 // budget's status only turns blocking after the pods exist and fail, so
 // the wait adds one more slack time to the sustain.
+//
+// The budget joins the incident of the crashing Deployment, and a symptom
+// that joins an announced incident is no news by itself. The rollout that
+// fails a minute later is: its update names the budget too.
 func TestScenarioPDBDisruption(t *testing.T) {
 	inNamespaceEarly(t, "workload.pdb-disruption", func(s *Scenario) {
-		s.CreateDeployment("protected", "crash")
+		s.CreateDeployment("protected", "crash",
+			withFailingRollout(11*time.Minute))
 		s.CreatePodDisruptionBudget(
 			podDisruptionBudget("protected", "protected"))
 		s.ExpectIncident("protected", "PdbViolation",

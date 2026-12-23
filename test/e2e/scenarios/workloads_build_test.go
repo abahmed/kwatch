@@ -53,6 +53,23 @@ func withCPURequest(quantity string) deploymentOption {
 	}
 }
 
+// withFailingRollout makes the rollout fail once deadline has passed. The
+// readiness probe never succeeds: without one a container that exits at
+// once can count as ready for a moment, which completes the rollout, and
+// then its deadline never applies.
+func withFailingRollout(deadline time.Duration) deploymentOption {
+	return func(d *appsv1.Deployment) {
+		d.Spec.ProgressDeadlineSeconds = ptr(int32(deadline.Seconds()))
+		d.Spec.Template.Spec.Containers[0].ReadinessProbe = &corev1.Probe{
+			ProbeHandler: corev1.ProbeHandler{
+				TCPSocket: &corev1.TCPSocketAction{
+					Port: intstr.FromInt32(8080),
+				},
+			},
+		}
+	}
+}
+
 // withRemoteImage replaces the workload image with one the node must pull
 // from a registry.
 func withRemoteImage(image string) deploymentOption {
