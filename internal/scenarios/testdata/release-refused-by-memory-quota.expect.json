@@ -1,0 +1,13 @@
+{
+  "name": "release-refused-by-memory-quota",
+  "description": "A quota on requested memory leaves no room for the extra pod of a rolling update; both old pods keep serving.",
+  "root": "resourcequota/shop/compute-quota",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/web"
+  ],
+  "tail": "12m0s"
+}

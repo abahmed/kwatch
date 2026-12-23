@@ -590,18 +590,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.5% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 575 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 580 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (560 of 560 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (565 of 565 right) | pass |
 | Calibration: likely confidence | 50-95% (at least 10 cases) | 94.9% (93 of 98 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (560 of 560 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (565 of 565 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 19 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (81 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 3m45s, max 5m0s (760 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 3m45s, max 5m0s (764 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (10 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -622,27 +622,27 @@ here verbatim and checked by `TestScorecardGates`.
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 | Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 0 | pass |
 
-33 of 33 gates pass. 1009 labelled root cases in 1067 scenarios; first-incident tier matches in 1067 of 1067 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 660 of 1009 labelled cases (65.4%); 0 wrong. Correct root also counts 313 right fallbacks to the failing entity and 31 right "no cause" answers.
-Staging day: 2166 notifications in 201h51m0s (10.7/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
+33 of 33 gates pass. 1014 labelled root cases in 1071 scenarios; first-incident tier matches in 1071 of 1071 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 665 of 1014 labelled cases (65.6%); 0 wrong. Correct root also counts 313 right fallbacks to the failing entity and 31 right "no cause" answers.
+Staging day: 2177 notifications in 201h51m0s (10.8/h mean, peak hour 25); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, young-node-persists notify 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 660 with a stated cause, 313 by falling back to the failing entity with no stated cause, 31 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 4 scenarios, 2 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
-Wrong cause stated: 0 of 1009 labelled cases.
-No cause stated: 349 of 1009 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 918 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
-Cause changes per incident told (652 incidents): most 1, mean 0.008. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1, init-crash-loop-pages-for-hours 1, init-crash-calls-down-service 1.
-Wrong cause told at any time: 2 of 1067 scenarios. Wrong before the correct one: 2 of 621 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
-Time to first correct told cause: p50 1m15s, p95 4m15s over 615 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, young-node-persists 600s.
-Coverage: 660 of 976 root cases answered with one cause (67.6%), 9 hedged, 307 not found; selective accuracy 100.0%, accuracy over all 99.7%.
-Upstream cause found: 660 of 669 root cases whose root is not the failing object itself (98.7%); the other 9 hedged, were unconfirmed or had none.
-Self-rooted (the failing object is the root, no cause outside it): 307 cases (31.5% of root cases); 181 give a concrete failure in their own message.
+Right roots: 665 with a stated cause, 313 by falling back to the failing entity with no stated cause, 31 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (5 hedges on ambiguous labels tolerated). Wrong root stated in some message: 4 scenarios, 2 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
+Wrong cause stated: 0 of 1014 labelled cases.
+No cause stated: 349 of 1014 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 922 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, hpa-metrics-outlive-recovery 25m30s, log-missing-service 21m15s. Never stated: coupled-silent-image-fault, coupled-silent-image-fault-secret, coupled-silent-image-fault-state, adv-two-causes-stable, adv-two-causes-six-hours.
+Cause changes per incident told (657 incidents): most 1, mean 0.008. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1, init-crash-loop-pages-for-hours 1, init-crash-calls-down-service 1.
+Wrong cause told at any time: 2 of 1071 scenarios. Wrong before the correct one: 2 of 625 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
+Time to first correct told cause: p50 1m15s, p95 4m15s over 619 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, young-node-persists 600s.
+Coverage: 665 of 981 root cases answered with one cause (67.8%), 9 hedged, 307 not found; selective accuracy 100.0%, accuracy over all 99.7%.
+Upstream cause found: 665 of 674 root cases whose root is not the failing object itself (98.7%); the other 9 hedged, were unconfirmed or had none.
+Self-rooted (the failing object is the root, no cause outside it): 307 cases (31.3% of root cases); 181 give a concrete failure in their own message.
 Object's own failing condition stated (no "cause not found" sentence, not counted as answered): 105 cases.
-Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 60 cases; answered plus class-level 73.8%.
-Trivial baseline (blame the entity with the most failing findings): 52.0% right over 928 scenarios, 54.0% of the 895 whose label names a root; the engine 99.5% (67.3% with a stated cause).
+Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 60 cases; answered plus class-level 73.9%.
+Trivial baseline (blame the entity with the most failing findings): 52.1% right over 932 scenarios, 54.1% of the 899 whose label names a root; the engine 99.5% (67.5% with a stated cause).
 
 ## Scenarios
 
@@ -681,6 +681,10 @@ Trivial baseline (blame the entity with the most failing findings): 52.0% right 
 | restart-meets-dependency-without-volume | `storageclass//fast-ssd` | `storageclass//fast-ssd` | likely 0.69 | notify/notify | 2 (3) | pass |
 | stuck-release-own-dns-config | `deployment/shop/web` | `deployment/shop/web` | high 1.00 | notify/notify | 1 (3) | pass |
 | stuck-release-init-waits-missing-service | `deployment/shop/web` | `deployment/shop/web` | high 0.82 | notify/notify | 1 (3) | pass |
+| release-batch-size-oom | `deployment/shop/web` | `deployment/shop/web` | high 0.91 | notify/notify | 1 (3) | pass |
+| release-liveness-probe-wrong-port | `deployment/shop/api` | `deployment/shop/api` | high 1.00 | notify/notify | 1 (3) | pass |
+| release-refused-by-memory-quota | `resourcequota/shop/compute-quota` | `resourcequota/shop/compute-quota` | high 1.00 | notify/notify | 1 (3) | pass |
+| release-oom-next-to-selector-edit | `deployment/shop/web`, `service/shop/store` | `deployment/shop/web`, `service/shop/store` | high 0.91 | notify/notify | 2 (4) | pass |
 | argo-cd-sync-fails | `application.argoproj.io/argocd/shop` | `application.argoproj.io/argocd/shop (no cause)` | none | notify/notify | 1 (2) | pass |
 | argo-cd-degraded-app-follows-workload | `deployment/shop/orders` | `deployment/shop/orders` | high 0.98 | notify/notify | 1 (3) | pass |
 | argo-cd-app-at-work-quiet | quiet | - | - | -/- | 0 (0) | pass |

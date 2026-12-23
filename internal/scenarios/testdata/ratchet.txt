@@ -770,6 +770,7 @@ registry-rate-limited found-high
 registry-removes-tags-shared-by-workloads found-high
 registry-unavailable self
 release-after-completed-rollout found-high
+release-batch-size-oom found-high
 release-bind-low-port-non-root found-high
 release-blamed-possible found-likely
 release-command-not-found found-high
@@ -788,9 +789,11 @@ release-image-volume-not-found found-high
 release-init-container-cpu-request-too-large found-high
 release-invalid-image-name found-high
 release-legacy-token-secret-missing found-high
+release-liveness-probe-wrong-port found-high
 release-memory-emptydir-oom found-high
 release-node-name-missing found-high
 release-old-revision-rescheduled quiet
+release-oom-next-to-selector-edit found-high,found-high
 release-pod-affinity-target-scaled-to-zero found-high
 release-pod-level-memory-limit-oom found-high
 release-post-start-hook-fails found-high
@@ -804,6 +807,7 @@ release-pull-secret-wrong-type found-high
 release-pvc-not-found found-high
 release-read-only-root-filesystem found-high
 release-readiness-gate-never-set found-high
+release-refused-by-memory-quota found-high
 release-registry-unknown-authority found-high
 release-regression found-high
 release-run-as-user-without-passwd-entry found-high

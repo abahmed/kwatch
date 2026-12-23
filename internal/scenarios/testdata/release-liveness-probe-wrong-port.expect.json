@@ -1,0 +1,12 @@
+{
+  "name": "release-liveness-probe-wrong-port",
+  "description": "A release points the liveness probe at a port the app does not listen on; the kubelet keeps restarting healthy containers.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}

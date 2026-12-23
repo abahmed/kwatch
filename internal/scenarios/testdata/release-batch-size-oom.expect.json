@@ -1,0 +1,12 @@
+{
+  "name": "release-batch-size-oom",
+  "description": "A release raises BATCH_SIZE from 500 to 2500; the new pod is OOMKilled at its unchanged memory limit.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "12m0s"
+}
