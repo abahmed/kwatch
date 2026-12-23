@@ -313,22 +313,15 @@ func arrange(sentences []sentence) []sentence {
 		return sentences[i].weight > sentences[j].weight
 	})
 	seen := map[string]bool{}
-	quotes := map[string]bool{}
-	proof := 0
+	room := proofRoom{quotes: map[string]bool{}}
 	var out []sentence
 	for _, s := range sentences {
 		key := strings.ToLower(strings.TrimSpace(s.text))
 		if key == "" || seen[key] {
 			continue
 		}
-		if s.part == partProof {
-			if proof == maxProof && !s.extra ||
-				repeatsQuote(quotes, s.text) {
-				continue
-			}
-			if !s.extra {
-				proof++
-			}
+		if s.part == partProof && !room.takes(s) {
+			continue
 		}
 		seen[key] = true
 		s.text = strings.TrimSpace(s.text)
@@ -338,6 +331,23 @@ func arrange(sentences []sentence) []sentence {
 		out = append(out, s)
 	}
 	return out
+}
+
+// proofRoom counts the proof sentences of a note and what they quote.
+type proofRoom struct {
+	quotes map[string]bool
+	taken  int
+}
+
+// takes reports whether the note has a place for s, and gives it one.
+func (r *proofRoom) takes(s sentence) bool {
+	if r.taken == maxProof && !s.extra || repeatsQuote(r.quotes, s.text) {
+		return false
+	}
+	if !s.extra {
+		r.taken++
+	}
+	return true
 }
 
 // fill sets the narrative fields and the legacy Title and Lines from

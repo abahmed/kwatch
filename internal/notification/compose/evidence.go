@@ -1,11 +1,12 @@
 package compose
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
-	"slices"
-	"strings"
 )
 
 // Proof weights of investigated facts. A changed config key is almost
