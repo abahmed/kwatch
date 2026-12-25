@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/metrics"
+	"github.com/abahmed/kwatch/internal/notification"
 
 	slackClient "github.com/slack-go/slack"
 )
@@ -79,7 +80,7 @@ func codeSection(txt string) slackClient.SectionBlock {
 	const fence = "```"
 	// Output is workload text: break any fence in it so it cannot end the
 	// block early and turn the rest into live mrkdwn.
-	txt = strings.ReplaceAll(txt, fence, "``\u200b`")
+	txt = notification.SplitBackticks(txt)
 	body := truncateMrkdwn(escapeMrkdwn(txt),
 		maxSectionTextChars-2*len(fence))
 	return escapedSection(fence + body + fence)
