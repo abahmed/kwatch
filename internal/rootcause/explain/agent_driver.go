@@ -133,8 +133,11 @@ func (v *view) containerModes(pod inventory.EntityID) []modeHealth {
 // pod's error says the node's network or storage plugin is not ready: a
 // selector or a taint left the agent with nowhere to run, so every new
 // pod finds its node without it. The DaemonSet changed in the window, or
-// the error names it.
+// the error names it. A plugin that says it has no address left is there.
 func (v *view) pluginAbsent(pod inventory.EntityID) []inventory.EntityID {
+	if v.hasMode(pod, []detection.Mode{detection.ModeNetworkIPExhausted}) {
+		return nil
+	}
 	if !hasSignal(SignalNodeAgent, strings.ToLower(v.errorText(pod))) {
 		return nil
 	}

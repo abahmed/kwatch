@@ -54,11 +54,17 @@ func (v *view) calledPortModes(effect inventory.EntityID) []detection.Mode {
 // does not have.
 func (v *view) unservedCall(effect inventory.EntityID) (clusterCall, bool) {
 	call, ok := v.clusterCallOf(effect)
-	if !ok || v.servesPort(call.service, call.port) ||
-		len(v.publishedPorts(call.service)) == 0 {
+	if !ok || !v.unserved(call) {
 		return clusterCall{}, false
 	}
 	return call, true
+}
+
+// unserved reports a call to a port its Service, whose ports are known,
+// does not have.
+func (v *view) unserved(call clusterCall) bool {
+	return !v.servesPort(call.service, call.port) &&
+		len(v.publishedPorts(call.service)) > 0
 }
 
 // repeatsCallOfAnother reports a failure whose text is another workload's:

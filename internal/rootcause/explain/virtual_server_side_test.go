@@ -81,6 +81,24 @@ func droppedLabelFixture(f *fixture, before string) []inventory.EntityID {
 	return api
 }
 
+func TestReleaseIsNotBlamedForAPortItsServiceNeverHad(t *testing.T) {
+	f := newFixture(t)
+	service, api, _ := redisFixture(f, 1, 1)
+	f.apply(inventory.Observation{Kind: inventory.Observed, Entity: service,
+		Attributes: map[string]inventory.Value{
+			kube.AttrPorts: inventory.Text("6379/TCP->6379")}})
+	redis := inventory.CoreID(kube.KindDeployment, "shop", "redis")
+	f.change(redis, 1, "spec.template")
+	failAPI(f, api, "dial tcp redis:6380: i/o timeout")
+
+	c, ok := f.explain().CauseOf(containerOf(api[0]))
+
+	if ok && c.Root == redis {
+		t.Errorf("a wrong port of the caller blamed on %s (%s)", c.Root,
+			c.Row)
+	}
+}
+
 func TestPasswordEditIsNotBlamedBeforeTheServerLoadsIt(t *testing.T) {
 	f := newFixture(t)
 	api, secret := passwordFixture(f, -60)

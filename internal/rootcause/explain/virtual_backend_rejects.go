@@ -70,8 +70,10 @@ func (v *view) badAnswer(call clusterCall) detection.Mode {
 	case endpointDenied, endpointErring:
 		return ModeBackendRejects
 	case endpointUnreachable:
-		if !v.noReadyEndpoints(call.service) &&
-			!v.lostPort(call) {
+		// Nobody answers on a port the Service does not have, whatever
+		// was released behind it: the caller has the wrong address.
+		if !v.noReadyEndpoints(call.service) && !v.lostPort(call) &&
+			!v.unserved(call) {
 			return ModeBackendSilent
 		}
 	}
