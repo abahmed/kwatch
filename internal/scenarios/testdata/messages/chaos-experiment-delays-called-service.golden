@@ -1,0 +1,10 @@
+10:10:35 settled
+🟠 cart is failing in shop (prod-eu-1) after the 10:08 UTC creation of chaos experiment store-delay. Its pods are Ready, but its log keeps reporting "error: GET http://store:8080/ failed: connection timed out". It was created shortly before. To see the object's state and events, run kubectl describe deployment cart -n shop
+🟠 cart is failing in shop (prod-eu-1) after the 10:08 UTC creation of chaos experiment store-delay.
+| 🟠 **cart** is failing in **shop** (**prod-eu-1**) after the 10:08 UTC creation of chaos experiment **store-delay**.
+| Its pods are Ready, but its log keeps reporting `error: GET http://store:8080/ failed: connection timed out`.
+| It was created shortly before.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment cart -n shop
+| ```

@@ -86,6 +86,8 @@ type Prober struct {
 	// deprecatedSeen is when each deprecated API was last reported by
 	// the API server's metrics.
 	deprecatedSeen map[inventory.EntityID]time.Time
+	// claimRefusedAt is when a refused create of a claim was last seen.
+	claimRefusedAt time.Time
 	// plane remembers the control-plane metrics of each API server
 	// process, to measure the calls made between two rounds.
 	plane planeMemory

@@ -1,6 +1,7 @@
 package explain
 
 import (
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -20,13 +21,13 @@ const ModeTargetPortUnlistened detection.Mode = "TargetPortUnlistened"
 // targetPortMode is the mode of the Service the call names when its
 // target port is declared by no container behind it, or "" otherwise.
 // A container that declares no port says nothing (declaring is
-// optional), and so does a named target port.
+// optional). A target name that no pod declares is certain.
 func (v *view) targetPortMode(
 	id inventory.EntityID, e inventory.Entity, call clusterCall,
 ) detection.Mode {
 	target := targetOf(e, call.port)
 	if target == "" {
-		return ""
+		return v.targetNameMode(id, e, call)
 	}
 	declared, ok := v.declaredBehind(id)
 	if !ok || slices.Contains(declared, target) {
@@ -36,17 +37,59 @@ func (v *view) targetPortMode(
 		strings.Join(declared, ","))
 }
 
-// targetOf is the numeric target port the Service sends published to,
-// read from its "port/PROTO->targetPort" list, or "".
-func targetOf(e inventory.Entity, published int) string {
-	if published == 0 {
+// targetNameMode is the mode of a Service that sends the dialed port to
+// a port name none of the pods behind it declares: such a pod stays a
+// ready endpoint, with no port.
+func (v *view) targetNameMode(
+	id inventory.EntityID, e inventory.Entity, call clusterCall,
+) detection.Mode {
+	target := targetTextOf(e, call.port)
+	if target == "" {
 		return ""
 	}
-	for _, entry := range strings.Split(attrText(e, kube.AttrPorts), ",") {
+	seen := map[string]bool{}
+	for pod := range v.selected(id) {
+		entity, ok := v.s.Model.Entity(pod)
+		if !ok {
+			return ""
+		}
+		for _, port := range strings.Split(
+			attrText(entity, kube.AttrPodPorts), ",") {
+			name, _, _ := strings.Cut(port, "=")
+			if name == target {
+				return ""
+			}
+			if name != "" {
+				seen[name] = true
+			}
+		}
+	}
+	if len(seen) == 0 {
+		return ""
+	}
+	return ModeTargetPortUnlistened + detection.Mode("."+target+"."+
+		strings.Join(slices.Sorted(maps.Keys(seen)), ","))
+}
+
+// targetOf is the numeric target port the Service sends published to,
+// read from its "port/PROTO->targetPort" list, or "". A call that names no
+// port (0) goes to the only one there is.
+func targetOf(e inventory.Entity, published int) string {
+	target := targetTextOf(e, published)
+	if _, err := strconv.Atoi(target); err != nil {
+		return ""
+	}
+	return target
+}
+
+// targetTextOf is that target port as written: a number or a name.
+func targetTextOf(e inventory.Entity, published int) string {
+	entries := strings.Split(attrText(e, kube.AttrPorts), ",")
+	for _, entry := range entries {
 		port, rest, _ := strings.Cut(entry, "/")
 		_, to, _ := strings.Cut(rest, "->")
-		if _, err := strconv.Atoi(to); err == nil &&
-			port == strconv.Itoa(published) {
+		if port == strconv.Itoa(published) ||
+			published == 0 && len(entries) == 1 {
 			return to
 		}
 	}
@@ -96,4 +139,11 @@ func (v *view) podPorts(pod inventory.EntityID) []string {
 		}
 	}
 	return out
+}
+
+// lostPort reports a call whose Service sends it to a port the pods
+// behind it do not declare: the Service, not the workload, loses it.
+func (v *view) lostPort(call clusterCall) bool {
+	e, ok := v.s.Model.Entity(call.service)
+	return ok && v.targetPortMode(call.service, e, call) != ""
 }

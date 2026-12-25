@@ -1,0 +1,11 @@
+13:01:16 settled
+🟠 api is failing in shop (prod-eu-1) after the 13:00 UTC release. kubectl changed the template. Its new pods lack the label the network policy of service db lets in. It runs a single replica. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+🟠 api is failing in shop (prod-eu-1) after the 13:00 UTC release.
+| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 13:00 UTC release.
+| kubectl changed the template.
+| Its new pods lack the label the network policy of service db lets in.
+| It runs a single replica.
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/api -n shop --to-revision=1
+| ```

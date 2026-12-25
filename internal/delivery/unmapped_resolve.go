@@ -33,6 +33,6 @@ func warnUnmappedResolve(entry *providerEntry, job deliverJob) {
 		klog.Warningf("delivery: resolve for %q (alert key %q) has no "+
 			"issue mapped at %s; it is closed only if the tracker "+
 			"finds it by its marker",
-			job.key(), job.incident.DedupKey, entry.provider.Name())
+			job.key(), job.incident.DedupKey, entry.label())
 	}
 }

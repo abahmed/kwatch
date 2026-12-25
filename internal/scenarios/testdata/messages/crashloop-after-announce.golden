@@ -8,7 +8,7 @@
 | kubectl describe pods service-i- -n shop
 | ```
 10:09:00 material change
-🟠 service-i in shop (prod-eu-1) is getting worse: service-i now crash-loops. It fails with "panic: service-i: ledger schema is older than the code".
-🟠 service-i in shop (prod-eu-1) is getting worse: service-i now crash-loops.
-| 🟠 **service-i** in **shop** (**prod-eu-1**) is getting worse: **service-i** now crash-loops.
+🟠 service-i in shop (prod-eu-1) is getting worse: it now crash-loops. It fails with "panic: service-i: ledger schema is older than the code".
+🟠 service-i in shop (prod-eu-1) is getting worse: it now crash-loops. It fails with "panic: service-i: ledger schema is older than the code".
+| 🟠 **service-i** in **shop** (**prod-eu-1**) is getting worse: it now crash-loops.
 | It fails with `panic: service-i: ledger schema is older than the code`.

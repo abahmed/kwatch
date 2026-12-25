@@ -58,7 +58,21 @@
   }
 
   function gaps(title, list, total) {
-    var s = section(title);
+    return listed(section(title), list, total);
+  }
+
+  /* folded: the optional kinds and the rules that would allow them,
+     closed: nothing is wrong, so they are there for who looks. */
+  function folded(list, total, fix) {
+    var box = KW.el("details", "cov-part cov-optional");
+    box.appendChild(KW.el("summary", "cov-h", num(total) + " optional " +
+      (total === 1 ? "kind" : "kinds") + " kwatch doesn't need"));
+    if (list.length) listed(box, list, total);
+    if (fix) box.appendChild(fix);
+    return box;
+  }
+
+  function listed(s, list, total) {
     var ul = KW.el("ul", "cov-gaps");
     list.slice(0, SHOWN).forEach(function (g) {
       var li = KW.el("li");
@@ -113,12 +127,17 @@
     var all = Math.max(tot.unreadable || 0, unread.length), optional = Math.min(tot.optional || 0, all);
     grid.appendChild(kinds(k, all - optional, optional, unread.length > 0 &&
       unread.every(function (g) { return g.reason === "permission_denied"; })));
-    if (unread.length) grid.appendChild(gaps("Can't read", unread, tot.unreadable));
+    var needed = unread.filter(function (g) { return !g.optional; });
+    if (needed.length) grid.appendChild(gaps("Can't read", needed, all - optional));
     if ((k.unsynced || []).length) grid.appendChild(gaps("Not read yet", k.unsynced, tot.unsynced));
     if ((k.notWatched || []).length) grid.appendChild(gaps("Not watched", k.notWatched, tot.notWatched));
     body.appendChild(grid);
     var fix = rbac(k, all, all === optional);
-    if (fix) body.appendChild(fix);
+    if (optional) {
+      body.appendChild(folded(unread.filter(function (g) { return g.optional; }),
+        optional, all === optional ? fix : null));
+    }
+    if (fix && all !== optional) body.appendChild(fix);
   }
 
   /* rules: the ClusterRole rules that would let kwatch read what its

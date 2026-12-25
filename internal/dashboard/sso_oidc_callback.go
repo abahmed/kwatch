@@ -42,11 +42,11 @@ func signinURL(reason, next string) string {
 	return u
 }
 
-// oidcCallback serves GET /auth/oidc/callback, where the provider sends
+// signinCallback serves GET /auth/<provider>/callback, where the provider sends
 // the browser back. It counts as one attempt against the client's
 // failure limit until it succeeds. Every refusal sends the browser to
 // the sign-in page with a reason and logs the cause.
-func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
+func (a *Auth) signinCallback(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -61,10 +61,10 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, a.clearFlow())
-	id, next, fail := a.completeOIDC(r)
+	id, next, fail := a.completeSignin(r)
 	if fail != nil {
 		a.noteProxyFailure(r)
-		auditRefused(r, MethodOIDC, fail.email, fail.reason)
+		auditRefused(r, a.sso.signin.method(), fail.email, fail.reason)
 		http.Redirect(w, r, signinURL(fail.code, next), http.StatusSeeOther)
 		return
 	}
@@ -76,14 +76,13 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	attempt.forgive()
 	http.SetCookie(w, a.cookie(value, int(a.sessions.lifetime.Seconds()),
 		expires.UTC().Format(http.TimeFormat)))
-	auditOK(r, MethodOIDC, id.Email)
+	auditOK(r, a.sso.signin.method(), id.Email)
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
-// completeOIDC checks the flow, exchanges the code, verifies the ID
-// token and applies the allow rules. It returns the person and where
-// to send them.
-func (a *Auth) completeOIDC(
+// completeSignin checks the flow, asks the provider who signed in and
+// applies the allow rules. It returns the person and where to send them.
+func (a *Auth) completeSignin(
 	r *http.Request,
 ) (Identity, string, *signinFailure) {
 	flow, ok := a.readFlow(r)
@@ -101,7 +100,7 @@ func (a *Auth) completeOIDC(
 		return Identity{}, flow.Next, &signinFailure{reasonSSOFailed,
 			"the state does not match this browser's sign-in", ""}
 	}
-	id, err := a.sso.oidc.identify(r.Context(), q.Get("code"), flow)
+	id, err := a.sso.signin.identify(r.Context(), q.Get("code"), flow)
 	if err != nil {
 		return Identity{}, flow.Next, asFailure(err)
 	}

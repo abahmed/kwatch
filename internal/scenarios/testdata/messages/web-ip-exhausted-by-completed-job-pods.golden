@@ -1,0 +1,8 @@
+10:03:15 settled
+🟠 reports in shop (prod-eu-1) is failing because node n1 has no free pod address left. To check the node's conditions and recent events, run kubectl describe node n1
+🟠 reports in shop (prod-eu-1) is failing because node n1 has no free pod address left.
+| 🟠 **reports** in **shop** (**prod-eu-1**) is failing because node n1 has no free pod address left.
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```

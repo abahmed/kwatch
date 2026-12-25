@@ -1,0 +1,15 @@
+10:06:18 settled
+🟠 db is failing in shop (prod-eu-1) after the 10:05 UTC change to config map db-config. Key V changed. It fails with "fatal: unknown storage engine "rocksdb9"". 3 of 3 failing pods read it. Services api, db and front can't serve traffic.
+Related alerts: 3 services without endpoints
+To check the object the pods depend on, run kubectl get configmap db-config -n shop -o yaml
+🟠 db is failing in shop (prod-eu-1) after the 10:05 UTC change to config map db-config.
+| 🟠 db is failing in **shop** (**prod-eu-1**) after the 10:05 UTC change to config map **db-config**.
+| Key V changed.
+| It fails with `fatal: unknown storage engine "rocksdb9"`.
+| 3 of 3 failing pods read it.
+| Services **api**, db and **front** can't serve traffic.
+| Related alerts: 3 services without endpoints
+| To check the object the pods depend on, run
+| ```
+| kubectl get configmap db-config -n shop -o yaml
+| ```

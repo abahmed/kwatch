@@ -72,3 +72,17 @@ func TestRedactUnterminatedQuotedValues(t *testing.T) {
 			"password=[redacted] next"},
 	})
 }
+
+// MySQL says whether a password was sent, not which one.
+func TestRedactKeepsWhetherAPasswordWasSent(t *testing.T) {
+	runTable(t, []struct{ name, in, want string }{
+		{"yes", "Access denied for user 'ts'@'10.0.0.7' (using password: YES)",
+			"Access denied for user 'ts'@'10.0.0.7' (using password: YES)"},
+		{"no", "Access denied for user 'ts'@'10.0.0.7' (using password: NO)",
+			"Access denied for user 'ts'@'10.0.0.7' (using password: NO)"},
+		{"a value stays hidden", "using password: YES1)",
+			"using password: [redacted]"},
+		{"outside the parenthesis", "password: YES",
+			"password: [redacted]"},
+	})
+}

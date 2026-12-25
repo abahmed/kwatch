@@ -41,11 +41,16 @@ type exposure struct {
 	// Service; zero when the Service is exposed by its type.
 	route       inventory.EntityID
 	serviceType string
+	// file and reader say where a route kept in a ConfigMap stands and
+	// which workload follows it; route is then the ConfigMap.
+	file   string
+	reader inventory.EntityID
 }
 
 // scaledToZeroRouted reports a Deployment or StatefulSet scaled to zero
 // replicas whose Service still receives traffic, from an Ingress or a
-// Gateway route or by being a LoadBalancer or NodePort. Every request
+// Gateway route, by being a LoadBalancer or NodePort, or from a gateway
+// that keeps its routes in a ConfigMap. Every request
 // ends in an error. An autoscaler that may scale it to zero (minimum 0)
 // makes zero a normal state, which is left alone.
 func scaledToZeroRouted(
@@ -66,6 +71,10 @@ func scaledToZeroRouted(
 		return detection.Finding{}, false
 	}
 	exposed := exposures(ctx, e)
+	if len(exposed) == 0 && ctx.Now.Sub(since) < scaledToZeroGrace {
+		// What routes to it may be created after it.
+		ctx.RecheckAfter(scaledToZeroGrace)
+	}
 	if len(exposed) == 0 || plannedZero(ctx, e.ID, scaled.At) {
 		return detection.Finding{}, false
 	}
@@ -245,8 +254,8 @@ func exposures(
 }
 
 // serviceExposures are the ways traffic still reaches one Service: each
-// route sending traffic to it, else its own LoadBalancer or NodePort
-// type.
+// route sending traffic to it, else each file of a gateway that does,
+// else its own LoadBalancer or NodePort type.
 func serviceExposures(
 	ctx detection.Context, service inventory.EntityID,
 ) []exposure {
@@ -257,6 +266,13 @@ func serviceExposures(
 		out = append(out, exposure{service: service, route: route})
 	}
 	if len(routes) > 0 {
+		return out
+	}
+	for _, r := range kube.ConfigRoutesTo(ctx.Model, service) {
+		out = append(out, exposure{service: service, route: r.ConfigMap,
+			file: r.File, reader: r.Reader})
+	}
+	if len(out) > 0 {
 		return out
 	}
 	if entity, ok := ctx.Model.Entity(service); ok {
@@ -279,6 +295,11 @@ func exposureText(x exposure) string {
 	if x.route.IsZero() {
 		return "Service " + x.service.Name + " (" + x.serviceType +
 			") still exposes it"
+	}
+	if x.file != "" {
+		return x.reader.Name + " still routes traffic to it via Service " +
+			x.service.Name + " (" + x.file + " in ConfigMap " +
+			x.route.Name + ")"
 	}
 	return routeKindName(x.route.Kind) + " " + x.route.Namespace + "/" +
 		x.route.Name + " still routes traffic to it via Service " +

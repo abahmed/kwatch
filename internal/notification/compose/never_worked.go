@@ -1,19 +1,20 @@
 package compose
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
-// crashLogMarkers are the lower-case words of a crash log line that
-// says plainly why the program stopped: a fatal error or a connection
-// that did not arrive.
-var crashLogMarkers = []string{"fatal", "panic:", "connection refused",
-	"dial tcp", "i/o timeout", "no route to host",
-	"connection timed out", "network is unreachable", "no such host"}
+// plainCrash is a crash log line that says plainly why the program
+// stopped: a fatal error or a call that did not arrive.
+var plainCrash = regexp.MustCompile(`fatal|panic:|dial tcp|` +
+	failtext.Refused + `|` + failtext.Unreachable + `|` +
+	failtext.NoSuchName)
 
 // withoutOwnPredecessor drops the deletion of the affected workload when
 // the same workload was created again afterwards: "kubectl delete" then
@@ -99,11 +100,8 @@ func crashLogExplains(f caseFacts) bool {
 		texts = append(texts, evidence(m, detection.EvidenceError))
 	}
 	for _, text := range texts {
-		lower := strings.ToLower(text)
-		for _, marker := range crashLogMarkers {
-			if strings.Contains(lower, marker) {
-				return true
-			}
+		if plainCrash.MatchString(strings.ToLower(text)) {
+			return true
 		}
 	}
 	return false

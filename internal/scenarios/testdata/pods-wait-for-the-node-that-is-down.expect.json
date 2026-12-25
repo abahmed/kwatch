@@ -1,0 +1,8 @@
+{
+  "name": "pods-wait-for-the-node-that-is-down",
+  "description": "The only node with a workload's label goes unreachable; the replacement pod is Pending because the scheduler sees the unreachable taint Kubernetes put on it.",
+  "root": "node//n3",
+  "tier": "page",
+  "maxMessages": 3,
+  "tail": "10m0s"
+}

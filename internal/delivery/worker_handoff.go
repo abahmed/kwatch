@@ -45,7 +45,7 @@ func (m *Manager) workOne(
 		// provider sees a rate it tolerates, and a blocked provider is
 		// waited out here. Cancellation stops delivery promptly.
 		if ctx.Err() != nil ||
-			!m.waitForSendSlot(ctx, entry.provider.Name()) {
+			!m.waitForSendSlot(ctx, entry.label()) {
 			m.handOff(entry, job)
 			return false
 		}

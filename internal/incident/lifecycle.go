@@ -286,11 +286,13 @@ func (m *Manager) decide(p *Incident, action Action, why Reason) Decision {
 	p.Owners, p.Spaces = m.reachOf(p)
 	p.Revision++
 	m.noteNews(p, action, why)
+	m.noteStale(p, action)
 	p.prevDigest, p.updateHeld = p.Digest, false
 	// A message shows the cause as it is now, held or not: record that
 	// one as told, so it is not news again 30 s later (causeMemory).
 	p.recordCause()
 	p.Digest = fingerprint(p)
+	p.causes.said = saidNow(p)
 	p.Delivery.RecordSent(p.Tier, growthKey(p))
 	p.decided = failingKeys(p)
 	p.movedTo = nil

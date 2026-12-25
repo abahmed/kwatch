@@ -1,0 +1,11 @@
+{
+  "name": "gateway-503s-at-zero-beside-ingress-edit",
+  "description": "The Ingress is edited while the Service it routes to has a Deployment at zero replicas.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

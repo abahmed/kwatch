@@ -63,3 +63,32 @@ func TestEndedLinksNextDueIsWhenTheFlapWindowEnds(t *testing.T) {
 	require.Len(t, links.due(model, links.nextDue()), 1)
 	assert.True(t, links.nextDue().IsZero(), "recorded, nothing pending")
 }
+
+// A release that drops a pod label a Service selects by takes the
+// workload out from behind the Service, though neither names the other.
+func TestEndedLinksRecordsADroppedPodLabel(t *testing.T) {
+	model := inventory.NewModel(inventory.Options{})
+	web := inventory.CoreID(kube.KindDeployment, "shop", "web")
+	svc := inventory.CoreID(kube.KindService, "shop", "front")
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	var links endedLinks
+	observe := func(when time.Time, id inventory.EntityID,
+		attribute, value string) {
+		_, err := links.apply(model, inventory.Observation{
+			Kind: inventory.Observed, Source: kube.ObservationSource,
+			At: when, Entity: id, Attributes: map[string]inventory.Value{
+				attribute: inventory.Text(value)}})
+		require.NoError(t, err)
+	}
+	observe(at, svc, kube.AttrSelector, "tier=web")
+	observe(at, web, kube.AttrTemplateLabels, "app=web,tier=web")
+	observe(at.Add(time.Minute), web, kube.AttrTemplateLabels, "app=web")
+
+	got := links.due(model, at.Add(2*time.Minute))
+	require.Len(t, got, 1)
+	rel, target, ok := got[0].Change.RemovedLink()
+	require.True(t, ok)
+	assert.Equal(t, inventory.Backs, rel)
+	assert.Equal(t, svc, target)
+	assert.Equal(t, web, got[0].Entity)
+}

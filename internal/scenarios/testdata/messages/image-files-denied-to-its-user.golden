@@ -1,0 +1,13 @@
+10:11:15 settled
+🟠 db in shop (prod-eu-1) has never worked since it was created at 10:10 UTC. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in shop: volume claim data was created at 10:10 UTC. It fails with "fatal: open /etc/app/lock: permission denied". Its last run lasted ten seconds; two restarts since its pod was created one minute ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/db -c app -n shop --previous
+🟠 db in shop (prod-eu-1) has never worked since it was created at 10:10 UTC. It fails with "fatal: open /etc/app/lock: permission denied".
+| 🟠 db in **shop** (**prod-eu-1**) has never worked since it was created at 10:10 UTC.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| In the last 30 minutes in shop: volume claim data was created at 10:10 UTC.
+| It fails with `fatal: open /etc/app/lock: permission denied`.
+| Its last run lasted ten seconds; two restarts since its pod was created one minute ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/db -c app -n shop --previous
+| ```

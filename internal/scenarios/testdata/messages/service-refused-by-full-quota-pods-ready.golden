@@ -1,0 +1,8 @@
+10:07:00 settled
+🟠 Quota service-quota in shop (prod-eu-1) has no room for Service billing, which checkout calls. To see the object's state and events, run kubectl describe resourcequota service-quota -n shop
+🟠 Quota service-quota in shop (prod-eu-1) has no room for Service billing, which checkout calls.
+| 🟠 Quota **service-quota** in **shop** (**prod-eu-1**) has no room for Service billing, which checkout calls.
+| To see the object's state and events, run
+| ```
+| kubectl describe resourcequota service-quota -n shop
+| ```

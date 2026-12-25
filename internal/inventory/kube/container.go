@@ -28,6 +28,7 @@ func containerDescriptions(
 	var out []Description
 	forEachContainer(pod, func(c corev1.Container, init bool) {
 		attrs := containerSpecAttributes(c, init)
+		setDataMounts(attrs, pod, c)
 		status, hasStatus := statuses[c.Name]
 		if hasStatus {
 			containerStatusAttributes(attrs, status)
@@ -119,7 +120,7 @@ func containerStatusAttributes(
 		attrs[AttrStateReason] = inventory.Text(s.State.Waiting.Reason)
 		if s.State.Waiting.Message != "" {
 			attrs[AttrMessage] = inventory.Text(
-				evidenceText(s.State.Waiting.Message),
+				runtimeText(s.State.Waiting.Message),
 			)
 		}
 	case s.State.Terminated != nil:
@@ -129,7 +130,7 @@ func containerStatusAttributes(
 		attrs[AttrExitCode] = inventory.Number(float64(t.ExitCode))
 		setFinished(attrs, t)
 		if t.Message != "" {
-			attrs[AttrMessage] = inventory.Text(evidenceText(t.Message))
+			attrs[AttrMessage] = inventory.Text(runtimeText(t.Message))
 		}
 	}
 	if last := s.LastTerminationState.Terminated; last != nil {
@@ -138,11 +139,11 @@ func containerStatusAttributes(
 		if !last.FinishedAt.IsZero() {
 			attrs[AttrLastFinished] = inventory.Time(last.FinishedAt.Time)
 		}
-		if !last.StartedAt.IsZero() {
+		if ranSince(last) {
 			attrs[AttrLastStarted] = inventory.Time(last.StartedAt.Time)
 		}
 		if last.Message != "" {
-			attrs[AttrLastMessage] = inventory.Text(evidenceText(last.Message))
+			attrs[AttrLastMessage] = inventory.Text(runtimeText(last.Message))
 		}
 	}
 }

@@ -12,6 +12,7 @@ email|Email|host|string|true|false|||SMTP host
 email|Email|port|string|true|false|port||SMTP port
 email|Email|to|string|true|false|||Receiver email
 pagerduty|PagerDuty|integrationKey|string|true|true|||PagerDuty integration key
+pagerduty|PagerDuty|region|string|false|false|||Service region: us (default) or eu
 telegram|Telegram|token|string|true|true|||Bot token
 telegram|Telegram|chatId|string|true|false|signed-integer||Chat ID
 teams|Teams|webhook|string|true|true|url||Webhook URL

@@ -52,6 +52,9 @@ type Snapshot struct {
 	// when kwatch heard of the object, not when the problem began. Nil
 	// means no resync to account for.
 	Resynced []time.Time
+	// Cures holds, per workload, what ended its earlier failures, oldest
+	// first. Nil means nothing is remembered.
+	Cures map[inventory.EntityID][]Cure
 	// Now is the time of the snapshot. Explain never reads a clock.
 	Now time.Time
 	// Window is the causal window. Zero means DefaultWindow.

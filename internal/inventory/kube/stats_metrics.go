@@ -67,7 +67,7 @@ func (p *StatsPoller) kubeletHealth(
 			}
 		}
 	}
-	if total, ok := sumMetric(body, "kubelet_evictions"); ok {
+	if total, ok := nodeEvictions(body); ok {
 		if rate, ok := p.counters.rate("evictions/"+node.Name, now,
 			total); ok {
 			attrs[AttrEvictionRate] = inventory.Number(rate)

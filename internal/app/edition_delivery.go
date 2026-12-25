@@ -9,6 +9,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/feature"
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // providerRouteKeys are the provider options that route and pace alerts:
@@ -25,7 +26,7 @@ func deliveryPro(cfg *config.Config) []feature.ID {
 	if setsAny(cfg.Alert, providerRouteKeys...) {
 		ids = append(ids, feature.ProviderRouting)
 	}
-	if slackThreads(cfg.Alert) {
+	if groupsUpdates(cfg.Alert) {
 		ids = append(ids, feature.NativeThreads)
 	}
 	if len(cfg.Templates) > 0 || setsAny(cfg.Alert, "templates") {
@@ -34,11 +35,18 @@ func deliveryPro(cfg *config.Config) []feature.ID {
 	return ids
 }
 
-// slackThreads reports a Slack bot token: the only provider setup that
-// threads a chat conversation. A webhook posts every message on its own.
-func slackThreads(alert map[string]map[string]interface{}) bool {
-	token, _ := alert["slack"]["token"].(string)
-	return token != ""
+// groupsUpdates reports a provider that keeps an incident's messages
+// together: a Slack bot token (a thread), Telegram or Discord (one message
+// that is edited). A Slack webhook posts every message on its own.
+func groupsUpdates(alert map[string]map[string]interface{}) bool {
+	for channel, settings := range alert {
+		key := map[string]string{"slack": "token", "telegram": "token",
+			"discord": "webhook"}[catalog.TypeOf(channel)]
+		if value, _ := settings[key].(string); value != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func setsAny(

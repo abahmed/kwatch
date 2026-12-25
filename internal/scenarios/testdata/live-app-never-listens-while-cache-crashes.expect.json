@@ -1,0 +1,12 @@
+{
+  "name": "live-app-never-listens-while-cache-crashes",
+  "description": "cache crashes at start; web runs but opens no port and says that it cannot connect to cache.",
+  "root": "deployment/shop/cache",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

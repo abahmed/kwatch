@@ -46,9 +46,22 @@ func ReplicaSplitOf(model inventory.Reader, p Incident) *ReplicaSplit {
 	out := &ReplicaSplit{Workload: workload, Failing: len(bad),
 		Healthy: len(healthy), Differences: diffs}
 	for _, d := range diffs {
+		if blamesEdit(p.Cause, workload.Namespace, d) {
+			continue // the cause says it already
+		}
 		out.Lines = append(out.Lines, splitLine(d, len(bad), len(healthy)))
 	}
 	return out
+}
+
+// blamesEdit reports a cause that is the edited object d names.
+func blamesEdit(
+	cause *rootcause.CauseRecord, namespace string,
+	d explain.SplitDifference,
+) bool {
+	return cause != nil && d.Attribute == explain.SplitConfig &&
+		cause.Root == inventory.CoreID(
+			inventory.Kind(d.Owner), namespace, d.Failing)
 }
 
 // failingPodsOf are p's failing pods, when they all belong to one
@@ -126,6 +139,8 @@ var splitPlaces = map[string][2]string{
 	explain.SplitQoS:      {"of QoS class %s", "of other QoS classes"},
 	explain.SplitRevision: {"of revision %s", "of other revisions"},
 	explain.SplitDigest:   {"running %s", "running other builds"},
+	explain.SplitConfig: {"that started after %s was last edited",
+		"that started before it"},
 }
 
 // splitLine says one difference: "Only the 3 pods on arm64 nodes
@@ -152,6 +167,8 @@ func placeWords(phrase string, d explain.SplitDifference,
 	switch {
 	case d.Attribute == explain.SplitRevision && d.Owner != "":
 		phrase = "of " + d.Owner + " %s"
+	case d.Attribute == explain.SplitConfig:
+		value = d.Owner + " " + value
 	case d.Attribute == explain.SplitDigest:
 		value = d.Image + " as " + value
 	}

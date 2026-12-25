@@ -1,0 +1,14 @@
+{
+  "name": "operators-lose-leadership-together",
+  "description": "Three unrelated operators crash together, each saying that it lost its leader election.",
+  "root": "apiserver//kube-apiserver",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/keda/scaler",
+    "deployment/gitops/syncer",
+    "deployment/certs/issuer"
+  ],
+  "tail": "5m0s"
+}

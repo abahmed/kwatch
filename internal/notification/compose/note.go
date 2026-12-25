@@ -45,7 +45,9 @@ type caseFacts struct {
 	reach []incident.Reach
 	// replicas is how many replicas the root workload has ready, when
 	// known, set by the pipeline.
-	replicas *incident.ReplicaCount
+	replicas   *incident.ReplicaCount
+	release    *incident.ReleaseNumbers
+	claimQuota *incident.ClaimQuota
 	// gathered are the checks whose read came back ok, and confirmed
 	// says why gathered evidence proves the cause (investigate confirms
 	// only an incident with a cause or a failing root); both empty in
@@ -96,8 +98,9 @@ func gatherFacts(d incident.Decision, now time.Time, fix *inventory.Change,
 		evidence: d.Facts.Evidence, changes: d.Facts.Changes,
 		window: d.Facts.Window, wake: d.Facts.Wake,
 		causeState: d.Facts.Cause, reach: d.Facts.Reach,
-		replicas: d.Facts.Replicas,
-		gathered: incident.GatheredChecks(d.Facts.Report)}
+		replicas: d.Facts.Replicas, release: d.Facts.Release,
+		claimQuota: d.Facts.ClaimQuota,
+		gathered:   incident.GatheredChecks(d.Facts.Report)}
 	if c := d.Facts.Correlation; c != nil {
 		f.confirmed = c.Confirmed
 	}
@@ -194,6 +197,16 @@ type sentence struct {
 	// shortSwap, on a lead, replaces its first text with its second in
 	// the message's Short only (see startShortSwap).
 	shortSwap [2]string
+	// saysWhy marks a lead that states why, and reason a sentence that
+	// does so for a lead that does not (see short.go).
+	saysWhy bool
+	// short is the sentence as a one-line message says it, when text is
+	// too long for one.
+	short string
+	// cut is the sentence without its quote, for a one-line message the
+	// whole sentence does not fit in.
+	cut    string
+	reason shortReason
 }
 
 // sentenceWriter turns one type of fact into sentences. It returns
@@ -205,15 +218,15 @@ type sentenceWriter func(caseFacts) []sentence
 var noteWriters = []sentenceWriter{
 	unclearSentences,
 	checkedSentences,
-	gateSentences,
-	leftoverLoudSentences,
+	explains(gateSentences),
+	explains(leftoverLoudSentences),
 	changeSentences,
 	blastSentences,
-	causeProofSentences,
+	explainsQuoted(causeProofSentences),
 	notStatedSentences,
 	youngNodeSentences,
-	refusalSentences,
-	pullLoginSentences,
+	explains(refusalSentences),
+	explains(pullLoginSentences),
 	servingCertSentences,
 	revisionDiffSentences,
 	configVersionSentences,
@@ -221,42 +234,46 @@ var noteWriters = []sentenceWriter{
 	previousFailsSentences,
 	windowSentences,
 	wakeSentences,
-	errorSentences,
-	probeLogSentences,
-	probeFailureSentences,
-	logBurstSentences, sharedBackendSentences, loggedCallSentences,
-	logMissingSentences,
-	nodeWhySentences,
-	calledServiceSentences,
-	missingEnvSentences,
-	createErrorSentences,
+	explains(errorSentences),
+	explains(probeLogSentences),
+	explains(probeFailureSentences),
+	logBurstSentences, sharedBackendSentences, explains(loggedCallSentences),
+	explains(logMissingSentences),
+	gatewaySentences,
+	slowSentences,
+	explains(nodeWhySentences),
+	explains(calledServiceSentences),
+	explains(missingEnvSentences),
+	explains(createErrorSentences),
 	buildUpSentences,
-	targetPortSentences,
-	missingServiceSentences,
-	readinessFlapSentences,
-	usageSentences,
+	explains(targetPortSentences),
+	explains(serverConfigSentences),
+	explains(missingServiceSentences),
+	explains(readinessFlapSentences),
+	usageSentences, releaseNumberSentences,
+	claimQuotaSentences,
 	volumeInodeSentences,
 	volumeCrashSentences,
 	nodeOOMSentences,
-	archSentences,
-	ipExhaustedSentences,
-	agentQuoteSentences,
-	preemptedSentences,
-	graceKillSentences,
+	explains(archSentences),
+	explains(ipExhaustedSentences),
+	explains(agentQuoteSentences),
+	explains(preemptedSentences),
+	explains(graceKillSentences),
 	memorySentences,
 	sizingSentences,
 	evictionSentences,
 	howFailedSentences,
-	livenessStartSentences,
-	livenessCascadeSentences,
-	throttleSentences,
+	explains(livenessStartSentences),
+	explains(livenessCascadeSentences),
+	explains(throttleSentences),
 	baselineSentences,
 	jobRunSentences,
 	scaledZeroSentences,
 	provisionSentences,
-	provisionerSentences,
-	claimClassSentences,
-	schedulerSentences,
+	explains(provisionerSentences),
+	explains(claimClassSentences),
+	explains(schedulerSentences),
 	fitSentences,
 	autoscalerSentences,
 	consequenceSentences,
@@ -356,18 +373,9 @@ func fill(msg *notification.Message, marker string, sentences []sentence) {
 		}
 	}
 	msg.Title = texts[0]
-	msg.Short = marker + " " + shortOf(sentences[0])
+	msg.Short = shortText(*msg, sentences)
 	msg.Note = note
 	msg.Doc = docOf(*msg, marker, sentences)
-}
-
-// shortOf is the lead as the message's Short says it.
-func shortOf(lead sentence) string {
-	text := lead.text
-	if swap := lead.shortSwap; swap[0] != "" {
-		text = settleStop(strings.Replace(text, swap[0], swap[1], 1))
-	}
-	return plainQuotes(text)
 }
 
 // previousPart is the part of the sentence before i, or the lead.

@@ -79,6 +79,7 @@ var schedulerNamers = []schedulerNamer{
 				"constraints (missing required label)")
 		},
 		named: (*view).spreadOwner},
+	downNodeNamer,
 	{ // A node is cordoned and the rest have no room: the cordon is what
 		// left the pod without a place.
 		mode: ModeNamedByScheduler + ".CordonedNode",
@@ -320,7 +321,7 @@ func (v *view) cordonedNodes(
 			continue
 		}
 		cordoned++
-		if v.cordonWouldFit(pod, node) {
+		if v.cordonWouldFit(pod, node) && !isControlPlane(node) {
 			out = append(out, id)
 		}
 	}
@@ -328,6 +329,20 @@ func (v *view) cordonedNodes(
 		return nil
 	}
 	return out
+}
+
+// isControlPlane reports a node that runs the control plane. Many
+// clusters keep it cordoned for good, so its cordon is how the cluster is
+// built, not what took a pod's place away.
+func isControlPlane(node inventory.Entity) bool {
+	labels, _ := kube.NodeLabels(node, "")
+	for _, role := range []string{"control-plane", "master"} {
+		if _, ok := labels["node-role.kubernetes.io/"+role]; ok ||
+			labels["kubernetes.io/role"] == role {
+			return true
+		}
+	}
+	return false
 }
 
 // unschedulableCount is how many nodes the verdict says were

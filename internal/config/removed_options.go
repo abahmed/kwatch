@@ -3,7 +3,8 @@ package config
 import (
 	"fmt"
 	"os"
-	"sort"
+
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // removedProviderOptions lists provider options that no longer change
@@ -33,17 +34,10 @@ func removedOptionWarnings(cfg *Config) []string {
 	if cfg.ClusterCheckins != nil || os.Getenv(clusterCheckinsEnv) != "" {
 		warnings = append(warnings, removedCheckinsNotice)
 	}
-	providers := make([]string, 0, len(removedProviderOptions))
-	for name := range removedProviderOptions {
-		providers = append(providers, name)
-	}
-	sort.Strings(providers)
-	for _, name := range providers {
-		settings, ok := cfg.Alert[name]
-		if !ok {
-			continue
-		}
-		for _, option := range removedProviderOptions[name] {
+	for _, name := range sortedProviderNames(cfg) {
+		settings := cfg.Alert[name]
+		for _, option := range removedProviderOptions[catalog.TypeOf(
+			name)] {
 			if _, set := settings[option]; set {
 				warnings = append(warnings, fmt.Sprintf(
 					"alert.%s.%s is deprecated and ignored: incident "+

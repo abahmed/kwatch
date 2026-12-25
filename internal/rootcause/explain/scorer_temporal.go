@@ -30,14 +30,15 @@ func (v *view) candidateStart(c *candidate) timeValue {
 
 // startOf is when id went wrong: its earliest unhealthy finding or its
 // earliest change in the window. A zone or node pool has no findings
-// of its own; it went wrong when its first node broke.
+// of its own; it went wrong when its first node broke. An edit that
+// cannot have broken it (see inertEdit) dates nothing.
 func (v *view) startOf(id inventory.EntityID) timeValue {
 	start := v.earliestSince([]inventory.EntityID{id})
 	if id.Kind == kube.KindZone || id.Kind == kube.KindNodePool {
 		start = v.groupStart(id)
 	}
 	for _, change := range v.changesOf(id) {
-		if changeMode(change) != ModeScaled {
+		if changeMode(change) != ModeScaled && !v.inertEdit(change) {
 			start = start.earlier(change.At)
 		}
 	}
@@ -138,10 +139,18 @@ func scoreTemporal(v *view, c *candidate) outcome {
 	if v.observedAtStart(cause.t) && v.predatesStart(first.t) {
 		return outcome{}
 	}
+	if c.id.Kind == kindClusterDNS && v.lookupsNamedServices(effects) {
+		// The names exist, so the DNS failed them: it was failing when
+		// they did, and only its probe came later.
+		return outcome{}
+	}
 	if cause.t.After(first.t.Add(TemporalSlack)) {
 		return outcome{weight: -TemporalAfter,
 			code: rootcause.ProofBeganAfter,
 			text: "it began after the failures it would explain"}
+	}
+	if v.onlyEditBefore(c, first) {
+		return outcome{}
 	}
 	return outcome{weight: TemporalBefore,
 		code: rootcause.ProofBeganBefore,

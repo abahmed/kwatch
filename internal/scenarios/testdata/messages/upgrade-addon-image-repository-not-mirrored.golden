@@ -1,13 +1,16 @@
 10:06:15 settled
-🟠 coredns in kube-system (prod-eu-1): the new version (coredns:v1.11.3) keeps failing; the previous version (coredns:v1.11.1) is still serving. It fails with "Failed to pull image "registry.k8s.io/coredns/coredns:v1.11.3": failed to resolve reference: failed to do request: Head…". Fix: change the image of container app in deployment/coredns. To see why the container cannot start, run kubectl describe pods coredns- -n kube-system
+🟠 coredns in kube-system (prod-eu-1): the new version (coredns:v1.11.3) keeps failing; the previous version (coredns:v1.11.1) is still serving. Only change in revision 2: image registry.example.com/mirror/coredns:v1.11.1 → registry.k8s.io/coredns/coredns:v1.11.3; pods cannot pull the image since. It fails with "Failed to pull image "registry.k8s.io/coredns/coredns:v1.11.3": failed to resolve reference: failed to do request: Head…". Fix: change the image of container app in deployment/coredns. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/coredns -n kube-system --to-revision=1
+Proof: the previous revision ran healthy for 65 minutes before the change.
 🟠 coredns in kube-system (prod-eu-1): the new version (coredns:v1.11.3) keeps failing; the previous version (coredns:v1.11.1) is still serving.
 | 🟠 **coredns** in **kube-system** (**prod-eu-1**): the new version (coredns:v1.11.3) keeps failing; the previous version (coredns:v1.11.1) is still serving.
+| Only change in revision 2: image registry.example.com/mirror/coredns:v1.11.1 → registry.k8s.io/coredns/coredns:v1.11.3; pods cannot pull the image since.
 | It fails with
 | ```
 | Failed to pull image "registry.k8s.io/coredns/coredns:v1.11.3": failed to resolve reference: failed to do request: Head…
 | ```
 | Fix: change the image of container app in deployment/coredns.
-| To see why the container cannot start, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl describe pods coredns- -n kube-system
+| kubectl rollout undo deployment/coredns -n kube-system --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 65 minutes before the change.*

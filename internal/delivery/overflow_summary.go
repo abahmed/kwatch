@@ -198,7 +198,7 @@ func (m *Manager) flushOverflowSummary(
 	ctx context.Context, entry *providerEntry,
 ) {
 	defer m.markBusy()()
-	name := entry.provider.Name()
+	name := entry.label()
 	state, text := m.takeOverflowSummary(name)
 	if text == "" {
 		return
@@ -242,7 +242,7 @@ func (m *Manager) maybeFlushOverflowSummary(
 	m.pacer.mu.Lock()
 	var since time.Time
 	pending := false
-	if state := m.pacer.summaries[entry.provider.Name()]; state != nil {
+	if state := m.pacer.summaries[entry.label()]; state != nil {
 		since, pending = state.since, state.total > 0
 	}
 	m.pacer.mu.Unlock()
@@ -260,7 +260,7 @@ func (m *Manager) maybeFlushOverflowSummary(
 func (m *Manager) hasOverflowSummary(entry providerEntry) bool {
 	m.pacer.mu.Lock()
 	defer m.pacer.mu.Unlock()
-	state := m.pacer.summaries[entry.provider.Name()]
+	state := m.pacer.summaries[entry.label()]
 	return state != nil && state.total > 0
 }
 

@@ -1,0 +1,15 @@
+10:06:15 settled
+🟠 service-b in shop (prod-eu-1) is still pulling its image. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in shop: service-b was created at 10:02 UTC. To see the pods' state and events, run kubectl describe pods service-b- -n shop
+🟠 service-b in shop (prod-eu-1) is still pulling its image.
+| 🟠 **service-b** in **shop** (**prod-eu-1**) is still pulling its image.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| In the last 30 minutes in shop: **service-b** was created at 10:02 UTC.
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods service-b- -n shop
+| ```
+10:07:00 material change
+🟠 service-b in shop (prod-eu-1) now has no ready replicas (0 of 1). It is now also affecting Helm release service-b: it has failed to install at revision 1.
+🟠 service-b in shop (prod-eu-1) now has no ready replicas (0 of 1).
+| 🟠 **service-b** in **shop** (**prod-eu-1**) now has no ready replicas (0 of 1).
+| It is now also affecting Helm release service-b: it has failed to install at revision 1.

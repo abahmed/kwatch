@@ -145,6 +145,27 @@ func TestCrashLogRoundReadsAFirstCrashOnceAcrossItsRestart(t *testing.T) {
 		"the next crash is a new run")
 }
 
+// A container stopped between two restarts is read as its current run: the
+// kubelet no longer has the run before it.
+func TestCrashLogRoundReadsTheRunThatJustEnded(t *testing.T) {
+	r := newJobRig(t, true)
+	id := kube.ContainerID(testNamespace, "job-1", "app")
+	r.apply(t, id, map[string]inventory.Value{
+		kube.AttrRestarts:     inventory.Number(1),
+		kube.AttrState:        inventory.Text("terminated"),
+		kube.AttrStateReason:  inventory.Text("Error"),
+		kube.AttrExitCode:     inventory.Number(1),
+		kube.AttrFinished:     inventory.Time(fixedTime()),
+		kube.AttrLastExitCode: inventory.Number(1),
+		kube.AttrLastFinished: inventory.Time(
+			fixedTime().Add(-time.Minute)),
+	})
+
+	r.round.Round(context.Background())
+
+	assert.Equal(t, []bool{false}, r.previous)
+}
+
 // restarted sets container id running again after its restarts-th
 // restart, its last run having failed at finished.
 func (r *jobRig) restarted(

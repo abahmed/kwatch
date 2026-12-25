@@ -9,20 +9,19 @@ func (m *Manager) VerifyAll(ctx context.Context) map[string]error {
 	result := make(map[string]error)
 	m.mu.Lock()
 	generation := m.currentGenerationLocked()
-	providers := make([]Provider, 0)
+	providers := make([]providerEntry, 0)
 	if generation != nil {
-		providers = make([]Provider, 0, len(generation.order))
+		providers = make([]providerEntry, 0, len(generation.order))
 		for _, name := range generation.order {
-			providers = append(providers,
-				generation.entries[name].provider)
+			providers = append(providers, generation.entries[name])
 		}
 	}
 	m.mu.Unlock()
-	for _, provider := range providers {
-		if v, ok := provider.(Verifier); ok {
-			result[provider.Name()] = v.Verify(ctx)
+	for _, entry := range providers {
+		if v, ok := entry.provider.(Verifier); ok {
+			result[entry.label()] = v.Verify(ctx)
 		} else {
-			result[provider.Name()] = nil // no verifier = skip
+			result[entry.label()] = nil // no verifier = skip
 		}
 	}
 	return result

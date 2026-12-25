@@ -224,3 +224,13 @@ func TestSlackLongAnnouncementStaysWithinSlackLimits(t *testing.T) {
 	require.True(t, strings.HasSuffix(firstText(recorder.posts[0].blocks),
 		"..."))
 }
+
+// swapMarker replaces the status marker text starts with.
+func swapMarker(text, marker string) string {
+	for _, old := range notification.Markers() {
+		if strings.HasPrefix(text, old) {
+			return marker + strings.TrimPrefix(text, old)
+		}
+	}
+	return text
+}

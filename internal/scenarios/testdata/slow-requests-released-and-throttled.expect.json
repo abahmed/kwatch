@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-released-and-throttled",
+  "description": "A new image is rolled out and its pods are throttled at their CPU limit; requests are slow.",
+  "root": "deployment/shop/quotes",
+  "tier": "digest",
+  "maxMessages": 2
+}

@@ -5,7 +5,8 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
-// modalRows blame a Secret or ConfigMap that is missing or was edited.
+// modalRows blame an object that is missing or was edited, such as a
+// Secret, a ConfigMap or a volume claim.
 // What is wrong with it depends on the mode that matched, so the words
 // follow the mode, not the row.
 var modalRows = map[string]bool{
@@ -14,6 +15,17 @@ var modalRows = map[string]bool{
 	explain.RuleRunConfigMapMissingOrChanged: true,
 	explain.RuleRunSecretMissingOrChanged:    true,
 	explain.RuleRegistryRefuses:              true,
+	claimRow:                                 true,
+}
+
+// claimRow is the row that blames a volume claim. In the modes modalWords
+// does not know, the claim exists and "cannot be used".
+const claimRow = "claim-not-usable"
+
+// claimMissing reports a cause that blames a volume claim nobody created.
+func claimMissing(cause *rootcause.CauseRecord) bool {
+	return cause != nil && cause.Rule == claimRow &&
+		cause.Mode.Within(explain.ModeMissing)
 }
 
 // modalWords say what is wrong with the object a modal row blames. A

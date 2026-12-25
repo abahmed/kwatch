@@ -1,0 +1,15 @@
+{
+  "name": "other-config-edit-than-the-one-before",
+  "description": "A Secret rotation crashes a Deployment that a ConfigMap edit had crashed two days before.",
+  "root": "configmap/shop/checkout-flags",
+  "otherRoots": [
+    "secret/shop/checkout-keys"
+  ],
+  "tier": "notify",
+  "maxMessages": 5,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

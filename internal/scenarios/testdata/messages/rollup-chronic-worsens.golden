@@ -1,6 +1,6 @@
 10:02:15 roll-up
-🟠 kwatch (prod-eu-1) found two new problems at the same time. api and worker in shop keep crashing. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems at the same time.
+🟠 kwatch (prod-eu-1) found two new problems at the same time. api and worker in shop keep crashing: "panic: connection refused". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: api in shop and worker in shop.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**
@@ -12,7 +12,7 @@
 🟠 api in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: connection refused". Its last run lasted ten seconds.
 Related alerts: 1 not-ready pod
 To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
-🟠 api in shop (prod-eu-1) keeps crashing.
+🟠 api in shop (prod-eu-1) keeps crashing. It fails with "panic: connection refused".
 | 🟠 **api** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `panic: connection refused`.

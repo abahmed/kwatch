@@ -1,0 +1,12 @@
+10:06:16 settled
+🟠 db in shop (prod-eu-1) was scaled to 0 replicas at 10:05 UTC, so calls to it fail. The replicas were scaled from 1 to 0. api fails calling service db with "error: cannot connect to db:8080". Affected: api. Fix: scale up deployment/db (now 0 replicas). To see the rollout state, run kubectl rollout status deployment/db -n shop
+🟠 db in shop (prod-eu-1) was scaled to 0 replicas at 10:05 UTC, so calls to it fail.
+| 🟠 db in **shop** (**prod-eu-1**) was scaled to 0 replicas at 10:05 UTC, so calls to it fail.
+| The replicas were scaled from 1 to 0.
+| **api** fails calling service db with `error: cannot connect to db:8080`.
+| Affected: **api**.
+| Fix: scale up deployment/db (now 0 replicas).
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/db -n shop
+| ```

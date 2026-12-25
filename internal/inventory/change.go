@@ -23,6 +23,9 @@ type Change struct {
 	// Revision is the object's revision after the change: a Deployment
 	// revision, a controller revision, a generation or a data hash.
 	Revision string
+	// Was is the data hash before the edit, for an object whose Revision
+	// is one: an edit back to it is seen without keeping a value.
+	Was string `json:",omitempty"`
 	// Cause is the kubernetes.io/change-cause annotation after the
 	// change, when the person or tool that made it recorded one:
 	// "bump api to 2.4 for the service-b fix". Empty when unset.

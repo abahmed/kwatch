@@ -1,6 +1,10 @@
 package delivery
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/abahmed/kwatch/internal/provider/catalog"
+)
 
 // sanitizeFallbackCycles disables the first fallback that closes a cycle.
 // Fallback delivery is intentionally single-hop, but rejecting the cycle in
@@ -23,7 +27,7 @@ func sanitizeFallbackCycles(entries []providerEntry) []string {
 				if current == start {
 					entries[index].fallbackName = ""
 					disabled = append(disabled,
-						entries[index].provider.Name())
+						entries[index].label())
 				}
 				break
 			}
@@ -43,4 +47,14 @@ func (entry providerEntry) lookupName() string {
 		return strings.ToLower(entry.catalogName)
 	}
 	return strings.ToLower(entry.provider.Name())
+}
+
+// label is how the channel is named in logs, metrics and the record of
+// what was sent, and the key of its pace and its saved threads: the
+// provider's own name, then the channel's label ("Slack/customer-a").
+func (entry providerEntry) label() string {
+	if label := catalog.LabelOf(entry.catalogName); label != "" {
+		return entry.provider.Name() + "/" + label
+	}
+	return entry.provider.Name()
 }

@@ -29,33 +29,35 @@ type store struct {
 
 func newStore() *store { return &store{records: map[string]*record{}} }
 
-// observe notes a sighting. fresh is true when the alert is new or its
-// status changed; known is true when a record existed before.
+// observe notes a sighting. fresh is true when the alert is new, its
+// status changed, or it fired again after an end kwatch never heard of.
 func (s *store) observe(
 	key, status string, startsAt, now time.Time, matched bool,
-) (fresh, known bool) {
+) (fresh bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.prune(now)
 	r, ok := s.records[key]
 	if ok && now.Sub(r.lastSeen) >= recordTTL {
 		ok = false
 	}
 	if !ok {
+		s.prune(now)
 		s.records[key] = &record{status: status, startsAt: startsAt,
 			lastSeen: now, matched: matched}
-		return true, false
+		return true
 	}
-	r.lastSeen = now
+	again := status == StatusFiring && startsAt.After(r.lastSeen)
+	r.startsAt, r.lastSeen = startsAt, now
 	became := matched && !r.matched
 	r.matched = matched
 	if r.status == status {
 		// Unmatched before and matched now (the inventory caught up):
-		// deliver it once.
-		return became, true
+		// deliver it once. A start later than the last sighting is
+		// another firing, whose predecessor's end was lost.
+		return became || again
 	}
 	r.status = status
-	return true, true
+	return true
 }
 
 // forget drops a record, so the alert's next sighting is new.
@@ -73,6 +75,7 @@ func (s *store) has(key string, now time.Time) bool {
 	return ok && now.Sub(r.lastSeen) < recordTTL
 }
 
+// prune makes room for one new record.
 func (s *store) prune(now time.Time) {
 	if len(s.records) < maxRecords {
 		return

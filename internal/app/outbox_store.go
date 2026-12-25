@@ -79,6 +79,9 @@ func (o outboxStore) WriteOutbox(
 // /health reports.
 func attachOutbox(deps *serverDeps, state *storage.Store) {
 	deps.deliveryManager.OnOutboxSick(reportOutboxSick(deps))
+	if deps.replicas != nil {
+		deps.deliveryManager.SetBarrier(deps.replicas)
+	}
 	err := deps.deliveryManager.AttachOutbox(deliveryOutbox(deps, state))
 	if err == nil {
 		return

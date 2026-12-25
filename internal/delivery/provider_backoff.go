@@ -120,7 +120,7 @@ func (p *sendPacer) blockedUntil(provider string) time.Time {
 // marks the provider rejecting only when it is not about one payload (see
 // rejectionMarksProvider).
 func (m *Manager) recordProviderFailure(entry *providerEntry, err error) {
-	name := entry.provider.Name()
+	name := entry.label()
 	now := m.nowTime()
 	if wait, limited := serverRetryAfter(err); limited {
 		if wait <= 0 {
@@ -156,7 +156,7 @@ func (m *Manager) recordProviderFailure(entry *providerEntry, err error) {
 
 // recordProviderSuccess ends an outage.
 func (m *Manager) recordProviderSuccess(entry *providerEntry) {
-	m.pacer.recordRecovery(entry.provider.Name())
+	m.pacer.recordRecovery(entry.label())
 	m.setProviderHealth(entry, "", nil)
 }
 

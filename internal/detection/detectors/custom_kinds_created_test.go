@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -45,6 +46,31 @@ func TestCustomServingRequestYoungerThanTheGraceWaits(t *testing.T) {
 	assert.Empty(t, got.Findings)
 	assert.Equal(t, DefaultServingApproval-5*time.Minute,
 		got.RecheckAfter)
+}
+
+// A kubelet asks again while nobody approves; that is one problem per
+// node, and the oldest request tells it.
+func TestCustomRepeatedServingRequestsOfANodeAreOneProblem(t *testing.T) {
+	m := newTestModel()
+	put := func(name, node string, age time.Duration) inventory.EntityID {
+		return customEntity(m, "certificatesigningrequest", "", name,
+			map[string]inventory.Value{
+				kube.AttrSignerName:        inventory.Text(kubeletServingSigner),
+				kube.AttrCertificateIssued: inventory.Bool(false),
+				kube.AttrRequestingNode:    inventory.Text(node),
+				kube.AttrCreated:           inventory.Time(t0.Add(-age)),
+			})
+	}
+	oldest := put("csr-9", "n1", time.Hour)
+	repeat := put("csr-1", "n1", 40*time.Minute)
+	other := put("csr-2", "n2", 40*time.Minute)
+
+	got := evaluate(Custom{}, m, t0, oldest, nil).Findings
+	require.Len(t, got, 1)
+	assert.Contains(t, got[0].Evidence,
+		detection.Evidence{Label: "node", Value: "n1"})
+	assert.Empty(t, evaluate(Custom{}, m, t0, repeat, nil).Findings)
+	assert.Len(t, evaluate(Custom{}, m, t0, other, nil).Findings, 1)
 }
 
 func createdClaim(

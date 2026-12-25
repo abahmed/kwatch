@@ -1,13 +1,16 @@
 10:12:35 settled
-🟠 api in shop (prod-eu-1) keeps failing its liveness check (connection refused), so the kubelet keeps restarting it because its probe checks a port the container does not listen on. The 10:10 UTC release changed the livenessProbe from http /healthz :8080 every 10s, timeout 1s, 3 failures to http /healthz :8081 every 10s, timeout 1s, 3 failures. The apps that use it failed soon after it changed. Fix: set the liveness probe of container app in deployment/api to a port the app listens on (now 8081). To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): rollout 2 restarted 4 times in its first 2 minutes; rollout 1 did not restart. Only change in revision 2: liveness probe http /healthz :8080 every 10s, timeout 1s, 3 failures → http /healthz :8081 every 10s, timeout 1s, 3 failures; pods restarting more than before since. The apps that use it failed soon after it changed. Fix: set the liveness probe of container app in deployment/api to a port the app listens on (now 8081).
+Related alerts: 2 crash loops
+Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
 Proof: both replicas fail, on 2 nodes.
-🟠 api in shop (prod-eu-1) keeps failing its liveness check (connection refused), so the kubelet keeps restarting it because its probe checks a port the container does not listen on.
-| 🟠 **api** in **shop** (**prod-eu-1**) keeps failing its liveness check (connection refused), so the kubelet keeps restarting it because its probe checks a port the container does not listen on.
-| The 10:10 UTC release changed the livenessProbe from http /healthz :8080 every 10s, timeout 1s, 3 failures to http /healthz :8081 every 10s, timeout 1s, 3 failures.
+🟠 api in shop (prod-eu-1): rollout 2 restarted 4 times in its first 2 minutes; rollout 1 did not restart. It changed the liveness probe.
+| 🟠 **api** in **shop** (**prod-eu-1**): rollout 2 restarted 4 times in its first 2 minutes; rollout 1 did not restart.
+| Only change in revision 2: liveness probe http /healthz :8080 every 10s, timeout 1s, 3 failures → http /healthz :8081 every 10s, timeout 1s, 3 failures; pods restarting more than before since.
 | The apps that use it failed soon after it changed.
 | Fix: set the liveness probe of container app in deployment/api to a port the app listens on (now 8081).
-| To see the rollout state, run
+| Related alerts: 2 crash loops
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
 | *Proof: both replicas fail, on 2 nodes.*

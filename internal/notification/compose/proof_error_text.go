@@ -22,6 +22,10 @@ var pullNoise = regexp.MustCompile(`^(?i:back-off) pulling image `)
 // lead the error belongs to one of the group's nodes, not to the zone or
 // pool the sentence is about.
 func errorIntro(f caseFacts) string {
+	if _, ok := refusingStoreLead(f); ok {
+		// The sentence is about the store; the error is a caller's.
+		return "They fail with"
+	}
 	if leadIsGroup(f) {
 		if f.lead.Entity.Kind == kube.KindNode {
 			return "One of its nodes reports"
@@ -44,7 +48,26 @@ func errorVerb(id inventory.EntityID) string {
 // the pod wrote, full stop included; the quote runes (see quotes.go) tell
 // the renderers where it ends, whatever double quotes it holds.
 func quoted(text string) string {
-	return markQuote(clip(text))
+	if cut := clip(text); cut != text {
+		// The words of a wrapped call that say nothing must not push
+		// out the ones that do.
+		return markQuote(clip(afterUnknownCall(text)))
+	}
+	return markQuote(text)
+}
+
+// unknownCall is what gRPC puts before an error it has no code for.
+const unknownCall = "rpc error: code = Unknown desc = "
+
+// afterUnknownCall is the end of text that follows the last unknownCall,
+// or all of it.
+func afterUnknownCall(text string) string {
+	if i := strings.LastIndex(text, unknownCall); i >= 0 {
+		if rest := strings.TrimSpace(text[i+len(unknownCall):]); rest != "" {
+			return rest
+		}
+	}
+	return text
 }
 
 func lastLine(lines []string) string {

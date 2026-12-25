@@ -43,7 +43,7 @@ func (l Log[T]) Append(entity string, at time.Time, value T) error {
 	if err != nil {
 		return err
 	}
-	return l.store.update(func(tx *bolt.Tx) error {
+	return l.store.update(func(tx writeTx) error {
 		bucket := tx.Bucket([]byte(l.bucket))
 		seq, err := bucket.NextSequence()
 		if err != nil {

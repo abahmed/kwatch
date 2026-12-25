@@ -1,0 +1,11 @@
+{
+  "name": "web-readiness-coupled-dependency-empties-service",
+  "description": "Every app pod's readiness probe checks a backend; the backend outage makes all app pods NotReady and empties their Service.",
+  "root": "deployment/shop/backend",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api"
+  ],
+  "tail": "10m0s"
+}

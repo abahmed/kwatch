@@ -16,6 +16,16 @@ var helmRowCases = []rowCase{
 		pods := helmCase(f, detection.ModeHelmReleaseFailed, 2, 3)
 		return containerOf(pods[0])
 	}, want: "helmrelease/shop/service-b"},
+	{row: RuleHelmReleaseWaited, build: func(f *fixture) inventory.EntityID {
+		release := kube.HelmReleaseID("shop", "service-b")
+		pods := f.workload("shop", "service-b", 1)
+		f.setAttrs(pods[0], attrs{kube.AttrCreated: inventory.Time(t0)})
+		f.relate(inventory.CoreID(kube.KindDeployment, "shop",
+			"service-b"), inventory.DeployedBy, release)
+		f.fail(pods[0], detection.ModePendingPull, failingH, 5, "")
+		f.fail(release, detection.ModeHelmReleaseFailed, failingH, 6, "")
+		return release
+	}, want: "pod/shop/service-b-1-0"},
 }
 
 // helmCase deploys release service-b in shop with Deployment service-b,

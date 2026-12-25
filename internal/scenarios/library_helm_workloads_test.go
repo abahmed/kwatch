@@ -16,7 +16,8 @@ import (
 func helmWorkloadScenarios() []scenario {
 	return []scenario{helmUpgradeBreaksWorkload(),
 		helmUpgradeFailsBesideOtherCrash(),
-		helmUpgradeFailsAfterCrash()}
+		helmUpgradeFailsAfterCrash(), helmGivesUpOnSlowPull(),
+		helmInstallGivesUpOnSlowPull()}
 }
 
 // helmUpgradeBreaksWorkload: revision 12 of release service-b rolls out

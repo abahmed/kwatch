@@ -45,7 +45,7 @@ func (k Keyed[T]) PutUntil(key string, value T, expires time.Time) error {
 	if err != nil {
 		return err
 	}
-	return k.store.update(func(tx *bolt.Tx) error {
+	return k.store.update(func(tx writeTx) error {
 		k.store.touch(k.bucket)
 		return tx.Bucket([]byte(k.bucket)).Put([]byte(key), data)
 	})
@@ -83,7 +83,7 @@ func (k Keyed[T]) DeleteMany(keys []string) error {
 	if len(keys) == 0 {
 		return nil
 	}
-	return k.store.update(func(tx *bolt.Tx) error {
+	return k.store.update(func(tx writeTx) error {
 		k.store.touch(k.bucket)
 		bucket := tx.Bucket([]byte(k.bucket))
 		for _, key := range keys {
@@ -139,7 +139,7 @@ func (k Keyed[T]) decode(data []byte) (T, bool) {
 // where a lost value is better than a permanent hole, such as the outbox.
 func (k Keyed[T]) PurgeCorrupt() ([]string, error) {
 	var removed []string
-	err := k.store.update(func(tx *bolt.Tx) error {
+	err := k.store.update(func(tx writeTx) error {
 		bucket := tx.Bucket([]byte(k.bucket))
 		var bad [][]byte
 		err := bucket.ForEach(func(key, data []byte) error {

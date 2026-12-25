@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"slices"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -15,11 +17,12 @@ import (
 // readiness without any fault of their own.
 const LinkNodeAgent LinkType = "node-agent"
 
-// Event-only modes: a mount or attach the kubelet or the attach-detach
-// controller reported failing, named by the event reason.
+// Event-only modes: a sandbox, mount or attach the kubelet or the
+// attach-detach controller reported failing, named by the event reason.
 const (
-	modeFailedMount  detection.Mode = "FailedMount"
-	modeFailedAttach detection.Mode = "FailedAttachVolume"
+	modeFailedSandbox detection.Mode = "FailedCreatePodSandBox"
+	modeFailedMount   detection.Mode = "FailedMount"
+	modeFailedAttach  detection.Mode = "FailedAttachVolume"
 )
 
 // agentCause and agentEffect are the sides every agent row shares.
@@ -34,6 +37,11 @@ var (
 		detection.ModeCrashLoop, detection.ModeCreating,
 		detection.ModeCreateError, detection.ModeRestarting,
 		detection.ModeError}
+	// setupEffectModes are how a pod shows that its node's agents did not
+	// set it up, when its own error says so: also placed and still
+	// Pending, or refused its network.
+	setupEffectModes = append([]detection.Mode{detection.ModePending,
+		detection.ModeNetwork, modeFailedSandbox}, agentEffectModes...)
 )
 
 // agentRows blame a failing node agent for the pods on its node.
@@ -53,7 +61,7 @@ var agentRows = []Row{
 		Link: LinkNodeAgent,
 		Effect: Side{Kind: kube.KindPod, Signal: SignalNodeAgent,
 			Modes: append([]detection.Mode{modeFailedMount,
-				modeFailedAttach}, agentEffectModes...)},
+				modeFailedAttach}, setupEffectModes...)},
 		Prior: 0.65,
 	},
 	{
@@ -66,7 +74,7 @@ var agentRows = []Row{
 		Effect: Side{Kind: kube.KindPod, Signal: SignalNodeAgent,
 			Modes: append([]detection.Mode{modeFailedMount,
 				modeFailedAttach, detection.ModeNetworkCNINotReady},
-				agentEffectModes...)},
+				setupEffectModes...)},
 		Prior: 0.65,
 	},
 }
@@ -96,35 +104,48 @@ func (v *view) agentHops(pod inventory.EntityID) []hop {
 
 // nodeAgent reports a pod of a DaemonSet other than the failing pod's
 // own workload that serves its node: any DaemonSet of kube-system, or a
-// DaemonSet of another namespace that runs on every node.
+// DaemonSet of another namespace that runs on every node of its kind.
 func (v *view) nodeAgent(pod, own inventory.EntityID) bool {
 	top := rootcause.TopOwner(v.s.Model, pod)
 	if top.Kind != kube.KindDaemonSet || top == own {
 		return false
 	}
-	return pod.Namespace == "kube-system" || v.runsOnEveryNode(top)
+	return pod.Namespace == "kube-system" || v.runsOnEveryNode(top, pod)
 }
 
 // runsOnEveryNode reports a DaemonSet with a pod on each of at least
-// two nodes of the cluster: one that serves every node, as an agent
-// does, and not a workload that happens to be a DaemonSet.
-func (v *view) runsOnEveryNode(ds inventory.EntityID) bool {
-	nodes := v.s.Model.Entities(kube.KindNode)
-	if len(nodes) < 2 {
-		return false
-	}
+// two nodes: all nodes of the cluster, or all of the pool or zone of the
+// pod's own node, as an agent for one kind of node has. It serves its
+// nodes and is not a workload that happens to be a DaemonSet.
+func (v *view) runsOnEveryNode(ds, pod inventory.EntityID) bool {
 	hosting := map[inventory.EntityID]bool{}
-	for _, pod := range v.s.Model.Related(ds, inventory.OwnedBy,
+	for _, other := range v.s.Model.Related(ds, inventory.OwnedBy,
 		inventory.Incoming) {
-		for _, node := range v.s.Model.Related(pod, inventory.RunsOn,
+		for _, node := range v.s.Model.Related(other, inventory.RunsOn,
 			inventory.Outgoing) {
 			hosting[node] = true
 		}
 	}
-	for _, node := range nodes {
-		if !hosting[node] {
-			return false
+	if hostsAll(hosting, v.s.Model.Entities(kube.KindNode)) {
+		return true
+	}
+	for _, node := range v.s.Model.Related(pod, inventory.RunsOn,
+		inventory.Outgoing) {
+		for _, group := range v.s.Model.Related(node, inventory.PartOf,
+			inventory.Outgoing) {
+			if isTopology(group) && hostsAll(hosting, v.s.Model.Related(
+				group, inventory.PartOf, inventory.Incoming)) {
+				return true
+			}
 		}
 	}
-	return true
+	return false
+}
+
+// hostsAll reports at least two nodes, all of them in hosting.
+func hostsAll(
+	hosting map[inventory.EntityID]bool, nodes []inventory.EntityID,
+) bool {
+	return len(nodes) > 1 && !slices.ContainsFunc(nodes,
+		func(node inventory.EntityID) bool { return !hosting[node] })
 }

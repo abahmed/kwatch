@@ -12,14 +12,21 @@ import (
 // LinkInjects is a mutating webhook adding what the pod runs.
 const LinkInjects LinkType = "injects"
 
+// ModeOnlyInjector is a mutating webhook configuration that is the only
+// one in the cluster: whatever a template does not name, it added, also
+// when it was edited before kwatch looked.
+const ModeOnlyInjector detection.Mode = "OnlyInjector"
+
 // injectedImageRow blames a mutating webhook configuration that changed
 // just before pods failed to pull an image their workload's template does
-// not name: the webhook added the container. It outranks the registry,
+// not name, or that alone can have added it: the webhook added the
+// container. It outranks the registry,
 // which only refuses what something asked it for.
 var injectedImageRow = Row{
 	Name: RuleWebhookInjectsImage,
 	Cause: Side{Kind: kube.KindMutatingWebhook,
-		Modes: []detection.Mode{ModeSpecChanged, ModeChanged}},
+		Modes: []detection.Mode{ModeSpecChanged, ModeChanged,
+			ModeOnlyInjector}},
 	Link:   LinkInjects,
 	Effect: podSide(detection.ModeImagePull),
 	Prior:  0.85,
@@ -72,4 +79,14 @@ func (v *view) pullsUntemplatedImage(pod inventory.EntityID) bool {
 		}
 	}
 	return false
+}
+
+// injectorModes is ModeOnlyInjector for the hook a pod's extra image can
+// only have come from.
+func (v *view) injectorModes(link LinkType) []modeHealth {
+	if link != LinkInjects ||
+		len(v.s.Model.Entities(kube.KindMutatingWebhook)) != 1 {
+		return nil
+	}
+	return pseudoFailing(ModeOnlyInjector)
 }

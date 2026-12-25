@@ -1,0 +1,7 @@
+{
+  "name": "cronjob-stopped-counting",
+  "description": "A CronJob is never started again: its controller counts too many missed runs.",
+  "root": "cronjob/shop/sync-stock",
+  "tier": "notify",
+  "maxMessages": 1
+}

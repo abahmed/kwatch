@@ -1,0 +1,10 @@
+{
+  "name": "apiserver-measures-normal",
+  "description": "The Kubernetes API is busy and answers in time.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "quiet": true
+}

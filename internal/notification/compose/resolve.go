@@ -219,6 +219,9 @@ func downWord(p incident.Incident) string {
 	if p.Tier == incident.Page && !movedAway(p) {
 		return "down"
 	}
+	if onlySlow(p) {
+		return "slow"
+	}
 	return "failing"
 }
 

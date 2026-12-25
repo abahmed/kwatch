@@ -209,6 +209,7 @@ func gap4bAgentRolloutLoadsAPI() scenario {
 			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 			pool := controlPlanePool(c)
 			ds := g2Daemon(c, "kube-system", "node-inventory", "n1", "n2")
+			dnsTargets(c)
 			c.probe(kube.APIServer, "")
 			c.probe(kube.ClusterDNS, "")
 			c.after(10 * time.Minute)

@@ -1,7 +1,7 @@
 10:03:35 settled
 🟠 service-b in service-b (prod-eu-1) keeps crashing. Cause not found yet: its configuration, node and registry are healthy and unchanged. In the last 30 minutes in service-b: config map service-b-config changed at 10:02 UTC. It fails with "panic: runtime error: invalid memory address or nil pointer dereference
 [signal SIGSEGV] service-b/ledger.(*Entry).Post". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/service-b -c app -n service-b --previous
-🟠 service-b in service-b (prod-eu-1) keeps crashing.
+🟠 service-b in service-b (prod-eu-1) keeps crashing. It fails with "panic: runtime error: invalid memory address or nil pointer dereference [signal SIGSEGV] service-b/ledger.(*Entry).Post".
 | 🟠 **service-b** in **service-b** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its configuration, node and registry are healthy and unchanged.
 | In the last 30 minutes in service-b: config map service-b-config changed at 10:02 UTC.

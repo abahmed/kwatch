@@ -121,9 +121,11 @@ func errorRates(
 			kube.AttrAPIRequestRate, apiErrorShare, reasons.APIServerErrors,
 			"Kubernetes API answers %s of requests with server errors")
 	case kube.ClusterDNS:
-		return shareFinding(ctx, e, "dns-servfail", kube.AttrDNSServfailRate,
-			kube.AttrDNSRequestRate, dnsServfailShare, reasons.CoreDNSServfail,
+		failing := shareFinding(ctx, e, "dns-servfail",
+			kube.AttrDNSServfailRate, kube.AttrDNSRequestRate,
+			dnsServfailShare, reasons.CoreDNSServfail,
 			"Cluster DNS fails %s of lookups with SERVFAIL")
+		return append(withDNSUpstream(e, failing), slowDNS(ctx, e)...)
 	}
 	return nil
 }

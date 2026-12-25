@@ -52,6 +52,8 @@ var fixRules = []fixRule{
 	{fixExact("spec.selector"),
 		"correct the selector of {o} so it matches the pods", valueNow},
 	{fixExact("spec.ports"), "correct the ports of {o}", valuePorts},
+	{fixExact("spec.externalName"),
+		"point {o} at a host that exists", valueNow},
 	{fixExact("spec.rules"), "correct the rules of {o}", valueNow},
 	{fixExact("spec.tls[].secretName"),
 		"renew or replace the TLS secret of {o}", valueNow},

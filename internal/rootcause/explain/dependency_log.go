@@ -68,11 +68,18 @@ func (d Dependency) Label() string {
 // It reports false unless the text says a connection failed and names
 // what it was to: a known client or a host.
 func DependencyIn(text string) (Dependency, bool) {
+	d := dependenciesRead.of(text, readDependency)
+	return d, d.Name != "" || d.Host != ""
+}
+
+var dependenciesRead textMemo[string, Dependency]
+
+func readDependency(text string) Dependency {
 	lower := withoutUserinfo(strings.ToLower(capText(text,
 		dependencyScanMax)))
 	spans := connectionFailure.FindAllStringIndex(lower, -1)
 	if spans == nil || dnsServerFailure.MatchString(lower) {
-		return Dependency{}, false
+		return Dependency{}
 	}
 	failures := newFailureSet(lower, spans)
 	host, port := dependencyHost(lower, failures)
@@ -80,7 +87,7 @@ func DependencyIn(text string) (Dependency, bool) {
 	if port != "" && d.Host != "" {
 		d.Host += ":" + port
 	}
-	return d, d.Name != "" || d.Host != ""
+	return d
 }
 
 // dependencyModes are the pseudo modes of effect's workload when the
@@ -99,8 +106,13 @@ func (v *view) dependencyModes(effect inventory.EntityID) []detection.Mode {
 	}
 	if service, ok := v.dependencyService(d, unit); ok {
 		if v.noReadyEndpoints(service) || v.backendsFailing(service) ||
-			v.backendsSaturated(service) {
+			v.backendsSaturated(service, effect) {
 			// The called-service rows show it with structure.
+			return nil
+		}
+		if named, ok := v.lookedUpService(unit); ok && named == service {
+			// The Service exists and its name did not resolve: that is
+			// the DNS, not the dependency.
 			return nil
 		}
 		return []detection.Mode{ModeDependencyService}

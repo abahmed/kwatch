@@ -12,9 +12,8 @@ import (
 
 const (
 	// AttrProbeLogLine is the last line that names a failure in the
-	// current log of a running container whose probe the application
-	// answers with an HTTP error status. It is quoted, never
-	// interpreted.
+	// current log of a container that runs and does not do its work: its
+	// probe fails, or it is an init container that does not finish.
 	AttrProbeLogLine = "probe.log.line"
 
 	probeLogSource = "probe-log"
@@ -24,7 +23,11 @@ const (
 	// probeRereadRounds is how many rounds (5 minutes) pass before the
 	// log of a container whose probe still fails is read again.
 	probeRereadRounds = 10
-	unhealthyReason   = "Unhealthy"
+	// longInit is how long an init container runs before its log is
+	// read. It is shorter than the wait that reports it as stuck, so the
+	// line is there when the cause is judged.
+	longInit        = 2 * time.Minute
+	unhealthyReason = "Unhealthy"
 )
 
 // CurrentLogReader reads the output of a container's current run.
@@ -55,12 +58,10 @@ func ProbeAnsweredStatus(message string) int {
 	return code
 }
 
-// probePass reads the current log of the running containers whose
-// newest failed probe the application answered with an HTTP error
-// status: the application is up and says it is unwell, and its log
-// usually says why. A probe that got no answer ("connection refused")
-// means nothing listens, which the crash pass covers. Each container is
-// read at most once per probeRereadRounds while its probe fails.
+// probePass reads the current log of the running containers that do not
+// do their work (runsUnwell): the program is up and its log usually says
+// what it waits for. Each container is read at most once per
+// probeRereadRounds while that lasts.
 func (r *CrashLogRound) probePass(
 	ctx context.Context, containers []inventory.EntityID, pass *readPass,
 ) []inventory.Observation {
@@ -72,7 +73,7 @@ func (r *CrashLogRound) probePass(
 	now := r.cfg.Now()
 	var observations []inventory.Observation
 	for _, id := range containers {
-		if !r.probeAnsweredError(id, now) {
+		if !r.runsUnwell(id, now) {
 			observations = append(observations, r.forgetProbe(id, now)...)
 			continue
 		}
@@ -114,8 +115,7 @@ func (r *CrashLogRound) probeDue(id inventory.EntityID) bool {
 	return state.readAt == 0 || r.rounds-state.readAt >= probeRereadRounds
 }
 
-// forgetProbe removes the line of a container whose probe no longer
-// gets an HTTP error status.
+// forgetProbe removes the line of a container that does its work again.
 func (r *CrashLogRound) forgetProbe(
 	id inventory.EntityID, now time.Time,
 ) []inventory.Observation {
@@ -130,14 +130,16 @@ func (r *CrashLogRound) forgetProbe(
 	return []inventory.Observation{ProbeLogObservation(id, now, nil)}
 }
 
-// probeAnsweredError reports a running container whose current log is
-// worth a read: its newest failed probe, within probeLogRecency, got an
-// HTTP error status (the application is up and says it is unwell), or
-// it is not ready and its newest failure is its readiness probe. A
-// container that stays up but is never ready writes why in its own
-// log (a database or cache it cannot reach); without a restart the
-// crash pass never reads it.
-func (r *CrashLogRound) probeAnsweredError(
+// runsUnwell reports a container that is up and does not do its work.
+// Without a restart the crash pass never reads its log, and the log is
+// where it says why (a database or cache it cannot reach). It is one of:
+//   - an init container that keeps running (longInit);
+//   - a container whose newest failed probe, within probeLogRecency, was
+//     answered with an HTTP error status;
+//   - a container that is not ready and whose readiness or startup probe
+//     failed last, answered or not: a program that waits before it
+//     listens is refused.
+func (r *CrashLogRound) runsUnwell(
 	id inventory.EntityID, now time.Time,
 ) bool {
 	e, ok := r.cfg.Model.Entity(id)
@@ -147,6 +149,12 @@ func (r *CrashLogRound) probeAnsweredError(
 	if state, _ := e.Attribute(AttrState); state.Value.AsText() !=
 		"running" {
 		return false
+	}
+	init, _ := e.Attribute(AttrInit)
+	if isInit, _ := init.Value.AsBool(); isInit {
+		started, _ := e.Attribute(AttrStartedAt)
+		since := started.Value.AsTime()
+		return !since.IsZero() && now.Sub(since) >= longInit
 	}
 	var newest inventory.Note
 	for _, note := range r.cfg.Model.Notes(id, now.Add(-probeLogRecency)) {
@@ -161,16 +169,16 @@ func (r *CrashLogRound) probeAnsweredError(
 	ready, known := e.Attribute(AttrReady)
 	isReady, isBool := ready.Value.AsBool()
 	return known && isBool && !isReady &&
-		strings.HasPrefix(newest.Message, readinessFailed)
+		startsFailing.MatchString(newest.Message)
 }
 
-// readinessFailed starts the kubelet's message for a failed readiness
-// probe.
-const readinessFailed = "Readiness probe failed"
+// startsFailing is the kubelet's message for a failed probe of a
+// container that is not serving yet.
+var startsFailing = regexp.MustCompile(`^(Readiness|Startup) probe failed`)
 
 // ProbeLogObservation is what the round records for a running container
-// whose probe gets an HTTP error status: the last line of its current
-// log that names a failure, when there is one.
+// that does not do its work: the last line of its current log that
+// names a failure, when there is one.
 func ProbeLogObservation(
 	id inventory.EntityID, at time.Time, lines []string,
 ) inventory.Observation {

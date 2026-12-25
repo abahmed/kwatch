@@ -38,3 +38,12 @@ func TestScaleIsNotWordedAsARelease(t *testing.T) {
 	assert.Equal(t, "the 10:04 UTC release", changePhrase(rollout,
 		rollout.Entity))
 }
+
+// A Service that is gone was deleted, not changed, also when no workload
+// is known to be hit.
+func TestChangePhraseSaysADeletion(t *testing.T) {
+	db := inventory.CoreID(kube.KindService, "shop", "db")
+
+	assert.Contains(t, changePhrase(inventory.Change{Entity: db,
+		Deleted: true}, db), " deletion")
+}

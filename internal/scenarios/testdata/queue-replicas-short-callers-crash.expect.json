@@ -1,0 +1,12 @@
+{
+  "name": "queue-replicas-short-callers-crash",
+  "description": "Kafka has replicas out of step by its own numbers; its callers crash with the refusal.",
+  "root": "statefulset/shop/orders-db",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

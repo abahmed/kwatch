@@ -16,7 +16,7 @@ import (
 // the removal nobody notices.
 func dependencyRemovedScenarios() []scenario {
 	return []scenario{sharedDependencyRemovedOvernight(),
-		sharedDependencyRemovedUnused()}
+		sharedDependencyRemovedUnused(), calledServiceDeleted()}
 }
 
 // removedCache is the shared cache a scheduled job deletes: Service and
@@ -225,4 +225,41 @@ func removedMorning(
 	c.update(reports.pod(0, "n2"))
 	reports.setReady(1)
 	c.update(reports.objects())
+}
+
+// calledServiceDeleted: someone deletes the Service of db, whose pods
+// are well. Its one caller exits within the second, so its crash, dated
+// in whole seconds, looks older than the deletion, and it words the
+// failed call itself.
+func calledServiceDeleted() scenario {
+	return scenario{
+		expect: g2Exp("called-service-deleted-caller-crashes",
+			"The Service of db is deleted while its pods are well; its "+
+				"one caller crashes at once and says it cannot connect.",
+			"service/shop/db", "notify", "deployment/shop/api",
+			"deployment/shop/db", "node//n1").tail(10 * time.Minute),
+		build: func(c *cluster) {
+			c.list(c.node("n1", "zone-a"))
+			c.list(&corev1.Namespace{ObjectMeta: c.meta("", "shop")})
+			db := c.deployment("shop", "db",
+				"registry.example.com/db:1", 1)
+			api := c.deployment("shop", "api",
+				"registry.example.com/api:1", 1)
+			service := clusterService(c, "shop", "db", 8080)
+			slice := clusterSlice(c, "shop", "db", db.pod(0, "n1"))
+			c.list(db.objects())
+			c.list(api.objects())
+			c.list(db.pod(0, "n1"), api.pod(0, "n1"), service, slice)
+			c.after(5*time.Minute + 300*time.Millisecond)
+			c.remove(service, slice)
+			c.after(400 * time.Millisecond)
+			for i := int32(1); i <= 6; i++ {
+				c.update(api.pod(0, "n1", crashLoop(1, "Error",
+					"error: cannot connect to "+c.n("db")+":8080", i)))
+				api.setReady(0)
+				c.update(api.objects())
+				c.after(40 * time.Second)
+			}
+		},
+	}
 }

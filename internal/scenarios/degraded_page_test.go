@@ -43,7 +43,7 @@ func TestHiddenUpstreamKeepsTheLoudestTier(t *testing.T) {
 		t.Run(s.name, func(t *testing.T) {
 			t.Parallel()
 			log, e, base := replayScenario(t, s.dir, s.name)
-			for _, d := range degradationsOf(log, e) {
+			for _, d := range degradationsOf(log, e, base) {
 				if d.family != family {
 					continue
 				}

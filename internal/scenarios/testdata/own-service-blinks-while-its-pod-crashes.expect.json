@@ -1,0 +1,12 @@
+{
+  "name": "own-service-blinks-while-its-pod-crashes",
+  "description": "The new cache crashes at start and its Service has a backend for a second of each run; web never passes readiness without it.",
+  "root": "deployment/shop/cache",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web",
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

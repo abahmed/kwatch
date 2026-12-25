@@ -59,6 +59,7 @@ func statusTransform(obj any) (any, error) {
 	keepProductName(u, out)
 	keepUsedRefs(u, out)
 	keepRouteSpec(u, out)
+	keepQueueTriggers(u, out)
 	return out, nil
 }
 
@@ -74,6 +75,9 @@ func transformFor(gvr schema.GroupVersionResource) cache.TransformFunc {
 	}
 	if gvr == crdResource {
 		return crdTransform
+	}
+	if isMeshResource(gvr) {
+		return meshTransform
 	}
 	return statusTransform
 }

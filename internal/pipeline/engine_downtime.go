@@ -15,6 +15,8 @@ func (e *Engine) reconcileDowntime() {
 		return
 	}
 	e.storage.reconciled = true
+	e.first.end()
+	e.storage.unread = missedKinds
 	e.announcer.collect.Startup.OpenWindow(e.deps.Clock.Now())
 	e.deps.Incidents.ExtendGrace(e.deps.Clock.Now().Add(restoreGrace))
 	e.deps.Incidents.SettleGrace(e.deps.Clock.Now().Add(restoreSettle))
@@ -28,19 +30,25 @@ func (e *Engine) reconcileDowntime() {
 	e.reportGap(changes)
 }
 
-// applyEdits records the edits made before kwatch started that no
-// change covers (EditedBeforeStart). found are the downtime changes
-// already applied. They are not a gap: the gap report does not list
-// them.
+// applyEdits records the changes made before kwatch started that the
+// cluster still shows and no change covers (missed_changes.go). found
+// are the downtime changes already applied. They are not a gap: the gap
+// report does not list them. A kind that is not listed yet is read back
+// once it is (applyDowntime asks again).
 func (e *Engine) applyEdits(
 	found []inventory.Observation,
 ) []inventory.EntityID {
-	edits := EditedBeforeStart(e.deps.Model, found, e.deps.Synced,
-		e.deps.Clock.Now())
+	due, waiting := splitListed(e.storage.unread, e.deps.Synced)
+	e.storage.unread = waiting
+	if len(due) == 0 {
+		return nil
+	}
+	edits := missed{model: e.deps.Model, diff: e.deps.ReleaseDiff,
+		now: e.deps.Clock.Now()}.of(due, found)
 	if len(edits) == 0 {
 		return nil
 	}
-	klog.InfoS("pipeline: edits made before kwatch started",
+	klog.InfoS("pipeline: changes made before kwatch started",
 		"component", "pipeline", "count", len(edits))
 	return e.apply(edits)
 }

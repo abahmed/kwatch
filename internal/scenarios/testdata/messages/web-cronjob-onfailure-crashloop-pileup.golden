@@ -1,0 +1,13 @@
+10:01:15 settled
+🟠 Cron job sync in batch (prod-eu-1) is failing: scheduled run did not start (due eight hours ago). To see the object's state and events, run kubectl describe cronjob sync -n batch
+🟠 Cron job sync in batch (prod-eu-1) is failing: scheduled run did not start (due eight hours ago).
+| 🟠 Cron job **sync** in **batch** (**prod-eu-1**) is failing: scheduled run did not start (due eight hours ago).
+| To see the object's state and events, run
+| ```
+| kubectl describe cronjob sync -n batch
+| ```
+10:20:00 material change
+🟠 Cron job sync in batch (prod-eu-1) is getting worse: container report in pod sync-292511-a, container report in pod sync-292512-b, container report in pod sync-292513-c and one other now crash-loop. Its last run lasted ten seconds.
+🟠 Cron job sync in batch (prod-eu-1) is getting worse: container report in pod sync-292511-a, container report in pod sync-292512-b, container report in pod sync-292513-c and one other now crash-loop.
+| 🟠 Cron job **sync** in **batch** (**prod-eu-1**) is getting worse: container report in pod sync-292511-a, container report in pod sync-292512-b, container report in pod sync-292513-c and one other now crash-loop.
+| Its last run lasted ten seconds.

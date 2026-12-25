@@ -1,0 +1,12 @@
+{
+  "name": "store-read-only-callers-crash",
+  "description": "MySQL is read-only by its own numbers and its callers crash with the refusal; its probe passes.",
+  "root": "statefulset/shop/orders-db",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

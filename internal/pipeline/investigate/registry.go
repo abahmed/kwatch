@@ -43,6 +43,9 @@ type check struct {
 	// quiet leaves the report without a section when the read found
 	// nothing, instead of an "absent" one.
 	quiet bool
+	// silent also leaves out the section of a summary that found
+	// nothing.
+	silent bool
 }
 
 // checks are in priority order. The root-kind investigators come first
@@ -66,6 +69,7 @@ func leadChecks() []check {
 		crashCheck(),
 		probeLogCheck(),
 		closeCallCheck(),
+		servicePathCheck(),
 		leader(incident.CheckInitWait, "Init container output",
 			apiReadBudget, isInitWaitRoot, readInitWait),
 	}

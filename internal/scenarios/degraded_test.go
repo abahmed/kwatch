@@ -48,6 +48,7 @@ func TestDegradedInputsStayHonest(t *testing.T) {
 			sampled = append(sampled, s)
 		}
 	}
+	sampled = shardOf(t, sampled)
 	found := checkDegraded(t, sampled)
 	if *updateDegraded {
 		writeDegradedKnown(t, found, sampled)
@@ -117,7 +118,7 @@ func degradeScenario(t *testing.T, s restoreScenario) []degradedHit {
 	log, e, base := replayScenario(t, s.dir, s.name)
 	owners := ownershipOf(log)
 	var hits []degradedHit
-	for _, d := range degradationsOf(log, e) {
+	for _, d := range degradationsOf(log, e, base) {
 		got, err := runDegraded(d)
 		if err != nil {
 			t.Errorf("%s %s (%s): %v", s.name, d.family, d.label, err)

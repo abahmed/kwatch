@@ -3,8 +3,10 @@ package explain
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -47,6 +49,9 @@ var memoryHogRows = []Row{{
 	Prior: 0.8,
 }}
 
+// hogLead is how long before a node fails its system OOM may have come.
+const hogLead = 5 * time.Minute
+
 var oomVictim = regexp.MustCompile(`victim process: ([^,\s]+)`)
 
 // exhaustsMemory reports a candidate chosen as the workload that runs
@@ -72,10 +77,16 @@ func memoryHogOutcome(effects []inventory.EntityID) outcome {
 }
 
 // oomVictims are the processes the kernel named in the node's system
-// OOM events.
+// OOM events. Those that came with the node's failure count for as long as
+// it lasts: a lost node sends no event again, and is no less exhausted.
 func (v *view) oomVictims(node inventory.EntityID) map[string]bool {
+	since := v.since
+	if start := v.startOf(node).t; !start.IsZero() &&
+		start.Add(-hogLead).Before(since) {
+		since = start.Add(-hogLead)
+	}
 	out := map[string]bool{}
-	for _, n := range v.s.Model.Notes(node, v.since) {
+	for _, n := range v.s.Model.Notes(node, since) {
 		if n.Reason != "SystemOOM" {
 			continue
 		}
@@ -102,10 +113,11 @@ func (v *view) memoryHogHops(node inventory.EntityID) []hop {
 
 // failsItself reports a workload with a finding of its own on it, its
 // pods or containers: the kernel killed it as a victim, and what
-// explains its failure is its own.
+// explains its failure is its own. A setting that is only a risk, such
+// as no memory limit, is what lets it exhaust a node, not a failure.
 func (v *view) failsItself(top inventory.EntityID) bool {
 	for id, found := range v.s.Findings {
-		if len(found) > 0 && id.Kind != kube.KindNode &&
+		if id.Kind != kube.KindNode && slices.ContainsFunc(found, unhealthy) &&
 			rootcause.TopOwner(v.s.Model, id) == top {
 			return true
 		}
@@ -165,14 +177,15 @@ func (v *view) runningByContainer(
 	return top, ok, true
 }
 
-// runningByName is the one workload named for the process.
+// runningByName is the one workload named for the process, or whose
+// template runs an image named for it.
 func (v *view) runningByName(
 	process string,
 ) (top inventory.EntityID, ok bool) {
 	for _, kind := range []inventory.Kind{kube.KindDeployment,
 		kube.KindStatefulSet, kube.KindDaemonSet} {
 		for _, id := range v.s.Model.Entities(kind) {
-			if id.Name != process {
+			if id.Name != process && !v.templateRuns(id, process) {
 				continue
 			}
 			if ok {
@@ -192,12 +205,24 @@ func runsProcess(
 	if _, name, ok := strings.Cut(id.Name, "/"); ok && name == process {
 		return true
 	}
-	image := attrText(e, kube.AttrImage)
+	return imageName(attrText(e, kube.AttrImage)) == process
+}
+
+// imageName is the last part of an image's path, without tag or digest.
+func imageName(image string) string {
 	image, _, _ = strings.Cut(image, "@")
-	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") {
-		image = image[:i]
-	}
-	return image[strings.LastIndex(image, "/")+1:] == process
+	image = image[strings.LastIndex(image, "/")+1:]
+	image, _, _ = strings.Cut(image, ":")
+	return image
+}
+
+// templateRuns reports a workload whose pods, gone or not, run an image
+// named for the process.
+func (v *view) templateRuns(id inventory.EntityID, process string) bool {
+	e, ok := v.s.Model.Entity(id)
+	return ok && slices.ContainsFunc(strings.Split(
+		attrText(e, kube.AttrTemplateImages), "\n"),
+		func(image string) bool { return imageName(image) == process })
 }
 
 // memoryHogModes is ModeMemoryHog for a workload seen from a node

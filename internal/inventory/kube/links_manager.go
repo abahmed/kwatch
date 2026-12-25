@@ -43,8 +43,9 @@ func specWrite(entry metav1.ManagedFieldsEntry) bool {
 }
 
 // link adds the generic link attributes every object carries, typed or
-// unstructured, to desc: its spec manager and, while it is being
-// deleted, the owners of the finalizers that hold it.
+// unstructured, to desc: its spec manager, its times when it is of a dated
+// kind and, while it is being deleted, the owners of the finalizers that
+// hold it.
 func link(obj any, desc *Description) {
 	accessor, err := meta.Accessor(obj)
 	if err != nil {
@@ -55,6 +56,7 @@ func link(obj any, desc *Description) {
 		attrs[AttrManagedBy] = inventory.Text(manager)
 	}
 	setFinalizerManagers(attrs, accessor)
+	setObjectTimes(attrs, obj, accessor)
 	if len(attrs) == 0 {
 		return
 	}

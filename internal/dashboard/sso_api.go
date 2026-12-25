@@ -21,12 +21,12 @@ func (a *Auth) setupSSO(opts AuthOptions, now clock.Clock) {
 	a.sso = newSSO(opts, now)
 	a.sessions.ssoLifetime = opts.SessionLifetime
 	a.vetProxyPeers()
-	a.ssoSecure = a.sso != nil && a.sso.oidc != nil &&
-		httpsURL(opts.OIDC.RedirectURL)
+	a.ssoSecure = a.sso != nil && a.sso.signin != nil &&
+		httpsURL(opts.redirectURL())
 }
 
 // cookieSecure reports whether the cookies carry Secure: in shared
-// mode, or when the OpenID Connect redirect URL is https (the browser
+// mode, or when the sign-in redirect URL is https (the browser
 // is on https even if kwatch is not told of the proxy).
 func (a *Auth) cookieSecure() bool { return a.shared || a.ssoSecure }
 
@@ -37,7 +37,7 @@ func (a *Auth) passwordOn() bool {
 
 // sessionIdentity is the person of r's session cookie, or the shared
 // password's anonymous identity. A single sign-on session counts only
-// while OIDC is on and the allow rules still let its person in, so a
+// while that sign-in is on and the allow rules still let its person in, so a
 // tighter rule takes effect without waiting for the session to end.
 func (a *Auth) sessionIdentity(r *http.Request) (Identity, bool) {
 	c, err := r.Cookie(sessionCookie)
@@ -49,7 +49,7 @@ func (a *Auth) sessionIdentity(r *http.Request) (Identity, bool) {
 		return Identity{}, false
 	}
 	if info.sso {
-		if a.sso == nil || a.sso.oidc == nil {
+		if a.sso == nil || a.sso.signin == nil {
 			return Identity{}, false
 		}
 		if allowed, _ := a.sso.rules.Check(info.user); !allowed {
@@ -93,7 +93,8 @@ func (a *Auth) meHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, r, meResponse{
 		Method: id.Method, Email: id.Email, Name: id.Name,
-		CanSignOut: id.Method == MethodPassword || id.Method == MethodOIDC,
+		CanSignOut: id.Method == MethodPassword || id.Method == MethodOIDC ||
+			id.Method == MethodGitHub,
 	})
 }
 
@@ -116,8 +117,9 @@ func (a *Auth) authInfo() *authInfo {
 		return nil
 	}
 	info := &authInfo{Password: a.passwordOn()}
-	if a.sso.oidc != nil {
-		info.SSO = &ssoInfo{Name: a.sso.oidc.opts.Name, URL: oidcLoginPath}
+	if a.sso.signin != nil {
+		login, _ := a.sso.signin.paths()
+		info.SSO = &ssoInfo{Name: a.sso.signin.label(), URL: login}
 	}
 	return info
 }

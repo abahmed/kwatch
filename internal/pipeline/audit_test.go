@@ -56,7 +56,7 @@ func TestAuditEntryRecordsDecision(t *testing.T) {
 		Revision: 2, AffectedCount: 1, CauseState: audit.CauseKnown,
 		RootCause:      "the rollout that changed the image",
 		Confidence:     "high",
-		DecisionReason: "settled", ContentHash: "h1", Previous: "p0",
+		DecisionReason: "settled", ContentHash: "h1@confirmed", Previous: "p0",
 		Level:   audit.LevelError,
 		Message: "deployment/api in shop: alert sent (settled)",
 	}, entry)

@@ -1,0 +1,14 @@
+{
+  "name": "two-config-edits-log-names-one",
+  "description": "A ConfigMap edit and a Secret rotation land together before a restart; a look at the whole log finds the changed flag's name.",
+  "root": "configmap/shop/checkout-flags",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/checkout"
+  ],
+  "revisesRoot": true,
+  "tail": "20m0s"
+}

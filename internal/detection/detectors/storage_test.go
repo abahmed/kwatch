@@ -160,3 +160,16 @@ func TestClaimLostWithResizeErrorReportsOneCriticalFinding(t *testing.T) {
 	assert.Equal(t, detection.Critical, findings[0].Severity)
 	assert.Contains(t, findings[0].Summary, "lost")
 }
+
+// A claim kwatch meets already Pending has waited since it was created.
+func TestClaimPendingCountsFromItsCreation(t *testing.T) {
+	m := newTestModel()
+	id := newID(kube.KindPVC, "data", "orders-db")
+	put(m, id, t0, map[string]inventory.Value{
+		kube.AttrPhase:   inventory.Text("Pending"),
+		kube.AttrCreated: inventory.Time(t0.Add(-time.Hour))})
+
+	got := evaluate(Claim{}, m, t0, id, nil)
+	require.Len(t, got.Findings, 1)
+	assert.WithinDuration(t, t0.Add(-time.Hour), got.Findings[0].Since, 0)
+}

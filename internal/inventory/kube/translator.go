@@ -82,7 +82,7 @@ func (t *Translator) Updated(
 	if fields := boundFields(t.schema.Diff(old, new)); len(fields) > 0 {
 		observations = append(observations, inventory.Observation{
 			Kind: inventory.Changed, Source: ObservationSource, At: at, Entity: desc.ID,
-			Change: attributedChange(new, false, at, fields),
+			Change: attributedEdit(old, new, at, fields),
 		})
 	}
 	return observations

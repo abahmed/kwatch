@@ -32,7 +32,7 @@ func apiWithPorts(c *cluster) (*workload, []*corev1.Pod) {
 
 // serviceTargetPortNameMissing: the api Service is edited to target the
 // port named "service-a", but its pods only declare "http". Its endpoints
-// vanish while every pod is healthy; the Service is the root.
+// stay listed and ready with no port; the Service is the root.
 func serviceTargetPortNameMissing() scenario {
 	return scenario{
 		expect: expectation{
@@ -51,7 +51,9 @@ func serviceTargetPortNameMissing() scenario {
 			edited := last(c, svc)
 			edited.Spec.Ports[0].TargetPort = intstr.FromString("service-a")
 			c.update(edited)
-			c.update(trafficSlice(c, "api"))
+			portless := trafficSlice(c, "api", pods...)
+			portless.Ports = nil
+			c.update(portless)
 			c.after(5 * time.Minute)
 		},
 	}

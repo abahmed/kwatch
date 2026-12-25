@@ -33,7 +33,7 @@ func newProviderGeneration(entries []providerEntry) *providerGeneration {
 		if _, exists := generation.entries[name]; exists {
 			klog.InfoS(
 				"duplicate provider entry ignored",
-				"provider", entry.provider.Name(),
+				"provider", entry.label(),
 			)
 			continue
 		}

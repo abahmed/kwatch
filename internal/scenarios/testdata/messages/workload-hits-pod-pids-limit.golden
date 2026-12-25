@@ -1,7 +1,7 @@
 10:06:15 settled
 🟠 worker in shop (prod-eu-1) keeps crashing. Likely cause: a limit on threads or processes (log: "java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached…"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/worker -c app -n shop --previous
 Proof: both replicas fail, on 2 nodes.
-🟠 worker in shop (prod-eu-1) keeps crashing.
+🟠 worker in shop (prod-eu-1) keeps crashing. Likely cause: a limit on threads or processes (log: "java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or…".
 | 🟠 **worker** in **shop** (**prod-eu-1**) keeps crashing.
 | Likely cause: a limit on threads or processes (log:
 | ```

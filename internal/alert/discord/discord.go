@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/alert/livemsg"
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/delivery/transport"
 	"github.com/abahmed/kwatch/internal/notification"
@@ -47,6 +48,12 @@ type Discord struct {
 		threadID string,
 		data *discordgo.WebhookParams,
 		options ...discordgo.RequestOption) (st *discordgo.Message, err error)
+
+	// edit rewrites a sent message; live keeps one message per incident.
+	edit func(webhookID, token, id, threadID string,
+		data *discordgo.WebhookEdit,
+		options ...discordgo.RequestOption) error
+	live *livemsg.Book
 
 	// reference for general app configuration
 	clusterName string
@@ -152,6 +159,8 @@ func NewDiscord(
 		send:        sessions.execute,
 		threadID:    threadID,
 		sendThread:  sessions.executeThread,
+		edit:        sessions.edit,
+		live:        livemsg.NewBook(dependencies.Clock),
 		clusterName: clusterName,
 		clockSource: clock.Require(dependencies.Clock),
 	}
@@ -195,12 +204,7 @@ func (d *Discord) SendIncident(
 ) error {
 	klog.V(4).InfoS("sending incident to discord",
 		"component", "discord", "conversation", m.Key)
-	return d.execute(ctx, &discordgo.WebhookParams{
-		AllowedMentions: noMentions(),
-		Embeds: []*discordgo.MessageEmbed{
-			incidentEmbed(m, d.clusterName, d.clockSource.Now()),
-		},
-	})
+	return d.live.Deliver(ctx, d, m)
 }
 
 // SendMessage sends text using the caller's cancellation context.
@@ -208,12 +212,13 @@ func (d *Discord) SendMessage(
 	ctx context.Context,
 	msg string,
 ) error {
-	return d.execute(ctx, &discordgo.WebhookParams{
+	_, err := d.execute(ctx, &discordgo.WebhookParams{
 		AllowedMentions: noMentions(),
 		// The delivery bound is the embed's; plain content has its
 		// own, smaller limit.
 		Content: notification.Truncate(msg, maxContent),
 	})
+	return err
 }
 
 func wrapDiscordRateLimit(err error) error {

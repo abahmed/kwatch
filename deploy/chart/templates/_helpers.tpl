@@ -380,3 +380,69 @@ PersistentVolumeClaim.
 {{- end -}}
 {{- else if $e -}}true{{- end -}}
 {{- end }}
+
+{{/*
+Standby replicas: how many, their port, and how long a stopping pod may
+stay until another one has its state.
+*/}}
+{{- define "kwatch.standbys" -}}
+{{- (default dict .Values.standby).replicas | default 0 | int }}
+{{- end }}
+
+{{- define "kwatch.replicaPort" -}}
+{{- (default dict .Values.standby).port | default 8063 | int }}
+{{- end }}
+
+{{- define "kwatch.handoverSeconds" -}}
+{{- (default dict .Values.standby).handoverSeconds | default 90 | int }}
+{{- end }}
+
+{{/*
+Affinity when the user sets none: the storage driver's nodes, and with
+standbys other nodes, then other zones, than the other kwatch pods.
+*/}}
+{{- define "kwatch.defaultAffinity" -}}
+{{- with (include "kwatch.storageTopologyKey" . | trim) }}
+nodeAffinity:
+  requiredDuringSchedulingIgnoredDuringExecution:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: {{ . }}
+            operator: Exists
+{{- end }}
+{{- if (include "kwatch.standbys" . | int) }}
+podAntiAffinity:
+  preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            {{- include "kwatch.podSelector" . | trim | nindent 12 }}
+    - weight: 50
+      podAffinityTerm:
+        topologyKey: topology.kubernetes.io/zone
+        labelSelector:
+          matchLabels:
+            {{- include "kwatch.podSelector" . | trim | nindent 12 }}
+{{- end }}
+{{- end }}
+
+{{/*
+What selects every kwatch pod. The standbys have another name, so that
+"kubectl logs deploy/kwatch" finds the first pod only; with them a label of
+its own marks all pods.
+*/}}
+{{- define "kwatch.podSelector" -}}
+{{- if (include "kwatch.standbys" . | int) }}
+kwatch.dev/replica-of: {{ .Release.Name }}
+{{- else }}
+{{- include "kwatch.selectorLabels" . }}
+{{- end }}
+{{- end }}
+
+{{/* What selects the standbys. */}}
+{{- define "kwatch.standbyLabels" -}}
+app.kubernetes.io/name: {{ include "kwatch.name" . }}-standby
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

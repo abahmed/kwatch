@@ -293,7 +293,8 @@ func TestNewLeaseLockUsesConfiguredIdentity(t *testing.T) {
 	t.Setenv("POD_NAMESPACE", "monitoring")
 	t.Setenv("KWATCH_LEADER_ELECTION_NAME", "kwatch-election")
 	var kubernetesClient kubernetes.Interface = fake.NewSimpleClientset()
-	lock := newLeaseLock(kubernetesClient, "pod-1").(*resourcelock.LeaseLock)
+	lock := newLeaseLock(kubernetesClient.CoordinationV1(),
+		"pod-1").(*resourcelock.LeaseLock)
 	if lock.LeaseMeta.Name != "kwatch-election" ||
 		lock.LeaseMeta.Namespace != "monitoring" ||
 		lock.Identity() != "pod-1" {

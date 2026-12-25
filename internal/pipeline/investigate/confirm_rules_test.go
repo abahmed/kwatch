@@ -140,3 +140,16 @@ func TestConfirmAcceptsRunsOfPodsTheRootOwns(t *testing.T) {
 		})
 	}
 }
+
+// A pod nobody owns is its own root: what its container waits for
+// confirms the incident without a cause record, as it does for a pod of
+// a workload.
+func TestCorrelateConfirmsABarePodByItsContainer(t *testing.T) {
+	model := failedRunModel(t, map[string]inventory.Value{
+		kube.AttrStateReason: text("ErrImageNeverPull")})
+	p := incidentOf(crashPod, finding(crashContainer, "ErrImageNeverPull"))
+	c := correlate(model, p, nil)
+	if c == nil || c.Confirmed == "" {
+		t.Fatalf("correlation = %+v, want a confirmed proof", c)
+	}
+}

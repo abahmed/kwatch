@@ -1,6 +1,6 @@
 10:11:15 roll-up
-🟠 kwatch (prod-eu-1) found two new problems at the same time. gpu-dra-driver in kube-system keeps crashing. trainer in ml is failing: device driver cannot prepare the pod's claimed devices. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems at the same time.
+🟠 kwatch (prod-eu-1) found two new problems at the same time. gpu-dra-driver in kube-system keeps crashing: "failed to serve: listen unix /var/lib/kubelet/plugins/gpu.example.com/dra.sock: bind: address already in use". trainer in ml is failing: device driver cannot prepare the pod's claimed devices. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: gpu-dra-driver in kube-system and trainer in ml.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

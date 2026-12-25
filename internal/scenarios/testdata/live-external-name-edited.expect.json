@@ -1,0 +1,12 @@
+{
+  "name": "live-external-name-edited",
+  "description": "An ExternalName Service is edited to a host that does not exist; its caller cannot resolve it.",
+  "root": "service/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

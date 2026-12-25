@@ -1,0 +1,12 @@
+10:11:45 settled
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it holds publishers back: its memory alarm is on. They fail with "Error: connection.blocked: low on memory". The last run of container app in pod api-8c7a97d9-a lasted ten seconds; two restarts since the pod was created about one hour ago. It runs a single replica. Affected: api. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it holds publishers back: its memory alarm is on.
+| 🟠 **orders-db** in **shop** (**prod-eu-1**) turns its callers away because it holds publishers back: its memory alarm is on.
+| They fail with `Error: connection.blocked: low on memory`.
+| The last run of container app in pod api-8c7a97d9-a lasted ten seconds; two restarts since the pod was created about one hour ago.
+| It runs a single replica.
+| Affected: **api**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

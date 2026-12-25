@@ -1,11 +1,13 @@
 10:24:35 settled
-🟠 web in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving. The release changed the cpu to 64. It needs 64 CPU; the most any node has free is 4 CPU, on n1. Fix: change resources.requests.cpu of container app in deployment/web (now 64). To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving. Only change in revision 2: cpu request unset → 64. It needs 64 CPU; the most any node has free is 4 CPU, on n1. Fix: change resources.requests.cpu of container app in deployment/web (now 64). Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 70 minutes before the change.
 🟠 web in shop (prod-eu-1): the new version is Pending because no node can take it; the previous version is still serving.
 | 🟠 **web** in **shop** (**prod-eu-1**): the new version is Pending because no node can take it; the previous version is still serving.
-| The release changed the cpu to 64.
+| Only change in revision 2: cpu request unset → 64.
 | It needs 64 CPU; the most any node has free is 4 CPU, on n1.
 | Fix: change resources.requests.cpu of container app in deployment/web (now 64).
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/web -n shop
+| kubectl rollout undo deployment/web -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 70 minutes before the change.*

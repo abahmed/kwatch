@@ -3,6 +3,7 @@ package kube
 import (
 	"net"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,23 +44,27 @@ func (c serviceCall) String() string {
 // podServiceCalls lists the in-cluster Services the pod's containers are
 // configured to call, read from environment values: "redis:6379",
 // "http://api.shop.svc:8080", or a bare "redis" in a variable named like
-// REDIS_HOST. Values from Secrets and ConfigMaps, and from variables named
-// like a credential, are never read. The
-// first maxPodDependencies by name are kept.
+// REDIS_HOST, and from the addresses in their commands. Values from
+// Secrets and ConfigMaps, and from variables named like a credential,
+// are never read. The first maxPodDependencies by name are kept.
 func podServiceCalls(pod *corev1.Pod) []serviceCall {
 	seen := map[string]bool{}
 	var out []serviceCall
+	add := func(name, value string) {
+		call, ok := serviceCallIn(name, value, pod.Namespace)
+		if ok && !seen[call.String()] {
+			seen[call.String()] = true
+			out = append(out, call)
+		}
+	}
 	forEachContainer(pod, func(c corev1.Container, _ bool) {
 		for _, env := range c.Env {
-			if secretNamed(env.Name) {
-				continue
-			}
-			call, ok := serviceCallIn(env.Name, env.Value, pod.Namespace)
-			if ok && !seen[call.String()] {
-				seen[call.String()] = true
-				out = append(out, call)
+			if !secretNamed(env.Name) {
+				add(env.Name, env.Value)
 			}
 		}
+		addCommandCalls(c, add)
+		addProbeCalls(c, add)
 	})
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].String() < out[j].String()
@@ -68,6 +73,34 @@ func podServiceCalls(pod *corev1.Pod) []serviceCall {
 		out = out[:maxPodDependencies]
 	}
 	return out
+}
+
+// addCommandCalls adds the addresses the container's command names. An
+// exporter often gets its store as a plain argument.
+func addCommandCalls(c corev1.Container, add func(name, value string)) {
+	if storeExporter(c.Image) {
+		for _, word := range slices.Concat(c.Command, c.Args) {
+			addWord(word, add)
+		}
+		return
+	}
+	for _, address := range commandAddresses(c.Command, c.Args) {
+		add("", address)
+	}
+}
+
+// addProbeCalls adds the addresses the commands of the container's probes
+// name: a pod is not ready while what they call is down.
+func addProbeCalls(c corev1.Container, add func(name, value string)) {
+	for _, probe := range []*corev1.Probe{c.StartupProbe,
+		c.ReadinessProbe, c.LivenessProbe} {
+		if probe == nil || probe.Exec == nil {
+			continue
+		}
+		for _, address := range commandAddresses(probe.Exec.Command, nil) {
+			add("", address)
+		}
+	}
 }
 
 // serviceCallIn reads the Service one environment value names.

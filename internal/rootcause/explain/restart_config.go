@@ -24,15 +24,9 @@ const ModeLoadedByRestart detection.Mode = "Changed.LoadedByRestart"
 // and still be what the restart was for.
 const restartLoadWindow = 30 * time.Minute
 
-// onlyRestarts reports a change that did nothing but restart the pods.
-func onlyRestarts(change inventory.Change) bool {
-	for _, field := range change.Fields {
-		if !strings.HasPrefix(field.Path, "template.restartedAt") &&
-			!strings.HasPrefix(field.Path, "template.reloadedFrom") {
-			return false
-		}
-	}
-	return len(change.Fields) > 0
+// OnlyRestarts reports a change that did nothing but restart the pods.
+func OnlyRestarts(change inventory.Change) bool {
+	return reachOf(change) == reachRestart
 }
 
 // onlyLoadedConfig reports a restart of the workload that loaded an
@@ -40,7 +34,7 @@ func onlyRestarts(change inventory.Change) bool {
 func (v *view) onlyLoadedConfig(
 	workload inventory.EntityID, change inventory.Change,
 ) bool {
-	if !onlyRestarts(change) {
+	if !OnlyRestarts(change) {
 		return false
 	}
 	for _, pod := range sampleIDs(v.ownedPods(workload)) {
@@ -54,30 +48,43 @@ func (v *view) onlyLoadedConfig(
 	return false
 }
 
-// onlyReloaded reports a workload whose newest release is a restart that
-// loaded an edited config: that it restarts more than before then says
-// again what its pods show.
-func (v *view) onlyReloaded(workload inventory.EntityID) bool {
-	var newest inventory.Change
-	for _, change := range v.changesOf(workload) {
-		if change.At.After(newest.At) {
-			newest = change
-		}
-	}
-	return v.onlyLoadedConfig(workload, newest)
-}
-
 // restartMetOutage reports a restart after which effect fails on a call
 // to a Service that has no ready endpoint: the new pods run what the old
-// ones did and only found the dependency down.
+// ones did and only found the dependency down. While kwatch may not read
+// what tells whether a Service has endpoints, a failed connection is not
+// blamed on the restart either.
 func (v *view) restartMetOutage(
 	effect inventory.EntityID, change inventory.Change,
 ) bool {
-	if !onlyRestarts(change) {
+	if !OnlyRestarts(change) {
 		return false
+	}
+	if hidden := v.hiddenCallKinds(); len(hidden) > 0 &&
+		v.failsToConnect(effect) {
+		v.unverified[effect] = rootcause.MergeUnverified(
+			v.unverified[effect], hidden)
+		return true
 	}
 	call, ok := v.clusterCallOf(effect)
 	return ok && v.noReadyEndpoints(call.service)
+}
+
+// failsToConnect reports a failure whose words, or for a workload those of
+// its failing pods, say that a connection was not made.
+func (v *view) failsToConnect(effect inventory.EntityID) bool {
+	pods := sampleIDs(v.ownedPods(effect))
+	if pod, ok := v.unitOf(effect); ok {
+		pods = []inventory.EntityID{pod}
+	}
+	ids := []inventory.EntityID{effect}
+	for _, pod := range pods {
+		v.gate(effect, pod)
+		ids = append(ids, v.s.Model.Related(pod, inventory.PartOf,
+			inventory.Incoming)...)
+	}
+	return slices.ContainsFunc(ids, func(id inventory.EntityID) bool {
+		return connectionFailure.MatchString(strings.ToLower(v.text(id)))
+	})
 }
 
 // loadedByRestart reports a config whose edit the newest restart of the
@@ -96,7 +103,7 @@ func (v *view) loadedByRestart(config, effect inventory.EntityID) bool {
 	}
 	created := attributeTime(entity, kube.AttrCreated)
 	for _, change := range v.changesOf(rootcause.TopOwner(v.s.Model, pod)) {
-		if onlyRestarts(change) && v.editedBefore(config, change.At) &&
+		if OnlyRestarts(change) && v.editedBefore(config, change.At) &&
 			!created.Before(change.At.Add(-TemporalSlack)) {
 			return true
 		}
@@ -159,15 +166,18 @@ func scorePartlyLoaded(v *view, c *candidate) outcome {
 	return outcome{}
 }
 
-// editedBefore reports a ConfigMap or Secret last edited in the
-// restartLoadWindow before at.
+// editedBefore reports a ConfigMap or Secret edited in the
+// restartLoadWindow before at. A later edit, such as putting the value
+// back, does not undo that the restart loaded this one.
 func (v *view) editedBefore(config inventory.EntityID, at time.Time) bool {
 	if config.Kind != kube.KindConfigMap && config.Kind != kube.KindSecret {
 		return false
 	}
-	edited := v.latestChange(config)
-	return !edited.IsZero() && !edited.After(at.Add(TemporalSlack)) &&
-		at.Sub(edited) <= restartLoadWindow
+	return slices.ContainsFunc(v.changesOf(config),
+		func(change inventory.Change) bool {
+			return !change.At.After(at.Add(TemporalSlack)) &&
+				at.Sub(change.At) <= restartLoadWindow
+		})
 }
 
 // scoreRestartedMemory rejects a memory limit as too low when the pods

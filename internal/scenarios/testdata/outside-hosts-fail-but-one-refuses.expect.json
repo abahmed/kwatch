@@ -1,0 +1,12 @@
+{
+  "name": "outside-hosts-fail-but-one-refuses",
+  "description": "Three services fail on three providers; one is refused, so the way out of the cluster works.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "cluster-egress//cluster-egress",
+    "node//s1",
+    "node//s2"
+  ]
+}

@@ -54,7 +54,7 @@ var wordingTable = []wordingTerms{
 			"registry.example/worker:v2.1O",
 			"can't pull|cannot pull|cannot be pulled",
 			"Fix: change the image of container",
-			"kubectl describe pods worker- -n service-c"},
+			"kubectl rollout undo deployment/worker -n service-c"},
 		not: []string{"network", "registry is down", "credentials"}},
 	// Moved from wording-missing-secret-mount (twin: missing-secret).
 	{name: "missing-secret",
@@ -67,7 +67,7 @@ var wordingTable = []wordingTerms{
 		contain: []string{"the new version (api:2.3) can't start",
 			"the previous version (api:2.2) is still serving",
 			"missing key DB_PASSWORD_V2", "Fix:",
-			"kubectl rollout status deployment/api -n shop"},
+			"kubectl rollout undo deployment/api -n shop"},
 		not: []string{"rollback will"}},
 	// Moved from wording-node-lost-pinned-database (twin:
 	// node-lost-pinned-tenants).
@@ -92,7 +92,7 @@ var wordingTable = []wordingTerms{
 		contain: []string{"service-a in shop", "never becomes ready",
 			"port 80|:80", "8080",
 			"Fix: set the readiness probe of container",
-			"kubectl rollout status deployment/service-a -n shop"},
+			"kubectl rollout undo deployment/service-a -n shop"},
 		not: []string{"restart", "the app is slow", "increase timeout"}},
 	// Moved from wording-cronjob-failing-secret-edit (twin:
 	// cron-secret-edited-hours-before).

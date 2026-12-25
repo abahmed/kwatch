@@ -178,6 +178,8 @@ type Pending struct {
 	// checked once since the restore (problem_subject.go).
 	// subjectDeferred: the check waits for the restore grace to end.
 	// savedBack are the saved members back in this run. In memory only.
+	// fellOnly: the revision owed is only that the tier fell (MarkLowered).
+	fellOnly        bool
 	subjectChecked  bool
 	subjectDeferred bool
 	savedBack       map[inventory.EntityID]bool
@@ -226,6 +228,7 @@ func (p *Pending) MarkRevised(now time.Time) {
 		p.told, p.toldKept = nil, false
 	}
 	p.revised, p.revisedAt, p.replaced = true, now, false
+	p.fellOnly = false
 }
 
 // KeepTold remembers roots as the cause people last heard of, unless a
@@ -237,6 +240,11 @@ func (p *Pending) KeepTold(roots ...inventory.EntityID) {
 		p.told, p.toldKept = roots, true
 	}
 }
+
+// MarkLowered says the owed revision is only that the tier fell. A failure
+// that comes back before it is sent (a controller that retries, and is
+// not failing while it does) leaves nothing to say.
+func (p *Pending) MarkLowered() { p.fellOnly = true }
 
 // WasTold reports whether root stated the cause people last heard of.
 func (p *Pending) WasTold(root inventory.EntityID) bool {

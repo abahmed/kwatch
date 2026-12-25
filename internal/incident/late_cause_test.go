@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
@@ -47,5 +48,30 @@ func TestManagerEarlyCauseStillRevisesAnnouncedIncident(t *testing.T) {
 
 	if r.idOf(node) != id {
 		t.Fatalf("the incident must move to the node, got %s", r.idOf(node))
+	}
+}
+
+// An object deleted and made again under the same name fails anew: what
+// broke it began with it, however old the incident of that name is.
+func TestManagerObjectMadeAgainTakesItsOwnCause(t *testing.T) {
+	r := newRig(t, Config{})
+	serviceA := podSig("service-a")
+	announced(t, r, serviceA)
+	id := r.idOf(serviceA.Entity)
+	again := at(3 * time.Hour)
+	r.model.Apply(inventory.Observation{Kind: inventory.Observed,
+		Entity: serviceA.Entity, At: again,
+		Attributes: map[string]inventory.Value{
+			kube.AttrCreated: inventory.Time(again)}})
+	claim := entity(kube.KindPVC, "data")
+	cause := r.cause(serviceA.Entity, claim, "claim data does not exist")
+	cause.Began = again
+	r.rule.causes[serviceA.Entity] = cause
+
+	r.apply(again.Add(2*time.Minute), detection.Changed, serviceA)
+
+	if r.idOf(claim) != id {
+		t.Fatalf("the incident must move to the claim, got %s",
+			r.idOf(claim))
 	}
 }

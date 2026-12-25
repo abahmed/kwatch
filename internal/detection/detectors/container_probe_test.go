@@ -236,3 +236,40 @@ func TestProbeFailureOnFreshNodeCountsWhenItIsNotAStart(t *testing.T) {
 		started: time.Hour, nodeAge: time.Hour, podAge: time.Hour}
 	assert.Len(t, detectProbe(t, settled), 1)
 }
+
+// A startup probe that failed while the program started says nothing
+// about a container that is ready: it passed the probe since.
+func TestStartupFailureEndsWhenTheContainerIsReady(t *testing.T) {
+	failing := probeFixture{message: "Startup probe failed: connection " +
+		"refused", count: probeFailureEvents, age: time.Minute,
+		started: time.Hour}
+	require.Len(t, detectProbe(t, failing), 1)
+	failing.ready = true
+	assert.Empty(t, detectProbe(t, failing))
+}
+
+func TestStartCheckOfAReadyPodIsHistory(t *testing.T) {
+	at := podNodeNow.Add(-time.Minute)
+	for _, tc := range []struct {
+		name, topic string
+		readySince  time.Time
+		over        bool
+	}{
+		{"passed after it", "startup", podNodeNow, true},
+		{"readiness passed after it", "readiness", podNodeNow, true},
+		{"failed since it was ready", "readiness",
+			podNodeNow.Add(-time.Hour), false},
+		{"liveness is not a start check", "liveness", podNodeNow, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			model := newTestModel()
+			pod := inventory.CoreID(kube.KindPod, "default", "app")
+			observeEntity(model, pod, podNodeNow, map[string]inventory.Value{
+				kube.AttrReady:      inventory.Bool(true),
+				kube.AttrReadySince: inventory.Time(tc.readySince)})
+			assert.Equal(t, tc.over, overcomeAtStart(entityOf(model, pod),
+				inventory.Note{Reason: unhealthyEvent, Topic: tc.topic,
+					At: at}))
+		})
+	}
+}

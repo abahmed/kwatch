@@ -43,6 +43,7 @@ func Validate(cfg *Config) []error {
 	errs = append(errs, validateRunbooks(cfg)...)
 	errs = append(errs, validateGitOpsLinks(cfg)...)
 	errs = append(errs, validateFallbacks(cfg)...)
+	errs = append(errs, validateChannelNames(cfg)...)
 	errs = append(errs, validateSeverityMaps(cfg)...)
 	errs = append(errs, caseCollisionErrors(
 		"severityByReason", cfg.SeverityByReason)...)

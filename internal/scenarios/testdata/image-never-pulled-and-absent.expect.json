@@ -1,0 +1,12 @@
+{
+  "name": "image-never-pulled-and-absent",
+  "description": "A pod that must never pull its image runs on a node without it.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

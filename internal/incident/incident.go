@@ -292,13 +292,13 @@ type Incident struct {
 	// toldRootSeen is when the root of the cause told last was last seen
 	// failing (cause_sticky.go). Not persisted.
 	toldRootSeen time.Time
-	// causeWhy is why the cause was replaced last, and when (CauseWhy).
-	// Not persisted.
+	// causeWhy is why the cause was replaced last (CauseWhy); not saved.
 	causeWhy   string
 	causeWhyAt time.Time
-	// impactPeak is the largest impact size seen. The fingerprint reads it,
-	// so impact that shrinks while failures churn is not news.
+	// impactPeak is the largest impact size seen: the fingerprint reads it,
+	// so a shrinking impact is not news. own: see own_front.go.
 	impactPeak int
+	own        ownFacts
 	// modes is every failure mode its members had (modes.go).
 	modes map[detection.Mode]struct{}
 	// stagePeak is the worst stage the members reached; the fingerprint

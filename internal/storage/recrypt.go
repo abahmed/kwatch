@@ -119,7 +119,7 @@ func (s *Store) Recrypt(ctx context.Context) (int, error) {
 			"operation", "recrypt", "values", failed)
 		return total, nil
 	}
-	err = s.update(func(tx *bolt.Tx) error {
+	err = s.update(func(tx writeTx) error {
 		meta := tx.Bucket(metaBucket)
 		if s.encrypt {
 			return meta.Put(encCompleteKey, keyIDBytes(s.cipher.id))
@@ -202,7 +202,7 @@ func (s *Store) recryptKeys(b Bucket, keys [][]byte) (int, int, error) {
 		return 0, 0, nil
 	}
 	done, failed := 0, 0
-	err := s.update(func(tx *bolt.Tx) error {
+	err := s.update(func(tx writeTx) error {
 		s.touch(b)
 		bucket := tx.Bucket([]byte(b))
 		for _, key := range keys {

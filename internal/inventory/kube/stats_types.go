@@ -17,6 +17,7 @@ type statsSummary struct {
 			Namespace string `json:"namespace"`
 		} `json:"podRef"`
 		Containers       []statsContainer `json:"containers"`
+		Network          networkStats     `json:"network"`
 		EphemeralStorage *fsStats         `json:"ephemeral-storage"`
 		Volumes          []struct {
 			fsStats
@@ -35,12 +36,15 @@ type statsContainer struct {
 	StartTime string `json:"startTime"`
 	CPU       struct {
 		UsageNanoCores *uint64 `json:"usageNanoCores"`
+		resourceSet
 	} `json:"cpu"`
+	IO     resourceSet `json:"io"`
 	Memory struct {
 		WorkingSetBytes *uint64 `json:"workingSetBytes"`
 		// RSSBytes is the anonymous memory of the container, without
 		// file cache. Not every kubelet reports it.
 		RSSBytes *uint64 `json:"rssBytes"`
+		resourceSet
 	} `json:"memory"`
 }
 
@@ -68,9 +72,17 @@ type resourceSet struct {
 }
 
 type psiStats struct {
-	Some struct {
-		Avg60 float64 `json:"avg60"`
-	} `json:"some"`
+	// Some is the time at least one task waited, Full the time all of
+	// them did and nothing ran.
+	Some psiShare `json:"some"`
+	Full psiShare `json:"full"`
+}
+
+// psiShare is a share of the last minute and of the last five, in
+// percent, as the kernel averages it.
+type psiShare struct {
+	Avg60  float64 `json:"avg60"`
+	Avg300 float64 `json:"avg300"`
 }
 
 type volumeUsage struct {

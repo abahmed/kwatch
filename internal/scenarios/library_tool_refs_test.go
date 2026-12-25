@@ -13,6 +13,7 @@ import (
 func toolRefScenarios() []scenario {
 	return []scenario{
 		issuerRefWithoutGroup(), issuerFailingManyCertificates(),
+		issuerMissing(),
 	}
 }
 
@@ -107,5 +108,35 @@ func buildIssuerFailingMany(c *cluster) {
 	for n := int32(1); n <= 12; n++ {
 		secretWaiting(c, api, "api-tls", 1)
 		secretWaiting(c, web, "web-tls", 1)
+	}
+}
+
+// issuerMissing: Certificate api-tls names a ClusterIssuer nobody made.
+// The Certificate only says that its Secret does not exist yet.
+func issuerMissing() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "certificate-names-missing-issuer",
+			Description: "A Certificate names a ClusterIssuer that " +
+				"does not exist, so its Secret is never made and the " +
+				"pods that mount it wait: the missing issuer is the root.",
+			Root: "clusterissuer.cert-manager.io//corp-ca",
+			Tier: "notify", MaxMessages: 1,
+			MustNotBlame: []string{"secret/shop/api-tls",
+				"deployment/shop/api-service"},
+			Tail: duration(10 * time.Minute),
+		},
+		build: func(c *cluster) {
+			c.list(c.node("n1", "zone-a"))
+			toolController(c, "cert-manager", "cert-manager",
+				"cert-manager")
+			c.list(readyIssuer(c, "other"))
+			cert := refCertificate(c, "shop", "api-tls", "corp-ca")
+			clusterCondition(cert, "Ready", "False", "DoesNotExist",
+				"Issuing certificate as Secret does not exist", c.now)
+			c.create(cert)
+			api := secretWaiters(c, "shop", "api-service", "api-tls")
+			secretWaiting(c, api, "api-tls", 12)
+		},
 	}
 }

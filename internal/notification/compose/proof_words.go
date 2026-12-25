@@ -109,6 +109,13 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 			" on port " + strconv.Itoa(p.Count) +
 			", but that service" + word + strings.Join(ports, ", ")
 	},
+	rootcause.ProofVolumeDenied: func(p rootcause.Proof) string {
+		if len(p.Fields) < 2 {
+			return ""
+		}
+		return "the volume at " + p.Fields[0] +
+			" is used as " + p.Fields[1]
+	},
 	rootcause.ProofCalleeReady: func(p rootcause.Proof) string {
 		if len(p.Fields) == 0 {
 			return ""

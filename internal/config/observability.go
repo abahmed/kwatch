@@ -9,8 +9,9 @@ import (
 // Observability tells kwatch where the metrics and the logs of the
 // cluster are, so an incident can show memory and CPU history and the
 // logs of pods that are gone. Pro only. With no URL set, kwatch looks
-// for the usual Services (Prometheus, Thanos, VictoriaMetrics, Loki) and
-// reads one only when it answers without credentials; a backend that
+// for the usual Services (Prometheus, Thanos, VictoriaMetrics, Loki) by
+// name and well-known selector labels and reads one only when its query
+// API answers without credentials; a backend that
 // asks for them is listed as needing configuration. Every read is
 // bounded and read-only.
 type Observability struct {

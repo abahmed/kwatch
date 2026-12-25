@@ -3,6 +3,8 @@ package dashboard
 import (
 	"strings"
 	"unicode"
+
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // channelNames are the product names a plain title-case would get wrong.
@@ -41,6 +43,9 @@ var channelNames = map[string]string{
 
 // channelName is how the dashboard names a provider key.
 func channelName(key string) string {
+	if label := catalog.LabelOf(key); label != "" {
+		return channelName(catalog.TypeOf(key)) + " (" + label + ")"
+	}
 	if name, ok := channelNames[strings.ToLower(key)]; ok {
 		return name
 	}

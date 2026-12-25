@@ -99,7 +99,31 @@ func TestServiceOfScaledToZeroWorkloadStaysQuiet(t *testing.T) {
 }
 
 func TestServiceSelectingNothingWithoutExposureStaysQuiet(t *testing.T) {
+	m, id := emptyService("role=apii", false)
+
+	got := evaluate(Service{}, m, t0.Add(time.Hour), id, nil).Findings
+
+	assert.Empty(t, got)
+}
+
+// The Service carries the name of a running workload whose label has
+// another value: it was made for that workload and misses it.
+func TestServiceMissingItsNamesakeIsCritical(t *testing.T) {
 	m, id := emptyService("app=apii", false)
+
+	got := evaluate(Service{}, m, t0.Add(time.Hour), id, nil).Findings
+
+	require.Len(t, got, 1)
+	assert.Equal(t, reasons.ServiceNoEndpoints, got[0].Reason)
+}
+
+func TestServiceMissingAParkedNamesakeStaysQuiet(t *testing.T) {
+	m, id := emptyService("app=apii", false)
+	put(m, newID(kube.KindDeployment, "shop", "api"), t0,
+		map[string]inventory.Value{
+			kube.AttrTemplateLabels: inventory.Text("app=api"),
+			kube.AttrReplicas:       inventory.Number(0),
+		})
 
 	got := evaluate(Service{}, m, t0.Add(time.Hour), id, nil).Findings
 

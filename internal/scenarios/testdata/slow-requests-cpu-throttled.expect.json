@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-cpu-throttled",
+  "description": "Most requests to a Service take over a second while its pods are throttled at their CPU limit.",
+  "root": "deployment/shop/checkout",
+  "tier": "digest",
+  "maxMessages": 2
+}

@@ -30,13 +30,18 @@ var initWaitRowCases = []rowCase{
 			f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
 			return waitingInit(f, api[0])
 		}},
-	{row: "init-waits-on-backends", want: "deployment/shop/redis",
-		build: func(f *fixture) inventory.EntityID {
-			svc, api, cache := redisFixture(f, 1, 0)
-			f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
-			f.fail(cache[0], detection.ModeNotReady, failingH, 1, "")
-			return waitingInit(f, api[0])
-		}},
+}
+
+func TestInitWaitIsExplainedByTheFailingBackends(t *testing.T) {
+	f := newFixture(t)
+	svc, api, cache := redisFixture(f, 1, 0)
+	f.fail(svc, detection.ModeNoEndpoints, failingH, 2, "")
+	f.fail(cache[0], detection.ModeNotReady, failingH, 1, "")
+	init := waitingInit(f, api[0])
+	c := requireCause(t, f.explain(), init, "deployment/shop/redis")
+	if c.Row != RuleCalledServiceBackendsFailing {
+		t.Errorf("row = %s", c.Row)
+	}
 }
 
 // An init container whose Service answers is not blamed on it.

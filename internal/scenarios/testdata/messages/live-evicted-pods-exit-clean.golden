@@ -1,0 +1,9 @@
+10:03:10 settled
+🟠 web in shop (prod-eu-1) was evicted because it writes more to local disk than its limit allows. It fails with "Usage of EmptyDir volume "d" exceeds the limit "10Mi"." To see why the pod was evicted, run kubectl describe pods web- -n shop
+🟠 web in shop (prod-eu-1) was evicted because it writes more to local disk than its limit allows.
+| 🟠 **web** in **shop** (**prod-eu-1**) was evicted because it writes more to local disk than its limit allows.
+| It fails with `Usage of EmptyDir volume "d" exceeds the limit "10Mi".`
+| To see why the pod was evicted, run
+| ```
+| kubectl describe pods web- -n shop
+| ```

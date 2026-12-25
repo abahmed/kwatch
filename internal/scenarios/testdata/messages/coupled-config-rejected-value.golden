@@ -1,6 +1,6 @@
 10:12:25 settled
 🟠 ledger is failing in service-c (prod-eu-1) after the 10:10 UTC change to config map ledger-config. bob changed key rates.yaml. It fails with "fatal: failed to parse rates.yaml: yaml: line 1: did not find expected ',' or ']'". Every error mentions it. 2 of 2 failing pods read it. To check the object the pods depend on, run kubectl get configmap ledger-config -n service-c -o yaml
-Proof: both replicas fail, on 2 nodes.
+Proof: both replicas fail, on 2 nodes; the previous revision ran healthy for 70 minutes before the change.
 🟠 ledger is failing in service-c (prod-eu-1) after the 10:10 UTC change to config map ledger-config.
 | 🟠 **ledger** is failing in **service-c** (**prod-eu-1**) after the 10:10 UTC change to config map **ledger-config**.
 | bob changed key rates.yaml.
@@ -14,4 +14,4 @@ Proof: both replicas fail, on 2 nodes.
 | ```
 | kubectl get configmap ledger-config -n service-c -o yaml
 | ```
-| *Proof: both replicas fail, on 2 nodes.*
+| *Proof: both replicas fail, on 2 nodes; the previous revision ran healthy for 70 minutes before the change.*

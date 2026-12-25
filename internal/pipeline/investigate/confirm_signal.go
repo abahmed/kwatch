@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 
+	"k8s.io/apimachinery/pkg/api/resource"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -60,4 +62,20 @@ func terminationReason(e inventory.Entity) string {
 		return textOf(e, kube.AttrStateReason)
 	}
 	return ""
+}
+
+// killedWords says what exit code 137 means, which few know by heart: a
+// kill, never the program's own choice, with the memory limit it ran
+// under, as a memory kill is not always reported as one.
+func killedWords(e inventory.Entity, code string) string {
+	if code != "137" {
+		return ""
+	}
+	limit, _ := e.Attribute(kube.AttrMemoryLimit)
+	bytes, ok := limit.Value.AsNumber()
+	if !ok || bytes <= 0 {
+		return " (killed)"
+	}
+	return " (killed) under a memory limit of " +
+		resource.NewQuantity(int64(bytes), resource.BinarySI).String()
 }

@@ -2,108 +2,23 @@
 # A line is "scenario family kinds first-detail". See degraded_test.go; the list
 # only shrinks: a new violation fails, and so does a listed one that no longer
 # happens.
-adv-configmap-recreated-blip watch-gap wrong-cause 10:02:19 for 9m6s: told configmap/service-a/service-a-config, label allows no cause (quiet)
-api-endpoint-change-nodes-blip-together-quiet watch-gap over-page 10:06:24 for 6m59s: 1 pages, label tier "" allows 0
-backends-called-service-cause-not-its-pod expiry wrong-cause relist after the TTL: told pod/shop/db-4f3043ec-a, label allows deployment/shop/db
-backends-called-service-cause-not-its-pod watch-gap wrong-cause 10:01:20 for 8m3s: told pod/shop/db-4f3043ec-a, label allows deployment/shop/db
-backends-memory-limit-cause-not-its-pods expiry over-page,wrong-cause relist after the TTL: told deployment/shop/api, label allows deployment/shop/postgres
-backends-memory-limit-cause-not-its-pods late-start over-page first install, 1m after: 2 pages, label tier "page" allows 1
-backends-node-removed-cause-not-pods late-start over-page first install, 1m after: 3 pages, label tier "page" allows 1
-bad-config-value-change expiry wrong-cause relist after the TTL: told service/shop/db-new, label allows deployment/shop/checkout
-bad-config-value-change late-start wrong-cause first install, 80% of the way: told service/shop/db-new, label allows deployment/shop/checkout
-bad-config-value-change watch-gap wrong-cause 10:00:00 for 9m15s: told service/shop/db-new, label allows deployment/shop/checkout
-chain-capped-at-three-steps expiry wrong-cause relist after the TTL: told deployment/shop/api, deployment/shop/gateway, deployment/shop/service-a, label allows deployment/shop/postgres, service/shop/service-a
-chain-capped-at-three-steps watch-gap wrong-cause 10:04:06 for 6m56s: told deployment/shop/service-a, label allows deployment/shop/postgres, service/shop/service-a
-chain-postgres-api-ingress expiry over-page,wrong-cause relist after the TTL: told deployment/shop/api, label allows deployment/shop/postgres
-chain-postgres-api-ingress late-start over-page first install, 1m after: 2 pages, label tier "page" allows 1
-chain-timeline-line expiry over-page,wrong-cause relist after the TTL: told deployment/shop/api, label allows deployment/shop/postgres
-change-blast-overlap-two-of-five-pods watch-gap wrong-cause 10:01:44 for 9m36s: told configmap/shop/orders-tuning, label allows configmap/shop/shared-defaults
+called-backend-saturated-throttled expiry wrong-cause relist after the TTL: told deployment/shop/orders, label allows deployment/shop/ledger
+called-database-connections-saturated expiry wrong-cause relist after the TTL: told deployment/shop/orders, label allows deployment/shop/ledger
+called-database-waits-for-disk expiry wrong-cause relist after the TTL: told deployment/shop/orders, label allows deployment/shop/ledger
+certificate-names-missing-issuer forbidden-events wrong-cause no events: told secret/shop/api-tls, label allows clusterissuer.cert-manager.io//corp-ca
 cni-agent-crash-quoted expiry wrong-cause relist after the TTL: told daemonset/kube-system/aws-node, pod/kube-system/aws-node-n1, label allows node//n1
 control-plane-failover-nodes-unknown-then-recover watch-gap over-page 10:00:00 for 7m47s: 2 pages, label tier "page" allows 1
-coredns-cluster-role-edited expiry wrong-cause relist after the TTL: told deployment/kube-system/coredns, service/service-c/service-b-api, cluster-dns//cluster-dns, label allows clusterrole//system:coredns
-coredns-cluster-role-edited watch-gap wrong-cause 10:05:24 for 8m21s: told deployment/kube-system/coredns, service/service-c/service-b-api, label allows clusterrole//system:coredns
-coredns-corefile-edit-breaks-dns expiry wrong-cause relist after the TTL: told cluster-dns//cluster-dns, label allows configmap/kube-system/coredns
-coredns-corefile-edit-breaks-dns late-start wrong-cause first install, 76% of the way: told cluster-dns//cluster-dns, label allows configmap/kube-system/coredns
-coredns-corefile-edit-breaks-dns watch-gap wrong-cause 10:05:24 for 9m40s: told service/service-c/service-b-api, cluster-dns//cluster-dns, label allows configmap/kube-system/coredns
-coredns-down late-start wrong-cause first install, 71% of the way: told service/service-c/service-b-api, label allows cluster-dns//cluster-dns
-coredns-down-no-probe late-start wrong-cause first install, 49% of the way: told service/media/db, label allows cluster-dns//cluster-dns
-coredns-down-no-probe watch-gap wrong-cause 10:01:40 for 9m59s: told service/media/db, label allows cluster-dns//cluster-dns
-coredns-memory-limit-oom-loop late-start wrong-cause first install, 48% of the way: told service/service-c/service-b-api, label allows deployment/kube-system/coredns
-corefile-forwarder-edit-external-lookups-fail expiry wrong-cause relist after the TTL: told deployment/kube-system/coredns, label allows configmap/kube-system/coredns
-corefile-forwarder-edit-external-lookups-fail late-start wrong-cause first install, 51% of the way: told deployment/kube-system/coredns, label allows configmap/kube-system/coredns
-corefile-forwarder-edit-external-lookups-fail watch-gap wrong-cause 10:08:48 for 6m58s: told deployment/kube-system/coredns, label allows configmap/kube-system/coredns
-daemonset-rollout-overloads-api-then-dns expiry wrong-cause relist after the TTL: told service/shop/db, label allows apiserver//kube-apiserver
-daemonset-selector-matches-no-node-after-upgrade expiry wrong-cause relist after the TTL: told node//n2, label allows daemonset/kube-system/net-agent
-daemonset-without-limits-system-oom-cycle watch-gap over-page 10:10:36 for 8m10s: 1 pages, label tier "notify" allows 0
-disk-hog-moves-nodes watch-gap wrong-cause 10:02:00 for 6m2s: told node//n2, label allows deployment/media/ingest
-dns-oom-limit-cause-not-dns-or-clients late-start wrong-cause first install, 48% of the way: told service/service-c/service-b-api, label allows deployment/kube-system/coredns
-dns-scaled-to-zero-cause-is-cluster-dns expiry wrong-cause relist after the TTL: told service/service-c/service-b-api, label allows cluster-dns//cluster-dns
-dns-scaled-to-zero-cause-is-cluster-dns late-start wrong-cause first install, 71% of the way: told service/service-c/service-b-api, label allows cluster-dns//cluster-dns
-drain-beside-stuck-replacement late-start over-page first install, 1m after: 3 pages, label tier "page" allows 1
 drain-evictions-find-no-room expiry wrong-cause relist after the TTL: told scheduling//Insufficient cpu, label allows node//n3
 drain-evictions-find-no-room late-start wrong-cause first install, 1m after: told scheduling//Insufficient cpu, label allows node//n3
-healthy-warning-node-blip-pod-events-quiet watch-gap over-page 10:10:18 for 5m49s: 1 pages, label tier "" allows 0
-image-and-env-change-ranking watch-gap wrong-cause 10:02:40 for 8m59s: told configmap/shop/checkout-config, label allows deployment/shop/checkout
-ingress-service-no-endpoints-chain expiry wrong-cause relist after the TTL: told service/shop/cache, label allows deployment/shop/cache
-ingress-service-no-endpoints-chain late-start wrong-cause first install, 73% of the way: told service/shop/cache, label allows deployment/shop/cache
-ingress-service-no-endpoints-chain watch-gap wrong-cause 10:05:48 for 7m14s: told service/shop/cache, label allows deployment/shop/cache
-init-fetch-backend-pull-flaps expiry wrong-cause relist after the TTL: told service/shop/builder, label allows deployment/shop/builder
-init-fetch-backend-pull-flaps late-start wrong-cause first install, 1m after: told service/shop/builder, label allows deployment/shop/builder
-init-fetch-backend-pull-flaps watch-gap wrong-cause 10:00:00 for 9m37s: told service/shop/builder, label allows deployment/shop/builder
-kube-dns-service-recreated-new-cluster-ip expiry wrong-cause relist after the TTL: told deployment/kube-system/coredns, label allows service/kube-system/kube-dns
-kube-dns-service-recreated-new-cluster-ip late-start wrong-cause first install, 74% of the way: told deployment/kube-system/coredns, label allows service/kube-system/kube-dns
-kube-dns-service-recreated-new-cluster-ip watch-gap wrong-cause 10:06:00 for 6m35s: told deployment/kube-system/coredns, label allows service/kube-system/kube-dns
-kube-dns-service-selector-matches-nothing expiry wrong-cause relist after the TTL: told deployment/kube-system/coredns, cluster-dns//cluster-dns, label allows service/kube-system/kube-dns
-kube-dns-service-selector-matches-nothing watch-gap wrong-cause 10:05:00 for 6m4s: told deployment/kube-system/coredns, cluster-dns//cluster-dns, label allows service/kube-system/kube-dns
-kubelet-admission-single-reject-replaced watch-gap wrong-cause 10:02:18 for 7m43s: told node//n2, label allows no cause (quiet)
-kubelet-pull-qps-exceeded expiry wrong-cause relist after the TTL: told registry//registry.corp.example, label allows node//n3
 memory-hog-moves-and-takes-down-nodes expiry wrong-cause relist after the TTL: told node//n1, node//n2, node//n3, label allows deployment/batch/ingest
 memory-hog-moves-and-takes-down-nodes late-start wrong-cause first install, 1m after: told node//n1, label allows deployment/batch/ingest
-mutating-webhook-injects-missing-image late-start wrong-cause first install, 1m after: told registry//registry.example, label allows mutatingwebhookconfiguration//sidecar-injector
-namespace-outage-pages-once watch-gap over-page 10:01:31 for 5m11s: 6 pages, label tier "page" allows 1
-networkpolicy-blocks-api-server-to-webhook-backend expiry wrong-cause relist after the TTL: told validatingwebhookconfiguration//image-guard, label allows networkpolicy/policy-system/default-deny
-networkpolicy-blocks-api-server-to-webhook-backend late-start wrong-cause first install, 1m after: told validatingwebhookconfiguration//image-guard, label allows networkpolicy/policy-system/default-deny
-networkpolicy-isolates-metrics-server expiry wrong-cause relist after the TTL: told apiservice//v1beta1.metrics.k8s.io, label allows networkpolicy/kube-system/isolate-metrics
-networkpolicy-isolates-metrics-server late-start wrong-cause first install, 1m after: told apiservice//v1beta1.metrics.k8s.io, label allows networkpolicy/kube-system/isolate-metrics
-node-join-kubelet-notices watch-gap over-page 11:01:12 for 9m59s: 1 pages, label tier "" allows 0
-node-ready-blips watch-gap over-page 10:01:48 for 5m10s: 1 pages, label tier "" allows 0
-node-replace-sandbox-blip watch-gap over-page 10:10:25 for 9m44s: 3 pages, label tier "" allows 0
-node-replace-sandbox-stuck late-start over-page first install, 1m after: 3 pages, label tier "page" allows 1
-node-shutdown-pods-replaced-quiet watch-gap over-page 10:05:36 for 5m13s: 1 pages, label tier "" allows 0
-node-shutdown-terminates-bare-pod watch-gap over-page 10:05:36 for 7m56s: 1 pages, label tier "notify" allows 0
-preempted-and-rescheduled watch-gap wrong-cause 10:01:12 for 6m30s: told deployment/batch/importer, label allows no cause (quiet)
+memory-hog-takes-down-one-zone expiry wrong-cause relist after the TTL: told node//n1, node//n2, node//n3, label allows deployment/batch/ingest
+memory-hog-takes-down-one-zone late-start wrong-cause first install, 1m after: told node//n1, label allows deployment/batch/ingest
 preempted-by-higher-priority expiry wrong-cause relist after the TTL: told scheduling//Insufficient cpu, label allows deployment/batch/importer
-preempted-by-higher-priority watch-gap wrong-cause 10:00:00 for 9m24s: told scheduling//Insufficient cpu, label allows deployment/batch/importer
-probe-undeclared-port-slow-start-quiet watch-gap wrong-cause 10:01:40 for 9m43s: told deployment/shop/api, label allows no cause (quiet)
-provisioner-controller-down expiry wrong-cause relist after the TTL: told persistentvolumeclaim/data/orders-db, deployment/data/orders-db, label allows deployment/kube-system/ebs-csi-controller
-provisioner-crash-after-volume-limit-refusals expiry wrong-cause relist after the TTL: told deployment/kube-system/ebs-csi-controller, label allows persistentvolumeclaim/data/orders-db
-provisioner-crash-after-volume-limit-refusals late-start wrong-cause first install, 1m after: told deployment/kube-system/ebs-csi-controller, label allows persistentvolumeclaim/data/orders-db
-provisioner-scaled-down-after-volume-limit-refusals expiry wrong-cause relist after the TTL: told deployment/kube-system/ebs-csi-controller, label allows persistentvolumeclaim/data/orders-db
-provisioner-scaled-down-after-volume-limit-refusals watch-gap wrong-cause 11:01:00 for 7m37s: told deployment/kube-system/ebs-csi-controller, label allows persistentvolumeclaim/data/orders-db
-pull-without-secret-beside-logins expiry wrong-cause relist after the TTL: told registry//images.internal.example, label allows deployment/labs/newa, deployment/labs/newb
-pvc-selected-node-removed-before-provisioning expiry wrong-cause relist after the TTL: told scheduling//didn't find available persistent volumes to bind, label allows persistentvolumeclaim/shop/data
-pvc-selected-node-removed-before-provisioning late-start wrong-cause first install, 1m after: told scheduling//didn't find available persistent volumes to bind, label allows persistentvolumeclaim/shop/data
-quota-requires-requests-and-limits watch-gap wrong-cause 10:04:48 for 9m29s: told deployment/shop/api, label allows resourcequota/shop/compute-quota
-quota-surge-refused-once-then-admitted watch-gap wrong-cause 10:01:12 for 5m23s: told resourcequota/analytics/compute-quota, label allows no cause (quiet)
-registry-login-missing-secret expiry wrong-cause relist after the TTL: told registry//registry.corp.example, label allows secret/shop/regcred
-release-exec-probe-hangs-pid-pressure expiry wrong-cause relist after the TTL: told node//n1, label allows deployment/shop/api
-release-exec-probe-hangs-pid-pressure watch-gap wrong-cause 10:02:00 for 9m36s: told node//n1, label allows deployment/shop/api
-release-host-network-cluster-dns expiry wrong-cause relist after the TTL: told service/shop/ledger, label allows deployment/shop/api
-release-host-network-cluster-dns late-start wrong-cause first install, 49% of the way: told service/shop/ledger, label allows deployment/shop/api
-release-host-network-cluster-dns watch-gap wrong-cause 10:00:00 for 6m32s: told service/shop/ledger, label allows deployment/shop/api
-rollout-surge-pod-no-node-free-of-replica expiry wrong-cause relist after the TTL: told scheduling//didn't match pod anti-affinity rules, label allows deployment/shop/search
-rollout-surge-pod-no-node-free-of-replica late-start wrong-cause first install, 1m after: told scheduling//didn't match pod anti-affinity rules, label allows deployment/shop/search
 scale-down-moved-pod-held late-start over-page,wrong-cause first install, 78% of the way: told node//n2, label allows no cause (quiet)
-scale-down-moved-pod-held watch-gap over-page 10:31:12 for 8m4s: 1 pages, label tier "" allows 0
 scale-down-unrelated-outage-told late-start over-page,wrong-cause first install, 78% of the way: told node//n2, label allows deployment/shop/service-i
-scale-down-unrelated-outage-told watch-gap over-page 10:31:12 for 8m8s: 1 pages, label tier "notify" allows 0
 spot-node-removed expiry wrong-cause relist after the TTL: told scheduling//Insufficient cpu, label allows node//n3
 spot-node-removed late-start wrong-cause first install, 1m after: told scheduling//Insufficient cpu, label allows node//n3
-startup-budget-short-one-replica-restarts-once-quiet watch-gap wrong-cause 10:01:20 for 8m49s: told deployment/shop/api, label allows no cause (quiet)
-storageclass-parameter-rejected-claims-pending expiry wrong-cause relist after the TTL: told persistentvolumeclaim/media/data-store, persistentvolumeclaim/service-c/data-ledger, persistentvolumeclaim/shop/data-db, label allows storageclass//fast-bad
-storageclass-provisioner-secret-missing expiry wrong-cause relist after the TTL: told persistentvolumeclaim/shop/data, label allows storageclass//secure-fast
-two-missing-images-healthy-registry expiry wrong-cause relist after the TTL: told registry//registry.example.com, label allows deployment/shop/builder, deployment/shop/shield
-upgrade-overwrites-coredns-stub-domain expiry wrong-cause relist after the TTL: told external-endpoint//service-c-db.corp.internal, label allows configmap/kube-system/coredns
-upgrade-overwrites-coredns-stub-domain late-start wrong-cause first install, 76% of the way: told external-endpoint//service-c-db.corp.internal, label allows configmap/kube-system/coredns
-upgrade-overwrites-coredns-stub-domain watch-gap wrong-cause 10:06:24 for 8m40s: told external-endpoint//service-c-db.corp.internal, label allows configmap/kube-system/coredns
-zone-separates-replicas expiry wrong-cause relist after the TTL: told zone//zone-b, label allows deployment/shop/api
+two-config-edits-one-broke-it-before expiry wrong-cause relist after the TTL: told secret/shop/checkout-keys, label allows configmap/shop/checkout-flags
+two-config-edits-one-broke-it-before late-start wrong-cause first install, 22% of the way: told secret/shop/checkout-keys, label allows configmap/shop/checkout-flags
+volume-reported-inaccessible-on-failing-disk watch-gap wrong-cause 10:06:00 for 5m1s: told persistentvolumeclaim/shop/orders-data, label allows node//n1

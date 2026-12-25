@@ -1,0 +1,13 @@
+{
+  "name": "store-full-after-callers-failed",
+  "description": "The callers failed on a refusal well before the store ran out of connections.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "statefulset/shop/orders-db"
+  ],
+  "tail": "10m0s"
+}

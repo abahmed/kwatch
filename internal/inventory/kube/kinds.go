@@ -50,6 +50,9 @@ const (
 	// text names it), and kwatch's own probe reports whether it accepts
 	// connections.
 	KindExternalEndpoint inventory.Kind = "external-endpoint"
+	// KindClusterEgress is the way calls leave the cluster (see
+	// ClusterEgress).
+	KindClusterEgress inventory.Kind = "cluster-egress"
 )
 
 // builtinGroups are the API groups kube-apiserver serves itself. They

@@ -1,7 +1,7 @@
 10:02:15 settled
 🟠 frontend in data (prod-eu-1) is failing. Most likely cause: its own setup.
 Pro shows the exact cause and how to check it, free during early access: kwatch.dev/pro
-🟠 frontend in data (prod-eu-1) is failing.
+🟠 frontend in data (prod-eu-1) is failing. Most likely cause: its own setup.
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing.
 | Most likely cause: its own setup.
 | *Pro shows the exact cause and how to check it, free during early access: kwatch.dev/pro*
@@ -13,7 +13,7 @@ Pro shows the exact cause and how to check it, free during early access: kwatch.
 10:02:15 settled
 🟠 frontend in data (prod-eu-1) is failing. Most likely cause: its own setup. Seen once in the last 30 days.
 Pro shows the exact cause and how to check it, free during early access: kwatch.dev/pro
-🟠 frontend in data (prod-eu-1) is failing.
+🟠 frontend in data (prod-eu-1) is failing. Most likely cause: its own setup.
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing.
 | Most likely cause: its own setup.
 | Seen once in the last 30 days.
@@ -32,7 +32,7 @@ Pro shows the exact cause and how to check it, free during early access: kwatch.
 10:11:00 material change
 🟠 frontend in data (prod-eu-1) is failing. Most likely cause: its own setup. Seen 3 times in the last 30 days.
 Pro shows the exact cause and how to check it, free during early access: kwatch.dev/pro
-🟠 frontend in data (prod-eu-1) is failing.
+🟠 frontend in data (prod-eu-1) is failing. Most likely cause: its own setup.
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing.
 | Most likely cause: its own setup.
 | Seen 3 times in the last 30 days.

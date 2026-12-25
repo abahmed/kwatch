@@ -1,0 +1,10 @@
+{
+  "name": "too-many-stored-objects",
+  "description": "A controller has left 300 thousand events in etcd.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "quiet": true
+}

@@ -1,0 +1,12 @@
+10:11:15 settled
+🟠 scaler in keda (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "ERROR setup problem running manager {"error": "leader election lost"}". Its last run lasted ten seconds; two restarts since its pod was created about one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/scaler -c app -n keda --previous
+🟠 scaler in keda (prod-eu-1) keeps crashing. It fails with "ERROR setup problem running manager {"error": "leader election lost"}".
+| 🟠 **scaler** in **keda** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with `ERROR setup problem running manager {"error": "leader election lost"}`.
+| Its last run lasted ten seconds; two restarts since its pod was created about one hour ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/scaler -c app -n keda --previous
+| ```

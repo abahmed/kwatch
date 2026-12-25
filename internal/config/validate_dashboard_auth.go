@@ -25,20 +25,23 @@ func validateDashboardAuth(d Dashboard) []error {
 	if !a.SSOEnabled() {
 		if !a.PasswordEnabled() {
 			errs = append(errs, errors.New("dashboard.auth.password."+
-				"enabled is false but neither dashboard.auth.oidc nor "+
-				"dashboard.auth.proxy is enabled: nobody could sign in"))
+				"enabled is false but none of dashboard.auth.oidc, "+
+				"github and proxy is enabled: nobody could sign in"))
 		}
 		return errs
 	}
 	if len(a.Allow.Emails)+len(a.Allow.Domains)+len(a.Allow.Groups) == 0 {
 		errs = append(errs, errors.New("dashboard.auth.allow needs at "+
 			"least one of emails, domains or groups when "+
-			"dashboard.auth.oidc or dashboard.auth.proxy is enabled: "+
+			"dashboard.auth.oidc, github or proxy is enabled: "+
 			"with no rule nobody is allowed in"))
 	}
 	errs = append(errs, validateAllowEntries(a.Allow)...)
 	if a.OIDC.Enabled {
 		errs = append(errs, validateOIDC(a.OIDC)...)
+	}
+	if a.GitHub.Enabled {
+		errs = append(errs, validateGitHub(a)...)
 	}
 	if a.Proxy.Enabled {
 		errs = append(errs, validateAuthProxy(d)...)

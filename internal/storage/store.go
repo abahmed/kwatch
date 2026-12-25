@@ -96,6 +96,10 @@ type file struct {
 	latest          *Store         // the newest claimed handle
 	closers         []func()       // run once by Close, before the file closes
 
+	// source is the standby stream of the current claim, nil when no
+	// standby is configured. It changes only under gate.
+	source atomic.Pointer[Source]
+
 	writes   map[Bucket]*atomic.Uint64 // see generation in mirror.go
 	counters counters
 
@@ -245,6 +249,9 @@ func (s *Store) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	if old := s.source.Swap(nil); old != nil {
+		old.shut()
+	}
 	if s.db == nil {
 		return nil
 	}
@@ -297,11 +304,15 @@ func (s *Store) Now() time.Time {
 // next write sees the newer stored epoch). The caller must hold the
 // leader Lease; the counter never depends on Lease fields, so a deleted
 // or renamed Lease cannot make the file unclaimable.
-func (s *Store) Claim() (uint64, error) {
+func (s *Store) Claim() (uint64, error) { return s.ClaimAbove(0) }
+
+// ClaimAbove is Claim with an epoch above term too: the highest one any
+// replica led with, which this file may not have seen.
+func (s *Store) ClaimAbove(term uint64) (uint64, error) {
 	if s.epoch.Load() != 0 {
 		return 0, ErrAlreadyClaimed
 	}
-	return s.claimInto(s)
+	return s.claimInto(s, term)
 }
 
 // ClaimNew returns a new handle on the same file bound to a new epoch,
@@ -309,13 +320,13 @@ func (s *Store) Claim() (uint64, error) {
 // is abandoned: goroutines still holding one get ErrFenced.
 func (s *Store) ClaimNew() (*Store, error) {
 	next := &Store{file: s.file}
-	if _, err := s.claimInto(next); err != nil {
+	if _, err := s.claimInto(next, 0); err != nil {
 		return nil, err
 	}
 	return next, nil
 }
 
-func (f *file) claimInto(handle *Store) (uint64, error) {
+func (f *file) claimInto(handle *Store, term uint64) (uint64, error) {
 	f.gate.Lock()
 	defer f.gate.Unlock()
 	f.mu.Lock()
@@ -333,7 +344,7 @@ func (f *file) claimInto(handle *Store) (uint64, error) {
 		if err := f.claimKey(meta); err != nil {
 			return err
 		}
-		epoch = readUint(meta.Get(epochKey)) + 1
+		epoch = max(readUint(meta.Get(epochKey)), term) + 1
 		lastCopy = int64(readUint(meta.Get(lastCopyKey)))
 		lastLogical = int64(readUint(meta.Get(lastCopyLogicalKey)))
 		return meta.Put(epochKey, writeUint(epoch))
@@ -347,6 +358,9 @@ func (f *file) claimInto(handle *Store) (uint64, error) {
 	}
 	f.latest = handle
 	handle.epoch.Store(epoch)
+	if old := f.source.Swap(nil); old != nil {
+		old.shut()
+	}
 	return epoch, nil
 }
 

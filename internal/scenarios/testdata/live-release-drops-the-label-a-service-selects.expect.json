@@ -1,0 +1,12 @@
+{
+  "name": "live-release-drops-the-label-a-service-selects",
+  "description": "A release of web drops the pod label its Service selects by; web stays healthy and its caller crashes.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/caller",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // movedInto is the "Moved" resolve of a chat-told crash whose failures
@@ -54,4 +55,13 @@ func TestMovedNoteIntoAPostedIncidentSaysOnlyTheMove(t *testing.T) {
 		"failure.", msg.Title)
 	assert.NotContains(t, msg.Note, "daily summary")
 	assert.NotContains(t, msg.Note, "posts nothing")
+}
+
+// A root whose name already begins with "the" gets no second one.
+func TestMovedNoteNamesTheKubernetesAPIOnce(t *testing.T) {
+	d := movedInto(incident.ReachChat)
+	d.Incident.SupersededRoot = kube.APIServer
+
+	assert.Contains(t, Writer{}.Write(d, revisionNow).Title,
+		"now part of the Kubernetes API failure")
 }

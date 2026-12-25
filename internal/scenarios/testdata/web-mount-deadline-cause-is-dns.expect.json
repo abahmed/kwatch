@@ -1,0 +1,13 @@
+{
+  "name": "web-mount-deadline-cause-is-dns",
+  "description": "Cluster DNS is down, so the CSI plugin cannot resolve the storage backend and mounts time out; the mount timeout is only a symptom.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "persistentvolumeclaim/shop/orders-data",
+    "deployment/shop/orders",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

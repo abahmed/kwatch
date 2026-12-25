@@ -82,5 +82,5 @@ func TestInformerTransformSameForListedAndWatched(t *testing.T) {
 
 	assert.Equal(t, watched.Data, listed.Data)
 	assert.Equal(t, watched.Annotations, listed.Annotations)
-	assert.False(t, dataEditedAt(listed).IsZero(), "edit time kept")
+	assert.False(t, editTimeOf(listed, dataFields).IsZero(), "edit time kept")
 }

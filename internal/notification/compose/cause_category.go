@@ -42,6 +42,7 @@ const (
 	categoryNamespace     = "a namespace being deleted"
 	categorySharedError   = "an error several workloads share"
 	categoryOwnSetup      = "its own setup"
+	categoryInjected      = "a fault injected on purpose"
 	// categoryOther is the category of a row this table does not know.
 	categoryOther = "a related object"
 )
@@ -51,10 +52,14 @@ const (
 // its own has no cause to tell. The Secret and ConfigMap rows depend on
 // the mode as well (see causeCategory).
 var causeCategories = map[string]string{
+	explain.RuleOwnResolver:                 categoryDNS,
+	explain.RuleVolumeDenied:                categoryStorage,
+	explain.RuleCallsUnservedPort:           categoryOwnSetup,
 	"account-has-no-grant":                  categoryPermissions,
 	"account-missing-at-create":             categoryAccount,
 	"admission-policy-denies":               categoryAdmission,
 	"apiserver-unavailable":                 categoryControlPlane,
+	"apiserver-renews-no-leases":            categoryControlPlane,
 	"apiserver-throttles-clients":           categoryControlPlane,
 	"owner-fills-pod-slots":                 categoryShortage,
 	"component-pod-etcd":                    categoryControlPlane,
@@ -74,8 +79,13 @@ var causeCategories = map[string]string{
 	"backends-not-ready":                    categoryDependency,
 	"budget-blocks-drain":                   categoryBudget,
 	"called-service-backend-changed":        categoryDependency,
+	explain.RuleCalledServiceRejects:        categoryDependency,
+	explain.RuleCalledServiceBackendAtZero:  categoryDependency,
+	explain.RuleStoreRefuses:                categoryDependency,
+	explain.RuleGatewayConfigEdited:         categoryConfigChange,
 	"called-service-backends-failing":       categoryDependency,
 	"called-service-no-endpoints":           categoryDependency,
+	explain.RuleDisruptedOnPurpose:          categoryInjected,
 	"certificate-expired":                   categoryCertificate,
 	"claim-no-storage-class":                categoryStorage,
 	"claim-not-usable":                      categoryStorage,
@@ -98,15 +108,17 @@ var causeCategories = map[string]string{
 	"etcd-unavailable":                      categoryControlPlane,
 	"external-endpoint-failing":             categoryExternal,
 	"external-endpoint-unreachable":         categoryExternal,
+	explain.RuleExternalEndpointStopped:     categoryExternal,
+	explain.RuleClusterEgressDown:           categoryExternal,
 	"external-endpoint-unready-callers":     categoryExternal,
 	"external-endpoint-unavailable-callers": categoryExternal,
 	"finalizer-handler-stopped":             categoryFinalizer,
 	"finalizer-unhandled":                   categoryFinalizer,
 	"helper-container-blocks-pod":           categoryHelper,
 	explain.RuleHelmReleaseFailed:           categoryRollout,
+	explain.RuleHelmReleaseWaited:           categoryRollout,
 	"image-drift":                           categoryImage,
 	"init-waits-on-service":                 categoryDependency,
-	"init-waits-on-backends":                categoryDependency,
 	"lease-holder-failing":                  categoryController,
 	"limit-range-rejects":                   categoryAdmission,
 	"liveness-kills-before-ready":           categoryProbe,
@@ -140,9 +152,11 @@ var causeCategories = map[string]string{
 	"owner-failing":                         categoryDependency,
 	"pod-security-rejects":                  categoryAdmission,
 	"policy-blocks-call":                    categoryNetwork,
+	"mesh-policy-denies-call":               categoryNetwork,
 	"policy-restricts":                      categoryNetwork,
 	"preemptor":                             categoryScheduling,
 	explain.RuleProbePortMismatch:           categoryProbe,
+	explain.RuleProbeProtocol:               categoryProbe,
 	"provisioner-down":                      categoryStorage,
 	"provisioner-down-pending":              categoryStorage,
 	"pull-without-secret":                   categoryImagePull,
@@ -155,6 +169,8 @@ var causeCategories = map[string]string{
 	explain.RuleWebhookInjectsRefused:       categoryAdmission,
 	explain.RuleProducerFailing:             categoryMissingConfig,
 	explain.RuleToolDependencyFailing:       categoryDependency,
+	explain.RuleToolDependencyMissing:       categoryDependency,
+	explain.RuleToolNamesObject:             categoryDependency,
 	explain.RuleToolControllerDown:          categoryDependency,
 	"resource-claim-unallocated":            categoryShortage,
 	"rollout":                               categoryRollout,
@@ -249,7 +265,8 @@ func causeTeaser(f caseFacts) []sentence {
 		label = teaserPossible
 	}
 	return []sentence{{part: partCause, fact: factCauseTeaser,
-		text: label + category + "."}}
+		reason: reasonCategory,
+		text:   label + category + "."}}
 }
 
 // causeIsRoot reports a cause that is the incident's root failing in its

@@ -92,13 +92,21 @@ func certificateRequest(
 		if signer != kubeletServingSigner {
 			return detection.Finding{}, false
 		}
-		// The kubelet keeps serving with its own certificate; only the
-		// clients that verify it fail, so it is a digest line.
+		if olderRequestWaits(ctx, e) {
+			ctx.RecheckAfter(DefaultServingApproval)
+			return detection.Finding{}, false
+		}
+		// A renewal waits while the old certificate still works, so it
+		// is a digest line.
 		severity = detection.Info
 		grace, since = DefaultServingApproval, clusterSince(e,
 			valueSince(e, kube.AttrCertificateIssued))
 		summary = "Kubelet serving certificate request is waiting for " +
 			"approval; kube-controller-manager never approves it"
+		if node := text(e, kube.AttrRequestingNode); node != "" {
+			evidence = append(evidence,
+				detection.Evidence{Label: "node", Value: node})
+		}
 	}
 	if !sustained(ctx, "certificate-not-issued", since, grace) {
 		return detection.Finding{}, false
@@ -108,6 +116,44 @@ func certificateRequest(
 		Health: detection.Failing, Since: since, Summary: summary,
 		Evidence: evidence,
 	}, true
+}
+
+// olderRequestWaits reports an earlier kubelet serving request of the same
+// node that also waits for approval. A kubelet sends a new request while
+// the last one goes unanswered; they are one problem, told by the oldest.
+func olderRequestWaits(ctx detection.Context, e inventory.Entity) bool {
+	node := text(e, kube.AttrRequestingNode)
+	if ctx.Model == nil || node == "" {
+		return false
+	}
+	created := timestamp(e, kube.AttrCreated)
+	for _, id := range ctx.Model.Entities(e.ID.Kind) {
+		other, ok := ctx.Model.Entity(id)
+		if !ok || id == e.ID || !servingRequestWaits(other) ||
+			text(other, kube.AttrRequestingNode) != node {
+			continue
+		}
+		at := timestamp(other, kube.AttrCreated)
+		if at.Before(created) ||
+			at.Equal(created) && id.Name < e.ID.Name {
+			return true
+		}
+	}
+	return false
+}
+
+// servingRequestWaits reports a kubelet serving request nobody answered.
+func servingRequestWaits(e inventory.Entity) bool {
+	if text(e, kube.AttrSignerName) != kubeletServingSigner ||
+		flag(e, kube.AttrCertificateIssued) {
+		return false
+	}
+	for _, answer := range []string{"Approved", "Denied", "Failed"} {
+		if status, _, _ := condition(e, answer); status == "True" {
+			return false
+		}
+	}
+	return true
 }
 
 // clusterSince is when the object was created by the cluster's own

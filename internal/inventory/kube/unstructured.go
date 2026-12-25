@@ -86,7 +86,9 @@ func (s UnstructuredSchema) Describe(obj any) (Description, bool) {
 	s.wellKnownStatus(u, attrs)
 	setDeploys(s.group, s.kind, u, attrs)
 	setRepoURL(s.group, s.kind, u, attrs)
+	setPolicySpec(s.id(u), u, attrs)
 	s.setAddressAttributes(u, attrs)
+	setQueueAttributes(s.group, s.kind, u, attrs)
 	if ready, found, _ := unstructured.NestedBool(
 		u.Object, "status", "readyToUse"); found {
 		attrs[AttrReady] = inventory.Bool(ready)

@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-memory-near-limit",
+  "description": "Requests are slow while the pods run at 93% of memory.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

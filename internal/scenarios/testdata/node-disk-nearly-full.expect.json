@@ -1,0 +1,10 @@
+{
+  "name": "node-disk-nearly-full",
+  "description": "A node's disk is 96% full.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "quiet": true
+}

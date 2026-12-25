@@ -52,6 +52,9 @@ type CrashLogConfig struct {
 	// KeepStore, when set, keeps Keep across restarts
 	// (log_keep_save.go).
 	KeepStore KeptLogStore
+	// Usual, when set, knows the errors healthy pods write too: they are
+	// not why a run failed (log_usual.go).
+	Usual *UsualLines
 }
 
 // crashRun identifies one termination of a container: a new restart
@@ -86,6 +89,14 @@ const shortRun = 5 * time.Minute
 // StartLogReader also reads a short run's start (LogReader does).
 type StartLogReader interface {
 	PreviousLinesFromStart(
+		ctx context.Context, container inventory.EntityID,
+	) ([]string, error)
+}
+
+// CurrentStartLogReader also reads the start of a short run that failed
+// and was not restarted (LogReader does).
+type CurrentStartLogReader interface {
+	CurrentLinesFromStart(
 		ctx context.Context, container inventory.EntityID,
 	) ([]string, error)
 }
@@ -206,19 +217,29 @@ func (r *CrashLogRound) crashPass(
 			if r.refused(err, containers, pass) {
 				break
 			}
-			observations = append(observations,
-				r.afterError(id, run, err)...)
+			r.afterError(id, run, err)
 			continue
 		}
-		r.denied.Store(false)
-		r.readOK.Store(true)
-		r.read[id] = run
-		r.cfg.Keep.keep(id, !run.current, r.cfg.Now(), lines)
-		observations = append(observations,
-			CrashLogObservation(id, r.cfg.Now(), lines))
+		observations = append(observations, r.taken(id, run, lines)...)
 	}
 	r.start = next
 	return observations
+}
+
+// taken records the lines read of a run and reports them, unless the
+// container started again meanwhile.
+func (r *CrashLogRound) taken(
+	id inventory.EntityID, run crashRun, lines []string,
+) []inventory.Observation {
+	r.denied.Store(false)
+	r.readOK.Store(true)
+	if run.current && !r.stillEnded(id, run, lines) {
+		return nil
+	}
+	r.read[id] = run
+	r.cfg.Keep.keep(id, !run.current, r.cfg.Now(), lines)
+	return []inventory.Observation{CrashLogObservation(id, r.cfg.Now(),
+		r.cfg.Usual.Unusual(id, lines))}
 }
 
 // previous reads a run's log: the current run's tail for a run that
@@ -228,6 +249,9 @@ func (r *CrashLogRound) previous(
 	ctx context.Context, id inventory.EntityID, run crashRun,
 ) ([]string, error) {
 	if run.current {
+		if s, ok := r.cfg.Current.(CurrentStartLogReader); ok && run.short {
+			return s.CurrentLinesFromStart(ctx, id)
+		}
 		return r.cfg.Current.CurrentRunLines(ctx, id)
 	}
 	if s, ok := r.cfg.Logs.(StartLogReader); ok && run.short {
@@ -252,20 +276,20 @@ func (r *CrashLogRound) refused(
 
 // afterError decides what a failed read means. "No previous log" (not
 // found, or a bad request for a container that has not terminated) will
-// not change for this run, so the run counts as read and the line of an
-// earlier run is removed. Anything else may be transient: the container
-// waits a few rounds, so a few failing containers cannot use up every
-// round's budget.
+// not change for this run, so the run counts as read. The line of an
+// earlier run stays: the container still crashes and nothing newer was
+// read, and a cause that comes and goes with every restart is worse than
+// one a run old. Anything else may be transient: the container waits a
+// few rounds, so a few failing containers cannot use up every round's
+// budget.
 func (r *CrashLogRound) afterError(
 	id inventory.EntityID, run crashRun, err error,
-) []inventory.Observation {
+) {
 	if apierrors.IsNotFound(err) || apierrors.IsBadRequest(err) {
 		r.read[id] = run
-		return []inventory.Observation{
-			CrashLogObservation(id, r.cfg.Now(), nil)}
+		return
 	}
 	r.retryAt[id] = r.rounds + errorBackoffRounds
-	return nil
 }
 
 // forgetRun removes the error line a container got while it was crashing,
@@ -306,8 +330,13 @@ func (r *CrashLogRound) crashedRun(id inventory.EntityID) (crashRun, bool) {
 	started, _ := e.Attribute(AttrLastStarted)
 	end, begin := finished.Value.AsTime(), started.Value.AsTime()
 	return crashRun{restarts: int(count), finished: end,
-		short: !begin.IsZero() && !end.Before(begin) &&
-			end.Sub(begin) < shortRun}, true
+		short: endedEarly(begin, end)}, true
+}
+
+// endedEarly reports a run that stopped within shortRun of its start.
+func endedEarly(begin, end time.Time) bool {
+	return !begin.IsZero() && !end.Before(begin) &&
+		end.Sub(begin) < shortRun
 }
 
 // CrashLogObservation is what the round records for a container whose

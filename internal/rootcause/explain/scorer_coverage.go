@@ -43,6 +43,9 @@ func scoreCoverage(v *view, c *candidate) outcome {
 		// failures themselves: they cannot also be support for it.
 		return outcome{}
 	}
+	if weight < 0 && c.stated() {
+		return outcome{}
+	}
 	return outcome{weight: weight,
 		code: rootcause.ProofDependentsFail, count: failing,
 		total: len(dependents), text: fmt.Sprintf("%d of %d dependents fail", failing,
@@ -112,13 +115,13 @@ func (v *view) quotesOwnError(id inventory.EntityID) bool {
 			if e.Value != "" && (e.Label == detection.EvidenceError ||
 				e.Label == "message" && f.Reason == reasons.Error &&
 					id.Kind == kube.KindContainer) &&
-				!hasMarker(e.Value, dependencyErrorMarkers) {
+				!aboutDependency(e.Value) {
 				return true
 			}
 		}
 	}
 	line := v.previousLogLine(id)
-	return line != "" && !hasMarker(line, dependencyErrorMarkers)
+	return line != "" && !aboutDependency(line)
 }
 
 // dependents lists what depends on id directly: the pods of a node or

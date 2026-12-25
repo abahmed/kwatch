@@ -1,0 +1,10 @@
+{
+  "name": "node-pleg-slow",
+  "description": "The kubelet of a node needs four seconds to list its containers.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

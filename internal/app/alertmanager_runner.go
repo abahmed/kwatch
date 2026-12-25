@@ -52,6 +52,8 @@ func (p *pipelineBuild) alertmanagerRunner(
 			p.clock.Now)
 		handler := alertmanager.NewHandler(cfg.Token,
 			cfg.RateLimit.PerMinute, proc, p.clock.Now, nil)
+		p.deps.replicas.serveAlerts(handler)
+		defer p.deps.replicas.serveAlerts(nil)
 		srv := alertmanager.NewServer(cfg.Port, handler,
 			cfg.TLS.CertFile, cfg.TLS.KeyFile)
 		for ctx.Err() == nil {

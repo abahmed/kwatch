@@ -17,6 +17,13 @@ import (
 const (
 	// StatsReasonUnreachable means no polled kubelet answered.
 	StatsReasonUnreachable = "kubelet_unreachable"
+	// StatsReasonCertificate means every polled kubelet answered with a
+	// certificate the cluster CA did not sign, the kubeadm and kind
+	// default. kwatch does not send its token to such a server.
+	StatsReasonCertificate = "kubelet_certificate_unverified"
+	// StatsReasonMetricsAPI is StatsReasonCertificate while the metrics
+	// API gives container CPU and memory instead.
+	StatsReasonMetricsAPI = "kubelet_metrics_api_only"
 	// StatsReasonPartial means some kubelets did not answer, or the round
 	// ran out of time before every node was polled.
 	StatsReasonPartial = "kubelet_partially_unreachable"
@@ -57,8 +64,12 @@ type statsTally struct {
 	mu     sync.Mutex
 	failed int
 	// counted is the failures that degrade health: not expected ones.
-	counted    int
-	denied     bool
+	counted int
+	denied  bool
+	// unverified counts the failures of a certificate check.
+	unverified int
+	// unread are the nodes whose kubelet could not be read.
+	unread     map[string]bool
 	firstNode  string
 	firstError error
 }
@@ -73,6 +84,10 @@ func (t *statsTally) add(node inventory.EntityID, err error, expected bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.failed++
+	if t.unread == nil {
+		t.unread = map[string]bool{}
+	}
+	t.unread[node.Name] = true
 	if expected {
 		return
 	}
@@ -82,6 +97,9 @@ func (t *statsTally) add(node inventory.EntityID, err error, expected bool) {
 		code := coded.StatusCode()
 		t.denied = t.denied || code == http.StatusUnauthorized ||
 			code == http.StatusForbidden
+	}
+	if certificateRefused(err) {
+		t.unverified++
 	}
 	if t.firstError == nil {
 		t.firstNode, t.firstError = node.Name, err
@@ -95,6 +113,8 @@ func (t *statsTally) round(nodes, started int) StatsRound {
 	case t.counted == 0 && r.Skipped == 0:
 	case t.denied:
 		r.Reason = StatsReasonPermissionDenied
+	case t.counted == nodes && t.unverified == nodes:
+		r.Reason = StatsReasonCertificate
 	case t.counted == nodes:
 		r.Reason = StatsReasonUnreachable
 	default:

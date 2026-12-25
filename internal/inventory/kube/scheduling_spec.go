@@ -16,6 +16,10 @@ import (
 // is absent when the pod has no such constraint.
 const AttrSchedulingSpec = "scheduling.spec"
 
+// AttrOtherScheduler names the scheduler of a waiting pod that does not
+// ask for the default one.
+const AttrOtherScheduler = "scheduler.other"
+
 // maxSchedulingSpecBytes bounds the stored spec. A bigger one is stored
 // as TooBig, so a reader knows it cannot judge the pod.
 const maxSchedulingSpecBytes = 8 << 10
@@ -89,6 +93,10 @@ func ParseSchedulingSpec(e inventory.Entity) SchedulingSpec {
 func setSchedulingSpec(attrs map[string]inventory.Value, pod *corev1.Pod) {
 	if pod.Spec.NodeName != "" {
 		return
+	}
+	if name := pod.Spec.SchedulerName; name != "" &&
+		name != corev1.DefaultSchedulerName {
+		attrs[AttrOtherScheduler] = inventory.Text(name)
 	}
 	spec := buildSchedulingSpec(pod)
 	if spec.empty() {

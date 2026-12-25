@@ -21,6 +21,6 @@ Proof: both replicas fail, on 2 nodes.
 | Two pods were affected.
 10:37:00 failing again
 🟠 refailure in shop (prod-eu-1) is failing again: 2nd time in two hours. It fails with "configmap "settings" not found". Every error mentions it.
-🟠 refailure in shop (prod-eu-1) is failing again: 2nd time in two hours.
+🟠 refailure in shop (prod-eu-1) is failing again: 2nd time in two hours. It fails with "configmap "settings" not found". Every error mentions it.
 | 🟠 **refailure** in **shop** (**prod-eu-1**) is failing again: 2nd time in two hours.
 | It fails with `configmap "settings" not found`. Every error mentions it.

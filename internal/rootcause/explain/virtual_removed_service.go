@@ -1,12 +1,15 @@
 package explain
 
 import (
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // A shared dependency removed on purpose: a job deletes a cache's
@@ -28,6 +31,11 @@ const ModeRemoved = ModeMissing + ".Removed"
 // side: a job that deletes the pods first and the Service a moment
 // later breaks the callers before the Service is gone.
 const RemovedDependencyWindow = 5 * time.Minute
+
+// deletionSlack is how much earlier than the deletion a failure it
+// caused may look: a container's times are whole seconds, and the clocks
+// of the node and of kwatch differ a little.
+const deletionSlack = 5 * time.Second
 
 // RemovedDependencyMinWorkloads is the fewest workloads that must fail
 // on a removed Service for the removal to be their shared cause.
@@ -57,16 +65,22 @@ func (v *view) removedModes(
 	if len(modes) == 0 {
 		return modes
 	}
-	deleted, ok := v.deletedAt(id)
-	onset := v.groupOnset(effect)
-	if !ok || !onset.ok {
-		return modes
-	}
-	gap := onset.t.Sub(deleted)
-	if gap < -RemovedDependencyWindow || gap > RemovedDependencyWindow {
+	gap, ok := v.failedAfterDeletion(id, effect)
+	if !ok || gap < -RemovedDependencyWindow ||
+		gap > RemovedDependencyWindow {
 		return modes
 	}
 	return append(pseudoFailing(ModeRemoved), modes...)
+}
+
+// failedAfterDeletion is how long after the deletion of id effect began
+// to fail, negative when it failed first.
+func (v *view) failedAfterDeletion(
+	id, effect inventory.EntityID,
+) (time.Duration, bool) {
+	deleted, ok := v.deletedAt(id)
+	onset := v.groupOnset(effect)
+	return onset.t.Sub(deleted), ok && onset.ok
 }
 
 // deletedAt is when id was last deleted, as its change history shows.
@@ -83,20 +97,24 @@ func (v *view) deletedAt(id inventory.EntityID) (time.Time, bool) {
 // namedMissing are the deleted Services the failing pod's own failed
 // calls name by their cluster name ("cache.data:6379", "cache.data.svc
 // .cluster.local"), each with the line, quoted as written. A bare name
-// ("cache:6379") is too short to be told from a host of anything else,
-// and a Service that was never seen is left to the lookup rows: a call
-// that got an answer ("connection reset") does not show it missing.
+// ("cache:6379") counts only when the pod began to fail right after the
+// Service of that name in its own namespace was deleted; at any other
+// time it may be a host of anything else. A Service that was never seen
+// is left to the lookup rows: a call that got an answer ("connection
+// reset") does not show it missing.
 func (v *view) namedMissing(pod inventory.EntityID) []missingRef {
 	var out []missingRef
 	for _, line := range v.callerLines(pod) {
-		call, ok := endpointIn(line)
-		host := endpointHost(call.endpoint)
-		if !ok || !strings.Contains(host, ".") ||
-			temporaryLookup.MatchString(strings.ToLower(line)) {
+		host, ok := calledHost(line)
+		if !ok || temporaryLookup.MatchString(strings.ToLower(line)) {
 			continue
 		}
 		service, named := clusterServiceID(host, pod)
 		if !named || !v.namesMissingService(service, pod) {
+			continue
+		}
+		if !strings.Contains(host, ".") &&
+			!v.failedRightAfterDeletion(service, pod) {
 			continue
 		}
 		if _, deleted := v.deletedAt(service); deleted &&
@@ -105,6 +123,45 @@ func (v *view) namedMissing(pod inventory.EntityID) []missingRef {
 		}
 	}
 	return out
+}
+
+// failedRightAfterDeletion reports a pod that began to fail as service
+// was deleted.
+func (v *view) failedRightAfterDeletion(
+	service, pod inventory.EntityID,
+) bool {
+	gap, known := v.failedAfterDeletion(service, pod)
+	return known && gap >= -deletionSlack && gap <= RemovedDependencyWindow
+}
+
+// plainAddress is "db:8080", a host without a domain and its port.
+var plainAddress = regexp.MustCompile(
+	`(?:^|[\s"'(/@])([a-z][a-z0-9-]*):\d{2,5}\b`)
+
+// unsaidHost is the host of a lookup that failed without saying why:
+// "bad address 'db:8080'".
+var unsaidHost = regexp.MustCompile(failtext.LookupFailed +
+	`([a-z0-9][a-z0-9.-]*)(?::\d+)?'`)
+
+// calledHost is the host a line's failed call names: that of a network
+// error (endpointIn), of a failed lookup (unsaidHost), or the plain
+// address in the program's own sentence ("cannot connect to db:8080").
+func calledHost(line string) (string, bool) {
+	if call, ok := endpointIn(line); ok {
+		return endpointHost(call.endpoint), true
+	}
+	lower := strings.ToLower(line)
+	if m := unsaidHost.FindStringSubmatch(lower); m != nil {
+		return m[1], true
+	}
+	if !callFailed.MatchString(lower) {
+		return "", false
+	}
+	m := plainAddress.FindStringSubmatch(lower)
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
 }
 
 // callerLines are the error texts of a failing pod (errorLines) and the
@@ -120,6 +177,19 @@ func (v *view) callerLines(pod inventory.EntityID) []string {
 			if line := attrText(e, attr); line != "" {
 				out = append(out, line)
 			}
+		}
+	}
+	return append(out, v.readyCallerLines(pod)...)
+}
+
+// readyCallerLines are the lines about failing calls that the log of a
+// Ready pod's workload keeps repeating.
+func (v *view) readyCallerLines(pod inventory.EntityID) []string {
+	var out []string
+	owner := rootcause.TopOwner(v.s.Model, pod)
+	for _, f := range v.s.Findings[owner] {
+		if f.Mode == detection.ModeLogCallFailing {
+			out = append(out, v.evidenceTexts(f)...)
 		}
 	}
 	return out

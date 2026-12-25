@@ -1,0 +1,13 @@
+10:03:15 settled
+🟠 web in shop (prod-eu-1) keeps crashing. No cause found in cluster state: its node, registry, services and service account are healthy and unchanged. Its error is a network timeout to 10.96.22.7:8080, so check the path to that address. In the last 30 minutes in shop: ciliumnetworkpolicy payments-ingress was created at 10:01 UTC. It fails with "error: GET http://payments:8080/charge: dial tcp 10.96.22.7:8080: i/o timeout". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/web -c app -n shop --previous
+🟠 web in shop (prod-eu-1) keeps crashing. It fails with "error: GET http://payments:8080/charge: dial tcp 10.96.22.7:8080: i/o timeout".
+| 🟠 **web** in **shop** (**prod-eu-1**) keeps crashing.
+| No cause found in cluster state: its node, registry, services and service account are healthy and unchanged. Its error is a network timeout to 10.96.22.7:8080, so check the path to that address.
+| In the last 30 minutes in shop: ciliumnetworkpolicy payments-ingress was created at 10:01 UTC.
+| It fails with `error: GET http://payments:8080/charge: dial tcp 10.96.22.7:8080: i/o timeout`.
+| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/web -c app -n shop --previous
+| ```

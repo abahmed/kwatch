@@ -98,6 +98,8 @@ func (d Pod) detect(
 			return nil
 		}
 		return failed(ctx, e)
+	case "Succeeded":
+		return evictedClean(ctx, e)
 	case "Running":
 		return append(d.notReady(ctx, e), conditionFindings(ctx, e)...)
 	case "Unknown":
@@ -214,11 +216,16 @@ func (d Pod) notStarted(
 	if !sustained(ctx, "pod-pending", started, wait) {
 		return nil
 	}
-	return []detection.Finding{{
+	finding := detection.Finding{
 		Reason: reasons.PodPending, Severity: detection.Warning,
 		Since:   started,
 		Summary: "Pod has been Pending since it was scheduled",
-	}}
+	}
+	if pullingImage(ctx, e) {
+		finding.Reason = reasons.ImagePullSlow
+		finding.Summary = "Pod is still pulling its image"
+	}
+	return []detection.Finding{finding}
 }
 
 // unscheduled reports a pending pod without any scheduling condition: no

@@ -21,7 +21,7 @@ func TestHiddenServicesKeepAStormGrouped(t *testing.T) {
 			t.Parallel()
 			log, e, base := replayScenario(t, s.dir, s.name)
 			checked := 0
-			for _, d := range degradationsOf(log, e) {
+			for _, d := range degradationsOf(log, e, base) {
 				if d.family != "forbidden-service" {
 					continue
 				}

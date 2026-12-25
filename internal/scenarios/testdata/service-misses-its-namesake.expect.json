@@ -1,0 +1,11 @@
+{
+  "name": "service-misses-its-namesake",
+  "description": "Service api selects a misspelt label value while Deployment api runs; no caller is known.",
+  "root": "service/shop/api",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/api"
+  ],
+  "tail": "30m0s"
+}

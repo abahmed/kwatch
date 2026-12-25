@@ -1,10 +1,10 @@
 10:01:15 settled
 🟠 External endpoint db.orders.example.com:5432 (prod-eu-1) has no route from kwatch's pod. It reports "dial tcp: connect: no route to host".
-🟠 External endpoint db.orders.example.com:5432 (prod-eu-1) has no route from kwatch's pod.
+🟠 External endpoint db.orders.example.com:5432 (prod-eu-1) has no route from kwatch's pod. It reports "dial tcp: connect: no route to host".
 | 🟠 External endpoint **db.orders.example.com:5432** (**prod-eu-1**) has no route from kwatch's pod.
 | It reports `dial tcp: connect: no route to host`.
 10:03:00 material change
 🟠 External endpoint db.orders.example.com:5432 (prod-eu-1) is getting worse: cart, checkout and worker in shop now crash-loop. It reports "dial tcp: connect: no route to host". Every error mentions it.
-🟠 External endpoint db.orders.example.com:5432 (prod-eu-1) is getting worse: cart, checkout and worker in shop now crash-loop.
+🟠 External endpoint db.orders.example.com:5432 (prod-eu-1) is getting worse: cart, checkout and worker in shop now crash-loop. It reports "dial tcp: connect: no route to host".
 | 🟠 External endpoint **db.orders.example.com:5432** (**prod-eu-1**) is getting worse: **cart**, **checkout** and **worker** in **shop** now crash-loop.
 | It reports `dial tcp: connect: no route to host`. Every error mentions it.

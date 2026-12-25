@@ -16,8 +16,3 @@ To read the output of the last crash, run kubectl logs deploy/api -c app -n shop
 | ```
 | kubectl logs deploy/api -c app -n shop --previous
 | ```
-10:08:45 material change
-🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed the template.
-🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
-| 🟠 **api** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
-| The release changed the template.

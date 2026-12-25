@@ -249,6 +249,7 @@ func normalizeReason(reason string) string {
 		"heartbeat_failed", "heartbeat_not_configured",
 		"heartbeat_pro_only", "config_overlay_invalid",
 		"kubelet_unreachable", "kubelet_partially_unreachable",
+		"kubelet_certificate_unverified", "kubelet_metrics_api_only",
 		"provider_unavailable", "provider_rejected", "provider_rate_limited",
 		"license_invalid", "license_expired", "license_revoked",
 		"license_conflict", "license_pending", "handler_panics",

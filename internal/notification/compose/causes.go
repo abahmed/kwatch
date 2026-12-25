@@ -1,8 +1,6 @@
 package compose
 
 import (
-	"strings"
-
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -25,18 +23,28 @@ type causeWording struct {
 // causeWords are keyed by the explain row that blamed the cause
 // (rootcause.CauseRecord.Rule). A row missing here reads "is failing".
 var causeWords = map[string]causeWording{
-	"account-missing-at-create":       {words: "does not exist"},
-	"apiserver-unavailable":           {words: "is not answering"},
-	"component-pod-etcd":              {words: "is not running"},
-	"component-pod-kube-scheduler":    {words: "is not running"},
-	"apiservice-backend-missing":      {words: "does not exist"},
-	"apiservice-unavailable":          {words: "is unavailable"},
-	"backends-failing":                {words: "has no healthy backends"},
-	"called-service-backend-changed":  {words: "changed shortly before"},
+	"account-missing-at-create":      {words: "does not exist"},
+	"apiserver-unavailable":          {words: "is not answering"},
+	"component-pod-etcd":             {words: "is not running"},
+	"component-pod-kube-scheduler":   {words: "is not running"},
+	"apiservice-backend-missing":     {words: "does not exist"},
+	"apiservice-unavailable":         {words: "is unavailable"},
+	"backends-failing":               {words: "has no healthy backends"},
+	"called-service-backend-changed": {words: "changed shortly before"},
+	explain.RuleCalledServiceBackendAtZero: {
+		words: "is scaled to 0 replicas"},
 	"called-service-backends-failing": {words: "is failing"},
-	"called-service-no-endpoints":     {words: "has no ready endpoints"},
+	explain.RuleStoreRefuses: {
+		words: "refuses its own health check with the same error"},
+	explain.RuleCalledServiceRejects: {words: "changed and rejects its callers"},
+	explain.RuleGatewayConfigEdited:  {words: "changed shortly before"},
+	explain.RuleDisruptedOnPurpose: {
+		words: "is injecting a fault on purpose"},
+	"called-service-no-endpoints": {words: "has no ready endpoints"},
 	"autoscaling-limit": {
 		words: "has reached its autoscaling limit"},
+	explain.RuleLeadershipLost: {
+		words: "stopped renewing their leader election leases"},
 	"apiserver-throttles-clients": {
 		words: "is rejecting their requests (too many requests)"},
 	"owner-fills-pod-slots": {
@@ -83,7 +91,7 @@ var causeWords = map[string]causeWording{
 		words: "is down, so nothing processes their changes"},
 	"custom-resource-failing": {words: "is not ready"},
 	"ephemeral-limit-too-low": {own: true,
-		words: "its ephemeral-storage limit is too low for normal use"},
+		words: "it writes more to local disk than its limit allows"},
 	"etcd-unavailable": {words: "is unavailable"},
 	"finalizer-handler-stopped": {
 		words: "is not running, so it removes no finalizers"},
@@ -92,7 +100,10 @@ var causeWords = map[string]causeWording{
 	"run-configmap-missing-or-changed": {words: "does not exist"},
 	"run-secret-missing-or-changed":    {words: "does not exist"},
 	// external-endpoint-failing is worded by endpointWords.
-	"external-endpoint-failing":     {words: "cannot be reached"},
+	"external-endpoint-failing":         {words: "cannot be reached"},
+	explain.RuleExternalEndpointStopped: {words: "cannot be reached"},
+	explain.RuleClusterEgressDown: {
+		words: "gets no answer from several outside addresses"},
 	"external-endpoint-unreachable": {words: "does not accept connections"},
 	"external-endpoint-unready-callers": {
 		words: "does not accept connections"},
@@ -101,9 +112,14 @@ var causeWords = map[string]causeWording{
 	// helper-container-blocks-pod is worded by containerPhrase.
 	"helper-container-blocks-pod": {words: "keeps failing and blocks its pod"},
 	"init-waits-on-service":       {words: "has no ready endpoints"},
-	"init-waits-on-backends":      {words: "is failing"},
 	// A Helm release blamed for its workloads states its own finding;
 	// these words are only the fallback.
+	explain.RuleToolDependencyMissing: {words: "does not exist"},
+	explain.RuleToolNamesObject:       {words: "is not ready"},
+	explain.RuleHelmReleaseWaited: {own: true,
+		// The incident is the workload's; that Helm gave up on it is
+		// not why it waits.
+		words: fallbackCauseWords},
 	explain.RuleHelmReleaseFailed: {
 		words: "failed to install or upgrade, or is stuck"},
 	"image-drift": {own: true,
@@ -150,14 +166,25 @@ var causeWords = map[string]causeWording{
 	explain.RuleNodeRemovedArch: {
 		words: "was removed, and the pods moved to nodes with a CPU " +
 			"their image is not built for"},
-	"nodepool-failing":   {words: "is failing as a whole"},
-	"preemptor":          {words: "is preempting lower-priority pods"},
-	"own-change":         {words: "changed shortly before"},
-	"owner-failing":      {words: "is failing"},
-	"policy-restricts":   {words: "blocks its traffic"},
-	"policy-blocks-call": {words: "blocks its traffic"},
+	"nodepool-failing":               {words: "is failing as a whole"},
+	"preemptor":                      {words: "is preempting lower-priority pods"},
+	"own-change":                     {words: "changed shortly before"},
+	"owner-failing":                  {words: "is failing"},
+	"policy-restricts":               {words: "blocks its traffic"},
+	"policy-blocks-call":             {words: "blocks its traffic"},
+	explain.RuleMeshPolicyDeniesCall: {words: "denies its requests"},
 	explain.RuleProbePortMismatch: {own: true,
 		words: "its probe checks a port the container does not listen on"},
+	explain.RuleProbeProtocol: {own: true,
+		words: "its probe uses another protocol than the port it checks " +
+			"(such as HTTP on a gRPC or TLS port)"},
+	explain.RuleCallsUnservedPort: {own: true,
+		words: "it calls a port the Service does not have"},
+	explain.RuleVolumeDenied: {own: true,
+		words: "it has no permission to use files on its volume"},
+	explain.RuleOwnResolver: {own: true,
+		words: "its pods do not ask the cluster DNS (dnsPolicy or " +
+			"dnsConfig), so they cannot find a Service by name"},
 	"pull-without-secret": {own: true,
 		words: "it names no image pull Secret, though other workloads " +
 			"pull from the same registry with one"},
@@ -273,14 +300,8 @@ func causeWordsFor(cause *rootcause.CauseRecord) string {
 }
 
 func tableWordsFor(cause *rootcause.CauseRecord) string {
-	if cause.Root.Kind == kube.KindRegistry {
-		class := strings.ToLower(string(cause.Mode))
-		if alias, ok := pullClassOfMode[class]; ok {
-			class = alias
-		}
-		if words, ok := pullWords[class]; ok {
-			return strings.TrimPrefix(words, "the registry ")
-		}
+	if words, ok := registryWords(cause); ok {
+		return words
 	}
 	if cause.Root.Kind == explain.KindExternalEndpoint &&
 		cause.Rule != explain.RuleExternalEndpointUnreachable {
@@ -304,8 +325,15 @@ func tableWordsFor(cause *rootcause.CauseRecord) string {
 	if words, ok := modalWords(cause); ok {
 		return words
 	}
+	if cause.Mode == explain.ModeStoreSays && cause.SharedError != "" {
+		return cause.SharedError
+	}
+	if cause.Rule == explain.RuleStoreRefuses && cause.SharedError != "" {
+		return "refuses its own health check too, with " +
+			quoted(cause.SharedError)
+	}
 	if wording, ok := causeWords[cause.Rule]; ok {
-		return wording.words
+		return probeKindWords(cause, wording.words)
 	}
 	return fallbackCauseWords
 }

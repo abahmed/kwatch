@@ -17,7 +17,7 @@ import (
 func firstRolloutLead(f caseFacts) (string, bool) {
 	root := f.p.Root
 	if !f.ok || !incident.IsWorkload(root.Kind) || root != leadSubject(f) ||
-		blamesAnother(f) {
+		blamesAnother(f) || revealsOwnCause(f) {
 		return "", false
 	}
 	created, ok := neverHealthySince(f, root)
@@ -53,9 +53,17 @@ func blamesAnother(f caseFacts) bool {
 	return cause != nil && !selfCause(cause) && cause.Root != f.p.Root
 }
 
+// revealsOwnCause reports the message that tells a thread, for the first
+// time, which setting of the workload itself is wrong: that it never
+// worked was said already, and is not what is now known.
+func revealsOwnCause(f caseFacts) bool {
+	return f.reason == incident.ReasonCauseRevised && ownCause(f.p.Cause)
+}
+
 // createdFailureWindow is how soon after its creation a workload must
-// have started failing for the message to say it never worked.
-const createdFailureWindow = 3 * time.Minute
+// have started failing for the message to say it never worked. Later it
+// may have run fine first, and nothing kwatch keeps tells the two apart.
+const createdFailureWindow = time.Minute
 
 // createdLead says that a workload which failed from the start never
 // worked: it was created shortly before it failed, and nothing is read
@@ -70,7 +78,7 @@ func createdLead(f caseFacts) (string, bool) {
 	} else if change != nil && !ownCreation(f, *change) {
 		change = nil
 	}
-	if change == nil || blamesAnother(f) {
+	if change == nil || blamesAnother(f) || revealsOwnCause(f) {
 		return "", false
 	}
 	onset := f.p.Onset()

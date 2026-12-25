@@ -176,6 +176,12 @@ func (c *leaderCallbacks) warnStandby(leader string) {
 	if !c.standbyWarned.CompareAndSwap(false, true) {
 		return
 	}
+	if c.deps.replicas != nil {
+		klog.InfoS("this replica is a standby: it keeps a copy of the "+
+			"state and takes over when the primary is gone",
+			"identity", c.identity, "leader", leader)
+		return
+	}
 	klog.InfoS("this replica is an idle standby: kwatch runs as one "+
 		"pod, and extra replicas only wait to take over",
 		"identity", c.identity, "leader", leader)

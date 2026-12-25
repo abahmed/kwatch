@@ -49,13 +49,18 @@ func (m *Manager) plannedNode(id inventory.EntityID, op PlannedOp) bool {
 	if op.Down {
 		return m.plan.down[id]
 	}
+	at := m.madeAt(id)
+	return !at.IsZero() && !at.Before(op.At) && !at.After(lastOf(op))
+}
+
+// madeAt is when the object was created, zero when that is unknown.
+func (m *Manager) madeAt(id inventory.EntityID) time.Time {
 	if m.model == nil {
-		return false
+		return time.Time{}
 	}
 	created, ok := m.model.Attribute(id, kube.AttrCreated)
 	if !ok {
-		return false
+		return time.Time{}
 	}
-	at := created.Value.AsTime()
-	return !at.IsZero() && !at.Before(op.At) && !at.After(lastOf(op))
+	return created.Value.AsTime()
 }

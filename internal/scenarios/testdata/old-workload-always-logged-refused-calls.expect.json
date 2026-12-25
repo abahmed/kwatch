@@ -1,0 +1,11 @@
+{
+  "name": "old-workload-always-logged-refused-calls",
+  "description": "A workload that has run for weeks logs refused calls in every window since kwatch started.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "deployment/shop/front",
+    "deployment/shop/orders",
+    "service/shop/orders"
+  ],
+  "quiet": true
+}

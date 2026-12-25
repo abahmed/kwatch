@@ -98,3 +98,16 @@ func TestCounterRatesForgetsUnseenKeys(t *testing.T) {
 	_, ok := c.rate("gone", at.Add(2*time.Hour), 5)
 	assert.False(t, ok)
 }
+
+// A pod evicted for its own storage limit is not its node's trouble.
+func TestNodeEvictionsLeaveOutPodsOverTheirOwnLimit(t *testing.T) {
+	own := `kubelet_evictions{eviction_signal="emptydirfs.limit"} 5
+kubelet_evictions{eviction_signal="ephemeralpodfs.limit"} 22
+`
+	total, found := nodeEvictions([]byte(own))
+	assert.True(t, found)
+	assert.Zero(t, total)
+	total, _ = nodeEvictions([]byte(own +
+		"kubelet_evictions{eviction_signal=\"memory.available\"} 3\n"))
+	assert.Equal(t, 3.0, total)
+}

@@ -171,5 +171,12 @@ func (v *view) agentUnready(pod inventory.EntityID) bool {
 		return false
 	}
 	at := since.Value.AsTime()
-	return !at.IsZero() && v.s.Now.Sub(at) >= AgentUnreadyGrace
+	if at.IsZero() {
+		return false
+	}
+	if v.s.Now.Sub(at) < AgentUnreadyGrace {
+		v.decidesAt(at.Add(AgentUnreadyGrace))
+		return false
+	}
+	return true
 }

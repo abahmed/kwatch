@@ -1,9 +1,13 @@
 package explain
 
 import (
+	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -15,6 +19,9 @@ const LinkDenies LinkType = "denies"
 // ModeBlocksCall is a policy that stops the effect's call to a Service.
 // A finer mode names the call: "BlocksCall.postgres:5432".
 const ModeBlocksCall detection.Mode = "BlocksCall"
+
+// ModeBlocksDNS is ModeBlocksCall for the usual name of the cluster DNS.
+const ModeBlocksDNS = ModeBlocksCall + ".kube-dns:53"
 
 // ingressMark follows the call in the mode of a policy whose ingress
 // rules leave the caller out; the peers it admits come after it:
@@ -48,13 +55,39 @@ type blockedCall struct {
 // blockKey is one policy blocking one pod.
 type blockKey struct{ policy, pod inventory.EntityID }
 
-// callEdges are the Services the pod calls: the one its error names,
-// then the ones its configuration names that exist.
+// noDNSAnswer is a lookup that got no answer, or that does not say what
+// it got.
+var noDNSAnswer = regexp.MustCompile(failtext.NoAnswer + `|` +
+	failtext.LookupFailed)
+
+// dnsEdges are the cluster DNS Services, when the pod's own lookups may
+// not reach them.
+func (v *view) dnsEdges(pod inventory.EntityID) []blockedCall {
+	asks := func(line string) bool {
+		return noDNSAnswer.MatchString(strings.ToLower(line))
+	}
+	if !slices.ContainsFunc(v.callerLines(pod), asks) {
+		return nil
+	}
+	var out []blockedCall
+	for _, service := range kube.DNSServices(v.s.Model) {
+		out = append(out, blockedCall{service: service, port: dnsPort})
+	}
+	return out
+}
+
+// dnsPort is where cluster DNS answers.
+const dnsPort = 53
+
+// callEdges are the Services the pod calls: the one its error names, the
+// cluster DNS its lookups fail at, then the ones its configuration names
+// that exist.
 func (v *view) callEdges(pod inventory.EntityID) []blockedCall {
 	var out []blockedCall
 	if call, ok := v.clusterCallOf(pod); ok {
 		out = append(out, blockedCall{service: call.service, port: call.port})
 	}
+	out = append(out, v.dnsEdges(pod)...)
 	if entity, ok := v.s.Model.Entity(pod); ok {
 		for _, ref := range kube.ServiceCalls(entity) {
 			if v.s.Model.Exists(ref.Service) {
@@ -82,6 +115,7 @@ func (v *view) policyCallHops(pod inventory.EntityID) []hop {
 func (v *view) blockHops(pod inventory.EntityID) []hop {
 	if v.blocks == nil {
 		v.blocks = map[blockKey]blockedCall{}
+		v.relabeled = map[inventory.EntityID]blockedCall{}
 	}
 	var out []hop
 	for _, edge := range v.callEdges(pod) {
@@ -91,6 +125,12 @@ func (v *view) blockHops(pod inventory.EntityID) []hop {
 		block, blocked := kube.CallBlocked(v.s.Model, pod, edge.service,
 			edge.port)
 		if !blocked {
+			continue
+		}
+		if owner, ok := v.lostLabels(pod, edge); ok {
+			// The policies let its release before through.
+			v.relabeled[pod] = edge
+			out = append(out, hop{link: LinkDenies, to: owner})
 			continue
 		}
 		for _, policy := range block.Policies {

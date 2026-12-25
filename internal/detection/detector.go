@@ -116,6 +116,10 @@ type Evaluation struct {
 	// Context.SyncedFor). Keeping keeps the earlier findings of those
 	// reasons only; the detector's other findings clear as usual.
 	UnsureReasons []string
+	// Stale reports that the watch of the entity's kind no longer gets
+	// through (see stale.go): what is new here came from the passage of
+	// time alone.
+	Stale bool
 }
 
 // Detector evaluates entities of the kinds it declares.
@@ -226,8 +230,10 @@ func (r *Registry) Evaluate(
 	if len(panicked) > 0 {
 		ctx.RecheckAfter(incompleteRecheck)
 	}
-	return Evaluation{Findings: collapseReasons(out), RecheckAfter: recheck,
-		Unsynced: unsynced, Panicked: panicked, UnsyncedBy: run.unsynced,
+	stale := present && r.staleOver(ctx, id)
+	return Evaluation{Stale: stale, Findings: collapseReasons(out),
+		RecheckAfter: recheck,
+		Unsynced:     unsynced, Panicked: panicked, UnsyncedBy: run.unsynced,
 		UnsureReasons: unsureReasons}
 }
 

@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-released-on-stalled-node",
+  "description": "A new image is rolled out, and then the node of its pods stalls on disk IO; requests are slow.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2
+}

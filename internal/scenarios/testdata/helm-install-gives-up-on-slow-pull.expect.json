@@ -1,0 +1,12 @@
+{
+  "name": "helm-install-gives-up-on-slow-pull",
+  "description": "A first Helm install fails because its pod is still pulling a large image: one incident on the workload, and the release is not blamed for it.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "helmrelease/shop/service-b"
+  ],
+  "tail": "20m0s"
+}

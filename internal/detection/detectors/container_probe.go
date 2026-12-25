@@ -152,8 +152,9 @@ func probeVisible(
 	if readiness && readyKnown && !flag(e, kube.AttrReady) {
 		keep = probeNotReadyRecency
 	}
+	// A container is ready only after its startup probe passed.
 	if ctx.Now.Sub(note.At) > keep ||
-		(readiness && flag(e, kube.AttrReady)) ||
+		(!liveness && flag(e, kube.AttrReady)) ||
 		(!liveness && (withinStartupBudget(ctx, e) ||
 			podBooting(ctx, e) || podRollingOut(ctx, e))) ||
 		!probeSustained(ctx, e, note) || shuttingDown(ctx, e) ||

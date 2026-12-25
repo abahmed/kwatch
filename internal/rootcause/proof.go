@@ -120,6 +120,9 @@ const (
 	// port Count, which the Service does not have. Fields holds the
 	// Service and the ports it has.
 	ProofPortNotServed ProofCode = "port-not-served"
+	// ProofVolumeDenied: the program was denied a file on its volume.
+	// Fields holds where it is mounted and as whom the container runs.
+	ProofVolumeDenied ProofCode = "volume-denied"
 	// ProofCalleeReady: the Service whose calls a policy blocks has ready
 	// endpoints, so it is not down. Fields holds its name.
 	ProofCalleeReady ProofCode = "callee-ready"

@@ -1,0 +1,14 @@
+{
+  "name": "live-edited-config-behind-callers",
+  "description": "A ConfigMap edit loaded by a restart crashes db; api and front print that db refuses the connection.",
+  "root": "configmap/shop/db-config",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/db",
+    "deployment/shop/api",
+    "deployment/shop/front",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

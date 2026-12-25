@@ -27,16 +27,37 @@ func (v *view) applyMinWorkloads(cs *candidateSet) {
 				c.split {
 				continue
 			}
-			for _, effect := range group.effects {
-				c.dropCover(effect)
-				cs.rejectInsufficient(c.id, effect, "row "+group.row+
-					" needs failures in more workloads")
-			}
+			cs.dropLonely(c, group)
 		}
 		if len(c.direct()) == 0 {
 			delete(cs.byID, c.id)
 		}
 	}
+}
+
+// dropLonely drops the effects of a group that spans too few workloads,
+// but those another match explains alone.
+func (cs *candidateSet) dropLonely(c *candidate, group workloadGroup) {
+	for _, effect := range group.effects {
+		if c.standAlone(effect) {
+			continue
+		}
+		c.dropCover(effect)
+		cs.rejectInsufficient(c.id, effect, "row "+group.row+
+			" needs failures in more workloads")
+	}
+}
+
+// standAlone moves the coverage of effect to the match one workload is
+// enough for, and reports whether there is one.
+func (c *candidate) standAlone(effect inventory.EntityID) bool {
+	how := c.covers[effect]
+	if how.match.alone == nil {
+		return false
+	}
+	how.match = *how.match.alone
+	c.covers[effect] = how
+	return true
 }
 
 // workloadGroup is the effects one row covers for a candidate and the

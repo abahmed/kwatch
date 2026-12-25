@@ -216,3 +216,29 @@ func attributedChange(
 		Created: created, Fields: fields,
 	}
 }
+
+// attributedEdit is attributedChange for an edit of old into new. The
+// API server records no write for some edits (kubectl scale, a patch
+// that only removes a key): the latest entry is then that of an earlier
+// write, whose time and author are not this edit's.
+func attributedEdit(
+	old, new any, receivedAt time.Time, fields []inventory.FieldChange,
+) inventory.Change {
+	change := attributedChange(new, false, receivedAt, fields)
+	switch old.(type) {
+	case *corev1.ConfigMap, *corev1.Secret:
+		change.Was = Revision(old)
+	}
+	before, wasObject := old.(metav1.Object)
+	after, isObject := new.(metav1.Object)
+	if !wasObject || !isObject {
+		return change
+	}
+	last := latestSpecTime(after)
+	if last.IsZero() || last.After(latestSpecTime(before)) ||
+		receivedAt.Sub(last) <= apiTimeSkew {
+		return change
+	}
+	change.At, change.Actor = receivedAt, ""
+	return change
+}

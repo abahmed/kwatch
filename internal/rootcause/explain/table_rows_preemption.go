@@ -136,7 +136,7 @@ func (v *view) podPreemptor(
 }
 
 // preemptionModes is ModePreempting for the end of a preempted-by hop.
-func preemptionModes(link LinkType) []modeHealth {
+func preemptionModes(_, _ inventory.EntityID, link LinkType) []modeHealth {
 	if link != LinkPreemptedBy {
 		return nil
 	}

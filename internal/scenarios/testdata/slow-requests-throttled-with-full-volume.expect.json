@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-throttled-with-full-volume",
+  "description": "Throttled pods whose volume is 96% full are slow.",
+  "root": "deployment/shop/archive",
+  "tier": "digest",
+  "maxMessages": 2
+}

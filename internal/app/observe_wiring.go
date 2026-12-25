@@ -37,7 +37,7 @@ func (p *pipelineBuild) observer() *backends.Detector {
 	cfg := p.deps.runtime.Lifecycle().Observability()
 	p.observe = backends.NewDetector(observeConfig(cfg),
 		func() []backends.Service { return observeServices(p.model) },
-		p.clock.Now)
+		p.clock.Now).WithAddressGuard(kube.SensitiveProbeAddress)
 	return p.observe
 }
 
@@ -65,8 +65,10 @@ func observeServices(model inventory.Reader) []backends.Service {
 			continue
 		}
 		attr, _ := e.Attribute(kube.AttrPorts)
+		selector, _ := e.Attribute(kube.AttrSelector)
 		out = append(out, backends.Service{Namespace: id.Namespace,
-			Name: id.Name, Ports: servicePortNumbers(attr.Value.AsText())})
+			Name: id.Name, Ports: servicePortNumbers(attr.Value.AsText()),
+			Selector: selector.Value.AsText()})
 	}
 	return out
 }

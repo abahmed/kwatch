@@ -1,6 +1,6 @@
 10:11:15 settled
 🟠 cart in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: nil pointer dereference". Its last run lasted ten seconds; three restarts since its pod was created about one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/cart -c app -n shop --previous
-🟠 cart in shop (prod-eu-1) keeps crashing.
+🟠 cart in shop (prod-eu-1) keeps crashing. It fails with "panic: nil pointer dereference".
 | 🟠 **cart** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `panic: nil pointer dereference`.

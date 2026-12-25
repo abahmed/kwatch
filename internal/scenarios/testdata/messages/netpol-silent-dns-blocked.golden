@@ -1,4 +1,4 @@
-10:09:35 settled
+10:08:35 settled
 🟠 checkout is failing in orders (prod-eu-1), likely caused by the 10:06 UTC creation of network policy own-namespace-only. Its pods are Ready, but its log keeps reporting "error: dial tcp: lookup cart.shop.svc.cluster.local on 10.96…0:53: read udp 10.244.1.9:52114->10.96.0.10:53: i/o timeout". To see the object's state and events, run kubectl describe deployment checkout -n orders
 🟠 checkout is failing in orders (prod-eu-1), likely caused by the 10:06 UTC creation of network policy own-namespace-only.
 | 🟠 **checkout** is failing in **orders** (**prod-eu-1**), likely caused by the 10:06 UTC creation of network policy **own-namespace-only**.

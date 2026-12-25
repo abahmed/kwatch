@@ -38,7 +38,7 @@ func AuditEntry(
 		CauseState:     causeState(p),
 		Confidence:     m.Confidence,
 		DecisionReason: string(d.Reason),
-		ContentHash:    contentHash(d),
+		ContentHash:    contentHash(d) + confirmedPart(m),
 		Previous:       p.Previous,
 		Delivery:       m.Carrier,
 		DeliveryNote:   m.CarrierNote,
@@ -110,6 +110,16 @@ func summaryEntry(entry *audit.Entry, m notification.Message) {
 		entry.Items = m.Members[:min(len(m.Members), summaryItems)]
 		entry.Opened = len(m.Members)
 	}
+}
+
+// confirmedPart tells a message that names a confirmed cause from one that
+// lists only possibilities. Both may have the same root, and so the same
+// fingerprint, but "cause now known" is news.
+func confirmedPart(m notification.Message) string {
+	if m.Confidence == "" {
+		return ""
+	}
+	return "@confirmed"
 }
 
 // contentHash fingerprints what the message says. A reminder states how

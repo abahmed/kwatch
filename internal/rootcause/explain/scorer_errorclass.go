@@ -1,9 +1,11 @@
 package explain
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -24,6 +26,9 @@ type errorClass struct {
 	kind string
 	// markers are lower-case words of the messages in the class.
 	markers []string
+	// words, when set, match more of the class's messages: the wording
+	// of failed calls that package failtext knows.
+	words *regexp.Regexp
 	// fits are the candidate kinds the class points at.
 	fits []inventory.Kind
 	// misfits are the kinds the class argues against.
@@ -90,21 +95,34 @@ var invalidSettingClass = errorClass{
 
 var connectionClass = errorClass{
 	name:    "a connection that does not arrive",
-	markers: slices.Concat(connectionMarkers, connectionDictionary),
+	markers: append([]string{"dial tcp"}, connectionDictionary...),
+	words:   unreached,
 	fits:    networkKinds, misfits: configKinds, addressKeys: true,
 	newMisfits: codeKinds}
 
-// connectionMarkers are the words of a call to another address that
-// does not arrive.
-var connectionMarkers = []string{"i/o timeout", "connection refused",
-	"no route to host", "connection timed out",
-	"network is unreachable", "dial tcp"}
+var (
+	// unreached is a connection to another address that does not arrive
+	// or is refused. Something that merely took too long is not one, and
+	// a plain "cannot connect" does not say how: a wrong setting may be
+	// behind it.
+	unreached = regexp.MustCompile(failtext.Refused + `|` +
+		failtext.ConnectTimeout + `|` + failtext.NoRoute)
+	// dependencyError is any call to another address that fails: the
+	// error is about what the program calls, not the program.
+	dependencyError = regexp.MustCompile(failtext.Unmet +
+		`|dial (?:tcp|udp)|tls handshake`)
+)
 
-// dependencyErrorMarkers are connectionMarkers and the other words of
-// a call to another address that fails: the error is about what the
-// program calls, not the program.
-var dependencyErrorMarkers = slices.Concat(connectionMarkers,
-	[]string{"no such host", "tls handshake", "dial udp"})
+// describes reports text in the words of the class.
+func (c errorClass) describes(text string) bool {
+	return hasMarker(text, c.markers) ||
+		c.words != nil && c.words.MatchString(strings.ToLower(text))
+}
+
+// aboutDependency reports an error about what the program calls.
+func aboutDependency(text string) bool {
+	return dependencyError.MatchString(strings.ToLower(text))
+}
 
 // programDefect is a crash in the program's own code. A setting, a
 // policy, a permission or a node does not write these words; a misfit
@@ -132,7 +150,7 @@ var addressKeyMarkers = []string{"host", "url", "uri", "addr", "port",
 // scoreErrorClass reads what the failures' errors say they are and asks
 // whether the candidate is the kind of object that causes that.
 func scoreErrorClass(v *view, c *candidate) outcome {
-	if dnsConfigCause(c) {
+	if dnsConfigCause(c) || ownSettingCause(c) {
 		return outcome{}
 	}
 	// A workload blamed for itself is read only when it is new: its
@@ -144,13 +162,7 @@ func scoreErrorClass(v *view, c *candidate) outcome {
 		return outcome{}
 	}
 	for _, class := range errorClasses {
-		named := 0
-		for _, effect := range effects {
-			if hasMarker(v.errorText(effect), class.markers) {
-				named++
-			}
-		}
-		if named*2 < len(effects) {
+		if v.describedBy(class, effects)*2 < len(effects) {
 			continue
 		}
 		out := v.classOutcome(class, c)
@@ -161,6 +173,19 @@ func scoreErrorClass(v *view, c *candidate) outcome {
 	}
 	// No marker names a class: the last error line is read instead.
 	return v.readLogLine(effects, c, self)
+}
+
+// describedBy counts the effects whose error text class describes.
+func (v *view) describedBy(
+	class errorClass, effects []inventory.EntityID,
+) int {
+	named := 0
+	for _, effect := range effects {
+		if class.describes(v.errorText(effect)) {
+			named++
+		}
+	}
+	return named
 }
 
 // readLogLine is the outcome of the class the log reader names for the
@@ -247,7 +272,7 @@ func (v *view) changesAddress(id inventory.EntityID) bool {
 // class names. The first class with a marker in the text decides.
 func ErrorKind(text string) (string, bool) {
 	for _, class := range errorClasses {
-		if hasMarker(text, class.markers) {
+		if class.describes(text) {
 			return class.kind, class.kind != ""
 		}
 	}
@@ -259,7 +284,7 @@ func ErrorKind(text string) (string, bool) {
 // words as a likely cause. It is false when a marker names the line.
 func LikelyCause(line string) (string, bool) {
 	for _, class := range errorClasses {
-		if hasMarker(line, class.markers) {
+		if class.describes(line) {
 			return "", false
 		}
 	}

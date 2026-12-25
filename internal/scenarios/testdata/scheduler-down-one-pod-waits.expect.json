@@ -1,0 +1,12 @@
+{
+  "name": "scheduler-down-one-pod-waits",
+  "description": "The scheduler stops renewing its lease; the one new pod stays Pending with no node and no scheduling condition.",
+  "root": "scheduler//kube-scheduler",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/cart"
+  ],
+  "tail": "10m0s"
+}

@@ -1,0 +1,12 @@
+11:01:15 settled
+🟠 builder in reports (prod-eu-1) keeps crashing, likely because external endpoint db.example.com:5432 refuses connections. It fails with "dial tcp db.example.com:5432: connect: connection refused". Every error mentions it. Its last run lasted ten seconds; two restarts since its pod was created two hours ago. To read the output of the last crash, run kubectl logs deploy/builder -c app -n reports --previous
+Proof: both replicas fail, on 2 nodes.
+🟠 builder in reports (prod-eu-1) keeps crashing, likely because external endpoint db.example.com:5432 refuses connections.
+| 🟠 **builder** in **reports** (**prod-eu-1**) keeps crashing, likely because external endpoint **db.example.com:5432** refuses connections.
+| It fails with `dial tcp db.example.com:5432: connect: connection refused`. Every error mentions it.
+| Its last run lasted ten seconds; two restarts since its pod was created two hours ago.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/builder -c app -n reports --previous
+| ```
+| *Proof: both replicas fail, on 2 nodes.*

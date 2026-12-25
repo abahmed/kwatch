@@ -12,6 +12,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // introRig is an engine with two open incidents of one namespace, an
@@ -144,4 +145,25 @@ func TestMessageConcludesAgainOverAStoredReport(t *testing.T) {
 	assert.Equal(t, "read earlier", got.Confirmed)
 	assert.Nil(t, a.correlationNow(incident.Incident{ID: "a"}, testResult{}),
 		"nothing read, nothing to conclude")
+}
+
+// A listed incident whose line named a likely cause is not told again;
+// one with a mere possibility still is.
+func TestRolledUpIncidentWithAKnownCauseIsNotIntroduced(t *testing.T) {
+	for confidence, intros := range map[float64]int{
+		0.9: 0, rootcause.Likely - 0.05: 1} {
+		r := newIntroRig(t)
+		known := decisionOf(r.e, "a", incident.Announce)
+		known.Incident.Cause = &rootcause.CauseRecord{
+			Rule: "rollout", Root: known.Incident.Root,
+			Score: confidence}
+		r.e.announcer.announce(context.Background(), holdsNow,
+			[]incident.Decision{known,
+				decisionOf(r.e, "b", incident.Announce)})
+		r.investigate(t, "a")
+		r.e.announcer.announce(context.Background(),
+			holdsNow.Add(time.Second), nil)
+
+		assert.Len(t, r.introductions(), intros, "confidence %v", confidence)
+	}
 }

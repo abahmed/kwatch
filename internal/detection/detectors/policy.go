@@ -98,6 +98,19 @@ func (Quota) Detect(
 	if quotaRefusedCreate(ctx, e.ID.Namespace, "") {
 		severity = detection.Warning
 	}
+	if service, caller, ok := serviceLeftOut(ctx, e, exhausted); ok {
+		return []detection.Finding{{
+			Reason:   reasons.ResourceQuotaExhausted,
+			Severity: detection.Warning,
+			Since:    valueSince(e, kube.AttrExhausted),
+			Summary: "Namespace quota has no room for Service " +
+				service.Name + ", which " + caller.Name + " calls",
+			Evidence: []detection.Evidence{
+				{Label: detection.EvidenceMissingService,
+					Value: service.Name + "." + service.Namespace},
+			},
+		}}
+	}
 	return []detection.Finding{{
 		Reason:   reasons.ResourceQuotaExhausted,
 		Severity: severity,

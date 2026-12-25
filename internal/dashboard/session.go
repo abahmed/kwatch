@@ -213,6 +213,9 @@ func (s *sessions) valid(value string) bool {
 type sessionInfo struct {
 	sso  bool
 	user Identity
+	// id is the session's record ID, until when it ends.
+	id    string
+	until time.Time
 }
 
 // lookup is valid with the owner of the session. A single sign-on
@@ -240,11 +243,17 @@ func (s *sessions) lookup(value string) (sessionInfo, bool) {
 	if _, out := s.revoked[string(nonce)]; out && s.stored == nil {
 		return sessionInfo{}, false
 	}
+	info := sessionInfo{id: recordID(nonce), until: issued.Add(s.lifetime)}
 	if !isSSO(payload) {
-		return sessionInfo{}, true
+		return info, true
 	}
-	user, ok := s.userOf(nonce, now)
-	return sessionInfo{sso: true, user: user}, ok
+	if end := issued.Add(s.ssoLifetime); s.ssoLifetime > 0 &&
+		end.Before(info.until) {
+		info.until = end
+	}
+	info.sso = true
+	info.user, ok = s.userOf(nonce, now)
+	return info, ok
 }
 
 // revoke signs a session out before it expires. Expired entries are

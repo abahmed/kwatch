@@ -7,15 +7,15 @@
 | kubectl describe node n1
 | ```
 10:07:55 settled
-🟠 service-b is failing in shop (prod-eu-1) after the 10:06 UTC release of registry.example.com/service-b:5.2. The previous image was registry.example.com/service-b:5.1. It fails with "panic: nil pointer dereference in ledger.Open()". Fix: change the image of container app in deployment/service-b. To see the rollout state, run kubectl rollout status deployment/service-b -n shop
-Proof: all 3 replicas fail, on 3 nodes.
+🟠 service-b is failing in shop (prod-eu-1) after the 10:06 UTC release of registry.example.com/service-b:5.2. Only change in revision 2: image registry.example.com/service-b:5.1 → registry.example.com/service-b:5.2; pods crash-looping since. It fails with "panic: nil pointer dereference in ledger.Open()". Fix: change the image of container app in deployment/service-b. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/service-b -n shop --to-revision=1
+Proof: all 3 replicas fail, on 3 nodes; the previous revision ran healthy for 66 minutes before the change.
 🟠 service-b is failing in shop (prod-eu-1) after the 10:06 UTC release of registry.example.com/service-b:5.2.
 | 🟠 **service-b** is failing in **shop** (**prod-eu-1**) after the 10:06 UTC release of registry.example.com/service-b:5.2.
-| The previous image was registry.example.com/service-b:5.1.
+| Only change in revision 2: image registry.example.com/service-b:5.1 → registry.example.com/service-b:5.2; pods crash-looping since.
 | It fails with `panic: nil pointer dereference in ledger.Open()`.
 | Fix: change the image of container app in deployment/service-b.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/service-b -n shop
+| kubectl rollout undo deployment/service-b -n shop --to-revision=1
 | ```
-| *Proof: all 3 replicas fail, on 3 nodes.*
+| *Proof: all 3 replicas fail, on 3 nodes; the previous revision ran healthy for 66 minutes before the change.*

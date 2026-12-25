@@ -1,0 +1,11 @@
+{
+  "name": "web-node-pleg-not-healthy-notready",
+  "description": "A node's kubelet PLEG stalls; the node flips NotReady with a PLEG message and its pods go unready.",
+  "root": "node//n1",
+  "tier": "page",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ],
+  "tail": "10m0s"
+}

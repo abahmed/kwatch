@@ -1,0 +1,11 @@
+{
+  "name": "web-cronjob-onfailure-crashloop-pileup",
+  "description": "A CronJob with restartPolicy OnFailure and no backoffLimit keeps spawning runs whose pods crashloop and are never retired.",
+  "root": "cronjob/batch/sync",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

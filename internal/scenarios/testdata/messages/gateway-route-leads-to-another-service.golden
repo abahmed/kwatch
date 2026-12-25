@@ -1,0 +1,9 @@
+10:14:45 settled
+🟠 gateway in shop (prod-eu-1) routes orders to Service cart, while no route leads to Service orders (ConfigMap routes). In the last 30 minutes in shop: gateway was created at 10:10 UTC. To see the pods' state and events, run kubectl describe pods gateway- -n shop
+🟠 gateway in shop (prod-eu-1) routes orders to Service cart, while no route leads to Service orders (ConfigMap routes).
+| 🟠 **gateway** in **shop** (**prod-eu-1**) routes orders to Service cart, while no route leads to Service orders (ConfigMap routes).
+| In the last 30 minutes in shop: **gateway** was created at 10:10 UTC.
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods gateway- -n shop
+| ```

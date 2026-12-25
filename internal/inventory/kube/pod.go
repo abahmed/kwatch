@@ -72,6 +72,7 @@ func (PodSchema) Describe(obj any) (Description, bool) {
 	if len(serviceCalls) > 0 {
 		attrs[AttrServiceCalls] = inventory.Text(
 			serviceCallsText(serviceCalls))
+		setServiceSettings(attrs, pod)
 	}
 	return Description{
 		ID: id, UID: string(pod.UID),
@@ -114,6 +115,9 @@ func podAttributes(pod *corev1.Pod) map[string]inventory.Value {
 		AttrQoS:      inventory.Text(string(pod.Status.QOSClass)),
 		AttrLabels:   inventory.Text(labelText(pod.Labels)),
 	}
+	if scrape := scrapeText(pod.Annotations); scrape != "" {
+		attrs[AttrScrape] = inventory.Text(scrape)
+	}
 	if pod.Status.Reason != "" {
 		attrs[AttrReason] = inventory.Text(pod.Status.Reason)
 	}
@@ -140,14 +144,16 @@ func podAttributes(pod *corev1.Pod) map[string]inventory.Value {
 	}
 	setPodConditions(attrs, pod)
 	setReadinessGates(attrs, pod)
-	if optional := optionalReferences(pod); optional != "" {
-		attrs[AttrOptionalRefs] = inventory.Text(optional)
-	}
-	if frozen := frozenConfig(pod); frozen != "" {
-		attrs[AttrFrozenConfig] = inventory.Text(frozen)
-	}
-	if names := driverNames(pod); names != "" {
-		attrs[AttrDriverNames] = inventory.Text(names)
+	for name, text := range map[string]string{
+		AttrOptionalRefs: optionalReferences(pod),
+		AttrFrozenConfig: frozenConfig(pod),
+		AttrOwnResolver:  ownResolver(pod.Spec),
+		AttrAddressEnv:   addressEnv(pod),
+		AttrDriverNames:  driverNames(pod),
+	} {
+		if text != "" {
+			attrs[name] = inventory.Text(text)
+		}
 	}
 	setPortMatchAttributes(attrs, pod)
 	setSpecAttributes(attrs, pod)

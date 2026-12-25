@@ -1,0 +1,13 @@
+{
+  "name": "live-readiness-command-calls-crashed-server",
+  "description": "A release of db crashes; the readiness command of mid calls db and times out, and front fails calling mid.",
+  "root": "deployment/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/mid",
+    "deployment/shop/front",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

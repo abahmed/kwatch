@@ -10,9 +10,10 @@ import (
 
 // scaleZeroScenarios are workloads scaled to zero replicas.
 func scaleZeroScenarios() []scenario {
-	return []scenario{scaledToZeroRouted(), scaledToZeroUnrouted(),
+	return append([]scenario{scaledToZeroRouted(), scaledToZeroUnrouted(),
 		scaledToZeroBlueGreen(), scaledToZeroParked(),
-		scaledToZeroParkedRewritten(), scaledToZeroParkedNewIngress()}
+		scaledToZeroParkedRewritten(), scaledToZeroParkedNewIngress()},
+		configRoutedScenarios()...)
 }
 
 // scaledToZeroRouted: someone scales the shop API to zero while the

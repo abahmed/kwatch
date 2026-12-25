@@ -1,0 +1,7 @@
+{
+  "name": "gateway-route-leads-to-its-own-service",
+  "description": "The same gateway with every route to its own Service.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "15m0s"
+}

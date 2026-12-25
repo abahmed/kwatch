@@ -18,6 +18,8 @@ func TestOwnLogModeReadsFixedSentences(t *testing.T) {
 		"failed to list *v1beta1.CronJob: the server could not find " +
 			"the requested resource": ModeOwnUnservedAPI,
 		"exec /app/run: exec format error": ModeOwnBinary,
+		"org.springframework.boot.web.server.PortInUseException: Port " +
+			"8080 is already in use": ModeOwnPortInUse,
 		"sh: fork: retry: Resource temporarily " +
 			"unavailable": ModeOwnThreads,
 		"sqlite3.DatabaseError: database disk image is " +

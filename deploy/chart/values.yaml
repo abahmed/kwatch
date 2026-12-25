@@ -117,7 +117,8 @@ terminationGracePeriodSeconds: 60
 # extraEgressPorts or egress, or set allowProbeEgressAll to admit all egress
 # from the pod (ingress stays limited). The defaults do open the cluster DNS
 # metrics port (dnsMetricsPort, CoreDNS/kube-dns pods in kube-system), which
-# feeds the DNS request and SERVFAIL rates.
+# feeds the DNS request and SERVFAIL rates, and the kube-proxy health page
+# of every node (kubeProxyHealthPort).
 networkPolicy:
   enabled: true
   allowDefaults: true
@@ -134,6 +135,8 @@ networkPolicy:
   # -- TCP port of the cluster DNS metrics endpoint; 0 omits the rule.
   dnsMetricsPort: 9153
   kubeletPort: 10250
+  # -- TCP port of the kube-proxy health page on every node; 0 omits it.
+  kubeProxyHealthPort: 10256
   kubeletCIDRs: []
   # -- Who may reach the health port (/health, /metrics and /status), besides
   # pods in the release namespace and, when set, the kubeletCIDRs nodes. Each
@@ -207,6 +210,19 @@ persistence:
   # images and credentials inside the text are hidden. false drops all
   # free text, as before. Sets KWATCH_FLIGHT_TEXT.
   flightRecorderText: true
+
+# -- Standby replicas (Pro). Each keeps a live copy of the state on its own
+# volume and takes over when the first pod is gone: at once on a planned
+# stop, in under a minute when a node dies. A standby watches nothing, so
+# the API server's load stays that of one replica. 1 is enough for most
+# clusters; it needs a second node to be useful.
+standby:
+  replicas: 0
+  # -- Port the kwatch pods copy the state over (mutual TLS).
+  port: 8063
+  # -- How long a stopping pod may stay until another one has its state.
+  # Added to terminationGracePeriodSeconds of every kwatch pod.
+  handoverSeconds: 90
 
 # -- Sizing preset: small (256Mi), standard (512Mi, same as the default
 # resources) or large (1Gi). When set it replaces `resources`.
@@ -494,6 +510,11 @@ dashboard:
   #       redirectURL: https://kwatch.example.com/auth/oidc/callback
   #       existingSecret: kwatch-oidc  # Secret with the client secret
   #       secretKey: client-secret     # its key (mounted as a file)
+  #     github:                        # instead of oidc
+  #       enabled: true                # allow.groups: acme, acme/platform
+  #       clientID: Iv23example
+  #       redirectURL: https://kwatch.example.com/auth/github/callback
+  #       existingSecret: kwatch-github  # Secret with the client secret
   #     proxy:
   #       enabled: true
   #       mode: assertion              # or header (single-address

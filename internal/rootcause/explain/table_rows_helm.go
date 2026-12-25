@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"slices"
+
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -12,6 +14,9 @@ import (
 // LinkDeploys links the release that deploys the effect to it: a Helm
 // release and the workloads its marks name (inventory.DeployedBy).
 const LinkDeploys LinkType = "deploys"
+
+// LinkAwaits links a release that failed to a pod it waited for.
+const LinkAwaits LinkType = "awaits"
 
 // helmReleaseModes are the modes of a release whose latest revision
 // failed or hangs.
@@ -42,11 +47,50 @@ var helmRows = []Row{
 		// the rollout alone, keeps Helm's history true.
 		Prior: 0.8,
 	},
+	{
+		// Helm gave up waiting for pods that never got to run: the
+		// release failed because of them, not they because of it.
+		Name: RuleHelmReleaseWaited,
+		Cause: Side{Kind: kube.KindPod,
+			Modes: []detection.Mode{detection.ModePending}},
+		Link:   LinkAwaits,
+		Effect: Side{Kind: kube.KindHelmRelease, Modes: helmReleaseModes},
+		Prior:  0.8,
+	},
+}
+
+// awaitedHops lead from a release that failed or hangs to the pods of its
+// workloads that have not started: helm install --wait gives up on them.
+// Pods that started waiting after the release failed are left out.
+func (v *view) awaitedHops(release inventory.EntityID) []hop {
+	if release.Kind != kube.KindHelmRelease ||
+		!v.hasMode(release, helmReleaseModes) {
+		return nil
+	}
+	failed := v.earliestSince([]inventory.EntityID{release})
+	var out []hop
+	for _, workload := range v.s.Model.Related(
+		release, inventory.DeployedBy, inventory.Incoming,
+	) {
+		for _, pod := range rootcause.OwnedPods(v.s.Model, workload) {
+			v.gate(release, pod)
+			if !v.hasMode(pod, []detection.Mode{detection.ModePending}) ||
+				v.containersFail(pod) {
+				continue
+			}
+			waited := v.podMade(pod)
+			if failed.ok && waited.ok && !waited.t.After(failed.t) {
+				out = append(out, hop{link: LinkAwaits, to: pod})
+			}
+		}
+	}
+	return out
 }
 
 // releaseHops lead from a workload to the release that deploys it, only
 // while the release has failed or hangs: a healthy release is not
-// walked, so it is never listed among what was checked.
+// walked, so it is never listed among what was checked. Neither is one
+// that only gave up waiting for pods (awaitedHops).
 func (v *view) releaseHops(id inventory.EntityID) []hop {
 	var out []hop
 	for _, release := range v.s.Model.Related(
@@ -57,7 +101,8 @@ func (v *view) releaseHops(id inventory.EntityID) []hop {
 			continue
 		}
 		v.gate(id, release)
-		if v.hasMode(release, helmReleaseModes) {
+		if v.hasMode(release, helmReleaseModes) &&
+			len(v.awaitedHops(release)) == 0 {
 			out = append(out, hop{link: LinkDeploys, to: release})
 		}
 	}
@@ -75,11 +120,27 @@ func (v *view) outsideRelease(r reach, effect inventory.EntityID) bool {
 	}
 	began := v.revisionBegan(r.id)
 	start := v.earliestSince([]inventory.EntityID{effect})
+	if start.ok && v.observedAtStart(start.t) {
+		// It was failing when kwatch began to look, so that moment does
+		// not date it; the pod it is in does, at the earliest.
+		start = v.podMade(effect)
+	}
 	if !began.ok || !start.ok {
 		return false
 	}
 	return start.t.Before(began.t.Add(-TemporalSlack)) ||
 		start.t.After(began.t.Add(v.s.window()))
+}
+
+// podMade is when the pod of effect was created.
+func (v *view) podMade(effect inventory.EntityID) timeValue {
+	pod, ok := v.podOf(effect)
+	if !ok {
+		return timeValue{}
+	}
+	e, _ := v.s.Model.Entity(pod)
+	made, ok := attrTime(e, kube.AttrCreated)
+	return timeValue{t: made, ok: ok}
 }
 
 // revisionBegan is when the release's latest revision began: when Helm
@@ -130,4 +191,17 @@ func helmAppOf(change inventory.Change) inventory.EntityID {
 		space, release = s, r
 	}
 	return kube.HelmReleaseID(space, release)
+}
+
+// containersFail reports a pod with a container that fails by itself: it
+// cannot pull its image or it crashes. Such a pod does not merely wait.
+func (v *view) containersFail(pod inventory.EntityID) bool {
+	for _, id := range v.s.Model.Related(
+		pod, inventory.PartOf, inventory.Incoming,
+	) {
+		if slices.ContainsFunc(v.s.Findings[id], unhealthy) {
+			return true
+		}
+	}
+	return false
 }

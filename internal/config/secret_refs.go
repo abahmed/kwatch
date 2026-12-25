@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 var sensitiveFieldNames = map[string]bool{
@@ -59,6 +61,16 @@ var sensitiveProviderFields = map[string]map[string]bool{
 	"zapier":        {"url": true},
 }
 
+// secretPaths are the secret settings outside the alert providers.
+var secretPaths = [][]string{
+	{"heartbeatMonitor", "url"},
+	{"healthCheck", "metricsToken"},
+	{"alertmanager", "token"},
+	{"dashboard", "auth", "oidc", "clientSecret"},
+	{"dashboard", "auth", "github", "clientSecret"},
+	{"dashboard", "auth", "proxy", "secret"},
+}
+
 func validateSecretReferences(raw string) error {
 	if strings.TrimSpace(raw) == "" {
 		return nil
@@ -78,31 +90,9 @@ func validateSecretReferences(raw string) error {
 	}
 
 	var errs []error
-	validateSensitivePath(
-		root,
-		[]string{"heartbeatMonitor", "url"},
-		&errs,
-	)
-	validateSensitivePath(
-		root,
-		[]string{"healthCheck", "metricsToken"},
-		&errs,
-	)
-	validateSensitivePath(
-		root,
-		[]string{"alertmanager", "token"},
-		&errs,
-	)
-	validateSensitivePath(
-		root,
-		[]string{"dashboard", "auth", "oidc", "clientSecret"},
-		&errs,
-	)
-	validateSensitivePath(
-		root,
-		[]string{"dashboard", "auth", "proxy", "secret"},
-		&errs,
-	)
+	for _, path := range secretPaths {
+		validateSensitivePath(root, path, &errs)
+	}
 	validateProxyCredentials(root, &errs)
 	alert := yamlMapValue(root, "alert")
 	if alert != nil {
@@ -191,13 +181,14 @@ func validateProviderMap(
 		fieldPath := path + "." + key
 		normalized := normalizeSecretField(key)
 		sensitive := sensitiveFieldNames[normalized]
-		if fields := sensitiveProviderFields[provider]; topLevel && fields[key] {
+		fields := sensitiveProviderFields[catalog.TypeOf(provider)]
+		if topLevel && fields[key] {
 			sensitive = true
 		}
 		if sensitive {
 			validateFileReference(value, fieldPath, errs)
 		}
-		if provider == "webhook" && topLevel && key == "headers" {
+		if catalog.TypeOf(provider) == "webhook" && topLevel && key == "headers" {
 			validateWebhookHeaders(value, fieldPath, errs)
 		}
 		validateProviderMap(provider, value, fieldPath, false, errs)

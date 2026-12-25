@@ -27,7 +27,8 @@ func Entries(opts ...Option) []Entry {
 	for _, opt := range opts {
 		opt(&set)
 	}
-	return append(coreEntries(set), logEntries()...)
+	out := append(coreEntries(set), clusterEntries()...)
+	return append(out, logEntries()...)
 }
 
 // coreEntries are the detectors that read the model.
@@ -62,13 +63,23 @@ func coreEntries(set settings) []Entry {
 		{Feature: feature.CustomResources, Detector: Custom{}},
 		{Feature: feature.ControlPlane, Detector: ClusterService{}},
 		{Feature: feature.NetworkDetection, Detector: Ingress{}},
+		{Feature: feature.NodeUsage, Detector: GatewayRequests{}},
+		{Feature: feature.NodeUsage, Detector: SlowRequests{}},
 		{Feature: feature.NetworkDetection, Detector: EgressPolicy{}},
 		{Feature: feature.JobFailures, Detector: Schedule{}},
 		{Feature: feature.WorkloadDetection, Detector: Namespace{}},
+	}
+}
+
+// clusterEntries are the detectors of resource use, risks and the
+// control plane, which read the model too.
+func clusterEntries() []Entry {
+	return []Entry{
 		{Feature: feature.ConfigurationRisks,
 			Detector: ContainerResources{}},
 		{Feature: feature.StorageDetection, Detector: PodStorage{}},
 		{Feature: feature.NodeUsage, Detector: NodeHealth{}},
+		{Feature: feature.NodeUsage, Detector: NodeProxy{}},
 		{Feature: feature.ControlPlane, Detector: VersionSkew{}},
 		{Feature: feature.ActiveProbes, Detector: ActiveProbe{}},
 		{Feature: feature.NodeUsage, Detector: NodeCommitment{}},
@@ -83,10 +94,12 @@ func coreEntries(set settings) []Entry {
 	}
 }
 
-// logEntries are the detectors that read sampled container log lines.
+// logEntries are the detectors of workloads whose pods are all Ready:
+// they read sampled container log lines and the traffic the pods receive.
 func logEntries() []Entry {
 	return []Entry{
 		{Feature: feature.Investigation, Detector: LogErrors{}},
+		{Feature: feature.Investigation, Detector: ServiceAddress{}},
 		{Feature: feature.Investigation, Detector: LogServiceMissing{}},
 		{Feature: feature.Investigation, Detector: LogCallsFailing{}},
 		{Feature: feature.Investigation, Detector: SharedServiceErrors{}},

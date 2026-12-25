@@ -33,6 +33,7 @@ var podReasons = []ReasonInfo{
 	reason(reasons.StartupProbeFailed, ModeProbeStartup),
 	reason(reasons.Unschedulable, ModeUnschedulable),
 	reason(reasons.PodPending, ModePending),
+	reason(reasons.ImagePullSlow, ModePendingPull),
 	reason(reasons.PodFailed, ModeFailed),
 	reason(reasons.PodStatusUnknown, ModeStatusUnknown),
 	reason(reasons.PodStuckTerminating, ModeStuckDeleting).digest(),

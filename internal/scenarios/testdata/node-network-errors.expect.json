@@ -1,0 +1,10 @@
+{
+  "name": "node-network-errors",
+  "description": "A node's network card drops 40 packets a second.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

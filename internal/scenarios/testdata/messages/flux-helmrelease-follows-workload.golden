@@ -2,6 +2,7 @@
 🟠 Helm release orders in shop (prod-eu-1) has failed to upgrade or roll back at revision 12. The last run of container app in pod orders-b601e661-a lasted ten seconds. Affected: orders.
 Related alerts: 1 crash loop
 Rolling back the Helm release undoes this release (changes the cluster): helm rollback orders 11 -n shop
+Proof: the previous revision ran healthy for 62 minutes before the change.
 🟠 Helm release orders in shop (prod-eu-1) has failed to upgrade or roll back at revision 12.
 | 🟠 Helm release **orders** in **shop** (**prod-eu-1**) has failed to upgrade or roll back at revision 12.
 | The last run of container app in pod orders-b601e661-a lasted ten seconds.
@@ -11,3 +12,4 @@ Rolling back the Helm release undoes this release (changes the cluster): helm ro
 | ```
 | helm rollback orders 11 -n shop
 | ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

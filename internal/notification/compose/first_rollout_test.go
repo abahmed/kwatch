@@ -44,3 +44,25 @@ func TestWriteKeepsTheUsualLeadForAWorkloadThatWorkedBefore(t *testing.T) {
 
 	assert.NotContains(t, msg.Note, "never become healthy")
 }
+
+// The line the program wrote before it exited arrives after the first
+// message: the update that says it never worked quotes it.
+func TestAnUpdateOfAWorkloadThatNeverWorkedQuotesItsError(t *testing.T) {
+	p := neverHealthy(detection.Evidence{
+		Label: detection.EvidenceNeverHealthy,
+		Value: writerNow.Add(-5 * time.Minute).Format(time.RFC3339)})
+	crash := detection.Finding{
+		Entity: inventory.CoreID(kube.KindContainer, "shop", "api-1/api"),
+		Reason: "CrashLoopBackOff", Mode: detection.ModeCrashLoop,
+		Severity: detection.Warning, Since: writerNow.Add(-4 * time.Minute),
+		Evidence: []detection.Evidence{{Label: detection.EvidenceError,
+			Value: "Web server failed to start. Port 15680 was already " +
+				"in use."}}}
+	p.Members[crash.Key()] = crash
+
+	msg := Writer{}.Write(incident.Decision{Action: incident.Update,
+		Incident: p, Reason: incident.ReasonMaterialChange}, writerNow)
+
+	assert.Contains(t, msg.Note, "never become healthy")
+	assert.Contains(t, msg.Note, "Port 15680 was already in use")
+}

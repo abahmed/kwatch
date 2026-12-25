@@ -197,7 +197,8 @@ func noEndpointsSince(f caseFacts, service inventory.EntityID) time.Time {
 // policyBlocksCall reports a cause explain found by evaluating the
 // NetworkPolicies against a call the failing pods make.
 func policyBlocksCall(cause *rootcause.CauseRecord) bool {
-	return cause != nil && cause.Rule == explain.RulePolicyBlocksCall
+	return cause != nil && (cause.Rule == explain.RulePolicyBlocksCall ||
+		cause.Rule == explain.RuleMeshPolicyDeniesCall)
 }
 
 // blockedCall is the call a policy blocks, from the finer mode explain
@@ -222,8 +223,12 @@ func admittedPeers(cause *rootcause.CauseRecord) string {
 func policyBlockLead(f caseFacts) string {
 	cause := f.p.Cause
 	caller := callerWorkload(f)
-	text := f.leadName(caller) + " can't reach " +
-		blockedCall(cause) + ": network policy " + cause.Root.Name
+	call, policy := blockedCall(cause), "network policy"
+	if cause.Rule == explain.RuleMeshPolicyDeniesCall {
+		call, policy = meshCall(cause)
+	}
+	text := f.leadName(caller) + " can't reach " + call + ": " + policy +
+		" " + cause.Root.Name
 	if change := cause.Change; change != nil {
 		verb := "changed"
 		if change.Created {
@@ -235,6 +240,9 @@ func policyBlockLead(f caseFacts) string {
 	if peers := admittedPeers(cause); peers != "" {
 		return text + " admits ingress only from " + peers +
 			", which excludes " + shortName(caller)
+	}
+	if cause.Rule == explain.RuleMeshPolicyDeniesCall {
+		return text + " denies the call"
 	}
 	return text + " blocks the call"
 }

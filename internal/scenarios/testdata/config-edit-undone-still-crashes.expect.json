@@ -1,0 +1,13 @@
+{
+  "name": "config-edit-undone-still-crashes",
+  "description": "A ConfigMap edit precedes a crash loop and is undone; runs started after that crash the same, so the edit is no longer blamed.",
+  "root": "deployment/service-a/frontend",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "zone//zone-a"
+  ],
+  "revisesRoot": true
+}

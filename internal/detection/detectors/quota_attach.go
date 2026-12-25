@@ -75,6 +75,9 @@ func quotaRefusedCreate(
 	since := ctx.Now.Add(-EventWindow)
 	for _, kind := range quotaCreators {
 		for _, id := range ctx.Model.EntitiesIn(kind, namespace) {
+			if stillRefused(ctx, id, quota) {
+				return true
+			}
 			for _, note := range ctx.Model.Notes(id, since) {
 				if IsQuotaRefusal(note) &&
 					namesQuota(note.Message, quota) &&
@@ -87,6 +90,30 @@ func quotaRefusedCreate(
 		}
 	}
 	return false
+}
+
+// stillRefusedRecheck is how soon a refusal read from a condition is
+// looked at again: the condition clears on the workload, not the quota.
+const stillRefusedRecheck = time.Minute
+
+// stillRefused reports a workload whose ReplicaFailure condition says now
+// that the quota refuses its pods. The condition stays for as long as the
+// refusal does; the events about it expire.
+func stillRefused(
+	ctx detection.Context, id inventory.EntityID, quota string,
+) bool {
+	e, ok := ctx.Model.Entity(id)
+	key := kube.ConditionKey("ReplicaFailure")
+	if !ok || text(e, key) != "True" {
+		return false
+	}
+	note := inventory.Note{Reason: text(e, key+".reason"),
+		Message: text(e, key+".message")}
+	if !IsQuotaRefusal(note) || !namesQuota(note.Message, quota) {
+		return false
+	}
+	ctx.RecheckAfter(stillRefusedRecheck)
+	return true
 }
 
 // admittedSince reports whether a pod the refused controller owns was

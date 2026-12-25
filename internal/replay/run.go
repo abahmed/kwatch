@@ -112,6 +112,7 @@ func Run(
 	if opts.Stale != nil {
 		opts.Stale.bind(sim.Now)
 	}
+	deps.AwaitSync = !opts.SyncAt.IsZero()
 	engine, err := pipeline.NewEngine(deps)
 	if err != nil {
 		return Result{}, err

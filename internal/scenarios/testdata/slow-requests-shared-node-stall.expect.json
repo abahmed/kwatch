@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-shared-node-stall",
+  "description": "Three Services on one node are slow while it stalls on disk IO; one is near its memory limit and throttled for a moment.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2
+}

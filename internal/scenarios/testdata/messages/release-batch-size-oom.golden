@@ -1,12 +1,14 @@
 10:11:35 settled
-🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed env BATCH_SIZE from 500 to 2500. Only the new revision fails; the previous one stays healthy. It hit its 192Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 20 seconds after the 10:10 UTC release. Fix: correct env var BATCH_SIZE of container app in deployment/web. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. Only change in revision 2: env BATCH_SIZE 500 → 2500; pods OOMKilled since. Only the new revision fails; the previous one stays healthy. It hit its 192Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 20 seconds after the 10:10 UTC release. Fix: correct env var BATCH_SIZE of container app in deployment/web. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 70 minutes before the change.
 🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
 | 🟠 **web** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
-| The release changed env BATCH\_SIZE from 500 to 2500.
+| Only change in revision 2: env BATCH\_SIZE 500 → 2500; pods OOMKilled since.
 | Only the new revision fails; the previous one stays healthy.
 | It hit its 192Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 20 seconds after the 10:10 UTC release.
 | Fix: correct env var BATCH\_SIZE of container app in deployment/web.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/web -n shop
+| kubectl rollout undo deployment/web -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 70 minutes before the change.*

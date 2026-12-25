@@ -1,0 +1,12 @@
+{
+  "name": "node-conntrack-full-beside-blocking-policy",
+  "description": "A new NetworkPolicy on the database pods leaves the orders pods out and their calls time out; their node reports a full connection tracking table too.",
+  "root": "networkpolicy/shop/db-ingress",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n2",
+    "deployment/shop/postgres"
+  ],
+  "tail": "10m0s"
+}

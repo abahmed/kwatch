@@ -1,6 +1,6 @@
 10:02:15 roll-up
-🟠 kwatch (prod-eu-1) found two new problems at the same time. etcd and kube-apiserver in kube-system keep crashing. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems at the same time.
+🟠 kwatch (prod-eu-1) found two new problems at the same time. etcd in kube-system keeps crashing: "wal: crc mismatch". kube-apiserver in kube-system keeps crashing: "dial tcp 127.0.0.1:2379: connect: connection refused". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: etcd in kube-system and kube-apiserver in kube-system.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**
@@ -12,7 +12,7 @@
 🔴 etcd (prod-eu-1) has been failing for about two minutes. It reports "[-]etcd failed: dial tcp 127.0.0.1:2379: connect: connection refused". The error mentions it. The last run of container app in pod etcd-790ce1b6-a in kube-system lasted ten seconds; two restarts since the pod was created one hour ago. Affected: etcd in kube-system.
 Related alerts: 1 crash loop
 To see whether the API server's etcd check passes, run kubectl get --raw '/readyz?verbose'
-🔴 etcd (prod-eu-1) has been failing for about two minutes.
+🔴 etcd (prod-eu-1) has been failing for about two minutes. It reports "[-]etcd failed: dial tcp 127.0.0.1:2379: connect: connection refused". The error mentions it.
 | 🔴 **etcd** (**prod-eu-1**) has been failing for about two minutes.
 | It reports `[-]etcd failed: dial tcp 127.0.0.1:2379: connect: connection refused`. The error mentions it.
 | The last run of container app in pod etcd-790ce1b6-a in **kube-system** lasted ten seconds; two restarts since the pod was created one hour ago.

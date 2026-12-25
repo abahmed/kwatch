@@ -36,20 +36,7 @@ type RecoveredAfter struct {
 func recoveredAfter(
 	model inventory.Reader, p *Incident, recovered time.Time,
 ) *RecoveredAfter {
-	from := recovered.Add(-RecoveryLead)
-	if onset := p.Onset(); onset.After(from) {
-		from = onset
-	}
-	var latest *inventory.Change
-	for _, c := range afterCandidates(p) {
-		if c.At.Before(from) || c.At.After(recovered) || notAFix(c) {
-			continue
-		}
-		if latest == nil || c.At.After(latest.At) {
-			found := c
-			latest = &found
-		}
-	}
+	latest := changeBefore(p, recovered, nil)
 	if latest == nil {
 		return nil
 	}
@@ -61,6 +48,29 @@ func recoveredAfter(
 		return nil
 	}
 	return &RecoveredAfter{What: clip(what, maxAfterWhat), At: latest.At}
+}
+
+// changeBefore is the latest change in the RecoveryLead before recovered
+// that can be a fix and that only, when set, accepts.
+func changeBefore(
+	p *Incident, recovered time.Time, only func(inventory.Change) bool,
+) *inventory.Change {
+	from := recovered.Add(-RecoveryLead)
+	if onset := p.Onset(); onset.After(from) {
+		from = onset
+	}
+	var latest *inventory.Change
+	for _, c := range afterCandidates(p) {
+		if c.At.Before(from) || c.At.After(recovered) || notAFix(c) ||
+			only != nil && !only(c) {
+			continue
+		}
+		if latest == nil || c.At.After(latest.At) {
+			found := c
+			latest = &found
+		}
+	}
+	return latest
 }
 
 // afterCandidates are the changes recoveredAfter chooses from.

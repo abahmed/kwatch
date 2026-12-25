@@ -1,14 +1,12 @@
 package config
 
 import (
-	"strings"
-
 	providercatalog "github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // IsKnownProvider reports whether name is a supported provider key.
 func IsKnownProvider(name string) bool {
-	name = strings.ToLower(name)
+	name = providercatalog.TypeOf(name)
 	for _, known := range providercatalog.Names() {
 		if name == known {
 			return true
@@ -23,7 +21,7 @@ func IsKnownProvider(name string) bool {
 var removedProviders = map[string]bool{"line": true}
 
 func isRemovedProvider(name string) bool {
-	return removedProviders[strings.ToLower(name)]
+	return removedProviders[providercatalog.TypeOf(name)]
 }
 
 // KnownProviderNames returns a stable, sorted copy for catalogs and tooling.

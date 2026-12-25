@@ -123,3 +123,20 @@ func TestImageDriftReportsWhenReplicasAreUnavailableButNotRolling(
 
 	assert.Len(t, ImageDrift{}.Detect(ctx, entityOf(m, deploy)), 1)
 }
+
+// Two builds under one tag are only a risk while every replica is
+// ready; one replica that is not makes the drift a failure.
+func TestImageDriftIsARiskWhileEveryReplicaIsReady(t *testing.T) {
+	for ready, advisory := range map[float64]bool{1: false, 2: true} {
+		m, deploy := driftWorkload("sha256:aaa", "sha256:bbb")
+		put(m, deploy, t0, map[string]inventory.Value{
+			kube.AttrReplicas:      inventory.Number(2),
+			kube.AttrReadyReplicas: inventory.Number(ready)})
+
+		got := ImageDrift{}.Detect(testDetectorContext(m,
+			t0.Add(DefaultImageDriftGrace)), entityOf(m, deploy))
+
+		require.Len(t, got, 1)
+		assert.Equal(t, advisory, got[0].Advisory, "%v ready", ready)
+	}
+}

@@ -200,3 +200,28 @@ func TestAgentAbsentNotBlamedWhenItsPodRunsThere(t *testing.T) {
 		t.Fatalf("a DaemonSet with a pod on the node is absent: %+v", c)
 	}
 }
+
+// A DaemonSet that runs nowhere is why a node has no network plugin, but
+// not why a plugin that answers has no address left to give.
+func TestAgentAbsentNotBlamedForAnAnswerOfThePlugin(t *testing.T) {
+	blamed := func(text string) bool {
+		f := newFixture(t)
+		nodes := f.nodes("zone-a", "n1")
+		ds := inventory.CoreID(kube.KindDaemonSet, "kube-system", "net")
+		f.add(ds)
+		f.change(ds, 1, "spec.template")
+		victim := f.workload("shop", "api", 1, nodes[0])[0]
+		f.fail(victim, modeFailedSandbox, failingH, 2, text)
+		c, ok := f.explain().CauseOf(victim)
+		return ok && c.Root == ds
+	}
+
+	if !blamed("failed to setup network for sandbox: " +
+		"cni plugin not initialized") {
+		t.Error("the absent plugin is not blamed for a missing network")
+	}
+	if blamed("failed to setup network for sandbox: " +
+		"failed to assign an IP address to container") {
+		t.Error("the absent plugin is blamed for exhausted addresses")
+	}
+}

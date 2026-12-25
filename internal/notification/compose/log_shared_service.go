@@ -2,6 +2,7 @@ package compose
 
 import (
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/incident"
 )
 
 // sharedBackend is the root's own finding when it is a new workload that
@@ -53,8 +54,17 @@ func loggedCallSentences(f caseFacts) []sentence {
 		if m.Mode != detection.ModeLogCallFailing || line == "" {
 			continue
 		}
+		who := "Its pods are"
+		if m.Entity != f.p.Root && incident.IsWorkload(f.p.Root.Kind) {
+			if errorSaid(f) != "" {
+				// The root's own error says more than its callers'.
+				return nil
+			}
+			// The root is what the caller calls, not who logged it.
+			who = shortName(m.Entity) + " is"
+		}
 		return []sentence{{part: partProof, weight: weightLogBurst,
-			text: "Its pods are Ready, but its log keeps reporting " +
+			text: who + " Ready, but its log keeps reporting " +
 				quoted(line) + "."}}
 	}
 	return nil

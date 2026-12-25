@@ -91,3 +91,16 @@ func TestManagerRestatedReasonStaysQuietWhenItsCauseClears(t *testing.T) {
 		})
 	}
 }
+
+// A scheduled job told as failing that fails again is the same story.
+func TestManagerFingerprintSkipsTheNextFailedRunsOfACronJob(t *testing.T) {
+	r := newRig(t, Config{})
+	root := inventory.NewEntityID("batch", "cronjob", "shop", "report")
+	announced(t, r, sig(root, reasons.CronJobLastRunFailed,
+		detection.Warning))
+
+	r.raise(at(2*time.Minute), sig(root, reasons.CronJobRepeatedFailure,
+		detection.Warning))
+
+	wantNone(t, r.tick(at(3*time.Minute)))
+}

@@ -147,21 +147,23 @@ type sources struct {
 
 // Server serves the dashboard API and its web UI on its own listener.
 type Server struct {
-	server      *http.Server
-	listener    net.Listener
-	opts        Options
-	now         clock.Clock
-	auth        *Auth
-	assets      *assets
-	sources     sources
-	texts       textCache
-	whys        whyCache
-	schemes     schemeLog
-	live        *liveHub
-	started     bool
-	stopped     bool
-	stopErr     error
-	lifecycleMu sync.Mutex
+	server        *http.Server
+	listener      net.Listener
+	opts          Options
+	now           clock.Clock
+	auth          *Auth
+	assets        *assets
+	sources       sources
+	texts         textCache
+	whys          whyCache
+	schemes       schemeLog
+	live          *liveHub
+	forward       func() http.Handler // forward.go
+	standbySource func() Standbys     // forward.go
+	started       bool
+	stopped       bool
+	stopErr       error
+	lifecycleMu   sync.Mutex
 }
 
 // NewServer builds a dashboard server. now is the clock of sessions, the
@@ -272,7 +274,7 @@ func (s *Server) Open(ctx context.Context) error {
 	}
 	s.server = &http.Server{
 		Addr:              ":" + strconv.Itoa(s.opts.Port),
-		Handler:           s.Handler(),
+		Handler:           s.forwarding(s.Handler()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       5 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -377,11 +379,12 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("/mcp", s.auth.Middleware(s.recordScheme(
 			mcp.Handler(api, mcp.Info{Version: version.Short()}))))
 	}
-	if a := s.auth; a.sso != nil && a.sso.oidc != nil {
-		mux.Handle(oidcLoginPath, a.requireHTTPS(
-			http.HandlerFunc(a.oidcLogin)))
-		mux.Handle(oidcCallbackPath, a.requireHTTPS(
-			http.HandlerFunc(a.oidcCallback)))
+	if a := s.auth; a.sso != nil && a.sso.signin != nil {
+		login, callback := a.sso.signin.paths()
+		mux.Handle(login, a.requireHTTPS(
+			http.HandlerFunc(a.signinStart)))
+		mux.Handle(callback, a.requireHTTPS(
+			http.HandlerFunc(a.signinCallback)))
 	}
 	mux.HandleFunc("/login", s.auth.loginHandler)
 	mux.HandleFunc("/logout", s.auth.logoutHandler)

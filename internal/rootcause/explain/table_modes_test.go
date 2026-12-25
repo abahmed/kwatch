@@ -15,8 +15,13 @@ var pseudoModes = []detection.Mode{
 	ModeWebhookInjected,
 	ModeEndpointFailing, ModeEndpointSlow, ModeEndpointTLS,
 	ModeSharedSignature, ModeMemoryTooLow,
+	ModeOwnResolver, ModeOwnResolverUnnamed, ModeCallsUnservedPort,
+	ModeVolumeDenied,
+	ModeBackendAtZero, ModeStoreRefuses, ModeStoreSays,
+	ModeProbeProtocol, ModeMemoryBelowStart,
 	ModeProbePortMismatch, ModeStartupBudgetShort, ModeSharedFactor,
-	ModeVolumePinned, ModeBlocksCall, ModeBackendsFailing,
+	ModeVolumePinned, ModeBlocksCall, ModeBlocksDNS,
+	ModeDeniesCall, ModeBackendsFailing,
 	ModeBackendChanged, ModeLivenessStartShort, ModeLivenessNeverReady,
 	pullAuth, pullRateLimit, pullServer, pullTLS, pullNetwork, pullStatus,
 	pullUnexplained, pullSilent, pullRemoved, ModePreempting,
@@ -27,13 +32,14 @@ var pseudoModes = []detection.Mode{
 	ModeProtocolMismatch, ModeNameIsAddress, ModeFamilyMismatch,
 	ModeTargetPortUnlistened,
 	ModeIsolatesBackend,
-	ModeNoStorageClass, modeFailedMount, modeFailedAttach,
+	ModeNoStorageClass, modeFailedMount, modeFailedSandbox, modeFailedAttach,
 	modeRunContainerError,
+	ModeOnlyInjector,
 	ModeAgentAbsent, ModeNoPullSecret, ModeDiskHog, ModeMemoryHog,
 	ModeResolverDown, ModeNoGrant, ModeRoleShort,
 	ModeDependencyUnreachable, ModeBackendsNotReady,
 	ModeBackendsSaturated, ModeKeyMissing,
-	ModePullThrottled, ModeWrongType, ModeBoundElsewhere,
+	ModeRenewsNoLeases, ModePullThrottled, ModeWrongType, ModeBoundElsewhere,
 	ModeNamedByScheduler, ModeNamedByScheduler + ".PriorityClass",
 	ModeNamedByScheduler + ".Owner", ModeNamedByScheduler + ".Claim",
 	ModeNamedByScheduler + ".AffinityTarget",
@@ -41,12 +47,16 @@ var pseudoModes = []detection.Mode{
 	ModeNamedByScheduler + ".PinnedNode",
 	ModeNamedByScheduler + ".ScarceNode",
 	ModeNamedByScheduler + ".CordonedNode",
+	ModeNamedByScheduler + ".DownNode",
 	ModeClassRejects, ModeClaimPinsVolume,
 	ModeSelectedNodeGone, ModeEndedPods, ModeKubeletSilent,
 	ModeOwnInvalidSetting, ModeOwnPortInUse, ModeOwnSchema,
 	ModeOwnLibrary, ModeOwnUnservedAPI, ModeOwnBinary, ModeOwnThreads,
 	ModeOwnDataFiles, ModeOwnClusterState, ModeOwnRootImage,
 	ModeOwnMountShare, ModeOwnMissingConfig, ModeOwnMissingImage,
+	ModeOwnMissingCommand,
+	ModeEndpointStopped, ModeEgressDown, ModeBackendRejects,
+	ModeDisrupts,
 	ModeFillsPodSlots, ModeLoadedByRestart,
 }
 
@@ -77,6 +87,9 @@ func TestTableModeCheckCatchesTypos(t *testing.T) {
 
 // isPseudo reports whether mode is a pseudo mode or a family of one.
 func isPseudo(mode detection.Mode) bool {
+	if mode.Within(ModeHolds) {
+		return true
+	}
 	for _, pseudo := range pseudoModes {
 		if pseudo.Within(mode) {
 			return true

@@ -1,0 +1,13 @@
+{
+  "name": "service-refused-by-full-quota-pods-ready",
+  "description": "The namespace's quota for Services is full, so Service billing was not created; checkout is configured to call it.",
+  "root": "resourcequota/shop/service-quota",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/checkout",
+    "deployment/shop/billing",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

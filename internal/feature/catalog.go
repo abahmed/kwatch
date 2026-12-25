@@ -235,6 +235,11 @@ var definitions = []Definition{
 			"provider or an authenticating proxy",
 		Runtime, nil,
 	},
+	{
+		Standby, "Keep copies of the state on standby replicas that " +
+			"take over",
+		StartupOnly, []ID{DiskState},
+	},
 }
 
 // Catalog returns a copy so callers cannot mutate the product registry.

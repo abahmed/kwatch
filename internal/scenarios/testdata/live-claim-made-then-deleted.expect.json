@@ -1,0 +1,12 @@
+{
+  "name": "live-claim-made-then-deleted",
+  "description": "A claim made two minutes before is deleted while web uses it; the replaced pod waits for a claim that is gone.",
+  "root": "persistentvolumeclaim/shop/data",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "killed-without-memory-limit",
+  "description": "A program is killed at every start and nothing says why.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

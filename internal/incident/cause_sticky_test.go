@@ -10,6 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // stickyRig is an announced incident whose told cause blames its
@@ -42,7 +43,7 @@ func TestToldCauseHoldsAgainstAStepDownWhileItsRootFails(t *testing.T) {
 	r, p, caller := stickyRig(t)
 	for _, to := range []*rootcause.CauseRecord{weaker(p),
 		{Rule: "self", Root: caller, Score: 0.9}} {
-		got := r.m.keepToldCause(at(time.Minute), p, placement{
+		got := r.m.keepToldCause(at(time.Minute), p, p.Root, placement{
 			root: p.Root, cause: to})
 		assert.Nil(t, got.cause, "%s stays blamed", p.Cause.Root)
 	}
@@ -52,15 +53,16 @@ func TestToldCauseHoldsAgainstAStepDownWhileItsRootFails(t *testing.T) {
 // that replaces it is adopted and the note says the old one recovered.
 func TestToldCauseStepsDownOnceItsRootRecovered(t *testing.T) {
 	r, p, _ := stickyRig(t)
-	r.m.keepToldCause(at(time.Minute), p, placement{root: p.Root})
+	r.m.keepToldCause(at(time.Minute), p, p.Root, placement{root: p.Root})
 	clear(p.Members)
+	clear(r.m.toldFails) // the next Apply
 
-	held := r.m.keepToldCause(at(time.Minute+toldRootHold), p,
+	held := r.m.keepToldCause(at(time.Minute+toldRootHold), p, p.Root,
 		placement{root: p.Root, cause: weaker(p)})
 	assert.Nil(t, held.cause, "within the hold the cause stays")
 
 	to := weaker(p)
-	got := r.m.keepToldCause(at(2*time.Minute+toldRootHold), p,
+	got := r.m.keepToldCause(at(2*time.Minute+toldRootHold), p, p.Root,
 		placement{root: p.Root, cause: to})
 	require.Same(t, to, got.cause)
 	p.takeCause(at(2*time.Minute+toldRootHold), got)
@@ -80,7 +82,7 @@ func TestToldCauseTakesNewEvidenceAtOnce(t *testing.T) {
 		{Rule: "rollout", Root: p.Root, Score: 0.5, Change: &inventory.Change{
 			Entity: p.Root}},
 	} {
-		got := r.m.keepToldCause(at(time.Minute), p,
+		got := r.m.keepToldCause(at(time.Minute), p, p.Root,
 			placement{root: p.Root, cause: to})
 		require.Same(t, to, got.cause)
 	}
@@ -119,4 +121,17 @@ func TestCauseOfALaterReleaseIsAChange(t *testing.T) {
 		Rule: "rollout", Root: root, Change: change(2 * time.Hour)},
 		whyCauseEvidence)
 	assert.NotEmpty(t, p.Timeline)
+}
+
+// The scheduler's reason alone does not replace the object an announced
+// incident names; another object may.
+func TestASchedulerReasonDoesNotReplaceANamedCause(t *testing.T) {
+	r, p, caller := stickyRig(t)
+	reason := inventory.EntityID{Kind: explain.KindScheduling,
+		Name: "Insufficient cpu"}
+
+	assert.True(t, r.m.onlyRepeatsScheduler(p.ID, placement{root: reason}))
+	assert.False(t, r.m.onlyRepeatsScheduler(p.ID, placement{root: caller}))
+	p.Cause = nil
+	assert.False(t, r.m.onlyRepeatsScheduler(p.ID, placement{root: reason}))
 }

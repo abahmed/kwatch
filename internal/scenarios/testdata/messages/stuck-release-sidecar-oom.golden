@@ -1,12 +1,14 @@
 10:11:35 settled
-🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release added container log-shipper. Only the new revision fails; the previous one stays healthy. It hit its 16Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 20 seconds after the 10:10 UTC release. Fix: raise the memory limit of container log-shipper in deployment/web above 16Mi. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. Only change in revision 2: container log-shipper added; pods OOMKilled since. Only the new revision fails; the previous one stays healthy. It hit its 16Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 20 seconds after the 10:10 UTC release. Fix: raise the memory limit of container log-shipper in deployment/web above 16Mi. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 70 minutes before the change.
 🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
 | 🟠 **web** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
-| The release added container log-shipper.
+| Only change in revision 2: container log-shipper added; pods OOMKilled since.
 | Only the new revision fails; the previous one stays healthy.
 | It hit its 16Mi memory limit within 10 seconds of starting; it has failed since 10:10 UTC, 20 seconds after the 10:10 UTC release.
 | Fix: raise the memory limit of container log-shipper in deployment/web above 16Mi.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/web -n shop
+| kubectl rollout undo deployment/web -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 70 minutes before the change.*

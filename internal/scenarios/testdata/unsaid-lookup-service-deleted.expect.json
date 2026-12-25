@@ -1,0 +1,14 @@
+{
+  "name": "unsaid-lookup-service-deleted",
+  "description": "The Service of db is deleted; its caller crashes with \"bad address\", which does not say that the name is gone.",
+  "root": "service/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "deployment/shop/db",
+    "deployment/kube-system/coredns",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

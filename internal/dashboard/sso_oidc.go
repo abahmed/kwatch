@@ -3,6 +3,7 @@ package dashboard
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -161,21 +162,26 @@ func (o *oidcAuth) scopes() []string {
 	return scopes
 }
 
-// oidcLogin serves GET /auth/oidc/login?next=/path: it remembers
+// begin is the provider's sign-in page for this flow.
+func (o *oidcAuth) begin(
+	ctx context.Context, flow oidcFlow,
+) (string, error) {
+	rd, err := o.discover(ctx)
+	if err != nil {
+		return "", fmt.Errorf("discovery at %s: %w", o.opts.Issuer, err)
+	}
+	return rd.cfg.AuthCodeURL(flow.State,
+		oauth2.S256ChallengeOption(flow.Verifier),
+		oidc.Nonce(flow.Nonce)), nil
+}
+
+// signinStart serves GET /auth/<provider>/login?next=/path: it remembers
 // the flow in a short-lived signed cookie and sends the browser to the
 // provider. Nothing about it is kept on the server.
-func (a *Auth) oidcLogin(w http.ResponseWriter, r *http.Request) {
+func (a *Auth) signinStart(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
-		return
-	}
-	o := a.sso.oidc
-	rd, err := o.discover(r.Context())
-	if err != nil {
-		klog.ErrorS(err, "dashboard OIDC discovery failed",
-			"component", "dashboard-server", "issuer", o.opts.Issuer)
-		http.Redirect(w, r, "/signin?reason=sso_failed", http.StatusSeeOther)
 		return
 	}
 	flow, err := newOIDCFlow(safeNextPath(r.URL.Query().Get("next")),
@@ -184,10 +190,16 @@ func (a *Auth) oidcLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+	target, err := a.sso.signin.begin(r.Context(), flow)
+	if err != nil {
+		klog.ErrorS(err, "dashboard sign-in could not start",
+			"component", "dashboard-server",
+			"method", a.sso.signin.method())
+		http.Redirect(w, r, "/signin?reason=sso_failed", http.StatusSeeOther)
+		return
+	}
 	http.SetCookie(w, a.flowCookie(flow))
-	http.Redirect(w, r, rd.cfg.AuthCodeURL(flow.State,
-		oauth2.S256ChallengeOption(flow.Verifier), oidc.Nonce(flow.Nonce)),
-		http.StatusFound)
+	http.Redirect(w, r, target, http.StatusFound)
 }
 
 // safeNextPath keeps a ?next= to a path on this server: it starts with

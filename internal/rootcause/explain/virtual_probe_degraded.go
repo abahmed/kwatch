@@ -46,7 +46,7 @@ var probeDegradedRows = []Row{
 		Cause: Side{Kind: KindExternalEndpoint,
 			Modes: []detection.Mode{ModeEndpointSlow}},
 		Link:   LinkCalls,
-		Effect: Side{Kind: kube.KindPod, Modes: signatureFailures},
+		Effect: Side{Kind: kube.KindPod, Modes: stalledFailures},
 		// One workload that fails on a dependency that merely looks
 		// slow from kwatch is that workload's problem until others
 		// fail on it too.
@@ -57,7 +57,7 @@ var probeDegradedRows = []Row{
 		Cause: Side{Kind: KindExternalEndpoint,
 			Modes: []detection.Mode{ModeEndpointTLS}},
 		Link:   LinkCalls,
-		Effect: Side{Kind: kube.KindPod, Modes: signatureFailures},
+		Effect: Side{Kind: kube.KindPod, Modes: stalledFailures},
 		// One workload that fails on a dependency whose TLS kwatch
 		// cannot complete is that workload's problem until others
 		// fail on it too.

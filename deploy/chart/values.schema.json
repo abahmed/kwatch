@@ -217,11 +217,12 @@
         "auth": {
           "type": "object",
           "default": {},
-          "description": "Single sign-on (Pro): rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey name the Secret holding the client secret",
+          "description": "Single sign-on (Pro): rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey (github.existingSecret and github.secretKey) name the Secret holding the client secret",
           "properties": {
             "password": {"type": "object"},
             "allow": {"type": "object"},
             "oidc": {"type": "object"},
+            "github": {"type": "object"},
             "proxy": {"type": "object"},
             "sessionLifetime": {"type": "string"}
           },
@@ -257,6 +258,30 @@
         }
       },
       "additionalProperties": false
+    },
+    "standby": {
+      "type": "object",
+      "description": "Standby replicas (Pro)",
+      "additionalProperties": false,
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 0
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 8063
+        },
+        "handoverSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 90
+        }
+      }
     },
     "persistence": {
       "type": "object",
@@ -1118,6 +1143,13 @@
           "default": 10250,
           "description": "Kubelet HTTPS port opened for direct node stats reads",
           "minimum": 1,
+          "maximum": 65535
+        },
+        "kubeProxyHealthPort": {
+          "type": "integer",
+          "default": 10256,
+          "description": "kube-proxy health page port opened on every node; 0 omits the rule",
+          "minimum": 0,
           "maximum": 65535
         },
         "kubeletCIDRs": {

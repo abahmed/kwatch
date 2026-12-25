@@ -1,0 +1,11 @@
+{
+  "name": "flux-chart-version-missing",
+  "description": "A Flux HelmRelease waits for its HelmChart, whose chart version does not exist: one incident on the HelmChart.",
+  "root": "helmchart.source.toolkit.fluxcd.io/shop/shop-web",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "helmrelease.helm.toolkit.fluxcd.io/shop/web"
+  ],
+  "tail": "20m0s"
+}

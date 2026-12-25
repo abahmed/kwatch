@@ -1,0 +1,13 @@
+{
+  "name": "web-image-pull-rate-limited-shared-registry",
+  "description": "Three unrelated Deployments pulling from docker.io all hit the pull-rate limit at once with toomanyrequests; the shared registry limit is the cause.",
+  "root": "registry//docker.io",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/cart",
+    "deployment/shop/orders",
+    "deployment/service-c/invoices"
+  ],
+  "tail": "10m0s"
+}

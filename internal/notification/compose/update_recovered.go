@@ -37,12 +37,16 @@ func recoveredSentences(
 
 // withoutStillFailing drops the workloads whose own pods still fail: one
 // of their findings ended, such as a release no longer being judged, but
-// "api has recovered" would be false.
+// "api has recovered" would be false. So would it be of the Service of
+// one crashing pod, which has a backend for the moment of each run.
 func withoutStillFailing(
 	f caseFacts, ids []inventory.EntityID,
 ) []inventory.EntityID {
 	var out []inventory.EntityID
 	for _, id := range ids {
+		if f.p.OnlyFronts(id) {
+			continue
+		}
 		if slices.Contains(kube.WorkloadKinds, id.Kind) &&
 			slices.ContainsFunc(failing(f.members),
 				func(m detection.Finding) bool {

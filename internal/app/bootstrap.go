@@ -274,7 +274,7 @@ func newDashboardServer(
 	token, password := dashboardCredentials(
 		ctx, client, envOrKwatch("POD_NAMESPACE"))
 	if token == "" && password == "" && auth.OIDC == nil &&
-		auth.Proxy == nil {
+		auth.GitHub == nil && auth.Proxy == nil {
 		klog.InfoS("WARNING: dashboard is enabled but "+dashboardTokenEnv+
 			" and "+dashboardPasswordEnv+" are empty; every dashboard "+
 			"request is refused with 401", "component", "dashboard-server")

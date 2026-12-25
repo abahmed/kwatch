@@ -9,11 +9,12 @@
 | kubectl describe deployment service-a -n shop
 | ```
 10:16:00 settled
-🟠 service-a in shop (prod-eu-1) has pods that run without restarting but are not ready.
+🟠 service-a in shop (prod-eu-1) has pods that run without restarting but are not ready. Its readiness check (/healthz on port 8080) does not answer in time.
 Related alerts: 4 CPU throttling alerts
 To see the pod's state and events, run kubectl describe pods service-a- -n shop
-🟠 service-a in shop (prod-eu-1) has pods that run without restarting but are not ready.
+🟠 service-a in shop (prod-eu-1) has pods that run without restarting but are not ready. Its readiness check (/healthz on port 8080) does not answer in time.
 | 🟠 **service-a** in **shop** (**prod-eu-1**) has pods that run without restarting but are not ready.
+| Its readiness check (/healthz on port 8080) does not answer in time.
 | Related alerts: 4 CPU throttling alerts
 | To see the pod's state and events, run
 | ```

@@ -1,6 +1,6 @@
 10:02:30 settled
 🟠 api in team-new (prod-eu-1) has never worked since it was created at 10:01 UTC. Likely cause: invalid configuration (log: "fatal: flag --listen-port is required"). Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n team-new --previous
-🟠 api in team-new (prod-eu-1) has never worked since it was created at 10:01 UTC.
+🟠 api in team-new (prod-eu-1) has never worked since it was created at 10:01 UTC. Likely cause: invalid configuration (log: "fatal: flag --listen-port is required").
 | 🟠 **api** in **team-new** (**prod-eu-1**) has never worked since it was created at 10:01 UTC.
 | Likely cause: invalid configuration (log: `fatal: flag --listen-port is required`).
 | Its last run lasted ten seconds.

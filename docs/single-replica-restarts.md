@@ -1,6 +1,7 @@
 # What happens to alerts when kwatch restarts
 
-kwatch runs one replica (`replicas: 1`). When that pod restarts, for an
+kwatch runs one replica (`replicas: 1`) unless you add
+[standby replicas](./production-operations.md#standby-replicas). When that pod restarts, for an
 upgrade, a config change, a drain or a crash, kwatch is not watching until
 the new pod is ready. This page says what you can rely on and what you
 cannot. The mechanics of the gap are in

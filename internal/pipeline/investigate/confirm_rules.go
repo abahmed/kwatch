@@ -1,6 +1,7 @@
 package investigate
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -60,7 +61,8 @@ func confirmCrashExit(
 				!signalExitUnexplained(model, p, pod, e) {
 				continue
 			}
-			why := "the last run of " + c.Name + " exited with code " + code
+			why := "the last run of " + c.Name + " exited with code " +
+				code + killedWords(e, code)
 			if line := firstErrorOf(report, sig); line != "" {
 				why += " after logging \"" + line + "\""
 			}
@@ -151,7 +153,7 @@ func firstErrorOf(report []incident.Section, sig signature) string {
 	for _, s := range report {
 		if s.Check == incident.CheckLogs || s.Check == incident.CheckCrash {
 			if lines := matchedLines(s); len(s.Matched) > 0 {
-				return clip(lines[0])
+				return clip(cmp.Or(kube.FirstErrorLine(lines), lines[0]))
 			}
 		}
 	}

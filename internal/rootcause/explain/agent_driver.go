@@ -2,9 +2,11 @@ package explain
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -129,21 +131,27 @@ func (v *view) containerModes(pod inventory.EntityID) []modeHealth {
 	return out
 }
 
-// pluginAbsent lists the DaemonSets that changed in the window and have
-// no pod on any node, when a pod's error says the node's network or
-// storage plugin is not ready: a selector or a taint left the agent
-// with nowhere to run, so every new pod finds its node without it.
+// pluginAbsent lists the DaemonSets that have no pod on any node, when a
+// pod's error says the node's network or storage plugin is not ready: a
+// selector or a taint left the agent with nowhere to run, so every new
+// pod finds its node without it. The DaemonSet changed in the window, or
+// the error names it. A plugin that says it has no address left is there.
 func (v *view) pluginAbsent(pod inventory.EntityID) []inventory.EntityID {
-	if !hasSignal(SignalNodeAgent, strings.ToLower(v.errorText(pod))) {
+	text := strings.ToLower(v.errorText(pod))
+	if !hasSignal(SignalNodeAgent, text) || slices.ContainsFunc(
+		failtext.AddressesUsedUp, func(words string) bool {
+			return strings.Contains(text, words)
+		}) {
 		return nil
 	}
 	var out []inventory.EntityID
 	for _, ds := range v.s.Model.Entities(kube.KindDaemonSet) {
+		v.gate(pod, ds)
 		if len(rootcause.OwnedPods(v.s.Model, ds)) > 0 ||
-			len(v.changesOf(ds)) == 0 {
+			len(v.historyOf(ds)) == 0 &&
+				!strings.Contains(text, "\""+ds.Name+"\"") {
 			continue
 		}
-		v.gate(pod, ds)
 		out = append(out, ds)
 	}
 	return out

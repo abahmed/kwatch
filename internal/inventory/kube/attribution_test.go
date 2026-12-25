@@ -202,3 +202,25 @@ func TestAttributeNamesAVeleroRestoreOnCreation(t *testing.T) {
 		})
 	}
 }
+
+// kubectl scale and a patch that only removes a key add no managed
+// fields entry: the last one tells of an earlier write by someone else.
+func TestAnEditWithoutAWriteEntryIsNotDatedByAnEarlierOne(t *testing.T) {
+	earlier := attributionTime.Add(-2 * time.Minute)
+	object := func(times ...time.Time) *corev1.Secret {
+		s := &corev1.Secret{}
+		for _, at := range times {
+			s.ManagedFields = append(s.ManagedFields, managed("helm", at))
+		}
+		return s
+	}
+	silent := attributedEdit(object(earlier), object(earlier),
+		attributionTime, nil)
+	assert.Equal(t, attributionTime, silent.At)
+	assert.Empty(t, silent.Actor)
+
+	written := attributedEdit(object(earlier),
+		object(attributionTime.Add(-time.Minute)), attributionTime, nil)
+	assert.Equal(t, attributionTime.Add(-time.Minute), written.At)
+	assert.Equal(t, "helm", written.Actor)
+}

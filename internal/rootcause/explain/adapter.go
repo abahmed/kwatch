@@ -65,6 +65,9 @@ func (s Snapshot) Record(c Cause) rootcause.CauseRecord {
 	out.Source = s.configSource(c)
 	out.SharedError = s.sharedError(c)
 	if out.SharedError == "" {
+		out.SharedError = s.refusalSaid(c)
+	}
+	if out.SharedError == "" {
 		out.SharedError = s.dependencyLine(c)
 	}
 	if out.SharedError == "" {

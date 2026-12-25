@@ -46,13 +46,14 @@ func rootUnseen(p incident.Incident, report []incident.Section) bool {
 }
 
 // confirmedSentences state why gathered evidence proves the cause. The
-// proof is "Confirmed." only while the root itself was seen.
+// proof is "Confirmed." only while the root itself was seen and the
+// message names a cause it can confirm.
 func confirmedSentences(f caseFacts) []sentence {
 	if f.confirmed == "" {
 		return nil
 	}
 	text := endSentence(upperFirst(confirmedText(f.confirmed)))
-	if !f.rootUnseen {
+	if !f.rootUnseen && f.p.Cause != nil {
 		text += " Confirmed."
 	}
 	weight := weightConfirmed

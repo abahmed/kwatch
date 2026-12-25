@@ -186,6 +186,18 @@
     return p;
   }
 
+  /* standbyRow: how many standby replicas have everything on disk (the
+     API's kwatch.standbys); absent when none is configured. */
+  function standbyRow(k) {
+    var s = k && k.standbys;
+    if (!s || !(s.configured > 0)) return null;
+    var ready = Math.min(s.synced, s.configured);
+    return ["Standby", ready === s.configured ?
+      KW.plural(ready, "replica", "replicas") + " ready to take over" :
+      ready + " of " + s.configured + " ready to take over",
+    ready ? "" : "warn"];
+  }
+
   /* heartbeatRow: whether anyone is told when kwatch itself stops (the
      API's kwatch.heartbeat): pinging, failing and why, or not set up
      with what to do. Not set up is information, never a warning. */
@@ -231,6 +243,7 @@
       KW.valid(self.lastApiContact) ? [H.api, KW.timeEl(self.lastApiContact, "", true)] : null,
       // A queue of zero is the normal case: say so only when it isn't.
       self.outboxPending > 0 ? [H.waiting, KW.num(self.outboxPending), "warn"] : null,
+      standbyRow(k),
       heartbeatRow(k)
     ]));
     var now = KW.now(), list = (self.restarts || []).filter(function (r) {

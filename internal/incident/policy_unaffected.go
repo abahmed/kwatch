@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
@@ -33,7 +34,9 @@ func unaffected(p *Incident) bool {
 	for key, s := range p.Members {
 		switch {
 		case s.Advisory:
-		case key.Entity.Kind != kube.KindNode || nodeLostFinding(s):
+		case key.Entity.Kind != kube.KindNode || nodeLostFinding(s),
+			// No pod fails yet, and no object will say why one does.
+			s.Mode == detection.ModeKubeProxy:
 			return false
 		default:
 			found = true

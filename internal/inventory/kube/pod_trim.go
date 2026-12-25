@@ -19,23 +19,29 @@ import (
 //     a reference stays only when it names a Secret or ConfigMap
 //   - volumes: only Secret, ConfigMap, claim and projected-source
 //     references stay
-//   - mounts: only the sub-path mounts the frozen-config check reads
+//   - mounts: only the sub-path mounts the frozen-config check reads and
+//     where a claim is mounted
 //   - arguments of regular containers: only driver or provisioner flags;
 //     init containers keep all their words, with credentials redacted
 //   - lifecycle hooks and other container defaults nothing reads
 func trimPod(pod *corev1.Pod) {
+	claims := claimVolumes(pod)
 	for i := range pod.Spec.InitContainers {
-		trimContainer(&pod.Spec.InitContainers[i], pod.Namespace, true)
+		trimContainer(&pod.Spec.InitContainers[i], pod.Namespace, claims,
+			true)
 	}
 	for i := range pod.Spec.Containers {
-		trimContainer(&pod.Spec.Containers[i], pod.Namespace, false)
+		trimContainer(&pod.Spec.Containers[i], pod.Namespace, claims, false)
 	}
 	for i := range pod.Spec.Volumes {
 		pod.Spec.Volumes[i] = trimVolume(pod.Spec.Volumes[i])
 	}
 }
 
-func trimContainer(c *corev1.Container, namespace string, initial bool) {
+func trimContainer(
+	c *corev1.Container, namespace string, claims map[string]bool,
+	initial bool,
+) {
 	c.Env = trimEnv(c.Env, namespace)
 	c.Lifecycle = nil
 	c.TerminationMessagePath = ""
@@ -44,9 +50,9 @@ func trimContainer(c *corev1.Container, namespace string, initial bool) {
 	c.WorkingDir = ""
 	c.VolumeDevices = nil
 	c.ResizePolicy = nil
-	c.VolumeMounts = trimMounts(c.VolumeMounts)
+	c.VolumeMounts = trimMounts(c.VolumeMounts, claims)
 	if !initial {
-		c.Command = driverWords(c.Command, c.Args)
+		c.Command = commandWords(c)
 		c.Args = nil
 		return
 	}
@@ -71,15 +77,21 @@ func redactWords(command, args []string) ([]string, []string) {
 	return strings.Fields(clean), nil
 }
 
-// trimMounts keeps the sub-path mounts, the only ones read.
-func trimMounts(mounts []corev1.VolumeMount) []corev1.VolumeMount {
+// trimMounts keeps the sub-path mounts and where claims are mounted, the
+// only ones read.
+func trimMounts(
+	mounts []corev1.VolumeMount, claims map[string]bool,
+) []corev1.VolumeMount {
 	var kept []corev1.VolumeMount
 	for _, m := range mounts {
-		if m.SubPath != "" || m.SubPathExpr != "" {
-			kept = append(kept, corev1.VolumeMount{
-				Name: m.Name, SubPath: m.SubPath,
-				SubPathExpr: m.SubPathExpr,
-			})
+		out := corev1.VolumeMount{Name: m.Name, SubPath: m.SubPath,
+			SubPathExpr: m.SubPathExpr}
+		if claims[m.Name] && !m.ReadOnly {
+			out.MountPath = m.MountPath
+		}
+		if out.SubPath != "" || out.SubPathExpr != "" ||
+			out.MountPath != "" {
+			kept = append(kept, out)
 		}
 	}
 	return kept
@@ -194,6 +206,8 @@ func trimVolume(v corev1.Volume) corev1.Volume {
 		}
 	case v.PersistentVolumeClaim != nil:
 		out.PersistentVolumeClaim = v.PersistentVolumeClaim
+	case v.Ephemeral != nil:
+		out.Ephemeral = &corev1.EphemeralVolumeSource{}
 	case v.Projected != nil:
 		out.Projected = trimProjected(v.Projected)
 	}

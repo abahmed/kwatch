@@ -62,6 +62,8 @@ var workloadConfigRows = []Row{
 		Prior: 0.75, Inside: true,
 	},
 	deadlineConfigRow,
+	ownResolverRow, ownResolverUnnamedRow,
+	volumeDeniedRow,
 }
 
 // selfConfigModes are the pseudo modes of effect's own configuration.
@@ -75,6 +77,8 @@ func (v *view) selfConfigModes(effect inventory.EntityID) []modeHealth {
 	}
 	modes := v.podConfigModes(effect)
 	modes = append(modes, v.claimConfigModes(effect)...)
+	modes = append(modes, v.resolverModes(effect)...)
+	modes = append(modes, v.calledPortModes(effect)...)
 	modes = append(modes, v.dependencyModes(effect)...)
 	modes = append(modes, v.ownLogModes(effect)...)
 	modes = append(modes, v.deadlineConfigModes(effect)...)
@@ -112,6 +116,10 @@ func (v *view) containerConfigModes(
 	}
 	if probeMissesPorts(container) && v.probeRefused(id, failing) {
 		out = append(out, ModeProbePortMismatch)
+	}
+	out = append(out, v.impossibleSettings(container, failing)...)
+	if _, denied := deniedOnVolume(container); denied {
+		out = append(out, ModeVolumeDenied)
 	}
 	if v.podStoppedAtStart(id, container) {
 		// A program of the pod stopped at start: a probe budget or a

@@ -107,9 +107,10 @@ func TestCommunityRunsOnlyTheSourcesItNeeds(t *testing.T) {
 		require.NoError(t, err)
 		counts[name] = len(runners)
 	}
-	// Pro adds the kubelet stats, the control plane prober and the
-	// flight recorder.
-	assert.Equal(t, counts["community"]+3, counts["pro"])
+	// Pro adds the kubelet stats, the gateway and store rounds, the
+	// kube-proxy health reader, the control plane prober and the flight
+	// recorder.
+	assert.Equal(t, counts["community"]+6, counts["pro"])
 }
 
 func TestCommunityEngineBaselinesAndHidesProStatus(t *testing.T) {

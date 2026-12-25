@@ -1,0 +1,12 @@
+{
+  "name": "database-out-of-connections-callers-crash",
+  "description": "The database takes no more connections: its own readiness probe and four services fail with the same words.",
+  "root": "statefulset/shop/orders-db",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

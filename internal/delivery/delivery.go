@@ -202,7 +202,6 @@ func (m *Manager) deliverViaFallback(
 	job deliverJob,
 	err error,
 ) deliverOutcome {
-	p := entry.provider
 	fallback, ok := m.fallbackFor(entry.fallbackName, job.generation)
 	if !ok {
 		m.recordTerminalFailure(entry, job, err)
@@ -217,7 +216,7 @@ func (m *Manager) deliverViaFallback(
 	}
 	// The primary refused this payload for good, so it is not retried;
 	// a blocked fallback is waited out instead.
-	fbErr := m.deliverFallback(ctx, &fallback, p.Name(), job, true)
+	fbErr := m.deliverFallback(ctx, &fallback, entry.label(), job, true)
 	if fbErr == nil {
 		m.pageLanded(&fallback, job)
 		m.accepted(job)
@@ -227,7 +226,7 @@ func (m *Manager) deliverViaFallback(
 		return outcomeInterrupted
 	}
 	klog.ErrorS(loggedErr(fbErr), "fallback delivery failed",
-		"provider", fallback.provider.Name())
+		"provider", fallback.label())
 	m.recordTerminalFailure(&fallback, job, fbErr)
 	return outcomeFailed
 }
@@ -247,7 +246,7 @@ func (m *Manager) fallbackOrRetry(
 	if !ok || mustReachPrimary(entry, job) {
 		return outcomeRetryLater
 	}
-	err := m.deliverFallback(ctx, &fallback, entry.provider.Name(), job,
+	err := m.deliverFallback(ctx, &fallback, entry.label(), job,
 		false)
 	switch {
 	case err == nil:
@@ -259,11 +258,11 @@ func (m *Manager) fallbackOrRetry(
 		return outcomeInterrupted
 	case errors.Is(err, errProviderBlocked):
 		klog.V(2).InfoS("fallback blocked; retrying later",
-			"provider", fallback.provider.Name(), "key", job.key())
+			"provider", fallback.label(), "key", job.key())
 		return outcomeRetryLater
 	}
 	klog.ErrorS(loggedErr(err), "fallback delivery failed",
-		"provider", fallback.provider.Name())
+		"provider", fallback.label())
 	return outcomeRetryLater
 }
 
@@ -300,20 +299,20 @@ func (m *Manager) deliver(
 		)
 		m.mu.Unlock()
 	}
-	p := entry.provider
 	metrics.DefaultRegistry().NotificationsTotal.Add(1)
 
 	// Routes are evaluated before rendering: a filtered incident should not
 	// service-i for message building, and routes depend only on the incident.
 	if !m.wants(*entry, job) {
 		klog.V(4).InfoS("incident filtered by route",
-			"provider", p.Name(),
+			"provider", entry.label(),
 			"key", job.key())
 		m.outbox.Load().remove(job.outboxID)
 		return outcomeDelivered
 	}
 
 	warnUnmappedResolve(entry, job)
+	m.awaitStandby(ctx, job)
 	err := m.dispatch(ctx, entry, job, deliverOpts{retry: entry.retry})
 	if err == nil {
 		m.recordProviderSuccess(entry)
@@ -327,7 +326,7 @@ func (m *Manager) deliver(
 		return outcomeInterrupted
 	}
 	klog.ErrorS(loggedErr(err), "failed to send",
-		"provider", p.Name(), "key", job.key())
+		"provider", entry.label(), "key", job.key())
 	m.recordProviderFailure(entry, err)
 	switch {
 	case isRateLimited(err):
@@ -356,7 +355,7 @@ func (m *Manager) recordTerminalFailure(
 	registry := metrics.DefaultRegistry()
 	registry.NotificationsDropped.Add(1)
 	registry.DeliveryTerminalErrors.Add(1)
-	m.recordDeadLetter(entry.provider.Name(), job, err)
+	m.recordDeadLetter(entry.label(), job, err)
 	m.pageLost(entry, job)
 	m.outbox.Load().remove(job.outboxID)
 }

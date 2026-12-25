@@ -42,6 +42,18 @@ func clusterDNSDown() scenario {
 }
 
 func buildClusterDNSDown(c *cluster) {
+	loop := "[FATAL] plugin/loop: Loop (127.0.0.1:53 -> :53) detected " +
+		"for zone \".\""
+	buildClusterDNSFailing(c, func(restarts int32) podState {
+		return crashLoop(1, "Error", loop, restarts)
+	})
+}
+
+// buildClusterDNSFailing restarts both CoreDNS pods six times, each time
+// in the state fail gives, while the apps fail to look names up.
+func buildClusterDNSFailing(
+	c *cluster, fail func(restarts int32) podState,
+) {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-b"))
 	dns := c.deployment("kube-system", "coredns",
 		"registry.k8s.io/coredns/coredns:v1.11.1", 2)
@@ -54,11 +66,9 @@ func buildClusterDNSDown(c *cluster) {
 	}
 	c.probe(kube.ClusterDNS, "")
 	c.after(time.Minute)
-	loop := "[FATAL] plugin/loop: Loop (127.0.0.1:53 -> :53) detected " +
-		"for zone \".\""
 	for restarts := int32(1); restarts <= 6; restarts++ {
-		c.update(dns.pod(0, "n1", crashLoop(1, "Error", loop, restarts)),
-			dns.pod(1, "n2", crashLoop(1, "Error", loop, restarts)))
+		c.update(dns.pod(0, "n1", fail(restarts)),
+			dns.pod(1, "n2", fail(restarts)))
 		dns.setReady(0)
 		c.update(dns.objects())
 		c.probe(kube.ClusterDNS, "lookup kubernetes.default.svc."+
@@ -75,6 +85,24 @@ func buildClusterDNSDown(c *cluster) {
 }
 
 // clusterDNSVictims crash both replicas of w on a lookup of host.
+// dnsTargets lists the Services the clients of the DNS scenarios look up:
+// they exist and serve, so a failed lookup says nothing about them.
+func dnsTargets(c *cluster) {
+	for i, target := range []struct {
+		namespace, name string
+		port            int32
+	}{{"shop", "db", 5432}, {"service-c", "service-b-api", 8080}} {
+		w := c.deployment(target.namespace, target.name,
+			"registry.example.com/"+target.name+":7", 1)
+		service := clusterService(c, target.namespace, target.name,
+			target.port)
+		service.Spec.ClusterIP = fmt.Sprintf("10.96.7.%d", i+1)
+		c.list(w.objects())
+		c.list(w.pod(0, "n1"), service, clusterSlice(c,
+			target.namespace, target.name, w.pod(0, "n1")))
+	}
+}
+
 func clusterDNSVictims(c *cluster, w *workload, host string, n int32) {
 	message := "Error: dial tcp: lookup " + c.n(host) + " on " +
 		"10.96.0.10:53: no such host"

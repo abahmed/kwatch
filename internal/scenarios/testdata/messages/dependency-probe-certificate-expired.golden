@@ -1,6 +1,6 @@
 10:01:15 settled
 🟠 External endpoint api.partner.example.com:8443 (prod-eu-1) is failing: presents a certificate that is expired or not yet valid (seen from kwatch). It reports an expired certificate: "tls: failed to verify certificate: x509: certificate has expired or is not yet valid".
-🟠 External endpoint api.partner.example.com:8443 (prod-eu-1) is failing: presents a certificate that is expired or not yet valid (seen from kwatch).
+🟠 External endpoint api.partner.example.com:8443 (prod-eu-1) is failing: presents a certificate that is expired or not yet valid (seen from kwatch). It reports "tls: failed to verify certificate…".
 | 🟠 External endpoint **api.partner.example.com:8443** (**prod-eu-1**) is failing: presents a certificate that is expired or not yet valid (seen from kwatch).
 | It reports an expired certificate:
 | ```
@@ -8,7 +8,7 @@
 | ```
 10:03:00 material change
 🟠 External endpoint api.partner.example.com:8443 (prod-eu-1) is getting worse: cart, checkout and worker in shop now crash-loop. It reports "tls: failed to verify certificate: x509: certificate has expired or is not yet valid". Every error mentions it.
-🟠 External endpoint api.partner.example.com:8443 (prod-eu-1) is getting worse: cart, checkout and worker in shop now crash-loop.
+🟠 External endpoint api.partner.example.com:8443 (prod-eu-1) is getting worse: cart, checkout and worker in shop now crash-loop. It reports "tls: failed to verify certificate: x509: certificate…".
 | 🟠 External endpoint **api.partner.example.com:8443** (**prod-eu-1**) is getting worse: **cart**, **checkout** and **worker** in **shop** now crash-loop.
 | It reports
 | ```

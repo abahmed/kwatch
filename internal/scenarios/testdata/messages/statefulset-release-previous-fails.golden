@@ -1,6 +1,6 @@
 10:06:55 settled
 🟠 queue in streaming (prod-eu-1) keeps crashing. It fails with "panic: unknown flag --queue-size". Two of the three apps that use it are failing. The previous version fails the same way: the latest release did not break it, the error both versions stop with did. Also changed before it broke: queue: image registry.example.com/queue:4 → registry.example.com/queue:5 at 10:05 UTC. To read the output of the last crash, run kubectl logs queue-0 -c app -n streaming --previous
-🟠 queue in streaming (prod-eu-1) keeps crashing.
+🟠 queue in streaming (prod-eu-1) keeps crashing. It fails with "panic: unknown flag --queue-size".
 | 🟠 **queue** in **streaming** (**prod-eu-1**) keeps crashing.
 | It fails with `panic: unknown flag --queue-size`.
 | Two of the three apps that use it are failing.
@@ -10,8 +10,3 @@
 | ```
 | kubectl logs queue-0 -c app -n streaming --previous
 | ```
-10:15:00 material change
-🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 3 pods updated; queue-0, queue-2 not ready. Two of the three apps that use it are failing.
-🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 3 pods updated; queue-0, queue-2 not ready.
-| 🟠 The release of **queue** in **streaming** (**prod-eu-1**) failed: 1 of 3 pods updated; **queue-0**, **queue-2** not ready.
-| Two of the three apps that use it are failing.

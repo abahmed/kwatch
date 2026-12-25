@@ -3,8 +3,8 @@ package observe
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
-	"regexp"
 	"slices"
 	"strconv"
 	"sync"
@@ -49,34 +49,9 @@ type Service struct {
 	Name      string
 	// Ports are the Service ports.
 	Ports []int
-}
-
-// candidate says which Services may be a backend: the name, the ports
-// to try in order and the path prefix of the API on that product.
-type candidate struct {
-	kind   Kind
-	name   *regexp.Regexp
-	ports  []int
-	prefix string
-}
-
-// candidates are the products found by Service name and port. A
-// candidate only nominates a Service; the cheap read decides.
-var candidates = []candidate{
-	{KindMetrics, regexp.MustCompile(`^prometheus-operated$`),
-		[]int{9090}, ""},
-	{KindMetrics, regexp.MustCompile(`-prometheus$|^prometheus(-server)?$`),
-		[]int{9090, 80}, ""},
-	{KindMetrics, regexp.MustCompile(`thanos-query(-frontend)?$`),
-		[]int{9090, 10902}, ""},
-	{KindMetrics, regexp.MustCompile(`^vmsingle-|victoria-metrics-single`),
-		[]int{8428}, ""},
-	{KindMetrics, regexp.MustCompile(`^vmselect-|vmselect$`),
-		[]int{8481}, "/select/0/prometheus"},
-	{KindMetrics, regexp.MustCompile(`mimir-(gateway|query-frontend)$`),
-		[]int{80, 8080}, "/prometheus"},
-	{KindLogs, regexp.MustCompile(`^loki-gateway$`), []int{80}, ""},
-	{KindLogs, regexp.MustCompile(`^loki(-read)?$`), []int{3100}, ""},
+	// Selector is the Service's pod selector as "key=value,..."; the
+	// well-known labels there tell a product whatever its name is.
+	Selector string
 }
 
 // maxProbes bounds the Services probed per kind in one refresh.
@@ -89,6 +64,9 @@ type Found struct {
 	State    string
 	// Scheme is how a log backend labels streams; unset for metrics.
 	Scheme LabelScheme
+	// discovered marks an endpoint kwatch found, not one it was given:
+	// it is read only at an address the guard allows.
+	discovered bool
 }
 
 // Config is what the operator configured. An empty URL leaves the kind
@@ -108,6 +86,9 @@ type Detector struct {
 	now      func() time.Time
 	hc       *http.Client
 	ttl      time.Duration
+	// refuse, when set, rejects addresses a discovered Service may not
+	// lead to.
+	refuse func(net.IP) bool
 
 	mu         sync.Mutex
 	checked    time.Time
@@ -157,12 +138,12 @@ func (d *Detector) Refresh(ctx context.Context) {
 // candidate. A configured backend that fails stays reported.
 func (d *Detector) settle(ctx context.Context, kind Kind) (Found, bool) {
 	if ep := d.configured(kind); ep.URL != "" {
-		return d.probe(ctx, kind, ep), true
+		return d.probe(ctx, kind, ep, false), true
 	}
 	var best Found
 	var ok bool
 	for _, ep := range d.nominated(kind) {
-		f := d.probe(ctx, kind, ep)
+		f := d.probe(ctx, kind, ep, true)
 		if f.State == StateRead {
 			return f, true
 		}
@@ -180,29 +161,6 @@ func (d *Detector) configured(kind Kind) Endpoint {
 	return d.cfg.Metrics
 }
 
-// nominated lists the endpoints of the Services that match a candidate
-// of kind, in candidate order, at most maxProbes.
-func (d *Detector) nominated(kind Kind) []Endpoint {
-	var out []Endpoint
-	if d.services == nil {
-		return nil
-	}
-	services := d.services()
-	for _, c := range candidates {
-		for _, s := range services {
-			if c.kind != kind || !c.name.MatchString(s.Name) {
-				continue
-			}
-			if port, ok := firstPort(c.ports, s.Ports); ok &&
-				len(out) < maxProbes {
-				out = append(out, Endpoint{Prefix: c.prefix,
-					URL: serviceURL(s, port)})
-			}
-		}
-	}
-	return out
-}
-
 // firstPort is the first of wanted the Service exposes.
 func firstPort(wanted, have []int) (int, bool) {
 	for _, p := range wanted {
@@ -215,10 +173,11 @@ func firstPort(wanted, have []int) (int, bool) {
 
 // probe makes the cheap read of one endpoint and classifies the answer.
 func (d *Detector) probe(
-	ctx context.Context, kind Kind, ep Endpoint,
+	ctx context.Context, kind Kind, ep Endpoint, discovered bool,
 ) Found {
-	f := Found{Kind: kind, Endpoint: ep, State: StateNotReadable}
-	client := NewClient(ep, d.hc)
+	f := Found{Kind: kind, Endpoint: ep, State: StateNotReadable,
+		discovered: discovered}
+	client := d.client(f)
 	var err error
 	if kind == KindLogs {
 		var names []string
@@ -231,7 +190,9 @@ func (d *Detector) probe(
 			}
 		}
 	} else {
-		err = client.BuildInfo(ctx)
+		if err = client.BuildInfo(ctx); err == nil {
+			err = client.CheckQuery(ctx)
+		}
 	}
 	switch {
 	case err == nil:
@@ -249,7 +210,7 @@ func (d *Detector) Metrics() *Client {
 	if !ok {
 		return nil
 	}
-	return NewClient(f.Endpoint, d.hc)
+	return d.client(f)
 }
 
 // Logs returns the client of the log backend and how it labels streams;
@@ -259,7 +220,7 @@ func (d *Detector) Logs() (*Client, LabelScheme) {
 	if !ok || !f.Scheme.complete() {
 		return nil, LabelScheme{}
 	}
-	return NewClient(f.Endpoint, d.hc), f.Scheme
+	return d.client(f), f.Scheme
 }
 
 func (d *Detector) get(kind Kind) (Found, bool) {

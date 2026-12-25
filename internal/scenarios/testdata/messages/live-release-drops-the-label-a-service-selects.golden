@@ -1,0 +1,12 @@
+10:06:20 settled
+🟠 web is failing in shop (prod-eu-1) after the 10:05 UTC release. kubectl changed the template. caller fails calling service web with "error: cannot connect to web:8080". Service caller can't serve traffic. It runs a single replica. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web is failing in shop (prod-eu-1) after the 10:05 UTC release.
+| 🟠 **web** is failing in **shop** (**prod-eu-1**) after the 10:05 UTC release.
+| kubectl changed the template.
+| **caller** fails calling service **web** with `error: cannot connect to web:8080`.
+| Service **caller** can't serve traffic.
+| It runs a single replica.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/web -n shop
+| ```

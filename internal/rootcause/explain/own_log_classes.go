@@ -23,6 +23,7 @@ const (
 	ModeOwnMountShare     detection.Mode = "Own.Setup.MountShare"
 	ModeOwnMissingConfig  detection.Mode = "Own.Setup.MissingConfig"
 	ModeOwnMissingImage   detection.Mode = "Own.Setup.MissingImage"
+	ModeOwnMissingCommand detection.Mode = "Own.Setup.MissingCommand"
 )
 
 // ownSetupModes are every mode of the classes, for the row's cause.
@@ -30,7 +31,7 @@ var ownSetupModes = []detection.Mode{ModeOwnInvalidSetting,
 	ModeOwnPortInUse, ModeOwnSchema, ModeOwnLibrary, ModeOwnUnservedAPI,
 	ModeOwnBinary, ModeOwnThreads, ModeOwnDataFiles, ModeOwnClusterState,
 	ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
-	ModeOwnMissingImage}
+	ModeOwnMissingImage, ModeOwnMissingCommand}
 
 // ownLogClass is one class of line the row reads.
 type ownLogClass struct {
@@ -120,20 +121,25 @@ var ownLogClasses = []ownLogClass{
 	{mode: ModeOwnMissingImage, present: true, words: regexp.MustCompile(
 		`code = notfound desc = failed to pull (and unpack )?image|` +
 			`failed to pull .*manifest unknown`)},
+	{mode: ModeOwnMissingCommand, present: true, words: regexp.MustCompile(
+		`\bexec: "[^"]+": (executable file not found in \$path|` +
+			`(stat \S+: )?no such file or directory)|` +
+			`^(\S*/)?(ba|da|a)?sh: (exec: )?(line )?\d*:? ?\S+: ` +
+			`(command )?not found$`)},
 }
 
 // ownSetupFailures are the modes of a unit the row explains: a crash,
-// and a container the kubelet could not create or whose image it could
-// not pull.
+// and a container the kubelet could not create or start, or whose image
+// it could not pull.
 var ownSetupFailures = callerFailuresAnd(detection.ModeCreateError,
-	detection.ModeImagePull)
+	detection.ModeImagePull, modeRunContainerError)
 
 // KubeletAnswer reports a mode read from the kubelet's own answer to the
 // start of a container, not from a line the program wrote.
 func KubeletAnswer(mode detection.Mode) bool {
 	switch mode {
 	case ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
-		ModeOwnMissingImage:
+		ModeOwnMissingImage, ModeOwnMissingCommand:
 		return true
 	}
 	return false
@@ -149,13 +155,32 @@ func proofMode(mode detection.Mode) bool {
 	return false
 }
 
+// exceptionName is the class a Java or .NET program names before the
+// message of its exception. The words that say what happened follow it.
+var exceptionName = regexp.MustCompile(
+	`^(?:[A-Za-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error): `)
+
 // ownLogClassOf is the class of a line; text is the line in lower case.
 func ownLogClassOf(line, text string) (ownLogClass, bool) {
-	class, _, known := logclass.Classify(line)
+	class, _, known := logclass.Classify(exceptionName.
+		ReplaceAllString(line, ""))
 	for _, c := range ownLogClasses {
 		if (c.class == "" || known && c.class == class) &&
 			c.words.MatchString(text) &&
 			(c.local || !remoteAddress.MatchString(text)) {
+			return c, true
+		}
+	}
+	return ownLogClass{}, false
+}
+
+// kubeletClassOf is the class of a line in the kubelet's or the kernel's
+// own words. They are read before the words of an upstream object are
+// looked for: a Secret named "db-credentials" is no rejected login, and an
+// image tag ("redis:99") is no port.
+func kubeletClassOf(text string) (ownLogClass, bool) {
+	for _, c := range ownLogClasses {
+		if c.present && c.words.MatchString(text) {
 			return c, true
 		}
 	}

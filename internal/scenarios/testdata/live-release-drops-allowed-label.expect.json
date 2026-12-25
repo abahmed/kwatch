@@ -1,0 +1,13 @@
+{
+  "name": "live-release-drops-allowed-label",
+  "description": "A release of api drops the pod label an old NetworkPolicy of db lets in; its calls to db time out.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "networkpolicy/shop/db-in",
+    "deployment/shop/db",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

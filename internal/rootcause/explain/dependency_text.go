@@ -6,25 +6,18 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // connectionFailure matches, in lower-case text, the words clients of
-// any language use when a connection could not be made: the socket
-// errors ("connection refused", "i/o timeout", "no such host",
-// ECONNREFUSED), the client libraries' own sentences ("could not
-// connect to", "It was not possible to connect", "Connection to db:5432
-// refused", "Communications link failure") and their timeouts.
-var connectionFailure = regexp.MustCompile(`connection refused|` +
-	`connection reset|connection to \S+ refused|i/o timeout|timed out|` +
-	`timeout expired|deadline exceeded|no such host|` +
-	`name or service not known|unknown host|` +
-	`temporary failure in name resolution|no route to host|` +
-	`network is unreachable|\b(?:econnrefused|etimedout|enotfound|` +
-	`ehostunreach)\b|(?:could not|couldn't|cannot|can't|unable to|` +
-	`failed to|not possible to) (?:connect|reach|establish)|` +
+// any language use when a connection could not be made: the failures of
+// a call (call_words.go) and the client libraries' own sentences
+// ("Communications link failure", "server selection timeout").
+var connectionFailure = regexp.MustCompile(failtext.Unmet + `|` +
+	`(?:could not|couldn't|cannot|can't|unable to|failed to) establish|` +
 	`communications link failure|server selection timeout|` +
 	`no brokers? (?:are )?available|brokers? (?:is |are )?not available|` +
 	`connection (?:attempt )?failed|could not be established|` +

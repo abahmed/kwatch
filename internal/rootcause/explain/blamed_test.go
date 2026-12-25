@@ -84,3 +84,24 @@ func TestBlamedChangesOldRootWithoutCoversBlamesNothing(t *testing.T) {
 		t.Fatalf("blamed = %+v, want none", got)
 	}
 }
+
+// A scale to zero is what stopped a workload created shortly before; a
+// scale-up after a release is only a reaction to it.
+func TestBlamedChangesKeepsTheScaleToZero(t *testing.T) {
+	f := newFixture(t)
+	dep := inventory.CoreID(kube.KindDeployment, "shop", "orders")
+	created := inventory.Change{Entity: dep, At: t0, Created: true}
+	scale := inventory.Change{Entity: dep, At: t0.Add(time.Minute),
+		Fields: []inventory.FieldChange{{Path: "spec.replicas",
+			Before: "1", After: "0"}}}
+	c := Cause{Root: dep, Changes: []inventory.Change{created, scale}}
+
+	got := f.snapshot().BlamedChanges(c)
+	if len(got) != 2 || !latestEdit(got).ToZero() {
+		t.Fatalf("blamed = %+v, want the scale to zero last", got)
+	}
+	c.Changes[1].Fields[0].After = "3"
+	if got = f.snapshot().BlamedChanges(c); len(got) != 1 {
+		t.Fatalf("blamed = %+v, want only the creation", got)
+	}
+}

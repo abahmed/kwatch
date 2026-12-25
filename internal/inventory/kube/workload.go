@@ -52,6 +52,10 @@ func (s workloadSchema[T]) Describe(obj any) (Description, bool) {
 	rel.add(inventory.OwnedBy, ownerIDs(workload)...)
 	if template := s.template(workload); template != nil {
 		attrs[AttrTemplateHash] = inventory.Text(TemplateHash(template))
+		if _, release := obj.(*appsv1.ReplicaSet); release {
+			attrs[AttrTemplateContent] = inventory.Text(
+				templateContentHash(template))
+		}
 		attrs[AttrTemplateImages] = inventory.Text(
 			strings.Join(TemplateImages(template), "\n"))
 		attrs[AttrTemplateLabels] = inventory.Text(

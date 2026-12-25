@@ -56,6 +56,8 @@ type KwatchResponse struct {
 	// Heartbeat says whether anyone is told when kwatch stops
 	// (kwatch_heartbeat.go); absent before a session publishes it.
 	Heartbeat *health.HeartbeatStatus `json:"heartbeat,omitempty"`
+	// Standbys is absent when the chart runs none.
+	Standbys *Standbys `json:"standbys,omitempty"`
 }
 
 // KwatchCoverage is what kwatch reads, in totals (see /api/coverage
@@ -147,6 +149,7 @@ func (s *Server) kwatchReport(report status.Report) *KwatchResponse {
 	out.SpotNode = s.spotNode()
 	out.ClusterName = s.clusterName(report.Cluster)
 	out.Heartbeat = s.heartbeat()
+	out.Standbys = s.standbys()
 	return &out
 }
 

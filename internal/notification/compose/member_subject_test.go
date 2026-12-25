@@ -104,3 +104,22 @@ func TestOwnsFollowsRelations(t *testing.T) {
 		"named like service-a, owned by service-a-admin")
 	assert.True(t, f.owns(other, pod))
 }
+
+// A Secret that does not exist is said to be missing, not to fail.
+func TestMissingRootIsNotFailing(t *testing.T) {
+	secret := inventory.CoreID(kube.KindSecret, "shop", "creds")
+	pod := inventory.CoreID(kube.KindPod, "shop", "web-7d9f-a")
+	p := incident.Incident{ID: "sec-1", Root: secret, Tier: incident.Notify,
+		State: incident.Open, Opened: writerNow,
+		Members: members(detection.Finding{Entity: pod,
+			Reason: "ProjectedSecretMissing", Severity: detection.Critical,
+			Since:   writerNow,
+			Summary: "Pod references creds, which does not exist",
+			Evidence: []detection.Evidence{
+				{Label: "missing", Value: "creds"}}})}
+
+	title := NewWriter("", nil).ProblemTitle(p, nil, writerNow)
+
+	assert.True(t, strings.HasPrefix(title, "Secret creds in shop does "+
+		"not exist; pod web-7d9f-a needs it"), title)
+}

@@ -16,6 +16,7 @@ var endpointClassWords = map[string]string{
 	"unresolved":  "does not resolve",
 	"tls":         "fails the TLS handshake",
 	"unreachable": "cannot be reached",
+	"erring":      "answers with errors",
 }
 
 // endpointWords follow an external endpoint's name: "external endpoint
@@ -30,6 +31,9 @@ func endpointWords(mode detection.Mode) string {
 	}
 	return causeWords[explain.RuleExternalEndpointFailing].words
 }
+
+// sameError ends the lead of a storm whose error is of no known kind.
+const sameError = " with the same error"
 
 // signatureLead names a storm with nothing to blame but its words:
 // "api in shop and four other workloads keep crashing with the same
@@ -47,7 +51,7 @@ func signatureLead(f caseFacts) string {
 	}
 	return kindOnlyLead(f, f.leadName(subject)+" and "+
 		plural(others, "other workload")+" "+pluralPredicate(state)+
-		" with the same error")
+		sameError)
 }
 
 // otherWorkloads counts the workloads in the impact besides subject.

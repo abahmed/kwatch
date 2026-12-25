@@ -29,6 +29,7 @@ var controlPlaneRows = []Row{
 		Effect: podSide(detection.ModePending, detection.ModeUnschedulable),
 		Prior:  0.75, MinCovered: 2,
 	},
+	schedulerWaitRow,
 	{
 		// The API server stores everything in etcd: etcd down is the
 		// API server down. What stops behind the API server is the
@@ -58,7 +59,11 @@ func (v *view) controlPlaneHops(id inventory.EntityID) []hop {
 	if id.Kind == kube.KindPod &&
 		v.hasMode(id, []detection.Mode{
 			detection.ModePending, detection.ModeUnschedulable}) {
-		out = append(out, hop{link: LinkSchedules, to: kube.Scheduler})
+		link := LinkSchedules
+		if v.neverScheduled(id) {
+			link = LinkAwaitsScheduler
+		}
+		out = append(out, hop{link: link, to: kube.Scheduler})
 	}
 	if id.Group == "" && managedKinds[id.Kind] &&
 		v.hasMode(id, []detection.Mode{detection.ModeNotReconciling}) {

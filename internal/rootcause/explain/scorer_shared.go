@@ -17,7 +17,8 @@ var sharedKinds = map[inventory.Kind]bool{
 	kube.KindRegistry: true, kindClusterDNS: true, kindAPIServer: true,
 	kube.KindNamespace: true, kindScheduler: true,
 	kindControllerManager: true, KindExternalEndpoint: true,
-	KindFailureSignature: true,
+	kube.KindClusterEgress: true,
+	KindFailureSignature:   true,
 }
 
 // scoreShared rewards a candidate that is what several failing
@@ -51,9 +52,15 @@ func scoreShared(v *view, c *candidate) outcome {
 			code: rootcause.ProofWorkloadsMeet, count: workloads,
 			text: fmt.Sprintf(
 				"failures of %d workloads meet here", workloads)}
+	case c.stated():
+		return outcome{}
 	case refusedByNode(c, c.direct()) || v.killedByNode(effects):
 		// The node's own kubelet refused the pod, or its kernel killed
 		// the container for the node's memory: one workload is enough.
+		return outcome{}
+	case c.id.Kind == kindClusterDNS && v.lookupsNamedServices(effects):
+		// Names that exist did not resolve: no other workload is needed
+		// to say the DNS failed it.
 		return outcome{}
 	case sharedKinds[c.id.Kind] && !isTopology(c.id) && !quotesCheck(c):
 		return outcome{weight: -SharedPenalty,

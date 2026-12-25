@@ -51,7 +51,7 @@ func (Custom) Detect(
 			failing[i].progress = false
 		}
 	}
-	since := failingSince(failing)
+	since := retriedSince(ctx, failing, failingSince(failing))
 	labels := failingLabels(failing)
 	listeners := listenerEvidence(e)
 	if len(labels) == 0 && len(listeners) > 0 {
@@ -59,7 +59,8 @@ func (Custom) Detect(
 		since = valueSince(e, kube.AttrListenerProblems)
 	}
 	if len(labels) == 0 ||
-		!sustained(ctx, "custom-failing", since, failingGrace(failing)) {
+		!sustained(ctx, "custom-failing", since,
+			neededGrace(ctx, e, failingGrace(failing))) {
 		return out
 	}
 	sort.Strings(labels)
@@ -214,7 +215,8 @@ func messageEvidence(
 			message, since = c.message, c.since
 		}
 	}
-	return []detection.Evidence{{Label: "message", Value: message}}
+	return []detection.Evidence{{Label: "message",
+		Value: pointedMessage(e, message)}}
 }
 
 func notReadyWithMessage(e inventory.Entity) bool {

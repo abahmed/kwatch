@@ -1,0 +1,13 @@
+{
+  "name": "live-binding-deleted-beside-role-edit",
+  "description": "The RoleBinding of api is deleted; a ClusterRole that only another account holds was edited just before.",
+  "root": "rolebinding/shop/api-config-reader",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "clusterrole//operator",
+    "deployment/shop/api",
+    "node//n1",
+    "node//n2"
+  ]
+}

@@ -29,8 +29,8 @@ var roleShortRow = Row{
 // ServiceAccounts the pod's refusals quote. With nothing changed in
 // RBAC, the refused request is one these roles do not reach.
 func (v *view) boundRoles(pod inventory.EntityID) []inventory.EntityID {
-	if len(v.changedRBAC()) > 0 ||
-		!hasSignal(SignalForbidden, v.unitErrorText(pod)) {
+	if !hasSignal(SignalForbidden, v.unitErrorText(pod)) ||
+		len(v.suspectRBAC(pod)) > 0 {
 		return nil
 	}
 	var out []inventory.EntityID

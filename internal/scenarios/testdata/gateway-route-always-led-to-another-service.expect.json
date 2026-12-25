@@ -1,0 +1,7 @@
+{
+  "name": "gateway-route-always-led-to-another-service",
+  "description": "A gateway that has run for days sends /orders to cart.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "15m0s"
+}

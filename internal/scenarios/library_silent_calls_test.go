@@ -17,7 +17,37 @@ import (
 func silentCallScenarios() []scenario {
 	return []scenario{proxyRefusedByTargetPort(), cacheTimesOutByPolicy(),
 		strayBackendErrors(), canaryBackendHealthy(),
-		oneProxyReadsNewConfig()}
+		oneProxyReadsNewConfig(), writesOfAReadyPodStall()}
+}
+
+// writesOfAReadyPodStall: the disk under an archiver becomes slow. Its
+// pod stays Ready and its log says that each write timed out.
+func writesOfAReadyPodStall() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "ready-pod-disk-writes-time-out",
+			Description: "The writes of a Ready pod to its volume begin " +
+				"to time out; nothing changed and only its log tells.",
+			Root: "unknown", Tier: "notify", MaxMessages: 1,
+			MustNotBlame: []string{"node//n1"},
+			Tail:         duration(10 * time.Minute),
+		},
+		build: func(c *cluster) {
+			c.list(c.node("n1", "zone-a"))
+			app := c.deployment("shop", "archiver",
+				"registry.example.com/archiver:2", 1)
+			c.list(app.objects())
+			c.list(app.pod(0, "n1"))
+			id := inventory.CoreID(kube.KindDeployment, "shop",
+				app.deployment.Name)
+			var sampled [][]string
+			for range 4 {
+				sampled = cleanWindow(c, id, sampled)
+			}
+			failingWindows(c, id, sampled, 6,
+				"error: write to /data/segment timed out after 75s")
+		},
+	}
 }
 
 // proxyRefusedByTargetPort: the Service api starts sending its traffic

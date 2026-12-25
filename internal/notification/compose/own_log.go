@@ -37,6 +37,8 @@ var ownLogClassWords = map[string]string{
 		"that does not exist",
 	string(explain.ModeOwnMissingImage): "its registry does not have " +
 		"the image",
+	string(explain.ModeOwnMissingCommand): "its image does not have the " +
+		"command it runs",
 }
 
 // ownLogWords is the clause of an own-log cause about its workload:
@@ -75,6 +77,8 @@ var ownLogClassNames = map[string]string{
 		"that does not exist",
 	string(explain.ModeOwnMissingImage): "an image its registry does " +
 		"not have",
+	string(explain.ModeOwnMissingCommand): "a command the image does " +
+		"not have",
 }
 
 // ownLogSentences tell an own-log cause the way a class read from a
@@ -102,5 +106,16 @@ func ownLogSentences(f caseFacts, said string) []sentence {
 		source = "error"
 	}
 	return []sentence{{part: partCause, weight: 100, text: LikelyCausePrefix +
-		name + " (" + source + ": " + quoted(said) + ")."}}
+		name + " (" + source + ": " + quoted(said) + ").",
+		cut: LikelyCausePrefix + name + "."}}
+}
+
+// keptLogCause tells an own-log cause from the line it was read from,
+// when the run that logged it was replaced by one whose log is not read
+// yet: the cause still holds.
+func keptLogCause(f caseFacts) []sentence {
+	if !ownLogCause(f.p.Cause) || f.p.Cause.SharedError == "" {
+		return nil
+	}
+	return ownLogSentences(f, "")
 }

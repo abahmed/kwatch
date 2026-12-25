@@ -36,7 +36,8 @@ func startLead(f caseFacts) (string, bool) {
 }
 
 // newVersionState is what the new version does: a pod no node can take
-// has not failed, it was never placed.
+// has not failed, it was never placed, and one that is still pulling its
+// image has not run yet.
 func newVersionState(f caseFacts) string {
 	unplaced := false
 	for _, m := range failing(f.members) {
@@ -47,6 +48,9 @@ func newVersionState(f caseFacts) string {
 		if m.Mode == detection.ModeInitWaiting {
 			return findingState(m)
 		}
+		if m.Mode == detection.ModePendingPull {
+			continue
+		}
 		if m.Mode != detection.ModeUnschedulable {
 			if newPodsNotReady(f) != "" {
 				return "runs but never becomes ready"
@@ -55,10 +59,29 @@ func newVersionState(f caseFacts) string {
 		}
 		unplaced = true
 	}
+	if onlyPulling(f.members) {
+		return "is still pulling its image"
+	}
 	if unplaced {
 		return "is Pending because no node can take it"
 	}
 	return "keeps failing"
+}
+
+// onlyPulling reports pods that wait for their images and fail in no other
+// way: nothing is wrong with what was released, so nothing is to be undone.
+func onlyPulling(members []detection.Finding) bool {
+	pulling := false
+	for _, m := range failing(members) {
+		switch {
+		case m.Mode == detection.ModePendingPull:
+			pulling = true
+		case m.Entity.Kind == kube.KindPod ||
+			m.Entity.Kind == kube.KindContainer:
+			return false
+		}
+	}
+	return pulling
 }
 
 // previousLabel is " (api:2.2)", the image the blamed release replaced,

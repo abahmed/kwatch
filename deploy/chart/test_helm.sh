@@ -837,4 +837,42 @@ BAD=$(awk '
   echo "FAIL: objects merged by a missing --- (second kind: $BAD)"; exit 1;
 }
 
+echo "=== standby replicas ==="
+# Standby replicas: nothing by default; with one, a StatefulSet whose pod
+# is the Deployment's but for its volume, a label and one variable.
+standby_off=$(helm template kwatch . -n kwatch)
+if grep -Eq 'StatefulSet|KWATCH_STANDBY|kwatch-replica-ca|PodDisruptionBudget' \
+  <<<"$standby_off"; then
+  echo "FAIL: standby objects are rendered without standby.replicas"
+  exit 1
+fi
+standby_on=$(helm template kwatch . -n kwatch \
+  --set standby.replicas=2)
+for want in 'kind: StatefulSet' 'kind: PodDisruptionBudget' \
+  'name: kwatch-replica-ca' 'terminationGracePeriodSeconds: 150' \
+  'whenDeleted: Delete' 'topologyKey: kubernetes.io/hostname'; do
+  grep -Fq "$want" <<<"$standby_on" || {
+    echo "FAIL: standby.replicas=2 lacks: $want"
+    exit 1
+  }
+done
+if [ "$(grep -c 'claimName: kwatch-data' <<<"$standby_on")" != 1 ]; then
+  echo "FAIL: a standby must not mount the first pod's volume"
+  exit 1
+fi
+if helm template kwatch . -n kwatch \
+  --set standby.replicas=1 --set persistence.emptyDir=true |
+  grep -q volumeClaimTemplates; then
+  echo "FAIL: a standby claims a volume in emptyDir mode"
+  exit 1
+fi
+BAD=$(awk '
+  /^---/ { kinds=0; next }
+  /^kind: / { kinds++; if (kinds > 1) print $2 }
+' <<<"$standby_on")
+[ -z "$BAD" ] || {
+  echo "FAIL: standby objects merged by a missing --- ($BAD)"; exit 1;
+}
+echo "PASS: standby"
+
 echo "All helm template tests passed."

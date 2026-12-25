@@ -34,7 +34,7 @@ func (Claim) Detect(
 	var out []detection.Finding
 	switch text(e, kube.AttrPhase) {
 	case "Pending":
-		since := valueSince(e, kube.AttrPhase)
+		since := pendingSince(e)
 		if sustained(ctx, "claim-pending", since, DefaultClaimPending) &&
 			!awaitingFirstConsumer(ctx, e) {
 			out = append(out, detection.Finding{
@@ -63,6 +63,16 @@ func (Claim) Detect(
 		return out
 	}
 	return conditionFindings(ctx, e)
+}
+
+// pendingSince is when a Pending claim began to wait: its creation, since
+// a claim is Pending only until it is first bound, else when kwatch first
+// saw it.
+func pendingSince(e inventory.Entity) time.Time {
+	if created := timestamp(e, kube.AttrCreated); !created.IsZero() {
+		return created
+	}
+	return valueSince(e, kube.AttrPhase)
 }
 
 // awaitingFirstConsumer reports a claim of a WaitForFirstConsumer class

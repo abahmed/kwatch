@@ -91,11 +91,20 @@ func resolveCarriageReturns(value string) string {
 	return strings.Join(lines, "\n")
 }
 
+// curlMeter is curl's progress meter. curl ends it with no line break,
+// so its error message follows on the same line.
+var curlMeter = regexp.MustCompile(
+	`^\s*(?:[0-9.]+[kMGTP]?\s+){8}(?:[-0-9dh:]+\s+){3}[0-9.]+[kMGTP]?`)
+
 func lastSegment(line string) string {
 	parts := strings.Split(line, "\r")
 	for k := len(parts) - 1; k >= 0; k-- {
-		if strings.TrimSpace(parts[k]) != "" {
-			return parts[k]
+		part := parts[k]
+		if at := curlMeter.FindStringIndex(part); at != nil {
+			part = part[at[1]:]
+		}
+		if strings.TrimSpace(part) != "" {
+			return part
 		}
 	}
 	return ""

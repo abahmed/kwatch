@@ -13,7 +13,7 @@ import (
 func gap4bNodeScenarios() []scenario {
 	return []scenario{
 		gap4bOldNodesLoseNetwork(), gap4bKubeletStatusLag(),
-		gap4bHogMovesNodes(), gap4bAllReplicasOneNode(),
+		gap4bHogMovesNodes(), hogBesideHealthyZone(), gap4bAllReplicasOneNode(),
 		gap4bAgentSystemOOM(), gap4bNodesBlipTogether(),
 		gap4bDataplaneSaturated(),
 	}
@@ -126,37 +126,7 @@ func gap4bHogMovesNodes() scenario {
 			"node//n3", "deployment/shop/orders", "deployment/shop/service-b",
 			"deployment/shop/cart",
 			"zone//zone-a").budget(4).tail(10 * time.Minute),
-		build: func(c *cluster) {
-			names := []string{"n1", "n2", "n3"}
-			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"),
-				c.node("n3", "zone-a"))
-			pool := nodePool(c, "shop",
-				[]string{"orders", "service-b", "cart"}, names)
-			hog := c.deployment("batch", "ingest",
-				"registry.example.com/ingest:9", 1)
-			c.list(hog.objects())
-			c.after(2 * time.Minute)
-			for i, name := range names {
-				c.create(hog.pod(i, name, startedNow))
-				c.after(2 * time.Minute)
-				node := g2NodeCondition(c, name, corev1.NodeMemoryPressure,
-					corev1.ConditionTrue, "KubeletHasInsufficientMemory",
-					"kubelet has insufficient memory available")
-				g2Event(c, node, "Node", "SystemOOM", "System OOM "+
-					"encountered, victim process: ingest, pid: 4121",
-					"kubelet", 1)
-				nodeLose(c, node)
-				c.after(30 * time.Second)
-				for _, w := range pool {
-					c.update(w.pod(i, name, notReady))
-					w.setReady(2)
-					c.update(w.objects())
-				}
-				c.after(time.Minute)
-				c.remove(hog.pod(i, name))
-			}
-			c.after(5 * time.Minute)
-		},
+		build: hogMovesNodes,
 	}
 }
 

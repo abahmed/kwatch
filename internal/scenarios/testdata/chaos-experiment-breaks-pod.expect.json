@@ -1,0 +1,12 @@
+{
+  "name": "chaos-experiment-breaks-pod",
+  "description": "A chaos experiment makes the only pod of the mailer fail.",
+  "root": "podchaos.chaos-mesh.org/shop/mailer-down",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/mailer",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

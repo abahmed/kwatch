@@ -1,0 +1,13 @@
+{
+  "name": "gateway-route-leads-to-another-service",
+  "description": "A new gateway sends /orders to Service cart; no route leads to Service orders.",
+  "root": "deployment/shop/gateway",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "service/shop/cart",
+    "deployment/shop/cart",
+    "service/shop/orders"
+  ],
+  "tail": "15m0s"
+}

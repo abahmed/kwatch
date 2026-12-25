@@ -1,4 +1,4 @@
-🟠 The release of reports in shop failed: new pods did not become available within the progress deadline. The cause is not clear yet.
+🟠 The release of reports in shop failed: new pods did not become available within the progress deadline. The cause is not clear yet. It reports "dial tcp 10.0.0.9:5432: connection refused".
 Related alerts: 1 crash loop
 To see the object's state and events, run kubectl describe deployment reports -n shop
 

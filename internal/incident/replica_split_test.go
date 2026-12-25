@@ -2,6 +2,7 @@ package incident
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -91,4 +92,41 @@ func TestReplicaSplitNamesTheNewReplicaSet(t *testing.T) {
 	require.NotNil(t, split)
 	assert.Equal(t, []string{"Only the 2 pods of ReplicaSet api-new " +
 		"fail; the 2 pods of ReplicaSet api-old are healthy."}, split.Lines)
+}
+
+// Pods that started after the ConfigMap they read was edited fail, and the
+// ones still running with the old values are healthy.
+func TestReplicaSplitNamesTheConfigEditedInBetween(t *testing.T) {
+	s := newShapeModel(t)
+	deploy := entity(kube.KindDeployment, "api")
+	rs := s.replicaSet("api-1", deploy)
+	node := s.node("a1", "arm64", "t4g")
+	config := entity(kube.KindConfigMap, "api-config")
+	edited := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
+	set := func(id inventory.EntityID, name string, at time.Time) {
+		s.m.Apply(inventory.Observation{Kind: inventory.Observed,
+			Entity: id, Attributes: map[string]inventory.Value{
+				name: inventory.Time(at)}, At: at})
+	}
+	set(config, kube.AttrDataEdited, edited)
+	var failing []inventory.EntityID
+	for name, after := range map[string]time.Duration{
+		"api-a": time.Minute, "api-b": time.Hour, "api-c": -time.Hour} {
+		pod := s.pod(name, rs, node, after < 0)
+		set(pod, kube.AttrContainersStarted, edited.Add(after))
+		s.m.Apply(inventory.Observation{Kind: inventory.Related,
+			Entity: pod, Relation: inventory.References, At: edited,
+			Targets: []inventory.EntityID{config}})
+		if after > 0 {
+			failing = append(failing, pod)
+		}
+	}
+	p := crashIncident(failing[0], failing...)
+
+	split := ReplicaSplitOf(s.m, p)
+
+	require.NotNil(t, split)
+	assert.Equal(t, []string{"Only the 2 pods that started after " +
+		"configmap api-config was last edited fail; the 1 pod that " +
+		"started before it is healthy."}, split.Lines)
 }

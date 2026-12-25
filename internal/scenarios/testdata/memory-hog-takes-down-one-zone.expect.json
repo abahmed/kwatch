@@ -1,0 +1,15 @@
+{
+  "name": "memory-hog-takes-down-one-zone",
+  "description": "One workload without memory limits takes down every node of a zone in turn while another zone is healthy; hours later the nodes are still down.",
+  "root": "deployment/batch/ingest",
+  "tier": "page",
+  "maxMessages": 6,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "node//n3",
+    "zone//zone-a",
+    "zone//zone-b"
+  ],
+  "tail": "3h0m0s"
+}

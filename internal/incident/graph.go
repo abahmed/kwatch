@@ -62,7 +62,9 @@ func impact(model inventory.Reader, p *Incident) []inventory.EntityID {
 			continue
 		}
 		add(key.Entity)
-		add(rootcause.TopOwner(model, pod))
+		if owner := rootcause.TopOwner(model, pod); !orphaned(model, owner) {
+			add(owner)
+		}
 		for _, service := range servicesOf(model, pod) {
 			add(service)
 			for _, ingress := range model.Related(
@@ -76,6 +78,13 @@ func impact(model inventory.Reader, p *Incident) []inventory.EntityID {
 		return out[i].String() < out[j].String()
 	})
 	return out
+}
+
+// orphaned reports a ReplicaSet that was deleted before its pods: the
+// Deployment it belonged to can no longer be told, and it is no second
+// workload that fails.
+func orphaned(model inventory.Reader, owner inventory.EntityID) bool {
+	return owner.Kind == kube.KindReplicaSet && !model.Exists(owner)
 }
 
 func servicesOf(

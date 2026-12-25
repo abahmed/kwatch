@@ -9,6 +9,7 @@ import (
 
 	"k8s.io/klog/v2"
 
+	"github.com/abahmed/kwatch/internal/alert/livemsg"
 	"github.com/abahmed/kwatch/internal/alert/safetext"
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/delivery/transport"
@@ -21,6 +22,7 @@ const telegramTextLimit = 4096
 
 const (
 	telegramAPIURL   = "https://api.telegram.org/bot%s/sendMessage"
+	telegramEditURL  = "https://api.telegram.org/bot%s/editMessageText"
 	telegramGetMeURL = "https://api.telegram.org/bot%s/getMe"
 )
 
@@ -35,6 +37,16 @@ type telegramPayload struct {
 	ChatID    string `json:"chat_id"`
 	Text      string `json:"text"`
 	ParseMode string `json:"parse_mode,omitempty"`
+	// MessageID is the message an edit rewrites.
+	MessageID int64 `json:"message_id,omitempty"`
+	// Reply names the incident's earlier message.
+	Reply *telegramReply `json:"reply_parameters,omitempty"`
+}
+
+type telegramReply struct {
+	MessageID int64 `json:"message_id"`
+	// Anyway sends the message even when the other one was deleted.
+	Anyway bool `json:"allow_sending_without_reply"`
 }
 
 type Telegram struct {
@@ -42,6 +54,10 @@ type Telegram struct {
 	token  string
 	chatId string
 	url    string
+	// editURL is the method that rewrites a message.
+	editURL string
+	// live keeps one message per incident.
+	live *livemsg.Book
 
 	// reference for general app configuration
 	clusterName string
@@ -78,6 +94,8 @@ func NewTelegram(
 		token:       token,
 		chatId:      chatId,
 		url:         telegramAPIURL,
+		editURL:     telegramEditURL,
+		live:        livemsg.NewBook(dependencies.Clock),
 		clusterName: clusterName,
 		clockSource: clock.Require(dependencies.Clock),
 	}
@@ -107,7 +125,7 @@ func (t *Telegram) SendIncident(
 ) error {
 	klog.V(4).InfoS("sending incident to telegram",
 		"conversation", m.Key, "revision", m.Revision)
-	return t.sendByTelegramApi(ctx, t.incidentBody(m))
+	return t.live.Deliver(ctx, t, m)
 }
 
 // SendMessage sends a plain operator message without a parse mode.
@@ -116,17 +134,11 @@ func (t *Telegram) SendMessage(ctx context.Context, msg string) error {
 		"sending message to telegram",
 		"messageLength", len(msg),
 	)
-	return t.sendByTelegramApi(ctx, t.body(telegramPayload{
+	_, err := t.call(ctx, t.url, telegramPayload{
 		ChatID: t.chatId,
 		Text:   notification.Truncate(msg, telegramTextLimit),
-	}))
-}
-
-func (t *Telegram) incidentBody(m notification.Message) string {
-	return t.body(telegramPayload{
-		ChatID: t.chatId, ParseMode: "HTML",
-		Text: incidentText(m, telegramTextLimit),
 	})
+	return err
 }
 
 // incidentText is the escaped narrative followed by the output in a code
@@ -158,35 +170,33 @@ func incidentText(m notification.Message, limit int) string {
 	}
 }
 
-func (t *Telegram) body(payload telegramPayload) string {
-	bodyBytes, err := json.Marshal(payload)
+// call posts payload to one method of the bot API.
+func (t *Telegram) call(
+	ctx context.Context, method string, payload telegramPayload,
+) ([]byte, error) {
+	body, err := json.Marshal(payload)
 	if err != nil {
-		return ""
+		return nil, err
 	}
-	return string(bodyBytes)
+	return t.sender.Send(ctx, transport.Request{
+		Provider: "Telegram",
+		URL:      fmt.Sprintf(method, t.token),
+		Body:     body,
+		// Telegram reports the back-off in the JSON body, not the header.
+		RetryAfterFromBody: retryAfter,
+	})
 }
 
-func (t *Telegram) sendByTelegramApi(
-	ctx context.Context,
-	reqBody string,
-) error {
-	_, err := t.sender.Send(ctx, transport.Request{
-		Provider: "Telegram",
-		URL:      fmt.Sprintf(t.url, t.token),
-		Body:     []byte(reqBody),
-		// Telegram reports the back-off in the JSON body, not the header.
-		RetryAfterFromBody: func(body []byte) time.Duration {
-			var p struct {
-				Parameters *struct {
-					RetryAfter int `json:"retry_after"`
-				} `json:"parameters"`
-			}
-			if json.Unmarshal(body, &p) == nil && p.Parameters != nil &&
-				p.Parameters.RetryAfter > 0 {
-				return time.Duration(p.Parameters.RetryAfter) * time.Second
-			}
-			return 0
-		},
-	})
-	return err
+// retryAfter is the wait Telegram asks for in the body of a 429.
+func retryAfter(body []byte) time.Duration {
+	var p struct {
+		Parameters *struct {
+			RetryAfter int `json:"retry_after"`
+		} `json:"parameters"`
+	}
+	if json.Unmarshal(body, &p) == nil && p.Parameters != nil &&
+		p.Parameters.RetryAfter > 0 {
+		return time.Duration(p.Parameters.RetryAfter) * time.Second
+	}
+	return 0
 }

@@ -10,7 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	bolt "go.etcd.io/bbolt"
 
 	"github.com/abahmed/kwatch/internal/storage/crashtest"
 )
@@ -259,7 +258,7 @@ func TestFileCopiedMidTransactionHoldsOnlyCommittedData(t *testing.T) {
 	require.NoError(t, state(s).Put("rec-00000-0", crashValue(0)))
 
 	copied := filepath.Join(t.TempDir(), "copy.db")
-	err := s.update(func(tx *bolt.Tx) error {
+	err := s.update(func(tx writeTx) error {
 		if err := tx.Bucket([]byte(State)).Put([]byte("rec-00001-0"),
 			[]byte("half")); err != nil {
 			return err

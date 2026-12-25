@@ -1,0 +1,11 @@
+{
+  "name": "pod-security-level-mistyped",
+  "description": "A namespace's Pod Security level is a word that does not exist.",
+  "root": "namespace//shop",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

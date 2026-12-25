@@ -15,7 +15,9 @@ import (
 // of the failing workload itself are not counted: coverage already
 // weighs them.
 func scoreConfigElsewhere(v *view, c *candidate) outcome {
-	if dnsConfigCause(c) {
+	if dnsConfigCause(c) ||
+		c.bestMatch().match.row.Name == RuleCalledServiceConfigRejects {
+		// The healthy user is the server that turns its callers away.
 		return outcome{}
 	}
 	if c.id.Kind != kube.KindConfigMap && c.id.Kind != kube.KindSecret {

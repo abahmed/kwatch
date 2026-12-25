@@ -92,37 +92,51 @@ func rootKindSteps(
 			Command: "kubectl get configmap " + quote(root.Name) +
 				namespaceFlag(root.Namespace) + " -o yaml",
 		}}
-	case webhookKind(root.Kind) && deniedCause(p.Cause) &&
-		p.Cause.Root == root:
-		return []notification.Step{{
-			Text: "See the policy that denies the pods",
-			Command: "kubectl get " + string(root.Kind) + " " +
-				quote(root.Name) + " -o yaml",
-		}}
 	case webhookKind(root.Kind) && p.Cause != nil &&
 		p.Cause.Root == root:
-		// Its pods may look healthy; what fails is the call.
-		return []notification.Step{{
-			Text: "Check the webhook's backend and timeout",
-			Command: "kubectl get " + string(root.Kind) + " " +
-				quote(root.Name) + " -o yaml",
-		}}
+		return webhookSteps(root, p.Cause)
+	case atZero(p.Cause, root):
+		return atZeroSteps(root)
 	case controlPlaneSteps(root) != nil:
 		return controlPlaneSteps(root)
-	case root.Kind == kube.KindPVC && claimFull(p.Cause):
-		return []notification.Step{{
-			Text: "Check the size and capacity of the full volume claim",
-			Command: "kubectl describe pvc " + quote(root.Name) +
-				namespaceFlag(root.Namespace),
-		}}
 	case root.Kind == kube.KindPVC:
-		return []notification.Step{{
-			Text: "See why the volume claim is not usable",
-			Command: "kubectl describe pvc " + quote(root.Name) +
-				namespaceFlag(root.Namespace),
-		}}
+		return claimSteps(root, p.Cause)
 	}
 	return symptomSteps(knownOwners(p), members)
+}
+
+// webhookSteps look at a webhook or policy that is the cause.
+func webhookSteps(
+	root inventory.EntityID, cause *rootcause.CauseRecord,
+) []notification.Step {
+	// Its pods may look healthy; what fails is the call.
+	text := "Check the webhook's backend and timeout"
+	if deniedCause(cause) {
+		text = "See the policy that denies the pods"
+	}
+	return []notification.Step{{Text: text,
+		Command: "kubectl get " + string(root.Kind) + " " +
+			quote(root.Name) + " -o yaml"}}
+}
+
+// claimSteps look at a volume claim, or at the ones that exist when it
+// does not: there is nothing to describe.
+func claimSteps(
+	root inventory.EntityID, cause *rootcause.CauseRecord,
+) []notification.Step {
+	if !claimFull(cause) && claimMissing(cause) {
+		return []notification.Step{{
+			Text:    "See the volume claims that exist",
+			Command: "kubectl get pvc" + namespaceFlag(root.Namespace),
+		}}
+	}
+	text := "See why the volume claim is not usable"
+	if claimFull(cause) {
+		text = "Check the size and capacity of the full volume claim"
+	}
+	return []notification.Step{{Text: text,
+		Command: "kubectl describe pvc " + quote(root.Name) +
+			namespaceFlag(root.Namespace)}}
 }
 
 // knownOwners are the objects a failing pod's controller is looked up
@@ -169,13 +183,14 @@ func rolloutSteps(
 // it that still explains its members: a creation is no change to
 // revert (the workload never ran, and its own error is where to look),
 // and members that only say it is scaled to zero or paused are no
-// longer what the change broke (staleChange).
+// longer what the change broke (staleChange). Nor did it break pods that
+// are still pulling their image.
 func rolloutCause(
 	p incident.Incident, members []detection.Finding,
 ) bool {
 	return p.Cause != nil && p.Cause.Change != nil &&
 		!p.Cause.Change.Created && incident.IsWorkload(p.Root.Kind) &&
-		!staleChange(members)
+		!staleChange(members) && !onlyPulling(members)
 }
 
 // pullFailure is the first failing member that cannot pull its image.
@@ -254,6 +269,7 @@ var virtualKinds = map[inventory.Kind]bool{
 	kube.Etcd.Kind: true, rootcause.KindScheduling: true,
 	kube.Scheduler.Kind: true, kube.ControllerManager.Kind: true,
 	explain.KindExternalEndpoint: true, explain.KindFailureSignature: true,
+	explain.ClusterEgress.Kind: true,
 }
 
 // symptomSteps read the first member; known are where a pod's

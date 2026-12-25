@@ -1,6 +1,7 @@
 package kube
 
 import (
+	"math"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -55,6 +56,8 @@ func (p *StatsPoller) containerUsage(
 	if rss := c.Memory.RSSBytes; rss != nil {
 		attrs[AttrMemoryRSS] = inventory.Number(float64(*rss))
 	}
+	setStalled(attrs, AttrMemoryStalledPct, c.Memory.PSI)
+	setStalled(attrs, AttrDiskStalledPct, c.IO.PSI)
 	if len(attrs) == 0 {
 		return inventory.Observation{}, false
 	}
@@ -62,4 +65,24 @@ func (p *StatsPoller) containerUsage(
 		Kind: inventory.Observed, Source: StatsSource, At: now,
 		Entity: id, Attributes: attrs,
 	}, true
+}
+
+// The share of the last five minutes in which every process of a
+// container stood waiting for memory or for the disk, in percent.
+const (
+	AttrMemoryStalledPct = "memory.stalled.pct"
+	AttrDiskStalledPct   = "disk.stalled.pct"
+)
+
+// minStalledPct is the share below which a stall is not kept: healthy
+// containers wait a few percent of the time, a little more or less on
+// every poll.
+const minStalledPct = 10
+
+func setStalled(
+	attrs map[string]inventory.Value, name string, psi *psiStats,
+) {
+	if psi != nil && psi.Full.Avg300 >= minStalledPct {
+		attrs[name] = inventory.Number(math.Round(psi.Full.Avg300))
+	}
 }

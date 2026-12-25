@@ -33,8 +33,6 @@ func (s *Scenario) ExpectGatheredEvidence(namespace, resource string) {
 		if err == nil {
 			seen = seen[:0]
 			for _, e := range entries {
-				// A roll-up or digest carries the incident's own message,
-				// so its entry counts the same as a message of its own.
 				if gathered(e) {
 					return
 				}
@@ -51,8 +49,13 @@ func (s *Scenario) ExpectGatheredEvidence(namespace, resource string) {
 }
 
 // gathered reports a message that runs every read itself and proves
-// its cause with at least one check that read something.
+// its cause with at least one check that read something. A roll-up only
+// names the incidents that opened in the same second and their causes, so
+// from it a cause Kwatch is sure of is enough.
 func gathered(e harness.AuditEntry) bool {
+	if e.Delivery == "roll-up" {
+		return e.Confidence == "high" || e.Confidence == "confirmed"
+	}
 	ok := false
 	for _, check := range e.Evidence {
 		ok = ok || strings.HasSuffix(check, ":ok")
@@ -65,4 +68,18 @@ func describeEntry(e harness.AuditEntry) string {
 	return fmt.Sprintf("{action %s delivery %q confidence %q readSteps %d "+
 		"evidence %v}", e.Action, e.Delivery, e.Confidence, e.ReadSteps,
 		e.Evidence)
+}
+
+// ExpectJoined waits until the finding reason of an object joins the
+// incident of a workload (harness.WaitForJoined). sustain is how long the
+// detector waits before raising it.
+func (s *Scenario) ExpectJoined(
+	rootKind, root, kind, name, reason string, sustain time.Duration,
+) {
+	s.T.Helper()
+	ctx, cancel := context.WithTimeout(s.Ctx, announceWait(sustain))
+	defer cancel()
+	s.Must(s.Env.Audit.WaitForJoined(ctx,
+		rootKind+"/"+s.Namespace+"/"+root,
+		kind+"/"+s.Namespace+"/"+name, reason))
 }

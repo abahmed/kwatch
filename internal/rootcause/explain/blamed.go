@@ -3,6 +3,7 @@ package explain
 import (
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -11,7 +12,8 @@ import (
 // cannot have caused it, and a scale-only change is usually a reaction:
 // an autoscaler adding replicas after a bad rollout. Scale changes are
 // kept only when nothing else changed before the failure, because a
-// scale-up can be the cause (no room for the new replicas).
+// scale-up can be the cause (no room for the new replicas). Setting the
+// root to zero replicas is no such reaction: it takes every pod away.
 func (s Snapshot) BlamedChanges(c Cause) []inventory.Change {
 	onset := s.blameOnset(c)
 	var before, scales []inventory.Change
@@ -19,7 +21,8 @@ func (s Snapshot) BlamedChanges(c Cause) []inventory.Change {
 		if !onset.IsZero() && change.At.After(onset) {
 			continue
 		}
-		if change.Classify() == inventory.ClassScale {
+		if change.Classify() == inventory.ClassScale &&
+			(change.Entity != c.Root || !change.ToZero()) {
 			scales = append(scales, change)
 			continue
 		}
@@ -91,14 +94,18 @@ func predatesAll(at time.Time, changes []inventory.Change) bool {
 }
 
 // onset is when the earliest unhealthy finding of the covered failures
-// that began at or after since began, or zero when none is known.
+// that began at or after since began, or zero when none is known. A
+// release compared with the one before it is dated at the release, not at
+// the first failure, so it says nothing here.
 func (s Snapshot) onset(
 	covers []inventory.EntityID, since time.Time,
 ) time.Time {
 	var first time.Time
 	for _, id := range covers {
 		for _, f := range s.Findings[id] {
-			if !unhealthy(f) || f.Since.IsZero() || f.Since.Before(since) {
+			if !unhealthy(f) || f.Since.IsZero() ||
+				f.Since.Before(since) ||
+				f.Mode == detection.ModeReleaseRegression {
 				continue
 			}
 			if first.IsZero() || f.Since.Before(first) {

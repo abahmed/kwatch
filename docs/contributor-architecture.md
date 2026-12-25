@@ -33,6 +33,7 @@ Each line matches the package's `doc.go`.
 | `internal/pipeline/coverage` | Memory and timings of the coverage backstop; its `doc.go` explains the whole check. |
 | `internal/pipeline/investigate` | Evidence investigators run by the investigation pool. |
 | `internal/storage` | The bbolt state file: one bucket per data class, epoch fencing, retention, reset. |
+| `internal/replica` | The mutual TLS link between kwatch pods: the state copy and the requests a standby passes on. |
 | `internal/storage/crashtest` | Kills a child process in the middle of its writes, for tests of what the file holds after a crash. Tests only. |
 | `internal/delivery` | Routing, retries, pacing, fallback and provider dispatch. |
 | `internal/delivery/transport` | The shared outbound HTTP boundary providers use. |
@@ -191,7 +192,8 @@ namespace. Issue reproductions are sanitized before they join the suite.
 ## Operating model
 
 One replica, `Recreate` strategy, a PVC at `/var/lib/kwatch`. The Lease is a
-lock, not a failover mechanism; the state file is fenced by its own epoch
+lock; [standby replicas](./architecture.md#standby-replicas) (Pro, off by
+default) add failover. The state file is fenced by its own epoch
 counter, claimed only by the Lease holder.
 The supervisor starts components when the Lease is held and stops them when
 it is lost. See [production operations](./production-operations.md).

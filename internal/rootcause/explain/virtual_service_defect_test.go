@@ -1,6 +1,10 @@
 package explain
 
 import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -55,4 +59,19 @@ var serviceDefectRowCases = []rowCase{
 				"connection refused")
 			return containerOf(api[0])
 		}},
+}
+
+func TestAClientThatSpeaksOnlyTCPCallsOverTCP(t *testing.T) {
+	redis := "StackExchange.Redis.RedisConnectionException: timed out - " +
+		"UnableToConnect on redis-cart:6379/Interactive"
+	for line, want := range map[string]bool{
+		redis:                                  true,
+		"dial tcp redis:6379: i/o timeout":     true,
+		"read udp 10.0.0.1:53: i/o timeout":    false,
+		"request to metrics:8125 timed out":    false,
+		"redis over udp redis:6379: timed out": false,
+	} {
+		call := clusterCall{line: line, class: endpointUnreachable}
+		assert.Equal(t, want, overTCP(call), line)
+	}
 }

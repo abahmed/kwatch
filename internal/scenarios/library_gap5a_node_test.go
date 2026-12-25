@@ -14,6 +14,7 @@ func gap5aNodeScenarios() []scenario {
 	return []scenario{
 		gap5aSlowFsGroupMount(), gap5aContainerNameReserved(),
 		gap5aBootstrapTokenExpired(), gap5aCordonedForDays(),
+		podsWaitForDownNode(),
 		gap5aBarePodEvicted(), gap5aBarePodFailed(), gap5aDrainBarePod(),
 	}
 }
@@ -188,6 +189,45 @@ func gap5aCordonedForDays() scenario {
 			c.create(w.pod(2, "", pendingUnscheduled(message)),
 				w.pod(3, "", pendingUnscheduled(message)))
 			gap5aPending(c, w, []int{2, 3}, message, 8)
+		},
+	}
+}
+
+// podsWaitForDownNode: the only node with the label a workload asks for
+// stops answering. Kubernetes taints it, evicts the pod, and the
+// replacement has no node: one outage, not a missing toleration.
+func podsWaitForDownNode() scenario {
+	return scenario{
+		expect: g2Exp("pods-wait-for-the-node-that-is-down",
+			"The only node with a workload's label goes unreachable; the "+
+				"replacement pod is Pending because the scheduler sees "+
+				"the unreachable taint Kubernetes put on it.",
+			"node//n3", "page").budget(3).tail(10 * time.Minute),
+		build: func(c *cluster) {
+			disk := map[string]string{"disk": "fast"}
+			lost := c.node("n3", "zone-a")
+			lost.Labels["disk"] = "fast"
+			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"), lost)
+			w := c.deployment("shop", "search",
+				"registry.example.com/search:7", 1)
+			w.deployment.Spec.Template.Spec.NodeSelector = disk
+			c.list(w.objects())
+			old := w.pod(0, "n3")
+			old.Spec.NodeSelector = disk
+			c.list(old)
+			c.after(10 * time.Minute)
+			down := lost.DeepCopy()
+			nodeLose(c, down)
+			c.after(5 * time.Minute)
+			w.setReady(0)
+			c.update(w.objects())
+			message := "0/3 nodes are available: 1 node(s) had untolerated " +
+				"taint {node.kubernetes.io/unreachable: }, 2 node(s) " +
+				"didn't match Pod's node affinity/selector."
+			fresh := w.pod(1, "", pendingUnscheduled(message))
+			fresh.Spec.NodeSelector = disk
+			c.create(fresh)
+			gap5aPending(c, w, []int{1}, message, 8)
 		},
 	}
 }

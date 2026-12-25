@@ -14,11 +14,11 @@ import "time"
 // (scale_hold.go).
 func (m *Manager) settleFor(p *Incident) time.Duration {
 	settle := m.cfg.Settle
-	if m.fastPage(p) {
+	if m.fastPage(p) || onlyWatched(p) {
 		settle = m.cfg.PageSettle
 	}
-	return m.waitForNotReady(p,
-		m.plannedSettle(p, m.scaleSettle(p, settle)))
+	return m.waitForNotReady(p, m.plannedSettle(p,
+		m.scaleSettle(p, waitForCause(p, settle))))
 }
 
 // fastPage reports whether p settles with the short page settle.

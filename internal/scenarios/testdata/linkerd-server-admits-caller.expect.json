@@ -1,0 +1,10 @@
+{
+  "name": "linkerd-server-admits-caller",
+  "description": "The new Server authorizes web's identity; its 403 crash is not the policy's.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "server.policy.linkerd.io/shop/payments"
+  ]
+}

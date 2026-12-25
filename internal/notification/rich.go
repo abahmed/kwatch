@@ -304,6 +304,21 @@ func (m Message) WithMarker(marker string) Message {
 	return m
 }
 
+// WithStatus is m under the status marker of current: the same note,
+// steps and output, only the leading marker (and status) changed.
+func (m Message) WithStatus(current Message) Message {
+	marker := current.Marker
+	if marker == "" {
+		marker = current.Status.Emoji()
+	}
+	if marker == "" {
+		return m
+	}
+	m.Marker, m.Status = marker, current.Status
+	m.Short = swapMarker(m.ShortText(), marker)
+	return m.WithMarker(marker)
+}
+
 // swapMarker replaces the status marker text starts with.
 func swapMarker(text, marker string) string {
 	for _, old := range Markers() {

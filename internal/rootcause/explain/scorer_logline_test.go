@@ -123,6 +123,7 @@ func TestHasContextMatchesWholeWords(t *testing.T) {
 		{logclass.MissingSchema, "orm: no such table", true},
 		{logclass.Forbidden, "open: read-only file system: denied", false},
 		{logclass.Forbidden, "forbidden: kubernetes", false},
+		{logclass.Forbidden, "403 forbidden: rbac: access denied", false},
 		{logclass.Forbidden,
 			"system:serviceaccount:shop:api cannot list pods", true},
 	}

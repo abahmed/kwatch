@@ -3,8 +3,6 @@ package storage
 import (
 	"bytes"
 	"time"
-
-	bolt "go.etcd.io/bbolt"
 )
 
 // PutAll stores every item in one transaction and keeps keys that items
@@ -25,7 +23,7 @@ func (k Keyed[T]) PutAll(items map[string]Item[T]) error {
 	if len(encoded) == 0 {
 		return nil
 	}
-	return k.store.update(func(tx *bolt.Tx) error {
+	return k.store.update(func(tx writeTx) error {
 		k.store.touch(k.bucket)
 		bucket := tx.Bucket([]byte(k.bucket))
 		for key, data := range encoded {
@@ -55,7 +53,7 @@ func (l Log[T]) AppendAll(entries []Entry[T]) error {
 	if len(entries) == 0 {
 		return nil
 	}
-	return l.store.update(func(tx *bolt.Tx) error {
+	return l.store.update(func(tx writeTx) error {
 		bucket := tx.Bucket([]byte(l.bucket))
 		for i, entry := range entries {
 			seq, err := bucket.NextSequence()

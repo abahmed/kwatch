@@ -2,9 +2,11 @@ package explain
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -38,17 +40,17 @@ var ownLogRows = []Row{{
 	// crash is required of the text, not of the mode.
 	Effect: podSide(callerFailuresAnd(detection.ModeProbe,
 		detection.ModeNotReady, detection.ModeCreateError,
-		detection.ModeImagePull)...),
+		detection.ModeImagePull, modeRunContainerError)...),
 	Prior: 0.6, Inside: true,
 }}
 
 // upstreamWords are words of a line that an object outside the workload
 // may have caused: the line is then not the program's own words.
 var upstreamWords = regexp.MustCompile(
-	`connection (refused|reset|timed out|closed)|timed? ?out|` +
-		`no such host|\bdial\b|\btls\b|x509|certificate|unauthori[sz]ed|` +
+	failtext.Unmet + `|connection closed|timed? ?out|\bdial\b|\btls\b|` +
+		`x509|certificate|unauthori[sz]ed|` +
 		`forbidden|authentication failed|password|credential|` +
-		`permission denied|deadline exceeded|unreachable|\beof\b|` +
+		`permission denied|unreachable|\beof\b|` +
 		`\b(401|403|429|500|502|503|504)\b|no space left`)
 
 // remoteAddress matches an address or URL in a line: a service the
@@ -66,6 +68,9 @@ func OwnLogMode(line string) (detection.Mode, bool) {
 // readOwnLog is the class of a line whose words leave no other reading.
 func readOwnLog(line string) (ownLogClass, bool) {
 	text := strings.ToLower(line[:min(len(line), dependencyScanMax)])
+	if c, ok := kubeletClassOf(text); ok {
+		return c, true
+	}
 	if text == "" || upstreamWords.MatchString(text) {
 		return ownLogClass{}, false
 	}
@@ -93,8 +98,12 @@ func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 		!class.ordinal && !v.siblingsAllFail(unit),
 		!class.present && v.changeWindowIncomplete(unit),
 		class.mode == ModeOwnBinary && v.archNamed(unit),
+		// The version before ran the command its image has: the release
+		// is what changed, and says more.
+		class.mode == ModeOwnMissingCommand && v.onNewRevision(unit),
 		(class.mode == ModeOwnInvalidSetting ||
-			class.mode == ModeOwnMissingConfig) && v.configHidden():
+			class.mode == ModeOwnMissingConfig) && v.configHidden(),
+		class.mode == ModeOwnMissingConfig && v.secretMakerHidden():
 		return nil
 	}
 	return []detection.Mode{class.mode}
@@ -121,6 +130,13 @@ func (v *view) archNamed(unit inventory.EntityID) bool {
 func (v *view) configHidden() bool {
 	return !v.s.verifiable(kube.KindConfigMap) ||
 		!v.s.verifiable(kube.KindSecret)
+}
+
+// secretMakerHidden reports that kwatch cannot read a tool's kind that
+// makes Secrets: what is missing may be its doing.
+func (v *view) secretMakerHidden() bool {
+	return slices.ContainsFunc(secretMakerKinds,
+		func(kind inventory.Kind) bool { return !v.s.verifiable(kind) })
 }
 
 // ownLogOf is the class of the failing unit's own error text. Every line

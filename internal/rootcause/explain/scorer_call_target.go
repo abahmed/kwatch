@@ -15,27 +15,33 @@ const CallTargetWeight = 0.05
 
 // scorePortNotServed says that the calls of a workload that read an
 // edited config go to a port their Service does not have: what the new
-// content got wrong.
+// content got wrong. Of a workload blamed for that port it says which.
 func scorePortNotServed(v *view, c *candidate) outcome {
+	if c.bestMatch().match.causeMode.Within(ModeCallsUnservedPort) {
+		for _, effect := range c.direct() {
+			if call, ok := v.unservedCall(effect); ok {
+				return v.portNotServed(call)
+			}
+		}
+	}
 	for _, effect := range c.others() {
 		if !v.hasMode(effect, loggedCalls) ||
 			!slices.Contains(v.partlyLoadedConfigs(effect), c.id) {
 			continue
 		}
-		call, ok := v.clusterCallOf(effect)
-		if !ok || v.servesPort(call.service, call.port) {
-			continue
+		if call, ok := v.unservedCall(effect); ok {
+			return v.portNotServed(call)
 		}
-		ports := v.publishedPorts(call.service)
-		if len(ports) == 0 {
-			continue
-		}
-		return outcome{weight: CallTargetWeight,
-			code: rootcause.ProofPortNotServed, count: call.port,
-			fields: append([]string{call.service.Name}, ports...),
-			text:   "the calls go to a port their Service does not have"}
 	}
 	return outcome{}
+}
+
+func (v *view) portNotServed(call clusterCall) outcome {
+	return outcome{weight: CallTargetWeight,
+		code: rootcause.ProofPortNotServed, count: call.port,
+		fields: append([]string{call.service.Name},
+			v.publishedPorts(call.service)...),
+		text: "the calls go to a port their Service does not have"}
 }
 
 // publishedPorts are the port numbers the Service has, in its order.

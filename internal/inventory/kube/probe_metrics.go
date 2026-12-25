@@ -71,6 +71,7 @@ func (p *Prober) serverRates(
 		return
 	}
 	process := strconv.FormatFloat(start, 'f', -1, 64)
+	p.claimRefusals(body, process, attrs, now)
 	total, errors := requestCounts(body)
 	if rate, ok := p.rates.rate("api/requests/"+process, now,
 		total); ok {
@@ -115,6 +116,7 @@ func (p *Prober) addDNSMetrics(
 		}
 	}
 	p.dnsRates(pages, attrs, now)
+	p.dnsTimes(pages, attrs, now)
 }
 
 // dnsRates records the summed rates of the metrics pages read from the

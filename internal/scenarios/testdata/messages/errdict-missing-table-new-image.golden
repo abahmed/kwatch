@@ -1,13 +1,13 @@
 10:11:55 settled
-🟠 billing is failing in shop (prod-eu-1) after the 10:10 UTC release of registry.example.com/billing:6.4. The previous image was registry.example.com/billing:6.3. It fails with "ERROR: relation "invoices" does not exist". Fix: change the image of container app in deployment/billing. To see the rollout state, run kubectl rollout status deployment/billing -n shop
-Proof: both replicas fail, on 2 nodes.
+🟠 billing is failing in shop (prod-eu-1) after the 10:10 UTC release of registry.example.com/billing:6.4. Only change in revision 2: image registry.example.com/billing:6.3 → registry.example.com/billing:6.4; pods crash-looping since. It fails with "ERROR: relation "invoices" does not exist". Fix: change the image of container app in deployment/billing. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/billing -n shop --to-revision=1
+Proof: both replicas fail, on 2 nodes; the previous revision ran healthy for 70 minutes before the change.
 🟠 billing is failing in shop (prod-eu-1) after the 10:10 UTC release of registry.example.com/billing:6.4.
 | 🟠 **billing** is failing in **shop** (**prod-eu-1**) after the 10:10 UTC release of registry.example.com/billing:6.4.
-| The previous image was registry.example.com/billing:6.3.
+| Only change in revision 2: image registry.example.com/billing:6.3 → registry.example.com/billing:6.4; pods crash-looping since.
 | It fails with `ERROR: relation "invoices" does not exist`.
 | Fix: change the image of container app in deployment/billing.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/billing -n shop
+| kubectl rollout undo deployment/billing -n shop --to-revision=1
 | ```
-| *Proof: both replicas fail, on 2 nodes.*
+| *Proof: both replicas fail, on 2 nodes; the previous revision ran healthy for 70 minutes before the change.*

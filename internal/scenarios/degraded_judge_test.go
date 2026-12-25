@@ -31,10 +31,14 @@ var proximateKinds = map[inventory.Kind]bool{
 
 // proximateRules are rules whose root is the nearest visible cause by
 // design: the claim a pod cannot use (the volume behind it is one
-// step further) and a helper container that blocks its pod.
+// step further), a helper container that blocks its pod and a node that
+// cannot set up the pods it is given.
 var proximateRules = map[string]bool{
 	"claim-not-usable":            true,
 	"helper-container-blocks-pod": true,
+	// The node that fails to set up its pods. What brought them there, the
+	// removal of another node, is not in what is left to read.
+	explain.RuleNodeCannotStartPods: true,
 }
 
 // watchGapFamily is the family of a watch that dropped and listed again.

@@ -1,6 +1,7 @@
 package detectors
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -16,6 +17,18 @@ import (
 // a look in the digest.
 const unusualEventMin = 3
 
+// warnsOfOthers reports an object whose Warning events are not about
+// itself. Operators write Warnings about what they process onto their own
+// object: a resource that reports itself healthy is not what is wrong,
+// however many there are. A policy engine writes what it denied onto the
+// policy: the policy works, and what it denied has its own finding.
+func warnsOfOthers(e inventory.Entity) bool {
+	_, healthy := readySince(e)
+	return flag(e, kube.AttrCustom) && healthy ||
+		slices.Contains(kube.RefusalGroups(), e.ID.Group) &&
+			!saysUnhealthy(e)
+}
+
 // unusualEvents turns Warning events kwatch knows nothing about into one
 // informational finding per event reason, once they repeat. The event
 // text is quoted, never interpreted: the finding says what Kubernetes
@@ -24,13 +37,10 @@ const unusualEventMin = 3
 func unusualEvents(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
-	custom := flag(e, kube.AttrCustom)
-	if _, healthy := readySince(e); custom && healthy {
-		// Operators write Warnings about what they process onto their
-		// own object. A resource that reports itself healthy is not what
-		// is wrong, however many there are.
+	if warnsOfOthers(e) {
 		return nil
 	}
+	custom := flag(e, kube.AttrCustom)
 	var order []string
 	byReason := map[string]*eventGroup{}
 	since := ctx.Now.Add(-EventWindow)
@@ -75,6 +85,16 @@ func unusualEvents(
 		}
 	}
 	return out
+}
+
+// saysUnhealthy reports a custom resource with a failing condition: Ready
+// is there and not True, or another condition says it fails.
+func saysUnhealthy(e inventory.Entity) bool {
+	if _, told := e.Attribute(kube.ConditionKey("Ready")); !told {
+		return false
+	}
+	_, healthy := readySince(e)
+	return !healthy
 }
 
 // unusualFinding is the finding of one unknown Warning event reason: a

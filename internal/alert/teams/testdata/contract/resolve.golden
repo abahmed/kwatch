@@ -26,5 +26,6 @@ Content-Type: application/json
     }
   ],
   "text": "✅ service-b in shop is healthy again. It ran for 10 minutes without a restart.",
-  "title": "service-b crashed in shop"
+  "title": "service-b crashed in shop",
+  "type": "message"
 }

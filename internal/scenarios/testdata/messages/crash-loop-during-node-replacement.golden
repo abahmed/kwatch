@@ -1,7 +1,7 @@
 10:02:15 settled
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
 Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting.
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file…".
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | Likely cause: a library missing from the image (log:
 | ```
@@ -27,7 +27,7 @@ Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 10:02:15 settled
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). That is unusual for this workload: restarts 1442×/h, usually none. Its last run lasted ten seconds; 721 restarts since its pod was created one day ago. Seen once in the last 30 days. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
 Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting.
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file…".
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | Likely cause: a library missing from the image (log:
 | ```
@@ -61,7 +61,7 @@ Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 10:11:00 material change
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). That is unusual for this workload: restarts 8×/h, usually none. Every app that uses it is failing. Seen 3 times in the last 30 days. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
 Proof: both replicas fail, on 2 nodes.
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting.
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file…".
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | Likely cause: a library missing from the image (log:
 | ```

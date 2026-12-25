@@ -44,7 +44,10 @@ func (v *view) noGrantModes(
 	}
 	named, ok := v.forbiddenAccount(effect)
 	if !ok || named != id || !v.bindingsVisible() ||
-		len(v.changedRBAC()) > 0 || v.accountBound(id) {
+		v.accountBound(id) {
+		return nil
+	}
+	if pod, ok := v.unitOf(effect); !ok || len(v.suspectRBAC(pod)) > 0 {
 		return nil
 	}
 	return pseudoFailing(ModeNoGrant)

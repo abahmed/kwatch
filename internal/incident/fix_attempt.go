@@ -11,8 +11,8 @@ import (
 const (
 	// ReasonFixAttempt is an update because someone changed the root's
 	// workload, or a ConfigMap or Secret it uses, while the incident was
-	// open: a rollout started, a config was edited. People watching the
-	// thread want to know that a fix is on its way.
+	// open: a rollout started, a config was edited. It is recorded and
+	// not sent (attemptUpdate).
 	ReasonFixAttempt Reason = "fix attempt"
 	// ReasonFixStillFailing is the one update that says the incident
 	// still fails FixWatch after its fix attempt.
@@ -124,9 +124,9 @@ func (m *Manager) observeAttempts(dirty []inventory.EntityID, now time.Time) {
 	}
 }
 
-// attemptUpdate decides the update about a fix attempt, if one is due:
-// first when the change was seen, once more when the incident still
-// fails FixWatch later. A pending material change goes first, so the
+// attemptUpdate records a fix attempt when the change was seen, and
+// decides the one update about it when the incident still fails FixWatch
+// later. A pending material change goes first, so the
 // attempt never swallows news; the attempt stays recorded until then.
 // The one exception is news of the attempt itself (attemptNewsOnly),
 // which the "still failing" update carries.
@@ -145,6 +145,11 @@ func (m *Manager) attemptUpdate(p *Incident, now time.Time) (Decision, bool) {
 	why := m.noteAttempt(p, now)
 	switch {
 	case why == "":
+		return Decision{}, false
+	case why == ReasonFixAttempt:
+		// Whoever made the change knows of it. The result is the news:
+		// the resolve credits it, or one update says it did not help.
+		p.Digest = fingerprint(p)
 		return Decision{}, false
 	case p.Revision > attemptMessageBudget:
 		// Out of budget: remember it without a message.

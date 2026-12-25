@@ -52,26 +52,36 @@ func (v *view) accessHops(pod inventory.EntityID) []hop {
 	if !v.unitGate(pod) || v.refusedOtherAccount(pod) {
 		return nil
 	}
+	return hopsTo(LinkAuthorizes, v.suspectRBAC(pod)...)
+}
+
+// suspectRBAC lists the changed RBAC objects that may be why the pod's
+// account was refused: in reach of its namespace, and not known to be
+// about other accounts. An operator that updates its own role at the
+// same time is no suspect.
+func (v *view) suspectRBAC(pod inventory.EntityID) []inventory.EntityID {
 	accounts := v.refusedAccounts(pod)
 	var out []inventory.EntityID
 	for _, id := range v.changedRBAC() {
 		if (id.Namespace == "" || id.Namespace == pod.Namespace) &&
-			!v.bindsOtherAccounts(id, accounts) {
+			!v.bindsOtherAccounts(id, accounts) &&
+			!v.roleOfOthers(id, accounts) {
 			out = append(out, id)
 		}
 	}
-	return hopsTo(LinkAuthorizes, out...)
+	return out
 }
 
-// changedRBAC lists the RBAC objects with a change in the window,
-// present or deleted, once per solve.
+// changedRBAC lists the RBAC objects with a change the history keeps,
+// present or deleted, once per solve. Which of them is recent enough is
+// asked for each failure that reaches it.
 func (v *view) changedRBAC() []inventory.EntityID {
 	if v.rbac != nil {
 		return *v.rbac
 	}
 	found := map[inventory.EntityID]bool{}
 	for _, id := range v.rbacCandidates() {
-		if len(v.changesOf(id)) > 0 {
+		if len(v.historyOf(id)) > 0 {
 			found[id] = true
 		}
 	}
@@ -111,4 +121,10 @@ func isRBAC(id inventory.EntityID) bool {
 		}
 	}
 	return false
+}
+
+// isRole reports an RBAC object that grants, as opposed to one that says
+// to whom.
+func isRole(id inventory.EntityID) bool {
+	return isRBAC(id) && (id.Kind == "role" || id.Kind == "clusterrole")
 }

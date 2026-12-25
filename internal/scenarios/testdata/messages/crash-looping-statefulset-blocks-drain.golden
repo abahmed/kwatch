@@ -1,7 +1,7 @@
 10:06:15 settled
 🟠 queue in streaming (prod-eu-1) keeps crashing. Likely cause: cluster state on its volume that does not match (log: "panic: failed to join cluster: cluster id mismatch"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs queue-0 -c app -n streaming --previous
 Proof: all 3 replicas fail, on 2 nodes.
-🟠 queue in streaming (prod-eu-1) keeps crashing.
+🟠 queue in streaming (prod-eu-1) keeps crashing. Likely cause: cluster state on its volume that does not match (log: "panic: failed to join cluster: cluster id mismatch").
 | 🟠 **queue** in **streaming** (**prod-eu-1**) keeps crashing.
 | Likely cause: cluster state on its volume that does not match (log: `panic: failed to join cluster: cluster id mismatch`).
 | Its last run lasted ten seconds; two restarts since its pod was created one hour ago.

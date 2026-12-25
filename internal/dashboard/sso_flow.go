@@ -68,7 +68,7 @@ func (a *Auth) flowCookie(f oidcFlow) *http.Cookie {
 	payload, _ := json.Marshal(f)
 	enc := base64.RawURLEncoding
 	return &http.Cookie{
-		Name: flowCookie, Path: oidcCallbackPath,
+		Name: flowCookie, Path: a.callbackPath(),
 		Value: enc.EncodeToString(payload) + "." +
 			enc.EncodeToString(a.signFlow(payload)),
 		MaxAge: int(flowLifetime.Seconds()), HttpOnly: true,
@@ -78,7 +78,7 @@ func (a *Auth) flowCookie(f oidcFlow) *http.Cookie {
 
 // clearFlow ends the flow cookie.
 func (a *Auth) clearFlow() *http.Cookie {
-	return &http.Cookie{Name: flowCookie, Path: oidcCallbackPath,
+	return &http.Cookie{Name: flowCookie, Path: a.callbackPath(),
 		MaxAge: -1, HttpOnly: true, Secure: a.cookieSecure(),
 		SameSite: http.SameSiteLaxMode}
 }

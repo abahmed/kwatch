@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/metrics"
@@ -134,4 +136,18 @@ func TestDecisionLogDeadlineStartsAtShutdown(t *testing.T) {
 	if got := g.written.Load(); got != 1 {
 		t.Fatalf("written = %d, want 1", got)
 	}
+}
+
+// Incidents restored at startup are open before any decision is made.
+func TestDecisionLogCountsRestoredIncidents(t *testing.T) {
+	reg := &metrics.Registry{}
+	l := newDecisionLog(func(audit.Entry) {}, reg,
+		func() []incident.Incident { return make([]incident.Incident, 3) })
+	l.gaugeEvery = time.Millisecond
+	go l.run()
+
+	require.Eventually(t, func() bool {
+		return reg.IncidentsOpen.Load() == 3
+	}, 5*time.Second, time.Millisecond)
+	l.close(time.After(5 * time.Second))
 }

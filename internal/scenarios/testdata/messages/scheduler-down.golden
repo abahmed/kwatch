@@ -1,6 +1,6 @@
 10:02:45 settled
 🔴 The scheduler (prod-eu-1) has been failing for about two minutes. It reports "leader lease not renewed for 1m35s". To see the scheduler pods, run kubectl -n kube-system get pods -l component=kube-scheduler
-🔴 The scheduler (prod-eu-1) has been failing for about two minutes.
+🔴 The scheduler (prod-eu-1) has been failing for about two minutes. It reports "leader lease not renewed for 1m35s".
 | 🔴 The scheduler (**prod-eu-1**) has been failing for about two minutes.
 | It reports `leader lease not renewed for 1m35s`.
 | To see the scheduler pods, run

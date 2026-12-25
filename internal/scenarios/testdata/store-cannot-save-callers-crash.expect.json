@@ -1,0 +1,12 @@
+{
+  "name": "store-cannot-save-callers-crash",
+  "description": "Redis failed to save to disk and refuses writes; its callers crash with the refusal.",
+  "root": "statefulset/shop/orders-db",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

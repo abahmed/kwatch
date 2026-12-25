@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-callers-join-origin",
+  "description": "Two Services call a third whose pods are throttled; all three are slow.",
+  "root": "deployment/shop/catalog",
+  "tier": "digest",
+  "maxMessages": 2
+}

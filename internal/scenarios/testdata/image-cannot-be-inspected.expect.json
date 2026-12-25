@@ -1,0 +1,12 @@
+{
+  "name": "image-cannot-be-inspected",
+  "description": "The container runtime cannot read the image it pulled.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

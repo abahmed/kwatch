@@ -1,16 +1,18 @@
 10:09:15 settled
-🟠 ledger is failing in shop (prod-eu-1) after the 10:05 UTC release of registry.example.com/ledger:10, and its new pods run but never become ready. The previous image was registry.example.com/ledger:9. Only the new revision fails; the previous one stays healthy. Fix: change the image of container app in deployment/ledger. To see the rollout state, run kubectl rollout status deployment/ledger -n shop
+🟠 ledger is failing in shop (prod-eu-1) after the 10:05 UTC release of registry.example.com/ledger:10, and its new pods run but never become ready. Only change in revision 2: image registry.example.com/ledger:9 → registry.example.com/ledger:10. Only the new revision fails; the previous one stays healthy. Fix: change the image of container app in deployment/ledger. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/ledger -n shop --to-revision=1
+Proof: the previous revision ran healthy for 65 minutes before the change.
 🟠 ledger is failing in shop (prod-eu-1) after the 10:05 UTC release of registry.example.com/ledger:10, and its new pods run but never become ready.
 | 🟠 **ledger** is failing in **shop** (**prod-eu-1**) after the 10:05 UTC release of registry.example.com/ledger:10, and its new pods run but never become ready.
-| The previous image was registry.example.com/ledger:9.
+| Only change in revision 2: image registry.example.com/ledger:9 → registry.example.com/ledger:10.
 | Only the new revision fails; the previous one stays healthy.
 | Fix: change the image of container app in deployment/ledger.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/ledger -n shop
+| kubectl rollout undo deployment/ledger -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 65 minutes before the change.*
 10:15:00 material change
-🟠 The release of ledger in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The previous image was registry.example.com/ledger:9.
+🟠 The release of ledger in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. Only change in revision 2: image registry.example.com/ledger:9 → registry.example.com/ledger:10.
 🟠 The release of ledger in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
 | 🟠 The release of **ledger** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
-| The previous image was registry.example.com/ledger:9.
+| Only change in revision 2: image registry.example.com/ledger:9 → registry.example.com/ledger:10.

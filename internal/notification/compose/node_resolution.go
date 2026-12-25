@@ -27,6 +27,7 @@ var nodePhrases = map[string]string{
 	reasons.NodeInodesHigh:     "is no longer low on inodes",
 	reasons.NodeNetworkErrors:  "no longer has network errors",
 	reasons.NodeRuntimeErrors:  "no longer has runtime errors",
+	reasons.KubeProxyFailing:   "has a working kube-proxy again",
 	reasons.NodePodIPExhausted: "has free pod IP addresses again",
 }
 

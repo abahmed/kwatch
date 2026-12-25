@@ -46,6 +46,8 @@ ConflictingController
 ContainerCPUThrottled
 ContainerCPUUsageHigh
 ContainerCreating
+ContainerDiskStalled
+ContainerMemoryStalled
 ContainerEphemeralStorageUsageHigh
 ContainerExitAborted
 ContainerExitBusError
@@ -156,6 +158,7 @@ ImageDigestDrift
 ImageGCFailed
 ImageInspectError
 ImagePullBackOff
+ImagePullSlow
 ImageVolumeMountFailed
 IngressBackendNotFound
 IngressBackendPortMissing
@@ -382,3 +385,13 @@ SnapshotCreationFailed
 
 # Promoted: reasons that finished their trial, one per line with a
 # comment naming the release they graduated in.
+
+# Gateway counts: a fact read from the gateway, raised only with a cause.
+GatewayRequestsFailing
+
+# The answer of the node's own kube-proxy to its health check.
+KubeProxyFailing
+
+# A setting that names a port its Service lacks, or a Service that does
+# not exist where another workload's same setting names one that does.
+ServiceAddressWrong

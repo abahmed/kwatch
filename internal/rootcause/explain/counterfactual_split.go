@@ -36,7 +36,8 @@ const revisionLabel = "controller-revision-hash"
 // healthy pod has it. Healthy is the value every healthy pod shares,
 // "" when they differ among themselves. Image is the tag whose digest
 // differs, for SplitDigest; Owner says "ReplicaSet" when Failing names
-// a ReplicaSet, for SplitRevision.
+// a ReplicaSet, for SplitRevision, and is the kind of the edited object
+// Failing names, for SplitConfig.
 type SplitDifference struct {
 	Attribute string
 	Failing   string
@@ -62,6 +63,9 @@ func ReplicaSplit(
 	bad, good := v.traitsList(failing), v.traitsList(healthy)
 	var out []SplitDifference
 	if d, ok := digestSplit(bad, good); ok {
+		out = append(out, d)
+	}
+	if d, ok := v.configSplit(failing, healthy); ok {
 		out = append(out, d)
 	}
 	for _, a := range splitAttributes {

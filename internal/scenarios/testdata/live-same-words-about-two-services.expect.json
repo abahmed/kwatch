@@ -1,0 +1,17 @@
+{
+  "name": "live-same-words-about-two-services",
+  "description": "Two namespaces each lose their own db to a scale-down; the callers print the same sentence.",
+  "root": "deployment/shop/db",
+  "otherRoots": [
+    "deployment/media/db"
+  ],
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "deployment/media/api",
+    "deployment/media/front",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

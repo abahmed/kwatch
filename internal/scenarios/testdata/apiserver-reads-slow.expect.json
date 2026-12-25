@@ -1,0 +1,10 @@
+{
+  "name": "apiserver-reads-slow",
+  "description": "Reads of the Kubernetes API take eight seconds.",
+  "root": "apiserver//kube-apiserver",
+  "tier": "digest",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

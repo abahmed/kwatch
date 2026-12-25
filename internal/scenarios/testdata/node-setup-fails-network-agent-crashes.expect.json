@@ -1,0 +1,13 @@
+{
+  "name": "node-setup-fails-network-agent-crashes",
+  "description": "The network agent crash-loops on one node; new pods of two workloads there fail sandbox creation. The agent is the cause, not the node.",
+  "root": "daemonset/kube-system/net-agent",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n4",
+    "deployment/shop/service-a",
+    "deployment/service-c/invoices"
+  ],
+  "tail": "10m0s"
+}

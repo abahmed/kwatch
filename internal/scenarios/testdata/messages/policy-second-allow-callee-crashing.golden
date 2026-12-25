@@ -1,6 +1,6 @@
 10:07:15 settled
 🟠 payments in shop (prod-eu-1) keeps crashing. Likely cause: a database schema the code does not match (log: "panic: ledger schema version 41 is newer than 40"). Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/payments -c app -n shop --previous
-🟠 payments in shop (prod-eu-1) keeps crashing.
+🟠 payments in shop (prod-eu-1) keeps crashing. Likely cause: a database schema the code does not match (log: "panic: ledger schema version 41 is newer than 40").
 | 🟠 **payments** in **shop** (**prod-eu-1**) keeps crashing.
 | Likely cause: a database schema the code does not match (log: `panic: ledger schema version 41 is newer than 40`).
 | Its last run lasted ten seconds.

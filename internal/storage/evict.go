@@ -166,7 +166,7 @@ func (s *Store) deleteVictims(
 func (s *Store) deleteVictimBatch(victims []victim) (int64, int, error) {
 	var freed int64
 	removed := 0
-	err := s.update(func(tx *bolt.Tx) error {
+	err := s.update(func(tx writeTx) error {
 		freed, removed = 0, 0
 		for _, v := range victims {
 			bucket := tx.Bucket([]byte(v.bucket))

@@ -1,0 +1,13 @@
+10:06:16 settled
+🟠 db is failing in shop (prod-eu-1) after the 10:05 UTC release. kubectl changed the command to serve --sync. api fails calling service db with "GET http://db:8080/ failed: wget: download timed out". Service api can't serve traffic. It runs a single replica. Fix: change command of container app in deployment/db (now serve --sync). To see the rollout state, run kubectl rollout status deployment/db -n shop
+🟠 db is failing in shop (prod-eu-1) after the 10:05 UTC release.
+| 🟠 db is failing in **shop** (**prod-eu-1**) after the 10:05 UTC release.
+| kubectl changed the command to serve --sync.
+| **api** fails calling service db with `GET http://db:8080/ failed: wget: download timed out`.
+| Service **api** can't serve traffic.
+| It runs a single replica.
+| Fix: change command of container app in deployment/db (now serve --sync).
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/db -n shop
+| ```

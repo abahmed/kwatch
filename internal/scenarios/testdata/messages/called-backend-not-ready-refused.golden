@@ -1,4 +1,4 @@
-10:12:15 settled
+10:11:45 settled
 🟠 ledger in shop (prod-eu-1) has no ready backends. Cause not found yet: its node and registry are healthy and unchanged. The last run of container app in pod orders-d4346e95-a lasted ten seconds; two restarts since the pod was created about one hour ago. Service ledger can't serve traffic. Affected: orders.
 Related alerts: 2 crash loops
 To see the object's state and events, run kubectl describe service ledger -n shop
@@ -15,6 +15,6 @@ To see the object's state and events, run kubectl describe service ledger -n sho
 | ```
 10:13:30 material change
 🟠 ledger in shop (prod-eu-1) has not been ready for three minutes. orders fails calling service ledger with "ledger client: dial tcp ledger:9000: connect: connection refused", and the service has had no ready endpoints since 10:10 UTC.
-🟠 ledger in shop (prod-eu-1) has not been ready for three minutes.
+🟠 ledger in shop (prod-eu-1) has not been ready for three minutes. orders fails calling service ledger with "ledger client: dial tcp ledger:9000: connect: connection refused".
 | 🟠 **ledger** in **shop** (**prod-eu-1**) has not been ready for three minutes.
 | **orders** fails calling service **ledger** with `ledger client: dial tcp ledger:9000: connect: connection refused`, and the service has had no ready endpoints since 10:10 UTC.

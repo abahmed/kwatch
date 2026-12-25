@@ -5,6 +5,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -39,19 +40,13 @@ var evictionResourceModes = []struct {
 }
 
 // sandboxClasses are pod network setup failure classes, matched in lower
-// case against the sandbox error the runtime and CNI plugin return. The
-// strings are generic wording of address exhaustion ("no IP addresses
-// available" is host-local and Cilium, "failed to assign an IP address"
-// the AWS VPC CNI); no CNI is detected, only its text is matched.
+// case against the sandbox error the runtime and CNI plugin return. No
+// CNI is detected, only its text is matched.
 var sandboxClasses = []struct {
 	mode     detection.Mode
 	patterns []string
 }{
-	{detection.ModeNetworkIPExhausted, []string{
-		"no ip addresses available", "failed to allocate for range",
-		"failed to assign an ip address", "out of ip addresses",
-		"no free ip",
-	}},
+	{detection.ModeNetworkIPExhausted, failtext.AddressesUsedUp},
 	{detection.ModeNetworkCNINotReady, []string{
 		"network plugin is not ready", "cni plugin not initialized",
 		"cni config uninitialized", "networkpluginnotready",

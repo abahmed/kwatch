@@ -17,3 +17,13 @@ func TestRegistryAnswerKeepsTheEndOfALongPullError(t *testing.T) {
 	assert.True(t, strings.HasPrefix(got, "…"))
 	assert.Equal(t, maxAnswer+1, len([]rune(got)))
 }
+
+func TestUnsaidAnswerKeepsTheRegistrysAnswer(t *testing.T) {
+	got := unsaidAnswer(caseFacts{}, `Back-off pulling image "x": `+
+		"ErrImagePull: unexpected status: 401 Unauthorized")
+
+	if assert.Len(t, got, 1) {
+		assert.Contains(t, plainQuotes(got[0].text),
+			`answers "401 Unauthorized".`)
+	}
+}

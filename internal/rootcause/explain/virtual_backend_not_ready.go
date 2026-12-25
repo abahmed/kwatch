@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"slices"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -52,20 +54,26 @@ func (v *view) notReadyBackendMode(
 func (v *view) backendsNotReady(service inventory.EntityID) bool {
 	for _, pod := range sortedKeys(v.selected(service)) {
 		if rootcause.TopOwner(v.s.Model, pod) != pod &&
-			v.podNotReady(pod) {
+			v.runsUnready(pod) {
 			return true
 		}
 	}
 	return false
 }
 
-// podNotReady reports a pod that is known not to be ready and is neither
-// finished nor going away, and that does not itself call a Service with
-// no ready endpoint: such a pod may be not ready because of what it
-// calls, so its readiness says nothing of its own.
+// podNotReady reports a pod that runs unready and that does not itself
+// call a Service with no ready endpoint: such a pod may be not ready
+// because of what it calls, so its readiness says nothing of its own.
 func (v *view) podNotReady(id inventory.EntityID) bool {
 	e, ok := v.s.Model.Entity(id)
-	if !ok || id.Kind != kube.KindPod || v.callsEmptyService(e) {
+	return ok && v.runsUnready(id) && !v.callsEmptyService(e)
+}
+
+// runsUnready reports a pod that is known not to be ready and is neither
+// finished nor going away.
+func (v *view) runsUnready(id inventory.EntityID) bool {
+	e, ok := v.s.Model.Entity(id)
+	if !ok || id.Kind != kube.KindPod {
 		return false
 	}
 	if _, has := e.Attribute(kube.AttrReady); !has {
@@ -138,6 +146,21 @@ func (v *view) callsEmptyService(pod inventory.Entity) bool {
 		}
 	}
 	return false
+}
+
+// onlyWaitsForCall reports a pod that runs and is only not ready, while a
+// Service it is configured to call has no ready endpoint.
+func (v *view) onlyWaitsForCall(pod inventory.EntityID) bool {
+	e, ok := v.s.Model.Entity(pod)
+	if !ok || !v.callsEmptyService(e) {
+		return false
+	}
+	return !slices.ContainsFunc(v.unitFindings(pod),
+		func(f detection.Finding) bool {
+			return f.Health == detection.Failing &&
+				!f.Mode.Within(detection.ModeNotReady) &&
+				!f.Mode.Within(detection.ModeProbeReadiness)
+		})
 }
 
 // initContainer reports an init container.

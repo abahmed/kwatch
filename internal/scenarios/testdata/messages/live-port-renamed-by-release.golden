@@ -1,0 +1,14 @@
+10:06:17 settled
+🟠 Service db in shop (prod-eu-1) is unreachable because it targets a port its pods do not declare. Service db targets port http, but its pods declare only port web. The last run of container app in pod api-473a176c-a lasted ten seconds; two restarts since the pod was created one hour ago. Service api can't serve traffic.
+Related alerts: 1 crash loop
+To see the object's state and events, run kubectl describe service db -n shop
+🟠 Service db in shop (prod-eu-1) is unreachable because it targets a port its pods do not declare.
+| 🟠 Service db in **shop** (**prod-eu-1**) is unreachable because it targets a port its pods do not declare.
+| Service db targets port http, but its pods declare only port web.
+| The last run of container app in pod api-473a176c-a lasted ten seconds; two restarts since the pod was created one hour ago.
+| Service **api** can't serve traffic.
+| Related alerts: 1 crash loop
+| To see the object's state and events, run
+| ```
+| kubectl describe service db -n shop
+| ```

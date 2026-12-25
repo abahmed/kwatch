@@ -1,12 +1,14 @@
 10:06:15 settled
-🟠 postgres in inventory (prod-eu-1) keeps crashing. Cause not found yet: its node, volumes and registry are healthy and unchanged, so look at the app itself. It fails with "PANIC: could not read block 12 in file "base/16384/1259": Input/output error". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/postgres -c app -n inventory --previous
-🟠 postgres in inventory (prod-eu-1) keeps crashing.
-| 🟠 **postgres** in **inventory** (**prod-eu-1**) keeps crashing.
-| Cause not found yet: its node, volumes and registry are healthy and unchanged, so look at the app itself.
-| It fails with `PANIC: could not read block 12 in file "base/16384/1259": Input/output error`.
-| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
-| It runs a single replica.
-| To read the output of the last crash, run
+🟠 Volume claim pgdata in inventory (prod-eu-1) is failing: Kubernetes reported VolumeConditionAbnormal 5 times in the last quarter hour. Kubernetes says "Volume pv-pgdata is not accessible: the backend reports Inaccessible". The last run of container app in pod postgres-69cd6069-a lasted ten seconds; two restarts since the pod was created one hour ago. Affected: postgres.
+Related alerts: 1 crash loop
+To see why the volume claim is not usable, run kubectl describe pvc pgdata -n inventory
+🟠 Volume claim pgdata in inventory (prod-eu-1) is failing: Kubernetes reported VolumeConditionAbnormal 5 times in the last quarter hour. Kubernetes says "Volume pv-pgdata is not accessible: the…".
+| 🟠 Volume claim **pgdata** in **inventory** (**prod-eu-1**) is failing: Kubernetes reported VolumeConditionAbnormal 5 times in the last quarter hour.
+| Kubernetes says `Volume pv-pgdata is not accessible: the backend reports Inaccessible`.
+| The last run of container app in pod postgres-69cd6069-a lasted ten seconds; two restarts since the pod was created one hour ago.
+| Affected: **postgres**.
+| Related alerts: 1 crash loop
+| To see why the volume claim is not usable, run
 | ```
-| kubectl logs deploy/postgres -c app -n inventory --previous
+| kubectl describe pvc pgdata -n inventory
 | ```

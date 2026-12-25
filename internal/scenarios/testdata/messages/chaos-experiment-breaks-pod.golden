@@ -1,0 +1,10 @@
+11:01:20 settled
+🟠 mailer is failing in shop (prod-eu-1) after the 11:00 UTC creation of chaos experiment mailer-down. It was created shortly before. Its last run lasted ten seconds; two restarts since its pod was created two hours ago. To read the output of the last crash, run kubectl logs deploy/mailer -c app -n shop --previous
+🟠 mailer is failing in shop (prod-eu-1) after the 11:00 UTC creation of chaos experiment mailer-down.
+| 🟠 **mailer** is failing in **shop** (**prod-eu-1**) after the 11:00 UTC creation of chaos experiment **mailer-down**.
+| It was created shortly before.
+| Its last run lasted ten seconds; two restarts since its pod was created two hours ago.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/mailer -c app -n shop --previous
+| ```

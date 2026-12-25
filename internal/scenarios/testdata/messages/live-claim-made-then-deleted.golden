@@ -1,0 +1,14 @@
+10:05:59 settled
+🟠 db in shop (prod-eu-1) has waited two minutes for a node because volume claim data does not exist. The scheduler says "0/2 nodes are available: persistentvolumeclaim "data" is being deleted. not found". It changed shortly before. Also changed before it broke: volume claim data was deleted at 10:02 UTC. To see the volume claims that exist, run kubectl get pvc -n shop
+🟠 db in shop (prod-eu-1) has waited two minutes for a node because volume claim data does not exist.
+| 🟠 db in **shop** (**prod-eu-1**) has waited two minutes for a node because volume claim **data** does not exist.
+| The scheduler says
+| ```
+| 0/2 nodes are available: persistentvolumeclaim "data" is being deleted. not found
+| ```
+| It changed shortly before.
+| Also changed before it broke: volume claim **data** was deleted at 10:02 UTC.
+| To see the volume claims that exist, run
+| ```
+| kubectl get pvc -n shop
+| ```

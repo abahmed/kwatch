@@ -25,8 +25,8 @@ import (
 //     Service that has no ready endpoint.
 //
 // Both ends must fail, so a chain never passes through a healthy
-// entity, and both must have a start time in the right order, within
-// the causal window.
+// entity, and their start times, when known, must be in the right order
+// and within the causal window.
 
 // chainEdge is one step, from the anchor that began first to the one
 // that follows from it.
@@ -106,11 +106,7 @@ func (v *view) chainGraph(failing []inventory.EntityID) *chainGraph {
 func (v *view) addStep(g *chainGraph, e chainEdge) {
 	cause, effect := g.began[e.from], g.began[e.to]
 	if e.from == e.to || cause.IsZero() || effect.IsZero() ||
-		effect.Sub(cause) > v.s.window() {
-		return
-	}
-	if e.link == LinkCalls && !effect.After(cause) ||
-		effect.Before(cause.Add(-TemporalSlack)) {
+		!v.stepInOrder(e.link, cause, effect) {
 		return
 	}
 	for _, known := range g.out[e.from] {
@@ -120,6 +116,21 @@ func (v *view) addStep(g *chainGraph, e chainEdge) {
 	}
 	g.out[e.from] = append(g.out[e.from], e)
 	g.in[e.to] = append(g.in[e.to], e)
+}
+
+// stepInOrder reports a step whose two ends began in the order the link
+// needs. An end that already failed when kwatch began to look has no
+// start time, only the time it was seen: it proves no order and refutes
+// none, and the step stands on its other evidence.
+func (v *view) stepInOrder(link LinkType, cause, effect time.Time) bool {
+	if v.observedAtStart(cause) || v.observedAtStart(effect) {
+		return true
+	}
+	if effect.Sub(cause) > v.s.window() ||
+		link == LinkCalls && !effect.After(cause) {
+		return false
+	}
+	return !effect.Before(cause.Add(-TemporalSlack))
 }
 
 // callSteps adds the calls steps into anchor a from the Services its

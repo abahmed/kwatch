@@ -1,16 +1,11 @@
 10:07:15 settled
-🟠 The release of api in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures. The apps that use it failed soon after it changed. Fix: give the readiness probe of container app in deployment/api more time (now http /ready :8080 every 10s, timeout 1s, 3 failures). To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 The release of api in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures. The apps that use it failed soon after it changed. Fix: give the readiness probe of container app in deployment/api more time (now http /ready :8080 every 10s, timeout 1s, 3 failures). Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
 🟠 The release of api in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
 | 🟠 The release of **api** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
 | The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures.
 | The apps that use it failed soon after it changed.
 | Fix: give the readiness probe of container app in deployment/api more time (now http /ready :8080 every 10s, timeout 1s, 3 failures).
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
-10:09:00 material change
-🟠 The release of api in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures.
-🟠 The release of api in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
-| 🟠 The release of **api** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
-| The release changed the readinessProbe to http /ready :8080 every 10s, timeout 1s, 3 failures.

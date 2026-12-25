@@ -86,7 +86,7 @@ func (m *Manager) drainOne(
 		return
 	}
 	if ctx.Err() != nil ||
-		!m.waitForSendSlot(ctx, entry.provider.Name()) {
+		!m.waitForSendSlot(ctx, entry.label()) {
 		m.deferJob(entry, job, errDeliveryShutdown)
 		return
 	}

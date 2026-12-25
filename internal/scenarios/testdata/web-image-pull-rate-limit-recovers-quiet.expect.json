@@ -1,0 +1,6 @@
+{
+  "name": "web-image-pull-rate-limit-recovers-quiet",
+  "description": "One pod hits the pull-rate limit once, then pulls and runs within the window; the transient throttle must stay quiet.",
+  "maxMessages": 0,
+  "quiet": true
+}

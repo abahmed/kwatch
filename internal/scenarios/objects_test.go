@@ -3,6 +3,7 @@ package scenarios
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strconv"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -126,6 +127,9 @@ func (w *workload) newReplicaSet() *appsv1.ReplicaSet {
 			Name: name, Namespace: d.Namespace,
 			UID: types.UID(name), Labels: d.Spec.Template.Labels,
 			CreationTimestamp: metav1.NewTime(w.c.now),
+			// The Deployment controller numbers every ReplicaSet.
+			Annotations: map[string]string{
+				revisionAnnotation: strconv.Itoa(w.revision)},
 			OwnerReferences: []metav1.OwnerReference{{
 				APIVersion: "apps/v1", Kind: "Deployment", Name: d.Name,
 				UID: d.UID, Controller: &yes,

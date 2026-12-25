@@ -1,6 +1,6 @@
 10:11:15 roll-up
-🟠 kwatch (prod-eu-1) found two new problems at the same time. settings is failing in shop after the 10:10 UTC release of registry.example.com/settings:9. api in shop keeps crashing. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems at the same time.
+🟠 kwatch (prod-eu-1) found two new problems at the same time. settings is failing in shop after the 10:10 UTC release of registry.example.com/settings:9. api in shop keeps crashing: "fatal: invalid configuration: no settings returned by settings:8080". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: settings in shop and api in shop.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

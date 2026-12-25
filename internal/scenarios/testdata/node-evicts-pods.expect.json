@@ -1,0 +1,10 @@
+{
+  "name": "node-evicts-pods",
+  "description": "The kubelet of a node evicts pods.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

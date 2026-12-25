@@ -12,7 +12,10 @@ import (
 func configExposureScenarios() []scenario {
 	return []scenario{
 		configChangeLongCrashLoop(), secretKeyRemovedHoursEarlier(),
-		secretKeyNeverPresent(), secretEditedHoursEarlierOwnCrash(),
+		secretKeyNeverPresent(), secretKeyMissingInNewApp(),
+		configEditBesideRelease(true),
+		configEditBesideRelease(false), secretEditedHoursEarlierOwnCrash(),
+		configEditUndoneStillCrashes(), tieSettledByLog(),
 	}
 }
 
@@ -198,4 +201,99 @@ func secretEditedHoursEarlierOwnCrash() scenario {
 			}
 		},
 	}
+}
+
+// secretKeyMissingInNewApp: a new Deployment reads a key its Secret does
+// not hold. The kubelet names both at once; the pod is later reported as
+// waiting for minutes, which is the same story and no new cause.
+func secretKeyMissingInNewApp() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "secret-key-missing-in-new-app",
+			Description: "A new app reads a key that its Secret does not " +
+				"hold; its pod never starts and stays pending.",
+			Root: "secret/shop/creds", Tier: "notify", MaxMessages: 1,
+			MustNotBlame: []string{"node//n1", "zone//zone-a"},
+		},
+		build: func(c *cluster) {
+			secret := configSecret(c, "shop", "creds", "user")
+			c.list(c.node("n1", "zone-a"), secret)
+			c.after(10 * time.Minute)
+			w := c.deployment("shop", "web",
+				"registry.example.com/web:1.0", 1)
+			configTemplate(w, func(spec *corev1.PodSpec) {
+				spec.Containers[0].Env = []corev1.EnvVar{
+					configSecretEnv("TOKEN", secret.Name, "token")}
+			})
+			w.setReady(0)
+			c.create(w.objects())
+			message := "couldn't find key token in Secret shop/creds"
+			c.create(w.pod(0, "n1", startedNow,
+				waiting("CreateContainerConfigError", message),
+				func(_ *cluster, pod *corev1.Pod) {
+					pod.Status.Phase = corev1.PodPending
+				}))
+			for range 4 {
+				configWarn(c, w, 0, 1, "Failed", "Error: "+message)
+				c.after(time.Minute)
+			}
+		},
+	}
+}
+
+// configEditBesideRelease: a ConfigMap edit, and three seconds later a
+// release with a new flag. Both fit the crashes, and nothing in the
+// cluster tells which one is to blame: as with coupledTwins, the pair has
+// the same observations and different truths. Once told that way, no later
+// look at the same facts writes again.
+func configEditBesideRelease(badRelease bool) scenario {
+	e := expectation{
+		Name: "config-edit-seconds-before-bad-release",
+		Description: "A harmless ConfigMap edit lands three seconds " +
+			"before a release whose new flag stops the app.",
+		Root: "deployment/shop/web", Tier: "notify", MaxMessages: 1,
+		Ambiguous:    true,
+		MustNotBlame: []string{"node//n1", "zone//zone-a"},
+	}
+	if !badRelease {
+		e.Name = "bad-config-edit-seconds-before-release"
+		e.Description = "A ConfigMap edit the app cannot use lands " +
+			"three seconds before a release with a harmless new flag."
+		e.Root = "configmap/shop/theme"
+	}
+	return scenario{expect: e, build: buildConfigEditBeforeRelease}
+}
+
+func buildConfigEditBeforeRelease(c *cluster) {
+	theme := configMap(c, "shop", "theme", map[string]string{"COLOR": "blue"})
+	w := c.deployment("shop", "web", "registry.example.com/web:1.0", 1)
+	configTemplate(w, func(spec *corev1.PodSpec) {
+		spec.Containers[0].Env = []corev1.EnvVar{{Name: "COLOR",
+			ValueFrom: &corev1.EnvVarSource{
+				ConfigMapKeyRef: &corev1.ConfigMapKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: theme.Name}, Key: "COLOR"}}}}
+	})
+	c.list(c.node("n1", "zone-a"), theme)
+	c.list(w.objects())
+	c.list(w.pod(0, "n1"))
+	c.after(5 * time.Minute)
+	edited := last(c, theme)
+	edited.Data["COLOR"] = "green"
+	c.update(edited)
+	c.after(3 * time.Second)
+	rs := w.rollout(func(spec *corev1.PodSpec) {
+		spec.Containers[0].Args = []string{"--live-theme"}
+	})
+	c.update(w.deployment)
+	c.create(rs)
+	c.create(w.pod(0, "n1", startedNow, notReady))
+	w.setReady(0)
+	c.update(w.deployment)
+	for restarts := int32(1); restarts <= 6; restarts++ {
+		c.after(time.Duration(restarts*restarts) * 6 * time.Second)
+		c.update(w.pod(0, "n1", startedNow,
+			crashLoop(1, "Error", "", restarts)))
+	}
+	c.after(5 * time.Minute)
 }

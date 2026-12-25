@@ -18,6 +18,20 @@ type Explainer interface {
 	Solve(s explain.Snapshot, dirty []inventory.EntityID) []explain.Area
 }
 
+// waiter is an Explainer whose answer can change with time alone.
+type waiter interface {
+	Due(now time.Time) bool
+}
+
+// SolveDue reports whether the explainer waits for a time that has come,
+// so an Apply at now explains something again though nothing moved.
+func (m *Manager) SolveDue(now time.Time) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	w, ok := m.explainer.(waiter)
+	return ok && w.Due(now)
+}
+
 // Manager owns every incident. It is safe for concurrent use.
 type Manager struct {
 	mu        sync.Mutex
@@ -93,6 +107,8 @@ type Manager struct {
 	// changed collects the incidents an Apply touched, refreshed once
 	// at its end.
 	changed map[string]bool
+	// toldFails are the answers of toldRootFails in this Apply.
+	toldFails map[string]toldFail
 	// model is the inventory of the latest Apply. Resolves read its change
 	// history to judge how an incident was fixed.
 	model inventory.HistoryReader
@@ -198,6 +214,7 @@ func (m *Manager) Apply(
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.noteStart(s.Now)
+	clear(m.toldFails)
 	if s.Verifiable == nil {
 		s.Verifiable = m.cfg.Verifiable
 	}
@@ -222,18 +239,11 @@ func (m *Manager) Apply(
 		}
 	}
 	placed := map[detection.Key]bool{}
+	s.Cures = m.curesKnown(s.Now)
 	for _, area := range m.explainer.Solve(s, touched) {
 		m.placeArea(s, area, placed)
 	}
-	for _, t := range transitions {
-		if t.Kind == detection.Refreshed || t.Kind == detection.Cleared {
-			continue
-		}
-		if !placed[t.Finding.Key()] {
-			own := placement{root: defaultRoot(s.Model, t.Finding.Entity)}
-			m.attach(s.Now, t.Finding, own)
-		}
-	}
+	m.placeAlone(s, transitions, placed)
 	m.regroupLeftovers(s)
 	m.noteFormerMoved(s.Now)
 	m.recallSuspects(s.Now)
@@ -242,6 +252,22 @@ func (m *Manager) Apply(
 	m.retireOldProblems(s)
 	m.logOpened()
 	m.observeAttempts(dirty, s.Now)
+}
+
+// placeAlone gives the new and changed findings no area placed to their
+// own workload.
+func (m *Manager) placeAlone(
+	s explain.Snapshot, transitions []detection.Transition,
+	placed map[detection.Key]bool,
+) {
+	for _, t := range transitions {
+		if t.Kind == detection.Refreshed || t.Kind == detection.Cleared ||
+			placed[t.Finding.Key()] {
+			continue
+		}
+		own := placement{root: defaultRoot(s.Model, t.Finding.Entity)}
+		m.attach(s.Now, t.Finding, own)
+	}
 }
 
 // maxTimeline bounds the events an incident keeps. The timeline is

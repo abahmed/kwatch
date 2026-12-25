@@ -2,7 +2,7 @@
 🟠 gadget-conv in crd-system (prod-eu-1) cannot pull its image. It fails with "toomanyrequests: rate limit". Nothing it depends on is failing. Service gadget-conv in crd-system; service gadget-ctl in service-c; service gadget-ctl in shop can't serve traffic. It runs a single replica.
 Related alerts: 4 crash loops, 1 pending pod, 1 service without endpoints, 1 webhook alert
 To see why the container cannot start, run kubectl describe pods gadget-conv- -n crd-system
-🟠 gadget-conv in crd-system (prod-eu-1) cannot pull its image.
+🟠 gadget-conv in crd-system (prod-eu-1) cannot pull its image. It fails with "toomanyrequests: rate limit".
 | 🟠 **gadget-conv** in **crd-system** (**prod-eu-1**) cannot pull its image.
 | It fails with `toomanyrequests: rate limit`.
 | Nothing it depends on is failing.

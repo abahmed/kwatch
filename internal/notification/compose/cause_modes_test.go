@@ -52,3 +52,23 @@ func TestChangedConfigWithNoChangeNeverSaysItDoesNotExist(t *testing.T) {
 		t.Fatalf("an edited secret was worded %q", got)
 	}
 }
+
+// A claim nobody created does not exist, and there is nothing to describe;
+// a claim that is there but unbound cannot be used.
+func TestAMissingClaimDoesNotExist(t *testing.T) {
+	claim := inventory.CoreID(kube.KindPVC, "shop", "data-0")
+	missing := rootcause.CauseRecord{Rule: claimRow, Root: claim,
+		Mode: explain.ModeMissing}
+	pending := missing
+	pending.Mode = detection.ModePending
+	if got := causeWordsFor(&missing); got != "does not exist" {
+		t.Errorf("missing claim: %q", got)
+	}
+	if got := causeWordsFor(&pending); got != "cannot be used" {
+		t.Errorf("pending claim: %q", got)
+	}
+	if !claimMissing(&missing) || claimMissing(&pending) ||
+		claimMissing(nil) {
+		t.Error("only the claim that does not exist is missing")
+	}
+}

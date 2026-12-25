@@ -1,0 +1,8 @@
+{
+  "name": "scaled-to-zero-routed-by-nginx-file",
+  "description": "A Deployment is scaled to zero while an nginx gateway still sends requests to its Service by the file it reads from a ConfigMap.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 2,
+  "tail": "15m0s"
+}

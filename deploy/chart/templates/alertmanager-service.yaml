@@ -13,7 +13,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    {{- include "kwatch.selectorLabels" . | nindent 6 }}
+    {{- include "kwatch.podSelector" . | trim | nindent 6 }}
   ports:
     - name: alertmanager
       port: {{ $am.port | default 8062 }}

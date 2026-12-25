@@ -1,7 +1,8 @@
 10:05:15 settled
-🟠 Replica set api-service-5df20dcd in shop (prod-eu-1) cannot create pods because mutating webhook agent-injector adds a container or volume to the new pods that their namespace's Pod Security level refuses. Affected: api-service. To check the webhook's backend and timeout, run kubectl get mutatingwebhookconfiguration agent-injector -o yaml
+🟠 Replica set api-service-5df20dcd in shop (prod-eu-1) cannot create pods because mutating webhook agent-injector adds a container or volume to the new pods that their namespace's Pod Security level refuses. Pod Security "restricted:latest" refuses its pods: "restricted volume types". Affected: api-service. To check the webhook's backend and timeout, run kubectl get mutatingwebhookconfiguration agent-injector -o yaml
 🟠 Replica set api-service-5df20dcd in shop (prod-eu-1) cannot create pods because mutating webhook agent-injector adds a container or volume to the new pods that their namespace's Pod Security level refuses.
 | 🟠 Replica set **api-service-5df20dcd** in **shop** (**prod-eu-1**) cannot create pods because mutating webhook **agent-injector** adds a container or volume to the new pods that their namespace's Pod Security level refuses.
+| Pod Security "restricted:latest" refuses its pods: `restricted volume types`.
 | Affected: **api-service**.
 | To check the webhook's backend and timeout, run
 | ```

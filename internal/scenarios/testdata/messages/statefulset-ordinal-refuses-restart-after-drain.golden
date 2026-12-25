@@ -1,6 +1,6 @@
 10:11:15 settled
 🟠 queue in streaming (prod-eu-1) keeps crashing. Likely cause: cluster state on its volume that does not match (log: "refusing to start: previous cluster state found on disk, not safe to bootstrap; rejoin required"). Its last run lasted ten seconds. Also changed before it broke: node n1: unschedulable false → true; taints unset → node.kubernetes.io/unschedulable:NoSchedule at 10:10 UTC. To read the output of the last crash, run kubectl logs queue-2 -c app -n streaming --previous
-🟠 queue in streaming (prod-eu-1) keeps crashing.
+🟠 queue in streaming (prod-eu-1) keeps crashing. Likely cause: cluster state on its volume that does not match (log: "refusing to start: previous cluster state found on disk, not safe to…".
 | 🟠 **queue** in **streaming** (**prod-eu-1**) keeps crashing.
 | Likely cause: cluster state on its volume that does not match (log:
 | ```

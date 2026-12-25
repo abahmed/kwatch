@@ -118,25 +118,31 @@ func (m *Manager) attach(
 	if revised && !rerooted {
 		p.note(now, "cause revised: now explained by "+describe(where.root))
 	}
+	p.startOver(now, s)
 	m.noteJoining(now, p, s)
 	m.noteRose(p, s)
 	p.Members[key] = s
 	p.rejoined = p.rejoined || (p.restored && !s.Advisory)
 	logMember("added to", p, key)
 	p.unsupersede(now, whyUnsupersedeRejoined)
-	where = m.keepToldCause(now, p,
+	where = m.keepToldCause(now, p, s.Entity,
 		m.withoutOwnPartCause(p, s.Entity, where))
 	p.takeCause(now, m.holdingRestored(now, p, where))
 	p.Unverified = rootcause.MergeUnverified(p.Unverified, where.unverified)
-	for _, kind := range where.checked {
-		p.Checked = mergeSorted(p.Checked, kind)
-	}
-	if len(where.considered) > 0 {
-		p.Considered = where.considered
-	}
+	p.noteChecked(where)
 	m.byMember[key] = p.ID
 	m.changed[p.ID] = true
 	m.releaseYoungFor(now, where.root)
+}
+
+// noteChecked keeps what the reasoning behind where looked at.
+func (inc *Incident) noteChecked(where placement) {
+	for _, kind := range where.checked {
+		inc.Checked = mergeSorted(inc.Checked, kind)
+	}
+	if len(where.considered) > 0 {
+		inc.Considered = where.considered
+	}
 }
 
 // holdingRestored marks where as one for a restored incident p in the
@@ -160,11 +166,14 @@ func (m *Manager) keepsMember(
 ) bool {
 	key := s.Key()
 	if !m.staysInGroup(previous, where) &&
+		!m.onlyRepeatsScheduler(previous, where) &&
 		!m.edgesOutIncumbent(now, previous, where) &&
 		!m.beganTooLate(previous, where.cause) &&
 		!m.sameChainFlip(previous, key, where.root) &&
 		!m.lapsedOutsideGroup(previous, s, where) &&
 		!m.deletionFinishing(previous, s, where) &&
+		!m.releaseStays(previous, s, where) &&
+		!m.blamesFellowVictim(previous, s, where) &&
 		!m.swingsBack(now, key, where.root) &&
 		!m.keepsRejoined(now, previous, s, where) {
 		return false
@@ -221,6 +230,7 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 		if p := m.incidents[id]; p != nil {
 			p.Mode = incidentMode(p)
 			p.Impact = impact(model, p)
+			p.own = ownFactsOf(model, p)
 			p.Serving = stillServing(model, p)
 			p.Belongs = belongsOf(model, p)
 			p.noteServing(model, now)

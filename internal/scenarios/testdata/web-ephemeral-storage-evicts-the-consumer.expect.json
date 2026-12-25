@@ -1,0 +1,12 @@
+{
+  "name": "web-ephemeral-storage-evicts-the-consumer",
+  "description": "One workload fills an emptyDir and is evicted for exceeding ephemeral-storage while peers on the node run on; the consumer is the cause.",
+  "root": "deployment/shop/exporter",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "tail": "10m0s"
+}

@@ -1,0 +1,12 @@
+10:01:15 settled
+🟠 Cron job sync-stock in shop (prod-eu-1) is failing: scheduled runs were missed (too many missed times). Kubernetes says "too many missed start times. Set or decrease .spec.startingDeadlineSeconds or check clock skew". To see the object's state and events, run kubectl describe cronjob sync-stock -n shop
+🟠 Cron job sync-stock in shop (prod-eu-1) is failing: scheduled runs were missed (too many missed times). Kubernetes says "too many missed start times. Set or decrease…".
+| 🟠 Cron job **sync-stock** in **shop** (**prod-eu-1**) is failing: scheduled runs were missed (too many missed times).
+| Kubernetes says
+| ```
+| too many missed start times. Set or decrease .spec.startingDeadlineSeconds or check clock skew
+| ```
+| To see the object's state and events, run
+| ```
+| kubectl describe cronjob sync-stock -n shop
+| ```

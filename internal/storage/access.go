@@ -15,7 +15,7 @@ const reopenTries = 3
 // still holds the newest claim. Every write, including compaction, goes
 // through it, so a deposed leader can neither write nor delete. It holds
 // the file gate shared, so a rewrite or a claim never overlaps a write.
-func (s *Store) update(fn func(*bolt.Tx) error) error {
+func (s *Store) update(fn func(writeTx) error) error {
 	epoch := s.epoch.Load()
 	if epoch == 0 {
 		return ErrNotClaimed
@@ -30,13 +30,22 @@ func (s *Store) update(fn func(*bolt.Tx) error) error {
 		return ErrRepairPending
 	}
 	s.counters.writeTxs.Add(1)
+	if src := s.source.Load(); src != nil {
+		return src.commit(db, func(tx *bolt.Tx, rec *recorder) error {
+			return fenced(writeTx{tx: tx, rec: rec}, epoch, fn)
+		})
+	}
 	return db.Update(func(tx *bolt.Tx) error {
-		stored := readUint(tx.Bucket(metaBucket).Get(epochKey))
-		if stored != epoch {
-			return ErrFenced
-		}
-		return fn(tx)
+		return fenced(writeTx{tx: tx}, epoch, fn)
 	})
+}
+
+// fenced runs fn if epoch is still the newest stored claim.
+func fenced(w writeTx, epoch uint64, fn func(writeTx) error) error {
+	if readUint(w.tx.Bucket(metaBucket).Get(epochKey)) != epoch {
+		return ErrFenced
+	}
+	return fn(w)
 }
 
 // view runs fn in a read transaction. Before the first Claim of a

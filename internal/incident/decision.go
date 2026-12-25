@@ -71,6 +71,12 @@ type Facts struct {
 	// on an announcement or an update; nil when unknown or none is
 	// short (ReplicaCountOf).
 	Replicas *ReplicaCount
+	// Release is what the root workload measures since its last release
+	// beside what it did before; nil when nothing rose.
+	Release *ReleaseNumbers
+	// ClaimQuota is the storage quota over the missing claim that caused
+	// the incident; nil otherwise.
+	ClaimQuota *ClaimQuota
 	// HeldBack is what held the incident back after people were told
 	// about it (a silence, maintenance, an acknowledgement), set on a
 	// resolve only; nil when nothing did.

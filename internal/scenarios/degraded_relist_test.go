@@ -22,6 +22,11 @@ const minLateSpan = time.Minute
 // log readers and metrics have no relist and simply miss the window.
 const informerSource = "kubernetes"
 
+// crashLogSource is the source of the last lines of a crashed run. They
+// are not watched: kwatch asks for them whenever the model shows a run
+// it has not read, so what it missed in a gap it reads right after.
+const crashLogSource = "crash-log"
+
 // lateStartDegradations are kwatch installed for the first time (or
 // restarted with its state lost) one minute and then a quarter, a half
 // and three quarters of the way after the first failure. Each start
@@ -62,6 +67,7 @@ func lateStart(
 		return nil
 	}
 	entries := restoreRelist(in.log.Entries[:i], at)
+	entries = append(entries, dateEdits(in.log.Entries[:i], at)...)
 	entries = append(entries, in.log.Entries[i:]...)
 	out := in.variant(family, label, edit{entries: entries, changed: i})
 	for j := range out {
@@ -129,13 +135,16 @@ func gapEntries(entries []replay.Entry, from, to time.Time) edit {
 // latest state of every object they changed during the gap, and the
 // removal of every object known before it that went away. Objects
 // that came and went inside the gap are never heard of, and the kinds
-// that are not informers have no relist.
+// that are not informers have no relist. An informer compares each
+// listed object with the one it cached before the gap, so what changed
+// in between is still told, once, when the watch is back (gapChanges).
 func gapRelist(
 	window []replay.Entry, seen map[inventory.EntityID]bool, at time.Time,
 ) []replay.Entry {
 	var informed []replay.Entry
 	for _, en := range window {
-		if en.Observation.Source == informerSource {
+		if en.Observation.Source == informerSource ||
+			en.Observation.Source == crashLogSource {
 			informed = append(informed, en)
 		}
 	}
@@ -160,7 +169,7 @@ func gapRelist(
 		obs.At = at
 		out = append(out, replay.Entry{At: at, Observation: obs})
 	}
-	return out
+	return append(out, gapChanges(informed, s, at)...)
 }
 
 // informerKinds are the kinds an informer lists in entries, sorted.

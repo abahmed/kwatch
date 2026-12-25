@@ -88,18 +88,21 @@ be typed exactly as set.
 Single sign-on is Pro and off by default. With none of it configured,
 the shared password and the API token work exactly as described above.
 It lets people sign in with the account they already have, shows who is
-signed in, and names them in kwatch's log. There are two ways, and you can
-use both:
+signed in, and names them in kwatch's log. You can use one of the first
+two ways, and the third beside it:
 
 - **OpenID Connect** (`dashboard.auth.oidc`): kwatch itself signs people
   in with Google, Microsoft Entra ID, Okta, Keycloak, Auth0, GitLab, Dex
   or any provider that speaks OpenID Connect.
+- **GitHub** (`dashboard.auth.github`): kwatch signs people in with a
+  GitHub App you register, and lets in members of your organizations or
+  teams.
 - **A proxy in front of kwatch** (`dashboard.auth.proxy`): your
   authenticating proxy (Cloudflare Access, Google IAP, an AWS load
   balancer, oauth2-proxy, Pomerium) signs people in and tells kwatch who
   they are.
 
-Either way, `dashboard.auth.allow` says who may see the dashboard: an
+In every case, `dashboard.auth.allow` says who may see the dashboard: an
 `emails` list, a `domains` list, a `groups` list. A person is let in when
 any entry matches. With single sign-on on and no rule, kwatch does not
 start and says so: with no rule nobody would be let in. Emails and domains
@@ -117,7 +120,7 @@ dashboard:
 ```
 
 Sign-in, sign-out and every refusal are logged with the person's email and
-the method (`oidc`, `proxy` or `password`), and a reason for a refusal:
+the method (`oidc`, `github`, `proxy` or `password`), and a reason for a refusal:
 `dashboard sign-in user="alice@example.com" method="oidc"`. A token, a code
 or a password is never logged. A person behind a proxy is logged once an
 hour, not on every request.
@@ -202,8 +205,9 @@ provider's check of `email_verified` still applies, but nothing says that
 the other claim is verified: authorize by `groups` in that case.
 
 `scopes` default to `openid`, `email`, `profile`. Providers send the
-groups only when asked: add `groups` (Okta, Keycloak, Dex) as the
-provider requires. `emailClaim`, `nameClaim` and `groupsClaim` rename the
+groups only when asked: add the `groups` scope for Okta and Dex. Keycloak
+sends them through a mapper on the client and refuses a scope it does not
+know (`invalid_scope` in kwatch's log). `emailClaim`, `nameClaim` and `groupsClaim` rename the
 claims read (defaults `email`, `name`, `groups`).
 
 **Groups and Entra ID.** Microsoft Entra ID sends at most 200 groups; for a
@@ -233,15 +237,55 @@ allow: {groups: ["<group-object-id>"]}
 # Okta (add a Groups claim to the ID token in the authorization server)
 oidc: {issuer: https://example.okta.com, name: Okta, clientID: <id>, scopes: [openid, email, profile, groups]}
 
-# Keycloak (add a "Group Membership" mapper, claim name groups)
-oidc: {issuer: https://keycloak.example.com/realms/ops, name: Keycloak, clientID: kwatch, scopes: [openid, email, profile, groups]}
+# Keycloak (add a "Group Membership" mapper to the client, claim name
+# groups, "Full group path" off; no groups scope)
+oidc: {issuer: https://keycloak.example.com/realms/ops, name: Keycloak, clientID: kwatch}
 
-# Dex in front of GitHub (Dex lists organisations and teams as groups)
-oidc: {issuer: https://dex.example.com, name: GitHub, clientID: kwatch, scopes: [openid, email, profile, groups]}
+# Dex
+oidc: {issuer: https://dex.example.com, name: Example, clientID: kwatch, scopes: [openid, email, profile, groups]}
 ```
 
 Auth0 (`https://<tenant>.auth0.com/`), GitLab (`https://gitlab.com`) and
 others work the same way: their issuer, client ID and secret.
+
+### GitHub
+
+1. Register a GitHub App in your organization's settings (Developer
+   settings, GitHub Apps). Its homepage is the address people reach kwatch
+   at, and its callback URL is that address plus `/auth/github/callback`.
+   Turn the webhook off.
+2. Give it two read-only permissions: the organization permission
+   **Members** and the account permission **Email addresses**. It needs no
+   repository permission.
+3. Install the app on your organization, so that GitHub confirms who is a
+   member.
+4. Generate a client secret, put it in a Secret, and configure kwatch:
+
+```yaml
+dashboard:
+  auth:
+    allow:
+      groups: [acme, acme/platform]  # an organization, or one of its teams
+    github:
+      enabled: true
+      clientID: Iv23example
+      clientSecret: ${file:/var/run/secrets/kwatch-dashboard-github/client-secret}
+      redirectURL: https://kwatch.example.com/auth/github/callback
+```
+
+With the Helm chart, give `dashboard.auth.github.existingSecret` (and
+`secretKey`, default `client-secret`) instead of `clientSecret`; without
+it, `KWATCH_DASHBOARD_GITHUB_CLIENT_SECRET` works too. For GitHub
+Enterprise set `url: https://github.example.com`.
+
+A team is written by its slug, the last part of its page's address. The
+`emails` and `domains` rules match any address GitHub has verified for the
+account, so a work address counts even when it is not the primary one.
+kwatch asks GitHub about the organizations and teams of your rules only,
+revokes the person's token right after the sign-in, and never keeps it.
+Membership is read at sign-in: someone who leaves the organization keeps
+access until their session ends, so set `dashboard.auth.sessionLifetime`
+to bound that. After adding a group rule, people it lets in sign in again.
 
 ### A proxy in front of kwatch
 
@@ -414,8 +458,11 @@ stay on screen until closed. They are for confirmed issues only: an
 issue still settling is told once it is confirmed, and one that settles
 before alerting is never told, neither new nor resolved. With browser
 alerts off a tab reads nothing for them. **Send a test notification** checks the
-path. Signing out, turning them off, 30 days unseen or a new password
-stops them; at most 100 browsers are kept. A service worker (`/sw.js`)
+path. They last as long as the sign-in: signing out, the end of the
+session (`dashboard.sessionLifetime`, 12 hours by default), a person the
+single sign-on rules no longer let in, turning them off or a new password
+stops them, and the next sign-in in that browser starts them again. At
+most 100 browsers are kept. A service worker (`/sw.js`)
 shows them and caches nothing. On an iPhone or iPad, Safari shows
 notifications only for a page added to the Home Screen: in a Safari tab
 the button says "On iPhone: Share → Add to Home Screen, open kwatch from

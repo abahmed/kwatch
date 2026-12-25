@@ -3,6 +3,7 @@ package kube_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -109,6 +110,34 @@ func TestProbeLogRoundSkipsUnansweredAndStoppedProbes(t *testing.T) {
 
 	assert.Empty(t, r.current.reads)
 	assert.Empty(t, r.submitted)
+}
+
+func TestProbeLogRoundReadsAProgramThatNeverListens(t *testing.T) {
+	for _, message := range []string{refusedProbe,
+		strings.Replace(refusedProbe, "Readiness", "Startup", 1)} {
+		r := newProbeRig(t)
+		id := r.failing(t, "p1", "running", message)
+		r.apply(t, id, map[string]inventory.Value{
+			kube.AttrState: inventory.Text("running"),
+			kube.AttrReady: inventory.Bool(false)})
+		r.round.Round(context.Background())
+		assert.Equal(t, []inventory.EntityID{id}, r.current.reads)
+	}
+}
+
+func TestProbeLogRoundReadsAnInitContainerThatHangs(t *testing.T) {
+	r := newProbeRig(t)
+	id := kube.ContainerID(testNamespace, "p1", "wait")
+	r.apply(t, id, map[string]inventory.Value{
+		kube.AttrState:     inventory.Text("running"),
+		kube.AttrInit:      inventory.Bool(true),
+		kube.AttrStartedAt: inventory.Time(fixedTime())})
+	ctx := context.Background()
+	r.round.Round(ctx)
+	assert.Empty(t, r.current.reads, "an init container may take a while")
+	r.now = fixedTime().Add(3 * time.Minute)
+	r.round.Round(ctx)
+	assert.Equal(t, []inventory.EntityID{id}, r.current.reads)
 }
 
 func TestProbeLogRoundRereadsOnlyAfterTheInterval(t *testing.T) {

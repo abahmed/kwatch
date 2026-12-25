@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-node-disk-stalled",
+  "description": "Requests are slow while the node of the pods stalls on disk IO.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2
+}

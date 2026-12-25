@@ -53,7 +53,8 @@ func linkObservation(o inventory.Observation) bool {
 func linksOf(r inventory.Reader, o inventory.Observation) []heldLink {
 	if o.Kind == inventory.Observed {
 		if usingKinds[o.Entity.Kind] {
-			return workloadCalls(r, o.Entity)
+			return append(workloadCalls(r, o.Entity),
+				backedServices(r, o.Entity)...)
 		}
 		return selectedWorkloads(r, o.Entity)
 	}
@@ -128,4 +129,19 @@ func parseWorkloadSelector(
 	}
 	selector, err := labels.Parse(text)
 	return selector, err == nil && !selector.Empty()
+}
+
+// backedServices are the Services whose selector matches the pod
+// template of the workload: an edit of its labels can end that.
+func backedServices(r inventory.Reader, id inventory.EntityID) []heldLink {
+	workload, ok := r.Entity(id)
+	if !ok {
+		return nil
+	}
+	var out []heldLink
+	for _, service := range ServicesSelecting(r, workload) {
+		out = append(out, heldLink{from: id, rel: inventory.Backs,
+			to: service})
+	}
+	return out
 }

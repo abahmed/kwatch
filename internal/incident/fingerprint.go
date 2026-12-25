@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
-	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -95,81 +94,6 @@ func fingerprint(p *Incident) string {
 	return hex.EncodeToString(sum[:hashBytes])
 }
 
-// restatedOnce is restated as it was decided when the reason was first
-// remembered: what clears later (a condition the repeat confirmed) must
-// not turn the repeat into news, nor an improvement into an update.
-func restatedOnce(p *Incident, reason string) bool {
-	if again, ok := p.rootReasons[reason]; ok {
-		return again
-	}
-	return restated(p, reason)
-}
-
-// restated reports a reason that only repeats, at a later stage, what
-// p already says. A workload whose Service has no endpoints is not
-// serving, and people were told so; learning that its pods run but never
-// become ready adds a stage to that story, not a new problem.
-//
-// A workload that is merely unavailable is different: "never became
-// healthy" after minutes of waiting is a milestone of its own, so only
-// the Service's word restates it.
-func restated(p *Incident, reason string) bool {
-	if strings.HasPrefix(reason, reasons.UnusualEventPrefix) {
-		return eventRestated(p, reason)
-	}
-	if reason != reasons.WorkloadNeverReady || neverHealthy(p) {
-		return false
-	}
-	for key, s := range p.Members {
-		if !s.Advisory && notReadyTold[key.Reason] {
-			return true
-		}
-	}
-	return false
-}
-
-// neverHealthy reports a workload whose first rollout never became
-// healthy: that it never worked since it was created is news of its own
-// (compose/first_rollout.go), unlike a workload that stopped being ready.
-func neverHealthy(p *Incident) bool {
-	for key, s := range p.Members {
-		if key.Reason != reasons.WorkloadNeverReady {
-			continue
-		}
-		for _, e := range s.Evidence {
-			if e.Label == detection.EvidenceNeverHealthy {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// notReadyTold are findings that already say the workload's pods are not
-// ready: learning later that they run but never got ready says nothing
-// new (WorkloadNeverReady).
-var notReadyTold = map[string]bool{
-	reasons.ServiceNoEndpoints:   true,
-	reasons.ReadinessProbeFailed: true,
-	reasons.ContainersNotReady:   true,
-}
-
-// eventRestated reports a repeated Warning event on the root
-// (UnusualEvent.*) while the root has a failing finding of its own, such
-// as a condition that is not ready: the repeat only confirms what the
-// incident already says. It never counts by itself, so the event's
-// window opening or closing sends nothing either.
-func eventRestated(p *Incident, reason string) bool {
-	for key, s := range p.Members {
-		if key.Entity == p.Root && key.Reason != reason && !s.Advisory &&
-			!s.Symptom &&
-			!strings.HasPrefix(key.Reason, reasons.UnusualEventPrefix) {
-			return true
-		}
-	}
-	return false
-}
-
 // causeIdentity names the cause (causeOwnIdentity) and, while it only
 // ties with the root a listing told (tiedWithTold), that tie. The tie
 // is appended only then, so other fingerprints stay as persisted.
@@ -184,7 +108,8 @@ func causeIdentity(p *Incident) string {
 // causeOwnIdentity names the cause by rule, blamed entity, the reasons of
 // the root's own findings and the blamed change.
 //
-// A cause that blames the incident's own root and no change tells the
+// A cause that blames the incident's own root and no change, or only that
+// the root was created (blamesBirth), tells the
 // reader nothing the fingerprint does not already hold, except root
 // findings that are not members: the root and its member reasons count on
 // their own. Only those extra findings name it, so a cause appearing for
@@ -202,12 +127,13 @@ func causeOwnIdentity(p *Incident) string {
 		return "chain:" + strings.Join(
 			notOfRoot(p, seenReasons(p.seenCauseFindings(c))), ",")
 	}
-	if c.Root == p.Root && change == "" {
+	if c.Root == p.Root && change == "" || p.blamesBirth(c) {
 		return strings.Join(p.extraRootFindings(c), ",")
 	}
 	return strings.Join([]string{
 		c.Rule, c.Root.String(),
-		strings.Join(p.seenCauseFindings(c), ","), change,
+		strings.Join(p.unsaidFindings(p.seenCauseFindings(c)), ","),
+		change,
 	}, ";")
 }
 

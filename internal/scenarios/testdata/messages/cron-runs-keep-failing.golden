@@ -2,7 +2,7 @@
 🟠 Cron job stats-rollup in ops (prod-eu-1) is failing: exited with code 1. Cause not found yet: its registry is healthy and unchanged. It fails with "panic: rollup table is locked".
 Related alerts: 3 failed pods
 To see the pod's state and events, run kubectl describe pod stats-rollup-292510-a -n ops
-🟠 Cron job stats-rollup in ops (prod-eu-1) is failing: exited with code 1.
+🟠 Cron job stats-rollup in ops (prod-eu-1) is failing: exited with code 1. It fails with "panic: rollup table is locked".
 | 🟠 Cron job **stats-rollup** in **ops** (**prod-eu-1**) is failing: exited with code 1.
 | Cause not found yet: its registry is healthy and unchanged.
 | It fails with `panic: rollup table is locked`.
@@ -16,8 +16,3 @@ To see the pod's state and events, run kubectl describe pod stats-rollup-292510-
 🟠 Cron job stats-rollup in ops (prod-eu-1) now has a last run that failed less than a minute ago: it ran out of retries.
 | 🟠 Cron job **stats-rollup** in **ops** (**prod-eu-1**) now has a last run that failed less than a minute ago: it ran out of retries.
 | Its last run, job **stats-rollup-292510**, failed after 3 pod failures.
-11:30:01 material change
-🟠 Cron job stats-rollup in ops (prod-eu-1) is now failing: the last 3 scheduled runs failed. Its last run, job stats-rollup-292511, failed after 3 pod failures.
-🟠 Cron job stats-rollup in ops (prod-eu-1) is now failing: the last 3 scheduled runs failed.
-| 🟠 Cron job **stats-rollup** in **ops** (**prod-eu-1**) is now failing: the last 3 scheduled runs failed.
-| Its last run, job **stats-rollup-292511**, failed after 3 pod failures.

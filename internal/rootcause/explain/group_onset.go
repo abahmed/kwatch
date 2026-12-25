@@ -44,10 +44,10 @@ func (v *view) workloadOnset(workload inventory.EntityID) timeValue {
 	return onset
 }
 
-// groupRefusal is why a zone or node pool reached through r may not
-// explain effect, or "" when it may (throughHealthyNode,
-// groupBeganLate).
-func (v *view) groupRefusal(
+// reachRefusal is why a cause reached through r may not explain effect,
+// or "" when it may (throughHealthyNode, groupBeganLate,
+// throughUnrelatedGate).
+func (v *view) reachRefusal(
 	r reach, effect inventory.EntityID, cause state,
 ) string {
 	switch {
@@ -57,6 +57,9 @@ func (v *view) groupRefusal(
 	case v.groupBeganLate(r.id, effect):
 		return "it began after the workload of " + effect.String() +
 			" was already failing"
+	case v.throughUnrelatedGate(r, effect):
+		return "what stopped " + effect.String() +
+			" is not what lies between them"
 	}
 	return ""
 }

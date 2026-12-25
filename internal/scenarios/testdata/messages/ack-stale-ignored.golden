@@ -1,13 +1,16 @@
 10:03:05 settled
-🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving. Its last run lasted ten seconds. Fix: change the image of container app in deployment/service-b. To see the rollout state, run kubectl rollout status deployment/service-b -n shop
+🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving. Only change in revision 2: image registry.example.com/service-b:2.2 → registry.example.com/service-b:2.3; pods crash-looping since. Its last run lasted ten seconds. Fix: change the image of container app in deployment/service-b. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/service-b -n shop --to-revision=1
+Proof: the previous revision ran healthy for 61 minutes before the change.
 🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start; the previous version (service-b:2.2) is still serving.
 | 🟠 **service-b** in **shop** (**prod-eu-1**): the new version (service-b:2.3) can't start (it stops at start with `panic: missing key DB_PASSWORD_V2`); the previous version (service-b:2.2) is still serving.
+| Only change in revision 2: image registry.example.com/service-b:2.2 → registry.example.com/service-b:2.3; pods crash-looping since.
 | Its last run lasted ten seconds.
 | Fix: change the image of container app in deployment/service-b.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/service-b -n shop
+| kubectl rollout undo deployment/service-b -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 61 minutes before the change.*
 10:33:05 digest
 🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for one day now. Not urgent: kwatch alerts on its own if it gets worse.
 🟡 kwatch summary (prod-eu-1): one problem still open.
@@ -51,10 +54,10 @@
 | **Ongoing**
 | - **service-b** in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB\_PASSWORD\_V2"); the previous version (service-b:2.2) is still serving; still failing, for six days now
 10:03:05 still open
-🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for seven days now. Its last run lasted ten seconds.
+🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for seven days now. Only change in revision 2: image registry.example.com/service-b:2.2 → registry.example.com/service-b:2.3; pods crash-looping since.
 🟠 service-b in shop (prod-eu-1): the new version (service-b:2.3) can't start; the previous version (service-b:2.2) is still serving; still failing, for seven days now.
 | 🟠 **service-b** in **shop** (**prod-eu-1**): the new version (service-b:2.3) can't start (it stops at start with `panic: missing key DB_PASSWORD_V2`); the previous version (service-b:2.2) is still serving; still failing, for seven days now.
-| Its last run lasted ten seconds.
+| Only change in revision 2: image registry.example.com/service-b:2.2 → registry.example.com/service-b:2.3; pods crash-looping since.
 10:33:05 digest
 🟡 kwatch summary (prod-eu-1): one problem still open. service-b in shop: the new version (service-b:2.3) can't start (it stops at start with "panic: missing key DB_PASSWORD_V2"); the previous version (service-b:2.2) is still serving; still failing, for eight days now. Not urgent: kwatch alerts on its own if it gets worse.
 🟡 kwatch summary (prod-eu-1): one problem still open.

@@ -2,9 +2,11 @@ package explain
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -28,17 +30,6 @@ type missingRef struct {
 
 // maxMissingRefs bounds the missing Services checked for one pod.
 const maxMissingRefs = 3
-
-// lookupFailures find the host a failed name lookup names, in
-// lower-case text: Go's resolver, Node's getaddrinfo and Java's
-// UnknownHostException. Group 1 is the host.
-var lookupFailures = []*regexp.Regexp{
-	regexp.MustCompile(`lookup ([a-z0-9][a-z0-9.-]*[a-z0-9])` +
-		`(?: on \S+)?: no such host`),
-	regexp.MustCompile(`getaddrinfo (?:enotfound|eai_again) ` +
-		`([a-z0-9][a-z0-9.-]*[a-z0-9])`),
-	regexp.MustCompile(`unknownhostexception: ([a-z0-9][a-z0-9.-]*[a-z0-9])`),
-}
 
 // missingServiceRows say that a Service the failing pods name, and
 // that does not exist, explains them. The row for a quoted lookup is
@@ -132,8 +123,7 @@ func (v *view) missingRefs(pod inventory.EntityID) []missingRef {
 // temporaryLookup matches a lookup that got no answer, in lower-case
 // text: the resolver was unreachable or failed, so it did not say the
 // name does not exist.
-var temporaryLookup = regexp.MustCompile(`eai_again|temporary failure in ` +
-	`name resolution|server misbehaving|i/o timeout`)
+var temporaryLookup = regexp.MustCompile(failtext.NoAnswer + `|i/o timeout`)
 
 // lookupUnanswered reports that a name in the pod's configuration is not
 // shown to be missing: cluster DNS fails, so every lookup fails whether
@@ -232,9 +222,11 @@ func (v *view) quotedMissing(pod inventory.EntityID) []missingRef {
 	return out
 }
 
-// dnsUnwell reports a cluster DNS that fails itself, by its own finding
-// or by its servers': lookups fail then whether the name exists or not,
-// and the DNS rows are the better cause. pod depends on the answer.
+// dnsUnwell reports a cluster DNS that fails itself, by its own finding,
+// by its servers' or because a server is not ready: a server may be down
+// before its failure has lasted long enough to be a finding. Lookups fail
+// then whether the name exists or not, and the DNS rows are the better
+// cause. pod depends on the answer.
 func (v *view) dnsUnwell(pod inventory.EntityID) bool {
 	v.gate(pod, kube.ClusterDNS)
 	if v.failing(kube.ClusterDNS) {
@@ -245,12 +237,18 @@ func (v *view) dnsUnwell(pod inventory.EntityID) bool {
 			return true
 		}
 	}
-	return false
+	return slices.ContainsFunc(kube.DNSServerPods(v.s.Model),
+		func(server inventory.EntityID) bool {
+			ready, known := v.s.Model.Attribute(server, kube.AttrReady)
+			isReady, _ := ready.Value.AsBool()
+			return known && !isReady
+		})
 }
 
 // lookedUpHost is the host a failed name lookup names, or "".
 func lookedUpHost(lower string) string {
-	return firstNameIn(lower, lookupFailures...)
+	host, _ := failtext.Lookup(lower)
+	return host
 }
 
 // errorLines are the error texts of a failing pod and its containers:
@@ -289,8 +287,10 @@ func scoreMissingCall(v *view, c *candidate) outcome {
 		}
 		// A workload that changed inside the window may have been given
 		// the name by that change: the change is the better cause, and
-		// it says what it set.
-		if len(v.changesOf(rootcause.TopOwner(v.s.Model, unit))) > 0 {
+		// it says what it set. A Service deleted after that change was
+		// there for it.
+		if v.changedSinceDeletion(rootcause.TopOwner(v.s.Model, unit),
+			c.id) {
 			return outcome{veto: "the workload changed shortly " +
 				"before, and the change explains the name"}
 		}
@@ -308,6 +308,18 @@ func scoreMissingCall(v *view, c *candidate) outcome {
 	return outcome{weight: MissingCallWeight,
 		code: rootcause.ProofMissingCall, count: port, fields: fields,
 		text: "the pods call a Service that does not exist"}
+}
+
+// changedSinceDeletion reports a workload that changed inside the window,
+// and not before service was deleted.
+func (v *view) changedSinceDeletion(
+	workload, service inventory.EntityID,
+) bool {
+	deleted, _ := v.deletedAt(service)
+	return slices.ContainsFunc(v.changesOf(workload),
+		func(change inventory.Change) bool {
+			return !change.At.Before(deleted)
+		})
 }
 
 // MissingCallWeight is the support a missing called Service gets from
@@ -341,7 +353,6 @@ var initWaitRows = []Row{
 			Modes: []detection.Mode{detection.ModeInitWaiting}},
 		Prior: 0.65,
 	},
-	initWaitBackendsRow,
 }
 
 // initWaitHops lead from an init container to the Services its own

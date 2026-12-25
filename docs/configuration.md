@@ -257,6 +257,32 @@ every node on that port. It needs `get` on `nodes/stats` and `nodes/metrics`;
 to TCP 10250 on the nodes (the chart's opt-in policy does this through
 `networkPolicy.kubeletPort` and `networkPolicy.kubeletCIDRs`).
 
+### 🔎 What kwatch reads by itself
+
+These need no setting and nothing to install. Each is used when it is there
+and silent when it is not; a read that is refused or blocked drops only the
+findings that need it.
+
+| Source | What kwatch learns from it |
+|:---|---|
+| kube-proxy's health page on every node (TCP 10256) | A node whose kube-proxy stopped or no longer updates its rules, where later Service changes are lost |
+| Metrics of the cluster DNS pods (TCP 9153) | Slow answers, `SERVFAIL` rates, and a resolver DNS forwards to that is slow or fails its health check |
+| Metrics of ingress and gateway pods (ingress-nginx, Traefik, Istio and Envoy Gateway) | How many requests to a Service fail and how long they take. Failed requests become an alert only when no pod is behind the Service, or when they began right after the gateway's configuration was edited |
+| Metrics of databases, caches and queues: the exporters of MySQL, PostgreSQL, Redis, MongoDB and Kafka, and RabbitMQ's own page | Why a store turns its callers away: it is read-only, or its connections or memory are used up, a save or replica link failed, or publishers are held back. It raises no alert by itself; it is used only when a caller fails with that same refusal |
+| Routes in the ConfigMap of a gateway run as a plain workload (nginx, HAProxy, Caddy, Spring Cloud Gateway) | Which Services the gateway sends traffic to, so a routed workload at zero replicas is reported as one behind an Ingress is. Only the Service names are kept |
+| Policies of Istio, Linkerd and Cilium | Whether a written rule denies a call that fails. Only a rule that denies that exact call is named; anything kwatch cannot decide is left out |
+| KEDA triggers, and queue names in plain environment values and flags | Which queue a workload reads, so its backlog can be looked up in the metrics backend below |
+
+When a call to a Service fails, kwatch also tests the path to it once from its
+own Pod: the name, the Service's address, and up to four of its Ready pods.
+Each test is one DNS lookup or one TCP connection that sends nothing. It is
+skipped when a NetworkPolicy restricts one of those pods, or when the Service
+has the `kwatch.dev/skip-probe: "true"` annotation.
+
+With a NetworkPolicy of your own, allow egress to TCP 10256 on the nodes (the
+chart's policy does this through `networkPolicy.kubeProxyHealthPort`) and to
+the metrics ports of your gateway and exporter pods.
+
 ## 💓 Health checks
 
 Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. These five
@@ -320,6 +346,8 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_delivery_digest_skipped_total` | counter | none | Overflow digests not sent because the provider skips plain messages |
 | `kwatch_delivery_queue_depth` | gauge | `provider` = configured provider name | Jobs waiting in that provider's delivery queue |
 | `kwatch_delivery_outbox_depth` | gauge | none | Persisted delivery jobs not yet delivered or given up |
+| `kwatch_standbys_synced` | gauge | none | Standby replicas that have the whole state; 0 on a standby |
+| `kwatch_delivery_unconfirmed_total` | counter | none | Notifications sent before a connected standby confirmed them |
 | `kwatch_delivery_deferred_total` | counter | none | Jobs left in the outbox at shutdown for the next session |
 | `kwatch_tracker_untracked_total` | counter | none | Issue creates whose response did not name the new issue, so the issue cannot be closed on resolve |
 | `kwatch_pipeline_decision_lag_seconds` | histogram | none | Time from an observation batch being submitted until its decisions are applied |
@@ -501,6 +529,7 @@ reported as `component_failed`.
 | `persistence_restore_failed` | Saved state could not be read back, for example the delivery outbox |
 | `persistence_write_failed` | Saved state could not be written; reported by the `usage-history` component (the container usage history) and the delivery outbox |
 | `trail_restore_failed` | The saved send trail ("Who was told") could not be read back; reported by the `delivery-outbox` component |
+| `standby_missing` | Standby replicas are configured and none has a full copy of the state; reported by the `standby` component |
 | `storage_reset` | The state file had another schema version with no migration, failed its migration or was unreadable, and was set aside as `state.db.corrupt` and recreated |
 | `storage_over_cap` | Data that is never evicted keeps the state store over its size cap |
 | `provider_unavailable` | The `provider-<name>` component could not reach its provider (transient failures; the job stays queued) |
@@ -702,6 +731,10 @@ each only when the backend returned something:
   blames it. A signal that was already high before the incident, or a
   backend with no such metric, changes nothing: no backend never lowers a
   confidence. At most 2 workloads and 16 queries per investigation.
+- **Queue backlog, from metrics.** For a workload whose configuration or
+  KEDA trigger names a queue, topic or consumer group: the messages waiting,
+  those not acknowledged and the number of consumers. It reads
+  kafka_exporter, Burrow and the RabbitMQ Prometheus plugin.
 - **Logs, from the log backend.** The lines of an incident's pods in the
   10 minutes before it opened and the 2 after, for pods kwatch can no
   longer read: the pod is gone and no lines were kept of its failed runs,

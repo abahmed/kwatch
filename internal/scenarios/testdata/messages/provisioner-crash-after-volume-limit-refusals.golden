@@ -1,9 +1,13 @@
 11:02:15 settled
-🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes.
+🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes. Kubernetes says "…rpc error: code = ResourceExhausted desc = maximum number of volumes (250) in the account is reached".
 Related alerts: 1 volume alert
 To see why the volume claim is not usable, run kubectl describe pvc orders-db -n data
-🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes.
+🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes. Kubernetes says "…rpc error: code = ResourceExhausted desc = maximum number of volumes (250) in the…".
 | 🟠 Volume claim **orders-db** in **data** (**prod-eu-1**) has been waiting for a volume for two minutes.
+| Kubernetes says
+| ```
+| …rpc error: code = ResourceExhausted desc = maximum number of volumes (250) in the account is reached
+| ```
 | Related alerts: 1 volume alert
 | To see why the volume claim is not usable, run
 | ```
@@ -11,7 +15,7 @@ To see why the volume claim is not usable, run kubectl describe pvc orders-db -n
 | ```
 11:04:15 settled
 🟠 ebs-csi-controller in kube-system (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "leader election lost". Its last run lasted ten seconds; two restarts since its pod was created two hours ago. To read the output of the last crash, run kubectl logs deploy/ebs-csi-controller -c app -n kube-system --previous
-🟠 ebs-csi-controller in kube-system (prod-eu-1) keeps crashing.
+🟠 ebs-csi-controller in kube-system (prod-eu-1) keeps crashing. It fails with "leader election lost".
 | 🟠 **ebs-csi-controller** in **kube-system** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `leader election lost`.

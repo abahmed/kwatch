@@ -63,11 +63,11 @@ func (m *Mirror[T]) Replace(items map[string]Item[T]) (Diff, error) {
 	}
 	var diff Diff
 	var after uint64
-	err = m.keyed.store.update(func(tx *bolt.Tx) error {
+	err = m.keyed.store.update(func(tx writeTx) error {
 		bucket := tx.Bucket([]byte(m.keyed.bucket))
 		onDisk := m.written
 		if !m.known || gen.Load() != m.gen {
-			onDisk = m.keyed.store.digestsOf(bucket)
+			onDisk = m.keyed.store.digestsOf(bucket.b)
 		}
 		var err error
 		diff, err = applyDiff(bucket, onDisk, encoded, next)
@@ -138,7 +138,7 @@ func (f *file) digestsOf(bucket *bolt.Bucket) map[string]digest {
 // applyDiff writes the keys of encoded whose digest differs from onDisk
 // and deletes the keys of onDisk that next does not hold.
 func applyDiff(
-	bucket *bolt.Bucket, onDisk map[string]digest,
+	bucket writeBucket, onDisk map[string]digest,
 	encoded map[string][]byte, next map[string]digest,
 ) (Diff, error) {
 	var diff Diff

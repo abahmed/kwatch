@@ -1,0 +1,10 @@
+{
+  "name": "cluster-dns-answers-servfail",
+  "description": "A third of the lookups end in SERVFAIL.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

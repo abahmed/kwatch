@@ -118,7 +118,7 @@ func dictionaryOutcome(
 	v := newView(newFixture(t).snapshot())
 	c := &candidate{id: inventory.CoreID(kind, "shop", "obj")}
 	for _, class := range errorClasses {
-		if hasMarker(text, class.markers) {
+		if class.describes(text) {
 			return v.classOutcome(class, c)
 		}
 	}

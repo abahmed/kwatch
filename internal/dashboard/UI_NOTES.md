@@ -633,7 +633,9 @@ it "Not watching for about 5 min in the last 24 hours." from the
 stop (`self.restarts[].stoppedAt`) and the next start, cut to the day;
 restarts with no stop time, such as a crash, are not guessed and the page
 says how many it left out, `gapUnknown`; the green verdict repeats it
-when it is 15 min or more), the **Heartbeat** row (`kwatch.heartbeat`,
+when it is 15 min or more), the **Standby** row (`kwatch.standbys`: how many
+standbys have everything on disk and could take over now, amber when
+none; absent when the chart runs none), the **Heartbeat** row (`kwatch.heartbeat`,
 words in `KW.TERMS.heartbeat`: pinging with the interval and last ping,
 failing with why and since when (amber), waiting, not set up with the
 setting to use, or, for `pro_only`, watching the pod from outside;

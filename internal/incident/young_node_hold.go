@@ -184,8 +184,12 @@ func podFailingNow(model inventory.Reader, pod inventory.EntityID) bool {
 // releaseYoung attaches the held findings whose nodes are no longer
 // new, and every held finding whose cause now has an open incident. A
 // finding that cleared meanwhile was dropped by detach. The record stays
-// until attach has run, so the finding is not held a second time.
+// until attach has run, so the finding is not held a second time. The
+// incidents are refreshed here: a tier is only computed there, and on a
+// quiet cluster no Apply follows to do it, so the failure would stay
+// silent.
 func (m *Manager) releaseYoung(now time.Time) {
+	released := false
 	for _, key := range m.youngKeys() {
 		// Attaching one may release others (releaseYoungFor).
 		h, held := m.churn.young[key]
@@ -198,6 +202,10 @@ func (m *Manager) releaseYoung(now time.Time) {
 		}
 		m.attach(now, h.finding, h.where)
 		delete(m.churn.young, key)
+		released = true
+	}
+	if released {
+		m.refresh(m.model, now)
 	}
 }
 

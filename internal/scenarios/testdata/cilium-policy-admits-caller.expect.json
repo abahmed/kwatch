@@ -1,0 +1,10 @@
+{
+  "name": "cilium-policy-admits-caller",
+  "description": "The new CiliumNetworkPolicy admits web; its connect timeouts are not the policy's.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "ciliumnetworkpolicy.cilium.io/shop/payments-ingress"
+  ]
+}

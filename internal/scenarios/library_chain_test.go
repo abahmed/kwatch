@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"strconv"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -36,7 +37,8 @@ func chainTierOf(c *cluster, name string, replicas int32, callee string,
 	if callee != "" {
 		configTemplate(w, func(spec *corev1.PodSpec) {
 			spec.Containers[0].Env = []corev1.EnvVar{{
-				Name: "DATABASE_URL", Value: "tcp://" + c.n(callee) + ":5432",
+				Name: "DATABASE_URL", Value: "tcp://" + c.n(callee) + ":" +
+					strconv.Itoa(int(chainPort(callee))),
 			}}
 		})
 	}
@@ -47,9 +49,17 @@ func chainTierOf(c *cluster, name string, replicas int32, callee string,
 		tier.pods = append(tier.pods, w.pod(i, "n1"))
 	}
 	c.list(clusterObjects(tier.pods)...)
-	c.list(clusterService(c, "shop", name, 8080),
+	c.list(clusterService(c, "shop", name, chainPort(name)),
 		trafficSlice(c, name, tier.pods...))
 	return tier
+}
+
+// chainPort is the port the Service of a tier serves.
+func chainPort(name string) int32 {
+	if name == "postgres" {
+		return 5432
+	}
+	return 8080
 }
 
 // clusterObjects widens pods to the objects c.list takes.

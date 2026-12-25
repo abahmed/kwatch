@@ -1,0 +1,11 @@
+11:01:45 settled
+🟠 worker in jobs (prod-eu-1) can't finish starting: its startup check answers HTTP 503. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in jobs: worker was created at 11:00 UTC. It has no readiness probe, so Kubernetes sends it traffic while the container runs. To read the output of the last crash, run kubectl logs deploy/worker -c app -n jobs --previous
+🟠 worker in jobs (prod-eu-1) can't finish starting: its startup check answers HTTP 503.
+| 🟠 **worker** in **jobs** (**prod-eu-1**) can't finish starting: its startup check answers HTTP 503.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| In the last 30 minutes in jobs: **worker** was created at 11:00 UTC.
+| It has no readiness probe, so Kubernetes sends it traffic while the container runs.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/worker -c app -n jobs --previous
+| ```

@@ -1,0 +1,12 @@
+{
+  "name": "caller-finds-no-instance-one-parked-long-ago",
+  "description": "A new caller's load balancer finds no instance of a service it does not name; the one Deployment at zero replicas was parked long ago.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/orders"
+  ],
+  "tail": "10m0s"
+}

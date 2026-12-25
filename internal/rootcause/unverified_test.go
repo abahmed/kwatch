@@ -61,4 +61,7 @@ func TestMergeUnverifiedSortsAndDropsDuplicatesAndBlanks(t *testing.T) {
 	assert.Equal(t,
 		[]string{"config maps in shop", "nodes", "secrets in shop"}, got)
 	assert.Nil(t, MergeUnverified(nil, []string{""}))
+	assert.Equal(t, []string{"config maps", "secrets in shop"},
+		MergeUnverified([]string{"config maps in shop", "config maps",
+			"secrets in shop"}))
 }

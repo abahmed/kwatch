@@ -1,0 +1,8 @@
+{
+  "name": "kube-proxy-stopped-on-one-node",
+  "description": "kube-proxy stopped on n1 and answers on the other nodes.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 1,
+  "tail": "10m0s"
+}

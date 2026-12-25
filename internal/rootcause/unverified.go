@@ -1,6 +1,7 @@
 package rootcause
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -40,6 +41,31 @@ func UnverifiedScope(id inventory.EntityID) string {
 	return unverifiedKind(id.Kind, id.Namespace)
 }
 
+// noReports starts the name of objects kwatch saw fail and can no longer
+// observe, unlike a kind it could not see to begin with.
+const noReports = "no new reports on "
+
+// NoReportsOn names the objects of id's kind and namespace as ones whose
+// watch does not get through now.
+func NoReportsOn(id inventory.EntityID) string {
+	return noReports + UnverifiedScope(id)
+}
+
+// IsNoReports reports a name NoReportsOn made.
+func IsNoReports(name string) bool {
+	return strings.HasPrefix(name, noReports)
+}
+
+// NoReportsScope is the objects a NoReportsOn name is about, "" for any
+// other name.
+func NoReportsScope(name string) string {
+	scope, ok := strings.CutPrefix(name, noReports)
+	if !ok {
+		return ""
+	}
+	return scope
+}
+
 func unverifiedKind(kind inventory.Kind, namespace string) string {
 	name, ok := kindPlurals[kind]
 	if !ok {
@@ -68,6 +94,7 @@ func pluralOf(name string) string {
 }
 
 // MergeUnverified returns the names sorted and without duplicates, or nil.
+// A kind unreadable everywhere covers the same kind in a namespace.
 func MergeUnverified(names ...[]string) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -79,6 +106,10 @@ func MergeUnverified(names ...[]string) []string {
 			}
 		}
 	}
+	out = slices.DeleteFunc(out, func(name string) bool {
+		kind, _, scoped := strings.Cut(name, " in ")
+		return scoped && seen[kind]
+	})
 	sort.Strings(out)
 	return out
 }

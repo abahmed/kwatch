@@ -28,7 +28,7 @@ func TestLateStartBlamesAnEditMadeBeforeStart(t *testing.T) {
 		}
 		log, e, base := replayScenario(t, s.dir, s.name)
 		owners := ownershipOf(log)
-		for _, d := range degradationsOf(log, e) {
+		for _, d := range degradationsOf(log, e, base) {
 			if d.family != "late-start" {
 				continue
 			}

@@ -1,0 +1,8 @@
+10:04:15 settled
+🟠 orders in shop (prod-eu-1) is scaled to 0 (since before kwatch started) but Ingress shop/shop still routes traffic to it via Service orders. To see the object's state and events, run kubectl describe deployment orders -n shop
+🟠 orders in shop (prod-eu-1) is scaled to 0 (since before kwatch started) but Ingress shop/shop still routes traffic to it via Service orders.
+| 🟠 **orders** in **shop** (**prod-eu-1**) is scaled to 0 (since before kwatch started) but Ingress shop/shop still routes traffic to it via Service **orders**.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment orders -n shop
+| ```

@@ -54,7 +54,11 @@ kwatch writes one message per incident update. It has two texts:
 
 - **Note** is the full narrative in a few plain sentences: what is wrong
   and, on Pro, the proof, the consequence and one suggested command.
-- **Short** is the first sentence on its own, for places with little room.
+- **Short** is for places with little room: the first sentence, and when that
+  sentence does not say why, one more from the Note with the cause, or the
+  program's or Kubernetes' own words. It is one line, under about 200
+  characters, and the first sentence always comes first, so a provider that
+  cuts it shorter keeps what happened. A resolve's Short is the first sentence.
 
 Both start with exactly one status marker and carry no other emoji:
 🔴 page, 🟠 notify, 🟡 low, ✅ resolved. Every message of one incident shares a
@@ -250,6 +254,28 @@ alert:
 
 > 💡 **Pro tip:** When using bot token mode, alerts become threaded conversations — the full alert is the root message, updates and the resolve are replies, and the root's status marker follows the incident. Clean and organized! 🧹
 
+#### 📬 Several channels of one provider
+
+Add a label after the provider's name to send to more than one channel of the
+same provider. Each entry has its own credentials, routes and limits:
+
+```yaml
+alert:
+  slack:
+    webhook: ${file:/config/slack-ours}
+  slack/customer-a:
+    webhook: ${file:/config/slack-customer-a}
+    routes:
+      - namespaces: [customer-a]
+```
+
+- The label has at most 40 lower-case letters, digits and dashes. It works for
+  every provider: `teams/platform`, `pagerduty/ops`, `email/managers`.
+- Use the full name wherever a setting names a channel, such as
+  `fallback: slack/customer-a`.
+- Without `routes`, a channel gets every alert.
+- Each entry counts as a provider: Pro sends to all of them, Community to one.
+
 #### 📮 Routing, Retry & Fallback (applies to every provider)
 
 In plain words: the same options work for all providers, not just Slack.
@@ -310,6 +336,10 @@ alert:
 |:---|---|
 | `alert.discord.webhook` | 🔗 Discord webhook URL |
 
+> An incident is one message: updates and the resolve edit it, silently. An
+> incident that becomes urgent, or fails again after its resolve, is a new
+> message. (Pro, like Slack threads; Community sends each message on its own.)
+
 ### 📧 Email
 
 **What it is:** good old SMTP email to one or more inboxes — a simple paper trail anyone can
@@ -336,6 +366,7 @@ someone should be woken up.
 | Parameter | What it does |
 |:---|---|
 | `alert.pagerduty.integrationKey` | 🔑 PagerDuty integration key |
+| `alert.pagerduty.region` | 🌍 Service region: `us` (default) or `eu` |
 
 > 💡 An incident PagerDuty heard below Urgent that rises to Urgent opens a
 > second alert at `critical` under its dedup key plus `-page`, and the first
@@ -352,13 +383,36 @@ Father to get a `token` and a `chatId`.
 | `alert.telegram.token` | 🔑 Bot token |
 | `alert.telegram.chatId` | 💬 Chat ID |
 
+> An incident is one message: updates and the resolve edit it, silently. An
+> incident that becomes urgent, or fails again after its resolve, is a new
+> message that replies to the first. (Pro, like Slack threads; Community
+> sends each message on its own.)
+
 ### 💼 Microsoft Teams
+
+kwatch posts to a channel through a webhook of the Teams **Workflows** app:
+
+1. In Teams, open **Workflows** and create a workflow from the template that
+   sends webhook alerts to a channel.
+2. Pick the team and the channel, save, and copy the webhook address.
+3. Set it as `alert.teams.webhook`. Anyone who has the address can post to the
+   channel, so keep it in a Secret and use a `${file:/path}` reference.
+
+```yaml
+alert:
+  teams:
+    webhook: "${file:/config/teams-webhook}"
+```
 
 | Parameter | What it does |
 |:---|---|
 | `alert.teams.webhook` | 🔗 Webhook URL |
 | `alert.teams.title` | ✏️ Custom title |
 
+> Addresses of the older Office 365 connectors (`*.webhook.office.com`) no
+> longer deliver: [Microsoft retired them in May 2026](https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook).
+> kwatch and `kwatch lint` warn when one is configured.
+>
 > `alert.teams.maxRetries` is ignored: Teams used to retry inside the provider on top of the
 > shared delivery retry, so a rate-limited flow was hammered twice. Retries are now governed
 > only by the shared retry settings above, like every other provider.
@@ -550,6 +604,10 @@ alert:
 | Parameter | What it does |
 |:---|---|
 | `alert.teamsworkflow.webhook` | 🔗 Power Automate / Teams Workflow URL |
+
+> Takes the same address as [Microsoft Teams](#-microsoft-teams) and sends a
+> card with text only. For a new setup use `teams`, whose card also has a title
+> and, in Pro, the evidence.
 
 ### 👑 Zulip
 
@@ -1135,7 +1193,7 @@ object. Plain operator messages keep their own small shape
 | `status` | `critical`, `warning`, `flapping`, `resolved` or `info` |
 | `resolved` | `true` only on the message that closes the incident |
 | `marker` | The one status emoji |
-| `short` | The marker and the lead sentence |
+| `short` | The marker, the lead sentence and, when the lead does not say why, one sentence that does |
 | `note` | The full narrative as one plain paragraph, starting with the marker |
 | `markdown` | The same narrative as CommonMark: short lines, bold names, code spans and a code block for the command (omitted when the message has no structure) |
 | `title` | One line: what is wrong and where |

@@ -60,6 +60,11 @@ rules:
 - apiGroups: [""]
   resources: ["nodes/stats", "nodes/metrics", "pods/log"]
   verbs: ["get"]
+# Container CPU and memory from metrics-server, for nodes whose kubelet
+# cannot be read.
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods"]
+  verbs: ["list"]
 # /readyz: the prober and Pro evidence read the API server readiness checks.
 - nonResourceURLs: ["/readyz", "/metrics", "/version"]
   verbs: ["get"]
@@ -120,6 +125,17 @@ rules:
 - apiGroups: ["gateway.networking.k8s.io"]
   resources: ["gatewayclasses", "gateways", "httproutes", "grpcroutes", "tcproutes", "tlsroutes", "referencegrants", "udproutes", "backendtlspolicies", "listenersets"]
   verbs: ["list", "watch"]
+# Mesh and CNI policies are judged like NetworkPolicies, so rbac.tools
+# does not cover them.
+- apiGroups: ["cilium.io"]
+  resources: ["ciliumclusterwidenetworkpolicies", "ciliumnetworkpolicies"]
+  verbs: ["list", "watch"]
+- apiGroups: ["policy.linkerd.io"]
+  resources: ["authorizationpolicies", "meshtlsauthentications", "networkauthentications", "serverauthorizations", "servers"]
+  verbs: ["list", "watch"]
+- apiGroups: ["security.istio.io"]
+  resources: ["authorizationpolicies"]
+  verbs: ["list", "watch"]
 {{- if ne .Values.rbac.tools false }}
 # Tools kwatch reads as evidence for its own incidents when installed
 # (docs/kubernetes-coverage.md, Tools): read-only list/watch on the
@@ -129,7 +145,7 @@ rules:
   resources: ["postgresqls"]
   verbs: ["list", "watch"]
 - apiGroups: ["argoproj.io"]
-  resources: ["applications", "rollouts"]
+  resources: ["analysisruns", "applications", "rollouts"]
   verbs: ["list", "watch"]
 - apiGroups: ["bitnami.com"]
   resources: ["sealedsecrets"]
@@ -160,6 +176,18 @@ rules:
   verbs: ["list", "watch"]
 - apiGroups: ["infra.contrib.fluxcd.io"]
   resources: ["terraforms"]
+  verbs: ["list", "watch"]
+- apiGroups: ["karpenter.azure.com"]
+  resources: ["aksnodeclasses"]
+  verbs: ["list", "watch"]
+- apiGroups: ["karpenter.k8s.aws"]
+  resources: ["ec2nodeclasses"]
+  verbs: ["list", "watch"]
+- apiGroups: ["karpenter.sh"]
+  resources: ["nodeclaims", "nodepools"]
+  verbs: ["list", "watch"]
+- apiGroups: ["keda.sh"]
+  resources: ["scaledjobs", "scaledobjects"]
   verbs: ["list", "watch"]
 - apiGroups: ["kibana.k8s.elastic.co"]
   resources: ["kibanas"]

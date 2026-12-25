@@ -1,9 +1,9 @@
 10:03:15 settled
-🟠 thumbnailer in render (prod-eu-1) is failing because its ephemeral-storage limit is too low for normal use.
+🟠 thumbnailer in render (prod-eu-1) is failing because it writes more to local disk than its limit allows.
 Related alerts: 1 eviction
 To see why the pod was evicted, run kubectl describe pods thumbnailer- -n render
-🟠 thumbnailer in render (prod-eu-1) is failing because its ephemeral-storage limit is too low for normal use.
-| 🟠 **thumbnailer** in **render** (**prod-eu-1**) is failing because its ephemeral-storage limit is too low for normal use.
+🟠 thumbnailer in render (prod-eu-1) is failing because it writes more to local disk than its limit allows.
+| 🟠 **thumbnailer** in **render** (**prod-eu-1**) is failing because it writes more to local disk than its limit allows.
 | Related alerts: 1 eviction
 | To see why the pod was evicted, run
 | ```

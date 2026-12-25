@@ -142,6 +142,7 @@ func gap5aDNS(c *cluster) (*workload, []*workload) {
 		dns.pod(1, "n2")))
 	pool := gap2Spread(c, []string{"shop/cart", "service-c/invoices"},
 		[]string{"n1", "n2"})
+	dnsTargets(c)
 	c.probe(kube.ClusterDNS, "")
 	return dns, pool
 }

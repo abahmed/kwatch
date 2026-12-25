@@ -21,7 +21,7 @@ func keyedProviders(entries []providerEntry) []string {
 	var names []string
 	for _, entry := range entries {
 		if skipsPlainMessages(entry.provider) {
-			names = append(names, entry.provider.Name())
+			names = append(names, entry.label())
 		}
 	}
 	return names

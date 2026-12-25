@@ -180,8 +180,11 @@ func (b *Baselines) rollHourLocked(base *Baseline, at time.Time) {
 		base.rollSeries(WarningMetric(reason),
 			base.HourWarnings[reason], idle, true)
 	}
+	for metric, peak := range base.HourPeaks {
+		base.rollSeries(metric, peak, 0, false)
+	}
 	base.HourStart, base.HourRestarts, base.HourMemory = hour, 0, 0
-	base.HourWarnings = nil
+	base.HourWarnings, base.HourPeaks = nil, nil
 }
 
 // warningNames lists every learned or counted Warning reason, sorted.

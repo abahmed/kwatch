@@ -123,7 +123,7 @@ func (s *Store) deleteExpired(
 		return 0, nil
 	}
 	removed := 0
-	err := s.update(func(tx *bolt.Tx) error {
+	err := s.update(func(tx writeTx) error {
 		s.touch(b)
 		bucket := tx.Bucket([]byte(b))
 		for _, key := range doomed {

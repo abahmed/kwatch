@@ -132,6 +132,10 @@ func TestRollupNamesProblemsLoudestFirst(t *testing.T) {
 	if msg.Title != "kwatch found two new problems at the same time." {
 		t.Errorf("Title = %q", msg.Title)
 	}
+	if want := notification.MarkerPage + " kwatch found two new problems: " +
+		"pod loud in ns and pod quiet in ns."; msg.Short != want {
+		t.Errorf("Short = %q, want %q", msg.Short, want)
+	}
 	if msg.Marker != notification.MarkerPage || !msg.IsSummary() {
 		t.Errorf("marker = %q summary=%v", msg.Marker, msg.IsSummary())
 	}

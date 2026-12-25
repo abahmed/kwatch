@@ -2,6 +2,7 @@ package explain
 
 import (
 	"net"
+	"regexp"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -51,16 +52,17 @@ var callerFailures = []detection.Mode{
 	detection.ModeCrashLoop, detection.ModeRestarting, detection.ModeExit,
 	detection.ModeFailed, detection.ModeError, detection.ModeInitError}
 
-// signatureFailures are the modes of a pod that may share a failure
-// signature: callerFailures, and the start-up failures a liveness kill
-// or a pod that never turns ready show. Why: one error at start-up
-// (a cache not reachable yet) makes some pods crash, others hang until
-// liveness kills them, others stay not ready; the mode differs, the
-// error line does not. Such a pod counts only when its own error line
-// is known (signatureOf), never by the probe's words.
-var signatureFailures = callerFailuresAnd(detection.ModeProbeLiveness,
-	detection.ModeProbeStartup, detection.ModeNotReady,
-	detection.ModeProbeReadiness)
+// stalledFailures are the modes of a pod whose own words may say why it
+// does not work: callerFailures, and those of a program that runs on.
+// One error at start-up (a database not reachable yet) makes some pods
+// exit, others wait in an init container, others stay not ready until a
+// probe ends them: the mode differs, the words do not. They count only
+// where something besides the words agrees: the called Service exists
+// and is broken, or other workloads say the same. The words must be the
+// program's own (callTexts, signatureOf), never the kubelet's probe's.
+var stalledFailures = callerFailuresAnd(detection.ModeInitWaiting,
+	detection.ModeNotReady, detection.ModeProbeReadiness,
+	detection.ModeProbeStartup, detection.ModeProbeLiveness)
 
 // unreadyCallers are callerFailures and the modes of a pod that stays
 // up but is not ready. Why: a service whose database or cache refuses
@@ -104,7 +106,7 @@ var calledRows = []Row{
 		// on the endpoint names it in its own log as a crash does, and
 		// the endpoint its callers fail on is a more specific cause
 		// than the words they share.
-		Effect: Side{Kind: kube.KindPod, Modes: signatureFailures},
+		Effect: Side{Kind: kube.KindPod, Modes: stalledFailures},
 		// Under the cluster DNS rows: when name resolution fails for
 		// everyone, the DNS outage is the better cause.
 		Prior: 0.65, MinWorkloads: EndpointMinWorkloads,
@@ -117,7 +119,7 @@ var calledRows = []Row{
 		Cause: Side{Kind: KindFailureSignature,
 			Modes: []detection.Mode{ModeSharedSignature}},
 		Link:   LinkSharesError,
-		Effect: podSide(signatureFailures...),
+		Effect: podSide(stalledFailures...),
 		Prior:  0.55, MinWorkloads: SignatureMinWorkloads,
 	},
 }
@@ -135,8 +137,7 @@ func (v *view) calledHops(pod inventory.EntityID) []hop {
 	// priors and minimums decide which one stands.
 	var hops []hop
 	if endpoint, ok := v.calledEndpoint(pod); ok {
-		hops = append(hops, hop{link: LinkCalls, to: inventory.CoreID(
-			KindExternalEndpoint, "", endpoint)})
+		hops = append(hops, v.outsideHops(pod, endpoint)...)
 	}
 	if name, ok := v.signatureOf(pod); ok {
 		hops = append(hops, hop{link: LinkSharesError, to: inventory.CoreID(
@@ -157,7 +158,11 @@ func (v *view) calledModes(
 		}
 		if class, ok := v.calledClass(effect, id.Name); ok &&
 			!v.endpointAnswers(id, effect) {
-			return pseudoFailing(ModeEndpointFailing + "." + class)
+			return pseudoFailing(v.endpointMode(id, effect) + "." + class)
+		}
+	case id == ClusterEgress && link == LinkCalls:
+		if v.outsideUnreachable(effect) {
+			return pseudoFailing(ModeEgressDown)
 		}
 	case id.Kind == KindFailureSignature && link == LinkSharesError:
 		if name, ok := v.signatureOf(effect); ok && name == id.Name {
@@ -172,18 +177,18 @@ func (v *view) calledModes(
 const probeEvidenceLabel = "probe"
 
 // callOf is the endpoint the failing pod of id names in its errors,
-// in any mode that may share a signature (signatureFailures): a pod
+// in any mode that may share a signature (stalledFailures): a pod
 // killed by liveness while it starts names its call in its own log.
 func (v *view) callOf(id inventory.EntityID) (endpointCall, bool) {
 	unit, ok := v.unitOf(id)
 	if !ok {
-		return endpointCall{}, false
+		return v.loggedOutsideCall(id)
 	}
 	if cached, ok := v.calls[unit]; ok {
 		return cached, cached.endpoint != ""
 	}
 	var found endpointCall
-	for _, f := range v.unitFindingsIn(unit, signatureFailures) {
+	for _, f := range v.unitFindingsIn(unit, stalledFailures) {
 		for _, text := range v.callTexts(f) {
 			call, ok := endpointIn(text)
 			if ok && !v.inCluster(endpointHost(call.endpoint), unit) {
@@ -199,6 +204,15 @@ func (v *view) callOf(id inventory.EntityID) (endpointCall, bool) {
 	return found, found.endpoint != ""
 }
 
+// probeVerdict reports the kubelet's words about a probe, whatever label
+// carries them: the address in them is the pod's own.
+func probeVerdict(text string) bool {
+	return probeFailedWords.MatchString(text)
+}
+
+var probeFailedWords = regexp.MustCompile(
+	`^(Startup|Readiness|Liveness) probe (failed|errored)`)
+
 // callTexts are the words of a failing unit that may name a call: the
 // evidence of its finding, except the kubelet's own probe message, and
 // the own log lines (of its containers, for a pod) the finding does not
@@ -206,7 +220,7 @@ func (v *view) callOf(id inventory.EntityID) (endpointCall, bool) {
 func (v *view) callTexts(f detection.Finding) []string {
 	var out []string
 	for _, e := range f.Evidence {
-		if e.Label != probeEvidenceLabel {
+		if e.Label != probeEvidenceLabel && !probeVerdict(e.Value) {
 			out = append(out, e.Value)
 		}
 	}
@@ -230,7 +244,7 @@ func (v *view) signatureOf(id inventory.EntityID) (string, bool) {
 		return cached, cached != ""
 	}
 	name := ""
-	for _, f := range v.unitFindingsIn(unit, signatureFailures) {
+	for _, f := range v.unitFindingsIn(unit, stalledFailures) {
 		name = v.findingSignature(f)
 		if name != "" {
 			break

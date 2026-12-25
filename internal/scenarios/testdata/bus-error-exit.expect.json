@@ -1,0 +1,12 @@
+{
+  "name": "bus-error-exit",
+  "description": "A program is stopped by a bus error.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

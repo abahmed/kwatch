@@ -134,3 +134,8 @@ dashboard.auth.sessionLifetime|string|empty|Security|How long a single sign-on s
 activeProbeMonitor.dependencyTLS|boolean|false|Monitors|Pro only. Also start a TLS handshake (a ClientHello, no application bytes) with the probed dependencies on a TLS port, so an expired or mismatched certificate is seen from kwatch's pod.|active|
 activeProbeMonitor.dependencySlowMs|integer|1000|Monitors|Pro only. Connect time in milliseconds past which a probed dependency counts as slow from kwatch's pod; zero turns it off.|active|
 certExpiryDays|integer|14|Alerts|Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off.|active|
+dashboard.auth.github.enabled|boolean|false|Security|Pro only. Sign people in with a GitHub App you register; off by default and not together with oidc.|active|
+dashboard.auth.github.url|string|empty|Security|GitHub Enterprise address (https); empty is https://github.com.|active|
+dashboard.auth.github.clientID|string|empty|Security|Client ID of the GitHub App.|active|
+dashboard.auth.github.clientSecret|string|empty|Security|Client secret of the GitHub App as a ${file:/path} reference to a mounted Secret (or KWATCH_DASHBOARD_GITHUB_CLIENT_SECRET).|active|
+dashboard.auth.github.redirectURL|string|empty|Security|Address people reach kwatch at plus /auth/github/callback; the app's callback URL.|active|

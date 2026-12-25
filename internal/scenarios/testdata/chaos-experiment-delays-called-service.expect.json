@@ -1,0 +1,14 @@
+{
+  "name": "chaos-experiment-delays-called-service",
+  "description": "A chaos experiment delays the network of the store; the cart stays Ready and logs timeouts.",
+  "root": "networkchaos.chaos-mesh.org/shop/store-delay",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/store",
+    "deployment/shop/cart",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

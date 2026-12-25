@@ -16,13 +16,16 @@ type AuthOptions struct {
 	// NoPassword refuses the shared password sign-in (POST /login).
 	// The bearer token still works.
 	NoPassword bool
-	// Allow says who may see the dashboard once signed in by OIDC or
-	// a proxy. With none, nobody is allowed.
+	// Allow says who may see the dashboard once signed in by a
+	// provider or a proxy. With none, nobody is allowed.
 	Allow AllowRules
 	// Proxy reads the user from a trusted authenticating proxy.
 	Proxy *ProxyOptions
 	// OIDC signs people in with an OpenID Connect provider.
 	OIDC *OIDCOptions
+	// GitHub signs people in with a GitHub App. OIDC wins when both
+	// are set (configuration validation refuses that).
+	GitHub *GitHubOptions
 	// SessionLifetime, when set, ends a single sign-on session sooner
 	// than the session lifetime does: a person disabled at the provider
 	// keeps access no longer than this. 0 keeps the session lifetime.
@@ -31,7 +34,18 @@ type AuthOptions struct {
 
 // enabled reports whether some single sign-on method is on.
 func (o AuthOptions) enabled() bool {
-	return o.Proxy != nil || o.OIDC != nil
+	return o.Proxy != nil || o.OIDC != nil || o.GitHub != nil
+}
+
+// redirectURL is where the provider sends the browser back to.
+func (o AuthOptions) redirectURL() string {
+	if o.OIDC != nil {
+		return o.OIDC.RedirectURL
+	}
+	if o.GitHub != nil {
+		return o.GitHub.RedirectURL
+	}
+	return ""
 }
 
 // ssoAuth is the single sign-on part of Auth. It is nil when none is
@@ -40,7 +54,7 @@ type ssoAuth struct {
 	rules      AllowRules
 	noPassword bool
 	proxy      *userProxy
-	oidc       *oidcAuth
+	signin     signinMethod
 	now        clock.Clock
 
 	// seen limits one log line per person and reason, so a page that
@@ -73,10 +87,13 @@ func newSSO(opts AuthOptions, now clock.Clock) *ssoAuth {
 			s.proxy = p
 		}
 	}
-	if opts.OIDC != nil {
-		s.oidc = newOIDCAuth(*opts.OIDC, now)
+	switch {
+	case opts.OIDC != nil:
+		s.signin = newOIDCAuth(*opts.OIDC, now)
+	case opts.GitHub != nil:
+		s.signin = newGitHubAuth(*opts.GitHub, s.rules)
 	}
-	if s.rules.Empty() && (s.proxy != nil || s.oidc != nil) {
+	if s.rules.Empty() && (s.proxy != nil || s.signin != nil) {
 		klog.InfoS("WARNING: dashboard single sign-on is on but "+
 			"dashboard.auth.allow has no rule, so nobody is let in",
 			"component", "dashboard-server")

@@ -49,7 +49,7 @@ func readCrash(
 		if s.Logs == nil {
 			continue
 		}
-		lines := s.Logs(ctx, c)
+		lines := s.Usual.Unusual(c, s.Logs(ctx, c))
 		add(incident.FactError, kube.FirstErrorLine(lines))
 		r.Output = appendUnique(r.Output, kube.ErrorExcerpt(lines), seen)
 	}

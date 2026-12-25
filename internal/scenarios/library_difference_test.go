@@ -96,7 +96,11 @@ func sameTagMixedDigestsHealthy() scenario {
 			w, _ := driftingTag(c)
 			c.update(w.pod(0, "n1", runsDigest(newDigest)),
 				w.pod(1, "n2", runsDigest(newDigest)))
-			c.after(30 * time.Minute)
+			c.after(10 * time.Minute)
+			w.setReady(4)
+			w.deployment.Labels = map[string]string{"team": "shop"}
+			c.update(w.deployment)
+			c.after(20 * time.Minute)
 		},
 	}
 }

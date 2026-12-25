@@ -1,0 +1,12 @@
+10:01:15 settled
+🟠 api-service in shop (prod-eu-1) is failing because clusterissuer corp-ca does not exist. Both failing apps use it.
+Related alerts: 2 missing references, 2 pending pods, 1 not reconciling alert
+To see the pods' state and events, run kubectl describe pods api-service- -n shop
+🟠 api-service in shop (prod-eu-1) is failing because clusterissuer corp-ca does not exist.
+| 🟠 **api-service** in **shop** (**prod-eu-1**) is failing because clusterissuer **corp-ca** does not exist.
+| Both failing apps use it.
+| Related alerts: 2 missing references, 2 pending pods, 1 not reconciling alert
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods api-service- -n shop
+| ```

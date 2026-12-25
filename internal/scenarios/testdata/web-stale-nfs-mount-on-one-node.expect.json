@@ -1,0 +1,12 @@
+{
+  "name": "web-stale-nfs-mount-on-one-node",
+  "description": "One node has stale NFS handles; pods there stay ContainerCreating with a stale-file-handle FailedMount while replicas on other nodes mount fine.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/media",
+    "persistentvolumeclaim/shop/media-data"
+  ],
+  "tail": "10m0s"
+}

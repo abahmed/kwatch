@@ -102,7 +102,7 @@ func TestBrowserCoverageOptionalKindsAreNotAFault(t *testing.T) {
 			t.Errorf("details lack %q: %q", want, seen.Cov)
 		}
 	}
-	for _, bad := range []string{"all read ·", "\"get\""} {
+	for _, bad := range []string{"all read ·", "\"get\"", "Can't read"} {
 		if strings.Contains(seen.Cov, bad) {
 			t.Errorf("details show %q: %q", bad, seen.Cov)
 		}

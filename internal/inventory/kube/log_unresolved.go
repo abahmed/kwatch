@@ -1,11 +1,11 @@
 package kube
 
 import (
-	"regexp"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -39,28 +39,6 @@ const (
 	unresolvedQuiet = 30 * time.Minute
 )
 
-// unresolvedPatterns find, in lower-case text, the name a lookup that
-// was answered "no such name" asked for, in the words of common
-// resolvers and clients. Group 1 is the name. A lookup that got no
-// answer (a timeout, a server failure) is not here: it says nothing
-// about the name. Adding a client's words is adding a row.
-var unresolvedPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`lookup ([a-z0-9][a-z0-9.-]*)(?: on \S+)?: ` +
-		`no such host`),
-	regexp.MustCompile(`getaddrinfo enotfound ([a-z0-9][a-z0-9.-]*)`),
-	regexp.MustCompile(`unknownhostexception: ([a-z0-9][a-z0-9.-]*)`),
-	regexp.MustCompile(`name or service not known \(` +
-		`([a-z0-9][a-z0-9.-]*)(?::\d+)?\)`),
-	regexp.MustCompile(`(?:^|[\s"'(])([a-z0-9][a-z0-9.-]*)(?::\d+)?: ` +
-		`name or service not known`),
-	regexp.MustCompile(`could not resolve host:? ([a-z0-9][a-z0-9.-]*)`),
-}
-
-// unresolvedHints are words every line unresolvedPatterns reads holds;
-// a line without one is skipped before any pattern runs.
-var unresolvedHints = []string{"not known", "no such host", "notfound",
-	"unknownhost", "resolve host"}
-
 // unresolvedIn returns, per Service ("name.namespace"), a line of the
 // window that failed to resolve it.
 func unresolvedIn(lines []string, namespace string) map[string]string {
@@ -77,22 +55,15 @@ func unresolvedIn(lines []string, namespace string) map[string]string {
 	return out
 }
 
-// unresolvedService is the Service a lower-case line failed to
-// resolve, read by the first pattern that matches.
+// unresolvedService is the Service a lower-case line says does not
+// exist. A lookup that got no answer (a timeout, a server failure) says
+// nothing about the name.
 func unresolvedService(lower, namespace string) (string, string, bool) {
-	hinted := false
-	for _, hint := range unresolvedHints {
-		hinted = hinted || strings.Contains(lower, hint)
-	}
-	if !hinted {
+	host, missing := failtext.Lookup(lower)
+	if !missing {
 		return "", "", false
 	}
-	for _, pattern := range unresolvedPatterns {
-		if m := pattern.FindStringSubmatch(lower); m != nil {
-			return ClusterServiceName(m[1], namespace)
-		}
-	}
-	return "", "", false
+	return ClusterServiceName(host, namespace)
 }
 
 // unresolvedSighting is what the windows say of one name.

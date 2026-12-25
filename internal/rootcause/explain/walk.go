@@ -1,8 +1,6 @@
 package explain
 
 import (
-	"sort"
-
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -119,11 +117,14 @@ func (v *view) upstream(id inventory.EntityID) []hop {
 	out = append(out, v.pullHops(id)...)
 	out = append(out, v.managerHops(id)...)
 	out = append(out, v.releaseHops(id)...)
+	out = append(out, v.awaitedHops(id)...)
 	out = append(out, v.producerHops(id)...)
 	out = append(out, v.controllerHops(id)...)
+	out = append(out, v.namedToolHops(id)...)
 	out = append(out, v.namespaceHop(id)...)
 	out = append(out, v.virtualHops(id)...)
-	out = v.withoutClusterDNSBehindResolver(id, sampleHops(uniqueHops(out)))
+	out = v.sampleHops(id, uniqueHops(out))
+	out = v.withoutClusterDNSBehindResolver(id, out)
 	v.hops[id] = out
 	return out
 }
@@ -174,41 +175,6 @@ func uniqueHops(hops []hop) []hop {
 			seen[h.to] = true
 			out = append(out, h)
 		}
-	}
-	return out
-}
-
-// sampleHops sorts hops and keeps at most MaxFanIn, spread evenly over
-// the sorted list so the sample is the same on every run.
-func sampleHops(hops []hop) []hop {
-	sort.Slice(hops, func(i, j int) bool {
-		if hops[i].link != hops[j].link {
-			return hops[i].link < hops[j].link
-		}
-		return inventory.CompareIDs(hops[i].to, hops[j].to) < 0
-	})
-	if len(hops) <= MaxFanIn {
-		return hops
-	}
-	out := make([]hop, 0, MaxFanIn)
-	for i := 0; i < MaxFanIn; i++ {
-		out = append(out, hops[i*len(hops)/MaxFanIn])
-	}
-	return out
-}
-
-// sampleIDs keeps at most MaxFanIn ids, sorted and evenly spread.
-func sampleIDs(ids []inventory.EntityID) []inventory.EntityID {
-	sorted := append([]inventory.EntityID(nil), ids...)
-	sort.Slice(sorted, func(i, j int) bool {
-		return inventory.CompareIDs(sorted[i], sorted[j]) < 0
-	})
-	if len(sorted) <= MaxFanIn {
-		return sorted
-	}
-	out := make([]inventory.EntityID, 0, MaxFanIn)
-	for i := 0; i < MaxFanIn; i++ {
-		out = append(out, sorted[i*len(sorted)/MaxFanIn])
 	}
 	return out
 }

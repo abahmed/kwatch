@@ -28,6 +28,19 @@ func TestPagerDutyConfigValidation(t *testing.T) {
 	if c == nil || c.Name() != "PagerDuty" || c.url != pagerdutyAPIURL {
 		t.Fatalf("provider = %+v", c)
 	}
+	for region, url := range map[string]string{
+		"us": pagerdutyAPIURL, "eu": pagerdutyEUAPIURL,
+	} {
+		c = NewPagerDuty(map[string]interface{}{
+			"integrationKey": "k", "region": region}, "dev", deps)
+		if c == nil || c.url != url {
+			t.Errorf("region %s: provider = %+v", region, c)
+		}
+	}
+	if NewPagerDuty(map[string]interface{}{
+		"integrationKey": "k", "region": "mars"}, "dev", deps) != nil {
+		t.Error("an unknown region must be rejected")
+	}
 }
 
 func TestPagerDutyIncidentLifecycle(t *testing.T) {

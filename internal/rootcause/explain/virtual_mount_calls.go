@@ -58,4 +58,5 @@ func (v *view) volumeServerCall(
 
 // callerOrMount are the modes of a pod that fails because a call failed
 // or because the Service that serves its volume did not answer.
-var callerOrMount = callerFailuresAnd(mountFailures...)
+var callerOrMount = append(append([]detection.Mode(nil),
+	stalledFailures...), mountFailures...)

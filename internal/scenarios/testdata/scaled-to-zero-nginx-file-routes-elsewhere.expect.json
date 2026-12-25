@@ -1,0 +1,7 @@
+{
+  "name": "scaled-to-zero-nginx-file-routes-elsewhere",
+  "description": "A Deployment is scaled to zero while the nginx gateway beside it routes to another Service.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "15m0s"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "illegal-instruction-exit",
+  "description": "A program built for another CPU is stopped by an illegal instruction.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

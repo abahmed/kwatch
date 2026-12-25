@@ -1,6 +1,6 @@
 10:02:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. builder in shop: the new version (builder:5) keeps failing; the previous version (builder:4) is still serving. shield in shop: the new version (shield:8) keeps failing; the previous version (shield:7) is still serving. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems at the same time.
+🟠 kwatch (prod-eu-1) found two new problems: builder in shop and shield in shop.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

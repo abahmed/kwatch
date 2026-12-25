@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -56,7 +57,7 @@ func editModel(
 func TestEditedBeforeStartTellsAnEditTheReadersLivedThrough(t *testing.T) {
 	old := editTime.Add(-time.Hour)
 	m := editModel(t, editTime, map[string]time.Time{"a-rs1": old})
-	got := EditedBeforeStart(m, nil, nil, editStart)
+	got := EditedBeforeStart(m, nil, nil, nil, editStart)
 	if len(got) != 1 || got[0].Entity != editSecret {
 		t.Fatalf("changes = %v, want one for the Secret", got)
 	}
@@ -80,7 +81,7 @@ func TestEditedBeforeStartInventsNothing(t *testing.T) {
 		"no known reader": editModel(t, editTime, nil),
 	}
 	for name, m := range cases {
-		if got := EditedBeforeStart(m, nil, nil, editStart); len(got) != 0 {
+		if got := EditedBeforeStart(m, nil, nil, nil, editStart); len(got) != 0 {
 			t.Errorf("%s: invented %v", name, got)
 		}
 	}
@@ -90,7 +91,7 @@ func TestEditedBeforeStartKeepsAScaleUp(t *testing.T) {
 	old := editTime.Add(-time.Hour)
 	m := editModel(t, editTime, map[string]time.Time{
 		"a-rs1": old, "b-rs1": editTime.Add(time.Minute)})
-	if got := EditedBeforeStart(m, nil, nil, editStart); len(got) != 1 {
+	if got := EditedBeforeStart(m, nil, nil, nil, editStart); len(got) != 1 {
 		t.Errorf("a scale-up hid the edit: %v", got)
 	}
 }
@@ -99,7 +100,7 @@ func TestEditedBeforeStartSkipsWhatIsAlreadyChanged(t *testing.T) {
 	old := editTime.Add(-time.Hour)
 	m := editModel(t, editTime, map[string]time.Time{"a-rs1": old})
 	known := []inventory.Observation{{Entity: editSecret}}
-	if got := EditedBeforeStart(m, known, nil, editStart); len(got) != 0 {
+	if got := EditedBeforeStart(m, known, nil, nil, editStart); len(got) != 0 {
 		t.Errorf("a downtime change was doubled: %v", got)
 	}
 	if _, err := m.Apply(inventory.Observation{Kind: inventory.Changed,
@@ -107,12 +108,76 @@ func TestEditedBeforeStartSkipsWhatIsAlreadyChanged(t *testing.T) {
 		Change: inventory.Change{At: editTime}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := EditedBeforeStart(m, nil, nil, editStart); len(got) != 0 {
+	if got := EditedBeforeStart(m, nil, nil, nil, editStart); len(got) != 0 {
 		t.Errorf("a recorded change was doubled: %v", got)
 	}
 	unsynced := func(inventory.Kind) bool { return false }
 	m2 := editModel(t, editTime, map[string]time.Time{"a-rs1": old})
-	if got := EditedBeforeStart(m2, nil, unsynced, editStart); len(got) != 0 {
+	if got := EditedBeforeStart(m2, nil, unsynced, nil, editStart); len(got) != 0 {
 		t.Errorf("a kind not fully listed was judged: %v", got)
+	}
+}
+
+// A pod that was only replaced since the edit, of a ReplicaSet made before
+// it, read the edit without a release: the edit is told.
+func TestEditedBeforeStartKnowsAPodThatWasOnlyReplaced(t *testing.T) {
+	m := editModel(t, editTime, map[string]time.Time{
+		"a-rs1": editTime.Add(time.Minute)})
+	rs := inventory.CoreID(kube.KindReplicaSet, "ns", "rs1")
+	if _, err := m.Apply(inventory.Observation{Kind: inventory.Observed,
+		Source: "kubernetes", At: editStart, Entity: rs,
+		Attributes: map[string]inventory.Value{kube.AttrCreated: inventory.
+			Time(editTime.Add(-time.Hour))}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := EditedBeforeStart(m, nil, nil, nil, editStart); len(got) != 1 {
+		t.Errorf("a replaced pod hid the edit: %v", got)
+	}
+}
+
+// An edit and the release that followed it are both told when the records
+// of the release are read back: which one broke the pods is weighed, not
+// decided by which one was seen.
+func TestEditedBeforeStartTellsTheEditBesideTheReleaseAfterIt(t *testing.T) {
+	young := editTime.Add(2 * time.Minute)
+	for name, tc := range map[string]struct {
+		previous time.Time
+		want     int
+	}{
+		"the release before is older than the edit": {
+			previous: editTime.Add(-time.Hour), want: 1},
+		"both releases came after the edit": {
+			previous: editTime.Add(time.Minute)},
+	} {
+		m := editModel(t, editTime, map[string]time.Time{"b-rs2": young})
+		workload := inventory.CoreID(kube.KindDeployment, "ns", "w")
+		for i, made := range []time.Time{tc.previous, young} {
+			rs := inventory.CoreID(kube.KindReplicaSet, "ns",
+				"rs"+strconv.Itoa(i+1))
+			for _, o := range []inventory.Observation{
+				{Kind: inventory.Observed, Entity: rs,
+					Attributes: map[string]inventory.Value{
+						kube.AttrCreated: inventory.Time(made),
+						kube.AttrRevision: inventory.Text(
+							strconv.Itoa(i + 1))}},
+				{Kind: inventory.Related, Entity: rs,
+					Relation: inventory.OwnedBy,
+					Targets:  []inventory.EntityID{workload}},
+			} {
+				o.Source, o.At = "kubernetes", editStart
+				if _, err := m.Apply(o); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		edits := 0
+		for _, o := range EditedBeforeStart(m, nil, nil, nil, editStart) {
+			if o.Entity == editSecret {
+				edits++
+			}
+		}
+		if edits != tc.want {
+			t.Errorf("%s: told %d edits, want %d", name, edits, tc.want)
+		}
 	}
 }

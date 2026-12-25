@@ -8,6 +8,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // Cause-revision damping. When one workload fails and recovers, the
@@ -177,7 +178,9 @@ func (m *Manager) quietSupersede(p *Incident, now time.Time) bool {
 // previous would now move to a root with no cause only because the
 // evidence that tied it to previous aged out, such as an event leaving
 // its window or an init container between two waits, while the root of
-// previous still fails. It stays: nothing about the failure changed.
+// previous still fails. It stays: nothing about the failure changed. A
+// root that changed never fails itself (a deleted role binding, an edited
+// ConfigMap): there the change only grew too old to be weighed again.
 // When the root itself is gone, as when a node pool stops failing as a
 // whole, the findings do disperse.
 func (m *Manager) explanationLapsed(
@@ -185,7 +188,14 @@ func (m *Manager) explanationLapsed(
 ) bool {
 	p := m.incidents[previous]
 	return p != nil && wasAnnounced(p) && m.noOutsideCause(s, where) &&
-		m.rootFails(p)
+		(m.rootFails(p) || m.changeAgedOut(p))
+}
+
+// changeAgedOut reports a cause that is a change older than the window
+// changes are weighed in.
+func (m *Manager) changeAgedOut(p *Incident) bool {
+	return p.Cause != nil && p.Cause.Change != nil &&
+		m.latest.Sub(p.Cause.Change.At) > explain.DefaultWindow
 }
 
 // rootFails reports an incident whose root still fails itself: the

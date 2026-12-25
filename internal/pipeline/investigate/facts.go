@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -234,9 +235,7 @@ var pullClasses = []struct {
 	{"server", regexp.MustCompile(`\b50[0234]\b|internal server error|` +
 		`bad gateway|service unavailable|gateway timeout`)},
 	{"tls", regexp.MustCompile(`x509|tls:|certificate`)},
-	{"network", regexp.MustCompile(`timeout|timed out|connection refused|` +
-		`connection reset|no such host|no route to host|` +
-		`network is unreachable|dial tcp`)},
+	{"network", regexp.MustCompile(`timeout|dial tcp|` + failtext.Unmet)},
 }
 
 // readRegistry classifies the pull error of the incident's members.

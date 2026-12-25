@@ -1,0 +1,9 @@
+10:34:15 settled
+🟠 api in shop (prod-eu-1) is scaled to 0 but gateway still routes traffic to it via Service api (nginx.conf in ConfigMap routes). It was scaled to 0 by kubectl-scale at 10:30 UTC. To see the object's state and events, run kubectl describe deployment api -n shop
+🟠 api in shop (prod-eu-1) is scaled to 0 but gateway still routes traffic to it via Service api (nginx.conf in ConfigMap routes).
+| 🟠 **api** in **shop** (**prod-eu-1**) is scaled to 0 but gateway still routes traffic to it via Service **api** (nginx.conf in ConfigMap routes).
+| It was scaled to 0 by kubectl-scale at 10:30 UTC.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment api -n shop
+| ```

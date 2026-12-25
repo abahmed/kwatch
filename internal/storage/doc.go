@@ -20,4 +20,8 @@
 // counted. The Compactor enforces retention and size caps off the decision
 // loop, on logical bytes and on the file size (physical.go); a Mirror saves
 // a whole keyed snapshot while writing only what changed.
+//
+// A Source numbers every committed write of a claim and serves it to
+// standbys over any byte stream; a Follower keeps a copy of the file
+// from it (first sync, then changes) and can be claimed to take over.
 package storage

@@ -288,6 +288,8 @@ func auditedDynamicResources() []Resource {
 		return metadata[i].Name < metadata[j].Name
 	})
 	out = append(out, metadata...)
-	// The tools kwatch reads as evidence (tools.go).
+	// The mesh and CNI policies kwatch judges calls by (mesh_policy.go),
+	// and the tools it reads as evidence (tools.go).
+	out = append(out, MeshPolicyResources()...)
 	return append(out, ToolResources()...)
 }

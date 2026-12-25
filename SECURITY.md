@@ -25,9 +25,9 @@ Please include, when safe to share:
 
 ## Supported versions
 
-The latest stable minor line (currently 1.2.x) is supported and receives security
-fixes. Older lines are not supported; upgrade to the latest stable release.
-Release candidates are handled on a best-effort basis.
+The latest stable minor line is supported and receives security fixes. Older
+lines are not supported; upgrade to the latest stable release. Release
+candidates are handled on a best-effort basis.
 
 ## Response and disclosure
 

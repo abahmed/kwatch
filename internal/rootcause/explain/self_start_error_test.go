@@ -85,6 +85,9 @@ func TestStartupErrorKeepsTheReleaseAsTrigger(t *testing.T) {
 func TestFatalStartLine(t *testing.T) {
 	for line, want := range map[string]bool{
 		configLine: true,
+		"1:M 10 Jan 2026 # Fatal error: can't open dump.rdb: " +
+			"Permission denied": true,
+		"1:M 10 Jan 2026 * last fatal error: none":            false,
 		"panic: runtime error: invalid memory address":        true,
 		"exec /usr/bin/sh: exec format error":                 true,
 		"Exception in thread \"main\" java.lang.Error: boom":  true,

@@ -1,0 +1,11 @@
+10:04:15 roll-up
+🟠 kwatch (prod-eu-1) found three new problems at the same time. checkout in shop keeps crashing: "dial tcp api.payments.example.net:443: connect: connection refused". mailer in shop keeps crashing: "dial tcp smtp.mailer.example:587: i/o timeout". maps in shop keeps crashing: "dial tcp maps.geo.example:443: i/o timeout". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found three new problems: checkout in shop, mailer in shop and maps in shop.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
+|
+| **Problems**
+| - **checkout** in **shop** keeps crashing
+| - **mailer** in **shop** keeps crashing
+| - **maps** in **shop** keeps crashing
+|
+| *Each one alerts on its own when it changes or resolves.*

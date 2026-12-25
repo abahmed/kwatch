@@ -1,0 +1,11 @@
+{
+  "name": "database-out-of-connections-in-another-namespace",
+  "description": "Four services crash with a database refusal; the database that says the same is another namespace's.",
+  "root": "failure-signature//java.sql.sqlnontransientconnectionexception: too many connections",
+  "tier": "notify",
+  "maxMessages": 6,
+  "mustNotBlame": [
+    "statefulset/billing/orders-db"
+  ],
+  "tail": "10m0s"
+}

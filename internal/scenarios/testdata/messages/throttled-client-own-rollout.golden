@@ -7,18 +7,18 @@
 | kubectl get --raw '/readyz?verbose'
 | ```
 10:10:15 settled
-🟠 indexer is failing in ops (prod-eu-1) after the 10:05 UTC release of registry.example.com/indexer:4.2. The previous image was registry.example.com/indexer:4.1. It fails with "failed to list *v1.ConfigMap: the server has received too many requests and has asked us to try again later (get…". Fix: change the image of container app in deployment/indexer. To see the rollout state, run kubectl rollout status deployment/indexer -n ops
-Proof: both replicas fail, on 2 nodes; node n1 is healthy for 3 other pods.
+🟠 indexer is failing in ops (prod-eu-1) after the 10:05 UTC release of registry.example.com/indexer:4.2. Only change in revision 2: image registry.example.com/indexer:4.1 → registry.example.com/indexer:4.2; pods crash-looping since. It fails with "failed to list *v1.ConfigMap: the server has received too many requests and has asked us to try again later (get…". Fix: change the image of container app in deployment/indexer. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/indexer -n ops --to-revision=1
+Proof: both replicas fail, on 2 nodes; node n1 is healthy for 3 other pods; the previous revision ran healthy for 65 minutes before the change.
 🟠 indexer is failing in ops (prod-eu-1) after the 10:05 UTC release of registry.example.com/indexer:4.2.
 | 🟠 **indexer** is failing in **ops** (**prod-eu-1**) after the 10:05 UTC release of registry.example.com/indexer:4.2.
-| The previous image was registry.example.com/indexer:4.1.
+| Only change in revision 2: image registry.example.com/indexer:4.1 → registry.example.com/indexer:4.2; pods crash-looping since.
 | It fails with
 | ```
 | failed to list *v1.ConfigMap: the server has received too many requests and has asked us to try again later (get…
 | ```
 | Fix: change the image of container app in deployment/indexer.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/indexer -n ops
+| kubectl rollout undo deployment/indexer -n ops --to-revision=1
 | ```
-| *Proof: both replicas fail, on 2 nodes; node n1 is healthy for 3 other pods.*
+| *Proof: both replicas fail, on 2 nodes; node n1 is healthy for 3 other pods; the previous revision ran healthy for 65 minutes before the change.*

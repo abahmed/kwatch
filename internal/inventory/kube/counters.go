@@ -150,14 +150,35 @@ func forEachMetric(
 
 // sumMetric adds every sample of one metric name.
 func sumMetric(body []byte, wanted string) (float64, bool) {
+	return sumMetricWhere(body, wanted, nil)
+}
+
+// nodeEvictions counts the pods a kubelet evicted because its node ran
+// short. A pod evicted for passing its own storage limit (the signals
+// that end in ".limit") says nothing of the node, and adds nothing.
+func nodeEvictions(body []byte) (float64, bool) {
+	return sumMetricWhere(body, "kubelet_evictions",
+		func(labels map[string]string) bool {
+			return !strings.HasSuffix(labels["eviction_signal"], ".limit")
+		})
+}
+
+// sumMetricWhere adds the samples of one metric whose labels counts
+// accepts, nil for all, and reports whether the metric has any sample.
+func sumMetricWhere(
+	body []byte, wanted string, counts func(map[string]string) bool,
+) (float64, bool) {
 	total, found := 0.0, false
 	scanner := bufio.NewScanner(bytes.NewReader(body))
 	scanner.Buffer(make([]byte, 0, 64<<10), 1<<20)
 	for scanner.Scan() {
-		if name, _, value, ok := metricLine(scanner.Text()); ok &&
-			name == wanted {
+		name, labels, value, ok := metricLine(scanner.Text())
+		if !ok || name != wanted {
+			continue
+		}
+		found = true
+		if counts == nil || counts(labels) {
 			total += value
-			found = true
 		}
 	}
 	return total, found

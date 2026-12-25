@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -18,7 +17,7 @@ import (
 // informer event tells.
 const AttrDataEdited = "data.edited"
 
-// annotationDataEdited carries AttrDataEdited from the informer
+// annotationDataEdited carries the edit time from the informer
 // transform, which still sees the field sets of the managed fields, to
 // the schemas, which no longer do. It only ever exists in kwatch's
 // cache: the transform always replaces whatever the cluster object held
@@ -29,17 +28,15 @@ const annotationDataEdited = "kwatch.abahmed.dev/data-edited"
 // the one that created the object: the two times are stamped apart.
 const createSlack = 2 * time.Second
 
-// dataFields are the managed-fields keys of an object's values.
-var dataFields = []string{"f:data", "f:stringData", "f:binaryData"}
-
-// stampDataEdited records, on a Secret or ConfigMap, when its values
-// were last written. It runs in the informer transform before the field
-// sets of the managed fields are dropped. Only the time is kept: no
-// value, key name or manager leaves the managed fields.
-func stampDataEdited(obj metav1.Object) {
+// stampEdited records, on an object of a dated kind (editRules), when
+// what kwatch reads of it was last written. It runs in the informer
+// transform before the field sets of the managed fields are dropped. Only
+// the time is kept: no value, key name or manager leaves the managed
+// fields.
+func stampEdited(obj metav1.Object, fields []string) {
 	annotations := obj.GetAnnotations()
 	_, spoofed := annotations[annotationDataEdited]
-	edited := dataEditedFromFields(obj)
+	edited := editedFromFields(obj, fields)
 	if !spoofed && edited.IsZero() {
 		return
 	}
@@ -55,11 +52,11 @@ func stampDataEdited(obj metav1.Object) {
 	obj.SetAnnotations(kept)
 }
 
-// dataEditedAt is when the values of obj were last written: from the
+// editTimeOf is when the fields of obj were last written: from the
 // field sets when they are still there, else from the transform's stamp.
 // It is the zero time when unknown.
-func dataEditedAt(obj metav1.Object) time.Time {
-	if edited := dataEditedFromFields(obj); !edited.IsZero() {
+func editTimeOf(obj metav1.Object, fields []string) time.Time {
+	if edited := editedFromFields(obj, fields); !edited.IsZero() {
 		return edited
 	}
 	raw := obj.GetAnnotations()[annotationDataEdited]
@@ -69,13 +66,13 @@ func dataEditedAt(obj metav1.Object) time.Time {
 	return time.Time{}
 }
 
-// dataEditedFromFields is the latest time of a write that owns values,
+// editedFromFields is the latest time of a write that owns one of fields,
 // or zero. The write that created the object is not an edit: a time
 // within createSlack of the creation time is dropped.
-func dataEditedFromFields(obj metav1.Object) time.Time {
+func editedFromFields(obj metav1.Object, fields []string) time.Time {
 	var latest time.Time
 	for _, entry := range obj.GetManagedFields() {
-		if entry.Time == nil || !writesData(entry) {
+		if entry.Time == nil || !writesOne(entry, fields) {
 			continue
 		}
 		if entry.Time.Time.After(latest) {
@@ -89,9 +86,9 @@ func dataEditedFromFields(obj metav1.Object) time.Time {
 	return latest
 }
 
-// writesData reports whether a managed-fields entry is an update or
-// apply of the object itself whose field set owns values.
-func writesData(entry metav1.ManagedFieldsEntry) bool {
+// writesOne reports whether a managed-fields entry is an update or
+// apply of the object itself whose field set owns one of fields.
+func writesOne(entry metav1.ManagedFieldsEntry, fields []string) bool {
 	switch entry.Operation {
 	case metav1.ManagedFieldsOperationUpdate,
 		metav1.ManagedFieldsOperationApply:
@@ -105,19 +102,10 @@ func writesData(entry metav1.ManagedFieldsEntry) bool {
 	if json.Unmarshal(entry.FieldsV1.Raw, &top) != nil {
 		return false
 	}
-	for _, field := range dataFields {
+	for _, field := range fields {
 		if _, ok := top[field]; ok {
 			return true
 		}
-	}
-	return false
-}
-
-// holdsValues reports whether obj is a kind whose values are digested.
-func holdsValues(obj any) bool {
-	switch obj.(type) {
-	case *corev1.Secret, *corev1.ConfigMap:
-		return true
 	}
 	return false
 }
@@ -126,7 +114,7 @@ func holdsValues(obj any) bool {
 func setDataEdited(
 	attrs map[string]inventory.Value, obj metav1.Object,
 ) {
-	if edited := dataEditedAt(obj); !edited.IsZero() {
+	if edited := editTimeOf(obj, dataFields); !edited.IsZero() {
 		attrs[AttrDataEdited] = inventory.Time(edited)
 	}
 }

@@ -91,7 +91,7 @@ type scored struct {
 // rows that link it to its effects, lowered for long chains.
 func (v *view) score(c *candidate) scored {
 	out := scored{c: c}
-	total := priorOf(c)
+	total := priorOf(c, v.s.Ablation)
 	lift := 0.0
 	for _, s := range scorers {
 		if v.s.Ablation.skips(s.name) {
@@ -101,6 +101,7 @@ func (v *view) score(c *candidate) scored {
 		if !o.said() {
 			continue
 		}
+		o.weight = v.s.Ablation.shaken(s.name, o.weight)
 		if o.veto != "" && out.veto == "" {
 			out.veto = o.veto
 		}
@@ -146,8 +147,9 @@ func (v *view) capHidden(
 	c *candidate, contributions []Contribution, total float64,
 ) float64 {
 	blind := v.blindToHiddenCause(c, contributions) ||
-		v.blindToHiddenDNSConfig(c) || v.blindToHiddenCalls(c)
-	if v.blindToHiddenUpstream(c, total) {
+		v.blindToHiddenDNSConfig(c) || v.blindToHiddenCalls(c) ||
+		v.blindToUnreadCall(c, contributions)
+	if v.blindToHiddenUpstream(c, contributions, total) {
 		blind = true
 	}
 	if blind {
@@ -195,14 +197,15 @@ func sharedFactorOnly(c *candidate) bool {
 // priorOf averages the priors of the rows that cover other entities,
 // and the candidate's own failure when a self row (its own change) says
 // why. A candidate covering only itself keeps the self prior.
-func priorOf(c *candidate) float64 {
+func priorOf(c *candidate, a Ablation) float64 {
 	sum, n := 0.0, 0
 	for _, effect := range c.direct() {
 		how := c.covers[effect]
 		if effect == c.id && how.match.row.Name == selfRow.Name {
 			continue
 		}
-		sum += how.match.row.Prior * decay(len(how.chain)-1, effect)
+		sum += a.shaken(how.match.row.Name, how.match.row.Prior) *
+			decay(len(how.chain)-1, effect)
 		n++
 	}
 	if n == 0 {

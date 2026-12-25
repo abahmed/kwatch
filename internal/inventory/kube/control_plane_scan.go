@@ -19,8 +19,11 @@ const (
 	metricStorageSize     = "apiserver_storage_size_bytes"
 	metricStorageDBSize   = "apiserver_storage_db_total_size_in_bytes"
 	metricEtcdDBSize      = "etcd_db_total_size_in_bytes"
-	metricStorageObjects  = "apiserver_storage_objects"
-	metricProcessStart    = "process_start_time_seconds"
+	// metricStorageObjects is the older name of metricObjects; a server
+	// has one, the other or both.
+	metricStorageObjects = "apiserver_storage_objects"
+	metricObjects        = "apiserver_resource_objects"
+	metricProcessStart   = "process_start_time_seconds"
 )
 
 // planeReading is everything of interest in one /metrics response.
@@ -48,7 +51,7 @@ var planeFamilies = []string{
 	metricRequestDuration, metricEtcdDuration, metricWebhookDuration,
 	metricWebhookRequests, metricAPFRejected, metricAPFInqueue,
 	metricStorageSize, metricStorageDBSize, metricEtcdDBSize,
-	metricStorageObjects, metricProcessStart,
+	metricStorageObjects, metricObjects, metricProcessStart,
 }
 
 // scanControlPlane reads the control-plane metrics of one response in a
@@ -102,11 +105,23 @@ func (r *planeReading) add(
 		r.inqueue[labels["priority_level"]] += value
 	case metricStorageSize, metricStorageDBSize, metricEtcdDBSize:
 		r.dbBytes = max(r.dbBytes, value)
-	case metricStorageObjects:
-		r.objects[labels["resource"]] += value
+	case metricStorageObjects, metricObjects:
+		r.addObjects(labels, value)
 	case metricProcessStart:
 		r.process = strconv.FormatFloat(value, 'f', -1, 64)
 	}
+}
+
+// addObjects records how many objects of one resource are stored. The
+// newer metric has the API group in a label of its own, the older one in
+// the name ("replicasets.apps"); a server that reports both says the
+// same count twice.
+func (r *planeReading) addObjects(labels map[string]string, value float64) {
+	resource := labels["resource"]
+	if group := labels["group"]; group != "" {
+		resource += "." + group
+	}
+	r.objects[resource] = max(r.objects[resource], value)
 }
 
 // splitHistogramName separates the histogram family from the _bucket,

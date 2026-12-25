@@ -6,6 +6,11 @@ import "github.com/abahmed/kwatch/internal/detection/reasons"
 var serviceReasons = []ReasonInfo{
 	reason(reasons.ServiceNoEndpoints, ModeNoEndpoints),
 	reason(reasons.ServiceBackendsDegraded, ModeBackendsDegraded),
+	reason(reasons.GatewayRequestsFailing, ModeRequestsFailing),
+	reason(reasons.ServiceSlow, ModeRequestsSlow).trial(),
+	// Slow with no cause read: shown, never told.
+	reason(reasons.ServiceSlowUnexplained, ModeRequestsSlow).
+		causeOnly().trial(),
 	reason(reasons.LoadBalancerPending, ModeLoadBalancerPending),
 	reason(reasons.IngressBackendNotFound, ModeBackendMissing),
 	reason(reasons.WebhookBackendNotFound, ModeWebhookBackendMissing),

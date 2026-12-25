@@ -1,0 +1,11 @@
+{
+  "name": "cilium-policy-drops-caller",
+  "description": "A CiliumNetworkPolicy that admits only admin pods is created; web crashes on connect timeouts.",
+  "root": "ciliumnetworkpolicy.cilium.io/shop/payments-ingress",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/payments",
+    "node//n1"
+  ]
+}

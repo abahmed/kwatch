@@ -3,6 +3,7 @@ package compose
 import (
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
@@ -75,8 +76,19 @@ func revisionDiffSentences(f caseFacts) []sentence {
 	if since := failedSince(f); since != "" {
 		text += "; " + since
 	}
-	return []sentence{{part: partProof, weight: weightChange,
-		text: endSentence(text)}}
+	out := sentence{part: partProof, weight: weightChange,
+		text: endSentence(text)}
+	if releaseRegression(f) != nil {
+		// The lead only counts restarts: what the release changed is
+		// the reason a one-line message needs.
+		out.reason = reasonCause
+		out.short = "It changed " + shortEdit(edits[0]) + "."
+		if more := len(edits) - 1; more > 0 {
+			out.short = "It changed " + shortEdit(edits[0]) + " and " +
+				plural(more, "more setting") + "."
+		}
+	}
+	return []sentence{out}
 }
 
 // changeBy is " (by alice)" for the person who made the revision, and
@@ -89,18 +101,22 @@ func changeBy(change inventory.Change) string {
 }
 
 // failedSince says how the pods fail, from the findings' own reasons.
+// That they restart more than before is said only when nothing tells
+// how.
 func failedSince(f caseFacts) string {
 	for _, m := range f.members {
 		switch m.Reason {
 		case reasons.OOMKilled, reasons.OOMKILLED:
 			return "pods OOMKilled since"
-		case reasons.CrashLoopBackOff:
+		case reasons.CrashLoopBackOff, reasons.ExitKilled,
+			reasons.ExitCommandNotFound:
 			return "pods crash-looping since"
 		case reasons.ImagePullBackOff, reasons.ErrImagePull:
 			return "pods cannot pull the image since"
-		case reasons.ReleaseRegression:
-			return "pods restarting more than before since"
 		}
+	}
+	if releaseRegression(f) != nil {
+		return "pods restarting more than before since"
 	}
 	return ""
 }
@@ -110,4 +126,24 @@ func failedSince(f caseFacts) string {
 func hasRevisionEdits(f caseFacts) bool {
 	_, edits := revisionEdits(f)
 	return len(edits) > 0
+}
+
+// maxShortEdit bounds the values of an edit in a one-line message.
+const maxShortEdit = 60
+
+// shortEdit is an edit for a one-line message: images without their
+// registry, and only what changed when the values are long.
+func shortEdit(field inventory.FieldChange) string {
+	if strings.HasSuffix(field.Path, ".image") {
+		field.Before = shortImage(field.Before)
+		field.After = shortImage(field.After)
+	}
+	words := editWords(field)
+	if name, only := strings.CutSuffix(words, " changed"); only {
+		return "the " + name
+	}
+	if utf8.RuneCountInString(words) > maxShortEdit {
+		return "the " + editLabel(field.Path)
+	}
+	return words
 }

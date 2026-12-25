@@ -1,6 +1,6 @@
 10:04:15 roll-up
-🟠 kwatch (prod-eu-1) found two new problems at the same time. api in orders keeps crashing. ledger in service-c keeps crashing. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems at the same time.
+🟠 kwatch (prod-eu-1) found two new problems at the same time. api in orders keeps crashing: "java.net.ConnectException: Connection refused". ledger in service-c keeps crashing: "java.net.ConnectException: Connection refused". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: api in orders and ledger in service-c.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

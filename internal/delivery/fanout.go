@@ -171,7 +171,7 @@ func (m *Manager) keepInBacklogLocked(entry providerEntry, job deliverJob) {
 	metrics.DefaultRegistry().DeliveryQueueSaturated.Add(1)
 	klog.InfoS("queue full; job kept in the backlog",
 		"component", "delivery", "operation", "queue_backlog",
-		"provider", entry.provider.Name(), "key", job.key())
+		"provider", entry.label(), "key", job.key())
 	job.target = entry.lookupName()
 	m.toBacklogLocked(job)
 }
@@ -196,8 +196,8 @@ func (m *Manager) recordQueueDrop(
 	metrics.DefaultRegistry().DeliveryQueueSaturated.Add(1)
 	m.openFailed(&entry, job)
 	m.pageLost(&entry, job)
-	m.addToOverflowSummary(entry.provider.Name(), job)
-	logDeadLetter(entry.provider.Name(), job,
+	m.addToOverflowSummary(entry.label(), job)
+	logDeadLetter(entry.label(), job,
 		fmt.Errorf("delivery queue saturated"))
 }
 

@@ -1,0 +1,9 @@
+10:08:15 settled
+🟠 VolumeSnapshot nightly in shop (prod-eu-1) reports not ready. It reports "Failed to check and update snapshot content: snapshot quota exceeded". To see the object's state and events, run kubectl describe volumesnapshot nightly -n shop
+🟠 VolumeSnapshot nightly in shop (prod-eu-1) reports not ready. It reports "Failed to check and update snapshot content: snapshot quota exceeded".
+| 🟠 VolumeSnapshot **nightly** in **shop** (**prod-eu-1**) reports not ready.
+| It reports `Failed to check and update snapshot content: snapshot quota exceeded`.
+| To see the object's state and events, run
+| ```
+| kubectl describe volumesnapshot nightly -n shop
+| ```

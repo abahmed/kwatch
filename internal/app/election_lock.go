@@ -7,7 +7,7 @@ import (
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/kubernetes"
+	coordinationclient "k8s.io/client-go/kubernetes/typed/coordination/v1"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
 	"k8s.io/klog/v2"
 
@@ -68,7 +68,7 @@ func (l *renewalTrackingLock) Describe() string {
 }
 
 func newLeaseLock(
-	client kubernetes.Interface,
+	client coordinationclient.LeasesGetter,
 	identity string,
 ) resourcelock.Interface {
 	return &resourcelock.LeaseLock{
@@ -76,7 +76,7 @@ func newLeaseLock(
 			Name:      electionLeaseName(),
 			Namespace: kubeclient.GetNamespace(),
 		},
-		Client: client.CoordinationV1(),
+		Client: client,
 		LockConfig: resourcelock.ResourceLockConfig{
 			Identity: identity,
 		},

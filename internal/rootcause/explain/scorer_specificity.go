@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -67,10 +68,13 @@ func (v *view) errorNamesBlockedCall(
 	}
 	pod, ok := v.unitOf(effect)
 	if !ok {
+		pod, ok = v.loggedCaller(effect)
+	}
+	if !ok {
 		return false
 	}
 	edge, blocked := v.blocks[blockKey{c.id, pod}]
-	call, named := v.clusterCallOf(pod)
+	call, named := v.clusterCallOf(effect)
 	return blocked && named && !call.cascade && call.service == edge.service
 }
 
@@ -79,6 +83,11 @@ func (v *view) errorNamesBlockedCall(
 // the name is the question, not evidence that the endpoint is the cause,
 // and the changed DNS object is the more specific one.
 func (v *view) lookupNamesChangedDNS(c *candidate) bool {
-	return c.id.Kind == KindExternalEndpoint &&
-		len(v.changedDNSHops()) > 0
+	if c.id.Kind != KindExternalEndpoint {
+		return false
+	}
+	return slices.ContainsFunc(v.dnsConfigObjects(),
+		func(id inventory.EntityID) bool {
+			return len(v.changesOf(id)) > 0
+		})
 }

@@ -1,0 +1,7 @@
+{
+  "name": "setting-names-the-right-service",
+  "description": "checkout is deployed with the address web uses.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "10m0s"
+}

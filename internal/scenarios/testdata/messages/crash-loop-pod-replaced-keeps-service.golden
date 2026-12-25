@@ -1,6 +1,6 @@
 10:00:15 settled
 🔴 warehouse in shop (prod-eu-1) keeps crashing. Likely cause: a program file this node cannot run (built for another CPU, or a script without #!) (log: "exec /usr/bin/sh: exec format error"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. Ingress shop and service warehouse can't serve traffic. Users can't reach shop.example.com. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/warehouse -c app -n shop --previous
-🔴 warehouse in shop (prod-eu-1) keeps crashing.
+🔴 warehouse in shop (prod-eu-1) keeps crashing. Likely cause: a program file this node cannot run (built for another CPU, or a script without #!) (log: "exec /usr/bin/sh: exec format error").
 | 🔴 **warehouse** in **shop** (**prod-eu-1**) keeps crashing.
 | Likely cause: a program file this node cannot run (built for another CPU, or a script without \#!) (log: `exec /usr/bin/sh: exec format error`).
 | Its last run lasted ten seconds; two restarts since its pod was created one hour ago.

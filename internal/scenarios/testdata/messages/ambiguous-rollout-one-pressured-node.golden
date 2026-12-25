@@ -2,6 +2,7 @@
 🟠 Node n1 (prod-eu-1) is low on memory. Replicas that do not depend on it are healthy. The last run of container app in pod service-b-d5fa0746-a in shop lasted ten seconds. Affected: service-b in shop.
 Related alerts: 1 crash loop
 To check the node's conditions and recent events, run kubectl describe node n1
+Proof: the previous revision ran healthy for 66 minutes before the change.
 🟠 Node n1 (prod-eu-1) is low on memory.
 | 🟠 Node n1 (**prod-eu-1**) is low on memory.
 | Replicas that do not depend on it are healthy.
@@ -12,3 +13,4 @@ To check the node's conditions and recent events, run kubectl describe node n1
 | ```
 | kubectl describe node n1
 | ```
+| *Proof: the previous revision ran healthy for 66 minutes before the change.*
