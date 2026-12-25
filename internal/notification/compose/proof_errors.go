@@ -17,6 +17,10 @@ func errorSentences(f caseFacts) []sentence {
 	}
 	said := errorSaid(f)
 	switch {
+	case ownLogCause(f.p.Cause) && onlyWaits(said):
+		// The kubelet only repeats that it waits; the cause was read
+		// from what it said before.
+		return ownLogSentences(f, "")
 	case missingImage.MatchString(said) && !blamesAnother(f):
 		return []sentence{{part: partProof, weight: weightError,
 			text: missingImageText(said)}}
@@ -51,6 +55,12 @@ func errorSentences(f caseFacts) []sentence {
 			text: "Its last output was " + quoted(last) + "."}}
 	}
 	return nil
+}
+
+// onlyWaits reports a kubelet note that says it waits before the next
+// try, and nothing about why.
+func onlyWaits(said string) bool {
+	return pullNoise.MatchString(said) || restartNoise.MatchString(said)
 }
 
 // errorSaid is the failure's own error line, empty when it is the

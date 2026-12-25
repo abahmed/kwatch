@@ -111,6 +111,10 @@ func ownLogSentences(f caseFacts, said string) []sentence {
 		return []sentence{{part: partProof, weight: weightError,
 			text: errorIntro(f) + " " + quoted(said) + "."}}
 	}
+	if said == "" {
+		return []sentence{{part: partCause, weight: 100,
+			text: LikelyCausePrefix + name + "."}}
+	}
 	source := "log"
 	if explain.KubeletAnswer(cause.Mode) {
 		source = "error"

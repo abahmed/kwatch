@@ -316,6 +316,9 @@ func withOwnCause(title string, d incident.Decision) string {
 		return title
 	}
 	words, ok := ownRootCauses[cause.Rule]
+	if ownLogCause(cause) && explain.KubeletAnswer(cause.Mode) {
+		words, ok = ownLogClassWords[string(cause.Mode)]
+	}
 	if !ok {
 		return title
 	}
