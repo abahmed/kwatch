@@ -604,13 +604,13 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.5% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 673 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 672 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (658 of 658 right) | pass |
-| Calibration: likely confidence | 50-95% (at least 10 cases) | 94.5% (104 of 110 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (657 of 657 right) | pass |
+| Calibration: likely confidence | 50-95% (at least 10 cases) | 94.8% (110 of 116 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (658 of 658 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (657 of 657 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 19 messages in 7 days | pass |
@@ -637,26 +637,26 @@ here verbatim and checked by `TestScorecardGates`.
 | Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 0 | pass |
 
 33 of 33 gates pass. 1162 labelled root cases in 1242 scenarios; first-incident tier matches in 1242 of 1242 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 767 of 1162 labelled cases (66.0%); 0 wrong. Correct root also counts 355 right fallbacks to the failing entity and 34 right "no cause" answers.
-Staging day: 2421 notifications in 201h51m0s (12.0/h mean, peak hour 27); 0 from non-events, 0 of them notify or page.
+Stated-cause rate (reported, not a gate): names a specific cause in 772 of 1162 labelled cases (66.4%); 0 wrong. Correct root also counts 350 right fallbacks to the failing entity and 34 right "no cause" answers.
+Staging day: 2422 notifications in 201h51m0s (12.0/h mean, peak hour 27); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, drain-beside-stuck-replacement page 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 767 with a stated cause, 355 by falling back to the failing entity with no stated cause, 34 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (6 hedges on ambiguous labels tolerated). Wrong root stated in some message: 6 scenarios, 4 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
+Right roots: 772 with a stated cause, 350 by falling back to the failing entity with no stated cause, 34 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (6 hedges on ambiguous labels tolerated). Wrong root stated in some message: 6 scenarios, 4 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
 Wrong cause stated: 0 of 1162 labelled cases.
-No cause stated: 395 of 1162 labelled cases.
+No cause stated: 390 of 1162 labelled cases.
 Time to first correct root: p95 4m15s, max 47m0s over 1066 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, node-deletion-never-finishes 30m0s, hpa-metrics-outlive-recovery 25m30s. Never stated: coupled-silent-config-fault, coupled-silent-secret-fault-secret, coupled-silent-config-fault-state, adv-two-causes-stable, adv-two-causes-six-hours, bad-config-edit-seconds-before-release, config-edit-undone-still-crashes.
-Cause changes per incident told (757 incidents): most 1, mean 0.004. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1.
-Wrong cause told at any time: 3 of 1242 scenarios. Wrong before the correct one: 2 of 721 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
-Time to first correct told cause: p50 1m15s, p95 4m15s over 715 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, pod-terminating-node-lost 600s.
-Coverage: 767 of 1126 root cases answered with one cause (68.1%), 11 hedged, 348 not found; selective accuracy 100.0%, accuracy over all 99.6%.
-Upstream cause found: 767 of 778 root cases whose root is not the failing object itself (98.6%); the other 11 hedged, were unconfirmed or had none.
-Self-rooted (the failing object is the root, no cause outside it): 348 cases (30.9% of root cases); 215 give a concrete failure in their own message.
-Object's own failing condition stated (no "cause not found" sentence, not counted as answered): 124 cases.
-Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 63 cases; answered plus class-level 73.7%.
-Trivial baseline (blame the entity with the most failing findings): 51.7% right over 1078 scenarios, 53.5% of the 1042 whose label names a root; the engine 99.4% (67.6% with a stated cause).
+Cause changes per incident told (763 incidents): most 1, mean 0.004. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1.
+Wrong cause told at any time: 3 of 1242 scenarios. Wrong before the correct one: 2 of 726 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
+Time to first correct told cause: p50 1m15s, p95 4m15s over 720 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, pod-terminating-node-lost 600s.
+Coverage: 772 of 1126 root cases answered with one cause (68.6%), 11 hedged, 343 not found; selective accuracy 100.0%, accuracy over all 99.6%.
+Upstream cause found: 772 of 783 root cases whose root is not the failing object itself (98.6%); the other 11 hedged, were unconfirmed or had none.
+Self-rooted (the failing object is the root, no cause outside it): 343 cases (30.5% of root cases); 211 give a concrete failure in their own message.
+Object's own failing condition stated (no "cause not found" sentence, not counted as answered): 125 cases.
+Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 71 cases; answered plus class-level 74.9%.
+Trivial baseline (blame the entity with the most failing findings): 51.7% right over 1078 scenarios, 53.5% of the 1042 whose label names a root; the engine 99.4% (68.1% with a stated cause).
 
 ## Scenarios
 
@@ -771,7 +771,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | budget-blocks-drain | `poddisruptionbudget/shop/ledger` | `poddisruptionbudget/shop/ledger` | high 0.90 | notify/notify | 1 (2) | pass |
 | single-replica-node-loss | `node//n1` | `node//n1` | high 1.00 | page/page | 3 (3) | pass |
 | operator-cr-owned-failing | `kafkacluster.kafka.example.com/data/events` | `kafkacluster.kafka.example.com/data/events` | high 1.00 | notify/notify | 1 (2) | pass |
-| operator-down-crs-stuck | `deployment/db-operators/pg-operator` | `deployment/db-operators/pg-operator` | high 0.85 | notify/notify | 2 (2) | pass |
+| operator-down-crs-stuck | `deployment/db-operators/pg-operator` | `deployment/db-operators/pg-operator` | high 0.95 | notify/notify | 2 (2) | pass |
 | operator-cluster-cr-owned-failing | `messagebus.bus.example.com//events` | `messagebus.bus.example.com//events` | high 0.83 | notify/notify | 1 (1) | pass |
 | probe-port-mismatch | `deployment/shop/api` | `deployment/shop/api` | high 0.99 | notify/notify | 1 (2) | pass |
 | startup-budget-too-short | `deployment/shop/api` | `deployment/shop/api` | high 0.88 | notify/notify | 1 (2) | pass |
@@ -817,7 +817,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | webhook-idle-backend-gone | `validatingwebhookconfiguration//widget-operator` | `validatingwebhookconfiguration//widget-operator (no cause)` | none | notify/notify | 1 (1) | pass |
 | webhook-idle-then-rejects | `validatingwebhookconfiguration//widget-operator` | `validatingwebhookconfiguration//widget-operator` | high 1.00 | page/page | 2 (3) | pass |
 | webhook-tls-unknown-authority | `validatingwebhookconfiguration//image-policy` | `validatingwebhookconfiguration//image-policy` | high 1.00 | page/page | 1 (2) | pass |
-| webhook-tls-serving-cert-expired | `secret/policy-system/policy-tls`, `validatingwebhookconfiguration//image-policy` | `secret/policy-system/policy-tls (no cause)`, `validatingwebhookconfiguration//image-policy` | none | notify/notify | 2 (3) | pass |
+| webhook-tls-serving-cert-expired | `secret/policy-system/policy-tls`, `validatingwebhookconfiguration//image-policy` | `secret/policy-system/policy-tls (no cause)`, `validatingwebhookconfiguration//image-policy` | none | notify/notify | 3 (3) | pass |
 | webhook-closed-on-pods-backend-gone | `validatingwebhookconfiguration//guard-pods` | `validatingwebhookconfiguration//guard-pods (no cause)` | none | notify/notify | 1 (2) | pass |
 | webhook-closed-on-gone-crds-backend-gone | `validatingwebhookconfiguration//widget-guard` | `validatingwebhookconfiguration//widget-guard (no cause)` | none | digest/digest | 1 (2) | pass |
 | webhook-ignore-on-pods-backend-gone | `validatingwebhookconfiguration//guard-pods` | `validatingwebhookconfiguration//guard-pods (no cause)` | none | digest/digest | 1 (2) | pass |
@@ -1151,7 +1151,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | called-database-waits-for-disk | `deployment/shop/ledger` | `deployment/shop/ledger` | likely 0.69 | notify/notify | 1 (1) | pass |
 | networkpolicy-blocks-backend-slow-an-hour-ago | `networkpolicy/shop/deny-all` | `networkpolicy/shop/deny-all` | high 1.00 | notify/notify | 1 (1) | pass |
 | chain-postgres-api-ingress | `deployment/shop/postgres` | `deployment/shop/postgres` | high 0.80 | page/page | 2 (2) | pass |
-| chain-wrong-time-order | `deployment/shop/api`, `deployment/shop/postgres` | `deployment/shop/api`, `deployment/shop/postgres` | high 0.85 | page/page | 2 (5) | pass |
+| chain-wrong-time-order | `deployment/shop/api`, `deployment/shop/postgres` | `deployment/shop/api`, `deployment/shop/postgres` | likely 0.69 | page/page | 2 (5) | pass |
 | chain-capped-at-three-steps | `deployment/shop/postgres`, `service/shop/service-a` | `deployment/shop/postgres`, `service/shop/service-a` | high 0.80 | notify/notify | 5 (6) | pass |
 | chain-timeline-line | `deployment/shop/postgres` | `deployment/shop/postgres` | high 0.80 | page/page | 3 (3) | pass |
 | serving-last-replica-down | `deployment/shop/front` | `deployment/shop/front` | high 0.85 | page/page | 1 (2) | pass |
@@ -1332,7 +1332,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | secret-edited-after-code-crash | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 2 (4) | pass |
 | secret-rotated-before-code-crash | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (4) | pass |
 | image-typo-after-secret-edit | `deployment/shop/checkout` | `deployment/shop/checkout` | high 0.81 | notify/notify | 1 (2) | pass |
-| policy-created-before-code-crash | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (4) | pass |
+| policy-created-before-code-crash | `deployment/shop/orders` | `deployment/shop/orders` | likely 0.69 | notify/notify | 1 (4) | pass |
 | role-created-before-forbidden-crash | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (4) | pass |
 | binding-of-another-account-removed | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
 | undeclared-probe-port-code-crash | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (4) | pass |
@@ -1372,7 +1372,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | adv-rollout-in-flight-node-lost | `node//n2` | `node//n2` | high 1.00 | page/page | 2 (4) | pass |
 | adv-node-blip-then-bad-rollout | `deployment/shop/api` | `deployment/shop/api` | high 1.00 | notify/notify | 3 (3) | pass |
 | adv-two-causes-six-hours | `unknown` | `configmap/shop/checkout-flags` | likely 0.69 | notify/notify | 1 (3) | pass |
-| adv-netpol-unrelated-crash | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
+| adv-netpol-unrelated-crash | `deployment/shop/api` | `deployment/shop/api` | likely 0.69 | notify/notify | 1 (2) | pass |
 | adv-dependency-rolled-unrelated-panic | `deployment/shop/api` | `deployment/shop/api (no cause)` | none | notify/notify | 1 (2) | pass |
 | called-backend-not-ready-timeout | `deployment/shop/ledger` | `deployment/shop/ledger` | high 1.00 | notify/notify | 2 (3) | pass |
 | called-backend-not-ready-refused | `deployment/shop/ledger` | `deployment/shop/ledger` | high 1.00 | notify/notify | 2 (3) | pass |
@@ -1826,7 +1826,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | registry-host-does-not-exist | `registry//registry.eu-west.internal.invalid` | `registry//registry.eu-west.internal.invalid` | likely 0.65 | notify/notify | 1 (1) | pass |
 | quota-surge-refused-once-then-admitted | quiet | - | - | -/- | 0 (0) | pass |
 | policy-second-allow-callee-crashing | `deployment/shop/payments` | `deployment/shop/payments` | high 1.00 | notify/notify | 1 (2) | pass |
-| policy-applied-before-startup-panic | `deployment/shop/web` | `deployment/shop/web (no cause)` | none | notify/notify | 1 (2) | pass |
+| policy-applied-before-startup-panic | `deployment/shop/web` | `deployment/shop/web` | likely 0.69 | notify/notify | 1 (2) | pass |
 | istio-authorization-policy-admits-caller | `deployment/shop/web` | `deployment/shop/web (no cause)` | none | notify/notify | 1 (2) | pass |
 | linkerd-server-admits-caller | `deployment/shop/web` | `deployment/shop/web (no cause)` | none | notify/notify | 1 (2) | pass |
 | cilium-policy-admits-caller | `deployment/shop/web` | `deployment/shop/web (no cause)` | none | notify/notify | 1 (2) | pass |
@@ -1861,10 +1861,10 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | dependency-probe-certificate-expired | `external-endpoint//api.partner.example.com:8443` | `external-endpoint//api.partner.example.com:8443` | high 1.00 | notify/notify | 2 (3) | pass |
 | dependency-probe-no-route | `external-endpoint//db.orders.example.com:5432` | `external-endpoint//db.orders.example.com:5432` | high 1.00 | notify/notify | 2 (3) | pass |
 | dependency-probe-slow-callers-time-out | `external-endpoint//db.orders.example.com:5432` | `external-endpoint//db.orders.example.com:5432` | high 1.00 | notify/notify | 1 (3) | pass |
-| dependency-probe-slow-app-crashes | `deployment/shop/checkout` | `deployment/shop/checkout (no cause)` | none | notify/notify | 1 (3) | pass |
+| dependency-probe-slow-app-crashes | `deployment/shop/checkout` | `deployment/shop/checkout` | likely 0.69 | notify/notify | 1 (3) | pass |
 | dependency-probe-slow-one-node | `node//n3` | `node//n3` | possible 0.49 | notify/notify | 1 (3) | pass |
 | dependency-probe-untrusted-callers-reject | `external-endpoint//api.partner.example.com:8443` | `external-endpoint//api.partner.example.com:8443` | high 1.00 | notify/notify | 1 (3) | pass |
-| dependency-probe-up-app-crashes | `deployment/shop/checkout` | `deployment/shop/checkout (no cause)` | none | notify/notify | 1 (3) | pass |
+| dependency-probe-up-app-crashes | `deployment/shop/checkout` | `deployment/shop/checkout` | likely 0.69 | notify/notify | 1 (3) | pass |
 | dependency-probe-untrusted-refusal-answers | `deployment/shop/checkout` | `deployment/shop/checkout (no cause)` | none | notify/notify | 1 (3) | pass |
 | multi-attach-held-by-old-node-attachment | `node//n1` | `node//n1` | likely 0.50 | notify/notify | 1 (2) | pass |
 | cron-configmap-edited-hours-before | `configmap/service-c/sync-settings` | `configmap/service-c/sync-settings` | high 0.80 | notify/notify | 1 (2) | pass |

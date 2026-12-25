@@ -25,11 +25,7 @@ func errorSentences(f caseFacts) []sentence {
 		return []sentence{{part: partProof, weight: weightError,
 			text: missingImageText(said)}}
 	case pullNoise.MatchString(said):
-		if !strings.Contains(leadText(f), " pull") {
-			return []sentence{{part: partProof, weight: weightError,
-				text: pullSentence(f)}}
-		}
-		if answer := unsaidAnswer(f, said); answer != nil {
+		if answer := pullAnswer(f, said); answer != nil {
 			return answer
 		}
 	case said != "" && quotedElsewhere(f, said):
@@ -55,6 +51,16 @@ func errorSentences(f caseFacts) []sentence {
 			text: "Its last output was " + quoted(last) + "."}}
 	}
 	return nil
+}
+
+// pullAnswer says that the image cannot be pulled, or what the registry
+// answered when the lead says that already.
+func pullAnswer(f caseFacts, said string) []sentence {
+	if !strings.Contains(leadText(f), " pull") {
+		return []sentence{{part: partProof, weight: weightError,
+			text: pullSentence(f)}}
+	}
+	return unsaidAnswer(f, said)
 }
 
 // onlyWaits reports a kubelet note that says it waits before the next

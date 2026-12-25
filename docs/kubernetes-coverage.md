@@ -213,7 +213,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | ImagePull.NeverPull | failing | `ErrImageNeverPull` | `container` |
 | ImagePull.Registry | failing | `RegistryUnavailable` | `container` |
 | Ingress.ClassMissing | degraded | `IngressClassMissing` | `ingress` |
-| Ingress.TLSNameMismatch | degraded | `IngressTLSNameMismatch` | `ingress_tls_names` |
+| Ingress.TLSNameMismatch | varies | `IngressTLSNameMismatch` | - |
 | Ingress.TLSSecretMissing | degraded | `IngressTLSSecretMissing` | `ingress` |
 | InitError | varies | `InitContainerError` | `container` |
 | InitWaiting | degraded | `InitContainerWaiting` | `init_wait` |
