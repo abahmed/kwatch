@@ -1,6 +1,6 @@
 10:02:15 roll-up
 🔴 kwatch (prod-eu-1) found two new problems at the same time. api in service-c keeps crashing: "fatal: validator lost its own dependency". api in shop keeps crashing: "fatal: uploader lost its own dependency". Each one alerts on its own when it changes or resolves.
-🔴 kwatch (prod-eu-1) found two new problems: api in service-c and api in shop.
+🔴 kwatch (prod-eu-1) found two new problems: api in service-c keeps crashing: "fatal: validator lost its own dependency". api in shop keeps crashing: "fatal: uploader lost its own dependency".
 | 🔴 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

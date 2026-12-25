@@ -160,7 +160,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | CRD.NotEstablished | degraded | `CustomResourceDefinitionNotEstablished` | `condition_rules` |
 | CSRFailed | varies | `CertificateSigningRequestFailure` | `custom` |
 | Cert.Expired | degraded | `TLSCertExpired` | `config` |
-| Cert.Expiring | degraded | `TLSCertExpiring` | `cert_expiring` |
+| Cert.Expiring | varies | `TLSCertExpiring` | `cert_expiring` |
 | Certificate.Denied | degraded | `CertificateSigningRequestDenied` | `custom_kinds` |
 | Certificate.NotIssued | varies | `CertificateSigningRequestNotIssued` | `custom_kinds` |
 | ClaimFailed | varies | `PersistentVolumeClaimFailure`, `ResourceClaimFailure` | `condition_rules`, `custom`, `storage` |
@@ -213,6 +213,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | ImagePull.NeverPull | failing | `ErrImageNeverPull` | `container` |
 | ImagePull.Registry | failing | `RegistryUnavailable` | `container` |
 | Ingress.ClassMissing | degraded | `IngressClassMissing` | `ingress` |
+| Ingress.TLSNameMismatch | degraded | `IngressTLSNameMismatch` | `ingress_tls_names` |
 | Ingress.TLSSecretMissing | degraded | `IngressTLSSecretMissing` | `ingress` |
 | InitError | varies | `InitContainerError` | `container` |
 | InitWaiting | degraded | `InitContainerWaiting` | `init_wait` |

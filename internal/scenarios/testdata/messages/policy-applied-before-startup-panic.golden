@@ -1,19 +1,18 @@
 10:03:15 settled
-🟠 web in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in shop: network policy payments-ingress was created at 10:01 UTC. It fails with "panic: runtime error: index out of range [3] with length 3
+🟠 web in shop (prod-eu-1) keeps crashing. Likely cause: a bug in the program's own code (log: "panic: runtime error: index out of range [3] with length 3
 
 goroutine 1 [running]:
-main.parseFeatureFlags". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/web -c app -n shop --previous
-🟠 web in shop (prod-eu-1) keeps crashing. It fails with "panic: runtime error: index out of range [3] with length 3 goroutine 1 [running]: main.parseFeatureFlags".
+main.parseFeatureFlags"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/web -c app -n shop --previous
+🟠 web in shop (prod-eu-1) keeps crashing. Likely cause: a bug in the program's own code (log: "panic: runtime error: index out of range [3] with length 3 goroutine 1 [running]…".
 | 🟠 **web** in **shop** (**prod-eu-1**) keeps crashing.
-| Cause not found yet: its node and registry are healthy and unchanged.
-| In the last 30 minutes in shop: network policy payments-ingress was created at 10:01 UTC.
-| It fails with
+| Likely cause: a bug in the program's own code (log:
 | ```
 | panic: runtime error: index out of range [3] with length 3
 |
 | goroutine 1 [running]:
 | main.parseFeatureFlags
 | ```
+| ).
 | Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
 | To read the output of the last crash, run
 | ```

@@ -34,3 +34,22 @@ func rollupNames(decisions []incident.Decision, now time.Time) string {
 	}
 	return ": " + joined
 }
+
+// maxRollupTold is how many problems the one-line form of a roll-up
+// tells in full, with their causes: such a channel shows nothing else.
+const maxRollupTold = 2
+
+// rollupShort ends the one-line form of a roll-up: the problems in full
+// when there are few, else their names.
+func rollupShort(
+	decisions []incident.Decision, titles []sentence, now time.Time,
+) string {
+	if len(titles) == 0 || len(decisions) > maxRollupTold {
+		return rollupNames(decisions, now) + "."
+	}
+	told := make([]string, 0, len(titles))
+	for _, title := range titles {
+		told = append(told, title.text)
+	}
+	return ": " + strings.Join(told, " ")
+}

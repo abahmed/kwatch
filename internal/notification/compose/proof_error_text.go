@@ -48,13 +48,25 @@ func errorVerb(id inventory.EntityID) string {
 // the pod wrote, full stop included; the quote runes (see quotes.go) tell
 // the renderers where it ends, whatever double quotes it holds.
 func quoted(text string) string {
+	text = klogMessage.ReplaceAllString(text, "$1 $2")
 	if cut := clip(text); cut != text {
 		// The words of a wrapped call that say nothing must not push
 		// out the ones that do.
-		return markQuote(clip(afterUnknownCall(text)))
+		return markQuote(clip(libpqCall.ReplaceAllString(
+			afterUnknownCall(text), "$1:$2: ")))
 	}
 	return markQuote(text)
 }
+
+// klogMessage is the quoted message that starts a structured klog line
+// (`"cannot sync" err="…"`): inside a quotation its own quotes would
+// double.
+var klogMessage = regexp.MustCompile(`^\s*"([^"]+)" (\w+=)`)
+
+// libpqCall is what every Postgres client writes before the server's
+// answer, which is what tells one failure from another.
+var libpqCall = regexp.MustCompile(`^.*\bconnection to server at ` +
+	`"([^"]+)"(?: \([^)]*\))?, port (\d+) failed: `)
 
 // unknownCall is what gRPC puts before an error it has no code for.
 const unknownCall = "rpc error: code = Unknown desc = "

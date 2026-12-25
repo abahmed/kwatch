@@ -14,7 +14,7 @@ To read the output of the last crash, run kubectl logs deploy/reports -c app -n 
 | ```
 10:14:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. reports in shop keeps crashing. service-b in shop keeps crashing: "fatal: unknown setting "cache.mode" in /etc/service-b.yaml". Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: reports in shop and service-b in shop.
+🟠 kwatch (prod-eu-1) found two new problems: reports in shop keeps crashing. service-b in shop keeps crashing: "fatal: unknown setting "cache.mode" in /etc/service-b.yaml".
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

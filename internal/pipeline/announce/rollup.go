@@ -11,10 +11,8 @@ import (
 // rollupMin is how many announcements made in the same tick are sent as
 // one roll-up message instead of one message each. Problems that start
 // at the same moment usually belong together, and seven messages in one
-// minute read as noise even when each is right. Two are not a burst: a
-// roll-up only names them, so on a channel that shows one line their
-// causes would be missing.
-const rollupMin = 3
+// minute read as noise even when each is right.
+const rollupMin = 2
 
 // CollectRollup sends the announcements of one tick as one roll-up when
 // there are rollupMin or more, and returns the other decisions. Like the

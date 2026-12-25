@@ -1,6 +1,6 @@
 10:01:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. ccm in kube-system keeps crashing: "fatal: cannot reach the cloud API". Lease cloud-controller in kube-system is failing: held by pod ccm-e465b17e-a has not been renewed for 12 minutes. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: ccm in kube-system and lease cloud-controller in kube-system.
+🟠 kwatch (prod-eu-1) found two new problems: ccm in kube-system keeps crashing: "fatal: cannot reach the cloud API". Lease cloud-controller in kube-system is failing: held by pod ccm-e465b17e-a has not been renewed for 12 minutes.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

@@ -66,3 +66,30 @@ func TestIngressWithoutClassNameIsNotJudged(t *testing.T) {
 
 	assert.Empty(t, evaluate(Ingress{}, m, t0, ing, nil).Findings)
 }
+
+func TestIngressReportsACertificateForAnotherHost(t *testing.T) {
+	m := newTestModel()
+	ing := newID(kube.KindIngress, "ns", "shop")
+	secret := inventory.CoreID(kube.KindSecret, "ns", "site-tls")
+	put(m, ing, t0, map[string]inventory.Value{
+		kube.AttrIngressTLSHosts: inventory.Text(
+			"site-tls=shop.example.test"),
+	})
+	put(m, secret, t0, map[string]inventory.Value{
+		kube.AttrCertNames: inventory.Text("old.example.test"),
+	})
+	link(m, ing, inventory.References, secret)
+
+	eval := evaluate(Ingress{}, m, t0.Add(DefaultTLSSecretGrace), ing, nil)
+
+	require.Len(t, eval.Findings, 1)
+	assert.Equal(t, "Ingress serves shop.example.test with the certificate "+
+		"of Secret site-tls, which is for old.example.test",
+		eval.Findings[0].Summary)
+
+	put(m, secret, t0, map[string]inventory.Value{
+		kube.AttrCertNames: inventory.Text("*.example.test"),
+	})
+	assert.Empty(t, evaluate(Ingress{}, m, t0.Add(time.Hour), ing,
+		nil).Findings)
+}

@@ -1,6 +1,6 @@
 10:02:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. coredns in kube-system keeps crashing: "[FATAL] plugin/loop: Loop detected for zone "."". orders in shop is failing: volume cannot be mounted. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: coredns in kube-system and orders in shop.
+🟠 kwatch (prod-eu-1) found two new problems: coredns in kube-system keeps crashing: "[FATAL] plugin/loop: Loop detected for zone "."". orders in shop is failing: volume cannot be mounted.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

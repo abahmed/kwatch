@@ -25,6 +25,7 @@ const (
 	ModeOwnMissingImage   detection.Mode = "Own.Setup.MissingImage"
 	ModeOwnMissingCommand detection.Mode = "Own.Setup.MissingCommand"
 	ModeOwnCode           detection.Mode = "Own.Setup.Code"
+	ModeOwnImagePlatform  detection.Mode = "Own.Setup.ImagePlatform"
 )
 
 // ownSetupModes are every mode of the classes, for the row's cause.
@@ -32,7 +33,8 @@ var ownSetupModes = []detection.Mode{ModeOwnInvalidSetting,
 	ModeOwnPortInUse, ModeOwnSchema, ModeOwnLibrary, ModeOwnUnservedAPI,
 	ModeOwnBinary, ModeOwnThreads, ModeOwnDataFiles, ModeOwnClusterState,
 	ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
-	ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnCode}
+	ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnCode,
+	ModeOwnImagePlatform}
 
 // ownLogClass is one class of line the row reads.
 type ownLogClass struct {
@@ -120,6 +122,11 @@ var ownLogClasses = []ownLogClass{
 	{mode: ModeOwnMissingConfig, present: true, words: regexp.MustCompile(
 		`^(configmap|secret) "[^"]+" not found$|` +
 			`^couldn't find key \S+ in (configmap|secret) `)},
+	// Before the missing image: containerd ends this answer with "not
+	// found" as well, but the image is there, for other CPUs.
+	{mode: ModeOwnImagePlatform, present: true, proof: true,
+		words: regexp.MustCompile(`no match for platform in manifest|` +
+			`no matching manifest for \S+ in the manifest list`)},
 	{mode: ModeOwnMissingImage, present: true, words: regexp.MustCompile(
 		`code = notfound desc = failed to pull (and unpack )?image|` +
 			`failed to pull .*manifest unknown`)},
@@ -151,7 +158,7 @@ var ownSetupFailures = callerFailuresAnd(detection.ModeCreateError,
 func KubeletAnswer(mode detection.Mode) bool {
 	switch mode {
 	case ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
-		ModeOwnMissingImage, ModeOwnMissingCommand:
+		ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnImagePlatform:
 		return true
 	}
 	return false

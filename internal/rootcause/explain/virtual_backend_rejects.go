@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"slices"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -53,7 +55,12 @@ func (v *view) answersBadlySince(
 		return ""
 	}
 	start := v.startOf(effect).t
-	for _, change := range v.changesOf(id) {
+	changes := v.changesOf(id)
+	for _, change := range changes {
+		if change.Created && !replacedAnother(changes) {
+			// It never answered these callers in another way.
+			continue
+		}
 		if change.Classify() != inventory.ClassScale &&
 			!OnlyRestarts(change) &&
 			!change.At.After(start.Add(TemporalSlack)) {
@@ -61,6 +68,13 @@ func (v *view) answersBadlySince(
 		}
 	}
 	return ""
+}
+
+// replacedAnother reports changes that hold the deletion of an earlier
+// object of the same name: the new one may know other credentials.
+func replacedAnother(changes []inventory.Change) bool {
+	return slices.ContainsFunc(changes,
+		func(c inventory.Change) bool { return c.Deleted })
 }
 
 // badAnswer is the mode of a backend whose Service answers the call

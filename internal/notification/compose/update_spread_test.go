@@ -108,6 +108,8 @@ func TestReplicaCountsReadPlainly(t *testing.T) {
 			"for three minutes now",
 		"has been waiting for a volume for two minutes": "has been " +
 			"waiting for a volume for two minutes now",
+		"has been stuck in pending-upgrade since 12:28 UTC": "has been " +
+			"stuck in pending-upgrade since 12:28 UTC",
 	}
 	for summary, want := range cases {
 		if got := nowState(predicate(id, summary)); got != want {

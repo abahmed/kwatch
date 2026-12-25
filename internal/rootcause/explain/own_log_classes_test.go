@@ -37,6 +37,9 @@ func TestOwnLogModeReadsFixedSentences(t *testing.T) {
 			"shop/api": ModeOwnMissingConfig,
 		"rpc error: code = NotFound desc = failed to pull and unpack " +
 			"image \"r.example/api:9\"": ModeOwnMissingImage,
+		"rpc error: code = NotFound desc = failed to pull and unpack " +
+			"image \"r.example/api:9\": no match for platform in " +
+			"manifest: not found": ModeOwnImagePlatform,
 		"panic: runtime error: invalid memory address or nil pointer " +
 			"dereference": ModeOwnCode,
 		"Exception in thread \"main\" java.lang.NullPointerException " +

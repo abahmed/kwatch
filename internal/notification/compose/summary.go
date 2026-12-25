@@ -94,12 +94,13 @@ func (w Writer) Rollup(
 		mark = marker(decisions[0].Incident)
 		status = tierStatus(decisions[0].Incident.Tier)
 	}
+	titles := w.digestTitles(decisions, now, "")
 	sentences := []sentence{{part: partLead, text: "kwatch" +
 		w.clusterTag() + " found " + plural(len(decisions), "new problem") +
 		" at the same time.",
 		shortSwap: [2]string{" at the same time.",
-			rollupNames(decisions, now) + "."}}}
-	sentences = append(sentences, w.digestTitles(decisions, now, "")...)
+			rollupShort(decisions, titles, now)}}}
+	sentences = append(sentences, titles...)
 	sentences = append(sentences, sentence{part: partAction,
 		text: eachOwn(len(decisions))})
 	msg := notification.Message{

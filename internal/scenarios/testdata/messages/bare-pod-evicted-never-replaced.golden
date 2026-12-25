@@ -1,6 +1,6 @@
 10:11:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. service-a in shop keeps crashing: "dial tcp 10.96.30.8:6379: connect: connection refused". Pod cache-standalone in shop was evicted: "The node was low on resource: ephemeral-storage. Threshold quantity: 10%, available: 4%." Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: service-a in shop and pod cache-standalone in shop.
+🟠 kwatch (prod-eu-1) found two new problems: service-a in shop keeps crashing: "dial tcp 10.96.30.8:6379: connect: connection refused". Pod cache-standalone in shop was evicted: "The node was low on resource: ephemeral-storage. Threshold quantity: 10%, available: 4%."
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

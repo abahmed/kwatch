@@ -104,6 +104,8 @@ no-negative reason/IngressBackendNotFound
 no-negative reason/IngressBackendPortMissing
 no-win reason/IngressClassMissing
 no-negative reason/IngressClassMissing
+no-win reason/IngressTLSNameMismatch
+no-negative reason/IngressTLSNameMismatch
 no-negative reason/IngressTLSSecretMissing
 no-negative reason/InitContainerError
 no-negative reason/InvalidImageName

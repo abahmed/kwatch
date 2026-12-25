@@ -242,6 +242,7 @@ const (
 	ModeScheduleNoRecentSuccess       Mode = "Schedule.NoRecentSuccess"
 	ModeLoadBalancerSyncFailed        Mode = "LoadBalancer.SyncFailed"
 	ModeIngressTLSSecretMissing       Mode = "Ingress.TLSSecretMissing"
+	ModeIngressTLSNameMismatch        Mode = "Ingress.TLSNameMismatch"
 	ModeIngressClassMissing           Mode = "Ingress.ClassMissing"
 	ModeReferencePriorityClassMissing Mode = "Reference.PriorityClassMissing"
 	ModeReferenceRuntimeClassMissing  Mode = "Reference.RuntimeClassMissing"
