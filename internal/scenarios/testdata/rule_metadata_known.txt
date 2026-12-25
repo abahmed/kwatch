@@ -117,7 +117,6 @@ no-pin rule/backends-not-ready
 no-pin rule/called-service-backends-not-ready
 no-pin rule/component-pod-kube-scheduler
 no-pin rule/init-waits-on-service
-no-pin rule/lease-holder-failing
 no-pin rule/namespace-terminating
 no-pin rule/node-memory-pressure-unready
 no-pin rule/storage-class-missing-pending
