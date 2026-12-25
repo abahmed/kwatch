@@ -160,6 +160,7 @@ jobs:
       matrix:
         shard:
         - gates
+        - weights
         - robustness-1
         - robustness-2
         - robustness-3
