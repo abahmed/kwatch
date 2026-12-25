@@ -40,6 +40,10 @@ func TestOwnLogModeReadsFixedSentences(t *testing.T) {
 		"rpc error: code = NotFound desc = failed to pull and unpack " +
 			"image \"r.example/api:9\": no match for platform in " +
 			"manifest: not found": ModeOwnImagePlatform,
+		"failed to generate seccomp spec opts: cannot load seccomp " +
+			"profile \"/var/lib/kubelet/seccomp/audit.json\": open " +
+			"/var/lib/kubelet/seccomp/audit.json: no such file or " +
+			"directory": ModeOwnSeccomp,
 		"panic: runtime error: invalid memory address or nil pointer " +
 			"dereference": ModeOwnCode,
 		"Exception in thread \"main\" java.lang.NullPointerException " +

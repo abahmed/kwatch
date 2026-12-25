@@ -26,6 +26,7 @@ const (
 	ModeOwnMissingCommand detection.Mode = "Own.Setup.MissingCommand"
 	ModeOwnCode           detection.Mode = "Own.Setup.Code"
 	ModeOwnImagePlatform  detection.Mode = "Own.Setup.ImagePlatform"
+	ModeOwnSeccomp        detection.Mode = "Own.Setup.SeccompProfile"
 )
 
 // ownSetupModes are every mode of the classes, for the row's cause.
@@ -34,7 +35,7 @@ var ownSetupModes = []detection.Mode{ModeOwnInvalidSetting,
 	ModeOwnBinary, ModeOwnThreads, ModeOwnDataFiles, ModeOwnClusterState,
 	ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
 	ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnCode,
-	ModeOwnImagePlatform}
+	ModeOwnImagePlatform, ModeOwnSeccomp}
 
 // ownLogClass is one class of line the row reads.
 type ownLogClass struct {
@@ -122,6 +123,9 @@ var ownLogClasses = []ownLogClass{
 	{mode: ModeOwnMissingConfig, present: true, words: regexp.MustCompile(
 		`^(configmap|secret) "[^"]+" not found$|` +
 			`^couldn't find key \S+ in (configmap|secret) `)},
+	{mode: ModeOwnSeccomp, present: true, proof: true,
+		words: regexp.MustCompile(`cannot load seccomp profile "[^"]+": ` +
+			`open \S+: no such file or directory`)},
 	// Before the missing image: containerd ends this answer with "not
 	// found" as well, but the image is there, for other CPUs.
 	{mode: ModeOwnImagePlatform, present: true, proof: true,
@@ -158,7 +162,8 @@ var ownSetupFailures = callerFailuresAnd(detection.ModeCreateError,
 func KubeletAnswer(mode detection.Mode) bool {
 	switch mode {
 	case ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
-		ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnImagePlatform:
+		ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnImagePlatform,
+		ModeOwnSeccomp:
 		return true
 	}
 	return false

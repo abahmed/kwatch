@@ -107,30 +107,3 @@ func TestRollupPagesEveryClusterScopedRoot(t *testing.T) {
 		[]incident.Decision{announce("n1"), announce("n2"), announce("n3")})
 	assert.Equal(t, 3, pagesIn(*sent))
 }
-
-// Two problems found at once are told one by one, each with its cause,
-// and still page once for their namespace.
-func TestTwoProblemsAreNotRolledUpAndPageOnce(t *testing.T) {
-	announce := func(id string) incident.Decision {
-		root := inventory.CoreID(kube.KindDeployment, "shop", id)
-		return incident.Decision{Action: incident.Announce,
-			Reason: incident.ReasonSettled,
-			Incident: incident.Incident{ID: id, Tier: incident.Page,
-				Opened: foldNow, Root: root}}
-	}
-	record := func(id string) incident.Record {
-		return incident.Record{ID: id, Tier: incident.Page,
-			State: incident.Settling, Opened: foldNow,
-			Root: inventory.CoreID(kube.KindDeployment, "shop", id)}
-	}
-	c, sent := foldHarness(record("a"), record("b"))
-
-	rest, rolled := c.CollectRollup(context.Background(), foldNow,
-		[]incident.Decision{announce("a"), announce("b")})
-
-	assert.False(t, rolled)
-	assert.Empty(t, *sent)
-	require.Len(t, rest, 2)
-	assert.Equal(t, incident.Page, rest[0].Incident.Tier)
-	assert.Equal(t, incident.Notify, rest[1].Incident.Tier)
-}

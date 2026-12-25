@@ -42,6 +42,8 @@ var ownLogClassWords = map[string]string{
 	string(explain.ModeOwnCode): "its own code crashed",
 	string(explain.ModeOwnImagePlatform): "its image is not built for " +
 		"the CPU of its node",
+	string(explain.ModeOwnSeccomp): "its seccomp profile is not on " +
+		"the node",
 }
 
 // ownLogWords is the clause of an own-log cause about its workload:
@@ -85,6 +87,8 @@ var ownLogClassNames = map[string]string{
 	string(explain.ModeOwnCode): "a bug in the program's own code",
 	string(explain.ModeOwnImagePlatform): "an image that is not built " +
 		"for this node's CPU",
+	string(explain.ModeOwnSeccomp): "a seccomp profile that is not on " +
+		"the node",
 }
 
 // ownLogSentences tell an own-log cause the way a class read from a

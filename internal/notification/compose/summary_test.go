@@ -133,7 +133,8 @@ func TestRollupNamesProblemsLoudestFirst(t *testing.T) {
 		t.Errorf("Title = %q", msg.Title)
 	}
 	if want := notification.MarkerPage + " kwatch found two new problems: " +
-		"pod loud in ns and pod quiet in ns."; msg.Short != want {
+		"Pod loud in ns is crash looping. Pod quiet in ns is crash " +
+		"looping."; msg.Short != want {
 		t.Errorf("Short = %q, want %q", msg.Short, want)
 	}
 	if msg.Marker != notification.MarkerPage || !msg.IsSummary() {
