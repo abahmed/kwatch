@@ -2,9 +2,11 @@ package explain
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -135,13 +137,13 @@ func (v *view) containerModes(pod inventory.EntityID) []modeHealth {
 // pod finds its node without it. The DaemonSet changed in the window, or
 // the error names it. A plugin that says it has no address left is there.
 func (v *view) pluginAbsent(pod inventory.EntityID) []inventory.EntityID {
-	if v.hasMode(pod, []detection.Mode{detection.ModeNetworkIPExhausted}) {
-		return nil
-	}
-	if !hasSignal(SignalNodeAgent, strings.ToLower(v.errorText(pod))) {
-		return nil
-	}
 	text := strings.ToLower(v.errorText(pod))
+	if !hasSignal(SignalNodeAgent, text) || slices.ContainsFunc(
+		failtext.AddressesUsedUp, func(words string) bool {
+			return strings.Contains(text, words)
+		}) {
+		return nil
+	}
 	var out []inventory.EntityID
 	for _, ds := range v.s.Model.Entities(kube.KindDaemonSet) {
 		v.gate(pod, ds)
