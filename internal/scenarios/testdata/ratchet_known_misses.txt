@@ -3,4 +3,3 @@
 # labelled scenario is in neither list, and when a scenario listed here
 # passes: move it to ratchet.txt (-update-ratchet) and delete its line.
 # This list only shrinks.
-config-edit-seconds-before-bad-release a ConfigMap edit and a release seconds apart: both fit, so the message names no cause

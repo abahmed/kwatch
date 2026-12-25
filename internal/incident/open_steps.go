@@ -100,6 +100,8 @@ func (m *Manager) revisionSkipped(p *Incident) string {
 		return "the failure told is back"
 	case m.rootGone(p):
 		return "the new root was deleted"
+	case p.causes.said.stillHolds(p):
+		return "the cause told is back"
 	}
 	return ""
 }

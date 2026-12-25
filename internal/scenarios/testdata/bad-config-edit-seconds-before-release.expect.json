@@ -1,0 +1,12 @@
+{
+  "name": "bad-config-edit-seconds-before-release",
+  "description": "A ConfigMap edit the app cannot use lands three seconds before a release with a harmless new flag.",
+  "root": "configmap/shop/theme",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1",
+    "zone//zone-a"
+  ],
+  "ambiguous": true
+}

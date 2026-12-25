@@ -1,0 +1,14 @@
+10:06:24 settled
+🟠 web in shop (prod-eu-1) keeps crashing; kwatch could not confirm a cause. Its last run lasted ten seconds. It runs a single replica. To see the rollout state, run kubectl rollout status deployment/web -n shop
+kwatch checked: the previous revision ran healthy for 65 minutes before the change.
+Possibilities kwatch could not confirm: it rolled out a change shortly before or config map theme changed seconds before the pods started failing.
+🟠 web in shop (prod-eu-1) keeps crashing; kwatch could not confirm a cause.
+| 🟠 **web** in **shop** (**prod-eu-1**) keeps crashing; kwatch could not confirm a cause.
+| Its last run lasted ten seconds.
+| It runs a single replica.
+| To see the rollout state, run
+| ```
+| kubectl rollout status deployment/web -n shop
+| ```
+| *kwatch checked: the previous revision ran healthy for 65 minutes before the change.*
+| *Possibilities kwatch could not confirm: it rolled out a change shortly before or config map theme changed seconds before the pods started failing.*

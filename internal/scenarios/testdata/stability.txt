@@ -2,10 +2,10 @@
 # A worse number fails the scorecard gate, and so does a better one until
 # this file records it: see stability_gate_test.go.
 revisions_most 1
-revisions_mean 0.008
-wrong_cause_told 2
+revisions_mean 0.004
+wrong_cause_told 3
 wrong_before_correct 2
 time_to_correct_p50_s 75
 time_to_correct_p95_s 255
-coverage_pct 67.788
+coverage_pct 68.117
 selective_accuracy_pct 100

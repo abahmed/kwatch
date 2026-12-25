@@ -143,7 +143,12 @@ func (m measuredCase) scenario() scenario {
 			id.Name = c.n(id.Name)
 		}
 		attrs := map[string]inventory.Value{}
+		source := "kubelet"
 		if id.Kind != kube.KindNode {
+			// The probe measures these, so its next reading replaces
+			// this one.
+			source = kube.ProbeSource
+			c.probed = append(c.probed, id)
 			attrs[kube.AttrHealthy] = inventory.Bool(true)
 		}
 		for name, v := range m.numbers {
@@ -154,7 +159,7 @@ func (m measuredCase) scenario() scenario {
 		}
 		for range 15 {
 			c.emit(inventory.Observation{Kind: inventory.Observed,
-				Source: "kubelet", At: c.now, Entity: id,
+				Source: source, At: c.now, Entity: id,
 				Attributes: attrs})
 			c.after(time.Minute)
 		}

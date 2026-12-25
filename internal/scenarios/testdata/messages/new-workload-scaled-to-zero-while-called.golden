@@ -1,4 +1,4 @@
-10:19:35 settled
+10:18:35 settled
 🟠 orders in shop (prod-eu-1) was scaled to 0 replicas at 10:16 UTC, so calls to it fail. front is Ready, but its log keeps reporting "error: Post "http://orders:5050/": dial tcp 10.96.40.7:5050: connect: connection refused". The replicas were scaled from 1 to 0. Also changed before it broke: orders was created at 10:10 UTC. Affected: front. Fix: scale up deployment/orders (now 0 replicas). To see the rollout state, run kubectl rollout status deployment/orders -n shop
 🟠 orders in shop (prod-eu-1) was scaled to 0 replicas at 10:16 UTC, so calls to it fail.
 | 🟠 **orders** in **shop** (**prod-eu-1**) was scaled to 0 replicas at 10:16 UTC, so calls to it fail.

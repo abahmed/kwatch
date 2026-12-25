@@ -92,6 +92,7 @@ backends-memory-limit-cause-not-its-pods found-high
 backends-node-removed-cause-not-pods found-high
 backends-rollout-cause-not-its-pods found-high
 backends-self-cause-not-its-service-or-pods found-high
+bad-config-edit-seconds-before-release found-likely
 bad-config-value-change found-high
 bad-image-everywhere found-high
 bad-rollout found-high
@@ -179,6 +180,7 @@ command-address-policy-blocks-short-name found-high
 command-not-found-exit self
 config-breaks-image-runs-elsewhere found-high
 config-change-long-crash-loop found-high
+config-edit-seconds-before-bad-release found-likely
 config-edit-undone-still-crashes self
 config-edited-new-pods-fail found-high
 config-edited-plain-mount found-high

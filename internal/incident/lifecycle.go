@@ -292,6 +292,7 @@ func (m *Manager) decide(p *Incident, action Action, why Reason) Decision {
 	// one as told, so it is not news again 30 s later (causeMemory).
 	p.recordCause()
 	p.Digest = fingerprint(p)
+	p.causes.said = saidNow(p)
 	p.Delivery.RecordSent(p.Tier, growthKey(p))
 	p.decided = failingKeys(p)
 	p.movedTo = nil

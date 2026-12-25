@@ -30,12 +30,12 @@ autoscaling-limit > self  6 4 2 0.10
 called-service-backend-changed > self  6 7 2 0.20
 config-missing-or-changed > log-names-own-setup  6 1 5 0.16
 rbac-change > self  6 8 0 0.35
+rollout > configmap-missing-or-changed  6 1 5 0.01
 slow-cpu-throttled > self  6 0 10 0.38
 cluster-dns-servers > self  5 6 5 0.20
 controller-failing > self  5 10 0 0.18
 finalizer-unhandled > self  5 1 17 0.30
 memory-limit-too-low > backends-failing  5 3 12 0.00
-rollout > configmap-missing-or-changed  5 1 4 0.02
 routed-missing > own-change  5 1 4 0.05
 zone-failing > self  5 3 20 0.37
 admission-policy-denies > self  4 3 3 0.70

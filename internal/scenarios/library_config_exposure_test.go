@@ -13,7 +13,8 @@ func configExposureScenarios() []scenario {
 	return []scenario{
 		configChangeLongCrashLoop(), secretKeyRemovedHoursEarlier(),
 		secretKeyNeverPresent(), secretKeyMissingInNewApp(),
-		configEditSecondsBeforeBadRelease(), secretEditedHoursEarlierOwnCrash(),
+		configEditBesideRelease(true),
+		configEditBesideRelease(false), secretEditedHoursEarlierOwnCrash(),
 		configEditUndoneStillCrashes(), tieSettledByLog(),
 	}
 }
@@ -240,20 +241,27 @@ func secretKeyMissingInNewApp() scenario {
 	}
 }
 
-// configEditSecondsBeforeBadRelease: a harmless ConfigMap edit, and three
-// seconds later a release with a bad flag. Both fit the crashes. Once
-// told that way, no later look at the same facts writes again.
-func configEditSecondsBeforeBadRelease() scenario {
-	return scenario{
-		expect: expectation{
-			Name: "config-edit-seconds-before-bad-release",
-			Description: "A harmless ConfigMap edit lands three seconds " +
-				"before a release whose new flag stops the app.",
-			Root: "deployment/shop/web", Tier: "notify", MaxMessages: 1,
-			MustNotBlame: []string{"node//n1", "zone//zone-a"},
-		},
-		build: buildConfigEditBeforeRelease,
+// configEditBesideRelease: a ConfigMap edit, and three seconds later a
+// release with a new flag. Both fit the crashes, and nothing in the
+// cluster tells which one is to blame: as with coupledTwins, the pair has
+// the same observations and different truths. Once told that way, no later
+// look at the same facts writes again.
+func configEditBesideRelease(badRelease bool) scenario {
+	e := expectation{
+		Name: "config-edit-seconds-before-bad-release",
+		Description: "A harmless ConfigMap edit lands three seconds " +
+			"before a release whose new flag stops the app.",
+		Root: "deployment/shop/web", Tier: "notify", MaxMessages: 1,
+		Ambiguous:    true,
+		MustNotBlame: []string{"node//n1", "zone//zone-a"},
 	}
+	if !badRelease {
+		e.Name = "bad-config-edit-seconds-before-release"
+		e.Description = "A ConfigMap edit the app cannot use lands " +
+			"three seconds before a release with a harmless new flag."
+		e.Root = "configmap/shop/theme"
+	}
+	return scenario{expect: e, build: buildConfigEditBeforeRelease}
 }
 
 func buildConfigEditBeforeRelease(c *cluster) {
@@ -275,7 +283,7 @@ func buildConfigEditBeforeRelease(c *cluster) {
 	c.update(edited)
 	c.after(3 * time.Second)
 	rs := w.rollout(func(spec *corev1.PodSpec) {
-		spec.Containers[0].Args = []string{"--no-such-flag"}
+		spec.Containers[0].Args = []string{"--live-theme"}
 	})
 	c.update(w.deployment)
 	c.create(rs)

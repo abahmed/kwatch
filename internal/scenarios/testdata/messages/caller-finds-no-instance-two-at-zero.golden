@@ -1,4 +1,4 @@
-10:15:35 settled
+10:14:35 settled
 🟠 front in shop (prod-eu-1) is failing: its log keeps reporting that a service it calls has no running instance. Its pods are Ready, but its log keeps reporting "2026-01-05 10:12:01.231 ERROR 1 --- [exec-3] shop.CartController : Service Instance cannot be null". To see the object's state and events, run kubectl describe deployment front -n shop
 🟠 front in shop (prod-eu-1) is failing: its log keeps reporting that a service it calls has no running instance. Its pods are Ready, but its log keeps reporting "2026-01-05 10:12:01.231 ERROR 1…".
 | 🟠 **front** in **shop** (**prod-eu-1**) is failing: its log keeps reporting that a service it calls has no running instance.

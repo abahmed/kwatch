@@ -26,7 +26,7 @@ func (ServiceAddress) Name() string { return "service-address" }
 // serviceAddressWait is how long a pod runs before its settings are
 // judged: a program that uses the address reports it itself by then,
 // and its own words say more.
-const serviceAddressWait = 5 * time.Minute
+const serviceAddressWait = 4*time.Minute + 30*time.Second
 
 // serviceAddressFresh is how long a wrong address of a new revision is
 // news. A workload that has run longer with it lives with it.

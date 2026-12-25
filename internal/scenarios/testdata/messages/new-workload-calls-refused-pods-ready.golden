@@ -1,4 +1,4 @@
-10:15:35 settled
+10:14:35 settled
 🟠 front in shop (prod-eu-1) has never worked since it was created at 10:10 UTC. Cause: it calls a port the Service does not have. Its pods are Ready, but its log keeps reporting "error: Post "http://orders:5050/": dial tcp 10.96.40.7:5050: connect: connection refused". Its failed calls go to service orders on port 5050, but that service only has port 8080. It was created shortly before. To see the pods' state and events, run kubectl describe pods front- -n shop
 🟠 front in shop (prod-eu-1) has never worked since it was created at 10:10 UTC. Cause: it calls a port the Service does not have.
 | 🟠 **front** in **shop** (**prod-eu-1**) has never worked since it was created at 10:10 UTC.

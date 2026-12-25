@@ -28,6 +28,8 @@ const toldCausesMax = 8
 // again by itself; a tier rise, new reasons, impact growth and every
 // other part of the fingerprint count as before.
 type causeMemory struct {
+	// said is what the last message stated (said.go).
+	said said
 	// told are hashes of the causes told, oldest first.
 	told []string
 	// last is the cause of the last told fingerprint; known says it
