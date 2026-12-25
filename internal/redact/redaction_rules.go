@@ -126,7 +126,7 @@ func skipNonSecret(groups []string) bool {
 	if len(groups) < 3 {
 		return false
 	}
-	key := strings.ToLower(strings.TrimRight(groups[1], " \t:="))
+	key := strings.ToLower(strings.TrimRight(groups[1], " \t:=>"))
 	value := groups[2]
 	if isGoTestResult(groups[1], value) || isPassCount(key, value) ||
 		strings.HasPrefix(value, redacted) {

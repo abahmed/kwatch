@@ -9,7 +9,7 @@ import (
 // extra rules go first: they match shapes (headers, escaped JSON, webhook
 // URLs) that the general key/value rules would otherwise only half cover.
 var allCredentialRules = joinRules(
-	extraRedactions, commandRedactions(), serviceRedactions,
+	extraRedactions, quotedRedactions, commandRedactions(), serviceRedactions,
 	credentialRedactions, userinfoRedactions,
 )
 
@@ -76,7 +76,7 @@ var extraRedactions = []redactionRule{
 		rebuildAt: rebuildKeyValueAt,
 		needs:     []string{"key", "sig", "session"}},
 	{pattern: regexp.MustCompile(
-		`(?i)(\bhooks\.slack\.com/services/)[A-Za-z0-9/_-]+`,
+		`(?i)(\bhooks\.slack\.com/(?:services|workflows|triggers)/)[A-Za-z0-9/_-]+`,
 	), placeholder: redacted},
 	{pattern: regexp.MustCompile(
 		`(?i)(\bdiscord(?:app)?\.com/api/(?:v\d+/)?webhooks/)` +

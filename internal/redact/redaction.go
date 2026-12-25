@@ -116,7 +116,7 @@ var credentialRedactions = []redactionRule{
 	), placeholder: `"[redacted]"`, skip: skipDescriptiveOrCount,
 		needs: secretNeeds},
 	{pattern: regexp.MustCompile(
-		`(?i)(\b` + secretKey + `\s*[:=]\s*)(` + secretValue + `)`,
+		`(?i)(\b` + secretKey + `\s*(?:=>|[:=])\s*)(` + secretValue + `)`,
 	), placeholder: "[redacted]", skip: skipNonSecret,
 		rebuildAt: rebuildKeyValueAt, needs: secretNeeds},
 	// Cookie headers carry session credentials; the whole value goes.

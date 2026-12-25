@@ -54,8 +54,14 @@ var (
 	webexMentions = strings.NewReplacer("<@", "<"+zeroWidthSpace+"@")
 )
 
-// NeutralizeGoogleChatMentions neutralizes plain and Google Chat mentions.
+// googleChatLinks matches Google Chat's <address|label>, which would show
+// workload text as a link to an address the reader does not see.
+var googleChatLinks = regexp.MustCompile(`<([A-Za-z][A-Za-z0-9+.-]*:[^|>]*\|)`)
+
+// NeutralizeGoogleChatMentions neutralizes plain and Google Chat mentions,
+// and links written in the text.
 func NeutralizeGoogleChatMentions(text string) string {
+	text = googleChatLinks.ReplaceAllString(text, "<"+zeroWidthSpace+"$1")
 	return googleChatMentions.Replace(NeutralizeMentions(text))
 }
 

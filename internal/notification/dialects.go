@@ -110,10 +110,19 @@ func slackMarked(mark string) func(string) string {
 	}
 }
 
+// splitBackticks breaks every run of three backticks or more, so that s
+// cannot end the block it is written in.
+func splitBackticks(s string) string {
+	for strings.Contains(s, "```") {
+		s = strings.ReplaceAll(s, "```", "``\u200b`")
+	}
+	return s
+}
+
 // slackFence breaks a fence inside s so it cannot end the block.
 func slackFence(s string) string {
 	return "```\n" + slackEscaper.Replace(
-		strings.ReplaceAll(s, "```", "``\u200b`")) + "\n```"
+		splitBackticks(s)) + "\n```"
 }
 
 // SlackDialect writes Slack mrkdwn. Slack cannot escape its markers:
@@ -183,7 +192,7 @@ func GoogleChatDialect() Dialect {
 			return "`" + strings.ReplaceAll(foldLines(s), "`", "ˋ") + "`"
 		},
 		Fence: func(s string) string {
-			return "```\n" + strings.ReplaceAll(s, "```", "``\u200b`") +
+			return "```\n" + splitBackticks(s) +
 				"\n```"
 		},
 		Link:   googleChatLink,
