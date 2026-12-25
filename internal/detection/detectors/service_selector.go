@@ -56,8 +56,8 @@ func selectorEdit(
 	return inventory.Change{}, false
 }
 
-// selectorMatchesNothing reports an exposed or called Service whose
-// selector no pod and no workload pod template in its namespace carries.
+// selectorMatchesNothing reports a used Service whose selector no pod
+// and no workload pod template in its namespace carries.
 // An empty Service is normally a workload scaled to zero, which still has a
 // template carrying the labels; here nothing ever will serve the
 // traffic an Ingress, route, LoadBalancer or NodePort sends it, or the
@@ -70,8 +70,7 @@ func selectorMatchesNothing(
 	if ctx.Model == nil || selector == "<none>" || !labelsSynced(ctx) ||
 		len(kube.SelectedPods(ctx.Model, e)) > 0 ||
 		kube.SelectedByTemplate(ctx.Model, e) ||
-		(len(serviceExposures(ctx, e.ID)) == 0 &&
-			len(serviceCallers(ctx, e.ID)) == 0) ||
+		!isUsed(ctx, e) ||
 		!sustained(ctx, "selector-matches-nothing", e.FirstSeen,
 			DefaultNoEndpoints) ||
 		calledOnlyAfterEdit(ctx, e.ID) {
@@ -86,6 +85,14 @@ func selectorMatchesNothing(
 		Evidence: []detection.Evidence{{Label: "selector",
 			Value: selector}},
 	}, true
+}
+
+// isUsed reports a Service something is meant to reach: it is exposed,
+// called, or named after a running workload it misses.
+func isUsed(ctx detection.Context, e inventory.Entity) bool {
+	return len(serviceExposures(ctx, e.ID)) > 0 ||
+		len(serviceCallers(ctx, e.ID)) > 0 ||
+		kube.MissesNamesake(ctx.Model, e)
 }
 
 // labelsSynced reports whether every kind that can carry pod labels is

@@ -132,6 +132,7 @@ func (QuotaSchema) Describe(obj any) (Description, bool) {
 			quotaNearLimit(quota.Status)),
 	}
 	addQuotaMemoryLeft(attrs, quota)
+	addQuotaStorage(attrs, quota)
 	return Description{
 		ID: objectID(KindQuota, quota), UID: string(quota.UID),
 		Attributes: attrs, Relations: rel,

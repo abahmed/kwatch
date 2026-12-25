@@ -68,6 +68,7 @@ func (c *cluster) list(objects ...runtime.Object) {
 // create delivers genuinely new objects, recording their creation.
 func (c *cluster) create(objects ...runtime.Object) {
 	for _, obj := range objects {
+		obj = c.born(obj)
 		c.remember(obj)
 		c.emit(c.translator(obj).Added(obj, false, c.now)...)
 	}
@@ -82,6 +83,7 @@ func (c *cluster) update(objects ...runtime.Object) {
 			c.create(obj)
 			continue
 		}
+		obj = c.dated(old, obj)
 		c.remember(obj)
 		c.emit(c.translator(obj).Updated(old, obj, c.now)...)
 	}

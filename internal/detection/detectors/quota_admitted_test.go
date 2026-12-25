@@ -55,3 +55,23 @@ func TestQuotaRefusalStaysAfterAnOlderPod(t *testing.T) {
 
 	assert.Len(t, got.Findings, 1)
 }
+
+// The events of a refusal expire; the workload's own condition says it for
+// as long as it lasts.
+func TestQuotaRefusalOutlivesItsEvents(t *testing.T) {
+	m := newTestModel()
+	quota := newID(kube.KindQuota, "shop", "compute")
+	put(m, quota, t0, nil)
+	key := kube.ConditionKey("ReplicaFailure")
+	for message, want := range map[string]int{quotaFailedCreate: 1,
+		"pods is forbidden: no service account": 0} {
+		rs := newID(kube.KindReplicaSet, "shop", "api-1")
+		put(m, rs, t0, map[string]inventory.Value{
+			key:              inventory.Text("True"),
+			key + ".reason":  inventory.Text("FailedCreate"),
+			key + ".message": inventory.Text(message)})
+
+		got := evaluate(Quota{}, m, t0.Add(3*time.Hour), quota, nil)
+		assert.Len(t, got.Findings, want, message)
+	}
+}

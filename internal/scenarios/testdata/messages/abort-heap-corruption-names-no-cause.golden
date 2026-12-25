@@ -1,6 +1,6 @@
 10:02:15 settled
 🟠 render in shop (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a defect in the program's own code. Its node and registry are healthy and unchanged, so look at the app itself. It fails with "double free or corruption (out)". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/render -c app -n shop --previous
-🟠 render in shop (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting.
+🟠 render in shop (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. It fails with "double free or corruption (out)".
 | 🟠 **render** in **shop** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
 | Likely cause: a defect in the program's own code.
 | Its node and registry are healthy and unchanged, so look at the app itself.

@@ -1,0 +1,11 @@
+{
+  "name": "called-database-waits-for-disk",
+  "description": "A called Service's pods stay ready while the kubelet reports that they wait for the disk; their callers time out.",
+  "root": "deployment/shop/ledger",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/orders",
+    "node//n1"
+  ]
+}

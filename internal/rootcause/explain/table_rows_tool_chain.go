@@ -22,9 +22,10 @@ var toolFailModes = []detection.Mode{
 var toolChainRows = concatRows(usesRows(kube.Tools),
 	controllerRows(kube.Tools))
 
-// usesRows say that a failing object a tool's object depends on (an
-// issuer, a store, a source) explains the tool object that fails, and
-// the pods that cannot start for want of what the tool object makes.
+// usesRows say that an object a tool's object depends on (an issuer, a
+// store, a source), when it fails or does not exist, explains the tool
+// object that fails, and the pods that cannot start for want of what
+// the tool object makes.
 func usesRows(tools []kube.Tool) []Row {
 	var out []Row
 	for _, tool := range tools {
@@ -40,10 +41,15 @@ func usesRows(tools []kube.Tool) []Row {
 				// its conditions: Degraded as well as Failing.
 				cause := Side{Group: kube.GroupFor(use.GroupOf(tool)),
 					Kind: target, Modes: toolFailModes}
+				missing := cause
+				missing.Modes = []detection.Mode{ModeMissing}
 				for _, e := range effects {
 					out = append(out, Row{Name: RuleToolDependencyFailing,
 						Cause: cause, Link: LinkUses, Effect: e,
-						Prior: toolChainPrior})
+						Prior: toolChainPrior},
+						Row{Name: RuleToolDependencyMissing,
+							Cause: missing, Link: LinkUses, Effect: e,
+							Prior: toolChainPrior})
 				}
 			}
 		}
@@ -96,4 +102,53 @@ func controllerRows(tools []kube.Tool) []Row {
 		}
 	}
 	return out
+}
+
+// toolNotMissing reports an object of a tool that is not known to be
+// missing, or whose absence is not why what names it fails: its kind is
+// not read, or a failing object that names it gives a reason of its own.
+func (v *view) toolNotMissing(id inventory.EntityID) bool {
+	if id.Group == "" || !kube.ToolGroup(id.Group) {
+		return false
+	}
+	if !v.s.verifiable(id.Kind) {
+		return true
+	}
+	for _, user := range v.s.Model.Related(
+		id, inventory.References, inventory.Incoming,
+	) {
+		made := inventory.EntityID{Kind: kube.KindSecret}
+		for _, f := range v.s.Findings[user] {
+			if unhealthy(f) && anyModeMatches(toolFailModes, f.Mode) &&
+				ownReason(f, made, []inventory.EntityID{id}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// makerLacks reports a failing tool object that names a tool object
+// which does not exist, and gives no other reason for its failure.
+func (v *view) makerLacks(maker inventory.EntityID) bool {
+	if !slices.ContainsFunc(v.s.Findings[maker],
+		func(f detection.Finding) bool {
+			return unhealthy(f) && anyModeMatches(toolFailModes, f.Mode)
+		}) {
+		return false
+	}
+	return slices.ContainsFunc(v.s.Model.Related(
+		maker, inventory.References, inventory.Outgoing),
+		func(to inventory.EntityID) bool {
+			return to.Group != "" && kube.ToolGroup(to.Group) &&
+				!v.s.Model.Exists(to) && !v.toolNotMissing(to)
+		})
+}
+
+// producerLacks reports a Secret that does not exist whose maker waits
+// for a tool object which does not exist either (makerLacks).
+func (v *view) producerLacks(id inventory.EntityID) bool {
+	return slices.ContainsFunc(v.producerHops(id), func(h hop) bool {
+		return v.makerLacks(h.to)
+	})
 }

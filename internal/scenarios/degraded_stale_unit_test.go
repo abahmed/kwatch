@@ -41,7 +41,7 @@ func TestOtherFamiliesCarryNoStaleWindow(t *testing.T) {
 	log := replay.Log{Start: judgeAt(0), Entries: []replay.Entry{
 		noteAt(judgeAt(1), "Failed", "boom")}}
 	e := expectation{Name: "stale-unit"}
-	for _, d := range degradationsOf(log, e) {
+	for _, d := range degradationsOf(log, e, replay.Result{}) {
 		if d.family != "watch-gap" && d.opts.Stale != nil {
 			t.Errorf("%s %s carries a stale window", d.family, d.label)
 		}

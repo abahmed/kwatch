@@ -12,7 +12,9 @@ import (
 // controlPlaneScenarios are failures of the control plane that show up
 // across the whole cluster: no pod gets scheduled, no controller acts.
 func controlPlaneScenarios() []scenario {
-	return []scenario{schedulerDown(), controllerManagerDown(), etcdDown()}
+	return []scenario{schedulerDown(), controllerManagerDown(), etcdDown(),
+		podNobodyScheduled("scheduler-down-one-pod-waits", ""),
+		podNobodyScheduled("own-scheduler-ignores-its-pod", "batch")}
 }
 
 // schedulerDown: the scheduler's leader lease stops renewing. Three
@@ -162,5 +164,44 @@ func controlPlaneLabels(w *workload, component string) {
 		w.replicaSet.Spec.Template.Labels,
 	} {
 		labels["component"], labels["tier"] = component, "control-plane"
+	}
+}
+
+// podNobodyScheduled: one pod waits and nobody looked at it while the
+// scheduler's Lease is not renewed. A pod that asks for another scheduler
+// is the look-alike: that Lease says nothing of it.
+func podNobodyScheduled(name, scheduler string) scenario {
+	e := expectation{
+		Name: name,
+		Description: "The scheduler stops renewing its lease; the one new " +
+			"pod stays Pending with no node and no scheduling condition.",
+		Root: "scheduler//kube-scheduler", Tier: "page", MaxMessages: 2,
+		MustNotBlame: []string{"node//n1", "deployment/shop/cart"},
+		Tail:         duration(10 * time.Minute),
+	}
+	if scheduler != "" {
+		e.Description += " The pod asks for scheduler " + scheduler + "."
+		e.MustNotBlame = []string{"node//n1"}
+		e.MaxMessages = 4
+	}
+	return scenario{
+		expect: e,
+		build: func(c *cluster) {
+			c.list(c.node("n1", "zone-a"))
+			cart := controlPlanePool(c)[0]
+			c.probe(kube.Scheduler, "")
+			c.after(time.Minute)
+			c.probe(kube.Scheduler, "leader lease not renewed for 1m35s")
+			setReplicas(cart, 3)
+			cart.setReady(2)
+			c.update(cart.objects())
+			pod := cart.pod(2, "", notScheduled)
+			pod.Spec.SchedulerName = scheduler
+			c.create(pod)
+			for range 4 {
+				c.after(time.Minute)
+				c.probe(kube.Scheduler, "leader lease not renewed for 3m5s")
+			}
+		},
 	}
 }

@@ -1,0 +1,11 @@
+{
+  "name": "networkpolicy-blocks-backend-slow-an-hour-ago",
+  "description": "A default-deny policy times out calls to a Service whose workload was slow an hour earlier.",
+  "root": "networkpolicy/shop/deny-all",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/ledger",
+    "node//n1"
+  ]
+}

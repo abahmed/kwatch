@@ -12,8 +12,8 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// savedAttempt announces a failing rollout, tells its fix attempt at
-// three minutes and returns the records saved at four.
+// savedAttempt announces a failing rollout, records its fix attempt
+// at three minutes and returns the records saved at four.
 func savedAttempt(t *testing.T) ([]Record, inventory.EntityID,
 	detection.Finding,
 ) {
@@ -21,7 +21,7 @@ func savedAttempt(t *testing.T) ([]Record, inventory.EntityID,
 	r, serviceA, failing := openedRollout(t)
 	r.change(serviceA, 3*time.Minute, rollout("15"))
 	r.touch(at(3*time.Minute), serviceA)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 	wantNone(t, r.tick(at(4*time.Minute)))
 	return r.m.Export(), serviceA, failing
 }

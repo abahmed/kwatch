@@ -1,10 +1,12 @@
 10:03:15 settled
-🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed the hostNetwork to true. It fails with "dial tcp: lookup ledger.shop.svc.cluster.local on 10.0.0.2:53: no such host". To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. Only change in revision 2: hostNetwork unset → true; pods crash-looping since. It fails with "dial tcp: lookup ledger.shop.svc.cluster.local on 10.0.0.2:53: no such host". Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+Proof: the previous revision ran healthy for 62 minutes before the change.
 🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
 | 🟠 **api** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
-| The release changed the hostNetwork to true.
+| Only change in revision 2: hostNetwork unset → true; pods crash-looping since.
 | It fails with `dial tcp: lookup ledger.shop.svc.cluster.local on 10.0.0.2:53: no such host`.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

@@ -1,0 +1,13 @@
+{
+  "name": "store-read-only-callers-fail-otherwise",
+  "description": "The store is a read-only replica; its callers crash for a reason of their own.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "statefulset/shop/orders-db"
+  ],
+  "tail": "10m0s"
+}

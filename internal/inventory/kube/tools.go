@@ -2,6 +2,7 @@ package kube
 
 import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 )
@@ -31,11 +32,16 @@ type Tool struct {
 	// Health are the kinds of the tool that report health in a status
 	// string, not in conditions.
 	Health []HealthField
+	// Reports are the kinds of the tool read for their conditions alone.
+	Reports []inventory.Kind
 	// Controllers are the names the tool's controller pods carry in
 	// their app.kubernetes.io/part-of, name or instance label (see
 	// ControllerNames). Objects of the tool stop being reconciled when
 	// they fail.
 	Controllers []string
+	// Controls are the kinds the controllers reconcile, for a tool that
+	// shares its API group with another. Unset, they are all of Group's.
+	Controls []inventory.Kind
 	// Managed are the kinds of the tool whose status lists the objects
 	// it applied, and Installs those that install a Helm release.
 	Managed  []ResourceList
@@ -43,6 +49,8 @@ type Tool struct {
 	// Targets are the kinds of the tool whose status names the objects
 	// it is acting on.
 	Targets []Target
+	// Queues are the queues a kind of the tool names in its triggers.
+	Queues *QueueSource
 	// CSIRefs are the CSI drivers whose pod volumes name an object of
 	// the tool.
 	CSIRefs []CSIReference
@@ -92,7 +100,7 @@ var Tools = []Tool{certManager, externalSecrets, vaultSecrets, sealedSecrets,
 	cloudNativePG, zalandoPostgres, elasticECK, kibanaECK, perconaXtraDB,
 	perconaMongo, mongoCommunity, argoRollouts, flagger, contour,
 	longhorn, rook, chaosMesh, systemUpgrade, crossplane,
-	secretsStore}
+	secretsStore, karpenter, keda}
 
 // productOf is the Product for a kind of an API group: the product the
 // kind has by name, else one that fits any kind.
@@ -115,6 +123,27 @@ func productOf(group string, kind inventory.Kind) (Product, bool) {
 		}
 	}
 	return Product{}, false
+}
+
+// namesake reports a type that only shares its name with a kind of the
+// Tools: External Secrets has a VaultDynamicSecret generator in a group
+// of its own, which is not the Vault operator's.
+func namesake(
+	gvr schema.GroupVersionResource, kind inventory.Kind,
+) bool {
+	known := false
+	for _, tool := range Tools {
+		for _, p := range tool.Products {
+			if p.Kind != kind || p.Anywhere {
+				continue
+			}
+			if tool.Group == gvr.Group {
+				return false
+			}
+			known = true
+		}
+	}
+	return known
 }
 
 // madeKinds are the kinds a Product may name by its spec (MakesAt).

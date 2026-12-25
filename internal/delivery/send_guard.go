@@ -45,7 +45,7 @@ func (m *Manager) guardedDeliver(
 		// The panic value can hold message text; log its type only.
 		klog.ErrorS(nil, "delivery: provider panicked",
 			"component", "delivery", "operation", "send",
-			"provider", entry.provider.Name(), "key", job.key(),
+			"provider", entry.label(), "key", job.key(),
 			"alertKey", alertKey(job), "panicType", fmt.Sprintf("%T", r))
 	}()
 	outcome = m.deliver(ctx, entry, job)

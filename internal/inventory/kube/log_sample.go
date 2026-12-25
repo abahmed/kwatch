@@ -34,6 +34,8 @@ const (
 	AttrLogTopCount = "log.top.count"
 	// AttrLogTopBaseline is how often it came up in the earlier windows.
 	AttrLogTopBaseline = "log.top.baseline"
+	// AttrLogPod is the pod the last window was read from.
+	AttrLogPod = "log.pod"
 )
 
 const (
@@ -79,11 +81,17 @@ type windowCount struct {
 	// callFailure is the first error line of the window that reports a
 	// call that timed out or was refused (log_callfail.go).
 	callFailure string
+	// callWarned says that line is a warning.
+	callWarned bool
+	// callMissing is the Service that line could not find.
+	callMissing string
 	// callSince and callRun say the window belongs to a failing call
 	// that began after clean windows: when its run began and how many
 	// windows long it is (markCallRun). Zero when it does not.
 	callSince time.Time
 	callRun   int
+	// callFromStart is set when no window was read before the run.
+	callFromStart bool
 	// burst is set when the window was judged a burst against the ones
 	// before it: it is then left out of later baselines.
 	burst bool
@@ -96,6 +104,7 @@ func countErrors(lines []string, at time.Time, namespace string) windowCount {
 		shown:       map[string]string{},
 		unresolved:  unresolvedIn(lines, namespace),
 		callFailure: callFailureIn(lines)}
+	w.otherCallFailure(lines)
 	for _, line := range lines {
 		if !IsSampledErrorLine(line) {
 			continue

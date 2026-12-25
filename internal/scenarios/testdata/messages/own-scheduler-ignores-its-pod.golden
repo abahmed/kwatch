@@ -1,0 +1,18 @@
+10:02:45 settled
+🔴 The scheduler (prod-eu-1) has been failing for about two minutes. It reports "leader lease not renewed for 3m5s". To see the scheduler pods, run kubectl -n kube-system get pods -l component=kube-scheduler
+🔴 The scheduler (prod-eu-1) has been failing for about two minutes. It reports "leader lease not renewed for 3m5s".
+| 🔴 The scheduler (**prod-eu-1**) has been failing for about two minutes.
+| It reports `leader lease not renewed for 3m5s`.
+| To see the scheduler pods, run
+| ```
+| kubectl -n kube-system get pods -l component=kube-scheduler
+| ```
+10:04:15 settled
+🟠 cart in shop (prod-eu-1) has not been looked at by the scheduler for two minutes. Cause not found yet: its registry is healthy and unchanged. To see the pods' state and events, run kubectl describe pods cart- -n shop
+🟠 cart in shop (prod-eu-1) has not been looked at by the scheduler for two minutes.
+| 🟠 **cart** in **shop** (**prod-eu-1**) has not been looked at by the scheduler for two minutes.
+| Cause not found yet: its registry is healthy and unchanged.
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods cart- -n shop
+| ```

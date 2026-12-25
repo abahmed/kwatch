@@ -1,0 +1,10 @@
+10:11:35 settled
+🟠 poller in web (prod-eu-1) can't reach kube-dns:53: network policy poller-egress (created 10:08 UTC) blocks the call. Its pods are Ready, but its log keeps reporting "GET ingest failed: wget: bad address 'ingest.back.svc.cluster.local:8080'". Service kube-dns itself has ready pods. To see the object's state and events, run kubectl describe deployment poller -n web
+🟠 poller in web (prod-eu-1) can't reach kube-dns:53: network policy poller-egress (created 10:08 UTC) blocks the call.
+| 🟠 **poller** in **web** (**prod-eu-1**) can't reach kube-dns:53: network policy **poller-egress** (created 10:08 UTC) blocks the call.
+| Its pods are Ready, but its log keeps reporting `GET ingest failed: wget: bad address 'ingest.back.svc.cluster.local:8080'`.
+| Service kube-dns itself has ready pods.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment poller -n web
+| ```

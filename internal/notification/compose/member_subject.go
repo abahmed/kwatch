@@ -1,8 +1,11 @@
 package compose
 
 import (
+	"slices"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -71,11 +74,34 @@ var createdKinds = map[inventory.Kind]bool{
 // the members listed after the lead.
 func (f caseFacts) othersState(subject inventory.EntityID) string {
 	text := stateWords(f.p)
+	missing := f.missingSubject(subject)
+	if missing {
+		text = "does not exist"
+	}
 	if n := f.affected(subject); n > 1 {
 		return text + ", affecting " + plural(n, "workload")
 	}
+	if missing {
+		return text + "; " + f.memberName(f.lead.Entity) + " needs it"
+	}
 	return text + "; " + f.memberName(f.lead.Entity) + " " +
 		beforeColon(leadState(f))
+}
+
+// missingReasons are the findings of a pod that names an object which does
+// not exist.
+var missingReasons = map[string]bool{
+	reasons.ProjectedSecretMissing: true, reasons.RuntimeClassMissing: true,
+	reasons.ProjectedConfigMapMissing: true,
+	reasons.ServiceAccountMissing:     true,
+}
+
+// missingSubject reports a subject that the lead's finding says does not
+// exist: it cannot be "failing".
+func (f caseFacts) missingSubject(subject inventory.EntityID) bool {
+	return missingReasons[f.lead.Reason] && slices.Contains(
+		f.lead.Evidence, detection.Evidence{Label: "missing",
+			Value: subject.Name})
 }
 
 // affected counts the workloads other than subject that the failing

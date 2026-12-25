@@ -104,6 +104,8 @@ func (ServiceSchema) Diff(old, new any) []inventory.FieldChange {
 		labelText(after.Spec.Selector))
 	add("spec.ports", servicePorts(before), servicePorts(after))
 	add("spec.type", string(before.Spec.Type), string(after.Spec.Type))
+	add("spec.externalName", before.Spec.ExternalName,
+		after.Spec.ExternalName)
 	return fields
 }
 

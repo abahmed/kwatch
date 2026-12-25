@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"sync"
 	"time"
 
@@ -37,7 +38,8 @@ const (
 	// since the previous poll; a slow relist means a kubelet that falls
 	// behind its pods.
 	AttrPLEGRelistMS = "kubelet.pleg.relist.ms"
-	// AttrEvictionRate is pods the kubelet evicted per second since the
+	// AttrEvictionRate is pods the kubelet evicted for its node's sake,
+	// not for passing their own limit, per second since the
 	// previous poll.
 	AttrEvictionRate   = "kubelet.evictions.per.second"
 	statsConcurrency   = 8
@@ -77,6 +79,11 @@ type StatsConfig struct {
 	Submit   Submit
 	// Nodes lists the nodes to poll, from the model.
 	Nodes func() []inventory.EntityID
+	// Owner, when set, is the workload a pod belongs to: what the
+	// kubelet measures of its pods is noted about it (measureNotes).
+	Owner func(pod inventory.EntityID) inventory.EntityID
+	// Measures, when set, remembers a workload's high measures.
+	Measures MeasureHistory
 	// Containers lists the containers the model still has. The memory
 	// history of a container missing from it is dropped; without it the
 	// history is kept for the whole 24 hour window.
@@ -95,6 +102,15 @@ type StatsConfig struct {
 	// restarts: it is loaded when Run starts, saved at most every
 	// usageSaveEvery and once more when Run ends.
 	History UsageStore
+	// PodUsage and PodNode, when both are set, give the CPU and memory
+	// of pods whose node's kubelet cannot be read (MetricsAPIReader) and
+	// the node a pod runs on.
+	PodUsage func(ctx context.Context) ([]PodUsage, error)
+	PodNode  func(pod inventory.EntityID) string
+	// ProxyHTTP and NodeIP, when both are set, read the health page of
+	// every node's kube-proxy.
+	ProxyHTTP *http.Client
+	NodeIP    func(node inventory.EntityID) string
 }
 
 // StatsPoller reads /stats/summary from every node's kubelet and records
@@ -104,7 +120,9 @@ type StatsPoller struct {
 	counters  *counterRates
 	reach     *reachLog
 	memory    *memoryLog
+	measures  *measureLog
 	published *publishLog
+	proxies   *proxyWatch
 	health    selfHealthClock
 	// next, failing and lastLog belong to the poll goroutine.
 	next    int
@@ -124,7 +142,9 @@ func NewStatsPoller(cfg StatsConfig) *StatsPoller {
 	return &StatsPoller{
 		cfg: cfg, counters: newCounterRates(),
 		reach: newReachLog(), memory: newMemoryLog(),
+		measures:  newMeasureLog(),
 		published: newPublishLog(),
+		proxies:   newProxyWatch(),
 	}
 }
 
@@ -184,10 +204,15 @@ func (p *StatsPoller) poll(ctx context.Context) {
 	}
 	wg.Wait()
 	p.advance(len(nodes), started)
+	fromAPI := p.usageFromMetricsAPI(ctx, tally.unread, now)
 	p.clearDeparted(ctx, nodes, now)
 	p.forgetStale(ctx, now)
 	if ctx.Err() == nil {
-		p.finishRound(now, tally, tally.round(len(nodes), started))
+		round := tally.round(len(nodes), started)
+		if fromAPI && round.Reason == StatsReasonCertificate {
+			round.Reason = StatsReasonMetricsAPI
+		}
+		p.finishRound(now, tally, round)
 	}
 }
 
@@ -196,6 +221,7 @@ func (p *StatsPoller) poll(ctx context.Context) {
 func (p *StatsPoller) forgetStale(ctx context.Context, now time.Time) {
 	cutoff := now.Add(-max(sampleRounds*p.cfg.Interval, minSampleTTL))
 	p.counters.forgetBefore(cutoff)
+	p.measures.forgetBefore(cutoff)
 	p.reach.forgetBefore(now.Add(-KubeletFailureWindow))
 	p.clearMemory(ctx, now)
 	p.logSelfHealth(now)
@@ -224,10 +250,15 @@ func (p *StatsPoller) pollNode(
 	}
 	observations := p.observations(node, summary, now)
 	observations = append(observations, p.kubeletMetrics(reqCtx, node, now)...)
+	observations = append(observations, p.measureNotes(append(
+		p.podMeasures(summary, now), p.probeTimes(reqCtx, node, now)...),
+		now)...)
 	observations = append(observations,
 		p.published.answered(node.Name, observations, now)...)
 	observations = append(observations,
 		p.memory.observations(node.Name, now)...)
+	observations = append(observations,
+		p.proxyObservations(reqCtx, node, now)...)
 	p.cfg.Submit(ctx, observations...)
 	return nil
 }
@@ -319,5 +350,6 @@ func EnrichmentSources() []string {
 		StatsSource, throttleSource, runtimeSource, reachSource,
 		memorySource, serviceProbeSource, crashLogSource,
 		probeLogSource, webhookMetricsSource, logSampleSource,
+		releaseSource, proxySource, trafficSource,
 	}
 }

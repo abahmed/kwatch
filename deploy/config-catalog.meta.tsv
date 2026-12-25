@@ -52,7 +52,7 @@ dashboard.tlsCertFile|Security|Certificate file kwatch serves on the dashboard p
 dashboard.tlsKeyFile|Security|Key file for dashboard.tlsCertFile.|active|
 dashboard.sessionLifetime|Security|How long a dashboard sign-in lasts, as a duration between 15m and 168h (7 days); empty keeps 12h.|active|
 dashboard.signInHelp|Operations|Plain text the sign-in page shows above the link on getting the password (escaped, at most 500 characters).|active|
-dashboard.auth.password.enabled|Security|Sign in with the shared dashboard password; false (only with oidc or proxy enabled) turns it off. Default true.|active|
+dashboard.auth.password.enabled|Security|Sign in with the shared dashboard password; false (only with oidc, github or proxy enabled) turns it off. Default true.|active|
 dashboard.auth.proxy.enabled|Security|Pro only. Accept the user a trusted authenticating proxy names (needs dashboard.trustedProxies and an allow rule); off by default.|active|
 dashboard.auth.proxy.mode|Security|assertion (a signed JWT the proxy adds; preferred) or header (a plain header; needs single-address dashboard.trustedProxies, and a proxy that overwrites the header).|active|
 dashboard.auth.proxy.header|Security|Header that carries the proxy's signed assertion, or in header mode the user's email.|active|
@@ -79,9 +79,14 @@ dashboard.auth.oidc.emailClaim|Security|ID token claim that holds the email addr
 dashboard.auth.oidc.nameClaim|Security|ID token claim that holds the display name; default name.|active|
 dashboard.auth.oidc.groupsClaim|Security|ID token claim that holds the groups; default groups.|active|
 dashboard.auth.oidc.hostedDomain|Security|Google Workspace domain the ID token hd claim must name; empty checks nothing.|active|
-dashboard.auth.allow.emails|Security|Email addresses allowed to sign in with oidc or proxy (case-insensitive).|active|
-dashboard.auth.allow.domains|Security|Email domains allowed to sign in with oidc or proxy (exact, case-insensitive).|active|
-dashboard.auth.allow.groups|Security|Provider groups allowed to sign in with oidc or proxy (case-sensitive).|active|
+dashboard.auth.github.enabled|Security|Pro only. Sign people in with a GitHub App you register; off by default and not together with oidc.|active|
+dashboard.auth.github.url|Security|GitHub Enterprise address (https); empty is https://github.com.|active|
+dashboard.auth.github.clientID|Security|Client ID of the GitHub App.|active|
+dashboard.auth.github.clientSecret|Security|Client secret of the GitHub App as a ${file:/path} reference to a mounted Secret (or KWATCH_DASHBOARD_GITHUB_CLIENT_SECRET).|active|
+dashboard.auth.github.redirectURL|Security|Address people reach kwatch at plus /auth/github/callback; the app's callback URL.|active|
+dashboard.auth.allow.emails|Security|Email addresses allowed to sign in with oidc, github or proxy (case-insensitive).|active|
+dashboard.auth.allow.domains|Security|Email domains allowed to sign in with oidc, github or proxy (exact, case-insensitive).|active|
+dashboard.auth.allow.groups|Security|Provider groups allowed to sign in with oidc or proxy (case-sensitive); with github, organizations (acme) and teams (acme/platform).|active|
 dashboard.auth.sessionLifetime|Security|How long a single sign-on session lasts at most, as a duration between 15m and 168h; empty keeps dashboard.sessionLifetime.|active|
 alertmanager.enabled|Operations|Receive Alertmanager alerts on a separate listener and attach each to the incident of the workload it names; Pro only, off by default.|active|
 alertmanager.port|Operations|Port for the Alertmanager receiver; must not equal healthCheck.port or dashboard.port.|active|

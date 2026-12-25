@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -233,4 +234,18 @@ func TestGroupedLineIsCutBeforeTheFix(t *testing.T) {
 	assert.LessOrEqual(t, len(cut), limit)
 	assert.NotContains(t, cut, groupedPrefix)
 	assert.Contains(t, cut, "kubectl rollout undo")
+}
+
+// A finding on trial never alerts on its own, so it is no related alert.
+func TestGroupedLineLeavesOutFindingsOnTrial(t *testing.T) {
+	require.True(t, detection.OnTrial(reasons.NodePodNetworkConflict))
+	p := badRollout()
+	for i := range 2 {
+		f := detection.Finding{Mode: detection.ModeNetworkConflict,
+			Reason: reasons.NodePodNetworkConflict, Severity: detection.Warning,
+			Entity: inventory.CoreID(kube.KindDeployment, "shop",
+				fmt.Sprintf("caller-%d", i)), Since: at(3, 0)}
+		p.Members[f.Key()] = f
+	}
+	assert.NotContains(t, groupedNote(p), groupedPrefix)
 }

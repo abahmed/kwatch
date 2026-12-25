@@ -38,6 +38,8 @@ type pushSub struct {
 	Prefs pushPrefs            `json:"prefs"`
 	Gen   string               `json:"gen"`
 	Seen  time.Time            `json:"seen"`
+	// Owner is the sign-in it was made under; pushes end with it.
+	Owner pushOwner `json:"owner"`
 }
 
 // pushState is what is stored: the VAPID key and the browsers by ID.
@@ -69,6 +71,9 @@ type pushBook struct {
 	gen    string
 	// failing is why the last send to a browser failed, by ID.
 	failing map[string]string
+	// signedIn reports whether a browser's sign-in still holds; nil
+	// checks only its end.
+	signedIn func(pushOwner, time.Time) bool
 }
 
 // errPushStore says the push state could not be saved.
@@ -110,7 +115,7 @@ func (b *pushBook) prune(now time.Time) bool {
 	changed := false
 	for id, s := range b.state.Subs {
 		if s.Gen != b.gen || now.Sub(s.Seen) > pushSubLife ||
-			!s.Sub.Valid() {
+			!s.Sub.Valid() || !b.ownerIn(s.Owner, now) {
 			delete(b.state.Subs, id)
 			changed = true
 		}
@@ -126,12 +131,12 @@ func (b *pushBook) save() error {
 	return nil
 }
 
-// subscribe adds or refreshes a browser, forgetting the address it
+// subscribeAs adds or refreshes a browser, forgetting the address it
 // replaces (empty: none). At the limit a browser makes room: one whose
 // last notification failed first, then the one seen longest ago.
-func (b *pushBook) subscribe(
-	sub webpush.Subscription, prefs pushPrefs, replaces string,
-	now time.Time,
+func (b *pushBook) subscribeAs(
+	owner pushOwner, sub webpush.Subscription, prefs pushPrefs,
+	replaces string, now time.Time,
 ) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -148,7 +153,7 @@ func (b *pushBook) subscribe(
 		delete(b.state.Subs, b.oldest())
 	}
 	b.state.Subs[id] = pushSub{Sub: sub, Prefs: prefs, Gen: b.gen,
-		Seen: now}
+		Seen: now, Owner: owner}
 	delete(b.failing, id)
 	return b.save()
 }

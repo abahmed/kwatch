@@ -26,5 +26,6 @@ Content-Type: application/json
     }
   ],
   "text": "🔴 сервис «платежи» в shop падает — 支付失败 ñandú. Причина: OOMKilled 💥 (café, naïve, 日本語).\n\n```\nпаника: нехватка памяти — 内存不足\n```",
-  "title": "платежи упали в магазине"
+  "title": "платежи упали в магазине",
+  "type": "message"
 }

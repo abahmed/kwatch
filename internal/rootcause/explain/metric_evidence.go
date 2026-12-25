@@ -35,6 +35,25 @@ func (v *view) metricEvidenceOf(id inventory.EntityID) []kube.MetricEvidence {
 	return kube.MetricEvidenceOf(v.s.Model.Notes(id, time.Time{}))
 }
 
+// metricLead is how long before a failure the measure that explains it
+// may have been taken last. An older one is about something that ended.
+const metricLead = 15 * time.Minute
+
+// metricEvidenceSince is the metric evidence about id that was still
+// measured metricLead before effect began to fail, or later.
+func (v *view) metricEvidenceSince(
+	id, effect inventory.EntityID,
+) []kube.MetricEvidence {
+	start := v.startOf(effect).t
+	var out []kube.MetricEvidence
+	for _, ev := range v.metricEvidenceOf(id) {
+		if start.IsZero() || !ev.At.Before(start.Add(-metricLead)) {
+			out = append(out, ev)
+		}
+	}
+	return out
+}
+
 // saturated reports whether any of the evidence is a saturated signal.
 // A noisy signal, high before the incident too, never counts.
 func saturated(evidence []kube.MetricEvidence) (kube.MetricEvidence, bool) {

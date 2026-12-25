@@ -26,12 +26,15 @@ func Explain(s Snapshot) Explanation {
 	viable, rejected := splitViable(ranked, v.rejected)
 	viable = v.extendChains(viable, graph, all)
 	viable = v.deferClusterDNS(viable)
+	viable = v.yieldToRelease(v.withoutHollowServices(
+		v.yieldToUpstream(v.yieldToWorkload(viable))))
 	var out Explanation
 	for _, area := range areasOf(all, viable) {
 		solved := v.solveArea(area, ranked, viable, rejected)
 		solved.noteChain(graph)
 		out.Areas = append(out.Areas, solved)
 	}
+	out.Revisit = v.revisit
 	return out
 }
 

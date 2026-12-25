@@ -45,15 +45,26 @@ func levelIsError(word string) (isError, known bool) {
 
 // lineLevel reads the explicit level a line carries, if any.
 func lineLevel(line string) (isError, found bool) {
+	return levelIsError(levelWord(line))
+}
+
+// levelWord is the explicit level a line carries, "" without one.
+func levelWord(line string) string {
 	for _, re := range []*regexp.Regexp{logLevelKV, logLevelJSON,
 		logLevelKlog, logLevelToken, logLevelBracket} {
 		if m := re.FindStringSubmatch(line); m != nil {
-			if isErr, known := levelIsError(m[1]); known {
-				return isErr, true
+			if _, known := levelIsError(m[1]); known {
+				return strings.ToLower(m[1])
 			}
 		}
 	}
-	return false, false
+	return ""
+}
+
+// isWarning reports a level word below error that still tells of
+// trouble.
+func isWarning(level string) bool {
+	return level == "w" || level == "warn" || level == "warning"
 }
 
 // IsSampledErrorLine reports whether a sampled log line is an error.

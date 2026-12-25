@@ -1,0 +1,11 @@
+{
+  "name": "ready-pod-disk-writes-time-out",
+  "description": "The writes of a Ready pod to its volume begin to time out; nothing changed and only its log tells.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

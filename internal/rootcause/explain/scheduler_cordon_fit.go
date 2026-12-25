@@ -1,13 +1,19 @@
 package explain
 
 import (
+	"slices"
+
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// cordonTaint is the taint the cordon itself sets; it says nothing
-// beyond the cordon, so it does not count against the node.
-const cordonTaint = "node.kubernetes.io/unschedulable"
+// Taints that Kubernetes itself sets for a node's state: they say nothing
+// beyond the state, so they do not count against the node.
+var (
+	cordonTaints = []string{"node.kubernetes.io/unschedulable"}
+	downTaints   = []string{"node.kubernetes.io/unreachable",
+		"node.kubernetes.io/not-ready"}
+)
 
 // cordonWouldFit reports whether the pod would fit the cordoned node
 // were the cordon lifted: the node's free CPU and memory (allocatable
@@ -19,9 +25,16 @@ const cordonTaint = "node.kubernetes.io/unschedulable"
 func (v *view) cordonWouldFit(
 	pod inventory.Entity, node inventory.Entity,
 ) bool {
+	return v.wouldFit(pod, node, cordonTaints)
+}
+
+// wouldFit is cordonWouldFit for a node whose own state set the taints.
+func (v *view) wouldFit(
+	pod, node inventory.Entity, stateTaints []string,
+) bool {
 	spec := kube.ParseSchedulingSpec(pod)
 	return v.cordonHasRoom(pod.ID, node) &&
-		cordonTolerated(spec, node) && v.cordonLabelsMatch(spec, node)
+		toleratedBut(spec, node, stateTaints) && v.cordonLabelsMatch(spec, node)
 }
 
 // cordonHasRoom compares the pod's CPU and memory requests with what
@@ -82,11 +95,14 @@ func (v *view) podRequest(pod inventory.EntityID, attr string) float64 {
 	return max(sum, initMax)
 }
 
-// cordonTolerated reports whether the pod tolerates every taint of the
-// node that keeps pods off, the cordon's own taint aside.
-func cordonTolerated(spec kube.SchedulingSpec, node inventory.Entity) bool {
+// toleratedBut reports whether the pod tolerates every taint of the node
+// that keeps pods off, those of the node's own state aside.
+func toleratedBut(
+	spec kube.SchedulingSpec, node inventory.Entity, stateTaints []string,
+) bool {
 	for _, taint := range kube.ParseTaints(attrText(node, kube.AttrTaints)) {
-		if taint.Key == cordonTaint || taint.Effect == "PreferNoSchedule" {
+		if slices.Contains(stateTaints, taint.Key) ||
+			taint.Effect == "PreferNoSchedule" {
 			continue
 		}
 		tolerated := false

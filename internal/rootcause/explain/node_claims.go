@@ -1,6 +1,7 @@
 package explain
 
 import (
+	"cmp"
 	"regexp"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -37,6 +38,7 @@ var nodeWrittenLine = regexp.MustCompile(`(?i)read-only file system`)
 // that is down is judged by the temporal scorer instead.
 var weakNodeRows = map[string]bool{
 	"node-degraded": true, "node-removed": true, "node-network": true,
+	RuleNodeNetworkFault: true,
 }
 
 // applyNodeClaims drops the effects a node candidate reaches through
@@ -52,7 +54,9 @@ func (v *view) applyNodeClaims(cs *candidateSet) {
 			if how.derived || !weakNodeRows[how.match.row.Name] {
 				continue
 			}
-			if reason := v.nodeDisowns(id, effect); reason != "" {
+			reason := cmp.Or(v.nodeDisowns(id, effect),
+				v.strainDisowns(effect, how.match))
+			if reason != "" {
 				c.dropCover(effect)
 				cs.reject(id, effect, reason)
 			}
@@ -61,6 +65,19 @@ func (v *view) applyNodeClaims(cs *candidateSet) {
 			delete(cs.byID, id)
 		}
 	}
+}
+
+// strainDisowns says why a node that is only slow did not cause effect,
+// or "" when it may have.
+func (v *view) strainDisowns(
+	effect inventory.EntityID, m rowMatch,
+) string {
+	pod, ok := v.podOf(effect)
+	if ok && anyModeMatches(strainModes, m.causeMode) &&
+		v.notFromStrain(pod) {
+		return "a slow node does not end a program or close a port"
+	}
+	return ""
 }
 
 // nodeDisowns says why node did not cause effect, or "" when it may

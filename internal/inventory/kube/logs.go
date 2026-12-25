@@ -38,8 +38,17 @@ const (
 // errorLine matches lines that usually carry the failure, including
 // named errors such as "ValueError:" or "IllegalStateException".
 var errorLine = regexp.MustCompile(`(?i)\b(error|fatal|panic|exception|` +
-	`failed|refused|timeout|denied|cannot|unable|traceback|oomkilled)\b|` +
+	`failed|refused|timeout|denied|cannot|unable|traceback|oomkilled|` +
+	`bad address)\b|` +
 	`\w(error|exception)\b`)
+
+// errorSetting is a setting or a measure about errors ("bf-error-rate:
+// 0.01") or the value of a timeout ("query timeout (ms): 500"), which
+// programs print at start: it reports no error.
+var errorSetting = regexp.MustCompile(
+	`(?i)\b(?:\w+-)*error-(?:rate|ratio|level|log|page|pages|handler|` +
+		`reporting)\b|\btimeout(?: ?\((?:ms|s|sec|seconds)\))?` +
+		`["']?\s*[:=]\s*["']?\d+|\btimeout policy\b`)
 
 // base64Line matches a line that is nothing but a long base64 run, such as
 // the body of a key whose BEGIN line fell outside the log tail.
@@ -65,7 +74,7 @@ func IsRuntimeLogFailure(text string) bool {
 // by its words, or by an explicit level of error or worse ("[emerg]
 // unknown directive").
 func IsErrorLine(line string) bool {
-	if errorLine.MatchString(line) {
+	if errorLine.MatchString(errorSetting.ReplaceAllString(line, "")) {
 		return true
 	}
 	isErr, found := lineLevel(line)
@@ -148,7 +157,21 @@ func (r LogReader) PreviousLines(
 func (r LogReader) PreviousLinesFromStart(
 	ctx context.Context, container inventory.EntityID,
 ) ([]string, error) {
-	body, err := r.read(ctx, container, true, crashTailLines)
+	return r.linesFromStart(ctx, container, true)
+}
+
+// CurrentLinesFromStart is PreviousLinesFromStart for the current run of a
+// container that stopped and was not restarted.
+func (r LogReader) CurrentLinesFromStart(
+	ctx context.Context, container inventory.EntityID,
+) ([]string, error) {
+	return r.linesFromStart(ctx, container, false)
+}
+
+func (r LogReader) linesFromStart(
+	ctx context.Context, container inventory.EntityID, previous bool,
+) ([]string, error) {
+	body, err := r.read(ctx, container, previous, crashTailLines)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +180,8 @@ func (r LogReader) PreviousLinesFromStart(
 	if bytes.Count(body, []byte{'\n'}) < crashTailLines {
 		return tail, nil
 	}
-	return append(notIn(r.firstError(ctx, container), tail), tail...), nil
+	return append(notIn(r.firstError(ctx, container, previous), tail),
+		tail...), nil
 }
 
 // notIn keeps the lines of head that tail does not hold.
@@ -175,13 +199,13 @@ func notIn(head, tail []string) []string {
 	return out
 }
 
-// firstError reads the start of a container's previous run and returns
+// firstError reads the start of one run of a container and returns
 // its first error line and the startErrorAfter lines that follow it
 // (the detail many runtimes print on the next lines), or nil.
 func (r LogReader) firstError(
-	ctx context.Context, container inventory.EntityID,
+	ctx context.Context, container inventory.EntityID, previous bool,
 ) []string {
-	body, err := r.readHead(ctx, container)
+	body, err := r.readHead(ctx, container, previous)
 	if err != nil {
 		return nil
 	}
@@ -194,10 +218,10 @@ func (r LogReader) firstError(
 	return nil
 }
 
-// readHead fetches the first crashKeepBytes of a container's previous
-// run: LimitBytes without TailLines counts from the start of the log.
+// readHead fetches the first crashKeepBytes of one run of a container:
+// LimitBytes without TailLines counts from the start of the log.
 func (r LogReader) readHead(
-	ctx context.Context, container inventory.EntityID,
+	ctx context.Context, container inventory.EntityID, previous bool,
 ) ([]byte, error) {
 	pod, name, ok := strings.Cut(container.Name, "/")
 	if !ok || r.Client == nil {
@@ -208,7 +232,7 @@ func (r LogReader) readHead(
 	limit := int64(crashKeepBytes)
 	body, err := r.Client.CoreV1().Pods(container.Namespace).GetLogs(
 		pod, &corev1.PodLogOptions{
-			Container: name, Previous: true, LimitBytes: &limit,
+			Container: name, Previous: previous, LimitBytes: &limit,
 		}).DoRaw(fetchCtx)
 	if err != nil {
 		return nil, err

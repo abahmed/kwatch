@@ -25,6 +25,13 @@
 {{- $_ := unset $oidc "existingSecret" }}
 {{- $_ := unset $oidc "secretKey" }}
 {{- if $auth.oidc }}{{- $_ := set $auth "oidc" $oidc }}{{- end }}
+{{- $github := default dict $auth.github }}
+{{- if $github.existingSecret }}
+{{- $_ := set $github "clientSecret" "${file:/var/run/secrets/kwatch-dashboard-github/client-secret}" }}
+{{- end }}
+{{- $_ := unset $github "existingSecret" }}
+{{- $_ := unset $github "secretKey" }}
+{{- if $auth.github }}{{- $_ := set $auth "github" $github }}{{- end }}
 {{- $proxy := default dict $auth.proxy }}
 {{- if $proxy.existingSecret }}
 {{- $_ := set $proxy "secret" "${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}" }}

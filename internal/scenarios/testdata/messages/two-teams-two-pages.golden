@@ -1,6 +1,6 @@
 10:02:15 roll-up
-🔴 kwatch (prod-eu-1) found two new problems at the same time. api in service-c keeps crashing. api in shop keeps crashing. Each one alerts on its own when it changes or resolves.
-🔴 kwatch (prod-eu-1) found two new problems at the same time.
+🔴 kwatch (prod-eu-1) found two new problems at the same time. api in service-c keeps crashing: "fatal: validator lost its own dependency". api in shop keeps crashing: "fatal: uploader lost its own dependency". Each one alerts on its own when it changes or resolves.
+🔴 kwatch (prod-eu-1) found two new problems: api in service-c and api in shop.
 | 🔴 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**
@@ -10,7 +10,7 @@
 | *Each one alerts on its own when it changes or resolves.*
 10:02:15 settled
 🔴 api in service-c (prod-eu-1) keeps crashing. Likely cause: a connection that does not arrive. Its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: validator lost its own dependency". Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n service-c --previous
-🔴 api in service-c (prod-eu-1) keeps crashing.
+🔴 api in service-c (prod-eu-1) keeps crashing. It fails with "fatal: validator lost its own dependency".
 | 🔴 **api** in **service-c** (**prod-eu-1**) keeps crashing.
 | Likely cause: a connection that does not arrive.
 | Its node and registry are healthy and unchanged, so look at the app itself.
@@ -23,7 +23,7 @@
 | ```
 10:02:15 settled
 🔴 api in shop (prod-eu-1) keeps crashing. Likely cause: a connection that does not arrive. Its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: uploader lost its own dependency". Its last run lasted ten seconds. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
-🔴 api in shop (prod-eu-1) keeps crashing.
+🔴 api in shop (prod-eu-1) keeps crashing. It fails with "fatal: uploader lost its own dependency".
 | 🔴 **api** in **shop** (**prod-eu-1**) keeps crashing.
 | Likely cause: a connection that does not arrive.
 | Its node and registry are healthy and unchanged, so look at the app itself.

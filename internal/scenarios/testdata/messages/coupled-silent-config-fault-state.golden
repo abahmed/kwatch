@@ -1,14 +1,14 @@
 10:12:25 settled
-🟠 ledger in post (prod-eu-1) keeps crashing; kwatch could not confirm a cause. It fails with "panic: invariant violated: queue not empty at startup". Its last run lasted ten seconds. To check the object the pods depend on, run kubectl get configmap ledger-config -n post -o yaml
-kwatch checked: both replicas fail, on 2 nodes.
-Possibilities kwatch could not confirm: config map ledger-config changed 1 min before the pods started failing or it rolled out a change shortly before.
-🟠 ledger in post (prod-eu-1) keeps crashing; kwatch could not confirm a cause.
+🟠 ledger in post (prod-eu-1) keeps crashing; kwatch could not confirm a cause. It fails with "panic: invariant violated: queue not empty at startup". Its last run lasted ten seconds. To see the rollout state, run kubectl rollout status deployment/ledger -n post
+kwatch checked: both replicas fail, on 2 nodes; the previous revision ran healthy for 70 minutes before the change.
+Possibilities kwatch could not confirm: it rolled out a change shortly before or config map ledger-config changed 1 min before the pods started failing.
+🟠 ledger in post (prod-eu-1) keeps crashing; kwatch could not confirm a cause. It fails with "panic: invariant violated: queue not empty at startup".
 | 🟠 **ledger** in **post** (**prod-eu-1**) keeps crashing; kwatch could not confirm a cause.
 | It fails with `panic: invariant violated: queue not empty at startup`.
 | Its last run lasted ten seconds.
-| To check the object the pods depend on, run
+| To see the rollout state, run
 | ```
-| kubectl get configmap ledger-config -n post -o yaml
+| kubectl rollout status deployment/ledger -n post
 | ```
-| *kwatch checked: both replicas fail, on 2 nodes.*
-| *Possibilities kwatch could not confirm: config map ledger-config changed 1 min before the pods started failing or it rolled out a change shortly before.*
+| *kwatch checked: both replicas fail, on 2 nodes; the previous revision ran healthy for 70 minutes before the change.*
+| *Possibilities kwatch could not confirm: it rolled out a change shortly before or config map ledger-config changed 1 min before the pods started failing.*

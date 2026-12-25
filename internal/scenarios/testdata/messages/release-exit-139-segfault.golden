@@ -1,10 +1,12 @@
 10:03:15 settled
-🟠 api in shop (prod-eu-1): the new version (api:2.6-native) keeps failing; the previous version is still serving. The release changed the image and one other field. It fails with "Segmentation fault (core dumped)". To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): the new version (api:2.6-native) keeps failing; the previous version is still serving. Changes in revision 2, likeliest culprit first: image registry.example.com/api:2.5 → registry.example.com/api:2.6-native; memory limit unset → 1Gi. It fails with "Segmentation fault (core dumped)". Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+Proof: the previous revision ran healthy for 62 minutes before the change.
 🟠 api in shop (prod-eu-1): the new version (api:2.6-native) keeps failing; the previous version is still serving.
 | 🟠 **api** in **shop** (**prod-eu-1**): the new version (api:2.6-native) keeps failing; the previous version is still serving.
-| The release changed the image and one other field.
+| Changes in revision 2, likeliest culprit first: image registry.example.com/api:2.5 → registry.example.com/api:2.6-native; memory limit unset → 1Gi.
 | It fails with `Segmentation fault (core dumped)`.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

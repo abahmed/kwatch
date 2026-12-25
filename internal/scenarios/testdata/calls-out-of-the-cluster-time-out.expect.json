@@ -1,0 +1,14 @@
+{
+  "name": "calls-out-of-the-cluster-time-out",
+  "description": "Three services that call three different providers time out together: nothing leaves the cluster.",
+  "root": "cluster-egress//cluster-egress",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/checkout",
+    "deployment/shop/mailer",
+    "deployment/shop/maps",
+    "node//s1",
+    "node//s2"
+  ]
+}

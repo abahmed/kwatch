@@ -74,6 +74,7 @@ func toolKinds(tool Tool) []inventory.Kind {
 	for _, h := range tool.Health {
 		out = append(out, h.Kind)
 	}
+	out = append(out, tool.Reports...)
 	for _, u := range tool.Uses {
 		out = append(out, u.Kind)
 	}

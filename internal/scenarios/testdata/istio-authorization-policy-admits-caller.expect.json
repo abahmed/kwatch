@@ -1,0 +1,10 @@
+{
+  "name": "istio-authorization-policy-admits-caller",
+  "description": "The new AuthorizationPolicy admits web; its 403 RBAC crash is not the policy's.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "authorizationpolicy.security.istio.io/shop/payments-callers"
+  ]
+}

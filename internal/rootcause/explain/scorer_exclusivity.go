@@ -28,7 +28,7 @@ func scoreExclusivity(v *view, c *candidate) outcome {
 		return outcome{weight: -ExclusivityPenalty,
 			code: rootcause.ProofSiblingsFail,
 			text: "replicas that do not depend on it fail too"}
-	case healthy > 0 && failing == 0:
+	case healthy > 0 && failing == 0 && !v.mayFailOutside(c):
 		return outcome{weight: ExclusivityWeight,
 			code: rootcause.ProofSiblingsHealthy,
 			text: "replicas that do not depend on it are healthy"}
@@ -98,12 +98,11 @@ func (v *view) nodeFailing(effect inventory.EntityID) bool {
 // candidate's effects that do not reach the candidate upstream.
 func (v *view) siblingsOutside(c *candidate) (healthy, failing int) {
 	effects := c.others()
-	if len(effects) > ExclusivitySample {
-		effects = sampleIDs(effects)[:ExclusivitySample]
-	}
+	effects = spreadIDs(effects, ExclusivitySample)
 	seen := map[inventory.EntityID]bool{}
 	for _, effect := range effects {
-		for _, sibling := range v.siblings(effect) {
+		for _, sibling := range spreadIDs(v.siblings(effect),
+			ExclusivitySample) {
 			if seen[sibling] || v.reaches(sibling, c.id) {
 				continue
 			}
@@ -118,7 +117,51 @@ func (v *view) siblingsOutside(c *candidate) (healthy, failing int) {
 	return healthy, failing
 }
 
-// siblings lists a sample of the other pods of the effect's workload.
+// mayFailOutside reports whether a failing replica of the effects'
+// workloads does not depend on the candidate, which the sample can
+// miss. More than MaxFanIn other failing replicas are too many to
+// walk, so it cannot be ruled out.
+func (v *view) mayFailOutside(c *candidate) bool {
+	others := v.otherFailingReplicas(c)
+	if len(others) > MaxFanIn {
+		return true
+	}
+	for _, sibling := range others {
+		if !v.reaches(sibling, c.id) {
+			return true
+		}
+	}
+	return false
+}
+
+// otherFailingReplicas lists the failing pods of the effects'
+// workloads that are not effects themselves: those depend on the
+// candidate.
+func (v *view) otherFailingReplicas(c *candidate) []inventory.EntityID {
+	depends := map[inventory.EntityID]bool{}
+	for _, effect := range c.others() {
+		if pod, ok := v.podOf(effect); ok {
+			depends[pod] = true
+		}
+	}
+	failing := map[inventory.EntityID]bool{}
+	read := map[inventory.EntityID]bool{}
+	for _, pod := range sortedKeys(depends) {
+		top := rootcause.TopOwner(v.s.Model, pod)
+		if top == pod || read[top] {
+			continue
+		}
+		read[top] = true
+		for _, sibling := range rootcause.OwnedPods(v.s.Model, top) {
+			if !depends[sibling] && v.unitFailing(sibling) {
+				failing[sibling] = true
+			}
+		}
+	}
+	return sortedKeys(failing)
+}
+
+// siblings lists the other pods of the effect's workload.
 func (v *view) siblings(effect inventory.EntityID) []inventory.EntityID {
 	pod, ok := v.podOf(effect)
 	if !ok {
@@ -133,9 +176,6 @@ func (v *view) siblings(effect inventory.EntityID) []inventory.EntityID {
 		if sibling != pod {
 			out = append(out, sibling)
 		}
-	}
-	if len(out) > ExclusivitySample {
-		out = sampleIDs(out)[:ExclusivitySample]
 	}
 	return out
 }

@@ -31,6 +31,9 @@ var bareTokenPrefixes = []string{
 	`SK[0-9a-f]{32}`,                             // Twilio API keys
 	`pypi-[A-Za-z0-9_-]{40,}`,                    // PyPI upload tokens
 	`[0-9]{8,10}:[A-Za-z0-9_-]{35,}`,             // Telegram bot tokens
+	`shp(?:at|ca|pa|ss)_[0-9a-fA-F]{32}`,         // Shopify tokens
+	`dapi[0-9a-f]{32}`,                           // Databricks tokens
+	`[0-9a-f]{36,40}NRAL`,                        // New Relic license keys
 }
 
 var bareTokenPattern = regexp.MustCompile(

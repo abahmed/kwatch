@@ -1,0 +1,9 @@
+10:04:15 settled
+🟠 HelmChart shop-web in shop (prod-eu-1) is not ready: "invalid chart reference: no 'web' chart with version matching '99.0.0' found". Also changed before it broke: HelmChart shop-web was created at 10:01 UTC. To see the object's state and events, run kubectl describe helmchart shop-web -n shop
+🟠 HelmChart shop-web in shop (prod-eu-1) is not ready: "invalid chart reference: no 'web' chart with version matching '99.0.0' found".
+| 🟠 HelmChart **shop-web** in **shop** (**prod-eu-1**) is not ready: `invalid chart reference: no 'web' chart with version matching '99.0.0' found`.
+| Also changed before it broke: HelmChart **shop-web** was created at 10:01 UTC.
+| To see the object's state and events, run
+| ```
+| kubectl describe helmchart shop-web -n shop
+| ```

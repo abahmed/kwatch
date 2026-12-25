@@ -1,0 +1,7 @@
+{
+  "name": "limit-range-minimum-below-maximum",
+  "description": "A LimitRange with sound bounds is created.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "10m0s"
+}

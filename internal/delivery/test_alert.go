@@ -40,18 +40,17 @@ func (m *Manager) ProviderNames() []string {
 	return append([]string(nil), generation.order...)
 }
 
-func (m *Manager) testProviders(only string) []Provider {
+func (m *Manager) testProviders(only string) []providerEntry {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	generation := m.currentGenerationLocked()
 	if generation == nil {
 		return nil
 	}
-	var providers []Provider
+	var providers []providerEntry
 	for _, name := range generation.order {
 		if only == "" || name == only {
-			providers = append(providers,
-				generation.entries[name].provider)
+			providers = append(providers, generation.entries[name])
 		}
 	}
 	return providers
@@ -68,8 +67,9 @@ func (m *Manager) SendTestAlert(
 	providers := m.testProviders(only)
 	results := make([]TestResult, len(providers))
 	var wg sync.WaitGroup
-	for i, provider := range providers {
-		results[i].Provider = provider.Name()
+	for i, entry := range providers {
+		provider := entry.provider
+		results[i].Provider = entry.label()
 		if skipper, ok := provider.(deliveryapi.PlainMessageSkipper); ok &&
 			skipper.SkipsPlainMessages() {
 			results[i].Outcome = TestSkipped
@@ -78,20 +78,21 @@ func (m *Manager) SendTestAlert(
 			continue
 		}
 		wg.Add(1)
-		go func(slot *TestResult, provider Provider) {
+		go func(slot *TestResult, entry providerEntry) {
 			defer wg.Done()
-			*slot = m.sendOneTest(ctx, provider, text, timeout)
-		}(&results[i], provider)
+			*slot = m.sendOneTest(ctx, entry, text, timeout)
+		}(&results[i], entry)
 	}
 	wg.Wait()
 	return results
 }
 
 func (m *Manager) sendOneTest(
-	ctx context.Context, provider Provider, text string,
+	ctx context.Context, entry providerEntry, text string,
 	timeout time.Duration,
 ) (result TestResult) {
-	result.Provider = provider.Name()
+	provider := entry.provider
+	result.Provider = entry.label()
 	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	start := m.nowTime()

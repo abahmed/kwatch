@@ -18,6 +18,12 @@ func TestCallFailureInReadsFailedCalls(t *testing.T) {
 		"error: request took too long, timed out waiting for a lock": false,
 		"request failed: redis error: timed out":                     true,
 		"error: query failed":                                        false,
+		"error: write to /d/f timed out after 75s":                   true,
+		"error: fsync of segment 12 took too long":                   true,
+		"error: read /var/lib/db/1.sst: input/output error":          true,
+		"error: open /data/x: read-only file system":                 true,
+		"error: write to /d/f: no space left on device":              false,
+		"error: read /d/f: permission denied":                        false,
 	}
 	for line, want := range cases {
 		assert.Equal(t, want, callFailureIn([]string{line}) != "", line)
@@ -55,8 +61,15 @@ func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
 		"....xxxx":   true,
 		"...x":       false, // too few windows
 		"...xx":      true,
-		"xxxxx":      false, // failing from the start
-		"..xxxx":     false, // two clean windows are not a baseline
+		"xx":         false, // too few to say so without a clean window
+		"xxxxx":      true,  // from the start: marked as such
+		"..xx":       false, // two clean windows need a longer run
+		"..xxx":      true,
+		".xxx":       true,
+		"x..xx":      false,
+		"x..xxx":     true,  // once while it started, then a real run
+		"x.xxxx":     false, // it came and went before
+		"xx..xxxx":   false, // it came and went before
 		"...xxx.":    false, // the newest window is clean
 		"...x..xxx":  false, // only two clean windows before the run
 		"...x...xxx": true,
@@ -67,6 +80,8 @@ func TestAddCallFailureNeedsACleanStartAndARun(t *testing.T) {
 		addCallFailure(attrs, callWindows(pattern))
 		_, got := attrs[AttrLogCallLine]
 		assert.Equal(t, want, got, pattern)
+		_, marked := attrs[AttrLogCallFromStart]
+		assert.Equal(t, pattern == "xxxxx", marked, pattern)
 	}
 }
 
@@ -105,4 +120,22 @@ func callNumber(t *testing.T, v inventory.Value) float64 {
 	t.Helper()
 	n, _ := v.AsNumber()
 	return n
+}
+
+func TestCallFailureInReadsARedisRefusalThatNamesNothing(t *testing.T) {
+	for _, line := range []string{
+		"ERROR saving cart: OOM command not allowed when used memory " +
+			"> 'maxmemory'.",
+		"ERROR saving cart: READONLY You can't write against a read " +
+			"only replica.",
+	} {
+		assert.NotEmpty(t, callFailureIn([]string{line}), line)
+	}
+	for _, line := range []string{
+		"FATAL:  sorry, too many clients already",
+		"ERROR:  cannot execute INSERT in a read-only transaction",
+	} {
+		assert.Empty(t, callFailureIn([]string{line}),
+			"the database writes it in its own log: "+line)
+	}
 }

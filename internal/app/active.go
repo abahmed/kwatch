@@ -33,12 +33,11 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 	defer cancel()
 	go fenceOnLeadershipLoss(ctx, activeCtx, cancel)
 
-	state, err := openStore(activeCtx, deps)
+	defer deps.replicas.endLead()
+	state, err := openToLead(activeCtx, deps)
 	if err != nil {
-		deps.healthServer.SetComponentError("state", err)
-		return startFailure(fmt.Errorf("state: %w", err))
+		return err
 	}
-	reportStoreReset(deps, state)
 	disk := diskState{store: state, client: deps.clients.Kubernetes}
 	lic, err := settleLicense(activeCtx, deps, cancel, disk)
 	if err != nil {
@@ -78,6 +77,7 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 	finishActiveSession(ctx, activeShutdown{detach: detachSessions,
 		supervisor: supervisor, delivery: deps.deliveryManager,
 		threads: threads, session: session, state: state, guard: guard,
+		handOver:       deps.replicas.handOver,
 		failed:         err != nil && !errors.Is(err, errEditionChanged),
 		leadershipLost: leadershipLost(ctx, deps),
 		lastRenewal:    lastRenewalFrom(deps),
@@ -186,8 +186,10 @@ type activeShutdown struct {
 	threads    *threadSaver
 	session    sessionEnder
 	state      *storage.Store
-	guard      *storeGuard
-	failed     bool
+	// handOver waits, bounded, until a standby has the last writes.
+	handOver func()
+	guard    *storeGuard
+	failed   bool
 	// leadershipLost fences delivery: another replica may already lead,
 	// so queued jobs are dead-lettered instead of sent.
 	leadershipLost bool
@@ -243,6 +245,9 @@ func finishActiveSession(parent context.Context, s activeShutdown) {
 	if !stopped || !flushed || !ended || s.guard.busy() {
 		recordShutdownTimeout("state-store")
 		return
+	}
+	if s.handOver != nil {
+		s.handOver()
 	}
 	closeStore(s.state)
 }

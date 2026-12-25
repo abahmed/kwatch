@@ -1,0 +1,12 @@
+{
+  "name": "live-harmless-release-beside-scale-down",
+  "description": "db is scaled to zero while a harmless release of api rolls out; api crashes several times in its first seconds.",
+  "root": "deployment/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

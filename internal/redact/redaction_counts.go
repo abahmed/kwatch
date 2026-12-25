@@ -22,14 +22,17 @@ var countWords = map[string]bool{
 
 var (
 	numberValue = regexp.MustCompile(`^["']?\d{1,7}(?:\.\d+)?["']?$`)
-	camelWord   = regexp.MustCompile(`[A-Z]?[a-z0-9]+|[A-Z]+`)
+	// passwordUsed is how MySQL and MariaDB end a refused login: whether
+	// a password was sent, "(using password: YES)", never which.
+	passwordUsed = regexp.MustCompile(`^password: (?:YES|NO)\)["']?$`)
+	camelWord    = regexp.MustCompile(`[A-Z]?[a-z0-9]+|[A-Z]+`)
 )
 
 // skipDescriptiveOrCount keeps a key-value match whose key describes a
 // secret (token_ttl) or counts it (maxTokens=4096). groups[1] is the key
 // with its separator; groups[2], when the rule captures it, is the value.
 func skipDescriptiveOrCount(groups []string) bool {
-	if skipDescriptiveKey(groups) {
+	if skipDescriptiveKey(groups) || passwordUsed.MatchString(groups[0]) {
 		return true
 	}
 	if len(groups) < 3 || !numberValue.MatchString(groups[2]) {

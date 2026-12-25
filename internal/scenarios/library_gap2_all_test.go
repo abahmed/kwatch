@@ -20,7 +20,7 @@ func gap3Scenarios() []scenario {
 	for _, group := range [][]scenario{
 		gap3NodeScenarios(), gap3CtrlAScenarios(), gap3AdmitScenarios(),
 		gap3MiscAScenarios(), gap3MiscBScenarios(),
-		deletedFailingScenarios(),
+		deletedFailingScenarios(), reportedFaultScenarios(),
 	} {
 		out = append(out, group...)
 	}

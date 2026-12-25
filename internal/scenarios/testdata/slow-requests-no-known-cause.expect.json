@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-no-known-cause",
+  "description": "Requests to a Service are slow; its pods, node and disks read normal and nothing was released.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

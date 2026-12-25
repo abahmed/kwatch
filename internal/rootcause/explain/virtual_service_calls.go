@@ -2,10 +2,10 @@ package explain
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -40,7 +40,16 @@ var serviceMentions = []*regexp.Regexp{
 	regexp.MustCompile(`\b([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?):(\d{2,5})\b`),
 	regexp.MustCompile(`(?:dial (?:tcp|udp)[46]?|lookup|connect to|` +
 		`connecting to|://)\s?([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)\b`),
+	// "connect to remote host (10.96.0.4)", "server at "db" (10.96.0.4)"
+	regexp.MustCompile(`\((\d{1,3}(?:\.\d{1,3}){3})\)`),
+	// "GET orders failed", "connection timeout to orders": a bare name.
+	regexp.MustCompile(`\b(?:(?:get|post|put|patch|delete|head|call|` +
+		`calling|request) (?:to )?|time-?out to |timed out to |` +
+		`refused (?:by|to) )([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*)\b`),
 }
+
+// callFailed is a call the program says failed, without saying how.
+var callFailed = regexp.MustCompile(failtext.CallFailed)
 
 // bracketedHost reads an IPv6 address with its port: "[fd00::1]:8080".
 var bracketedHost = regexp.MustCompile(`\[([0-9a-f:]+)\]:(\d{2,5})\b`)
@@ -60,6 +69,8 @@ const ModeBackendChanged detection.Mode = "BackendChanged"
 type callMemo struct {
 	clusterCalls map[inventory.EntityID]clusterCall
 	blocks       map[blockKey]blockedCall
+	relabeled    map[inventory.EntityID]blockedCall
+	meshBlocks   map[blockKey]meshBlock
 	owners       map[inventory.EntityID][]inventory.EntityID
 	addressIndex *addressIndex
 }
@@ -70,6 +81,9 @@ type callMemo struct {
 func (v *view) callModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
+	if kube.IsMeshPolicy(id) {
+		return v.meshModes(id, effect, link)
+	}
 	switch id.Kind {
 	case kube.KindNetworkPolicy:
 		if modes := v.isolationModes(id, effect, link); len(modes) > 0 {
@@ -117,7 +131,7 @@ var serviceCallRows = []Row{
 	{
 		// A workload behind the Service the error names was changed, such
 		// as scaled to zero, and the Service has no ready endpoint left.
-		Name: "called-service-backend-changed",
+		Name: RuleCalledServiceBackendChanged,
 		Cause: Side{Group: AnyGroup, Kind: AnyKind,
 			Modes: []detection.Mode{ModeBackendChanged}},
 		Link:   LinkBacks,
@@ -144,12 +158,13 @@ func (v *view) serviceCallHops(pod inventory.EntityID) []hop {
 		out = append(out, hop{link: LinkCalls, to: call.service})
 	}
 	own := rootcause.TopOwner(v.s.Model, pod)
+	v.awaitBackends(pod, call.service)
 	for _, owner := range v.backendOwners(call.service) {
 		if owner != own {
 			out = append(out, hop{link: LinkBacks, to: owner})
 		}
 	}
-	return out
+	return append(out, v.backendConfigHops(pod, call)...)
 }
 
 // maxBackendWorkloads bounds the workloads checked for selecting one
@@ -173,6 +188,7 @@ func (v *view) backendOwners(service inventory.EntityID) []inventory.EntityID {
 	out := v.ownersOfPods(service)
 	if v.noReadyEndpoints(service) {
 		out = append(out, v.selectingWorkloads(service, out)...)
+		out = append(out, v.leftWorkloads(service, out)...)
 	}
 	v.owners[service] = out
 	return out
@@ -229,8 +245,8 @@ func (v *view) clusterCallOf(id inventory.EntityID) (clusterCall, bool) {
 		v.clusterCalls = map[inventory.EntityID]clusterCall{}
 	}
 	var found clusterCall
-	for _, f := range v.unitFindings(unit) {
-		for _, text := range v.evidenceTexts(f) {
+	for _, f := range v.unitFindingsIn(unit, stalledFailures) {
+		for _, text := range v.callTexts(f) {
 			if call, ok := v.serviceIn(text, unit); ok {
 				found = call
 				break
@@ -239,6 +255,9 @@ func (v *view) clusterCallOf(id inventory.EntityID) (clusterCall, bool) {
 		if found.line != "" {
 			break
 		}
+	}
+	if found.line == "" {
+		found, _ = v.probeCommandCall(unit)
 	}
 	if found.line == "" {
 		found, _ = v.cascadeCall(unit)
@@ -258,9 +277,28 @@ func (v *view) serviceIn(
 ) (clusterCall, bool) {
 	lower := strings.ToLower(text)
 	class := endpointClass(lower)
-	if class == "" || dnsServerFailure.MatchString(lower) {
+	if class == "" && callDenied.MatchString(lower) {
+		class = endpointDenied
+	}
+	if class == "" && callFailed.MatchString(lower) {
+		class = endpointUnreachable
+	}
+	if class == "" {
+		return v.aliasLookup(lower, text, pod)
+	}
+	if dnsServerFailure.MatchString(lower) {
 		return clusterCall{}, false
 	}
+	if noInstance.MatchString(lower) {
+		return v.instancelessCall(lower, text, pod)
+	}
+	return v.mentionedService(lower, class, text, pod)
+}
+
+// mentionedService is the existing Service the lower-cased text names.
+func (v *view) mentionedService(
+	lower string, class detection.Mode, text string, pod inventory.EntityID,
+) (clusterCall, bool) {
 	ported := map[string]bool{}
 	for _, mention := range append(
 		[]*regexp.Regexp{bracketedHost}, serviceMentions...) {
@@ -281,32 +319,6 @@ func (v *view) serviceIn(
 	return v.configuredCall(lower, class, text, pod)
 }
 
-// serviceNamed resolves one regexp match (host, optional port) to an
-// existing Service; port 53 is a DNS query, never a Service call.
-func (v *view) serviceNamed(
-	m []string, pod inventory.EntityID,
-) (clusterCall, bool) {
-	if len(m) > 2 && m[2] == "53" {
-		return clusterCall{}, false
-	}
-	port := 0
-	if len(m) > 2 {
-		port, _ = strconv.Atoi(m[2])
-	}
-	if service, ok := v.serviceAtAddress(m[1], port, pod); ok {
-		return clusterCall{service: service, port: port}, true
-	}
-	service, ok := clusterServiceID(m[1], pod)
-	if !ok {
-		return clusterCall{}, false
-	}
-	v.gate(pod, service)
-	if !v.s.Model.Exists(service) {
-		return clusterCall{}, false
-	}
-	return clusterCall{service: service, port: port}, true
-}
-
 // calledServiceModes is the pseudo mode of a Service the effect's error
 // names: no ready endpoints, read from its EndpointSlices.
 func (v *view) calledServiceModes(
@@ -318,50 +330,10 @@ func (v *view) calledServiceModes(
 	call, ok := v.clusterCallOf(effect)
 	if !ok || call.service != id || v.aliasService(id) ||
 		!v.noReadyEndpoints(id) || v.backendChanged(id) ||
-		v.backendsNotReady(id) {
+		v.backendAtZero(id) || v.backendsNotReady(id) {
 		return nil
 	}
 	return pseudoFailing(detection.ModeNoEndpoints)
-}
-
-// aliasService reports an ExternalName Service: it names a host outside
-// the cluster and has no endpoints by design, so an empty answer from its
-// EndpointSlices says nothing about a call to it.
-func (v *view) aliasService(id inventory.EntityID) bool {
-	e, ok := v.s.Model.Entity(id)
-	return ok && attrText(e, kube.AttrServiceType) == "ExternalName"
-}
-
-// backendChanged reports a workload behind the Service that changed
-// inside the causal window: it, not the empty Service, is the cause.
-func (v *view) backendChanged(service inventory.EntityID) bool {
-	for _, owner := range v.backendOwners(service) {
-		if len(v.changesOf(owner)) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-// noReadyEndpoints reports a Service with no ready endpoint at all. A
-// Service whose slices were not seen yet is not known to have none.
-func (v *view) noReadyEndpoints(service inventory.EntityID) bool {
-	slices := rootcause.Reach(v.s.Model, service, inventory.Incoming, 1,
-		inventory.Backs)
-	if len(slices) == 0 {
-		return v.s.synced(kube.KindEndpointSlice)
-	}
-	for _, slice := range slices {
-		entity, ok := v.s.Model.Entity(slice.ID)
-		if !ok {
-			continue
-		}
-		attribute, ok := entity.Attribute(kube.AttrEndpointsReady)
-		if ready, _ := attribute.Value.AsNumber(); ok && ready > 0 {
-			return false
-		}
-	}
-	return true
 }
 
 // calledBackendModes is the pseudo mode of a pod behind the Service the
@@ -371,28 +343,51 @@ func (v *view) noReadyEndpoints(service inventory.EntityID) bool {
 func (v *view) calledBackendModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
+	if modes := v.gatewayBackendModes(id, effect, link); len(modes) > 0 {
+		return modes
+	}
+	if modes := v.relabeledModes(id, effect, link); len(modes) > 0 {
+		return modes
+	}
 	call, ok := v.callOrWait(id, effect)
 	if !ok || link != LinkBacks {
 		return nil
 	}
 	named := namedService(call.service)
+	if v.heldAtZero(id) && v.backendAtZero(call.service) {
+		return pseudoFailing(ModeBackendAtZero + named)
+	}
 	if id.Kind != kube.KindPod && len(v.changesOf(id)) > 0 &&
 		v.noReadyEndpoints(call.service) {
 		return pseudoFailing(ModeBackendChanged + named)
 	}
-	backends := v.selected(call.service)
-	pods := []inventory.EntityID{id}
-	if id.Kind != kube.KindPod {
-		pods = rootcause.OwnedPods(v.s.Model, id)
+	if mode := v.answersBadlySince(id, effect, call); mode != "" {
+		return pseudoFailing(mode + named)
 	}
-	for _, pod := range pods {
-		if backends[pod] && v.unitFailing(pod) {
-			return pseudoFailing(ModeBackendsFailing + named)
-		}
+	if modes := v.backendConfigModes(id, effect, call); len(modes) > 0 {
+		return modes
+	}
+	if v.backendFails(id, call.service) {
+		return pseudoFailing(ModeBackendsFailing + named)
 	}
 	if modes := v.notReadyBackendMode(id, effect, call.service,
 		named); len(modes) > 0 {
 		return modes
 	}
 	return v.evidenceModes(id, effect, link)
+}
+
+// backendFails reports a failing pod behind service that id is or owns.
+func (v *view) backendFails(id, service inventory.EntityID) bool {
+	backends := v.selected(service)
+	pods := []inventory.EntityID{id}
+	if id.Kind != kube.KindPod {
+		pods = rootcause.OwnedPods(v.s.Model, id)
+	}
+	for _, pod := range pods {
+		if backends[pod] && v.unitFailing(pod) && !v.onlyWaitsForCall(pod) {
+			return true
+		}
+	}
+	return false
 }

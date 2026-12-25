@@ -1,6 +1,6 @@
 10:02:45 settled
 🔴 The controller manager (prod-eu-1) has been failing for about two minutes. It reports "leader lease not renewed for 1m40s". To see the controller manager pods, run kubectl -n kube-system get pods -l component=kube-controller-manager
-🔴 The controller manager (prod-eu-1) has been failing for about two minutes.
+🔴 The controller manager (prod-eu-1) has been failing for about two minutes. It reports "leader lease not renewed for 1m40s".
 | 🔴 The controller manager (**prod-eu-1**) has been failing for about two minutes.
 | It reports `leader lease not renewed for 1m40s`.
 | To see the controller manager pods, run

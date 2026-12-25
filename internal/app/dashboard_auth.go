@@ -20,8 +20,8 @@ func dashboardAuth(
 		return dashboard.AuthOptions{NoPassword: !a.PasswordEnabled()}, nil
 	}
 	if !feature.OrCommunity(e).Has(feature.DashboardSSO) {
-		return dashboard.AuthOptions{}, errors.New("dashboard.auth.oidc " +
-			"and dashboard.auth.proxy need the Pro edition")
+		return dashboard.AuthOptions{}, errors.New("dashboard.auth.oidc, " +
+			"github and proxy need the Pro edition")
 	}
 	warnEntraEmailOnly(a)
 	out := dashboard.AuthOptions{
@@ -45,6 +45,11 @@ func dashboardAuth(
 			RedirectURL: o.RedirectURL, Scopes: o.Scopes,
 			EmailClaim: o.EmailClaim, NameClaim: o.NameClaim,
 			GroupsClaim: o.GroupsClaim, HostedDomain: o.HostedDomain}
+	}
+	if g := a.GitHub; g.Enabled {
+		out.GitHub = &dashboard.GitHubOptions{URL: g.URL,
+			ClientID: g.ClientID, ClientSecret: g.ClientSecret,
+			RedirectURL: g.RedirectURL}
 	}
 	return out, nil
 }

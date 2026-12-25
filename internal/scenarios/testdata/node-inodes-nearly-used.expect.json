@@ -1,0 +1,10 @@
+{
+  "name": "node-inodes-nearly-used",
+  "description": "A node has used 96% of its inodes.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "quiet": true
+}

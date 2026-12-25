@@ -40,7 +40,9 @@ type KindState struct {
 }
 
 // KindState reports the state of kind and whether the dynamic source
-// watches, or tried to watch, any resource type of it.
+// watches, or tried to watch, any resource type of it. A type it never
+// read that only shares the name of a tool's kind (namesake) is no gap
+// in what is known of that kind.
 func (d *DynamicSource) KindState(kind inventory.Kind) (KindState, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -62,19 +64,31 @@ func (d *DynamicSource) KindState(kind inventory.Kind) (KindState, bool) {
 			note(reason)
 		}
 	}
-	for _, f := range d.refused {
-		if f.kind == kind {
-			note(f.reason)
-		}
-	}
-	for _, issue := range d.left {
-		if issue.kind == kind {
-			note(issue.reason)
-		}
+	for _, issue := range d.unread(kind) {
+		note(issue.reason)
 	}
 	return KindState{
 		Synced: found && reason == "", Reason: reason, Stale: stale,
 	}, found
+}
+
+// unread lists the types of kind that are not watched now. A namesake
+// counts only when it was read before: its objects are in the model. The
+// caller holds d.mu.
+func (d *DynamicSource) unread(kind inventory.Kind) []kindIssue {
+	var out []kindIssue
+	for gvr, f := range d.refused {
+		read := f.kept != nil && f.kept.hasSynced()
+		if f.kind == kind && (read || !namesake(gvr, kind)) {
+			out = append(out, f.kindIssue)
+		}
+	}
+	for gvr, issue := range d.left {
+		if issue.kind == kind && !namesake(gvr, kind) {
+			out = append(out, issue)
+		}
+	}
+	return out
 }
 
 // watchReason is why a running watch leaves its kind not synced ("" when

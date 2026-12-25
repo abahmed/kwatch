@@ -55,15 +55,18 @@ func (m *Manager) toldDigest(p *Incident) string {
 	}
 	heard := *p
 	heard.impactPeak, heard.Impact = view.peak, nil
-	if p.causePart() != "" && !olderBlame(p.Cause, view.savedAt) {
-		heard.Cause = view.cause
-	}
 	heard.Members = maps.Clone(p.Members)
+	joined := false
 	maps.DeleteFunc(heard.Members,
 		func(key detection.Key, f detection.Finding) bool {
-			return !toldMember(p, key, f)
+			told := toldMember(p, key, f)
+			joined = joined || !told && !f.Advisory
+			return !told
 		})
-	if len(view.reasons) > 0 {
+	if foundSince(p, view, joined) {
+		heard.Cause = view.cause
+	}
+	if len(view.reasons)+len(p.formerKeys) > 0 {
 		heard.rootReasons = maps.Clone(p.rootReasons)
 		maps.DeleteFunc(heard.rootReasons,
 			func(reason string, again bool) bool {
@@ -72,6 +75,18 @@ func (m *Manager) toldDigest(p *Incident) string {
 			})
 	}
 	return adoptedFingerprint(&heard)
+}
+
+// foundSince reports a cause of restored incident p that is news: one
+// that blames no change from before the save, one a failure that joined
+// since then led to, or the first answer of a thread told that no cause
+// was found.
+func foundSince(p *Incident, view toldView, joined bool) bool {
+	if answers(p) {
+		return true
+	}
+	return p.causePart() != "" &&
+		(joined || !olderBlame(p.Cause, view.savedAt))
 }
 
 // toldMember reports a member of restored incident p that people heard

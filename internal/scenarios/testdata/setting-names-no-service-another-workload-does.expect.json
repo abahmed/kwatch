@@ -1,0 +1,13 @@
+{
+  "name": "setting-names-no-service-another-workload-does",
+  "description": "checkout is deployed with a misspelt Service name that the same setting of web spells right, and logs nothing.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/catalog",
+    "service/shop/catalog",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

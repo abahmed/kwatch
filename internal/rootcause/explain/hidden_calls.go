@@ -2,6 +2,7 @@ package explain
 
 import (
 	"net/netip"
+	"strings"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -36,7 +37,7 @@ func (v *view) hiddenCallKinds() []string {
 func (v *view) blindToHiddenCalls(c *candidate) bool {
 	hidden := v.hiddenCallKinds()
 	if len(hidden) == 0 ||
-		!dependencyLogOnly(c) && !privateEndpoint(c.id) {
+		!dependencyLogOnly(c) && !clusterEndpoint(c.id) {
 		return false
 	}
 	for _, effect := range c.direct() {
@@ -55,6 +56,18 @@ func privateEndpoint(id inventory.EntityID) bool {
 	}
 	addr, err := netip.ParseAddr(endpointHost(id.Name))
 	return err == nil && (addr.IsPrivate() || cgnat.Contains(addr))
+}
+
+// clusterEndpoint reports an external endpoint that may be a Service or
+// pod: a private address, or a name only the cluster resolves, such as
+// one with no domain ("postgres").
+func clusterEndpoint(id inventory.EntityID) bool {
+	if id.Kind != KindExternalEndpoint {
+		return false
+	}
+	host := endpointHost(id.Name)
+	return privateEndpoint(id) || clusterLocal(host) ||
+		!strings.ContainsAny(host, ".:")
 }
 
 // cgnat is the shared address space some clusters use for pods.

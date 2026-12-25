@@ -1,0 +1,11 @@
+{
+  "name": "web-liveness-probe-coupled-to-database",
+  "description": "The app's liveness probe checks a database; when the database crashloops the kubelet restarts healthy app pods across the fleet.",
+  "root": "deployment/shop/postgres",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/api"
+  ],
+  "tail": "10m0s"
+}

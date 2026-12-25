@@ -1,0 +1,11 @@
+{
+  "name": "startup-probe-never-passes",
+  "description": "A container runs but never answers its startup probe.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

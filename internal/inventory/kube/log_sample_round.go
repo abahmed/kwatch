@@ -15,9 +15,15 @@ import (
 
 const (
 	logSampleInterval = 30 * time.Second
-	// maxSampleReads bounds the API calls of one round, so sampling is
-	// rate-limited whatever the cluster size.
-	maxSampleReads = 6
+	// minSampleReads and maxSampleReads bound the API calls of one
+	// round: enough for every workload to have its turn within
+	// sampleTurn rounds, never more than about one call a second.
+	minSampleReads = 6
+	maxSampleReads = 40
+	// sampleTurn is how many rounds a turn of every workload may take.
+	// A failure is told once several windows show it, so a long turn is
+	// a late alert.
+	sampleTurn = 8
 	// sampleDeniedRounds is how many rounds a refused read holds every
 	// sample back: a missing permission costs one request per 5 minutes.
 	sampleDeniedRounds = 10
@@ -40,14 +46,16 @@ type LogSampleConfig struct {
 	// Paused, when set, reports that the API server is under pressure:
 	// rounds read nothing while it holds. Sampling is optional work.
 	Paused func() bool
+	// Usual, when set, learns the error lines of ready pods.
+	Usual *UsualLines
 }
 
 // LogSampleRound samples the log of one Running and Ready pod of each
 // workload every logSampleWindow and records how many error lines the
 // window held, against the windows before it. It exists for the failure
 // Kubernetes cannot see: pods that pass every platform check while the
-// application reports errors. It reads at most maxSampleReads logs a
-// round, one pod per workload, and a refused read stops it quietly.
+// application reports errors. It reads a bounded number of logs a round
+// (readsFor), one pod per workload, and a refused read stops it quietly.
 type LogSampleRound struct {
 	cfg LogSampleConfig
 	// history holds, per workload, its recent windows, oldest first.
@@ -86,31 +94,65 @@ func (r *LogSampleRound) Round(ctx context.Context) {
 		(r.cfg.Paused != nil && r.cfg.Paused()) {
 		return
 	}
-	var observations []inventory.Observation
-	reads, next := 0, 0
-	for i := range workloads {
+	observations, reads, stop := r.followUp(ctx, workloads)
+	next := r.start
+	for i := 0; i < len(workloads) && !stop; i++ {
 		idx := (r.start + i) % len(workloads)
 		container, ok := r.due(workloads[idx])
 		if !ok {
 			continue
 		}
-		if reads == maxSampleReads || ctx.Err() != nil {
-			next = idx
+		next = idx
+		if reads == readsFor(len(workloads)) || ctx.Err() != nil {
 			break
 		}
 		reads++
-		observation, stop := r.sample(ctx, workloads[idx], container)
+		var observation *inventory.Observation
+		observation, stop = r.sample(ctx, workloads[idx], container)
 		if observation != nil {
 			observations = append(observations, *observation)
 		}
-		if stop {
-			break
-		}
+		next = (idx + 1) % len(workloads)
 	}
 	r.start = next
 	if len(observations) > 0 {
 		r.cfg.Submit(ctx, observations...)
 	}
+}
+
+// readsFor is how many logs a round reads in a cluster of n workloads.
+func readsFor(n int) int {
+	return min(max((n+sampleTurn-1)/sampleTurn, minSampleReads),
+		maxSampleReads)
+}
+
+// followUp reads first the workloads whose last window showed a failing
+// call. Why: with many workloads a turn comes round every few minutes,
+// and whether the call still fails must not wait for it. It takes half of
+// the round's reads at most, so the other workloads keep their turn.
+func (r *LogSampleRound) followUp(
+	ctx context.Context, workloads []inventory.EntityID,
+) (out []inventory.Observation, reads int, stop bool) {
+	for _, w := range workloads {
+		windows := r.history[w]
+		if len(windows) == 0 || windows[len(windows)-1].callFailure == "" {
+			continue
+		}
+		container, ok := r.due(w)
+		if !ok {
+			continue
+		}
+		if reads == readsFor(len(workloads))/2 || stop || ctx.Err() != nil {
+			return out, reads, stop
+		}
+		reads++
+		var observation *inventory.Observation
+		observation, stop = r.sample(ctx, w, container)
+		if observation != nil {
+			out = append(out, *observation)
+		}
+	}
+	return out, reads, stop
 }
 
 // due returns the container to read for a workload that is due and has
@@ -136,6 +178,8 @@ func (r *LogSampleRound) sample(
 		return nil, r.refused(err)
 	}
 	o := r.record(w, lines)
+	pod, _, _ := strings.Cut(container.Name, "/")
+	o.Attributes[AttrLogPod] = inventory.Text(pod)
 	return &o, false
 }
 
@@ -233,6 +277,13 @@ func (r *LogSampleRound) record(
 	o := sampleObservation(w, now, last, earlier)
 	last.burst = judgeBurst(last, earlier)
 	r.history[w] = append(earlier, last)
+	if last.callFailure != "" {
+		klog.V(2).InfoS("sampled log shows a failing call",
+			"component", "inventory", "operation", "log-sample",
+			"workload", w.String(), "windows", len(earlier)+1,
+			"since", last.callSince, "fromStart", last.callFromStart)
+	}
+	r.cfg.Usual.learn(w, r.history[w])
 	return o
 }
 
@@ -262,4 +313,5 @@ func (r *LogSampleRound) forgetGone(live []inventory.EntityID) {
 			delete(r.history, id)
 		}
 	}
+	r.cfg.Usual.keep(keep)
 }

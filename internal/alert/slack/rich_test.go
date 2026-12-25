@@ -18,7 +18,7 @@ func TestSlackIncidentIsFormattedMrkdwn(t *testing.T) {
 
 func TestSlackRootEditKeepsBlocksUnderNewMarker(t *testing.T) {
 	root := providertest.Rich()
-	got := withStatus(root, providertest.Resolve())
+	got := root.WithStatus(providertest.Resolve())
 	text := firstText(noteBlocks(got))
 	require.Contains(t, text, "✅ *service-b* in *shop*")
 	require.Contains(t, firstText(noteBlocks(root)), "🔴 *service-b*")

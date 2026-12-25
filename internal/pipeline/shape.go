@@ -13,6 +13,8 @@ func (a *announcer) withShape(d incident.Decision) incident.Decision {
 	d.Facts.Grouping = incident.GroupingOf(a.history, d.Incident)
 	d.Facts.Split = incident.ReplicaSplitOf(a.history, d.Incident)
 	d.Facts.Users = incident.UsersOf(a.history, d.Incident)
+	d.Facts.ClaimQuota = incident.ClaimQuotaOf(a.history, d.Incident)
+	d.Facts.Release = incident.ReleaseNumbersOf(a.history, d.Incident)
 	return a.withReplicas(d)
 }
 

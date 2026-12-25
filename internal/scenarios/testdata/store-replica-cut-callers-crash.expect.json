@@ -1,0 +1,12 @@
+{
+  "name": "store-replica-cut-callers-crash",
+  "description": "A Redis replica lost its primary and answers no reads; its callers crash with the refusal.",
+  "root": "statefulset/shop/orders-db",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

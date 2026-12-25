@@ -20,6 +20,9 @@ const (
 	AttrCertificateIssued = "certificate.issued"
 	// AttrSignerName is a CertificateSigningRequest's spec.signerName.
 	AttrSignerName = "signer.name"
+	// AttrRequestingNode is the node whose kubelet sent a
+	// CertificateSigningRequest.
+	AttrRequestingNode = "requesting.node"
 	// AttrAllocated records whether a ResourceClaim has status.allocation.
 	AttrAllocated = "allocated"
 )
@@ -66,6 +69,11 @@ func (s UnstructuredSchema) wellKnownStatus(
 		signer, _, _ := unstructured.NestedString(
 			u.Object, "spec", "signerName")
 		attrs[AttrSignerName] = inventory.Text(evidenceText(signer))
+		user, _, _ := unstructured.NestedString(
+			u.Object, "spec", "username")
+		if node, ok := strings.CutPrefix(user, "system:node:"); ok {
+			attrs[AttrRequestingNode] = inventory.Text(evidenceText(node))
+		}
 	case "resourceclaim":
 		setCreated(attrs, u)
 		_, allocated, _ := unstructured.NestedMap(

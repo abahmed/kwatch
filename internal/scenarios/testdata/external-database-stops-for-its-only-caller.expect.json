@@ -1,0 +1,12 @@
+{
+  "name": "external-database-stops-for-its-only-caller",
+  "description": "The database outside the cluster refuses its only caller, which had used it for an hour unchanged.",
+  "root": "external-endpoint//db.example.com:5432",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/reports/builder",
+    "node//s1",
+    "node//s2"
+  ]
+}

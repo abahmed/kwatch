@@ -11,7 +11,8 @@ import (
 // leaves pods waiting for a Secret that does not exist. The tool is the
 // root; the missing Secret is only the symptom.
 func toolScenarios() []scenario {
-	return append([]scenario{certManagerDown()},
+	return append([]scenario{certManagerDown(),
+		fluxChartVersionMissing()},
 		toolRefScenarios()...)
 }
 

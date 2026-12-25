@@ -1,0 +1,12 @@
+{
+  "name": "start-hook-fails",
+  "description": "The kubelet's hook before the start of a container fails.",
+  "root": "deployment/jobs/worker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

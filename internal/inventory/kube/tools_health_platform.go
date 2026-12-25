@@ -1,13 +1,23 @@
 package kube
 
+import "github.com/abahmed/kwatch/internal/inventory"
+
 // argoRollouts is Argo Rollouts. Its group is Argo CD's, so it is told
 // from it by its resource (see Tool.Resource). A Rollout is Degraded
 // for unavailable pods, a bad spec or an aborted update.
 var argoRollouts = Tool{
 	Name: "Argo Rollouts", Group: "argoproj.io", Resource: "rollouts",
+	// The official manifests and chart label the controller
+	// app.kubernetes.io/name argo-rollouts.
+	Controllers: []string{"argo-rollouts"},
+	Controls:    []inventory.Kind{"rollout", "analysisrun", "experiment"},
 	Health: []HealthField{{
 		Kind: "rollout", State: []string{"phase"},
 		Bad: []string{"Degraded"}, Message: []string{"message"},
+	}, {
+		// The analysis that aborts a Rollout says which metric failed.
+		Kind: "analysisrun", State: []string{"phase"},
+		Bad: []string{"Failed", "Error"}, Message: []string{"message"},
 	}},
 }
 

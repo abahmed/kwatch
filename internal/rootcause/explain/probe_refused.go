@@ -3,6 +3,7 @@ package explain
 import (
 	"regexp"
 
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -14,9 +15,9 @@ import (
 // reached something that answers.
 
 // probeNoListener is a probe failure that found nothing listening.
-var probeNoListener = regexp.MustCompile(`(?i)connection refused|` +
+var probeNoListener = regexp.MustCompile(`(?i)` + failtext.Refused + `|` +
 	`no route to host|connect: (cannot assign|network is unreachable)|` +
-	`dial tcp [^ ]+: connect:`)
+	`dial tcp [^ ]+: connect:|failed to connect service`)
 
 // probeAnswered is a probe failure the target answered.
 var probeAnswered = regexp.MustCompile(`(?i)statuscode|status code|` +

@@ -1,7 +1,7 @@
 10:02:15 settled
 🟠 metrics-server in kube-system (prod-eu-1) keeps crashing. It fails with "Error: tls: failed to load serving certificate". Every app that uses it is failing. Service metrics-server can't serve traffic. To read the output of the last crash, run kubectl logs deploy/metrics-server -c app -n kube-system --previous
 Proof: node n1 is healthy for 8 other pods.
-🟠 metrics-server in kube-system (prod-eu-1) keeps crashing.
+🟠 metrics-server in kube-system (prod-eu-1) keeps crashing. It fails with "Error: tls: failed to load serving certificate".
 | 🟠 **metrics-server** in **kube-system** (**prod-eu-1**) keeps crashing.
 | It fails with `Error: tls: failed to load serving certificate`.
 | Every app that uses it is failing.

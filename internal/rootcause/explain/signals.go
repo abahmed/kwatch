@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // Signal names a class of error text. Rows use signals where only the
@@ -35,6 +37,9 @@ const (
 	// SignalConnection is a call over the network that failed:
 	// refused, reset, timed out, unresolved or a failed handshake.
 	SignalConnection Signal = "connection-error"
+	// SignalOwnCall is SignalConnection for a call the workload made: the
+	// kubelet's own probe of it does not count (withoutKubeletCalls).
+	SignalOwnCall Signal = "own-call-error"
 	// SignalPodSecurity is Pod Security Admission refusing a pod.
 	SignalPodSecurity Signal = "pod-security-error"
 	// SignalLimitRange is a LimitRange refusing a pod or claim.
@@ -54,17 +59,14 @@ const (
 
 // signalPatterns match each signal in lower-case text.
 var signalPatterns = map[Signal]*regexp.Regexp{
-	SignalDNS: regexp.MustCompile(`no such host|temporary failure in ` +
-		`name resolution|name or service not known|could not resolve ` +
-		`host|server misbehaving|lookup .*: i/o timeout|` +
-		`name does not resolve|eai_again|` +
-		`\[errno -3\] try again`),
+	SignalDNS: regexp.MustCompile(failtext.NoSuchName + `|` + failtext.NoAnswer +
+		`|` + failtext.LookupFailed + `|lookup .*: i/o timeout`),
 	SignalWebhook: regexp.MustCompile(`webhook`),
-	SignalTimeout: regexp.MustCompile(`deadline exceeded|timeout|` +
-		`timed out`),
+	SignalTimeout: regexp.MustCompile(`timeout|` + failtext.Timeout),
 	SignalDiskFull: regexp.MustCompile(`no space left on device|enospc|` +
 		`disk quota exceeded|file system is full|filesystem is full`),
-	SignalQuota: regexp.MustCompile(`exceeded quota|failed quota`),
+	SignalQuota:          regexp.MustCompile(`exceeded quota|failed quota`),
+	SignalLeadershipLost: regexp.MustCompile(kube.LeadershipLost),
 	SignalAPIThrottled: regexp.MustCompile(`the server has received ` +
 		`too many requests and has asked us to try again later`),
 	SignalUnauthorized: regexp.MustCompile(`must be logged in to the ` +
@@ -97,16 +99,10 @@ var signalPatterns = map[Signal]*regexp.Regexp{
 	SignalAllocation: regexp.MustCompile(`cannot allocate memory|` +
 		`\benomem\b|std::bad_alloc|memory allocation failed|` +
 		`failed to allocate memory`),
-	SignalTLS: regexp.MustCompile(`x509:|certificate has expired|` +
-		`tls: (bad|expired|unknown) certificate|certificate is not ` +
-		`yet valid`),
-	SignalConnection: regexp.MustCompile(`connection refused|` +
-		`connection reset|no route to host|network is unreachable|` +
-		`i/o timeout|timed out|deadline exceeded|no such host|x509:|` +
-		`tls: |handshake failure|` +
-		// The words endpointClasses read as an unreachable call.
-		`(?:could not|couldn't|unable to|failed to|not possible to) ` +
-		`connect`),
+	SignalTLS: regexp.MustCompile(failtext.Untrusted),
+	SignalConnection: regexp.MustCompile(failtext.Untrusted + `|` +
+		failtext.Refused + `|` +
+		failtext.Reset + `|` + failtext.Unreachable + `|` + failtext.NoSuchName),
 }
 
 // hasSignal reports whether text shows the signal. The empty signal is
@@ -115,8 +111,34 @@ func hasSignal(signal Signal, text string) bool {
 	if signal == "" {
 		return true
 	}
-	pattern, ok := signalPatterns[signal]
-	return ok && pattern.MatchString(strings.ToLower(text))
+	return signalsRead.of(signalIn{signal, text}, readSignal)
+}
+
+// signalIn asks whether text shows signal.
+type signalIn struct {
+	signal Signal
+	text   string
+}
+
+var signalsRead textMemo[signalIn, bool]
+
+func readSignal(q signalIn) bool {
+	lower := strings.ToLower(q.text)
+	if q.signal == SignalOwnCall {
+		q.signal, lower = SignalConnection, withoutKubeletCalls(lower)
+	}
+	pattern, ok := signalPatterns[q.signal]
+	if q.signal == SignalForbidden && authorizerFailed(lower) {
+		return false
+	}
+	return ok && pattern.MatchString(lower)
+}
+
+// authorizerFailed reports a refusal the API server made because what
+// decides on access did not answer. No permission is missing.
+func authorizerFailed(lower string) bool {
+	return strings.Contains(lower, "is forbidden") &&
+		strings.Contains(lower, "internal error occurred")
 }
 
 // Pull error classes: the registry-level class of a failed pull, which
@@ -180,9 +202,7 @@ var pullPatterns = []struct {
 		`|internal server error|bad gateway|service unavailable|` +
 		`gateway timeout`)},
 	{pullTLS, regexp.MustCompile(`x509|tls:|certificate`)},
-	{pullNetwork, regexp.MustCompile(`timeout|timed out|connection ` +
-		`refused|connection reset|no such host|no route to host|` +
-		`network is unreachable|dial tcp`)},
+	{pullNetwork, regexp.MustCompile(`timeout|dial tcp|` + failtext.Unmet)},
 	{pullStatus, regexp.MustCompile(`pulling from host \S+ failed ` +
 		`with status code`)},
 }

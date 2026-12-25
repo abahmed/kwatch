@@ -1,0 +1,15 @@
+10:02:15 settled
+🟠 invoices in service-c (prod-eu-1) cannot pull its image because registry docker.io is rate limiting pulls. It fails with "Error response from daemon: toomanyrequests: You have reached your pull rate limit. You may increase the limit by…". Every error mentions it. All three failing apps use it. Affected: cart and orders in shop. To see why the container cannot start, run kubectl describe pods invoices- -n service-c
+🟠 invoices in service-c (prod-eu-1) cannot pull its image because registry docker.io is rate limiting pulls.
+| 🟠 **invoices** in **service-c** (**prod-eu-1**) cannot pull its image because registry **docker.io** is rate limiting pulls.
+| It fails with
+| ```
+| Error response from daemon: toomanyrequests: You have reached your pull rate limit. You may increase the limit by…
+| ```
+| Every error mentions it.
+| All three failing apps use it.
+| Affected: **cart** and **orders** in **shop**.
+| To see why the container cannot start, run
+| ```
+| kubectl describe pods invoices- -n service-c
+| ```

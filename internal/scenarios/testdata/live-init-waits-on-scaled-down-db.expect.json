@@ -1,0 +1,12 @@
+{
+  "name": "live-init-waits-on-scaled-down-db",
+  "description": "db was scaled to zero; a new web pod waits for it in an init container that prints the refused call.",
+  "root": "deployment/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web",
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

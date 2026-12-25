@@ -1,0 +1,10 @@
+{
+  "name": "apiserver-answers-slowly",
+  "description": "The Kubernetes API answers health checks after three seconds.",
+  "root": "apiserver//kube-apiserver",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

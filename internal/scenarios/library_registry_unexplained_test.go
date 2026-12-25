@@ -11,7 +11,8 @@ import (
 const registryUnexplainedHost = "registry.example.com"
 
 func registryUnexplainedScenarios() []scenario {
-	return []scenario{twoMissingImagesHealthyRegistry()}
+	return []scenario{twoMissingImagesHealthyRegistry(),
+		registryHostAbsent()}
 }
 
 // twoMissingImagesHealthyRegistry: two Deployments of one registry roll

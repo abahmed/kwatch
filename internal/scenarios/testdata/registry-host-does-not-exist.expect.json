@@ -1,0 +1,7 @@
+{
+  "name": "registry-host-does-not-exist",
+  "description": "A new Deployment pulls from a registry host that no DNS server knows; its three pods alternate between a failed pull and the back-off.",
+  "root": "registry//registry.eu-west.internal.invalid",
+  "tier": "notify",
+  "maxMessages": 1
+}

@@ -35,10 +35,10 @@ func rollout(revision string) inventory.Change {
 	return change
 }
 
-// A rollout started while the incident is open is one thread update;
-// scaling is none; and if the incident still fails 10 minutes later the
-// thread says so once.
-func TestFixAttemptIsReportedOnceAndWatched(t *testing.T) {
+// A rollout started while the incident is open is recorded without a
+// message; if the incident still fails 10 minutes later the thread says
+// so once.
+func TestFixAttemptIsRecordedAndWatched(t *testing.T) {
 	r, serviceA, _ := openedRollout(t)
 
 	r.change(serviceA, 2*time.Minute,
@@ -50,9 +50,9 @@ func TestFixAttemptIsReportedOnceAndWatched(t *testing.T) {
 	r.change(serviceA, 3*time.Minute, rollout("15"))
 	r.touch(at(3*time.Minute), serviceA)
 	ds := r.tick(at(3 * time.Minute))
-	wantAction(t, ds, Update, ReasonFixAttempt)
-	require.NotNil(t, ds[0].Incident.Attempt)
-	assert.Equal(t, "15", ds[0].Incident.Attempt.Revision)
+	wantNone(t, ds)
+	require.NotNil(t, r.only().Attempt)
+	assert.Equal(t, "15", r.only().Attempt.Revision)
 	wantNone(t, r.tick(at(4*time.Minute)))
 
 	r.touch(at(5*time.Minute), serviceA)
@@ -78,12 +78,12 @@ func TestFixAttemptIgnoresChangesBeforeTheAnnouncement(t *testing.T) {
 
 	r.change(serviceA, 3*time.Minute, rollout("15"))
 	r.touch(at(3*time.Minute), serviceA)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 	r.change(serviceA, 4*time.Minute, rollout("16"))
 	r.touch(at(4*time.Minute), serviceA)
 	ds := r.tick(at(4 * time.Minute))
-	wantAction(t, ds, Update, ReasonFixAttempt)
-	assert.Equal(t, "16", ds[0].Incident.Attempt.Revision)
+	wantNone(t, ds)
+	assert.Equal(t, "16", r.only().Attempt.Revision)
 }
 
 // The resolve keeps the attempt, so it can say what fixed the incident.
@@ -91,7 +91,7 @@ func TestResolveAfterFixAttemptNamesTheChange(t *testing.T) {
 	r, serviceA, failing := openedRollout(t)
 	r.change(serviceA, 3*time.Minute, rollout("15"))
 	r.touch(at(3*time.Minute), serviceA)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 
 	r.clear(at(8*time.Minute), failing)
 	var got Decision
@@ -108,8 +108,8 @@ func TestResolveAfterFixAttemptNamesTheChange(t *testing.T) {
 }
 
 // A fix attempt seen while a held material change ends the tick is not
-// lost: it is told on a later tick, once the material update is out.
-func TestFixAttemptSeenWhileMaterialChangeIsHeldIsToldLater(t *testing.T) {
+// lost: it is recorded on a later tick, once the material update is out.
+func TestFixAttemptSeenWhileMaterialChangeIsHeldIsRecordedLater(t *testing.T) {
 	r := newRig(t, Config{})
 	deploy, pod := r.workloadRig(t, 2, 1, 1)
 	r.raise(at(0), notReadySig(pod))
@@ -127,12 +127,12 @@ func TestFixAttemptSeenWhileMaterialChangeIsHeldIsToldLater(t *testing.T) {
 	held := 2*time.Minute + MaterialGap
 	wantAction(t, r.tick(at(held)), Update, ReasonMaterialChange)
 	ds := r.tick(at(held + time.Second))
-	wantAction(t, ds, Update, ReasonFixAttempt)
-	assert.Equal(t, "15", ds[0].Incident.Attempt.Revision)
+	wantNone(t, ds)
+	assert.Equal(t, "15", r.only().Attempt.Revision)
 }
 
 // The same holds for a cause revision that is still settling.
-func TestFixAttemptSeenWhileRevisionSettlesIsToldLater(t *testing.T) {
+func TestFixAttemptSeenWhileRevisionSettlesIsRecordedLater(t *testing.T) {
 	r, serviceA, _ := openedRollout(t)
 	p := r.only()
 	r.m.mu.Lock()
@@ -144,17 +144,17 @@ func TestFixAttemptSeenWhileRevisionSettlesIsToldLater(t *testing.T) {
 
 	wantAction(t, r.tick(at(2*time.Minute+DefaultReviseSettle)), Update,
 		ReasonCauseRevised)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 }
 
-// restartedAfterAttempt tells a fix attempt at 3m, restarts kwatch at
+// restartedAfterAttempt records a fix attempt at 3m, restarts kwatch at
 // restart with the incident still failing, and returns the reasons of
 // the updates from then until an hour later.
 func restartedAfterAttempt(t *testing.T, restart time.Duration) []Reason {
 	r, serviceA, failing := openedRollout(t)
 	r.change(serviceA, 3*time.Minute, rollout("15"))
 	r.touch(at(3*time.Minute), serviceA)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 
 	fresh := newRig(t, Config{})
 	fresh.observe(serviceA)

@@ -1,0 +1,10 @@
+10:11:35 settled
+🟠 poller in web (prod-eu-1) can't reach ingest:8080: network policy deny-all (created 10:08 UTC) blocks the call. Its pods are Ready, but its log keeps reporting "GET ingest failed: wget: download timed out". Service ingest itself has ready pods. To see the object's state and events, run kubectl describe deployment poller -n web
+🟠 poller in web (prod-eu-1) can't reach ingest:8080: network policy deny-all (created 10:08 UTC) blocks the call.
+| 🟠 **poller** in **web** (**prod-eu-1**) can't reach ingest:8080: network policy **deny-all** (created 10:08 UTC) blocks the call.
+| Its pods are Ready, but its log keeps reporting `GET ingest failed: wget: download timed out`.
+| Service ingest itself has ready pods.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment poller -n web
+| ```

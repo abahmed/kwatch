@@ -50,9 +50,10 @@ var exitMeanings = []exitMeaning{
 		"crashed with a bus error (exit code 135)", true},
 	{exitSIGFPE, reasons.ExitFloatingPoint,
 		"crashed with an arithmetic error, SIGFPE (exit code 136)", true},
+	// The runtime can miss an out-of-memory kill, of a child process or
+	// at the very start, so the text does not rule one out.
 	{exitSIGKILL, reasons.ExitKilled,
-		"was killed by SIGKILL (exit code 137) without running out " +
-			"of memory", false},
+		"was killed by SIGKILL (exit code 137)", false},
 	// A managed runtime (.NET, the JVM, Node) that dies of an unhandled
 	// exception can end with 139 too, so the code alone names only the
 	// signal; exitSummary words it after the log when the log says more.

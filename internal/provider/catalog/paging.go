@@ -1,9 +1,6 @@
 package catalog
 
-import (
-	"sort"
-	"strings"
-)
+import "sort"
 
 // pagingProviders are the paging services: they page a person and keep
 // the alert open by key until a resolve closes it. Issue trackers,
@@ -19,10 +16,10 @@ var pagingProviders = map[string]bool{
 	"zenduty": true,
 }
 
-// PagesPerson reports whether the provider key (any case) is a paging
+// PagesPerson reports whether the channel (any case) is one of a paging
 // service that pages a person.
 func PagesPerson(name string) bool {
-	return pagingProviders[strings.ToLower(strings.TrimSpace(name))]
+	return pagingProviders[TypeOf(name)]
 }
 
 // PagingProviders returns the keys of the paging services, sorted. The

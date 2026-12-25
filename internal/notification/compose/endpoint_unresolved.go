@@ -1,9 +1,11 @@
 package compose
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
@@ -26,12 +28,15 @@ func findingState(f detection.Finding) string {
 	return withCustomDetail(predicate(f.Entity, f.Summary), f)
 }
 
+// noSuchName is an error that says the name does not exist.
+var noSuchName = regexp.MustCompile(failtext.NoSuchName)
+
 // unresolvedProbe reports an external endpoint finding whose own error
 // line says the host name does not exist.
 func unresolvedProbe(f detection.Finding) bool {
 	if f.Entity.Kind != explain.KindExternalEndpoint {
 		return false
 	}
-	return strings.Contains(strings.ToLower(
-		evidence(f, detection.EvidenceError)), "no such host")
+	return noSuchName.MatchString(strings.ToLower(
+		evidence(f, detection.EvidenceError)))
 }

@@ -49,9 +49,9 @@ func discordDialect() notification.Dialect {
 // incidentEmbed lays the incident out as one embed: the headline as the
 // title, the cause, proof, log quote and fix in the description (a Pro
 // fix is pinned, so the proof is cut first and the fix never), and the
-// cluster and time in the footer.
+// cluster and time in the footer, all within total bytes.
 func incidentEmbed(
-	m notification.Message, cluster string, now time.Time,
+	m notification.Message, cluster string, now time.Time, total int,
 ) *discordgo.MessageEmbed {
 	title := notification.Truncate(
 		notification.NeutralizeMentions(m.ShortText()), maxEmbedTitle)
@@ -61,7 +61,7 @@ func incidentEmbed(
 	}
 	footer = notification.Truncate(footer, maxEmbedFooter)
 	room := min(maxEmbedDescription,
-		maxEmbedTotal-len(title)-len(footer))
+		total-len(title)-len(footer))
 	return &discordgo.MessageEmbed{
 		Title:       title,
 		Description: description(m, room),

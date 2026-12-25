@@ -96,7 +96,9 @@ func (w Writer) Rollup(
 	}
 	sentences := []sentence{{part: partLead, text: "kwatch" +
 		w.clusterTag() + " found " + plural(len(decisions), "new problem") +
-		" at the same time."}}
+		" at the same time.",
+		shortSwap: [2]string{" at the same time.",
+			rollupNames(decisions, now) + "."}}}
 	sentences = append(sentences, w.digestTitles(decisions, now, "")...)
 	sentences = append(sentences, sentence{part: partAction,
 		text: eachOwn(len(decisions))})
@@ -261,8 +263,9 @@ func (w Writer) digestTitles(
 			break
 		}
 		out = append(out, sentence{part: partProof,
-			text: prefix + withUsualTail(withOwnCause(
-				markedTitle(w.listWriter().Write(d, now)), d), d)})
+			text: prefix + withUsualTail(withOwnQuote(withOwnCause(
+				markedTitle(w.listWriter().Write(d, now)), d), d, now),
+				d)})
 	}
 	return mergeTitles(out)
 }
@@ -301,6 +304,8 @@ func (w Writer) StartupResolved(key string, count int) notification.Message {
 var ownRootCauses = map[string]string{
 	explain.RuleClaimRestoresFromSnapshot: "it is restored from a " +
 		"snapshot whose deletion waits for it",
+	explain.RuleCallsUnservedPort: "it calls a port the Service does " +
+		"not have",
 }
 
 // withOwnCause adds the cause of an own-root rule to a digest title.

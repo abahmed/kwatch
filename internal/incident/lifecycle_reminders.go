@@ -17,8 +17,8 @@ func (m *Manager) settleFor(p *Incident) time.Duration {
 	if m.fastPage(p) {
 		settle = m.cfg.PageSettle
 	}
-	return m.waitForNotReady(p,
-		m.plannedSettle(p, m.scaleSettle(p, settle)))
+	return m.waitForNotReady(p, m.plannedSettle(p,
+		m.scaleSettle(p, waitForCause(p, settle))))
 }
 
 // fastPage reports whether p settles with the short page settle.

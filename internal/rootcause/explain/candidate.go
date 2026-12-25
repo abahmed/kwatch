@@ -186,6 +186,7 @@ func (v *view) candidates(failures []inventory.EntityID) *candidateSet {
 	applyMinCovered(cs)
 	v.applySharedFactorWindow(cs)
 	v.applyAgentGates(cs)
+	v.applySignatureTargets(cs)
 	v.applySignatureWindow(cs)
 	v.applyMinWorkloads(cs)
 	// After pruning, so a summary is never covered through an effect
@@ -216,11 +217,11 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 				continue
 			}
 		}
-		if why := v.groupRefusal(r, effect, cause); why != "" {
+		if why := v.reachRefusal(r, effect, cause); why != "" {
 			cs.reject(r.id, effect, why)
 			continue
 		}
-		match, ok := bestRow(propagation, cause, r.link, effectState)
+		match, ok := bestRow(rowsByLink[r.link], cause, r.link, effectState)
 		if !ok {
 			cs.reject(r.id, effect, "no propagation row links it to "+
 				effect.String())
@@ -344,14 +345,16 @@ func (v *view) summaryOwners(effect inventory.EntityID) []inventory.EntityID {
 }
 
 // onlySummaries reports whether every unhealthy finding of id is a
-// summary of its pods, or a pod-level restatement of its containers.
+// summary of its pods, or a pod-level restatement of its containers. That
+// a release restarts more than the one before counts its pods' crashes:
+// whatever explains them explains it.
 func (v *view) onlySummaries(id inventory.EntityID) bool {
 	for _, f := range v.s.Findings[id] {
 		if !unhealthy(f) {
 			continue
 		}
 		if id.Kind == kube.KindPod || anyModeMatches(summaryModes, f.Mode) ||
-			f.Mode == detection.ModeReleaseRegression && v.onlyReloaded(id) {
+			f.Mode == detection.ModeReleaseRegression {
 			continue
 		}
 		return false

@@ -63,6 +63,83 @@ var toolChainRowCases = []rowCase{
 		build: func(f *fixture) inventory.EntityID {
 			return issuerChain(f, true)[0]
 		}},
+	{row: RuleToolDependencyMissing,
+		want: "clusterissuer.cert-manager.io//corp",
+		build: func(f *fixture) inventory.EntityID {
+			cert := certOf(f, "shop", "db-tls", corpIssuer, false)
+			f.fail(cert, "Condition.Ready", failingH, 1,
+				"Issuing certificate as Secret does not exist")
+			return podsWaiting(f, "shop", "api", "db-tls")
+		}},
+	{row: RuleToolNamesObject,
+		want: "helmchart.source.toolkit.fluxcd.io/shop/shop-web",
+		build: func(f *fixture) inventory.EntityID {
+			return releaseOfChart(f, "HelmChart 'shop/shop-web' is not "+
+				"ready: no 'web' chart with version 9 found")
+		}},
+	{row: RuleToolNamesObject, want: abortedBy,
+		build: func(f *fixture) inventory.EntityID {
+			return abortedRollout(f, smokeFailed)
+		}},
+}
+
+const (
+	abortedBy   = "analysisrun.argoproj.io/shop/web-7d9-2-1"
+	smokeFailed = "metric \"smoke\" assessed Failed due to failed (1) > " +
+		"failureLimit (0)"
+)
+
+// abortedRollout is an Argo Rollout whose failure repeats, in a longer
+// message, what its AnalysisRun reports.
+func abortedRollout(f *fixture, reported string) inventory.EntityID {
+	run := inventory.NewEntityID("argoproj.io", "analysisrun", "shop",
+		"web-7d9-2-1")
+	rollout := inventory.NewEntityID("argoproj.io", "rollout", "shop", "web")
+	f.add(run)
+	f.add(rollout)
+	f.fail(run, "Condition.Ready", failingH, 1, reported)
+	f.fail(rollout, "Condition.Ready", failingH, 2,
+		"RolloutAborted: aborted update to revision 2: "+reported)
+	return rollout
+}
+
+// Two objects that repeat a short, common phrase have nothing to do with
+// each other.
+func TestToolObjectIsNotBlamedForACommonPhrase(t *testing.T) {
+	f := newFixture(t)
+	rollout := abortedRollout(f, "not ready")
+	for _, area := range f.explain().Areas {
+		for _, cause := range area.Causes {
+			if cause.Row == RuleToolNamesObject {
+				t.Fatalf("%s blamed on %s", rollout, cause.Root)
+			}
+		}
+	}
+}
+
+// releaseOfChart is a Flux HelmRelease that fails with message, next to
+// a HelmChart that fails.
+func releaseOfChart(f *fixture, message string) inventory.EntityID {
+	chart := inventory.NewEntityID("source.toolkit.fluxcd.io",
+		"helmchart", "shop", "shop-web")
+	release := inventory.NewEntityID("helm.toolkit.fluxcd.io",
+		"helmrelease", "shop", "web")
+	f.add(chart)
+	f.add(release)
+	f.fail(chart, "Condition.Ready", failingH, 1, "no 'web' chart found")
+	f.fail(release, "Condition.Ready", failingH, 2, message)
+	return release
+}
+
+// A tool object whose failure names no other object is not explained by
+// one that fails next to it.
+func TestToolObjectIsNotBlamedUnlessNamed(t *testing.T) {
+	f := newFixture(t)
+	release := releaseOfChart(f, "install retries exhausted")
+	if c, ok := f.explain().CauseOf(release); ok &&
+		c.Root.Kind == "helmchart" {
+		t.Fatalf("unnamed chart blamed: %+v", c)
+	}
 }
 
 // Pods, their missing Secrets and two failing Certificates share one

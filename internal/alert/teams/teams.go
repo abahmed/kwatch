@@ -17,6 +17,7 @@ import (
 
 const (
 	defaultTeamsTitle = "Kwatch incident"
+	messageType       = "message"
 )
 
 type Teams struct {
@@ -31,6 +32,8 @@ type Teams struct {
 }
 
 type teamsFlowPayload struct {
+	// Type is "message", as the Workflows webhook documents it.
+	Type       string                   `json:"type"`
 	Title      string                   `json:"title"`
 	Text       string                   `json:"text"`
 	Attachment []map[string]interface{} `json:"attachments"`
@@ -139,7 +142,7 @@ func (t *Teams) buildRequestBodyTeams(
 		attachment = evidenceCardAttachments(title, m)
 	}
 	payload := &teamsFlowPayload{
-		Title: title, Text: text, Attachment: attachment,
+		Type: messageType, Title: title, Text: text, Attachment: attachment,
 	}
 	jsonBytes, err := json.Marshal(payload)
 	if err != nil {
@@ -154,6 +157,7 @@ func (t *Teams) buildRequestBodyMessage(msg string) ([]byte, error) {
 	// "Post card" flows iterate the attachments, so an empty list showed
 	// nothing while Teams still answered 200. Always send one text card.
 	payload := &teamsFlowPayload{
+		Type:       messageType,
 		Title:      "New Alert",
 		Text:       msg,
 		Attachment: textCardAttachments("New Alert", msg),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"regexp"
 	"syscall"
 )
 
@@ -51,4 +52,18 @@ func probeFailureKind(err error) string {
 		return FailureTimeout
 	}
 	return ""
+}
+
+// wrongProtocol is what the kubelet says when the port answers a probe in
+// another protocol: a gRPC server asked over HTTP/1, a TLS one asked in
+// the clear, or the other way around.
+var wrongProtocol = regexp.MustCompile(`malformed HTTP response|` +
+	`server gave HTTP response to HTTPS client|` +
+	`first record does not look like a TLS handshake|` +
+	`error reading server preface`)
+
+// ProbeWrongProtocol reports a probe message that says so. Such a probe
+// can never pass, however healthy the program is.
+func ProbeWrongProtocol(message string) bool {
+	return wrongProtocol.MatchString(message)
 }

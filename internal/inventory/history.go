@@ -126,6 +126,11 @@ func ScaleOnly(change Change) bool {
 	return true
 }
 
+// ToZero reports an edit of nothing but the replica count, down to zero.
+func (c Change) ToZero() bool {
+	return ScaleOnly(c) && c.Fields[len(c.Fields)-1].After == "0"
+}
+
 // scalePath is the field of a replica-count edit.
 const scalePath = "spec.replicas"
 

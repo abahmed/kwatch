@@ -154,11 +154,20 @@ func previousRate(
 	return sum / float64(len(stat.Recent)) / replicas
 }
 
+// rarelyRatio is how many times the restarts of the rollout before it a
+// rollout has before the ratio stops meaning anything: the earlier rate
+// is close to none.
+const rarelyRatio = 20
+
 func releaseSummary(r release, count int, before, after float64) string {
 	line := "Rollout " + r.revision + " restarted " +
 		countText(float64(count)) + " times in its first " + r.age()
 	if before <= 0 {
 		return line + "; rollout " + r.previous + " did not restart"
+	}
+	if after/before > rarelyRatio {
+		// "514 times as often" says no more than that it hardly did.
+		return line + "; rollout " + r.previous + " rarely did"
 	}
 	return fmt.Sprintf("%s, %.0f times as often as rollout %s did",
 		line, after/before, r.previous)

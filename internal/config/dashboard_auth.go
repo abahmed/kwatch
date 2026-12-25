@@ -18,8 +18,10 @@ type DashboardAuth struct {
 	Proxy DashboardProxyAuth `yaml:"proxy"`
 	// OIDC signs people in with an OpenID Connect provider.
 	OIDC DashboardOIDCAuth `yaml:"oidc"`
+	// GitHub signs people in with a GitHub App of the operator's.
+	GitHub DashboardGitHubAuth `yaml:"github"`
 	// Allow says which signed-in people may see the dashboard. At least
-	// one entry is required when proxy or oidc is on; with none nobody
+	// one entry is required when any of them is on; with none nobody
 	// is let in.
 	Allow DashboardAllow `yaml:"allow"`
 	// SessionLifetime ends a single sign-on session sooner than
@@ -33,7 +35,7 @@ type DashboardAuth struct {
 // DashboardPasswordAuth switches the shared password sign-in.
 type DashboardPasswordAuth struct {
 	// Enabled turns the password sign-in on or off. Empty means on.
-	// It can be false only when oidc or proxy is enabled, so the
+	// It can be false only when oidc, github or proxy is enabled, so the
 	// dashboard is never left without a way in.
 	Enabled *bool `yaml:"enabled"`
 }
@@ -82,6 +84,22 @@ type DashboardOIDCAuth struct {
 	HostedDomain string `yaml:"hostedDomain"`
 }
 
+// DashboardGitHubAuth signs people in with GitHub. The groups of the
+// allow rules are then organizations ("acme") and teams
+// ("acme/platform", by the team's slug).
+type DashboardGitHubAuth struct {
+	Enabled bool `yaml:"enabled"`
+	// URL is the GitHub server; empty is https://github.com.
+	URL      string `yaml:"url"`
+	ClientID string `yaml:"clientID"`
+	// ClientSecret must be a ${file:/path} reference;
+	// KWATCH_DASHBOARD_GITHUB_CLIENT_SECRET overrides it.
+	ClientSecret string `yaml:"clientSecret"`
+	// RedirectURL is the address people reach kwatch at plus
+	// /auth/github/callback; it is the app's callback URL.
+	RedirectURL string `yaml:"redirectURL"`
+}
+
 // Proxy modes of dashboard.auth.proxy.mode.
 const (
 	ProxyModeAssertion = "assertion"
@@ -128,8 +146,9 @@ type DashboardProxyAuth struct {
 }
 
 const (
-	dashboardOIDCSecretEnv  = "KWATCH_DASHBOARD_OIDC_CLIENT_SECRET"
-	dashboardProxySecretEnv = "KWATCH_DASHBOARD_PROXY_SECRET"
+	dashboardOIDCSecretEnv   = "KWATCH_DASHBOARD_OIDC_CLIENT_SECRET"
+	dashboardProxySecretEnv  = "KWATCH_DASHBOARD_PROXY_SECRET"
+	dashboardGitHubSecretEnv = "KWATCH_DASHBOARD_GITHUB_CLIENT_SECRET"
 )
 
 // applyDashboardAuthEnv lets the chart hand the client secret and the
@@ -137,6 +156,10 @@ const (
 func applyDashboardAuthEnv(c *Config) {
 	if v := strings.TrimSpace(os.Getenv(dashboardOIDCSecretEnv)); v != "" {
 		c.Dashboard.Auth.OIDC.ClientSecret = v
+	}
+	if v := strings.TrimSpace(os.Getenv(
+		dashboardGitHubSecretEnv)); v != "" {
+		c.Dashboard.Auth.GitHub.ClientSecret = v
 	}
 	if v := strings.TrimSpace(os.Getenv(dashboardProxySecretEnv)); v != "" {
 		c.Dashboard.Auth.Proxy.Secret = v
@@ -159,7 +182,7 @@ func (a DashboardAuth) PasswordEnabled() bool {
 	return a.Password.Enabled == nil || *a.Password.Enabled
 }
 
-// SSOEnabled reports whether the proxy or OIDC sign-in is on.
+// SSOEnabled reports whether some single sign-on is on.
 func (a DashboardAuth) SSOEnabled() bool {
-	return a.Proxy.Enabled || a.OIDC.Enabled
+	return a.Proxy.Enabled || a.OIDC.Enabled || a.GitHub.Enabled
 }

@@ -1,8 +1,12 @@
 10:02:15 settled
-🟠 service-a in shop (prod-eu-1) is failing: volume cannot be mounted. Cause not found yet: its node and registry are healthy and unchanged. To see the pods' state and events, run kubectl describe pods service-a- -n shop
-🟠 service-a in shop (prod-eu-1) is failing: volume cannot be mounted.
+🟠 service-a in shop (prod-eu-1) is failing: volume cannot be mounted. Cause not found yet: its node and registry are healthy and unchanged. Kubernetes says "MountVolume.SetUp failed for volume "cfg" : failed to sync configmap cache: timed out waiting for the condition". To see the pods' state and events, run kubectl describe pods service-a- -n shop
+🟠 service-a in shop (prod-eu-1) is failing: volume cannot be mounted. Kubernetes says "MountVolume.SetUp failed for volume "cfg" : failed to sync configmap cache: timed out waiting for the condition".
 | 🟠 **service-a** in **shop** (**prod-eu-1**) is failing: volume cannot be mounted.
 | Cause not found yet: its node and registry are healthy and unchanged.
+| Kubernetes says
+| ```
+| MountVolume.SetUp failed for volume "cfg" : failed to sync configmap cache: timed out waiting for the condition
+| ```
 | To see the pods' state and events, run
 | ```
 | kubectl describe pods service-a- -n shop

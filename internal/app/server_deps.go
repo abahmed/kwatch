@@ -81,6 +81,10 @@ type serverDeps struct {
 	// openState opens the state file; nil uses storage.Open.
 	openState stateOpener
 
+	// replicas keeps this pod's copy of the primary's state while it
+	// waits, and serves its own while it leads; nil without standbys.
+	replicas *replicas
+
 	// editionLogged makes logEdition log once per generation.
 	editionLogged sync.Once
 

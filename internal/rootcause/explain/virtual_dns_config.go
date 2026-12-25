@@ -50,19 +50,23 @@ func dnsConfigRowPair(
 // that changed in the window.
 func (v *view) dnsConfigHops(pod inventory.EntityID) []hop {
 	if pod.Kind == kindClusterDNS {
-		return v.changedDNSHops()
+		return v.changedDNSHops(pod)
 	}
 	if v.dnsServer(pod) {
 		return nil
 	}
-	return v.changedDNSHops()
+	return v.changedDNSHops(pod)
 }
 
-// changedDNSHops are the hops to the DNS objects with a change.
-func (v *view) changedDNSHops() []hop {
+// changedDNSHops are the hops to the DNS objects with a change, however
+// old: the failure that asks decides, once it is reached, which changes
+// are inside its own window. A change of any of them, also one read back
+// after a start, solves effect again.
+func (v *view) changedDNSHops(effect inventory.EntityID) []hop {
 	var out []inventory.EntityID
 	for _, id := range v.dnsConfigObjects() {
-		if len(v.changesOf(id)) > 0 {
+		v.gate(effect, id)
+		if len(v.historyOf(id)) > 0 {
 			out = append(out, id)
 		}
 	}

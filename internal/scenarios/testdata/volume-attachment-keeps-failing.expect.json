@@ -1,0 +1,11 @@
+{
+  "name": "volume-attachment-keeps-failing",
+  "description": "The storage driver cannot attach a volume to its node.",
+  "root": "volumeattachment//csi-4f2a",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

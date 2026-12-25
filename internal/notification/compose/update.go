@@ -80,8 +80,10 @@ func changeSentencesFor(f caseFacts) []sentence {
 		return append(worse, raisedSentences(f)...)
 	}
 	if text, ok := firstRolloutLead(f); ok {
-		return append([]sentence{{part: partLead, text: capitalName(
+		// Its program may have written why only after the first message.
+		out := append([]sentence{{part: partLead, text: capitalName(
 			leadSubject(f), endSentence(text))}}, raisedSentences(f)...)
+		return append(out, strongestProof(f)...)
 	}
 	if changed := changedSentences(f); len(changed) > 0 {
 		return append(changed, raisedSentences(f)...)
@@ -118,6 +120,10 @@ func revisedSentences(f caseFacts) []sentence {
 	label := "Cause now known: "
 	if f.p.Pending.CauseReplaced() {
 		label = "Cause changed" + changeWords(f) + ": "
+	}
+	if f.possible != nil {
+		// Two causes fit alike: the lead says that none is confirmed.
+		label = ""
 	}
 	labeled := &lead[0]
 	if last := &lead[len(lead)-1]; last.fact == factCauseTeaser {

@@ -70,7 +70,7 @@ func (v *view) revisionHealth(id inventory.EntityID) (failing, healthy int) {
 
 // anyFailing reports whether one of the pods fails.
 func (v *view) anyFailing(pods []inventory.EntityID) bool {
-	for _, pod := range sampleIDs(pods) {
+	for _, pod := range pods {
 		if v.unitFailing(pod) {
 			return true
 		}

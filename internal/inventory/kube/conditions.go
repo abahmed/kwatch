@@ -1,6 +1,7 @@
 package kube
 
 import (
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -93,8 +94,21 @@ func evidenceText(value string) string {
 // with its reason, so when the message is too long its middle is cut and
 // its beginning and its end are kept.
 func eventText(value string) string {
-	return clipMiddle(redact.Credentials(value), maxMessageLength)
+	value = redact.Credentials(value)
+	if len(value) > maxMessageLength &&
+		strings.Contains(value, podSecurityRefusal) {
+		value = settingAdvice.ReplaceAllString(value, "")
+	}
+	return clipMiddle(value, maxMessageLength)
 }
+
+// podSecurityRefusal starts a refusal of the Pod Security check, which
+// lists every setting it refuses, each with advice per container
+// (settingAdvice). Cutting the middle of a long one would lose the
+// settings; without the advice they fit.
+const podSecurityRefusal = "violates PodSecurity "
+
+var settingAdvice = regexp.MustCompile(` \([^()]*\)`)
 
 // boundedLabel redacts credentials, then cuts the value to limit bytes.
 func boundedLabel(value string, limit int) string {

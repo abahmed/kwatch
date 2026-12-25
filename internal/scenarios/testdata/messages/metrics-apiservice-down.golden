@@ -1,6 +1,6 @@
 10:04:15 settled
 🟠 API service v1beta1.metrics.k8s.io (prod-eu-1) is not available (missing endpoints). It reports "endpoints for service/metrics-server in "kube-system" have no addresses with port name "https"". To see the object's state and events, run kubectl describe apiservice v1beta1.metrics.k8s.io
-🟠 API service v1beta1.metrics.k8s.io (prod-eu-1) is not available (missing endpoints).
+🟠 API service v1beta1.metrics.k8s.io (prod-eu-1) is not available (missing endpoints). It reports "endpoints for service/metrics-server in "kube-system" have no addresses with port name "https"".
 | 🟠 API service **v1beta1.metrics.k8s.io** (**prod-eu-1**) is not available (missing endpoints).
 | It reports
 | ```

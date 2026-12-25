@@ -1,0 +1,10 @@
+10:31:15 settled
+🟠 orders in shop (prod-eu-1) is scaled to 0 replicas, so calls to it fail. At the gateway, 37 of 40 requests to Service orders in shop failed (5xx 37). Fix: scale up deployment/orders (now 0 replicas). To see the workload's replicas and events, run kubectl describe deployment orders -n shop
+🟠 orders in shop (prod-eu-1) is scaled to 0 replicas, so calls to it fail.
+| 🟠 **orders** in **shop** (**prod-eu-1**) is scaled to 0 replicas, so calls to it fail.
+| At the gateway, 37 of 40 requests to Service **orders** in **shop** failed (5xx 37).
+| Fix: scale up deployment/orders (now 0 replicas).
+| To see the workload's replicas and events, run
+| ```
+| kubectl describe deployment orders -n shop
+| ```

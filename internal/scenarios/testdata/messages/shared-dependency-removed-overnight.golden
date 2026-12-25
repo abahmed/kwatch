@@ -1,6 +1,6 @@
 10:16:35 settled
 🟠 reports in shop (prod-eu-1) keeps crashing. Likely cause: invalid configuration (log: "fatal: unknown setting "export.mode" in /etc/reports.yaml"). Its last run lasted ten seconds; four restarts since its pod was created about one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/reports -c app -n shop --previous
-🟠 reports in shop (prod-eu-1) keeps crashing.
+🟠 reports in shop (prod-eu-1) keeps crashing. Likely cause: invalid configuration (log: "fatal: unknown setting "export.mode" in /etc/reports.yaml").
 | 🟠 **reports** in **shop** (**prod-eu-1**) keeps crashing.
 | Likely cause: invalid configuration (log: `fatal: unknown setting "export.mode" in /etc/reports.yaml`).
 | Its last run lasted ten seconds; four restarts since its pod was created about one hour ago.

@@ -1,0 +1,9 @@
+10:16:15 settled
+🟠 checkout in shop (prod-eu-1) has a wrong address in its setting CATALOG_ADDR: Service catalog serves port 3550, not 3551. In the last 30 minutes in shop: checkout was created at 10:10 UTC. To see the pods' state and events, run kubectl describe pods checkout- -n shop
+🟠 checkout in shop (prod-eu-1) has a wrong address in its setting CATALOG_ADDR: Service catalog serves port 3550, not 3551.
+| 🟠 **checkout** in **shop** (**prod-eu-1**) has a wrong address in its setting CATALOG\_ADDR: Service catalog serves port 3550, not 3551.
+| In the last 30 minutes in shop: **checkout** was created at 10:10 UTC.
+| To see the pods' state and events, run
+| ```
+| kubectl describe pods checkout- -n shop
+| ```

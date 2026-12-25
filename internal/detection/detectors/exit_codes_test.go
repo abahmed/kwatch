@@ -33,7 +33,7 @@ func TestExitCodeDecoder(t *testing.T) {
 		{136, reasons.ExitFloatingPoint, "crashed with an arithmetic " +
 			"error, SIGFPE (exit code 136)", true},
 		{137, reasons.ExitKilled, "was killed by SIGKILL (exit code " +
-			"137) without running out of memory", false},
+			"137)", false},
 		{139, reasons.ExitSegfault,
 			"crashed (exit code 139, signal SIGSEGV)", true},
 		{255, reasons.Error, "exited with code 255 (a status of -1 " +

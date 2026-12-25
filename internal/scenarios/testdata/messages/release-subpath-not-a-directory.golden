@@ -1,13 +1,15 @@
 10:03:15 settled
-🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed the references and one other field. It fails with "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to…". To see the rollout state, run kubectl rollout status deployment/api -n shop
+🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. Changes in revision 2, likeliest culprit first: references unset → configmap/api-settings; volume cfg unset → configmap/api-settings. It fails with "error mounting "/var/lib/kubelet/pods/6a1c/volume-subpaths/cfg/app/0" to rootfs at "/etc/app": mount…". Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+Proof: the previous revision ran healthy for 62 minutes before the change.
 🟠 api in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
 | 🟠 **api** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
-| The release changed the references and one other field.
+| Changes in revision 2, likeliest culprit first: references unset → configmap/api-settings; volume cfg unset → configmap/api-settings.
 | It fails with
 | ```
-| failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to…
+| error mounting "/var/lib/kubelet/pods/6a1c/volume-subpaths/cfg/app/0" to rootfs at "/etc/app": mount…
 | ```
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

@@ -74,6 +74,22 @@ func (c *Client) BuildInfo(ctx context.Context) error {
 	return c.get(ctx, "/api/v1/status/buildinfo", nil, nil)
 }
 
+// CheckQuery asks the query API for a constant: a Service that only
+// answers its version, or serves a web page on every path, is no
+// backend to read.
+func (c *Client) CheckQuery(ctx context.Context) error {
+	var resp promResponse
+	err := c.get(ctx, "/api/v1/query",
+		url.Values{"query": {"vector(1)"}}, &resp)
+	if err != nil {
+		return err
+	}
+	if resp.Status != "success" {
+		return fmt.Errorf("%w: query failed", ErrStatus)
+	}
+	return nil
+}
+
 // seriesOf converts a matrix response, bounded.
 func seriesOf(resp promResponse) ([]Series, error) {
 	if resp.Status != "success" {

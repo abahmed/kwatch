@@ -59,14 +59,65 @@ func CapturedLines(lines []string, limit int) []string {
 }
 
 // firstTroubleIndex is the index of the first line FirstErrorLine would
-// choose, or -1.
+// choose, or -1. A program that exits because it lost its leadership
+// says so last, after errors it lived through. A line the program itself
+// marks as a warning is taken only without a better one, and one marked
+// below that never is. An error it marks as one beats a warning; a line
+// without a level does not beat an earlier warning that names a known
+// fault: a framework warns of the cause, then prints that it gives up.
 func firstTroubleIndex(lines []string) int {
+	t := troubleLines{first: -1, warned: -1, named: -1}
 	for i, line := range lines {
-		if isTroubleLine(strings.TrimSpace(line)) {
+		line = strings.TrimSpace(line)
+		if IsLeadershipLost(line) {
 			return i
 		}
+		if isTroubleLine(line) && !pythonSource(lines, i) {
+			t.note(i, line)
+		}
 	}
-	return -1
+	if t.first < 0 && t.warned < 0 {
+		return firstComplaint(lines)
+	}
+	if t.first < 0 {
+		return t.warned
+	}
+	if !t.firstMarked || saysNothing(lines[t.first]) {
+		if taken := portTakenAfter(lines, t.first); taken != t.first {
+			return taken
+		}
+	}
+	if !t.firstMarked && t.named >= 0 && t.named < t.first {
+		return t.named
+	}
+	return t.first
+}
+
+// troubleLines are the indexes, or -1, of the first error, the first
+// warning and the first warning that names a known fault. firstMarked
+// says that the program itself marks the error as one.
+type troubleLines struct {
+	first, warned, named int
+	firstMarked          bool
+}
+
+func (t *troubleLines) note(i int, line string) {
+	isError, marked := lineLevel(line)
+	if !marked || isError {
+		if t.first < 0 {
+			t.first, t.firstMarked = i, marked
+		}
+		return
+	}
+	if !isWarning(levelWord(line)) {
+		return
+	}
+	if t.warned < 0 {
+		t.warned = i
+	}
+	if t.named < 0 && namesFault.MatchString(strings.ToLower(line)) {
+		t.named = i
+	}
 }
 
 // splitCapture splits lines at the first skipped-lines marker.

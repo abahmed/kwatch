@@ -34,6 +34,10 @@ func TestRedactServiceCredentialShapes(t *testing.T) {
 		{"twilio key", "sid SK" + hex32 + " used", "sid [redacted] used"},
 		{"pypi", "pypi-AgEIcHlwaS5vcmcCJDEyMzQ1Njc4OTBhYmNkZWYxMjM0NTY3 up",
 			"[redacted] up"},
+		{"shopify", "token shpat_" + hex32 + " set", "token [redacted] set"},
+		{"databricks", "using dapi" + hex32 + " now", "using [redacted] now"},
+		{"new relic", "license " + hex32 + "0123NRAL sent",
+			"license [redacted] sent"},
 		{"pagerduty key value", "routing_key=R0UTINGKEY12345 sent",
 			"routing_key=[redacted] sent"},
 		{"pagerduty json", `{"routing_key":"R0UTINGKEY12345","a":1}`,
@@ -51,6 +55,7 @@ func TestRedactServiceShapesKeepOrdinaryLines(t *testing.T) {
 		"zapier hooks are disabled",
 		"xapp-config loaded, xoxo",
 		"whsec_ is the prefix",
+		"dapi server started, shpat_ is the prefix",
 	} {
 		if got := Credentials(line); got != line {
 			t.Errorf("changed %q to %q", line, got)

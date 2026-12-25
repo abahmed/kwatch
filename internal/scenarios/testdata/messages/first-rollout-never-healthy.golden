@@ -9,6 +9,7 @@
 | kubectl describe pods service-a- -n shop
 | ```
 10:10:00 material change
-🟠 service-a in shop (prod-eu-1) has never become healthy since it was created ten minutes ago.
-🟠 service-a in shop (prod-eu-1) has never become healthy since it was created ten minutes ago.
+🟠 service-a in shop (prod-eu-1) has never become healthy since it was created ten minutes ago. Its readiness check answers HTTP 503.
+🟠 service-a in shop (prod-eu-1) has never become healthy since it was created ten minutes ago. Its readiness check answers HTTP 503.
 | 🟠 **service-a** in **shop** (**prod-eu-1**) has never become healthy since it was created ten minutes ago.
+| Its readiness check answers HTTP 503.

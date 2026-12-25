@@ -1,0 +1,8 @@
+11:02:45 settled
+🟠 Cluster DNS (prod-eu-1) is failing: fails 30% of lookups with SERVFAIL. To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
+🟠 Cluster DNS (prod-eu-1) is failing: fails 30% of lookups with SERVFAIL.
+| 🟠 Cluster DNS (**prod-eu-1**) is failing: fails 30% of lookups with SERVFAIL.
+| To see the cluster DNS pods, run
+| ```
+| kubectl -n kube-system get pods -l k8s-app=kube-dns
+| ```

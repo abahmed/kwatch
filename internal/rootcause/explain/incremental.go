@@ -1,6 +1,10 @@
 package explain
 
-import "github.com/abahmed/kwatch/internal/inventory"
+import (
+	"time"
+
+	"github.com/abahmed/kwatch/internal/inventory"
+)
 
 // maxMergeRounds bounds how often one Solve widens its focus to merge
 // with cached areas. Every round removes at least one cached area, so
@@ -20,11 +24,15 @@ const maxMergeRounds = 64
 // it, even a new one, makes the area stale. A new failure is
 // solved on its own first; when one of its candidates is a candidate
 // or an input of a cached area, both are solved again together,
-// because the areas they form depend on each other.
+// because the areas they form depend on each other. An area whose rules
+// wait for a time is stale once it comes (revisit.go).
 //
 // A Solver is not safe for concurrent use. It does no I/O.
 type Solver struct {
 	areas []solvedArea
+	// Contained, when set, is told about each group of failures whose
+	// explanation panicked and was set aside (quarantine.go).
+	Contained func(failures []inventory.EntityID, reason any)
 }
 
 // solvedArea is one cached area and the indexes staleness reads.
@@ -35,6 +43,8 @@ type solvedArea struct {
 	// keys are the failures and the candidates the area considered;
 	// two areas sharing a key must be solved together.
 	keys map[inventory.EntityID]bool
+	// revisit is when a waiting rule decides, zero for never.
+	revisit time.Time
 }
 
 // NewSolver builds a solver with an empty cache.
@@ -47,20 +57,25 @@ func NewSolver() *Solver { return &Solver{} }
 func (sv *Solver) Solve(s Snapshot, dirty []inventory.EntityID) []Area {
 	failing := idSet(failures(s.Findings))
 	focus := map[inventory.EntityID]bool{}
-	sv.dropStale(idSet(dirty), failing, focus)
+	sv.dropStale(s.Now, idSet(dirty), failing, focus)
 	for id := range failing {
 		if !sv.covers(id) {
 			focus[id] = true
 		}
 	}
 	var fresh []solvedArea
+	var aside [][]inventory.EntityID
 	for round := 0; len(focus) > 0 && round < maxMergeRounds; round++ {
 		s.Focus = sortedKeys(focus)
-		fresh = solvedAreas(Explain(s))
+		solved, broken := sv.explain(&s)
+		aside = append(aside, broken...)
+		fresh = solvedAreas(solved)
 		if !sv.mergeOverlapping(fresh, failing, focus) {
 			break
 		}
 	}
+	fresh = append(fresh, solvedAreas(Explanation{
+		Areas: unexplainedAreas(aside, failing, focus)})...)
 	sv.areas = append(sv.areas, fresh...)
 	out := make([]Area, 0, len(fresh))
 	for _, a := range fresh {
@@ -78,14 +93,15 @@ func (sv *Solver) Areas() []Area {
 	return out
 }
 
-// dropStale removes the areas with a dirty input or a failure that no
-// longer fails, and adds their remaining failures to focus.
+// dropStale removes the areas with a dirty input, a failure that no
+// longer fails or a deadline that has come, and adds their remaining
+// failures to focus.
 func (sv *Solver) dropStale(
-	dirty, failing, focus map[inventory.EntityID]bool,
+	now time.Time, dirty, failing, focus map[inventory.EntityID]bool,
 ) {
 	kept := sv.areas[:0]
 	for _, a := range sv.areas {
-		if !a.stale(dirty, failing) {
+		if !a.due(now) && !a.stale(dirty, failing) {
 			kept = append(kept, a)
 			continue
 		}
@@ -177,6 +193,7 @@ func solvedAreas(e Explanation) []solvedArea {
 	for _, area := range e.Areas {
 		out = append(out, solvedArea{
 			area: area, inputs: idSet(area.Inputs), keys: keysOf(area),
+			revisit: e.Revisit,
 		})
 	}
 	return out

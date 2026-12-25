@@ -1,6 +1,6 @@
 10:02:15 settled
 🟠 sync in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: sync: batch window is closed". Its last run lasted ten seconds; six restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/sync -c app -n shop --previous
-🟠 sync in shop (prod-eu-1) keeps crashing.
+🟠 sync in shop (prod-eu-1) keeps crashing. It fails with "panic: sync: batch window is closed".
 | 🟠 **sync** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `panic: sync: batch window is closed`.
@@ -21,7 +21,7 @@
 | ✅ Fix confirmed: healthy for 30 minutes.
 09:14:15 settled
 🟠 sync in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. That is unusual for this workload: restarts 6×/h, usually none. It fails with "panic: sync: batch window is closed". It runs a single replica. Seen once in the last 30 days. To read the output of the last crash, run kubectl logs deploy/sync -c app -n shop --previous
-🟠 sync in shop (prod-eu-1) keeps crashing.
+🟠 sync in shop (prod-eu-1) keeps crashing. It fails with "panic: sync: batch window is closed".
 | 🟠 **sync** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | That is unusual for this workload: restarts 6×/h, usually none.
@@ -46,7 +46,7 @@
 🟠 sync in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. That is unusual for this workload: restarts 6×/h, usually none. It fails with "panic: sync: batch window is closed". It runs a single replica. Seen 2 times in the last 30 days.
 Related alerts: 1 not-ready pod, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/sync -c app -n shop --previous
-🟠 sync in shop (prod-eu-1) keeps crashing.
+🟠 sync in shop (prod-eu-1) keeps crashing. It fails with "panic: sync: batch window is closed".
 | 🟠 **sync** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | That is unusual for this workload: restarts 6×/h, usually none.

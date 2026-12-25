@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -19,6 +20,11 @@ const maxNamed = 3
 // shop.example.com are affected") unless reachSentences already names
 // them, so the "Serves" line need not name that Ingress again.
 func impactSentences(f caseFacts) []sentence {
+	if f.p.Cause == nil && f.ok &&
+		f.lead.Reason == reasons.ServiceAddressWrong {
+		// Its pods run and answer: only that call cannot work.
+		return nil
+	}
 	subject := leadSubject(f)
 	traffic, workloads := impactGroups(f, subject)
 	out, traffic := impactWhySentences(f, subject, traffic)
@@ -90,6 +96,8 @@ func impactGroups(
 	for _, id := range f.p.Impact {
 		switch {
 		case id == subject || id == f.p.Root:
+		case onlyFailsRequests(f, id):
+			// It serves; the gateway sentence says what it answers.
 		case f.ok && strings.Contains(f.lead.Summary, " "+id.Name+" "):
 			// The lead already names it ("no ready pods behind
 			// service policy-webhook").
@@ -283,11 +291,15 @@ func verb(n int, one, many string) string {
 // that never worked and whose crash log says why it stopped is already
 // explained: what kwatch cannot see does not leave it open.
 func unverifiedSentences(f caseFacts) []sentence {
+	var out []sentence
+	if line := staleLine(f.p.Unverified); line != "" {
+		out = append(out, sentence{part: partUnverified, text: line})
+	}
 	line := unverifiedLine(f.p.Unverified)
 	if line == "" || neverWorked(f) && crashLogExplains(f) {
-		return nil
+		return out
 	}
-	return []sentence{{part: partUnverified, text: line}}
+	return append(out, sentence{part: partUnverified, text: line})
 }
 
 // recurrenceSentences say that this has happened before, or keeps

@@ -1,0 +1,9 @@
+10:11:15 settled
+🟠 archiver in shop (prod-eu-1) is failing: its log keeps reporting reads or writes of files that fail or take too long. Its pods are Ready, but its log keeps reporting "error: write to /data/segment timed out after 75s". To see the object's state and events, run kubectl describe deployment archiver -n shop
+🟠 archiver in shop (prod-eu-1) is failing: its log keeps reporting reads or writes of files that fail or take too long. It reports "error: write to /data/segment timed out after 75s".
+| 🟠 **archiver** in **shop** (**prod-eu-1**) is failing: its log keeps reporting reads or writes of files that fail or take too long.
+| Its pods are Ready, but its log keeps reporting `error: write to /data/segment timed out after 75s`.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment archiver -n shop
+| ```

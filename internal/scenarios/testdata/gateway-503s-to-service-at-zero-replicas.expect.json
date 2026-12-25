@@ -1,0 +1,11 @@
+{
+  "name": "gateway-503s-to-service-at-zero-replicas",
+  "description": "A Service's Deployment is at zero replicas and a gateway kwatch knows no route of answers callers with 503.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -17,6 +17,7 @@ var discriminating = map[rootcause.ProofCode]bool{
 	rootcause.ProofRevertRecovered: true,
 	rootcause.ProofNewConfigFails:  true,
 	rootcause.ProofOldConfigFails:  true,
+	ProofLogNamesChange:            true,
 }
 
 // changeOnlyDependency reports a candidate that is not a workload, is

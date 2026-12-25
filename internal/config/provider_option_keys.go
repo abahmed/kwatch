@@ -54,7 +54,7 @@ func unknownProviderOptionWarnings(cfg *Config) []string {
 	sort.Strings(providers)
 	var warnings []string
 	for _, provider := range providers {
-		known, ok := providerOptionKeys[provider]
+		known, ok := providerOptionKeys[canonicalProviderName(provider)]
 		if !ok {
 			continue
 		}
@@ -74,7 +74,7 @@ func unknownOptionWarning(
 ) string {
 	text := fmt.Sprintf(
 		"alert.%s.%s is not a %s option and is ignored", provider, key,
-		provider)
+		canonicalProviderName(provider))
 	if suggestion := closestKey(key, known); suggestion != "" {
 		text += fmt.Sprintf("; did you mean %q?", suggestion)
 	}

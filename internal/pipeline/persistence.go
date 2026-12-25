@@ -50,6 +50,9 @@ type persistence struct {
 	// carried are the saved fingerprints of kinds that had not synced
 	// when they were compared (see carriedKinds).
 	carried carriedKinds
+	// unread are the kinds whose missed changes were not read back yet
+	// (applyEdits). It is empty before the sources sync.
+	unread []missedKind
 	// last are the incident records last handed to the writer, or
 	// restored: what the store holds or is about to (handoff_save.go).
 	// Only the loop reads and replaces it; the writer may still read

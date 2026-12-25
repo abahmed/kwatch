@@ -1,0 +1,14 @@
+10:07:15 settled
+🟠 Node n1 (prod-eu-1) is failing: condition ReadonlyFilesystem is True (filesystem is read only). It reports "Remounting filesystem read-only: Buffer I/O error on dev nvme0n1". Every app that uses it is failing. Affected: cart, orders, search and one other in shop.
+Related alerts: 4 crash loops
+To check the node's conditions and recent events, run kubectl describe node n1
+🟠 Node n1 (prod-eu-1) is failing: condition ReadonlyFilesystem is True (filesystem is read only). It reports "Remounting filesystem read-only: Buffer I/O error on dev nvme0n1".
+| 🟠 Node n1 (**prod-eu-1**) is failing: condition ReadonlyFilesystem is True (filesystem is read only).
+| It reports `Remounting filesystem read-only: Buffer I/O error on dev nvme0n1`.
+| Every app that uses it is failing.
+| Affected: **cart**, **orders**, **search** and one other in **shop**.
+| Related alerts: 4 crash loops
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```

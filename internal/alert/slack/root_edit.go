@@ -2,7 +2,6 @@ package slack
 
 import (
 	"context"
-	"strings"
 
 	slackClient "github.com/slack-go/slack"
 	"k8s.io/klog/v2"
@@ -32,7 +31,7 @@ func (s *Slack) editRoot(
 	if s.apiClient == nil || state.Root == nil {
 		return state.Root, nil
 	}
-	root := withStatus(*state.Root, m)
+	root := state.Root.WithStatus(m)
 	if root.Short == state.Root.Short && root.Note == state.Root.Note {
 		return state.Root, nil
 	}
@@ -52,35 +51,6 @@ func (s *Slack) editRoot(
 		"provider", s.Name(), "key", m.Key,
 		"error", transport.RedactURLError(err))
 	return state.Root, nil
-}
-
-// withStatus is root with the status marker of current: the same note,
-// steps and output, only the leading marker (and status) changed.
-func withStatus(
-	root, current notification.Message,
-) notification.Message {
-	marker := current.Marker
-	if marker == "" {
-		marker = current.Status.Emoji()
-	}
-	if marker == "" {
-		return root
-	}
-	root.Marker = marker
-	root.Status = current.Status
-	root.Short = swapMarker(root.ShortText(), marker)
-	return root.WithMarker(marker)
-}
-
-// swapMarker replaces the status marker text starts with. Text without a
-// leading marker is returned unchanged.
-func swapMarker(text, marker string) string {
-	for _, old := range notification.Markers() {
-		if strings.HasPrefix(text, old) {
-			return marker + strings.TrimPrefix(text, old)
-		}
-	}
-	return text
 }
 
 // rootBlocks is the short status line: the Short lead with its marker.

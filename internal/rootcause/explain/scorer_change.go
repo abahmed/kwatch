@@ -19,8 +19,9 @@ func scoreChange(v *view, c *candidate) outcome {
 	}
 	first := v.earliestSince(c.others())
 	for _, change := range v.changesOf(c.id) {
-		if changeMode(change) == ModeScaled ||
-			change.Created && v.createdItsEffects(c.id, c.others()) {
+		if changeMode(change) == ModeScaled || v.inertEdit(change) ||
+			change.Created && (v.createdItsEffects(c.id, c.others()) ||
+				c.bestMatch().match.causeMode.Within(ModeBackendAtZero)) {
 			continue
 		}
 		if first.ok && change.At.After(first.t.Add(TemporalSlack)) {

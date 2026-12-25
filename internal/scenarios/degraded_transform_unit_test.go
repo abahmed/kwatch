@@ -195,7 +195,8 @@ func TestDropKindKeepsEventsAboutTheKind(t *testing.T) {
 func TestDegradationsAreReproducible(t *testing.T) {
 	t.Parallel()
 	log, e := loadScenario(t, "bad-rollout")
-	a, b := degradationsOf(log, e), degradationsOf(log, e)
+	a, b := degradationsOf(log, e, replay.Result{}),
+		degradationsOf(log, e, replay.Result{})
 	if len(a) == 0 || len(a) != len(b) {
 		t.Fatalf("%d and %d degradations", len(a), len(b))
 	}

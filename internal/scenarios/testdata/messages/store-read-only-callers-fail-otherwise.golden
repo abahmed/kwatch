@@ -1,0 +1,10 @@
+10:11:45 settled
+🟠 api in shop (prod-eu-1) keeps crashing. Likely cause: invalid configuration (log: "panic: invalid value for PORT: strconv.Atoi: parsing "abc": invalid syntax"). Its last run lasted ten seconds; two restarts since its pod was created about one hour ago. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 api in shop (prod-eu-1) keeps crashing. Likely cause: invalid configuration (log: "panic: invalid value for PORT: strconv.Atoi: parsing "abc": invalid syntax").
+| 🟠 **api** in **shop** (**prod-eu-1**) keeps crashing.
+| Likely cause: invalid configuration (log: `panic: invalid value for PORT: strconv.Atoi: parsing "abc": invalid syntax`).
+| Its last run lasted ten seconds; two restarts since its pod was created about one hour ago.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

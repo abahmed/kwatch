@@ -21,6 +21,11 @@ func keepsComingSentences(f caseFacts) []sentence {
 	}
 	out := []sentence{{part: partLead,
 		text: capitalName(subject, endSentence(text))}}
+	if cause, why := chosenLead(f); why {
+		// It interrupts once more, so it says why too.
+		out = append(out, sentence{part: partCause,
+			text: "Cause: " + endSentence(cause)})
+	}
 	out = append(out, strongestProof(f)...)
 	return append(out, sentence{part: partFollowUp,
 		text: keepsComingBackNote})

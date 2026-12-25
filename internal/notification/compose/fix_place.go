@@ -33,6 +33,9 @@ func placeSentences(f caseFacts) []sentence {
 // fixPlace finds the setting the incident comes from. The cause's own
 // place wins; a failure's place counts only when no cause was found.
 func (f caseFacts) fixPlace() (detection.Place, bool) {
+	if onlyPulling(f.members) {
+		return detection.Place{}, false
+	}
 	if f.p.Cause != nil {
 		if f.p.Cause.Rival != nil {
 			return detection.Place{}, false

@@ -1,0 +1,11 @@
+{
+  "name": "node-deletion-never-finishes",
+  "description": "A node is being deleted for an hour: a finalizer holds it.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n2"
+  ],
+  "tail": "1h0m0s"
+}

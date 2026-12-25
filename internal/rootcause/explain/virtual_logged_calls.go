@@ -30,6 +30,16 @@ var loggedCallRows = []Row{
 		Prior: 0.8,
 	},
 	{
+		// The same policy, when it is the cluster DNS it keeps away.
+		Name: RulePolicyBlocksCall,
+		Cause: Side{Kind: kube.KindNetworkPolicy,
+			Modes: []detection.Mode{ModeBlocksDNS}},
+		Link: LinkDenies,
+		Effect: Side{Group: AnyGroup, Kind: AnyKind,
+			Modes: loggedCalls, Signal: SignalDNS},
+		Prior: 0.8,
+	},
+	{
 		Name: "policy-restricts",
 		Cause: Side{Kind: kube.KindNetworkPolicy,
 			Modes: []detection.Mode{ModeChanged}},
@@ -59,7 +69,7 @@ var loggedCallRows = []Row{
 		Prior: 0.7,
 	},
 	{
-		Name: "called-service-backend-changed",
+		Name: RuleCalledServiceBackendChanged,
 		Cause: Side{Group: AnyGroup, Kind: AnyKind,
 			Modes: []detection.Mode{ModeBackendChanged}},
 		Link: LinkBacks,
@@ -120,6 +130,9 @@ func (v *view) loggedCallHops(id inventory.EntityID) []hop {
 				out = append(out, hop{link: LinkBacks, to: owner})
 			}
 		}
+	}
+	if call, ok := v.callOf(id); ok {
+		out = append(out, v.outsideHops(id, call.endpoint)...)
 	}
 	return append(out, hopsTo(LinkUses, v.partlyLoadedConfigs(id)...)...)
 }

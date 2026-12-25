@@ -1,0 +1,7 @@
+{
+  "name": "gateway-route-leads-to-a-further-service",
+  "description": "The gateway sends /orders to orders-next, a new version no other route is named after.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "15m0s"
+}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -19,6 +20,7 @@ func (p *pipelineBuild) newLogSampler(
 		Now:    p.clock.Now,
 		Submit: submit,
 		Paused: p.deps.clients.Pressure.High,
+		Usual:  p.usualLines(),
 	})
 }
 
@@ -39,6 +41,7 @@ func (p *pipelineBuild) logRunners(
 			Submit:  submit,
 			Paused:  p.deps.clients.Pressure.High,
 			Keep:    p.keptLogs(),
+			Usual:   p.usualLines(),
 			// The kept lines outlive a restart (log_keep_save.go).
 			KeepStore: newKeptLogStore(p.state),
 		})
@@ -50,6 +53,15 @@ func (p *pipelineBuild) logRunners(
 	return out
 }
 
+// usualLines are the errors healthy pods write, made on first use: the
+// sampler learns them, and what reads the log of a failed run skips them.
+func (p *pipelineBuild) usualLines() *kube.UsualLines {
+	if p.usual == nil {
+		p.usual = kube.NewUsualLines(p.model, p.clock.Now)
+	}
+	return p.usual
+}
+
 // keptLogs is the keep the crash-log round fills and the investigation
 // reads, made on first use.
 func (p *pipelineBuild) keptLogs() *kube.LogKeep {
@@ -57,4 +69,50 @@ func (p *pipelineBuild) keptLogs() *kube.LogKeep {
 		p.logKeep = kube.NewLogKeep()
 	}
 	return p.logKeep
+}
+
+// newReleaseRound builds the round that keeps what each workload's pods
+// measure on its version and on the one before.
+func (p *pipelineBuild) newReleaseRound(
+	submit kube.Submit,
+) *kube.ReleaseRound {
+	return kube.NewReleaseRound(kube.ReleaseRoundConfig{
+		Model: p.model, Now: p.clock.Now, Submit: submit})
+}
+
+// newTrafficRound builds the round that reads what the ingress and
+// gateway pods counted per Service.
+func (p *pipelineBuild) newTrafficRound(
+	submit kube.Submit,
+) *kube.TrafficRound {
+	return kube.NewTrafficRound(p.pageRoundConfig(submit))
+}
+
+// newStoreRound builds the round that reads what databases, caches and
+// queues say about themselves.
+func (p *pipelineBuild) newStoreRound(submit kube.Submit) *kube.StoreRound {
+	return kube.NewStoreRound(p.pageRoundConfig(submit))
+}
+
+// pageRoundConfig is what the rounds that read metrics pages need.
+func (p *pipelineBuild) pageRoundConfig(
+	submit kube.Submit,
+) kube.TrafficRoundConfig {
+	return kube.TrafficRoundConfig{
+		Model: p.model, Pages: kube.NewPageReader(p.deps.clients.ProbeHTTP),
+		Now: p.clock.Now, Submit: submit,
+		Paused: p.deps.clients.Pressure.High,
+	}
+}
+
+// waitFor pauses for d unless ctx ends first.
+func waitFor(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }

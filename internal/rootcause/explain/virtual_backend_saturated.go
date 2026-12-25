@@ -26,7 +26,9 @@ var backendSaturatedRow = Row{
 		Modes: []detection.Mode{ModeBackendsSaturated}},
 	Link:   LinkBacks,
 	Effect: Side{Kind: kube.KindPod, Modes: callerOrMount},
-	Prior:  0.5,
+	// No less than the caller's log line gets (DependencyLogRow): the
+	// line names the Service, the metric says what is wrong with it.
+	Prior: 0.6,
 }
 
 func init() {
@@ -73,7 +75,7 @@ func (v *view) saturatedBackendMode(
 			return nil
 		}
 	}
-	if _, ok := saturated(v.metricEvidenceOf(id)); !owns || !ok {
+	if _, ok := saturated(v.metricEvidenceSince(id, effect)); !owns || !ok {
 		return nil
 	}
 	return pseudoFailing(ModeBackendsSaturated + named)
@@ -83,16 +85,19 @@ func (v *view) saturatedBackendMode(
 // Service; metric evidence about that workload speaks to them.
 var calledRowNames = map[string]bool{
 	RuleCalledServiceBackendsFailing:    true,
+	RuleCalledServiceBackendAtZero:      true,
 	"called-service-backends-not-ready": true,
 	RuleCalledServiceBackendsSaturated:  true,
 }
 
-// backendsSaturated reports a Service one of whose workloads has
-// saturated metric evidence: the called-service rows show it, with
+// backendsSaturated reports a Service one of whose workloads has saturated
+// metric evidence when effect fails: the called-service rows show it, with
 // structure and the metric, so the words of a log are left to them.
-func (v *view) backendsSaturated(service inventory.EntityID) bool {
+func (v *view) backendsSaturated(
+	service, effect inventory.EntityID,
+) bool {
 	for _, owner := range v.ownersOfPods(service) {
-		if _, ok := saturated(v.metricEvidenceOf(owner)); ok {
+		if _, ok := saturated(v.metricEvidenceSince(owner, effect)); ok {
 			return true
 		}
 	}

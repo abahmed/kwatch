@@ -2,6 +2,9 @@ package explain
 
 import (
 	"fmt"
+	"regexp"
+
+	"k8s.io/apimachinery/pkg/api/resource"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -95,7 +98,7 @@ func (v *view) hogOf(
 			evicted[top] = true
 		}
 		if e, ok := v.s.Model.Entity(pod); ok {
-			bytes, _ := attrNumber(e, kube.AttrEphemeralUsed)
+			bytes := ephemeralUsed(e)
 			used[top] += bytes
 			total += bytes
 		}
@@ -107,6 +110,29 @@ func (v *view) hogOf(
 	}
 	return inventory.EntityID{}, false
 }
+
+// ephemeralUsed is the ephemeral storage a pod uses: the kubelet's last
+// reading, or what the kubelet wrote on the pod when it evicted it, which
+// stays readable when the readings were missed.
+func ephemeralUsed(e inventory.Entity) float64 {
+	if bytes, ok := attrNumber(e, kube.AttrEphemeralUsed); ok {
+		return bytes
+	}
+	total := 0.0
+	for _, m := range evictedUsage.FindAllStringSubmatch(
+		attrText(e, kube.AttrMessage), -1) {
+		if q, err := resource.ParseQuantity(m[1]); err == nil {
+			total += q.AsApproximateFloat64()
+		}
+	}
+	return total
+}
+
+// evictedUsage is the use of one container in the kubelet's eviction
+// message for ephemeral storage.
+var evictedUsage = regexp.MustCompile(
+	`was using ([0-9]+[A-Za-z]*), request is [0-9A-Za-z]+, has larger ` +
+		`consumption of ephemeral-storage`)
 
 // recentlyEvicted reports a pod the kubelet evicted within
 // ExposureWindow of now, read from the pod's own record: the eviction

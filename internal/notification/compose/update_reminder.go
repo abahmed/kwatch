@@ -46,8 +46,15 @@ func failingAgainSentences(f caseFacts) []sentence {
 	out := append([]sentence{{part: partLead,
 		text: capitalName(subject, endSentence(text))}},
 		causedBySentences(f)...)
-	out = append(append(out, strongestProof(f)...), repeatSentences(f)...)
-	return append(out, fixDidNotHoldSentences(f)...)
+	out = append(out, strongestProof(f)...)
+	out = append(out, repeatSentences(f)...)
+	out = append(out, fixDidNotHoldSentences(f)...)
+	if len(out) == 1 && f.ok {
+		// Nothing says why: say at least what fails.
+		out = append(out, sentence{part: partProof, reason: reasonWords,
+			text: "It " + endSentence(leadState(f))})
+	}
+	return out
 }
 
 // stillWords say what is still so: "still failing", "still down", or,

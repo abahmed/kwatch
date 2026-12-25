@@ -72,6 +72,7 @@ func buildPinDNS(c *cluster, oom bool) {
 		c.list(w.objects())
 		c.list(w.pod(0, "n1"), w.pod(1, "n2"))
 	}
+	dnsTargets(c)
 	c.probe(kube.ClusterDNS, "")
 	c.after(time.Minute)
 	if !oom {

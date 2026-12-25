@@ -11,11 +11,3 @@
 | ```
 | kubectl describe pods checkout- -n shop
 | ```
-10:15:00 material change
-🟠 The release of checkout in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. The scheduler says "0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for…".
-🟠 The release of checkout in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
-| 🟠 The release of **checkout** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
-| The scheduler says
-| ```
-| 0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for…
-| ```

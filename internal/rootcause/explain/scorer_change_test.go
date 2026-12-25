@@ -8,8 +8,9 @@ func TestScoreChangeRewardsRecentChanges(t *testing.T) {
 		paths []string
 		want  float64
 	}{
-		{"taint added before the failures", []string{"spec.taints"},
-			ChangeWeight},
+		{"kubelet upgraded before the failures",
+			[]string{"status.nodeInfo.kubeletVersion"}, ChangeWeight},
+		{"taint of a failing node", []string{"spec.taints"}, 0},
 		{"replica count only", []string{"spec.replicas"}, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

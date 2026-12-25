@@ -23,6 +23,7 @@ func metricEvidenceScenarios() []scenario {
 		policyBlocksNoisyBackend(),
 		policyBlocksBusyBackend(),
 		backendFailingMemoryNearLimit(),
+		databaseWaitsForDisk(), policyBlocksOnceBusyBackend(),
 	}
 }
 

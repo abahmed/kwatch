@@ -45,15 +45,15 @@ func detector(
 }
 
 func TestDetectFindsServicesAndValidatesThem(t *testing.T) {
-	prom := answer(200, `{}`)
+	prom := answer(200, `{"status":"success"}`)
 	loki := answer(200, `{"status":"success","data":["k8s_namespace_name",`+
 		`"k8s_pod_name"]}`)
 	defer prom.Close()
 	defer loki.Close()
 	d := detector(Config{}, []Service{
-		{"monitoring", "prometheus-operated", []int{9090}},
-		{"logging", "loki-gateway", []int{80}},
-		{"shop", "api", []int{80}},
+		{"monitoring", "prometheus-operated", []int{9090}, ""},
+		{"logging", "loki-gateway", []int{80}, ""},
+		{"shop", "api", []int{80}, ""},
 	}, route{"prometheus-operated.monitoring.svc:9090": prom,
 		"loki-gateway.logging.svc:80": loki})
 
@@ -77,7 +77,7 @@ func TestDetectNeverGuessesAuth(t *testing.T) {
 		}))
 	defer srv.Close()
 	d := detector(Config{}, []Service{
-		{"monitoring", "prometheus-operated", []int{9090}}},
+		{"monitoring", "prometheus-operated", []int{9090}, ""}},
 		route{"prometheus-operated.monitoring.svc:9090": srv})
 
 	d.Refresh(context.Background())
@@ -89,12 +89,12 @@ func TestDetectNeverGuessesAuth(t *testing.T) {
 
 func TestDetectPrefersAReadableCandidate(t *testing.T) {
 	locked := answer(403, ``)
-	open := answer(200, `{}`)
+	open := answer(200, `{"status":"success"}`)
 	defer locked.Close()
 	defer open.Close()
 	d := detector(Config{}, []Service{
-		{"a", "prometheus-operated", []int{9090}},
-		{"b", "thanos-query", []int{10902}},
+		{"a", "prometheus-operated", []int{9090}, ""},
+		{"b", "thanos-query", []int{10902}, ""},
 	}, route{"prometheus-operated.a.svc:9090": locked,
 		"thanos-query.b.svc:10902": open})
 
@@ -124,7 +124,7 @@ func TestDetectUsesTheConfiguredURLAndReportsItsState(t *testing.T) {
 }
 
 func TestDetectListsNothingWhenNothingIsThere(t *testing.T) {
-	d := detector(Config{}, []Service{{"shop", "api", []int{80}}}, route{})
+	d := detector(Config{}, []Service{{"shop", "api", []int{80}, ""}}, route{})
 	d.Refresh(context.Background())
 	assert.Empty(t, d.Tools())
 	assert.Nil(t, d.Metrics())
@@ -154,14 +154,14 @@ func TestDetectRefreshWaitsForItsLifetime(t *testing.T) {
 func TestDetectLogsNeedKnownLabels(t *testing.T) {
 	loki := answer(200, `{"status":"success","data":["job","host"]}`)
 	defer loki.Close()
-	d := detector(Config{}, []Service{{"l", "loki", []int{3100}}},
+	d := detector(Config{}, []Service{{"l", "loki", []int{3100}, ""}},
 		route{"loki.l.svc:3100": loki})
 	d.Refresh(context.Background())
 	c, _ := d.Logs()
 	assert.Nil(t, c, "streams cannot be selected without pod labels")
 
 	d = detector(Config{Labels: LabelScheme{Namespace: "ns", Pod: "p"}},
-		[]Service{{"l", "loki", []int{3100}}},
+		[]Service{{"l", "loki", []int{3100}, ""}},
 		route{"loki.l.svc:3100": loki})
 	d.Refresh(context.Background())
 	c, scheme := d.Logs()
@@ -170,7 +170,7 @@ func TestDetectLogsNeedKnownLabels(t *testing.T) {
 }
 
 func TestVictoriaMetricsClusterGetsItsPrefix(t *testing.T) {
-	d := detector(Config{}, []Service{{"vm", "vmselect-main", []int{8481}}},
+	d := detector(Config{}, []Service{{"vm", "vmselect-main", []int{8481}, ""}},
 		route{})
 	got := d.nominated(KindMetrics)
 	require.Len(t, got, 1)
@@ -181,7 +181,7 @@ func TestNominatedIsBounded(t *testing.T) {
 	var svcs []Service
 	for i := 0; i < 20; i++ {
 		svcs = append(svcs, Service{string(rune('a' + i)),
-			"prometheus-operated", []int{9090}})
+			"prometheus-operated", []int{9090}, ""})
 	}
 	d := detector(Config{}, svcs, route{})
 	assert.Len(t, d.nominated(KindMetrics), maxProbes)

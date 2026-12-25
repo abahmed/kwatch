@@ -1,0 +1,14 @@
+{
+  "name": "two-config-edits-one-broke-it-before",
+  "description": "A ConfigMap edit and a Secret rotation land together; reverting the ConfigMap cured the same crash two days before.",
+  "root": "configmap/shop/checkout-flags",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "secret/shop/checkout-keys",
+    "node//n1",
+    "node//n2",
+    "deployment/shop/checkout"
+  ],
+  "tail": "10m0s"
+}

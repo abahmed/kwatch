@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"text/template"
+
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 // validateTemplates parses every message template, global and per
@@ -61,17 +63,41 @@ func validateRunbooks(cfg *Config) []error {
 func validateFallbacks(cfg *Config) []error {
 	configured := map[string]bool{}
 	for name := range cfg.Alert {
-		configured[canonicalProviderName(name)] = true
+		configured[canonicalChannel(name)] = true
 	}
 	var errs []error
 	for _, name := range sortedProviderNames(cfg) {
 		fallback := stringValue(cfg.Alert[name]["fallback"])
-		if fallback == "" || configured[canonicalProviderName(fallback)] {
+		if fallback == "" || configured[canonicalChannel(fallback)] {
 			continue
 		}
 		errs = append(errs, fmt.Errorf(
 			"alert.%s.fallback names %q, which is not a configured provider",
 			name, fallback))
+	}
+	return errs
+}
+
+// canonicalChannel is a channel name with its provider's alias resolved.
+func canonicalChannel(name string) string {
+	canonical := canonicalProviderName(name)
+	if label := catalog.LabelOf(name); label != "" {
+		return canonical + "/" + strings.ToLower(label)
+	}
+	return canonical
+}
+
+// validateChannelNames rejects a channel name whose label delivery, the
+// metrics and the dashboard could not show ("slack/Team B").
+func validateChannelNames(cfg *Config) []error {
+	var errs []error
+	for _, name := range sortedProviderNames(cfg) {
+		if !catalog.ValidChannel(name) {
+			errs = append(errs, fmt.Errorf(
+				"alert.%s: what follows the slash must be at most 40 "+
+					"lower-case letters, digits and dashes, such as "+
+					"%s/team-a", name, catalog.TypeOf(name)))
+		}
 	}
 	return errs
 }

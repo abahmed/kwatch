@@ -1,0 +1,10 @@
+{
+  "name": "scale-up-out-of-addresses",
+  "description": "A pod waits for a node the autoscaler cannot add: the subnet has no free address.",
+  "root": "scheduling//Insufficient cpu",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}

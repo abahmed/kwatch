@@ -1,0 +1,11 @@
+{
+  "name": "own-scheduler-ignores-its-pod",
+  "description": "The scheduler stops renewing its lease; the one new pod stays Pending with no node and no scheduling condition. The pod asks for scheduler batch.",
+  "root": "scheduler//kube-scheduler",
+  "tier": "page",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

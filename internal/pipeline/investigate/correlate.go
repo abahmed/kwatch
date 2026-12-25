@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -19,13 +20,12 @@ var signatureClasses = []struct {
 		`traceback|sigsegv|segmentation fault`)},
 	{"out of memory", regexp.MustCompile(`(?i)out of memory|` +
 		`outofmemoryerror|cannot allocate memory`)},
-	{"connection refused", regexp.MustCompile(`(?i)connection refused|` +
-		`econnrefused`)},
-	{"DNS failure", regexp.MustCompile(`(?i)no such host|nxdomain|` +
-		`name or service not known|could not resolve|getaddrinfo`)},
-	{"TLS error", regexp.MustCompile(`(?i)x509:|tls: |certificate`)},
-	{"timeout", regexp.MustCompile(`(?i)i/o timeout|deadline exceeded|` +
-		`timed out`)},
+	{"connection refused", regexp.MustCompile(`(?i)` + failtext.Refused)},
+	{"DNS failure", regexp.MustCompile(`(?i)could not resolve|` +
+		`getaddrinfo|` + failtext.NoSuchName + `|` + failtext.NoAnswer)},
+	{"TLS error", regexp.MustCompile(`(?i)certificate|` +
+		failtext.Untrusted)},
+	{"timeout", regexp.MustCompile(`(?i)` + failtext.Timeout)},
 	{"permission denied", regexp.MustCompile(`(?i)permission denied|` +
 		`eacces|forbidden`)},
 	{"missing setting or file", regexp.MustCompile(`(?i)no such file|` +

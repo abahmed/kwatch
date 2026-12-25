@@ -1,0 +1,11 @@
+{
+  "name": "web-ip-exhausted-by-completed-job-pods",
+  "description": "Completed Job pods never released their IPs and fill the node range; a new Deployment pod cannot get a sandbox.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/reports"
+  ],
+  "tail": "10m0s"
+}

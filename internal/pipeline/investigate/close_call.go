@@ -15,8 +15,8 @@ import (
 // kwatch makes no readiness call to a workload and does not pull an
 // image to see whether it can.
 
-// closeCallCheck settles a close call between an external endpoint and
-// another cause by looking at the endpoint once. It adds its finding to
+// closeCallCheck looks at what separates two close causes (tie.go), and at
+// an external endpoint among them once. It adds its finding to
 // the evidence and leads nothing.
 func closeCallCheck() check {
 	return check{name: incident.CheckCloseCall, title: "Check",
@@ -42,20 +42,23 @@ func closeCallEndpoint(
 	return endpoint, false
 }
 
-func closeCallApplies(p incident.Incident, _ inventory.Reader) bool {
+func closeCallApplies(p incident.Incident, model inventory.Reader) bool {
 	_, ok := closeCallEndpoint(p)
-	return ok
+	return ok || tieApplies(p, model)
 }
 
 // readCloseCall runs the check and words what it found, as a fact.
 func readCloseCall(
 	ctx context.Context, s Sources, p incident.Incident,
 ) Result {
+	settleTie(ctx, s, p)
 	endpoint, ok := closeCallEndpoint(p)
 	if !ok || s.CloseCall == nil {
 		return Result{}
 	}
-	text := closeCallWords(s.CloseCall(ctx, endpoint.Name))
+	found := s.CloseCall(ctx, endpoint.Name)
+	noteConnection(ctx, s, p, endpoint, found)
+	text := closeCallWords(found)
 	if text == "" {
 		return Result{}
 	}

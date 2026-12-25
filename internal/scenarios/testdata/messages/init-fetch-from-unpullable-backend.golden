@@ -1,10 +1,11 @@
 10:01:15 settled
-🔴 builder in shop (prod-eu-1) cannot pull its image. Nothing it depends on is failing. The last run of container fetch-model in pod api-9611932a-a lasted five seconds; 24 restarts since the pod was created four hours ago. Ingress shop, and services api and builder can't serve traffic. Users can't reach shop.example.com. It runs a single replica.
+🔴 builder in shop (prod-eu-1) cannot pull its image. Both failing apps use it. The last run of container fetch-model in pod api-9611932a-a lasted five seconds; 24 restarts since the pod was created four hours ago. Ingress shop, and services api and builder can't serve traffic. Users can't reach shop.example.com. It runs a single replica.
 Related alerts: 2 restarting alerts, 2 services without endpoints
 To see why the container cannot start, run kubectl describe pods builder- -n shop
+Proof: both replicas fail, on 2 nodes.
 🔴 builder in shop (prod-eu-1) cannot pull its image.
 | 🔴 **builder** in **shop** (**prod-eu-1**) cannot pull its image.
-| Nothing it depends on is failing.
+| Both failing apps use it.
 | The last run of container fetch-model in pod api-9611932a-a lasted five seconds; 24 restarts since the pod was created four hours ago.
 | Ingress **shop**, and services **api** and **builder** can't serve traffic.
 | Users can't reach shop.example.com.
@@ -14,8 +15,4 @@ To see why the container cannot start, run kubectl describe pods builder- -n sho
 | ```
 | kubectl describe pods builder- -n shop
 | ```
-10:05:30 material change
-🔴 builder in shop (prod-eu-1) is getting worse: api now crash-loops. Both failing apps use it.
-🔴 builder in shop (prod-eu-1) is getting worse: api now crash-loops.
-| 🔴 **builder** in **shop** (**prod-eu-1**) is getting worse: **api** now crash-loops.
-| Both failing apps use it.
+| *Proof: both replicas fail, on 2 nodes.*

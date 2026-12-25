@@ -40,7 +40,7 @@ func TestReopenForgetsTheEarlierFixAttempt(t *testing.T) {
 	r, serviceA, failing := openedRollout(t)
 	r.change(serviceA, 3*time.Minute, rollout("15"))
 	r.touch(at(3*time.Minute), serviceA)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 	r.m.mu.Lock()
 	r.m.lookup(serviceA).attemptSeen = &inventory.Change{Revision: "16"}
 	r.m.mu.Unlock()

@@ -11,6 +11,7 @@ var endedLinkVerbs = map[inventory.RelationType]string{
 	inventory.Mounts:     "no longer mounts",
 	inventory.Serves:     "is no longer served by",
 	inventory.Calls:      "no longer calls",
+	inventory.Backs:      "no longer backs",
 }
 
 // EndedLink says what a change that records the end of a link did, for

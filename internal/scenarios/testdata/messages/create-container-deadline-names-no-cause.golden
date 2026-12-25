@@ -1,6 +1,6 @@
 10:02:15 settled
 🟠 render in shop (prod-eu-1) cannot start (create container error). Likely cause: a connection that does not arrive. Its node and registry are healthy and unchanged. It fails with "context deadline exceeded". To see why the container cannot start, run kubectl describe pods render- -n shop
-🟠 render in shop (prod-eu-1) cannot start (create container error).
+🟠 render in shop (prod-eu-1) cannot start (create container error). It fails with "context deadline exceeded".
 | 🟠 **render** in **shop** (**prod-eu-1**) cannot start (create container error).
 | Likely cause: a connection that does not arrive.
 | Its node and registry are healthy and unchanged.

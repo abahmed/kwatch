@@ -139,8 +139,10 @@ func runLeaderElectionWithRunner(
 		activeErrors:   make(chan error, 1),
 		activeDone:     make(chan struct{}),
 	}
+	leases := deps.replicas.leases(
+		electionClient(deps.clients).CoordinationV1(), identity)
 	lock := &renewalTrackingLock{
-		delegate:  newLeaseLock(electionClient(deps.clients), identity),
+		delegate:  newLeaseLock(leases, identity),
 		onRenewal: callbacks.recordRenewal,
 	}
 
@@ -149,7 +151,9 @@ func runLeaderElectionWithRunner(
 		return fmt.Errorf("create leader elector: %w", err)
 	}
 
+	deps.replicas.follow(ctx)
 	elector.Run(electionCtx)
+	deps.replicas.stopFollowing()
 	return finishElection(ctx, deps, callbacks, lock, identity)
 }
 

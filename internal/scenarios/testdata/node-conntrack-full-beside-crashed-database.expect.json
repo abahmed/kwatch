@@ -1,0 +1,12 @@
+{
+  "name": "node-conntrack-full-beside-crashed-database",
+  "description": "A node reports a full connection tracking table while the apps on it are refused by a database that crashes on another node.",
+  "root": "deployment/shop/postgres",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n2",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

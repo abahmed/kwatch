@@ -1,7 +1,10 @@
 package explain
 
 import (
+	"regexp"
+
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -76,16 +79,25 @@ func (v *view) dnsServingModes(
 }
 
 // unitDNS reports a pod or container whose own error, or its pod's or
-// containers', shows name resolution failing.
+// containers', shows name resolution failing. A server that answers that
+// a name outside the cluster does not exist resolves names. A lookup that
+// failed without saying why (failtext.LookupFailed) counts for nothing
+// here: the name may simply not exist.
 func (v *view) unitDNS(id inventory.EntityID) bool {
-	if hasSignal(SignalDNS, v.text(id)) {
+	fails := func(id inventory.EntityID) bool {
+		return hasSignal(SignalDNS, unsaidLookup.ReplaceAllString(
+			v.text(id), "")) && !v.unknownExternalName(id)
+	}
+	if fails(id) {
 		return true
 	}
 	if id.Kind != kube.KindPod {
 		return false
 	}
 	return anyMember(v.s.Model.Related(id, inventory.PartOf,
-		inventory.Incoming), func(c inventory.EntityID) bool {
-		return hasSignal(SignalDNS, v.text(c))
-	})
+		inventory.Incoming), fails)
 }
+
+// unsaidLookup is a failed lookup that does not say whether the name is
+// missing or the DNS server silent.
+var unsaidLookup = regexp.MustCompile(failtext.LookupFailed)

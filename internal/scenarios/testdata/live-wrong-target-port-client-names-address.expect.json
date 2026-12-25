@@ -1,0 +1,13 @@
+{
+  "name": "live-wrong-target-port-client-names-address",
+  "description": "The target port of Service db is edited to one db does not listen on; the caller's error holds only the address.",
+  "root": "service/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "deployment/shop/db",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

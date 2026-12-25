@@ -1,0 +1,18 @@
+10:01:27 settled
+🟠 cache in shop (prod-eu-1) has never worked since it was created at 10:00 UTC. It fails with "fatal: cannot open dump.rdb: wrong signature". It was created shortly before. Also changed before it broke: service cache was created at 10:00 UTC. Service cache can't serve traffic. It has no readiness probe, so Kubernetes sends it traffic while the container runs. It runs a single replica. Affected: web.
+Related alerts: 1 probe failure
+To read the output of the last crash, run kubectl logs deploy/cache -c app -n shop --previous
+🟠 cache in shop (prod-eu-1) has never worked since it was created at 10:00 UTC. It fails with "fatal: cannot open dump.rdb: wrong signature".
+| 🟠 **cache** in **shop** (**prod-eu-1**) has never worked since it was created at 10:00 UTC.
+| It fails with `fatal: cannot open dump.rdb: wrong signature`.
+| It was created shortly before.
+| Also changed before it broke: service **cache** was created at 10:00 UTC.
+| Service **cache** can't serve traffic.
+| It has no readiness probe, so Kubernetes sends it traffic while the container runs.
+| It runs a single replica.
+| Affected: **web**.
+| Related alerts: 1 probe failure
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/cache -c app -n shop --previous
+| ```

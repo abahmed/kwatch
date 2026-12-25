@@ -84,6 +84,7 @@ func openAndClaim(
 	if err != nil {
 		return nil, err
 	}
+	deps.replicas.stopFollowing()
 	s, err := open(path, storage.Options{
 		Now:         deps.clients.Clock.Now,
 		DeferRepair: true,
@@ -101,7 +102,7 @@ func openAndClaim(
 		closeStore(s)
 		return nil, err
 	}
-	_, err = s.Claim()
+	_, err = s.ClaimAbove(deps.replicas.leaseTerm())
 	steps.done("claim")
 	if err != nil {
 		closeStore(s)

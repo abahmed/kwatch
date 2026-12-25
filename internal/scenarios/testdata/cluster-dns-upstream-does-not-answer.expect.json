@@ -1,0 +1,10 @@
+{
+  "name": "cluster-dns-upstream-does-not-answer",
+  "description": "The resolver the cluster DNS forwards to is down, and lookups of outside names fail.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

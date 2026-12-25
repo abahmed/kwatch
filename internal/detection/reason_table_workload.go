@@ -67,6 +67,8 @@ var workloadReasons = []ReasonInfo{
 	reason(reasons.DeprecatedAPIInUse, ModeDeprecatedAPI),
 	reason(reasons.APIServerErrors, ModeAPIServerErrors),
 	reason(reasons.CoreDNSServfail, ModeDNSServfail),
+	reason(reasons.ServiceAddressWrong, ModeServiceAddress),
+	reason(reasons.CoreDNSSlow, ModeDNSSlow).digest().trial(),
 	reason(reasons.NodePLEGSlow, ModePLEGSlow),
 	// Evictions are the kubelet doing its job; the evicted pods are
 	// the incidents. Idle objects are clutter, not failures.

@@ -104,6 +104,7 @@ func (d Digester) HashConfigMapData(obj any) (any, error) {
 	// The targets are read before the values are digested: afterwards
 	// the host names are gone for good.
 	targets := configMapTargets(cm)
+	routes, crossed := configMapRoutes(cm), configMapMisroutes(cm)
 	for key, value := range cm.Data {
 		cm.Data[key] = d.digest([]byte(value))
 	}
@@ -111,14 +112,23 @@ func (d Digester) HashConfigMapData(obj any) (any, error) {
 		cm.BinaryData[key] = []byte(d.digest(value))
 	}
 	delete(cm.Annotations, corev1.LastAppliedConfigAnnotation)
-	delete(cm.Annotations, configTargetsAnnotation)
-	if len(targets) > 0 {
-		if cm.Annotations == nil {
-			cm.Annotations = map[string]string{}
-		}
-		cm.Annotations[configTargetsAnnotation] = targetsText(targets)
-	}
+	setDerived(cm, configTargetsAnnotation, targetsText(targets))
+	setDerived(cm, configRoutesAnnotation, strings.Join(routes, ","))
+	setDerived(cm, configMisroutesAnnotation, strings.Join(crossed, ","))
 	return cm, nil
+}
+
+// setDerived keeps text, read from the values, as an annotation of the
+// cached copy. One the live object carries is not kwatch's, and goes.
+func setDerived(cm *corev1.ConfigMap, name, text string) {
+	delete(cm.Annotations, name)
+	if text == "" {
+		return
+	}
+	if cm.Annotations == nil {
+		cm.Annotations = map[string]string{}
+	}
+	cm.Annotations[name] = text
 }
 
 // SecretSchema describes Secrets by key names and value digests. The zero
@@ -207,6 +217,12 @@ func (s ConfigMapSchema) Describe(obj any) (Description, bool) {
 	setDataEdited(attrs, cm)
 	if text := cm.Annotations[configTargetsAnnotation]; text != "" {
 		attrs[AttrConfigTargets] = inventory.Text(text)
+	}
+	if text := cm.Annotations[configRoutesAnnotation]; text != "" {
+		attrs[AttrConfigRoutes] = inventory.Text(text)
+	}
+	if text := cm.Annotations[configMisroutesAnnotation]; text != "" {
+		attrs[AttrConfigMisroutes] = inventory.Text(text)
 	}
 	return Description{
 		ID: objectID(KindConfigMap, cm), UID: string(cm.UID),

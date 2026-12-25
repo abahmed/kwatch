@@ -1,6 +1,6 @@
 10:05:15 roll-up
 🟠 kwatch (prod-eu-1) found three new problems at the same time. Certificate shop-tls-1 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Certificate shop-tls-2 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Certificate shop-tls-3 in shop is not ready: "too many certificates (5) already issued for this exact set of identifiers in the last 168 hours: shop.example.com…". Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found three new problems at the same time.
+🟠 kwatch (prod-eu-1) found three new problems: certificate shop-tls-1 in shop, certificate shop-tls-2 in shop and certificate shop-tls-3 in shop.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
 |
 | **Problems**

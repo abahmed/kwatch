@@ -1,0 +1,12 @@
+{
+  "name": "external-database-refuses-a-new-release",
+  "description": "The only caller of a database outside the cluster is refused right after its own release.",
+  "root": "deployment/reports/builder",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "external-endpoint//db.example.com:5432",
+    "node//s1",
+    "node//s2"
+  ]
+}

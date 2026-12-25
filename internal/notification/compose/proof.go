@@ -242,6 +242,7 @@ func causeProofSentences(f caseFacts) []sentence {
 			item.Code == rootcause.ProofPartlyLoaded ||
 			item.Code == rootcause.ProofCallerWaits ||
 			item.Code == rootcause.ProofPortNotServed ||
+			item.Code == rootcause.ProofVolumeDenied ||
 			item.Code == rootcause.ProofCalleeReady {
 			// Why the changed setting fails: before the quoted error.
 			next.weight, next.extra = weightChange-0.01, true
@@ -275,6 +276,12 @@ func skipProof(f caseFacts, item rootcause.Proof, text string) bool {
 		// The line is the cause's own words, quoted by its sentence.
 		return true
 	case restatedByStartLead(f, item.Code):
+		return true
+	case (item.Code == rootcause.ProofDependentsFail ||
+		item.Code == rootcause.ProofFailedAfterChange) &&
+		(cause.Root.Kind == kube.KindCronJob ||
+			cause.Root.Kind == kube.KindJob):
+		// Nothing uses a job: these are its own runs.
 		return true
 	}
 	// The change sentence already says what changed.

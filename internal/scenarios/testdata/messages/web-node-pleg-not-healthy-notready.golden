@@ -1,0 +1,9 @@
+10:02:45 settled
+🔴 Node n1 (prod-eu-1) has not been ready for about two minutes. It reports "PLEG is not healthy: pleg was last seen active 3m0s ago". To check the node's conditions and recent events, run kubectl describe node n1
+🔴 Node n1 (prod-eu-1) has not been ready for about two minutes. It reports "PLEG is not healthy: pleg was last seen active 3m0s ago".
+| 🔴 Node n1 (**prod-eu-1**) has not been ready for about two minutes.
+| It reports `PLEG is not healthy: pleg was last seen active 3m0s ago`.
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```

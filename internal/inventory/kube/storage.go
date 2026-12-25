@@ -51,6 +51,9 @@ func (PVCSchema) Describe(obj any) (Description, bool) {
 			accessModes(pvc.Spec.AccessModes)),
 	}
 	setDeletion(attrs, pvc)
+	if created := pvc.CreationTimestamp; !created.IsZero() {
+		attrs[AttrCreated] = inventory.Time(created.Time)
+	}
 	setQuantity(attrs, AttrRequested,
 		pvc.Spec.Resources.Requests.Storage())
 	setQuantity(attrs, AttrCapacity, pvc.Status.Capacity.Storage())

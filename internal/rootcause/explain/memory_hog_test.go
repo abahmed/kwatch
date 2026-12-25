@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -41,6 +42,18 @@ func TestMemoryHogMovingBetweenNodesIsTheCause(t *testing.T) {
 			t.Fatalf("row = %s, want workload-exhausts-memory", c.Row)
 		}
 	}
+}
+
+// A workload that exhausts nodes usually has no memory limit. That risk
+// is no failure of its own and does not clear it.
+func TestMemoryHogWithoutAMemoryLimitIsTheCause(t *testing.T) {
+	f := newFixture(t)
+	nodes, hog := memoryHogCase(f)
+	f.findings[hog] = append(f.findings[hog], detection.Finding{
+		Entity: hog, Reason: reasons.RiskNoMemoryLimit, Advisory: true,
+		Health: failingH, Severity: detection.Info})
+
+	requireCause(t, f.explain(), nodes[1], hog.String())
 }
 
 func TestMemoryHogOnOneNodeLeavesTheNodeBlamed(t *testing.T) {

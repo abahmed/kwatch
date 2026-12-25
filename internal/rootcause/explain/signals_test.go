@@ -3,6 +3,8 @@ package explain
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/abahmed/kwatch/internal/detection"
 )
 
@@ -77,4 +79,14 @@ func TestNodeAgentSignalIgnoresKwatchSummary(t *testing.T) {
 	if blamesAgent(f, pods[0], agent) {
 		t.Fatal("a summary must not stand in for the error text")
 	}
+}
+
+// A refusal made because the authorizer did not answer says nothing
+// about the permissions of the account.
+func TestForbiddenNeedsAnAuthorizerThatAnswered(t *testing.T) {
+	refused := `pods is forbidden: User "system:serviceaccount:shop:api" ` +
+		`cannot list resource "pods" in API group ""`
+	assert.True(t, hasSignal(SignalForbidden, refused))
+	assert.False(t, hasSignal(SignalForbidden, refused+": Internal error "+
+		"occurred: authorization webhook: context deadline exceeded"))
 }

@@ -1,0 +1,20 @@
+10:02:15 settled
+🟠 backend in shop (prod-eu-1) keeps crashing. Likely cause: a port already in use (log: "panic: cannot bind to :9000: address already in use"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/backend -c app -n shop --previous
+🟠 backend in shop (prod-eu-1) keeps crashing. Likely cause: a port already in use (log: "panic: cannot bind to :9000: address already in use").
+| 🟠 **backend** in **shop** (**prod-eu-1**) keeps crashing.
+| Likely cause: a port already in use (log: `panic: cannot bind to :9000: address already in use`).
+| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/backend -c app -n shop --previous
+| ```
+10:07:15 settled
+🟠 api in shop (prod-eu-1) has no ready replicas (0 of 2). Cause not found yet: nothing outside it points to one. To see the object's state and events, run kubectl describe deployment api -n shop
+🟠 api in shop (prod-eu-1) has no ready replicas (0 of 2).
+| 🟠 **api** in **shop** (**prod-eu-1**) has no ready replicas (0 of 2).
+| Cause not found yet: nothing outside it points to one.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment api -n shop
+| ```

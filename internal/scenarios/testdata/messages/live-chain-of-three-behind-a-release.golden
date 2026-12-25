@@ -1,0 +1,16 @@
+10:06:15 settled
+🟠 db is failing in shop (prod-eu-1) after the 10:05 UTC release. kubectl changed the args to --cache-mb. It fails with "fatal: unknown flag --cache-mb". Services db, front and mid can't serve traffic. It runs a single replica. Fix: change args of container app in deployment/db (now --cache-mb).
+Related alerts: 3 services without endpoints
+Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/db -n shop --to-revision=1
+🟠 db is failing in shop (prod-eu-1) after the 10:05 UTC release.
+| 🟠 db is failing in **shop** (**prod-eu-1**) after the 10:05 UTC release.
+| kubectl changed the args to --cache-mb.
+| It fails with `fatal: unknown flag --cache-mb`.
+| Services db, **front** and **mid** can't serve traffic.
+| It runs a single replica.
+| Fix: change args of container app in deployment/db (now --cache-mb).
+| Related alerts: 3 services without endpoints
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/db -n shop --to-revision=1
+| ```

@@ -1,0 +1,14 @@
+{
+  "name": "new-workload-outside-dns-client-not-connected",
+  "description": "A new Deployment has dnsPolicy None with an outside name server; its client names nothing it failed to find.",
+  "root": "deployment/shop/front",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "cluster-dns//cluster-dns",
+    "service/shop/orders",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

@@ -29,6 +29,9 @@ func setSpecAttributes(attrs map[string]inventory.Value, pod *corev1.Pod) {
 	setSchedulingSpec(attrs, pod)
 	setPullSecrets(attrs, pod)
 	setHostPorts(attrs, pod)
+	if pod.Spec.HostNetwork {
+		attrs[AttrHostNetwork] = inventory.Bool(true)
+	}
 }
 
 // setPullSecrets records the pod's image pull Secret names.

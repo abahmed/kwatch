@@ -22,6 +22,10 @@ const decisionLogQueue = 4096
 // writer to drain after the engine stopped.
 const decisionLogShutdown = 5 * time.Second
 
+// gaugeRefresh is how often the open-incident gauge is recomputed
+// without a decision.
+const gaugeRefresh = 15 * time.Second
+
 // decisionLog writes audit entries and refreshes the open-incident gauge
 // off the decision loop. Both may be slow: the audit log is a file or
 // stream, and the gauge copies every incident.
@@ -29,6 +33,8 @@ type decisionLog struct {
 	write     func(audit.Entry)
 	registry  *metrics.Registry
 	incidents func() []incident.Incident
+	// gaugeEvery is the longest the gauge stays behind.
+	gaugeEvery time.Duration
 
 	entries chan audit.Entry
 	// refresh asks the worker to recompute the gauge.
@@ -46,10 +52,11 @@ func newDecisionLog(
 ) *decisionLog {
 	return &decisionLog{
 		write: write, registry: reg, incidents: incidents,
-		entries: make(chan audit.Entry, decisionLogQueue),
-		refresh: make(chan struct{}, 1),
-		stop:    make(chan struct{}),
-		done:    make(chan struct{}),
+		gaugeEvery: gaugeRefresh,
+		entries:    make(chan audit.Entry, decisionLogQueue),
+		refresh:    make(chan struct{}, 1),
+		stop:       make(chan struct{}),
+		done:       make(chan struct{}),
 	}
 }
 
@@ -82,11 +89,16 @@ func (p *pipelineBuild) recordAudit(entry audit.Entry) {
 // run writes queued entries until close, then drains what is left.
 func (l *decisionLog) run() {
 	defer close(l.done)
+	ticker := time.NewTicker(l.gaugeEvery)
+	defer ticker.Stop()
 	for {
 		select {
 		case entry := <-l.entries:
 			l.writeEntry(entry)
 		case <-l.refresh:
+			l.refreshGauge()
+		case <-ticker.C:
+			// Restored incidents and quiet closes make no decision.
 			l.refreshGauge()
 		case <-l.stop:
 			l.drain()

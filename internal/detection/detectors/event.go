@@ -40,6 +40,7 @@ func (Event) Detect(
 		if ctx.Now.After(deadline) || !note.Warning || !failing ||
 			overcomeAtStart(e, note) || partOfLivenessKill(ctx, e, note) ||
 			recoveredBefore(e, note) || jobCreateOvercome(ctx, e, note) ||
+			createOvercome(ctx, e, note) ||
 			bootNoise(ctx, e, note) ||
 			daemonNodeNoise(ctx, e, note) || staleNodeNote(e, note) ||
 			conflictNamesPod(ctx, note) {
@@ -171,7 +172,8 @@ var startReasons = map[string]bool{
 // after it, overcame it even if it is not ready now (its node may be
 // lost). A failure after that still counts.
 func overcomeAtStart(e inventory.Entity, note inventory.Note) bool {
-	if e.ID.Kind != kube.KindPod || !startReasons[note.Reason] {
+	if e.ID.Kind != kube.KindPod ||
+		!startReasons[note.Reason] && !startProbe(note) {
 		return false
 	}
 	started := timestamp(e, kube.AttrContainersStarted)
@@ -183,6 +185,13 @@ func overcomeAtStart(e inventory.Entity, note inventory.Note) bool {
 	}
 	readySince := timestamp(e, kube.AttrReadySince)
 	return !readySince.IsZero() && !readySince.Before(note.At)
+}
+
+// startProbe reports a startup or readiness check that failed: a pod that
+// is ready passed it since.
+func startProbe(note inventory.Note) bool {
+	return note.Reason == unhealthyEvent && note.Topic != "liveness" &&
+		note.Topic != ""
 }
 
 // bootReasons are the start-up events a node that has just joined

@@ -1,9 +1,10 @@
 10:11:00 material change
-🟠 service-a in shop (prod-eu-1) is failing because finalizer jobs.example.com/cleanup in jobs holds Terminating pods that keep their addresses in use. Both failing apps use it. Affected: runner in jobs.
+🟠 service-a in shop (prod-eu-1) is failing because finalizer jobs.example.com/cleanup in jobs holds Terminating pods that keep their addresses in use. Replicas that do not depend on it are healthy. Both failing apps use it. Affected: runner in jobs.
 Related alerts: 8 stuck deleting alerts
 To see the pods' state and events, run kubectl describe pods service-a- -n shop
 🟠 service-a in shop (prod-eu-1) is failing because finalizer jobs.example.com/cleanup in jobs holds Terminating pods that keep their addresses in use.
 | 🟠 **service-a** in **shop** (**prod-eu-1**) is failing because finalizer **jobs.example.com/cleanup** in **jobs** holds Terminating pods that keep their addresses in use.
+| Replicas that do not depend on it are healthy.
 | Both failing apps use it.
 | Affected: **runner** in **jobs**.
 | Related alerts: 8 stuck deleting alerts

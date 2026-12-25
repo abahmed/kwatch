@@ -1,0 +1,11 @@
+{
+  "name": "limit-range-minimum-above-maximum",
+  "description": "A LimitRange asks for a minimum above its maximum: no pod can satisfy it.",
+  "root": "limitrange/shop/bounds",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

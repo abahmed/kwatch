@@ -209,6 +209,7 @@ func TestBuildRequestBodyMessage(t *testing.T) {
 	var result teamsFlowPayload
 	err = json.Unmarshal(payload, &result)
 	assert.NoError(t, err)
+	assert.Equal(t, "message", result.Type)
 	assert.Equal(t, "New Alert", result.Title)
 	assert.Equal(t, "test message", result.Text)
 	assert.Len(t, result.Attachment, 1)

@@ -101,3 +101,31 @@ func TestServiceNameOfANamespaceIsInCluster(t *testing.T) {
 		t.Fatal("cache.example was read as a Service")
 	}
 }
+
+// A caller that names a Service of its own namespace by its bare name
+// blames it when it was deleted right before, and at no other time.
+func TestABareServiceNameCountsRightAfterItsDeletion(t *testing.T) {
+	for deletedAt, want := range map[int]string{
+		1: "service/shop/db", -8: "", 3: "",
+	} {
+		f := newFixture(t)
+		f.add(inventory.CoreID(kube.KindNamespace, "", "shop"))
+		db := inventory.CoreID(kube.KindService, "shop", "db")
+		f.changes[db] = append(f.changes[db], inventory.Change{
+			Entity: db, Deleted: true,
+			At: t0.Add(time.Duration(deletedAt) * time.Minute)})
+		pods := f.workload("shop", "api", 1)
+		f.failError(containerOf(pods[0]), detection.ModeCrashLoop,
+			"error: cannot connect to db:8080")
+		got := ""
+		for _, cause := range causes(f.explain()) {
+			if cause == "service/shop/db" {
+				got = cause
+			}
+		}
+		if got != want {
+			t.Errorf("deleted at %d: cause %q, want %q", deletedAt, got,
+				want)
+		}
+	}
+}

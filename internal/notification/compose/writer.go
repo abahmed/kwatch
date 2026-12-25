@@ -164,17 +164,21 @@ func (w Writer) opening(
 // noteSentences are the sentences of an announcement or an update.
 func noteSentences(d incident.Decision, f caseFacts) []sentence {
 	if d.Action == incident.Update {
-		return append(append(updateSentences(f),
+		told := append(append(updateSentences(f),
 			freshEvidenceSentences(f)...), completedChainSentences(f)...)
+		return append(told, lateProbeSentences(f, told)...)
 	}
 	lead := listedReturnLead(f)
 	if lead == nil {
 		lead = leadSentences(f)
 	}
-	return append(append(append(append(append(lead,
-		causedBySentences(f)...), alertFiredSentences(f)...),
-		confirmedSentences(f)...), writeAll(f, noteWriters)...),
+	told := append(append(append(append(append(lead,
+		explains(causedBySentences)(f)...), alertFiredSentences(f)...),
+		explains(confirmedSentences)(f)...), writeAll(f, noteWriters)...),
 		append(ackAnnouncedSentences(f), historySentences(f)...)...)
+	told = append(told, startOnlyLead(f)...)
+	told = append(told, probeAnswerSentences(f, told)...)
+	return append(told, eventSentences(f, told)...)
 }
 
 // status is the machine-readable status of an incident's message. It

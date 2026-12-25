@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-after-release",
+  "description": "A new image is rolled out and requests are slow from then on.",
+  "root": "deployment/shop/pricing",
+  "tier": "digest",
+  "maxMessages": 2
+}

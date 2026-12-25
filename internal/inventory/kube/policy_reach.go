@@ -47,8 +47,33 @@ func CallBlocked(
 	r inventory.Reader, caller, service inventory.EntityID, port int,
 ) (Block, bool) {
 	from, ok := podFactsOf(r, caller)
+	if !ok {
+		return Block{}, false
+	}
+	return callBlocked(r, from, service, port)
+}
+
+// CallBlockedAs is CallBlocked for the caller with the pod labels of
+// template, such as the release before the one it runs.
+func CallBlockedAs(
+	r inventory.Reader, caller inventory.EntityID,
+	template inventory.Entity, service inventory.EntityID, port int,
+) bool {
+	from, ok := podFactsOf(r, caller)
+	if !ok {
+		return false
+	}
+	from.labels = labelSet(entityText(template, AttrTemplateLabels))
+	_, blocked := callBlocked(r, from, service, port)
+	return blocked
+}
+
+func callBlocked(
+	r inventory.Reader, from podFacts, service inventory.EntityID,
+	port int,
+) (Block, bool) {
 	backends := backendPods(r, service)
-	if !ok || len(backends) == 0 {
+	if len(backends) == 0 {
 		return Block{}, false
 	}
 	targets := serviceTargets(r, service, port)
@@ -199,6 +224,9 @@ func sideBlocked(
 			}
 		}
 		ids = append(ids, p.id)
+	}
+	if ciliumAllows(r, pod, other, t, egress) {
+		return Block{}, false
 	}
 	return Block{Policies: ids, Egress: egress, Pod: pod.id}, true
 }

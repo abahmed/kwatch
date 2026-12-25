@@ -267,7 +267,8 @@ enforces, are in `docs/contributor-architecture.md`.
 | `internal/inventory` | Cluster model: entities, relations, observations, attributes, changes, notes. Knows nothing about Kubernetes; a leaf-like domain package |
 | `internal/inventory/kube` | Kubernetes plugins: informer sources, per-kind schemas and translators, dynamic and custom resources, kubelet stats, control-plane and active probes, log excerpts, `SourceAccess` |
 | `internal/inventory/kube/dynamicwatch` | Shared dynamic informer discovery, lifecycle, and cache-sync status |
-| `internal/storage` | bbolt state file: keyed and time-ordered collections, retention, schema version, epoch fencing |
+| `internal/storage` | bbolt state file: keyed and time-ordered collections, retention, schema version, epoch fencing, the change stream standbys copy |
+| `internal/replica` | the mutual TLS link between kwatch pods: the state copy and the requests a standby passes on |
 | `internal/detection` | Finding type, detector contract, registry, and the tracker that reports raised, changed, and cleared transitions |
 | `internal/detection/detectors` | Built-in Kubernetes detectors: pure functions of entity attributes and relations |
 | `internal/detection/reasons` | Stable finding reason codes shared by every layer (leaf) |
@@ -818,10 +819,11 @@ run the smallest focused package validation first.
 
 ## Production-grade guardrails
 
-Kwatch runs as one replica with the `Recreate` strategy; there is no standby
-and no self-failover. The Lease is a lock, not a failover mechanism: it stops
-two processes from writing the state volume at once, for example during a
-rollout. The epoch that fences the state file is a counter kept in the file
+Kwatch runs as one replica with the `Recreate` strategy. Pro can add standby
+replicas (`standby.replicas`, 0 by default; see "Standby replicas" in
+`docs/architecture.md`); without them there is no failover and the Lease is only
+a lock: it stops two processes from writing the state volume at once, for example
+during a rollout. The epoch that fences the state file is a counter kept in the file
 itself and claimed only by the state lock holder; it does not come from the
 Lease, so a deleted or recreated Lease cannot fence the new holder. The volume
 must be `ReadWriteOnce` block storage, because RWO attach exclusivity is what

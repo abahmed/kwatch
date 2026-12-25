@@ -76,6 +76,8 @@ type Sources struct {
 	// the failure was seen; the report shows them when the live read
 	// finds nothing (the pod is gone). Nil keeps none.
 	Kept func(pod inventory.EntityID, now time.Time) []kube.KeptLog
+	// Usual, when set, knows the errors healthy pods write too.
+	Usual *kube.UsualLines
 	// Readyz reads the API server's /readyz?verbose lines.
 	Readyz func(context.Context) ([]string, error)
 	// Now stamps when each check returned; nil leaves sections
@@ -84,6 +86,15 @@ type Sources struct {
 	// CloseCall checks one external endpoint, read-only, to settle a
 	// close call between two causes. Nil leaves the check out.
 	CloseCall func(ctx context.Context, endpoint string) kube.CloseCallResult
+	// ServicePath tests the way to a Service from kwatch's pod
+	// (kube.ServicePath). Nil leaves the check out.
+	ServicePath func(
+		ctx context.Context, service inventory.EntityID, port int,
+	) (kube.ServicePathResult, bool)
+	// Pages reads a pod's own metrics page, and Wait pauses between two
+	// readings. Nil leaves the application check out.
+	Pages PageRead
+	Wait  func(context.Context, time.Duration) error
 	// Metrics runs a range query on the metrics backend of the cluster
 	// (a Prometheus-compatible API). Nil leaves the metric checks out.
 	Metrics observe.RangeQuery

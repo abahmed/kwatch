@@ -19,7 +19,7 @@ var connectionDictionary = []string{"too many connections",
 	"code = unavailable", "statuscode.unavailable",
 	"code = deadlineexceeded", "all broker connections are down",
 	"broker transport failure", "can't connect to mysql server",
-	"could not connect to server", "econnrefused", "connection reset by peer"}
+	"could not connect to server", "connection reset by peer"}
 
 // configDictionary adds the parse errors of JSON, YAML, TOML and
 // environment settings in Java, Python, Node and .NET programs.

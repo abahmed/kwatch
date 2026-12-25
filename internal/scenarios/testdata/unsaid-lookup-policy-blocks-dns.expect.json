@@ -1,0 +1,15 @@
+{
+  "name": "unsaid-lookup-policy-blocks-dns",
+  "description": "A new egress policy lets api reach db only, not the cluster DNS; it crashes with \"bad address\".",
+  "root": "networkpolicy/shop/api-egress",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "deployment/shop/db",
+    "service/shop/db",
+    "deployment/kube-system/coredns",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

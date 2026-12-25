@@ -197,3 +197,24 @@ func TestDeprecatedAPIsClearOnlyAfterTheyStayMissing(t *testing.T) {
 	assert.Equal(t, inventory.Gone, got[0].Kind)
 	assert.Empty(t, p.deprecatedSeen)
 }
+
+func TestAClaimRefusalIsSeenWhenItsCountRises(t *testing.T) {
+	p := NewProber(ProbeConfig{})
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	round := func(claims, pods int) inventory.Value {
+		attrs := map[string]inventory.Value{}
+		now = now.Add(30 * time.Second)
+		p.serverRates([]byte(fmt.Sprintf("process_start_time_seconds 1\n"+
+			"apiserver_request_total{code=\"403\",verb=\"POST\","+
+			"resource=\"persistentvolumeclaims\"} %d\n"+
+			"apiserver_request_total{code=\"403\",verb=\"POST\","+
+			"resource=\"pods\"} %d\n", claims, pods)), attrs, now)
+		return attrs[AttrClaimRefusedAt]
+	}
+	none := inventory.Value{}
+	assert.Equal(t, none, round(3, 3), "refused before kwatch looked")
+	assert.Equal(t, none, round(3, 9), "refused pods are not claims")
+	at := now.Add(30 * time.Second)
+	assert.True(t, at.Equal(round(4, 9).AsTime()))
+	assert.True(t, at.Equal(round(4, 9).AsTime()), "it is remembered")
+}

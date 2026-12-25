@@ -2,6 +2,7 @@ package kube
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 	"testing"
@@ -184,8 +185,11 @@ func TestTrimPodDropsWhatNothingReads(t *testing.T) {
 			t.Errorf("env %s should be dropped", e.Name)
 		}
 	}
-	if len(app.VolumeMounts) != 1 {
-		t.Errorf("mounts = %+v, want only the sub-path mount", app.VolumeMounts)
+	want := []corev1.VolumeMount{{Name: "cfg", SubPath: "one"},
+		{Name: "data", MountPath: "/data"}}
+	if !reflect.DeepEqual(app.VolumeMounts, want) {
+		t.Errorf("mounts = %+v, want the sub-path and the claim's mount",
+			app.VolumeMounts)
 	}
 	for _, v := range p.Spec.Volumes {
 		if v.EmptyDir != nil || v.HostPath != nil {

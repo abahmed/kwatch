@@ -2,7 +2,7 @@
 🟠 worker in service-c (prod-eu-1) cannot pull its image. Cause not found yet: its node and registry are healthy and unchanged. Image registry.example/worker:v2.1O does not exist: registry.example answers "not found".
 Related alerts: 2 not-ready pods
 To see why the container cannot start, run kubectl describe pods worker- -n service-c
-🟠 worker in service-c (prod-eu-1) cannot pull its image.
+🟠 worker in service-c (prod-eu-1) cannot pull its image. Image registry.example/worker:v2.1O does not exist: registry.example answers "not found".
 | 🟠 **worker** in **service-c** (**prod-eu-1**) cannot pull its image.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | Image registry.example/worker:v2.1O does not exist: registry.example answers `not found`.

@@ -1,0 +1,11 @@
+{
+  "name": "store-read-only-replica-healthy",
+  "description": "A read-only replica serves reads; nothing fails.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "quiet": true,
+  "tail": "10m0s"
+}

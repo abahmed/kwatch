@@ -2,7 +2,10 @@ package explain
 
 import (
 	"encoding/json"
+	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -77,6 +80,14 @@ var schedulerNamesRowCases = []rowCase{
 				"unschedulable, 2 Insufficient cpu.")
 			return pod
 		}},
+	{row: RuleSchedulerNamesDownNode, want: "node//n3",
+		build: func(f *fixture) inventory.EntityID {
+			node := f.nodes("zone-a", "n3")[0]
+			downWithRoom(f, node, nil)
+			pod := f.workload("shop", "service-a", 1)[0]
+			pendingWith(f, pod, unreachableVerdict)
+			return pod
+		}},
 	{row: "scheduler-names-scarce-node", want: "node//n2",
 		build: func(f *fixture) inventory.EntityID {
 			node := f.nodes("zone-a", "n2")[0]
@@ -105,4 +116,21 @@ var schedulerNamesRowCases = []rowCase{
 				"didn't match pod affinity rules.")
 			return pod
 		}},
+}
+
+// A control-plane node is often cordoned for good: its cordon did not
+// take the place of a pod that asks for more than the workers have.
+func TestCordonOfAControlPlaneNodeIsNotTheCause(t *testing.T) {
+	for _, label := range []string{"kubernetes.io/role=master",
+		"node-role.kubernetes.io/control-plane="} {
+		f := newFixture(t)
+		node := f.nodes("zone-a", "n3")[0]
+		cordonWithRoom(f, node, 2)
+		f.attrs(node, map[string]inventory.Value{
+			kube.AttrNodeLabels: inventory.Text(label)})
+		pod := f.workload("shop", "service-a", 1)[0]
+		pendingWith(f, pod, "0/3 nodes are available: 1 node(s) were "+
+			"unschedulable, 2 Insufficient cpu.")
+		assert.NotContains(t, causes(f.explain()), node.String(), label)
+	}
 }

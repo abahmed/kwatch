@@ -16,6 +16,7 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	deliveryapi "github.com/abahmed/kwatch/internal/delivery/api"
 	"github.com/abahmed/kwatch/internal/delivery/transport"
+	"github.com/abahmed/kwatch/internal/provider/catalog"
 )
 
 type providerEntry struct {
@@ -69,6 +70,8 @@ type Manager struct {
 	restored []deliverJob
 	// outboxSick is told when the outbox writer keeps failing.
 	outboxSick func(bool)
+	// barrier, when set, holds a send until a standby knows of it.
+	barrier Barrier
 	// handoff holds, per provider, the job a worker was delivering when
 	// its context ended. Stop sends these first.
 	handoff map[string][]deliverJob
@@ -265,7 +268,7 @@ func buildProviderEntry(
 	name := strings.ToLower(provider.Name)
 	var instance Provider
 	if factory != nil {
-		instance = factory(name, provider.Settings, providerContext)
+		instance = factory(catalog.TypeOf(name), provider.Settings, providerContext)
 	}
 	if isNilProvider(instance) {
 		// A constructor returns nil when a required setting is missing
@@ -279,6 +282,7 @@ func buildProviderEntry(
 		}
 		return nil, fmt.Errorf("unknown alert provider %q", provider.Name)
 	}
+	warnPlainHTTP(name, provider.Settings)
 	return &providerEntry{
 		catalogName: name, provider: instance, routes: provider.Routes,
 		retry:        retryConfigFromRuntime(provider.Retry),
@@ -298,7 +302,7 @@ func logMissingFallbacks(entries []providerEntry) {
 		}
 		klog.InfoS(
 			"fallback provider not found, skipping",
-			"provider", entries[i].provider.Name(),
+			"provider", entries[i].label(),
 			"fallback", fallback,
 		)
 	}
@@ -377,7 +381,7 @@ func pacerNames(items []providerEntry) map[string]struct{} {
 	names := make(map[string]struct{}, 2*len(items))
 	for _, item := range items {
 		names[item.lookupName()] = struct{}{}
-		names[item.provider.Name()] = struct{}{}
+		names[item.label()] = struct{}{}
 	}
 	return names
 }

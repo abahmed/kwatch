@@ -96,6 +96,9 @@ func (c check) run(
 	if c.summary != nil {
 		r := c.summary(ctx, s, p)
 		own := sectionOf(c, r, ctx.Err())
+		if c.silent && len(own.Facts) == 0 {
+			return r, nil
+		}
 		if c.read != nil {
 			for _, extra := range c.read(ctx, s, p) {
 				own.Facts = append(own.Facts, extra.Facts...)

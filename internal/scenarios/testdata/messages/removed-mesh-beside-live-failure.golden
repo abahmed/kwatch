@@ -1,6 +1,6 @@
 10:02:15 settled
 🟠 mesh-gateway in mesh-system (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: listener failed". Its last run lasted ten seconds; five restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/mesh-gateway -c app -n mesh-system --previous
-🟠 mesh-gateway in mesh-system (prod-eu-1) keeps crashing.
+🟠 mesh-gateway in mesh-system (prod-eu-1) keeps crashing. It fails with "panic: listener failed".
 | 🟠 **mesh-gateway** in **mesh-system** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `panic: listener failed`.

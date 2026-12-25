@@ -1,0 +1,12 @@
+{
+  "name": "live-port-renamed-by-release",
+  "description": "A release of db renames the port its Service targets; the endpoints stay ready with no port and callers time out.",
+  "root": "service/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

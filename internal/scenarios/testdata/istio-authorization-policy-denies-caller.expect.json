@@ -1,0 +1,11 @@
+{
+  "name": "istio-authorization-policy-denies-caller",
+  "description": "An Istio AuthorizationPolicy that admits only the admin account is created; web crashes on 403 RBAC.",
+  "root": "authorizationpolicy.security.istio.io/shop/payments-callers",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/payments",
+    "node//n1"
+  ]
+}

@@ -32,6 +32,9 @@ const (
 	// FactProbeLog is the last line naming a failure in the current log
 	// of a running container whose probe gets an HTTP error status.
 	FactProbeLog = "probe.log"
+	// FactQueue is how many messages wait in a queue the workload is
+	// tied to, read from the metrics backend.
+	FactQueue = "queue"
 )
 
 // Fact is one fact an investigation found about an incident, such

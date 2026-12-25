@@ -123,5 +123,6 @@ const (
 	whyCauseEvidence  = "new evidence"
 	whyCauseRecovered = "the earlier cause recovered"
 	whyCauseStale     = "newer evidence contradicts it"
+	whyCauseOutlived  = "it recovered long ago and this still fails"
 	whyCauseRefuted   = "the change it blamed was ruled out"
 )

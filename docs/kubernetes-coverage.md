@@ -100,7 +100,7 @@ kwatch reads these tools when they are installed, as evidence for its own incide
 | Tool | API group | What kwatch reads |
 |:--|:--|:--|
 | Argo CD | argoproj.io | the workloads each application manages; the commits each application deployed; whether each application is failing |
-| Argo Rollouts | argoproj.io | whether each rollout is failing |
+| Argo Rollouts | argoproj.io | whether each rollout is failing; whether each analysisrun is failing |
 | AWS Controllers for Kubernetes | services.k8s.aws | the secret or configmap each fieldexport makes |
 | cert-manager | cert-manager.io | the secret each certificate makes |
 | Chaos Mesh | chaos-mesh.org | the pods each chaos experiment acts on |
@@ -115,6 +115,8 @@ kwatch reads these tools when they are installed, as evidence for its own incide
 | Flux (HelmRelease) | helm.toolkit.fluxcd.io | the Helm release each helmrelease installs; the source each helmrelease reads; the chart versions each helmrelease deployed |
 | Flux (Kustomization) | kustomize.toolkit.fluxcd.io | the commits each kustomization deployed |
 | Flux (sources) | source.toolkit.fluxcd.io | the repository each gitrepository names |
+| Karpenter | karpenter.sh | whether each nodepool is failing; whether each nodeclaim is failing |
+| KEDA | keda.sh | whether each scaledobject is failing; whether each scaledjob is failing |
 | Kyverno | kyverno.io | the policy its refusals name |
 | Longhorn | longhorn.io | whether each volume is failing |
 | MongoDB Community Operator | mongodbcommunity.mongodb.com | whether each mongodbcommunity is failing |
@@ -165,6 +167,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Cluster.VersionSkew | degraded | `ClusterVersionSkew` | `version_skew` |
 | Completed | varies | `Completed`, `PodCompleted` | - |
 | Condition | varies | `ConditionFailure` | - |
+| Config.ServiceAddress | varies | `ServiceAddressWrong` | - |
 | CrashLoop | failing | `CrashLoopBackOff` | `container`, `container_crashloop_run` |
 | CrashLoop.Liveness | failing | `LivenessKilled` | `container_liveness` |
 | CreateError | failing | `CreateContainerError` | `container` |
@@ -185,7 +188,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Error | varies | `Error` | `container`, `exit_codes` |
 | ErrorBurst | degraded | `LogErrorBurst` | `log_errors` |
 | Etcd.Large | degraded | `EtcdDatabaseLarge` | `control_plane_storage` |
-| Evicted | varies | `Evicted` | `pod_failed` |
+| Evicted | varies | `Evicted` | `pod_evicted_clean`, `pod_failed` |
 | Evicting | degraded | `NodeEvicting` | `kubelet_health` |
 | Exit.Aborted | varies | `ContainerExitAborted` | `exit_codes` |
 | Exit.BusError | varies | `ContainerExitBusError` | `exit_codes` |
@@ -203,7 +206,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | HelmRelease.Stuck | varies | `HelmReleaseStuck` | `helm_release` |
 | Hook.PostStart | failing | `PostStartHookError` | `container` |
 | Hook.PreStart | failing | `PreStartHookError` | `container` |
-| ImageDrift | degraded | `ImageDigestDrift` | `image_drift` |
+| ImageDrift | varies | `ImageDigestDrift` | `image_drift` |
 | ImagePull | failing | `ErrImagePull`, `ImagePullBackOff` | `container` |
 | ImagePull.Inspect | failing | `ImageInspectError` | `container` |
 | ImagePull.InvalidName | failing | `InvalidImageName` | `container` |
@@ -226,6 +229,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | JobFailed.Deadline | varies | `JobDeadlineExceeded` | `workload` |
 | JobRunningLong | degraded | `JobRunningLong` | `job_runtime` |
 | Killed.GracePeriod | degraded | `PodKilledAtGrace` | `pod_grace_kill` |
+| KubeProxy | degraded | `KubeProxyFailing` | `node_proxy` |
 | Kubelet.Unreachable | degraded | `KubeletUnreachable` | `kubelet_health` |
 | Kwatch.NetworkRestricted | degraded | `KwatchNetworkRestricted` | `active_probe` |
 | Latency.APIServer | degraded | `APIServerLatency` | `controlplane` |
@@ -256,11 +260,12 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | NotReady.Never | varies | `WorkloadNeverReady` | `workload_never_ready` |
 | NotReconciling | degraded | `CustomResourceFailure`, `GenerationLagging` | `custom`, `generic` |
 | NotScheduling | degraded | `CronJobNotScheduled` | `schedule` |
-| OOMKilled | failing | `OOMKILLED`, `OOMKilled` | `container`, `container_crashloop_run` |
+| OOMKilled | failing | `OOMKILLED`, `OOMKilled` | `container`, `container_crashloop_run`, `container_memory_repeat` |
 | PIDPressure | varies | `PIDPressure` | `condition_rules` |
 | PLEGSlow | degraded | `NodePLEGSlow` | `kubelet_health` |
 | PausedEdit | degraded | `DeploymentPausedEdit` | `workload_paused` |
 | Pending | degraded | `PhasePending`, `PodPending` | `generic`, `pod` |
+| Pending.ImagePull | varies | `ImagePullSlow` | `pod` |
 | Pod.BlocksDrain | degraded | `PodBlocksDrain` | `pod_drain_blocked` |
 | PortMismatch | failing | `IngressBackendPortMissing`, `ServicePortMismatch` | `ingress_ports`, `service_ports` |
 | Preempted | degraded | `PodPreempted` | `pod_preempted` |
@@ -275,10 +280,13 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Reference.RuntimeClassMissing | varies | `RuntimeClassMissing` | `config`, `references` |
 | ReleaseRegression | degraded | `ReleaseRegression` | `release_watch` |
 | ReplicaFailure | varies | `DeploymentReplicaFailure`, `ReplicaSetFailure` | `condition_rules` |
+| RequestsFailing | varies | `GatewayRequestsFailing` | - |
+| RequestsSlow | varies | `ServiceSlow`, `ServiceSlowUnexplained` | - |
 | Resize.Deferred | degraded | `PodResizeDeferred` | `condition_rules` |
 | Resize.Error | degraded | `PodResizeError` | `condition_rules` |
 | Resize.Infeasible | degraded | `PodResizeInfeasible` | `condition_rules` |
 | Resolution.Servfail | varies | `CoreDNSServfail` | `controlplane` |
+| Resolution.Slow | degraded | `CoreDNSSlow` | `dns_answers` |
 | Restarting | degraded | `HighRestartCount` | `container` |
 | Risk | varies | `Risk.` | - |
 | Risk.MutableImageTag | varies | `Risk.MutableImageTag` | `risk` |
@@ -305,6 +313,8 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | SchedulingGated | degraded | `SchedulingGated` | `pod` |
 | SharedBackendErrors | degraded | `SharedServiceErrors` | `log_shared_service` |
 | SnapshotFailed | varies | `VolumeSnapshotFailure` | `custom` |
+| Stalled.Disk | varies | `ContainerDiskStalled` | - |
+| Stalled.Memory | varies | `ContainerMemoryStalled` | - |
 | StatusUnknown | degraded | `PodStatusUnknown` | `pod` |
 | Storage.ObjectsHigh | degraded | `StorageObjectsHigh` | `control_plane_storage` |
 | StuckDeleting | degraded | `NamespaceStuckTerminating`, `NodeStuckTerminating`, `PodStuckTerminating`, `StuckDeleting` | `generic`, `namespace_stuck`, `node`, `pod` |

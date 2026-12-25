@@ -43,3 +43,15 @@ func TestCauseMemoryHoldDueIgnoresTheCauseToldAlready(t *testing.T) {
 	_, ok = c.holdDue()
 	assert.True(t, ok)
 }
+
+// One change found guilty by another rule is not told again.
+func TestOneChangeIsOneCause(t *testing.T) {
+	told := "liveness-kills;deployment/shop/api;;livenessProbe"
+	assert.True(t, blamesSameChange(told,
+		"probe-wrong-protocol;deployment/shop/api;;livenessProbe"))
+	assert.False(t, blamesSameChange(told,
+		"own-change;deployment/shop/api;;image"))
+	assert.False(t, blamesSameChange("a;deployment/shop/api;;",
+		"b;deployment/shop/api;;"))
+	assert.False(t, blamesSameChange("", ""))
+}

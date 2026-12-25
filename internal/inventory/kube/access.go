@@ -53,6 +53,9 @@ func SourceAccess() []Access {
 		// nodes/metrics. nodes/proxy is not needed.
 		Access{Resource: Resource{Name: "nodes/stats"}, Verb: "get"},
 		Access{Resource: Resource{Name: "nodes/metrics"}, Verb: "get"},
+		// Usage from metrics-server, when a kubelet cannot be read.
+		Access{Resource: Resource{Group: "metrics.k8s.io",
+			Name: "pods"}, Verb: "list"},
 		// Investigation reads a short log excerpt for announcements.
 		Access{Resource: Resource{Name: "pods/log"}, Verb: "get"},
 		Access{NonResourceURL: "/readyz", Verb: "get"},

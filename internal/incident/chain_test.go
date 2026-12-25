@@ -10,6 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // chainRig announces an incident of two pods of deployment service-a, which a
@@ -116,6 +117,29 @@ func TestExplanationLapsedKeepsAFindingWhileTheRootFails(t *testing.T) {
 		Symptom: true}
 	assert.False(t, m.explanationLapsed("old", none, placement{}),
 		"a symptom is not the root failing")
+}
+
+// A change is weighed for a window only, and what changed never fails
+// itself. Once it is older than that, its incident keeps it as the cause;
+// a young change that explains nothing any more was refuted.
+func TestExplanationLapsedKeepsAChangeThatGrewOld(t *testing.T) {
+	m := NewManager(Config{}, nil)
+	binding := entity(kube.KindRoleBinding, "config-reader")
+	m.incidents["old"] = &Incident{ID: "old", Root: binding, State: Open,
+		Members: map[detection.Key]detection.Finding{},
+		Cause: &rootcause.CauseRecord{Root: binding,
+			Change: &inventory.Change{Entity: binding, At: at(0),
+				Deleted: true}}}
+
+	m.latest = at(10 * time.Minute)
+	assert.False(t, m.explanationLapsed("old", detection.Finding{},
+		placement{}), "a change still weighed was refuted")
+	m.latest = at(explain.DefaultWindow + time.Minute)
+	assert.True(t, m.explanationLapsed("old", detection.Finding{},
+		placement{}))
+	assert.False(t, m.explanationLapsed("old", detection.Finding{},
+		placement{cause: &rootcause.CauseRecord{}}),
+		"a real new cause is a revision")
 }
 
 // A quiet supersede sends no decision, but it is still a resolve: the

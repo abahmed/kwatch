@@ -13,7 +13,8 @@ import (
 // lack of capacity (priority and fairness) while controllers fall behind.
 func apiThrottlingScenarios() []scenario {
 	return []scenario{apiServerThrottlingStallsControllers(),
-		throttledClientOwnRollout(), throttleBlipClientsRecover()}
+		throttledClientOwnRollout(), throttleBlipClientsRecover(),
+		leadersLostTogether(), oneLeaderLost()}
 }
 
 // apiServerThrottlingStallsControllers: priority and fairness rejects

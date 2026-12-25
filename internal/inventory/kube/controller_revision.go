@@ -60,7 +60,7 @@ func revisionTransform(obj any) (any, error) {
 }
 
 // ControllerRevisionSchema describes ControllerRevisions: the workload
-// that owns each and its revision number (AttrRevision).
+// that owns each, its revision number (AttrRevision) and when it was made.
 type ControllerRevisionSchema struct{}
 
 // Kind implements Schema.
@@ -84,6 +84,9 @@ func (ControllerRevisionSchema) Describe(obj any) (Description, bool) {
 	if revision > 0 {
 		attrs[AttrRevision] = inventory.Text(
 			strconv.FormatInt(revision, 10))
+	}
+	if created := meta.GetCreationTimestamp(); !created.IsZero() {
+		attrs[AttrCreated] = inventory.Time(created.Time)
 	}
 	rel := relations{}
 	rel.add(inventory.OwnedBy, ownerIDs(meta)...)

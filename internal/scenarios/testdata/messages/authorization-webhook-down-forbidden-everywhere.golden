@@ -1,6 +1,6 @@
 10:11:15 roll-up
-🟠 kwatch (prod-eu-1) found three new problems at the same time. operator in media keeps crashing. operator in service-c keeps crashing. operator in shop keeps crashing. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found three new problems at the same time.
+🟠 kwatch (prod-eu-1) found three new problems at the same time. operator in media keeps crashing: "pods is forbidden: User "system:serviceaccount:operator" cannot list resource "pods" in API group "": Internal error…". operator in service-c keeps crashing: "pods is forbidden: User "system:serviceaccount:operator" cannot list resource "pods" in API group "": Internal error…". operator in shop keeps crashing: "pods is forbidden: User "system:serviceaccount:operator" cannot list resource "pods" in API group "": Internal error…". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found three new problems: operator in media, operator in service-c and operator in shop.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
 |
 | **Problems**

@@ -12,17 +12,18 @@ To check the node's conditions and recent events, run kubectl describe node n2
 | kubectl describe node n2
 | ```
 10:06:15 settled
-🟠 api in shop (prod-eu-1): the new version (api:2.0) can't start (it stops at start with "panic: assignment to entry in nil map"); the previous version (api:1.0) is still serving. Its last run lasted ten seconds. Fix: change the image of container app in deployment/api. To see the rollout state, run kubectl rollout status deployment/api -n shop
-Proof: all 3 replicas fail, on 3 nodes.
+🟠 api in shop (prod-eu-1): the new version (api:2.0) can't start (it stops at start with "panic: assignment to entry in nil map"); the previous version (api:1.0) is still serving. Only change in revision 2: image registry.example.com/api:1.0 → registry.example.com/api:2.0; pods crash-looping since. Its last run lasted ten seconds. Fix: change the image of container app in deployment/api. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+Proof: all 3 replicas fail, on 3 nodes; the previous revision ran healthy for 65 minutes before the change.
 🟠 api in shop (prod-eu-1): the new version (api:2.0) can't start; the previous version (api:1.0) is still serving.
 | 🟠 **api** in **shop** (**prod-eu-1**): the new version (api:2.0) can't start (it stops at start with `panic: assignment to entry in nil map`); the previous version (api:1.0) is still serving.
+| Only change in revision 2: image registry.example.com/api:1.0 → registry.example.com/api:2.0; pods crash-looping since.
 | Its last run lasted ten seconds.
 | Fix: change the image of container app in deployment/api.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
-| *Proof: all 3 replicas fail, on 3 nodes.*
+| *Proof: all 3 replicas fail, on 3 nodes; the previous revision ran healthy for 65 minutes before the change.*
 10:07:30 healthy for 3m0s
 ✅ Node n2 (prod-eu-1) is ready again. It was down for less than a minute.
 ✅ Node n2 (prod-eu-1) is ready again.

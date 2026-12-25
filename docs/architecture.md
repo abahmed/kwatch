@@ -463,11 +463,41 @@ a rollout or a node move. The state file is fenced by its own epoch counter,
 which only the state lock holder claims. The application supervisor starts
 the components when the pod holds the state lock and stops them when it is
 lost. A required component that fails or stalls removes readiness and the pod
-restarts. There is no second replica and no self-failover: if the pod or its
+restarts. By default there is no second replica and no failover: if the pod or its
 node fails, Kubernetes restarts it and kwatch resumes from the volume. The
 lock is still needed with one replica, because an old pod on a node cut off
 from the network can run beside its replacement for a while; see
 [Production operations](./production-operations.md#operating-model).
+
+## Standby replicas
+
+`standby.replicas` in the chart adds standbys (Pro) beside the first pod: a
+StatefulSet, each pod with its own volume.
+
+- **One pod decides.** The Lease holder, the primary, watches the cluster,
+  decides and sends. A standby reads only the Lease from the API server.
+- **What is copied.** Every write to the primary's state file is numbered and
+  sent to the standbys as it was made: puts, deletes and sequences, never
+  decisions to repeat. A new standby first gets the whole file and a checksum.
+- **Who takes over.** The Lease carries the primary's address and its term. A
+  standby that has everything may take a free Lease at once. One that lacks
+  the newest changes leaves it to a better one for a minute, and one that has
+  nothing for ten, then leads and logs what may be missing. A new primary's
+  term is above every earlier one, and changes of an older term are refused.
+- **Before a send.** The outbox record is on the primary's disk and on one
+  standby's, or a second has passed; `kwatch_delivery_unconfirmed_total`
+  counts the latter. Delivery stays at least once.
+- **A planned stop.** The primary leaves once a standby has everything. A
+  stopping standby stays if nobody leads, takes over, and leaves when a new
+  pod has caught up. `standby.handoverSeconds` bounds the wait.
+- **A pod that comes back** follows the new primary and takes its state.
+  Changes it had not passed on before it failed are dropped. There is no
+  automatic switch back.
+- **The dashboard and the Alertmanager receiver** answer on every pod: a
+  standby passes requests on to the primary with the client's address.
+
+The pods talk over one port with mutual TLS. Each makes its own certificate
+from a private CA in the `kwatch-replica-ca` Secret.
 
 ## Delivery guarantee
 

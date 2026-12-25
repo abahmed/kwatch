@@ -1,0 +1,13 @@
+{
+  "name": "store-full-is-not-the-one-called",
+  "description": "The callers name another database's Service; the full one is not theirs.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "statefulset/shop/orders-db"
+  ],
+  "tail": "10m0s"
+}

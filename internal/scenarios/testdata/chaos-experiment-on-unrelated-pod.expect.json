@@ -1,0 +1,14 @@
+{
+  "name": "chaos-experiment-on-unrelated-pod",
+  "description": "A release points the cart at a wrong port while a chaos experiment acts on an unrelated pod.",
+  "root": "deployment/shop/cart",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "networkchaos.chaos-mesh.org/shop/search-delay",
+    "deployment/shop/store",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

@@ -1,6 +1,8 @@
 package compose
 
 import (
+	"strings"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -33,7 +35,7 @@ func movedLead(f caseFacts) string {
 		return "Moved: this is now part of the incident of workloads " +
 			"failing with the same error" + f.clusterTag() + "."
 	}
-	return "Moved: this is now part of the " + shortName(p.SupersededRoot) +
+	return "Moved: this is now part of " + theShortName(p.SupersededRoot) +
 		movedNoun(p.Mode) + movedPlace(p.SupersededRoot) +
 		f.clusterTag() + "."
 }
@@ -95,6 +97,12 @@ func leftPart(f caseFacts) string {
 		return "the incident of workloads failing with the same error" +
 			f.clusterTag()
 	}
-	return "the " + shortName(from) + " incident" + movedPlace(from) +
+	return theShortName(from) + " incident" + movedPlace(from) +
 		f.clusterTag()
+}
+
+// theShortName is the short name after "the", which some short names,
+// such as "the Kubernetes API", already begin with.
+func theShortName(id inventory.EntityID) string {
+	return "the " + strings.TrimPrefix(shortName(id), "the ")
 }

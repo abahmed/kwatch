@@ -60,6 +60,7 @@ var placeRules = []placeRule{
 	{RuleConfigMissingOrChanged, Snapshot.missingRefPlace},
 	{"used-missing", Snapshot.missingRefPlace},
 	{"scheduler-capacity", Snapshot.schedulingPlace},
+	{RuleCalledServiceBackendAtZero, Snapshot.replicasPlace},
 	{"quota-exhausted", Snapshot.quotaPlace},
 	{"certificate-expired", Snapshot.certificatePlace},
 }

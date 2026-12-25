@@ -70,6 +70,8 @@ apps	replicasets	list			false
 apps	replicasets	watch			false
 apps	statefulsets	list			false
 apps	statefulsets	watch			false
+argoproj.io	analysisruns	list			false
+argoproj.io	analysisruns	watch			false
 argoproj.io	applications	list			false
 argoproj.io	applications	watch			false
 argoproj.io	rollouts	list			false
@@ -111,6 +113,10 @@ chaos-mesh.org	stresschaos	list			false
 chaos-mesh.org	stresschaos	watch			false
 chaos-mesh.org	timechaos	list			false
 chaos-mesh.org	timechaos	watch			false
+cilium.io	ciliumclusterwidenetworkpolicies	list			false
+cilium.io	ciliumclusterwidenetworkpolicies	watch			false
+cilium.io	ciliumnetworkpolicies	list			false
+cilium.io	ciliumnetworkpolicies	watch			false
 coordination.k8s.io	leases	create	kwatch		true
 coordination.k8s.io	leases	get	kube-system	kube-controller-manager	false
 coordination.k8s.io	leases	get	kube-system	kube-scheduler	false
@@ -160,6 +166,18 @@ iam.cnrm.cloud.google.com	iamserviceaccountkeys	list			false
 iam.cnrm.cloud.google.com	iamserviceaccountkeys	watch			false
 infra.contrib.fluxcd.io	terraforms	list			false
 infra.contrib.fluxcd.io	terraforms	watch			false
+karpenter.azure.com	aksnodeclasses	list			false
+karpenter.azure.com	aksnodeclasses	watch			false
+karpenter.k8s.aws	ec2nodeclasses	list			false
+karpenter.k8s.aws	ec2nodeclasses	watch			false
+karpenter.sh	nodeclaims	list			false
+karpenter.sh	nodeclaims	watch			false
+karpenter.sh	nodepools	list			false
+karpenter.sh	nodepools	watch			false
+keda.sh	scaledjobs	list			false
+keda.sh	scaledjobs	watch			false
+keda.sh	scaledobjects	list			false
+keda.sh	scaledobjects	watch			false
 kibana.k8s.elastic.co	kibanas	list			false
 kibana.k8s.elastic.co	kibanas	watch			false
 kustomize.toolkit.fluxcd.io	kustomizations	list			false
@@ -172,6 +190,7 @@ kyverno.io	policies	list			false
 kyverno.io	policies	watch			false
 longhorn.io	volumes	list			false
 longhorn.io	volumes	watch			false
+metrics.k8s.io	pods	list			false
 mongodbcommunity.mongodb.com	mongodbcommunity	list			false
 mongodbcommunity.mongodb.com	mongodbcommunity	watch			false
 networking.k8s.io	ingressclasses	list			false
@@ -188,6 +207,16 @@ policies.kyverno.io	validatingpolicies	list			false
 policies.kyverno.io	validatingpolicies	watch			false
 policy	poddisruptionbudgets	list			false
 policy	poddisruptionbudgets	watch			false
+policy.linkerd.io	authorizationpolicies	list			false
+policy.linkerd.io	authorizationpolicies	watch			false
+policy.linkerd.io	meshtlsauthentications	list			false
+policy.linkerd.io	meshtlsauthentications	watch			false
+policy.linkerd.io	networkauthentications	list			false
+policy.linkerd.io	networkauthentications	watch			false
+policy.linkerd.io	serverauthorizations	list			false
+policy.linkerd.io	serverauthorizations	watch			false
+policy.linkerd.io	servers	list			false
+policy.linkerd.io	servers	watch			false
 postgresql.cnpg.io	clusters	list			false
 postgresql.cnpg.io	clusters	watch			false
 projectcontour.io	httpproxies	list			false
@@ -216,6 +245,8 @@ secrets.hashicorp.com	vaultpkisecrets	list			false
 secrets.hashicorp.com	vaultpkisecrets	watch			false
 secrets.hashicorp.com	vaultstaticsecrets	list			false
 secrets.hashicorp.com	vaultstaticsecrets	watch			false
+security.istio.io	authorizationpolicies	list			false
+security.istio.io	authorizationpolicies	watch			false
 services.k8s.aws	fieldexports	list			false
 services.k8s.aws	fieldexports	watch			false
 snapshot.storage.k8s.io	volumesnapshotclasses	list			false

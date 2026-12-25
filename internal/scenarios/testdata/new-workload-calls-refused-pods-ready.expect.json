@@ -1,0 +1,14 @@
+{
+  "name": "new-workload-calls-refused-pods-ready",
+  "description": "A new Deployment calls a Service on a port it does not have; its pod is Ready and every call is refused.",
+  "root": "deployment/shop/front",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/orders",
+    "service/shop/orders",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "volume-files-denied-to-its-user",
+  "description": "A new database with a volume at /data crashes: it is denied the file /data/lock.",
+  "root": "deployment/shop/db",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "persistentvolumeclaim/shop/data"
+  ],
+  "tail": "10m0s"
+}

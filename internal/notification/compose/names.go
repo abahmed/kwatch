@@ -52,6 +52,7 @@ var kindWords = map[inventory.Kind]string{
 	"controller-manager":         "controller manager",
 	rootcause.KindScheduling:     "scheduling",
 	explain.KindExternalEndpoint: "external endpoint",
+	explain.ClusterEgress.Kind:   "cluster network",
 }
 
 // singletonNames name the cluster services there is only one of: their
@@ -64,6 +65,7 @@ var singletonNames = map[inventory.EntityID]string{
 	kube.Scheduler:         "the scheduler",
 	kube.ControllerManager: "the controller manager",
 	kube.KwatchSelf:        "kwatch",
+	explain.ClusterEgress:  "the cluster's outbound network",
 }
 
 func kindWord(kind inventory.Kind) string {
@@ -91,6 +93,9 @@ func shortName(id inventory.EntityID) string {
 		// between quotes. The error itself is quoted, as written, by the
 		// lead finding's own sentence.
 		return "the shared error"
+	}
+	if words, ok := kube.DisruptorWords(id); ok {
+		return words
 	}
 	return kindWord(id.Kind) + " " + proseName(id.Name)
 }

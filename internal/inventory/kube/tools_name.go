@@ -17,3 +17,19 @@ func ToolName(group string) string {
 	}
 	return name
 }
+
+// ToolGroup reports an API group that belongs to a tool or that an object
+// of one names (Use.Group).
+func ToolGroup(group string) bool {
+	for _, tool := range Tools {
+		if tool.Group == group {
+			return true
+		}
+		for _, use := range tool.Uses {
+			if use.Group == group {
+				return true
+			}
+		}
+	}
+	return false
+}

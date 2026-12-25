@@ -1,0 +1,10 @@
+{
+  "name": "etcd-database-near-its-quota",
+  "description": "The etcd database has used nine tenths of its default quota.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "quiet": true
+}

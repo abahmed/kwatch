@@ -25,6 +25,20 @@ var workloadConfigRowCases = []rowCase{
 				"Container app was using 7340032Ki, request is 200Mi, "+
 				"has larger consumption of memory.")
 		}},
+	{row: "calls-unserved-port", want: "deployment/shop/api",
+		build: func(f *fixture) inventory.EntityID {
+			_, failed := callsPort(f, "5050")
+			return failed
+		}},
+	{row: "volume-denied", want: "deployment/shop/db",
+		build: func(f *fixture) inventory.EntityID {
+			return deniedFile(f, "open /data/lock: permission denied")
+		}},
+	{row: "own-resolver", want: "deployment/shop/api",
+		build: func(f *fixture) inventory.EntityID {
+			return ownResolverPod(f, "dnsPolicy Default",
+				"java.net.UnknownHostException: db")
+		}},
 	{row: "probe-port-mismatch", want: "deployment/shop/api",
 		build: func(f *fixture) inventory.EntityID {
 			pods := f.workload("shop", "api", 2)
@@ -37,6 +51,25 @@ var workloadConfigRowCases = []rowCase{
 					"dial tcp 10.0.0.5:8081: connect: connection refused")
 			}
 			return containerOf(pods[0])
+		}},
+	{row: RuleProbeProtocol, want: "deployment/shop/api",
+		build: func(f *fixture) inventory.EntityID {
+			pod := f.workload("shop", "api", 1)[0]
+			f.fail(containerOf(pod), "Probe.Liveness", degradedH, 2,
+				"Liveness probe failed: net/http: HTTP/1.x transport "+
+					"connection broken: malformed HTTP response")
+			return containerOf(pod)
+		}},
+	{row: "memory-limit-too-low", want: "deployment/shop/api",
+		build: func(f *fixture) inventory.EntityID {
+			pod := f.workload("shop", "api", 1)[0]
+			f.observe(containerOf(pod), map[string]inventory.Value{
+				kube.AttrMemoryLimit: inventory.Number(5 << 20),
+				kube.AttrLastMessage: inventory.Text("container init was " +
+					"OOM-killed (memory limit too low?): unknown")})
+			f.fail(containerOf(pod), "CrashLoop", failingH, 2,
+				"StartError")
+			return containerOf(pod)
 		}},
 	// A liveness kill loop is a crash loop to the table, so a probe
 	// that checks a port the container does not serve is still found.

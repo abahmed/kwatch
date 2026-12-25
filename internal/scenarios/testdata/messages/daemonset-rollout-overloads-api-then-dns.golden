@@ -13,21 +13,10 @@
 | All three failing apps use it.
 10:43:45 settled
 🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes. It reports "lookup kubernetes.default.svc.cluster.local on 10.96.0.10:53: i/o timeout". To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
-🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes.
+🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes. It reports "lookup kubernetes.default.svc.cluster.local on 10.96.0.10:53: i/o timeout".
 | 🔴 Cluster DNS (**prod-eu-1**) has been failing for about two minutes.
 | It reports `lookup kubernetes.default.svc.cluster.local on 10.96.0.10:53: i/o timeout`.
 | To see the cluster DNS pods, run
 | ```
 | kubectl -n kube-system get pods -l k8s-app=kube-dns
-| ```
-10:44:15 settled
-🟠 cart in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "Error: dial tcp: lookup db.shop.svc.cluster.local on 10.96.0.10:53: no such host". Its last run lasted ten seconds; 13 restarts since its pod was created about two hours ago. To read the output of the last crash, run kubectl logs deploy/cart -c app -n shop --previous
-🟠 cart in shop (prod-eu-1) keeps crashing.
-| 🟠 **cart** in **shop** (**prod-eu-1**) keeps crashing.
-| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
-| It fails with `Error: dial tcp: lookup db.shop.svc.cluster.local on 10.96.0.10:53: no such host`.
-| Its last run lasted ten seconds; 13 restarts since its pod was created about two hours ago.
-| To read the output of the last crash, run
-| ```
-| kubectl logs deploy/cart -c app -n shop --previous
 | ```

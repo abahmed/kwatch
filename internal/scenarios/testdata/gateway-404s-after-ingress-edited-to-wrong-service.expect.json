@@ -1,0 +1,12 @@
+{
+  "name": "gateway-404s-after-ingress-edited-to-wrong-service",
+  "description": "An Ingress is edited to route to the wrong Service, whose requests then answer 404.",
+  "root": "ingress/shop/shop",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/admin"
+  ],
+  "tail": "10m0s"
+}

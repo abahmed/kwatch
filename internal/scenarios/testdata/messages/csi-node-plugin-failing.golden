@@ -2,7 +2,7 @@
 🟠 ebs-csi-node in kube-system (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "failed to dial the kubelet registration socket". Its last run lasted ten seconds; three restarts since its pod was created about one hour ago. Affected: api in shop.
 Related alerts: 1 failed mount alert
 To read the output of the last crash, run kubectl logs ds/ebs-csi-node -c app -n kube-system --previous
-🟠 ebs-csi-node in kube-system (prod-eu-1) keeps crashing.
+🟠 ebs-csi-node in kube-system (prod-eu-1) keeps crashing. It fails with "failed to dial the kubelet registration socket".
 | 🟠 **ebs-csi-node** in **kube-system** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `failed to dial the kubelet registration socket`.

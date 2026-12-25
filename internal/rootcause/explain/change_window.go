@@ -80,7 +80,25 @@ func (v *view) groupOnset(effect inventory.EntityID) timeValue {
 			}
 		}
 	}
+	if effect.Kind == kindClusterDNS {
+		onset = v.lookupsFailedSince(onset)
+	}
 	v.onsets[unit[0]] = onset
+	return onset
+}
+
+// lookupsFailedSince is onset, or when the first pod's lookups began to
+// fail: the cluster DNS was failing by then, whenever kwatch's own probe
+// first asked it.
+func (v *view) lookupsFailedSince(onset timeValue) timeValue {
+	for id := range v.s.Findings {
+		if pod, ok := v.podOf(id); ok && !v.dnsServer(pod) &&
+			v.unitDNS(pod) {
+			if since := v.earliestSince(v.failureUnit(pod)); since.ok {
+				onset = onset.earlier(since.t)
+			}
+		}
+	}
 	return onset
 }
 

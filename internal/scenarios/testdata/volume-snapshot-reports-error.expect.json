@@ -1,0 +1,11 @@
+{
+  "name": "volume-snapshot-reports-error",
+  "description": "A VolumeSnapshot carries the error of its driver.",
+  "root": "volumesnapshot.snapshot.storage.k8s.io/shop/nightly",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

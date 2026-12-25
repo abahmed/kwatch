@@ -23,7 +23,7 @@ func crashingWorkload(t *testing.T) (*rig, inventory.EntityID) {
 	wantAction(t, r.tick(at(DefaultSettle)), Announce, "settled")
 	r.change(deploy, 3*time.Minute, rollout("5"))
 	r.touch(at(3*time.Minute), deploy)
-	wantAction(t, r.tick(at(3*time.Minute)), Update, ReasonFixAttempt)
+	wantNone(t, r.tick(at(3*time.Minute)))
 	return r, deploy
 }
 

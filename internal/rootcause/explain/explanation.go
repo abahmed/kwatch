@@ -28,6 +28,10 @@ type Explanation struct {
 	// Areas are the connected groups of failures, in order of their
 	// first failure's key.
 	Areas []Area
+	// Revisit is the earliest time a rule that waits decides
+	// differently though nothing in the cluster moves (a pull that has
+	// not said why for PullReasonWait). Zero when none waits.
+	Revisit time.Time
 }
 
 // Area is one connected group of failing entities and its causes.

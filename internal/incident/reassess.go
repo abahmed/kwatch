@@ -91,6 +91,7 @@ func (m *Manager) reassess(p *Incident, now time.Time) {
 	}
 	p.Delivery.MarkMaterial(now)
 	p.Pending.MarkRevised(now)
+	p.Pending.MarkLowered()
 	p.note(now, "cause revised: only digest findings are left")
 }
 

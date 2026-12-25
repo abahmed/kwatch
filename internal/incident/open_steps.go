@@ -96,6 +96,8 @@ func (m *Manager) revisionSkipped(p *Incident) string {
 		return "cause withdrawn with nothing new to say"
 	case hedgesTold(p):
 		return "the hedge already named it"
+	case p.Pending.fellOnly && p.Tier >= Notify && p.Cause == nil:
+		return "the failure told is back"
 	case m.rootGone(p):
 		return "the new root was deleted"
 	}
@@ -173,5 +175,9 @@ func (m *Manager) materialStep(p *Incident, now time.Time) (Decision, bool) {
 		return Decision{}, true
 	}
 	p.Delivery.MarkMaterial(now)
-	return m.decide(p, Update, ReasonMaterialChange), true
+	why := ReasonMaterialChange
+	if answers(p) {
+		why = ReasonCauseRevised
+	}
+	return m.decide(p, Update, why), true
 }

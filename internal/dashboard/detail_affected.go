@@ -35,7 +35,8 @@ const (
 var notKubectl = map[inventory.Kind]bool{
 	kube.KindImage: true, kube.KindRegistry: true, kube.KindZone: true,
 	kube.KindNodePool: true, kube.KindExternalEndpoint: true,
-	kube.KindContainer: true, rootcause.KindScheduling: true,
+	kube.KindClusterEgress: true,
+	kube.KindContainer:     true, rootcause.KindScheduling: true,
 }
 
 // affectedOf lists the objects p is about: its root, the other roots
@@ -180,7 +181,7 @@ func compareAffected(a, b AffectedObject) int {
 func commandsFor(
 	model inventory.Reader, id inventory.EntityID,
 ) []string {
-	if notKubectl[id.Kind] {
+	if id.Group == "" && notKubectl[id.Kind] {
 		return []string{}
 	}
 	out := []string{kubectl(id, "describe "+resourceName(id)+" "+

@@ -3,7 +3,6 @@ package dashboard
 import (
 	"cmp"
 	"slices"
-	"strings"
 
 	providercatalog "github.com/abahmed/kwatch/internal/provider/catalog"
 )
@@ -45,7 +44,7 @@ func channelKind(provider string) string {
 	if providercatalog.PagesPerson(provider) {
 		return channelPager
 	}
-	if k, ok := channelKinds[strings.ToLower(provider)]; ok {
+	if k, ok := channelKinds[providercatalog.TypeOf(provider)]; ok {
 		return k
 	}
 	return channelOther

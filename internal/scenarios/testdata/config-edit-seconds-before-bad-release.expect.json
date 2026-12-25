@@ -1,0 +1,11 @@
+{
+  "name": "config-edit-seconds-before-bad-release",
+  "description": "A harmless ConfigMap edit lands three seconds before a release whose new flag stops the app.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1",
+    "zone//zone-a"
+  ]
+}

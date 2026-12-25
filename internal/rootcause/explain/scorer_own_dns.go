@@ -46,9 +46,7 @@ func scoreOwnDNS(v *view, c *candidate) outcome {
 func (v *view) serviceNamedIn(
 	text string, workload inventory.EntityID,
 ) []string {
-	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
-		return r != '-' && (r < 'a' || r > 'z') && (r < '0' || r > '9')
-	})
+	words := hostWords(text)
 	var found []string
 	for _, name := range v.serviceNames(workload.Namespace) {
 		if name != workload.Name && slices.Contains(words, name) {
@@ -59,6 +57,13 @@ func (v *view) serviceNamedIn(
 		return nil
 	}
 	return []string{found[0], workload.Namespace}
+}
+
+// hostWords are the words of a text a Service name can be one of.
+func hostWords(text string) []string {
+	return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return r != '-' && (r < 'a' || r > 'z') && (r < '0' || r > '9')
+	})
 }
 
 func init() {

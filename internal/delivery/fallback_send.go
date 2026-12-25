@@ -28,7 +28,7 @@ func (m *Manager) deliverFallback(
 		return errFallbackNotRouted
 	}
 	opts := deliverOpts{retry: fallbackRetryConfig(entry.retry)}
-	if entry.provider.Name() != primary {
+	if entry.label() != primary {
 		opts.fallbackFrom = primary
 	}
 	if err := m.fallbackSlot(ctx, entry, waitBlock); err != nil {
@@ -49,7 +49,7 @@ func (m *Manager) deliverFallback(
 func (m *Manager) fallbackSlot(
 	ctx context.Context, entry *providerEntry, waitBlock bool,
 ) error {
-	name := entry.provider.Name()
+	name := entry.label()
 	if !waitBlock {
 		return m.waitForShortSendSlot(ctx, name)
 	}

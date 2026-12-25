@@ -1,0 +1,11 @@
+{
+  "name": "linkerd-server-denies-caller",
+  "description": "A Linkerd Server is created on payments with an authorization for another identity; web crashes on 403.",
+  "root": "server.policy.linkerd.io/shop/payments",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/payments",
+    "node//n1"
+  ]
+}

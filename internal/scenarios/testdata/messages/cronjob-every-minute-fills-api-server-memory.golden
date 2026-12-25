@@ -11,7 +11,7 @@
 | ```
 10:31:45 settled
 🔴 The Kubernetes API (prod-eu-1) has been failing for about two minutes. It reports "Get "https://10.96.0.1:443/readyz": dial tcp 10.96.0.1:443: connect: connection refused". To see which API server health checks fail, run kubectl get --raw '/readyz?verbose'
-🔴 The Kubernetes API (prod-eu-1) has been failing for about two minutes.
+🔴 The Kubernetes API (prod-eu-1) has been failing for about two minutes. It reports "Get "https://10.96.0.1:443/readyz": dial tcp 10.96.0.1:443: connect: connection refused".
 | 🔴 The Kubernetes API (**prod-eu-1**) has been failing for about two minutes.
 | It reports
 | ```
@@ -21,10 +21,6 @@
 | ```
 | kubectl get --raw '/readyz?verbose'
 | ```
-10:36:00 material change
-🟠 Pod kube-apiserver-n1 in kube-system (prod-eu-1) has not been ready for three minutes now.
-🟠 Pod kube-apiserver-n1 in kube-system (prod-eu-1) has not been ready for three minutes now.
-| 🟠 Pod **kube-apiserver-n1** in **kube-system** (**prod-eu-1**) has not been ready for three minutes now.
 10:37:15 settled
 🟠 Cron job minutely-sync in reports (prod-eu-1) is failing: scheduled run did not start (due five minutes ago). To see the object's state and events, run kubectl describe cronjob minutely-sync -n reports
 🟠 Cron job minutely-sync in reports (prod-eu-1) is failing: scheduled run did not start (due five minutes ago).

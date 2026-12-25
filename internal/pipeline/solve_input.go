@@ -60,12 +60,23 @@ func (e *Engine) moves(o inventory.Observation) bool {
 	return false
 }
 
+// mustSolve reports whether a solve at now can find something new: a
+// finding or an input moved, or a rule waited for a time that has come.
+func (e *Engine) mustSolve(
+	now time.Time, transitions []detection.Transition,
+) bool {
+	return len(transitions) > 0 || e.moved.len() > 0 ||
+		e.deps.Incidents.SolveDue(now)
+}
+
 // movedWith are the entities that also move when o's entity does. A
 // NetworkPolicy decides which calls in its namespace go through, and a
 // failing pod's walk is gated on its namespace (see explain's
 // policyCallHops), so a policy created or edited later moves it.
 func movedWith(o inventory.Observation) []inventory.EntityID {
-	if o.Entity.Kind != kube.KindNetworkPolicy || o.Entity.Namespace == "" {
+	policy := o.Entity.Kind == kube.KindNetworkPolicy ||
+		kube.IsMeshPolicy(o.Entity)
+	if !policy || o.Entity.Namespace == "" {
 		return nil
 	}
 	return []inventory.EntityID{inventory.CoreID(kube.KindNamespace, "",
@@ -169,37 +180,20 @@ func (e *Engine) readers(
 	}
 	out = append(out, e.deps.Model.Related(deployed, inventory.DeployedBy,
 		inventory.Outgoing)...)
-	if o.Kind == inventory.Noted && detectors.IsQuotaRefusal(o.Note) {
-		// The refusal is recorded on the controller, yet it explains the
-		// quota: judge the namespace quotas again so the one named in the
-		// message becomes the cause of the missing pods.
+	out = append(out, e.refusers(o)...)
+	if (o.Entity.Kind == kube.KindService || o.Entity.Kind == kube.KindPod) &&
+		(o.Kind == inventory.Gone || update.Appeared) {
+		// A full quota for Services is a failure while a pod calls one
+		// that is missing.
 		out = append(out, e.deps.Model.EntitiesIn(
 			kube.KindQuota, o.Entity.Namespace)...)
-	}
-	if o.Kind == inventory.Noted && detectors.IsWebhookRejection(o.Note) {
-		// The refusal is recorded on the controller, yet it is what turns
-		// a dead webhook backend from a warning into a blocked create.
-		out = append(out, e.deps.Model.Entities(kube.KindValidatingHook)...)
-		out = append(out, e.deps.Model.Entities(kube.KindMutatingWebhook)...)
 	}
 	if o.Entity.Kind == kube.KindService {
 		// A Service edit can add or remove the port an Ingress names.
 		out = append(out, e.deps.Model.Related(
 			o.Entity, inventory.RoutesTo, inventory.Incoming)...)
 	}
-	if o.Kind == inventory.Noted && o.Entity.Kind == kube.KindPod &&
-		o.Note.Reason == "Unhealthy" {
-		// A failed probe is recorded on the pod, yet its workload is
-		// what reads the flips of its pods' readiness.
-		out = append(out, inventory.TopOwner(e.deps.Model, o.Entity))
-	}
-	if o.Kind == inventory.Noted {
-		// The event is recorded on the controller, yet the pod it names
-		// holds the finding.
-		if pod, ok := detectors.ConflictingPodOf(o.Note); ok {
-			out = append(out, pod)
-		}
-	}
+	out = append(out, e.holders(o)...)
 	out = append(out, e.preemptedPods(o.Entity)...)
 	out = append(out, e.jobRuns(o.Entity)...)
 	out = append(out, e.routedWorkloads(o)...)
@@ -209,6 +203,49 @@ func (e *Engine) readers(
 	for _, relation := range referrers {
 		out = append(out, e.deps.Model.Related(
 			o.Entity, relation, inventory.Incoming)...)
+	}
+	return out
+}
+
+// refusers are the quotas and webhooks an event that tells a refused
+// create speaks of.
+func (e *Engine) refusers(o inventory.Observation) []inventory.EntityID {
+	if o.Kind != inventory.Noted {
+		return nil
+	}
+	var out []inventory.EntityID
+	if detectors.IsQuotaRefusal(o.Note) {
+		// The refusal is recorded on the controller, yet it explains the
+		// quota: judge the namespace quotas again so the one named in the
+		// message becomes the cause of the missing pods.
+		out = append(out, e.deps.Model.EntitiesIn(
+			kube.KindQuota, o.Entity.Namespace)...)
+	}
+	if detectors.IsWebhookRejection(o.Note) {
+		// The refusal is recorded on the controller, yet it is what turns
+		// a dead webhook backend from a warning into a blocked create.
+		out = append(out, e.deps.Model.Entities(kube.KindValidatingHook)...)
+		out = append(out, e.deps.Model.Entities(kube.KindMutatingWebhook)...)
+	}
+	return out
+}
+
+// holders are the objects that hold the finding an event recorded on
+// another object speaks of.
+func (e *Engine) holders(o inventory.Observation) []inventory.EntityID {
+	if o.Kind != inventory.Noted {
+		return nil
+	}
+	var out []inventory.EntityID
+	if o.Entity.Kind == kube.KindPod && o.Note.Reason == "Unhealthy" {
+		// A failed probe is recorded on the pod, yet its workload is
+		// what reads the flips of its pods' readiness.
+		out = append(out, inventory.TopOwner(e.deps.Model, o.Entity))
+	}
+	// The event is recorded on the controller, yet the pod it names holds
+	// the finding.
+	if pod, ok := detectors.ConflictingPodOf(o.Note); ok {
+		out = append(out, pod)
 	}
 	return out
 }

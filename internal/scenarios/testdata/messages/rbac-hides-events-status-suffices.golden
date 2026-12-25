@@ -1,13 +1,13 @@
 10:06:45 settled
-🟠 api is failing in shop (prod-eu-1) after the 10:05 UTC release of ghcr.io/acme/api:v9. The previous image was registry.example.com/api:1.0. Its image cannot be pulled from ghcr.io. Fix: change the image of container app in deployment/api. To see why the container cannot start, run kubectl describe pods api- -n shop
-Proof: all 3 replicas fail, on 3 nodes.
+🟠 api is failing in shop (prod-eu-1) after the 10:05 UTC release of ghcr.io/acme/api:v9. Only change in revision 2: image registry.example.com/api:1.0 → ghcr.io/acme/api:v9; pods cannot pull the image since. Its image cannot be pulled from ghcr.io. Fix: change the image of container app in deployment/api. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+Proof: all 3 replicas fail, on 3 nodes; the previous revision ran healthy for 65 minutes before the change.
 🟠 api is failing in shop (prod-eu-1) after the 10:05 UTC release of ghcr.io/acme/api:v9.
 | 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:05 UTC release of ghcr.io/acme/api:v9.
-| The previous image was registry.example.com/api:1.0.
+| Only change in revision 2: image registry.example.com/api:1.0 → ghcr.io/acme/api:v9; pods cannot pull the image since.
 | Its image cannot be pulled from ghcr.io.
 | Fix: change the image of container app in deployment/api.
-| To see why the container cannot start, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl describe pods api- -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
-| *Proof: all 3 replicas fail, on 3 nodes.*
+| *Proof: all 3 replicas fail, on 3 nodes; the previous revision ran healthy for 65 minutes before the change.*

@@ -19,6 +19,11 @@ const (
 	// RhythmTolerance is how far each interval may stray from the mean
 	// interval, as a share of it, and still be the same rhythm.
 	RhythmTolerance = 0.35
+	// RhythmMinInterval is the shortest interval of a rhythm: twice the
+	// longest wait of the kubelet between two restarts. Anything faster
+	// is one program that crashes again and again, and that is the
+	// failure itself, never a schedule people know.
+	RhythmMinInterval = 10 * time.Minute
 )
 
 // ReasonReminder is the audit reason of a weekly "still open" update.
@@ -66,7 +71,7 @@ func Rhythm(
 	}
 	mean := recent[len(recent)-1].Sub(recent[0]) /
 		time.Duration(len(recent)-1)
-	if mean <= 0 {
+	if mean < RhythmMinInterval {
 		return 0, 0, false
 	}
 	for i := 1; i < len(recent); i++ {

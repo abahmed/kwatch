@@ -4,7 +4,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
+	"strings"
 	"time"
+
+	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // toldCausesMax bounds the causes an incident remembers telling.
@@ -124,6 +128,43 @@ func (p *Incident) recordCause() {
 	if id == "" && p.Cause != nil {
 		p.causes.remember(causeHash(selfCause))
 	}
+	if ownAnswerOf(p) != "" {
+		p.causes.remember(causeHash(ownAnswer))
+	}
+}
+
+// releaseSaid reports a cause that blames the root's own release while the
+// previous version still serves. The message said "the new version fails"
+// before any cause was found: that the release is the cause repeats it.
+func releaseSaid(p *Incident) bool {
+	c := p.Cause
+	return p.PreviousServes && c != nil && c.Change != nil &&
+		c.Root == p.Root && c.Change.Entity == p.Root
+}
+
+// containerFails reports a container that is a failing member: that its
+// release restarts more than the one before only counts what p already
+// says of it.
+func containerFails(p *Incident) bool {
+	for key, s := range p.Members {
+		if key.Entity.Kind == kube.KindContainer && !s.Advisory {
+			return true
+		}
+	}
+	return false
+}
+
+// unsaidFindings drops, from the "entity=reason" pairs of a cause, that
+// the root's release restarts more when p says so already (restated).
+func (p *Incident) unsaidFindings(pairs []string) []string {
+	said := p.Root.String() + "=" + reasons.ReleaseRegression
+	if !slices.Contains(pairs, said) ||
+		!restatedOnce(p, reasons.ReleaseRegression) {
+		return pairs
+	}
+	return slices.DeleteFunc(slices.Clone(pairs), func(pair string) bool {
+		return pair == said
+	})
 }
 
 // causePart is the cause identity p's fingerprint reads.
@@ -136,9 +177,28 @@ func (p *Incident) recordCause() {
 // it holds, as any cause.
 func (p *Incident) causePart() string {
 	id := causeIdentity(p)
+	if p.causes.known && p.causes.last == "" && releaseSaid(p) {
+		return ""
+	}
+	if answers(p) {
+		return ownAnswer + ownAnswerOf(p)
+	}
 	if id == "" && p.Cause != nil &&
 		slices.Contains(p.causes.told, causeHash(selfCause)) {
 		return p.causes.last
 	}
+	if blamesSameChange(p.causes.last, id) {
+		return p.causes.last
+	}
 	return p.causes.part(id)
+}
+
+// blamesSameChange reports two causes that blame one change of one object by
+// different rules: a release that added a probe is told once, whether the
+// probe is found too impatient or, once it says more, in the wrong
+// protocol.
+func blamesSameChange(told, now string) bool {
+	a, b := strings.Split(told, ";"), strings.Split(now, ";")
+	return len(a) == 4 && len(b) == 4 && a[0] != b[0] &&
+		a[1] == b[1] && a[3] == b[3] && a[3] != ""
 }

@@ -1,5 +1,7 @@
 package kube
 
+import "github.com/abahmed/kwatch/internal/inventory"
+
 // Tools that deploy workloads from a repository. A rollout they made is
 // traced to the revision they were deploying (tools_gitops.go).
 
@@ -16,6 +18,8 @@ var argoCD = Tool{
 	// The official manifests and chart label the application controller
 	// app.kubernetes.io/name argocd-application-controller.
 	Controllers: []string{"argocd-application-controller"},
+	Controls: []inventory.Kind{
+		"application", "applicationset", "appproject"},
 	Health: []HealthField{
 		{Kind: "application", State: []string{"operationState", "phase"},
 			Bad:     []string{"Failed", "Error"},

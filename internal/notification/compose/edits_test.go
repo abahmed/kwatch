@@ -114,10 +114,13 @@ func TestReleaseRegressionSaysWhatTheRevisionChanged(t *testing.T) {
 			{Label: detection.EvidenceEditPrefix + "containers[app].args",
 				Value: "unset" + detection.EvidenceEditArrow + "--fast"}}})
 
-	text := notification.Text(Writer{}.Write(announce(p), at(6, 0)))
+	msg := Writer{}.Write(announce(p), at(6, 0))
 
-	assert.Contains(t, text, "Only change in revision 14: args unset → "+
-		"--fast; pods restarting more than before since.")
+	want := "Only change in revision 14: args unset → --fast; pods " +
+		"restarting more than before since."
+	assert.Contains(t, notification.Text(msg), want)
+	assert.Contains(t, msg.ShortText(), "It changed args unset → --fast.",
+		"one line says it too")
 }
 
 // With a cause, the neighbours that changed before the failure are named
@@ -142,4 +145,24 @@ func TestNearbyChangesAreNamedNextToACause(t *testing.T) {
 		"→ db-new at 14:01 UTC by alice; bob changed config map app-config " +
 		"at 14:01 UTC; service service-b: selector app=a → app=b at 14:01 UTC."
 	assert.Contains(t, text, want)
+}
+
+// A one-line message has no room for a registry or a whole probe.
+func TestShortEditFitsOneLine(t *testing.T) {
+	for want, field := range map[string]inventory.FieldChange{
+		"image checkout:5.1 → checkout:5.2": {
+			Path:   "containers[app].image",
+			Before: "registry.example.com/shop/checkout:5.1",
+			After:  "registry.example.com/shop/checkout:5.2"},
+		"memory limit 200Mi → 20Mi": {
+			Path:   "containers[app].resources.limits.memory",
+			Before: "200Mi", After: "20Mi"},
+		"the command": {Path: "containers[app].command",
+			Before: "changed", After: "changed"},
+		"the liveness probe": {Path: "containers[app].livenessProbe",
+			Before: "http /healthz :8080 every 10s, timeout 1s",
+			After:  "http /healthz :8081 every 10s, timeout 1s"},
+	} {
+		assert.Equal(t, want, shortEdit(field))
+	}
 }

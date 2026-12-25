@@ -39,7 +39,7 @@ func leadSubject(f caseFacts) inventory.EntityID {
 // the cause chain, else the workload running the failing pod, else the
 // root.
 func affectedWorkload(f caseFacts) inventory.EntityID {
-	if f.p.Cause != nil {
+	if f.p.Cause != nil && !serverConfigCause(f.p.Cause) {
 		for _, id := range f.p.Cause.Chain {
 			if f.p.Cause.Rule == explain.RowPreemptor &&
 				id == f.p.Cause.Root {

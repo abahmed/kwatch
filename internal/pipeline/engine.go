@@ -5,8 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"k8s.io/klog/v2"
-
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/feature"
@@ -64,6 +62,9 @@ type Dependencies struct {
 	// Synced reports whether a kind is fully watched, so rules conclude
 	// that an object is missing only when its kind is known. Optional.
 	Synced func(inventory.Kind) bool
+	// ReleaseDiff, when set, is what changed between two ReplicaSets'
+	// templates, for a release made before kwatch started.
+	ReleaseDiff ReleaseDiff
 	// Resynced, when set, lists the times a stale watch got through
 	// again, for the explainer (explain.Snapshot.Resynced). Nil means
 	// none.
@@ -72,6 +73,9 @@ type Dependencies struct {
 	// the detectors then read its Synced, so a kind counts as synced
 	// only once its first list is in the model. Optional.
 	SyncGate *SyncGate
+	// AwaitSync says that SourcesSynced will be called once the sources
+	// are listed, so the first explanation waits for it (firstSolve).
+	AwaitSync bool
 	// Timer is the wall-clock timer of the background workers: storage
 	// batching and shutdown deadlines. It is separate from Clock, which
 	// only the decision loop waits on. Optional; defaults to time.After.
@@ -132,6 +136,8 @@ type Engine struct {
 	synced chan struct{}
 	// dirty carries entities touched outside step, evaluated next step.
 	dirty []inventory.EntityID
+	// first holds the first explanation until the sources are listed.
+	first firstSolve
 	// waits holds the entities evaluated before a kind they needed
 	// synced; see syncWaits.
 	waits syncWaits
@@ -204,6 +210,9 @@ func (e *Engine) SourcesSynced() {
 // drains, evaluates, ticks and announces; a fenced store ends it.
 func (e *Engine) Run(ctx context.Context) error {
 	e.started = e.deps.Clock.Now()
+	if e.deps.AwaitSync {
+		e.first.start(e.started)
+	}
 	e.pauseLearningForGap()
 	if err := e.restore(); err != nil {
 		return err
@@ -299,40 +308,6 @@ func (e *Engine) timer(
 	return e.deps.Clock.After(wait)
 }
 
-// apply folds observations into the model and returns the touched entities,
-// each once.
-func (e *Engine) apply(
-	observations []inventory.Observation,
-) []inventory.EntityID {
-	seen := make(map[inventory.EntityID]bool)
-	var dirty []inventory.EntityID
-	for _, observation := range observations {
-		moved := e.moves(observation)
-		update, err := e.links.apply(e.deps.Model, observation)
-		if err != nil {
-			klog.V(2).InfoS("pipeline: observation rejected", "error", err,
-				"entity", observation.Entity.String())
-			continue
-		}
-		e.storage.history.observed(observation)
-		if moved {
-			e.moved.add(observation.Entity)
-			for _, id := range movedWith(observation) {
-				e.moved.add(id)
-			}
-		}
-		touched := update.Touched
-		touched = append(touched, e.readers(observation, update)...)
-		for _, id := range touched {
-			if !seen[id] {
-				seen[id] = true
-				dirty = append(dirty, id)
-			}
-		}
-	}
-	return dirty
-}
-
 func (e *Engine) evaluate(
 	ctx context.Context, now time.Time,
 	dirty []inventory.EntityID, checks *rechecks,
@@ -357,7 +332,11 @@ func (e *Engine) evaluate(
 	}
 	e.storage.history.transitions(now, transitions, e.tracker.Active)
 	e.markDependents(transitions)
-	if (len(transitions) == 0 && e.moved.len() == 0) || ctx.Err() != nil {
+	if ctx.Err() != nil || e.first.waiting(now, transitions) {
+		return
+	}
+	transitions = e.first.release(transitions)
+	if !e.mustSolve(now, transitions) {
 		return
 	}
 	contain("incident", "solve", func() { e.solve(now, transitions) })

@@ -115,12 +115,10 @@ func changeMode(change inventory.Change) detection.Mode {
 	if len(change.Fields) == 0 {
 		return ModeChanged
 	}
-	for _, field := range change.Fields {
-		if field.Path != "spec.replicas" {
-			return ModeSpecChanged
-		}
+	if reachOf(change) == reachCount {
+		return ModeScaled
 	}
-	return ModeScaled
+	return ModeSpecChanged
 }
 
 // virtualModes are the pseudo modes of absent and virtual entities.
@@ -130,34 +128,29 @@ func (v *view) virtualModes(
 	if modes, ok := v.objectModes(id, effect, link); ok {
 		return modes
 	}
-	if modes := preemptionModes(link); len(modes) > 0 {
-		return modes
-	}
-	if modes := v.namedModes(id, effect, link); len(modes) > 0 {
-		return modes
-	}
-	if modes := v.failingUnitModes(id, effect, link); len(modes) > 0 {
-		return modes
-	}
-	if modes := v.sharedServiceModes(id, effect, link); len(modes) > 0 {
-		return modes
-	}
-	if modes := v.dnsServingModes(id, effect, link); len(modes) > 0 {
-		return modes
-	}
-	if modes := v.nodeGoneModes(id, effect, link); len(modes) > 0 {
-		return modes
+	for _, modesOf := range []func(
+		id, effect inventory.EntityID, link LinkType,
+	) []modeHealth{
+		v.disruptorModes, preemptionModes, v.storeRefusesModes,
+		v.namedModes, v.failingUnitModes, v.sharedServiceModes,
+		v.dnsServingModes, v.nodeGoneModes,
+	} {
+		if modes := modesOf(id, effect, link); len(modes) > 0 {
+			return modes
+		}
 	}
 	switch id.Kind {
 	case kube.KindZone, kube.KindNodePool:
 		return v.groupModes(id)
+	case kindAPIServer:
+		return v.leadershipModes(effect)
 	case kube.KindPVC:
 		if modes := v.claimModes(id, effect, link); len(modes) > 0 {
 			return modes
 		}
 	case KindScheduling:
 		return pseudoFailing(ModeRejectsNodes)
-	case KindExternalEndpoint, KindFailureSignature:
+	case KindExternalEndpoint, KindFailureSignature, kube.KindClusterEgress:
 		return v.calledModes(id, effect, link)
 	case kube.KindService:
 		if modes := v.backendModes(id, effect, link); len(modes) > 0 {
@@ -212,8 +205,12 @@ func (v *view) sharedServiceModes(
 // come up: that is the boot, not a failing group. One failing node is
 // that node's problem, not its group's.
 func (v *view) groupModes(group inventory.EntityID) []modeHealth {
-	if kube.GroupBootRemaining(v.s.Model, group, v.s.Now) > 0 ||
-		v.membersFailing(group) < MinGroupMembersFailing {
+	if v.membersFailing(group) < MinGroupMembersFailing {
+		return nil
+	}
+	if left := kube.GroupBootRemaining(
+		v.s.Model, group, v.s.Now); left > 0 {
+		v.decidesAt(v.s.Now.Add(left))
 		return nil
 	}
 	return pseudoFailing(ModeMembersFailing)
@@ -259,14 +256,19 @@ func isAdmissionKind(kind inventory.Kind) bool {
 func (v *view) missingModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
-	if (link == LinkUses || link == LinkMounts || link == LinkRoutesTo) &&
-		!v.s.Model.Exists(id) && !v.spelledWithoutGroup(id) &&
-		!v.schedulerSaysOtherwise(id, effect) &&
-		!v.namespaceTerminating(id.Namespace) &&
-		kube.BootstrapPending(v.s.Model, id, v.s.Now) == 0 {
-		return pseudoFailing(ModeMissing)
+	if (link != LinkUses && link != LinkMounts && link != LinkRoutesTo) ||
+		v.s.Model.Exists(id) || v.spelledWithoutGroup(id) ||
+		v.toolNotMissing(id) || v.onlyCertificate(id, effect) ||
+		v.schedulerSaysOtherwise(id, effect) ||
+		v.namespaceTerminating(id.Namespace) {
+		return nil
 	}
-	return nil
+	if left := kube.BootstrapPending(
+		v.s.Model, id, v.s.Now); left > 0 {
+		v.decidesAt(v.s.Now.Add(left))
+		return nil
+	}
+	return pseudoFailing(ModeMissing)
 }
 
 // spelledWithoutGroup reports a reference that names a kind and no API
@@ -346,12 +348,24 @@ func (v *view) membersFailing(group inventory.EntityID) int {
 	for _, node := range v.s.Model.Related(
 		group, inventory.PartOf, inventory.Incoming,
 	) {
-		if v.broken(node) {
+		if v.broken(node) &&
+			(group.Kind != kube.KindZone || !v.outOfResources(node)) {
 			count++
 		}
 	}
 	return count
 }
+
+// outOfResources reports a node under memory, disk or process pressure.
+// What runs on it used that up, and a heartbeat that stops after it is
+// the same story: no zone does that to its nodes. A pool may: its nodes
+// share the size of their disk and memory.
+func (v *view) outOfResources(node inventory.EntityID) bool {
+	return v.hasMode(node, pressureModes)
+}
+
+var pressureModes = []detection.Mode{detection.ModeMemoryPressure,
+	detection.ModeDiskPressure, detection.ModePIDPressure}
 
 // broken reports whether id has a failing finding, one that says it
 // does not do its job: not ready, under pressure, its network

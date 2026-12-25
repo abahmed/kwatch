@@ -1,0 +1,15 @@
+10:11:35 settled
+🟠 shipping in shop (prod-eu-1) is failing because it calls a port the Service does not have. Its pods are Ready, but its log keeps reporting "error: failed to get quote: Post "http://quote:9999/getquote": dial tcp 10.96.40.7:9999: connect: connection refused". The 10:08 UTC release changed env BACKEND_ADDR from quote:8080 to quote:9999. Its failed calls go to service quote on port 9999, but that service only has port 8080. Fix: correct env var BACKEND_ADDR of container app in deployment/shipping. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/shipping -n shop --to-revision=1
+🟠 shipping in shop (prod-eu-1) is failing because it calls a port the Service does not have.
+| 🟠 **shipping** in **shop** (**prod-eu-1**) is failing because it calls a port the Service does not have.
+| Its pods are Ready, but its log keeps reporting
+| ```
+| error: failed to get quote: Post "http://quote:9999/getquote": dial tcp 10.96.40.7:9999: connect: connection refused
+| ```
+| The 10:08 UTC release changed env BACKEND\_ADDR from quote:8080 to quote:9999.
+| Its failed calls go to service quote on port 9999, but that service only has port 8080.
+| Fix: correct env var BACKEND\_ADDR of container app in deployment/shipping.
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/shipping -n shop --to-revision=1
+| ```

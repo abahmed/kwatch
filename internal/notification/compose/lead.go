@@ -24,55 +24,10 @@ func leadSentences(f caseFacts) []sentence {
 		// The product's name is lowercase wherever it starts a sentence.
 		text = leadText(f)
 	}
+	_, why := chosenLead(f)
 	lead := sentence{part: partLead, text: endSentence(text),
-		shortSwap: startShortSwap(f)}
+		shortSwap: startShortSwap(f), saysWhy: why}
 	return append([]sentence{lead}, causeTeaser(f)...)
-}
-
-// specificLeads are the leads for a case the evidence names exactly, in
-// order: the first that applies is the lead.
-var specificLeads = []func(caseFacts) (string, bool){
-	unconfirmedLead, leftoverLead, logBurstLead, sharedBackendLead, logMissingLead,
-	releaseLeads, archLead, firstRolloutLead, createdLead,
-	volumeHeldLead, provisionerLead, finalizerLead, attachmentLead,
-	removedDependencyLead, removalLead, targetPortLead,
-}
-
-func leadText(f caseFacts) string {
-	p := f.p
-	if len(causeTeaser(f)) > 0 {
-		return communityLead(f)
-	}
-	for _, lead := range specificLeads {
-		if text, ok := lead(f); ok {
-			return text
-		}
-	}
-	switch {
-	case policyBlocksCall(p.Cause):
-		return policyBlockLead(f)
-	case p.Cause != nil && p.Cause.Root.Kind == explain.KindFailureSignature:
-		return signatureLead(f)
-	case leadIsNodes(f):
-		return nodesLead(f)
-	case leadIsGroup(f):
-		return groupLead(f)
-	case selfCause(p.Cause):
-		return selfLead(f)
-	case ownLogCause(p.Cause):
-		// The cause is told by its own sentence, not in the lead.
-		return ownLead(f)
-	case ownCause(p.Cause):
-		return ownCauseLead(f)
-	case blamedChange(f) != nil:
-		return changeLead(f)
-	case p.Cause != nil && rootFinding(p, f.members) == nil:
-		return causedLead(f)
-	}
-	if text, ok := probeLead(f); ok {
-		return text
-	}
-	return ownLead(f)
 }
 
 // leadIsGroup reports an incident caused by a place failing as a whole:
@@ -135,6 +90,10 @@ func blamedChange(f caseFacts) *inventory.Change {
 		return nil
 	}
 	change := cause.Change
+	if change.Created && change.Entity == cause.Root &&
+		standingDefect[cause.Rule] {
+		return nil
+	}
 	if change.Entity == f.p.Root && !incident.IsWorkload(f.p.Root.Kind) &&
 		rootFinding(f.p, f.members) != nil {
 		return nil
@@ -167,6 +126,9 @@ func stateWords(p incident.Incident) string {
 	if p.Tier == incident.Page {
 		return "is down"
 	}
+	if onlySlow(p) {
+		return "is slow"
+	}
 	return "is failing"
 }
 
@@ -180,6 +142,9 @@ func changePhrase(change inventory.Change, workload inventory.EntityID,
 			nameFrom(workload, change.Entity)
 	}
 	if !incident.IsWorkload(workload.Kind) {
+		if change.Deleted {
+			return at + " deletion"
+		}
 		if len(change.Fields) > 0 {
 			return at + " change to its " +
 				fieldNoun(change.Fields[0].Path)

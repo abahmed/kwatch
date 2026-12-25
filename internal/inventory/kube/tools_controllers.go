@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	"k8s.io/apimachinery/pkg/labels"
+
+	"github.com/abahmed/kwatch/internal/inventory"
 )
 
 // controllerLabels are the pod labels a tool's controller is found by.
@@ -15,12 +17,13 @@ var controllerLabels = []string{
 	"app.kubernetes.io/instance",
 }
 
-// ControllerNames are the names the controller pods of the tools of an
-// API group are labelled with (Tool.Controllers).
-func ControllerNames(group string) []string {
+// ControllerNames are the names the controller pods that reconcile a kind
+// of an API group are labelled with (Tool.Controllers).
+func ControllerNames(group string, kind inventory.Kind) []string {
 	var out []string
 	for _, tool := range Tools {
-		if tool.Group == group {
+		if tool.Group == group && (len(tool.Controls) == 0 ||
+			slices.Contains(tool.Controls, kind)) {
 			out = append(out, tool.Controllers...)
 		}
 	}

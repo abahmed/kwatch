@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
@@ -32,7 +33,12 @@ func scoreMetrics(v *view, c *candidate) outcome {
 	if !coversCalledService(c) {
 		return outcome{}
 	}
-	evidence := v.metricEvidenceOf(c.id)
+	var evidence []kube.MetricEvidence
+	for _, effect := range c.direct() {
+		if evidence = v.metricEvidenceSince(c.id, effect); evidence != nil {
+			break
+		}
+	}
 	if ev, ok := saturated(evidence); ok && !v.policyInDoubt(c) {
 		return outcome{weight: raiseWeight(c), code: ProofSaturated,
 			capped: true, count: int(math.Round(ev.Peak * 100)),

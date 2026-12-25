@@ -55,6 +55,7 @@ func setHandlerSignals(
 			strings.Join(domains, " "))
 	}
 	setTemplateEnv(attrs, template)
+	setQueueNames(attrs, templateQueueNames(template.Spec))
 	if names := quotedNames(template.Spec); len(names) > 0 {
 		attrs[AttrTemplateQuoted] = inventory.Text(
 			strings.Join(names, " "))

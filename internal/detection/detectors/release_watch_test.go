@@ -165,7 +165,11 @@ func TestReleaseWatchSummaryAndRecheck(t *testing.T) {
 	require.Len(t, eval.Findings, 1)
 	f := eval.Findings[0]
 	assert.Contains(t, f.Summary, "Rollout 14 restarted 7 times")
-	assert.Contains(t, f.Summary, "times as often as rollout 13 did")
+	assert.Contains(t, f.Summary, "; rollout 13 rarely did",
+		"a ratio in the hundreds says nothing")
+	r := release{revision: "14", previous: "13"}
+	assert.Contains(t, releaseSummary(r, 7, 1, 5),
+		"5 times as often as rollout 13 did")
 	assert.Equal(t, time.Minute, eval.RecheckAfter,
 		"a watched release is looked at again")
 	labels := map[string]string{}

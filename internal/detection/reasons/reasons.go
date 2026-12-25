@@ -1,9 +1,7 @@
 package reasons
 
 // Finding reasons form the shared vocabulary of detectors, root-cause
-// rules, incident policy and message composition. Keeping them as constants
-// guarantees the emitted string always matches the string that is grouped,
-// labeled, and looked up elsewhere in the codebase. The values are stable:
+// rules, incident policy and message composition. The values are stable:
 // people grep audit logs and route alerts by them.
 
 // Container lifecycle and container status reasons.
@@ -41,6 +39,7 @@ const (
 const (
 	Unschedulable       = "Unschedulable"
 	PodPending          = "PodPending"
+	ImagePullSlow       = "ImagePullSlow"
 	PodFailed           = "PodFailed"
 	PodStatusUnknown    = "PodStatusUnknown"
 	PodStuckTerminating = "PodStuckTerminating"
@@ -75,6 +74,7 @@ const (
 	NodePSIHigh                   = "NodePressureStall"
 	NodeNetworkErrors             = "NodeNetworkErrors"
 	NodeRuntimeErrors             = "NodeRuntimeErrors"
+	KubeProxyFailing              = "KubeProxyFailing"
 )
 
 // Workload rollout reasons.
@@ -207,9 +207,8 @@ const (
 	// LogServiceMissing is a workload whose log keeps failing to resolve
 	// the name of a Service of the cluster that does not exist.
 	LogServiceMissing = "LogServiceMissing"
-	// LogCallsFailing is a workload whose pods are Running and Ready
-	// while their log keeps reporting calls that time out or are
-	// refused.
+	// LogCallsFailing is a workload whose pods are Ready while their
+	// log keeps reporting calls that time out or are refused.
 	LogCallsFailing = "LogCallsFailing"
 	// SharedServiceErrors is a new workload that logs errors since it
 	// started while a Service another workload already serves sends it a
@@ -259,6 +258,8 @@ const (
 	// CoreDNSServfail is the cluster DNS failing a notable share of
 	// lookups with SERVFAIL.
 	CoreDNSServfail = "CoreDNSServfail"
+	// CoreDNSSlow is the cluster DNS taking long to answer lookups.
+	CoreDNSSlow = "CoreDNSSlow"
 	// NodePLEGSlow is a kubelet whose pod lifecycle relist takes so
 	// long that it falls behind its pods.
 	NodePLEGSlow = "NodePLEGSlow"

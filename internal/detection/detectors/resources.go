@@ -64,6 +64,7 @@ func (ContainerResources) Detect(
 			}
 		}
 	}
+	out = append(out, stalledFindings(ctx, e)...)
 	return append(out, cpuFindings(ctx, e)...)
 }
 

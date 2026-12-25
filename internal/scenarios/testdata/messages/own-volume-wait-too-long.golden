@@ -1,9 +1,13 @@
 10:10:00 settled
-🟠 kwatch in kwatch (prod-eu-1) has pods that run without restarting but are not ready. It runs a single replica.
+🟠 kwatch in kwatch (prod-eu-1) has pods that run without restarting but are not ready. Kubernetes says "Multi-Attach error for volume "pv-kwatch" Volume is already exclusively attached to one node and can't be attached to…". It runs a single replica.
 Related alerts: 1 unavailable workload, 1 volume alert
 To see the object's state and events, run kubectl describe deployment kwatch -n kwatch
-🟠 kwatch in kwatch (prod-eu-1) has pods that run without restarting but are not ready.
+🟠 kwatch in kwatch (prod-eu-1) has pods that run without restarting but are not ready. Kubernetes says "Multi-Attach error for volume "pv-kwatch" Volume is already exclusively attached to one node…".
 | 🟠 **kwatch** in **kwatch** (**prod-eu-1**) has pods that run without restarting but are not ready.
+| Kubernetes says
+| ```
+| Multi-Attach error for volume "pv-kwatch" Volume is already exclusively attached to one node and can't be attached to…
+| ```
 | It runs a single replica.
 | Related alerts: 1 unavailable workload, 1 volume alert
 | To see the object's state and events, run

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -34,8 +35,7 @@ const (
 var failedCall = regexp.MustCompile(`failed calling webhook "([^"]+)"`)
 
 // callTimeout is a failed call that ran out of time.
-var callTimeout = regexp.MustCompile(
-	`deadline exceeded|timeout|timed out`)
+var callTimeout = regexp.MustCompile(`timeout|` + failtext.Timeout)
 
 // timeoutQuery is the "?timeout=10s" the API server adds to every
 // webhook URL. It is the limit it set, not proof the call ran out of it.

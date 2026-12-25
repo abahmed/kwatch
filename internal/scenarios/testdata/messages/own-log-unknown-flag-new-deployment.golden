@@ -1,7 +1,7 @@
 10:02:15 settled
 🟠 invoicer in billing (prod-eu-1) has never worked since it was created at 10:01 UTC. Likely cause: invalid configuration (log: "invoicer: error: unknown flag --port"). Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/invoicer -c app -n billing --previous
 Proof: both replicas fail, on 2 nodes.
-🟠 invoicer in billing (prod-eu-1) has never worked since it was created at 10:01 UTC.
+🟠 invoicer in billing (prod-eu-1) has never worked since it was created at 10:01 UTC. Likely cause: invalid configuration (log: "invoicer: error: unknown flag --port").
 | 🟠 **invoicer** in **billing** (**prod-eu-1**) has never worked since it was created at 10:01 UTC.
 | Likely cause: invalid configuration (log: `invoicer: error: unknown flag --port`).
 | Its last run lasted ten seconds.

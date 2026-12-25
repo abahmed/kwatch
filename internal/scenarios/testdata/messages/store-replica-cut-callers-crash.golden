@@ -1,0 +1,12 @@
+10:11:45 settled
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it is a replica that lost its link to the primary. They fail with "MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'." The last run of container app in pod api-8c7a97d9-a lasted ten seconds; two restarts since the pod was created about one hour ago. It runs a single replica. Affected: api. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it is a replica that lost its link to the primary.
+| 🟠 **orders-db** in **shop** (**prod-eu-1**) turns its callers away because it is a replica that lost its link to the primary.
+| They fail with `MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.`
+| The last run of container app in pod api-8c7a97d9-a lasted ten seconds; two restarts since the pod was created about one hour ago.
+| It runs a single replica.
+| Affected: **api**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

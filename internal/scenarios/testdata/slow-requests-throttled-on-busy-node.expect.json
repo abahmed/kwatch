@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-throttled-on-busy-node",
+  "description": "Throttled pods on a node with a full disk and a moment of disk IO pressure; requests are slow.",
+  "root": "deployment/shop/thumbs",
+  "tier": "digest",
+  "maxMessages": 2
+}

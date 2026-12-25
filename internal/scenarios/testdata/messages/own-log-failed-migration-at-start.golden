@@ -1,7 +1,7 @@
 10:02:15 settled
 🟠 ledger in billing (prod-eu-1) has never worked since it was created at 10:01 UTC. Likely cause: a database schema the code does not match (log: "error: migration 0042_add_invoice_owner failed: column "owner_id" does not exist"). Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/ledger -c app -n billing --previous
 Proof: both replicas fail, on 2 nodes.
-🟠 ledger in billing (prod-eu-1) has never worked since it was created at 10:01 UTC.
+🟠 ledger in billing (prod-eu-1) has never worked since it was created at 10:01 UTC. Likely cause: a database schema the code does not match (log: "error: migration 0042_add_invoice_owner failed…".
 | 🟠 **ledger** in **billing** (**prod-eu-1**) has never worked since it was created at 10:01 UTC.
 | Likely cause: a database schema the code does not match (log: `error: migration 0042_add_invoice_owner failed: column "owner_id" does not exist`).
 | Its last run lasted ten seconds.

@@ -1,0 +1,8 @@
+10:06:15 settled
+🟠 Limit range bounds in shop (prod-eu-1) rejects pods: memory min 2Gi exceeds max 1Gi. To see the object's state and events, run kubectl describe limitrange bounds -n shop
+🟠 Limit range bounds in shop (prod-eu-1) rejects pods: memory min 2Gi exceeds max 1Gi.
+| 🟠 Limit range **bounds** in **shop** (**prod-eu-1**) rejects pods: memory min 2Gi exceeds max 1Gi.
+| To see the object's state and events, run
+| ```
+| kubectl describe limitrange bounds -n shop
+| ```

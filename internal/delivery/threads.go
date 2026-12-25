@@ -34,18 +34,18 @@ func (m *Manager) SnapshotThreads() map[string]map[string]string {
 	generation := cloneProviderGeneration(
 		m.currentGenerationLocked(), false,
 	)
-	entries := make([]Provider, 0)
+	entries := make([]providerEntry, 0)
 	if generation != nil {
-		entries = make([]Provider, 0, len(generation.order))
+		entries = make([]providerEntry, 0, len(generation.order))
 		for _, name := range generation.order {
-			entries = append(entries, generation.entries[name].provider)
+			entries = append(entries, generation.entries[name])
 		}
 	}
 	m.mu.Unlock()
 
 	var out map[string]map[string]string
 	for _, p := range entries {
-		tp, ok := p.(ThreadStateProvider)
+		tp, ok := p.provider.(ThreadStateProvider)
 		if !ok {
 			continue
 		}
@@ -56,7 +56,7 @@ func (m *Manager) SnapshotThreads() map[string]map[string]string {
 		if out == nil {
 			out = make(map[string]map[string]string)
 		}
-		out[p.Name()] = threads
+		out[p.label()] = threads
 	}
 	return out
 }
@@ -70,21 +70,21 @@ func (m *Manager) RestoreThreads(saved map[string]map[string]string) {
 	generation := cloneProviderGeneration(
 		m.currentGenerationLocked(), false,
 	)
-	entries := make([]Provider, 0)
+	entries := make([]providerEntry, 0)
 	if generation != nil {
-		entries = make([]Provider, 0, len(generation.order))
+		entries = make([]providerEntry, 0, len(generation.order))
 		for _, name := range generation.order {
-			entries = append(entries, generation.entries[name].provider)
+			entries = append(entries, generation.entries[name])
 		}
 	}
 	m.mu.Unlock()
 
 	for _, p := range entries {
-		threads, ok := saved[p.Name()]
+		threads, ok := saved[p.label()]
 		if !ok || len(threads) == 0 {
 			continue
 		}
-		if tp, ok := p.(ThreadStateProvider); ok {
+		if tp, ok := p.provider.(ThreadStateProvider); ok {
 			tp.RestoreThreads(threads)
 		}
 	}

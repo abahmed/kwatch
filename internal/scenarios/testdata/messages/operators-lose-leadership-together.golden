@@ -1,0 +1,11 @@
+10:11:20 settled
+🟠 issuer in certs (prod-eu-1) keeps crashing because the Kubernetes API stopped renewing their leader election leases. It fails with "ERROR setup problem running manager {"error": "leader election lost"}". All three failing apps use it. Affected: syncer in gitops; scaler in keda. To see which API server health checks fail, run kubectl get --raw '/readyz?verbose'
+🟠 issuer in certs (prod-eu-1) keeps crashing because the Kubernetes API stopped renewing their leader election leases.
+| 🟠 **issuer** in **certs** (**prod-eu-1**) keeps crashing because the Kubernetes API stopped renewing their leader election leases.
+| It fails with `ERROR setup problem running manager {"error": "leader election lost"}`.
+| All three failing apps use it.
+| Affected: **syncer** in **gitops**; **scaler** in **keda**.
+| To see which API server health checks fail, run
+| ```
+| kubectl get --raw '/readyz?verbose'
+| ```

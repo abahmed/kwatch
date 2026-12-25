@@ -57,10 +57,12 @@ const (
 	CheckProbe        = "probe"
 	CheckProbeLog     = "probe-log"
 	CheckCloseCall    = "close-call"
+	CheckServicePath  = "service-path"
 	// The metrics and log backends of the cluster (Pro, when
 	// configured or found).
 	CheckMetricsMemory   = "metrics-memory"
 	CheckMetricsThrottle = "metrics-throttle"
+	CheckMetricsQueue    = "metrics-queue"
 	CheckMetricsVolume   = "metrics-volume"
 	CheckBackendLogs     = "backend-logs"
 )

@@ -1,0 +1,14 @@
+{
+  "name": "release-env-wrong-port-pods-ready",
+  "description": "A release points BACKEND_ADDR at a wrong port; the new pod is Ready and logs refused connections.",
+  "root": "deployment/shop/shipping",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/quote",
+    "service/shop/quote",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

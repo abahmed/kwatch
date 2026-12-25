@@ -23,9 +23,14 @@ type upstreamRow struct {
 	// when limits the entry to a blamed object it accepts; nil takes
 	// every object.
 	when func(inventory.EntityID) bool
+	// whenCause is when with what the view knows of the blamed object.
+	whenCause func(*view, inventory.EntityID) bool
 	// whenFailure limits the entry to failures it accepts; nil takes
 	// every failure.
 	whenFailure func(*view, inventory.EntityID) bool
+	// unproved limits the entry to a candidate that no revision or value
+	// of its own proves (provedByRelease).
+	unproved bool
 	// kinds are the kinds the row's blamed object depends on.
 	kinds []inventory.Kind
 	// policyDoubt takes the network policies, unreadable or with a
@@ -39,18 +44,24 @@ type upstreamRow struct {
 var calledKinds = []inventory.Kind{kube.KindService,
 	kube.KindEndpointSlice, kube.KindNetworkPolicy}
 
+// configValueKinds are the kinds that hold the values pods read.
+var configValueKinds = []inventory.Kind{kube.KindConfigMap,
+	kube.KindSecret}
+
 // hiddenUpstream is the table of rows and the kinds they depend on.
 var hiddenUpstream = withProducerUpstream([]upstreamRow{
 	// An API that does not answer, or a webhook that rejects, is so
 	// because of the Service behind it, its pods or a policy.
 	{row: "metrics-api-down", kinds: calledKinds},
+	{row: "metrics-api-down", whenFailure: (*view).metricsBackendFails,
+		kinds: configValueKinds},
 	{row: "apiservice-unavailable", kinds: calledKinds},
 	{row: RuleWebhookRejects, kinds: calledKinds},
 	// A Service that is gone went with the release that deployed it.
 	{row: "webhook-backend-missing",
 		kinds: []inventory.Kind{kube.KindHelmRelease}},
 	// A Service with no endpoints may have been scaled to none.
-	{row: "service-no-endpoints",
+	{row: RuleServiceNoEndpoints,
 		kinds: []inventory.Kind{kube.KindHPA}},
 	// DNS servers that run but do not answer, or a cluster DNS that
 	// fails: the Service clients dial and the roles the servers read
@@ -94,6 +105,32 @@ var hiddenUpstream = withProducerUpstream([]upstreamRow{
 	{row: "pod-security-rejects", signal: SignalPodSecurity,
 		whenFailure: (*view).refusesAddedPart,
 		kinds:       []inventory.Kind{kube.KindMutatingWebhook}},
+	// An edited role stands for a refusal only as far as the bindings
+	// say that the account holds it.
+	{row: "rbac-change", when: isRole, kinds: []inventory.Kind{
+		"rolebinding", "clusterrolebinding"}},
+	// A node whose network reports a fault, beside calls that a policy
+	// may cut: whom they call and what lets them through tell the two
+	// apart.
+	{row: RuleNodeNetworkFault, kinds: calledKinds},
+	// A release whose pods cannot reach something in the cluster: what
+	// they call may be down whatever the release holds
+	// (scorer_callee_down.go), unless its revisions prove it.
+	{row: RuleRollout, unproved: true,
+		whenFailure: (*view).failsOnClusterCall, kinds: callKinds},
+	// A restart runs what ran before with its config read again: what the
+	// config holds now is what broke it.
+	{row: RuleRollout, whenFailure: (*view).onlyRestarted,
+		kinds: configValueKinds},
+	{row: RuleCalledServiceBackendsFailing,
+		whenCause: (*view).onlyRestarted, kinds: configValueKinds},
+	// A port that no Service has may come from a config the pods read.
+	{row: RuleCallsUnservedPort, whenFailure: (*view).readsConfig,
+		kinds: configValueKinds},
+	// A route whose requests fail since its edit: whether the Services
+	// behind it have any pod is what the endpoint slices say.
+	{row: RuleGatewayConfigEdited,
+		kinds: []inventory.Kind{kube.KindEndpointSlice}},
 	// A Secret that is missing or rewritten may be its maker's doing: a
 	// Certificate or an ExternalSecret that kwatch cannot read.
 	{row: RuleConfigMissingOrChanged, cause: kube.KindSecret,

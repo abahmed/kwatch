@@ -9,8 +9,8 @@ import (
 )
 
 // worseningSentences tell that members of an announced incident began to
-// crash-loop since the last message: "service-i in shop is getting worse: pod
-// service-i-x now crash-loops." It is the update an incident gets when its
+// crash-loop since the last message: "service-i in shop is getting worse: it
+// now crash-loops." It is the update an incident gets when its
 // failure changes in kind, for example from not ready to crash-looping,
 // and it leads the update so a pod that stopped being merely not ready
 // is not read as a recovery.
@@ -41,8 +41,11 @@ func worseningSentences(f caseFacts) []sentence {
 	if len(ids) > 1 {
 		verb = " now crash-loop"
 	}
+	who := nameList(home, ids)
+	if len(ids) == 1 && ids[0] == home {
+		who = "it"
+	}
 	lead := sentence{part: partLead, text: capitalName(home,
-		f.leadName(home)+" is getting worse: "+nameList(home, ids)+
-			verb+".")}
+		f.leadName(home)+" is getting worse: "+who+verb+".")}
 	return append([]sentence{lead}, strongestProof(f)...)
 }

@@ -1,6 +1,6 @@
 10:11:15 roll-up
 🟠 kwatch (prod-eu-1) found three new problems at the same time. gen in reports is failing: volume cannot be mounted. api in service-c is failing: volume cannot be mounted. service-a in shop is failing: volume cannot be mounted. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found three new problems at the same time.
+🟠 kwatch (prod-eu-1) found three new problems: gen in reports, api in service-c and service-a in shop.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
 |
 | **Problems**
@@ -13,7 +13,7 @@
 🟠 nfs-server in storage (prod-eu-1) has waited two minutes for a node. The scheduler says "0/1 nodes are available: 1 Insufficient memory." All four failing apps use it. Affected: gen in reports; api in service-c; service-a in shop.
 Related alerts: 3 failed mount alerts, 3 pending pods
 To see the pods' state and events, run kubectl describe pods nfs-server- -n storage
-🟠 nfs-server in storage (prod-eu-1) has waited two minutes for a node.
+🟠 nfs-server in storage (prod-eu-1) has waited two minutes for a node. The scheduler says "0/1 nodes are available: 1 Insufficient memory."
 | 🟠 **nfs-server** in **storage** (**prod-eu-1**) has waited two minutes for a node.
 | The scheduler says `0/1 nodes are available: 1 Insufficient memory.`
 | All four failing apps use it.
@@ -23,8 +23,3 @@ To see the pods' state and events, run kubectl describe pods nfs-server- -n stor
 | ```
 | kubectl describe pods nfs-server- -n storage
 | ```
-10:20:00 material change
-🟠 nfs-server in storage (prod-eu-1) now has no ready replicas (0 of 1). It is now also affecting gen in reports; api in service-c; service-a in shop: they have no ready replicas (0 of 1).
-🟠 nfs-server in storage (prod-eu-1) now has no ready replicas (0 of 1).
-| 🟠 **nfs-server** in **storage** (**prod-eu-1**) now has no ready replicas (0 of 1).
-| It is now also affecting **gen** in **reports**; **api** in **service-c**; **service-a** in shop: they have no ready replicas (0 of 1).

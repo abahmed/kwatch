@@ -1,0 +1,15 @@
+{
+  "name": "command-address-policy-blocks-lookup",
+  "description": "A script calls a Service of another namespace; a new egress policy leaves out the cluster DNS, so the name does not resolve.",
+  "root": "networkpolicy/web/poller-egress",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/back/ingest",
+    "service/back/ingest",
+    "deployment/web/poller",
+    "deployment/kube-system/coredns",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

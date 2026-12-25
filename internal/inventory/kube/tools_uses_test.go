@@ -66,6 +66,21 @@ func TestToolObjectsReferenceWhatTheyDependOn(t *testing.T) {
 			"kustomize.toolkit.fluxcd.io/v1", "Kustomization",
 			map[string]any{"sourceRef": map[string]any{"name": "apps"}}),
 			nil},
+		{"nodepool of karpenter on aws", clusterObject(
+			"karpenter.sh/v1", "NodePool", map[string]any{
+				"template": map[string]any{"spec": map[string]any{
+					"nodeClassRef": map[string]any{
+						"group": "karpenter.k8s.aws",
+						"kind":  "EC2NodeClass", "name": "default"}}}}),
+			[]inventory.EntityID{inventory.NewEntityID(
+				"karpenter.k8s.aws", "ec2nodeclass", "", "default")}},
+		{"nodeclaim of karpenter on azure", clusterObject(
+			"karpenter.sh/v1", "NodeClaim", map[string]any{
+				"nodeClassRef": map[string]any{
+					"group": "karpenter.azure.com",
+					"kind":  "AKSNodeClass", "name": "default"}}),
+			[]inventory.EntityID{inventory.NewEntityID(
+				"karpenter.azure.com", "aksnodeclass", "", "default")}},
 		{"another kind of the tool's group", toolObject(
 			"cert-manager.io/v1", "Issuer", map[string]any{}), nil},
 	}
@@ -86,6 +101,15 @@ func TestToolObjectsReferenceWhatTheyDependOn(t *testing.T) {
 	}
 }
 
+// clusterObject is toolObject for a kind without a namespace.
+func clusterObject(
+	apiVersion, kind string, spec map[string]any,
+) *unstructured.Unstructured {
+	obj := toolObject(apiVersion, kind, spec)
+	obj.SetNamespace("")
+	return obj
+}
+
 func TestToolResourcesIncludeWhatToolObjectsDependOn(t *testing.T) {
 	have := map[Resource]bool{}
 	for _, r := range ToolResources() {
@@ -99,6 +123,9 @@ func TestToolResourcesIncludeWhatToolObjectsDependOn(t *testing.T) {
 		{Group: "source.toolkit.fluxcd.io", Name: "gitrepositories"},
 		{Group: "source.toolkit.fluxcd.io", Name: "ocirepositories"},
 		{Group: "source.toolkit.fluxcd.io", Name: "buckets"},
+		{Group: "karpenter.sh", Name: "nodeclaims"},
+		{Group: "karpenter.k8s.aws", Name: "ec2nodeclasses"},
+		{Group: "keda.sh", Name: "scaledobjects"},
 	} {
 		assert.True(t, have[want], "%v is not read", want)
 	}

@@ -162,6 +162,10 @@ type Row struct {
 	// (the probe gets an HTTP status). An incident that stated it drops
 	// it when a new solve of the same root no longer does.
 	Refutable bool
+	// Stated marks a row whose failure says in its own error what is
+	// wrong with the cause. How few others fail is no evidence against
+	// it: a node with no address left keeps the pods that have one.
+	Stated bool
 }
 
 // InsideRow reports whether the named row blames a part of the

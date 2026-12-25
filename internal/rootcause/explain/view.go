@@ -1,6 +1,7 @@
 package explain
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -66,6 +67,10 @@ type view struct {
 	// empty value means the pod names none.
 	calls      map[inventory.EntityID]endpointCall
 	signatures map[inventory.EntityID]string
+	// empty memoises emptyServices.
+	empty []inventory.EntityID
+	// refusing memoises refusingStores.
+	refusing map[refusalKey][]inventory.EntityID
 	// errorNodes memoises, per signature, the healthy nodes a failing
 	// pod with it runs on (errorSharedOffNode); nil until computed.
 	errorNodes map[string]map[inventory.EntityID]bool
@@ -85,6 +90,8 @@ type view struct {
 	depUsers map[string]map[inventory.EntityID]bool
 	// kindEndpoints memoises endpointsOfKind; nil until computed.
 	kindEndpoints map[string]map[string]timeValue
+	// outside memoises outsideCalls; nil until computed.
+	outside []outsideCall
 	// blast holds, per changed candidate, the failing pods downstream
 	// of it; filled by rank (see scoreBlastOverlap).
 	blast map[inventory.EntityID]map[inventory.EntityID]bool
@@ -103,6 +110,8 @@ type view struct {
 	// reachFrom holds, per entity a walk reached, where the causal
 	// window of the earliest failure that reached it begins.
 	reachFrom map[inventory.EntityID]time.Time
+	// revisit is the earliest deadline noted by decidesAt.
+	revisit time.Time
 }
 
 func newView(s Snapshot) *view {
@@ -199,19 +208,12 @@ func (v *view) changesOf(id inventory.EntityID) []inventory.Change {
 	if v.s.Changes == nil {
 		return nil
 	}
-	kept, ok := v.changes[id]
-	if !ok {
-		if v.history.IsZero() {
-			v.history = v.historyFrom()
-		}
-		kept = dropHarmlessCreations(v.s.Changes.Changes(id,
-			v.history, v.s.Now))
-		v.changes[id] = kept
-	}
+	kept := v.historyOf(id)
 	from := v.changeFrom(id)
 	var out []inventory.Change
 	for _, change := range kept {
-		if !change.At.Before(from) && !v.s.createdToFail(id, change) {
+		if !change.At.Before(from) && !v.s.createdToFail(id, change) &&
+			!v.labelEdit(change) {
 			out = append(out, change)
 		}
 	}
@@ -222,11 +224,14 @@ func (v *view) changesOf(id inventory.EntityID) []inventory.Change {
 // ServiceAccount. Creating one can only satisfy a reference, never break
 // it, and a new namespace creates kube-root-ca.crt and the default
 // ServiceAccount that every pod in it references: counting them would
-// blame a healthy bootstrap object for the pod's own failure.
+// blame a healthy bootstrap object for the pod's own failure. The
+// creation of an object deleted since is dropped too: what is missing now
+// is explained by the deletion.
 func dropHarmlessCreations(changes []inventory.Change) []inventory.Change {
 	out := changes[:0:0]
 	for _, change := range changes {
-		if change.Created && kube.HarmlessToCreate(change.Entity.Kind) {
+		if change.Created && (kube.HarmlessToCreate(change.Entity.Kind) ||
+			deletedSince(changes, change)) {
 			continue
 		}
 		out = append(out, change)
@@ -339,6 +344,11 @@ func (v *view) causeState(
 		// is the webhook's, and it explains nothing it owns.
 		modes = nil
 	}
+	if link == LinkProduces && v.makerLacks(id) {
+		// It waits for a tool object nobody made, which explains it and
+		// what waits for it.
+		modes = nil
+	}
 	if link == LinkNodeAgent && len(modes) == 0 && v.agentUnready(id) {
 		modes = pseudoFailing(detection.ModeNotReady)
 	}
@@ -348,6 +358,8 @@ func (v *view) causeState(
 		modes = append(modes, v.selfConfigModes(effect)...)
 	} else {
 		modes = append(modes, v.virtualModes(id, effect, link)...)
+		modes = append(modes, v.declaredModes(id, effect, link)...)
+		modes = append(modes, v.injectorModes(link)...)
 		modes = v.withoutRepeatedEmptiness(id, effect, link, modes)
 	}
 	if link == LinkUses {
@@ -361,6 +373,11 @@ func (v *view) causeState(
 func (v *view) usesModes(
 	id, effect inventory.EntityID, modes []modeHealth,
 ) []modeHealth {
+	if !v.isPullLogin(id, effect) && v.optionalFor(id, effect) {
+		modes = slices.DeleteFunc(modes, func(m modeHealth) bool {
+			return m.pseudo && m.mode == ModeMissing
+		})
+	}
 	secret := id.Kind == kube.KindSecret
 	if secret && (v.pullFailing(effect) || v.pullOnly(id, effect)) &&
 		!v.isPullLogin(id, effect) {
@@ -368,7 +385,7 @@ func (v *view) usesModes(
 		// a Secret that is only a login is blamed for nothing else.
 		modes = withoutPseudo(modes)
 	}
-	if v.producerFailing(id) {
+	if v.producerFailing(id) || v.producerLacks(id) {
 		// The tool object that should make the Secret fails: it is
 		// the cause (producer-failing), not the Secret's absence.
 		modes = withoutPseudo(modes)

@@ -25,6 +25,8 @@ const (
 // for p. A backend left out of Sources adds none.
 func backendChecks(s Sources, p incident.Incident) []check {
 	out := append(metricChecks(s, p), saturationChecks(s, p)...)
+	out = append(out, queueChecks(s, p)...)
+	out = append(out, trafficChecks(s, p)...)
 	if s.BackendLogs != nil && len(logTargets(s, p)) > 0 {
 		out = append(out, check{name: incident.CheckBackendLogs,
 			title: "Logs, from the log backend", budget: apiReadBudget,

@@ -33,6 +33,7 @@ const (
 const (
 	ModeUnschedulable     Mode = "Unschedulable"
 	ModePending           Mode = "Pending"
+	ModePendingPull       Mode = "Pending.ImagePull"
 	ModeFailed            Mode = "Failed"
 	ModeStatusUnknown     Mode = "StatusUnknown"
 	ModeStuckDeleting     Mode = "StuckDeleting"
@@ -56,8 +57,11 @@ const (
 	ModeActiveProbe          Mode = "ActiveProbe"
 	ModeCPUThrottled         Mode = "CPUThrottled"
 	ModePressureStall        Mode = "PressureStall"
+	ModeStalledMemory        Mode = "Stalled.Memory"
+	ModeStalledDisk          Mode = "Stalled.Disk"
 	ModeNetworkErrors        Mode = "NetworkErrors"
 	ModeRuntimeErrors        Mode = "RuntimeErrors"
+	ModeKubeProxy            Mode = "KubeProxy"
 )
 
 // Workload, autoscaler, job and budget modes.
@@ -85,6 +89,8 @@ const (
 	ModeImageDrift             Mode = "ImageDrift"
 	ModeReleaseRegression      Mode = "ReleaseRegression"
 	ModeErrorBurst             Mode = "ErrorBurst"
+	ModeRequestsFailing        Mode = "RequestsFailing"
+	ModeRequestsSlow           Mode = "RequestsSlow"
 	ModeLogServiceMissing      Mode = "LogServiceMissing"
 	ModeLogCallFailing         Mode = "LogCallFailing"
 	ModeSharedBackendErrors    Mode = "SharedBackendErrors"
@@ -97,10 +103,13 @@ const (
 	ModeKwatchNetwork          Mode = "Kwatch.NetworkRestricted"
 	ModeJobRunningLong         Mode = "JobRunningLong"
 	ModeScaledToZero           Mode = "ScaledToZero"
+	ModeServiceAddress         Mode = "Config.ServiceAddress"
 	ModeUnused                 Mode = "Unused"
 	// ModeDNSServfail is a finer mode of explain's "Resolution": the
 	// cluster DNS answers, but with failures.
 	ModeDNSServfail Mode = "Resolution.Servfail"
+	// ModeDNSSlow is the cluster DNS answering slowly.
+	ModeDNSSlow Mode = "Resolution.Slow"
 	// Configuration risks carry their reason as their mode; no
 	// propagation row matches them.
 	ModeRisk                 Mode = "Risk"

@@ -23,6 +23,9 @@ type Recovery struct {
 	// (TakeConfirmed). A recovery only a digest, listing or roll-up
 	// carried, or that only the pagers heard, has no thread to tell.
 	Told bool `json:",omitempty"`
+	// Cure is the change that ended it and what it cured (cures.go): a
+	// later failure of the same kind weighs it as evidence.
+	Cure *Cure `json:",omitempty"`
 }
 
 // Confirmed reports a recovery that held for ConfirmWindow.
@@ -33,10 +36,14 @@ func (r Recovery) Confirmed() bool { return !r.ConfirmedAt.IsZero() }
 func (m *Manager) recoveryOf(
 	p *Incident, recovered time.Time, why Reason,
 ) Recovery {
-	return Recovery{
+	out := Recovery{
 		After:    recoveredAfter(m.model, p, recovered),
 		Watching: isRecovery(why),
 	}
+	if out.Watching {
+		out.Cure = cureOf(m.model, p, recovered)
+	}
+	return out
 }
 
 // isRecovery reports a resolve reason that ends an incident because its

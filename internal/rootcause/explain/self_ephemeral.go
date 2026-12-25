@@ -15,13 +15,14 @@ import (
 // a pseudo mode on the LinkSelf side of a row, like ModeMemoryTooLow.
 const ModeEphemeralTooLow detection.Mode = "Config.EphemeralLimitTooLow"
 
-// ephemeralOverLimit matches the kubelet's eviction messages for a pod
-// or a container over its own ephemeral-storage limit. Pressure on the
+// ephemeralOverLimit matches the kubelet's eviction messages for a pod,
+// a container or an emptyDir volume over its own storage limit. Pressure on the
 // node's disk words its evictions differently ("The node was low on
 // resource: ephemeral-storage") and does not match.
 var ephemeralOverLimit = regexp.MustCompile(
 	`ephemeral local storage usage exceeds the total limit|` +
-		`exceeded its local ephemeral storage limit`)
+		`exceeded its local ephemeral storage limit|` +
+		`usage of emptydir volume \S+ exceeds the limit`)
 
 // ephemeralConfigRow blames the workload whose pods outgrow their own
 // ephemeral-storage limit.

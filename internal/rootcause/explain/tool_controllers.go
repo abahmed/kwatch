@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"strings"
+
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -10,20 +12,18 @@ import (
 // run the tool's controller (kube.Tool.Controllers): a failing
 // Certificate is reconciled by the cert-manager Deployment.
 func (v *view) controllerHops(id inventory.EntityID) []hop {
-	names := kube.ControllerNames(id.Group)
+	names := kube.ControllerNames(id.Group, id.Kind)
 	if len(names) == 0 {
 		return nil
 	}
-	return hopsTo(LinkManages, v.controllersOf(id.Group, names)...)
+	return hopsTo(LinkManages, v.controllersOf(names)...)
 }
 
 // controllersOf are the top owners of the pods labelled as the
-// controller of the tools of group, sorted and sampled; they are found
-// once per solve.
-func (v *view) controllersOf(
-	group string, names []string,
-) []inventory.EntityID {
-	if cached, ok := v.controllers[group]; ok {
+// controller of a tool, sorted and sampled; they are found once per solve.
+func (v *view) controllersOf(names []string) []inventory.EntityID {
+	key := strings.Join(names, ",")
+	if cached, ok := v.controllers[key]; ok {
 		return cached
 	}
 	found := map[inventory.EntityID]bool{}
@@ -41,6 +41,6 @@ func (v *view) controllersOf(
 	if v.controllers == nil {
 		v.controllers = map[string][]inventory.EntityID{}
 	}
-	v.controllers[group] = ids
+	v.controllers[key] = ids
 	return ids
 }

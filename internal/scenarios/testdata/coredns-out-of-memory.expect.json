@@ -1,0 +1,13 @@
+{
+  "name": "coredns-out-of-memory",
+  "description": "CoreDNS pods are OOMKilled in a loop; apps in two namespaces crash with name-resolution errors.",
+  "root": "cluster-dns//cluster-dns",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "deployment/shop/cart",
+    "deployment/service-c/invoices"
+  ]
+}

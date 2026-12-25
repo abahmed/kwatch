@@ -27,12 +27,17 @@ func (p *pipelineBuild) newInvestigator() investigate.Investigator {
 		CurrentLogs: logs.CurrentLines,
 		Tail:        logs.Tail,
 		Kept:        p.keptLogs().OfPod,
+		Usual:       p.usualLines(),
 		Endpoints:   kube.EndpointReader{Client: client}.ReadyEndpoints,
 		Readyz:      kube.ReadyzReader{Client: client}.Checks,
 		CloseCall: kube.NewCloseCall(p.deps.clients.Resolver, nil,
 			p.clock.Now).Check,
+		ServicePath: kube.ServicePath{Model: p.model,
+			Resolver: p.deps.clients.Resolver}.Check,
 		LogsOff: !p.deps.runtime.Application().InvestigationLogs,
 		Now:     p.clock.Now,
+		Pages:   kube.NewPageReader(p.deps.clients.ProbeHTTP).Read,
+		Wait:    waitFor,
 		// The engine is built after the investigator; see evidence.
 		Evidence: p.submitEvidence,
 	}
@@ -47,16 +52,30 @@ func (p *pipelineBuild) newInvestigator() investigate.Investigator {
 func (p *pipelineBuild) newStatsPoller(submit kube.Submit) *kube.StatsPoller {
 	deps := p.deps
 	return kube.NewStatsPoller(kube.StatsConfig{
-		Kubelet:    kubeletReader(deps),
-		Now:        p.clock.Now,
-		Submit:     submit,
-		Nodes:      entitiesOf(p.model, kube.KindNode),
+		Kubelet: kubeletReader(deps),
+		Now:     p.clock.Now,
+		Submit:  submit,
+		Nodes:   entitiesOf(p.model, kube.KindNode),
+		Owner: func(pod inventory.EntityID) inventory.EntityID {
+			return kube.TopOwner(p.model, pod)
+		},
+		PodUsage: kube.MetricsAPIReader{
+			Client: deps.clients.Kubernetes}.Pods,
+		PodNode: func(pod inventory.EntityID) string {
+			return kube.NodeOfPod(p.model, pod)
+		},
+		Measures:   p.model.Baselines(),
 		Containers: entitiesOf(p.model, kube.KindContainer),
 		// The source exists before the poller (see newRunners).
 		Synced:  func() bool { return p.source.Synced(kube.KindContainer) },
 		History: reportUsage(newUsageStore(p.state), healthSink(deps)),
 		Settling: func(node inventory.EntityID, now time.Time) bool {
 			return kube.NodeSettling(p.model, node, now)
+		},
+		ProxyHTTP: deps.clients.ProbeHTTP,
+		NodeIP: func(node inventory.EntityID) string {
+			ip, _ := p.model.Attribute(node, kube.AttrNodeIP)
+			return ip.Value.AsText()
 		},
 		Report: newKubeletStatsHealth(
 			healthSink(deps), metrics.DefaultRegistry()).report,

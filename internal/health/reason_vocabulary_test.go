@@ -17,6 +17,7 @@ func TestSetComponentStatusKeepsPermissionReasons(t *testing.T) {
 		"optional_permission_denied", "storage_reset", "storage_over_cap",
 		"heartbeat_failed", "kubelet_unreachable",
 		"kubelet_partially_unreachable", "config_overlay_invalid",
+		"kubelet_certificate_unverified", "kubelet_metrics_api_only",
 	} {
 		server.SetComponentStatus("rbac", "degraded", reason, false)
 

@@ -1,0 +1,12 @@
+{
+  "name": "web-cni-ip-range-exhausted-on-node",
+  "description": "A node's pod CIDR is exhausted; new pods of two Deployments on it stay ContainerCreating with FailedCreatePodSandBox \"no IP addresses available in range set\".",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/api",
+    "deployment/shop/worker"
+  ],
+  "tail": "10m0s"
+}

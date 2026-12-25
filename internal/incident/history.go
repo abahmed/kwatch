@@ -65,6 +65,8 @@ type Occurrence struct {
 	Fingerprint string `json:",omitempty"`
 	FixWhat     string `json:",omitempty"`
 	FixBy       string `json:",omitempty"`
+	// Cure is the Recovery's; older records have none.
+	Cure *Cure `json:",omitempty"`
 }
 
 // Triggers are the kinds of cause a recurrence can share.
@@ -130,7 +132,7 @@ func occurrenceOf(p *Incident) Occurrence {
 	trigger := TriggerOf(p.Cause)
 	return Occurrence{
 		Fingerprint: FingerprintOf(p.Root, trigger, p.Mode),
-		FixWhat:     what, FixBy: by,
+		FixWhat:     what, FixBy: by, Cure: p.Recovery.Cure,
 		Mode: p.Mode, Modes: p.modeList(), Opened: p.Opened,
 		Resolved: p.Resolved, Fix: p.Fix,
 		Heard: p.sent.told, Trigger: TriggerOf(p.Cause),

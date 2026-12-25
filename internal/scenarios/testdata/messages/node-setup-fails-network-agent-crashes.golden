@@ -1,0 +1,20 @@
+10:11:15 settled
+🟠 net-agent in kube-system (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "fatal: cannot open device tun0". Its last run lasted ten seconds; three restarts since its pod was created about one hour ago. Affected: invoices in service-c; service-a in shop.
+Related alerts: 2 failed create pod sand box alerts
+To read the output of the last crash, run kubectl logs ds/net-agent -c app -n kube-system --previous
+🟠 net-agent in kube-system (prod-eu-1) keeps crashing. It fails with "fatal: cannot open device tun0".
+| 🟠 **net-agent** in **kube-system** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with `fatal: cannot open device tun0`.
+| Its last run lasted ten seconds; three restarts since its pod was created about one hour ago.
+| Affected: **invoices** in **service-c**; **service-a** in **shop**.
+| Related alerts: 2 failed create pod sand box alerts
+| To read the output of the last crash, run
+| ```
+| kubectl logs ds/net-agent -c app -n kube-system --previous
+| ```
+10:17:30 material change
+🟠 net-agent in kube-system (prod-eu-1) now has 1 of 2 replicas ready. It is now also affecting invoices in service-c; service-a in shop: they have only 1 of 2 replicas ready and have been Pending since they were scheduled.
+🟠 net-agent in kube-system (prod-eu-1) now has 1 of 2 replicas ready.
+| 🟠 **net-agent** in **kube-system** (**prod-eu-1**) now has 1 of 2 replicas ready.
+| It is now also affecting **invoices** in **service-c**; **service-a** in shop: they have only 1 of 2 replicas ready and have been Pending since they were scheduled.

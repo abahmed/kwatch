@@ -2,6 +2,7 @@ package explain
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -29,8 +30,7 @@ const metricsAPIMarker = "metrics.k8s.io"
 // entity shows a failure that such a dependency can explain, so healthy
 // objects never fan out to every webhook in the cluster.
 func (v *view) virtualHops(id inventory.EntityID) []hop {
-	var out []hop
-	out = append(out, v.dnsWorkloadHops(id)...)
+	out := slices.Clone(v.dnsWorkloadHops(id))
 	if id.Kind == kindClusterDNS {
 		out = append(out, v.dnsConfigHops(id)...)
 	}
@@ -43,6 +43,7 @@ func (v *view) virtualHops(id inventory.EntityID) []hop {
 		// kwatch's probe resolves the endpoint through cluster DNS.
 		out = append(out, hop{link: LinkResolvesVia, to: kube.ClusterDNS})
 	}
+	out = append(out, v.storeRefusesHops(id)...)
 	out = append(out, v.errorNamedHops(id)...)
 	if id.Kind == kube.KindContainer {
 		out = append(out, v.initWaitHops(id)...)
@@ -52,9 +53,10 @@ func (v *view) virtualHops(id inventory.EntityID) []hop {
 	}
 	out = append(out, v.isolationHops(id)...)
 	out = append(out, v.loggedCallHops(id)...)
+	out = append(out, v.meshCallHops(id)...)
+	out = append(out, v.disruptorHops(id)...)
 	if id.Kind == kube.KindService {
-		out = append(out, v.backendHops(id)...)
-		out = append(out, v.webhookHops(id)...)
+		out = append(out, v.serviceHops(id)...)
 	}
 	if id.Kind == kube.KindNode {
 		out = append(out, v.drainBlockerHops(id)...)
@@ -65,16 +67,18 @@ func (v *view) virtualHops(id inventory.EntityID) []hop {
 	out = append(out, v.unreadyCallHops(id)...)
 	out = append(out, v.injectedImageHops(id)...)
 	out = append(out, v.finalizerHops(id)...)
-	if id.Kind == kube.KindHPA && len(v.s.Findings[id]) > 0 {
-		out = append(out, v.metricsAPIHops()...)
-	}
 	if len(v.s.Findings[id]) > 0 {
+		// The metrics API has no part in a scale target that is missing.
+		if id.Kind == kube.KindHPA && !v.lacksOnlyTarget(id) {
+			out = append(out, v.metricsAPIHops()...)
+		}
 		v.gate(id, kube.APIServer)
 		if len(v.s.Findings[kube.APIServer]) > 0 {
 			out = append(out, hop{link: LinkServedBy,
 				to: kube.APIServer})
 		}
 	}
+	out = append(out, v.leadershipHops(id)...)
 	return append(out, v.controlPlaneHops(id)...)
 }
 
@@ -101,7 +105,8 @@ func (v *view) dnsSignalled() bool {
 func (v *view) resolutionFailing(
 	effect inventory.EntityID, link LinkType,
 ) bool {
-	if link == LinkResolvesVia && v.unknownExternalName(effect) {
+	if link == LinkResolvesVia &&
+		(v.unknownExternalName(effect) || v.callsAbsentService(effect)) {
 		return false
 	}
 	return hasSignal(SignalDNS, v.text(effect)) ||
@@ -212,6 +217,10 @@ func (v *view) schedulingHops(pod inventory.EntityID) []hop {
 	case v.claimNamed(pod):
 		// The scheduler says the pod's device claim has no device: the
 		// claim, not the scheduler, is the cause (claimHops).
+		return nil
+	case v.releasedLately(pod) && v.templateUnplaceable(pod):
+		// Its release asks for what no node can give. It does not share
+		// the shortage that other pods wait for.
 		return nil
 	}
 	return []hop{{link: LinkSchedules, to: inventory.CoreID(

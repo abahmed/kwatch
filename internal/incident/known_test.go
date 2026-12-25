@@ -185,3 +185,13 @@ func TestIncidentModeIgnoresConfigurationRisks(t *testing.T) {
 		t.Fatalf("risk-only incident mode = %q", got)
 	}
 }
+
+func TestCrashesAtStartAreNoRhythm(t *testing.T) {
+	for _, gap := range []time.Duration{2 * time.Second, time.Minute,
+		5 * time.Minute} {
+		p := Incident{Occurrences: every(gap, gap, gap)}
+		if _, _, ok := Rhythm(p, at(0)); ok {
+			t.Errorf("restarts every %s read as a rhythm", gap)
+		}
+	}
+}

@@ -45,7 +45,7 @@ func (v *view) selfMatch(root, effect inventory.EntityID) (rowMatch, bool) {
 		// a change after the failure began did not cause it.
 		cause.modes = withoutChanges(cause.modes)
 	}
-	return bestRow(propagation, cause, LinkSelf, v.effectState(effect))
+	return bestRow(rowsByLink[LinkSelf], cause, LinkSelf, v.effectState(effect))
 }
 
 // onlyNotReconciling reports an effect whose only failure is that its
@@ -108,3 +108,21 @@ func withoutChanges(modes []modeHealth) []modeHealth {
 	}
 	return out
 }
+
+// SelfRule reports a rule that says what is wrong with the blamed
+// workload itself: a setting, a line of its own log. No other object is
+// involved. A store that refuses its own health check is one too, though
+// its callers' failures are what the rule matches.
+func SelfRule(name string) bool {
+	return selfRules[name] || name == RuleStoreRefuses
+}
+
+var selfRules = func() map[string]bool {
+	out := map[string]bool{}
+	for _, row := range Table() {
+		if row.Link == LinkSelf {
+			out[row.Name] = true
+		}
+	}
+	return out
+}()

@@ -58,3 +58,16 @@ func TestStripControlRemovesEscapesAndControls(t *testing.T) {
 	assert.Equal(t, "ok link bell del lone", out)
 	assert.False(t, strings.ContainsAny(out, "\x1b\x07\x7f"))
 }
+
+// curl writes its error right behind the progress meter.
+func TestStripControlKeepsCurlsErrorNotItsMeter(t *testing.T) {
+	const meter = "\r  0     0    0     0    0     0      0      0 " +
+		"--:--:-- --:--:-- --:--:--     0"
+	const failed = "curl: (6) Could not resolve host: db.invalid"
+	assert.Equal(t, failed, StripControl(meter+failed))
+	assert.Equal(t, failed, StripControl(meter+
+		"\r100  1256  100  1256    0     0   9.8k      0  0:00:01 "+
+		"0:00:02 --:--:--  9.8k"+failed))
+	assert.Empty(t, StripControl(meter), "a meter alone says nothing")
+	assert.Equal(t, "3 of 4 done", StripControl("2 of 4\r3 of 4 done"))
+}

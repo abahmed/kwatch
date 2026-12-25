@@ -104,15 +104,26 @@ func (v *view) addBindingWriters(
 func (v *view) roleOf(
 	binding inventory.EntityID, ref string,
 ) (inventory.Entity, bool) {
-	kind, name, ok := strings.Cut(ref, "/")
+	id, ok := roleRefID(binding, ref)
 	if !ok {
 		return inventory.Entity{}, false
 	}
-	id := inventory.CoreID(kube.KindClusterRole, "", name)
-	if kind == "Role" {
-		id = inventory.CoreID(kube.KindRole, binding.Namespace, name)
-	}
 	return v.s.Model.Entity(id)
+}
+
+// roleRefID is the role that ref, as roleOf reads it, names.
+func roleRefID(
+	binding inventory.EntityID, ref string,
+) (inventory.EntityID, bool) {
+	kind, name, ok := strings.Cut(ref, "/")
+	if !ok {
+		return inventory.EntityID{}, false
+	}
+	if kind == "Role" {
+		return inventory.CoreID(
+			kube.KindRole, binding.Namespace, name), true
+	}
+	return inventory.CoreID(kube.KindClusterRole, "", name), true
 }
 
 // failingUnitModes are the modes of a pod or workload as seen from the

@@ -1,16 +1,19 @@
 10:06:15 settled
-🟠 etl in shop (prod-eu-1): the new version (etl:9) keeps failing; the previous version (etl:2.5) is still serving. It fails with "Failed to pull image "registry.example.com/shop/etl:9": rpc error: code = DeadlineExceeded desc = context deadline…". Fix: change the image of container app in deployment/etl.
+🟠 etl in shop (prod-eu-1): the new version (etl:9) keeps failing; the previous version (etl:2.5) is still serving. Only change in revision 2: image registry.example.com/etl:2.5 → registry.example.com/shop/etl:9; pods cannot pull the image since. It fails with "Failed to pull image "registry.example.com/shop/etl:9": rpc error: code = DeadlineExceeded desc = context deadline…". Fix: change the image of container app in deployment/etl.
 Related alerts: 1 pending pod
-To see why the container cannot start, run kubectl describe pods etl- -n shop
+Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/etl -n shop --to-revision=1
+Proof: the previous revision ran healthy for 62 minutes before the change.
 🟠 etl in shop (prod-eu-1): the new version (etl:9) keeps failing; the previous version (etl:2.5) is still serving.
 | 🟠 **etl** in **shop** (**prod-eu-1**): the new version (etl:9) keeps failing; the previous version (etl:2.5) is still serving.
+| Only change in revision 2: image registry.example.com/etl:2.5 → registry.example.com/shop/etl:9; pods cannot pull the image since.
 | It fails with
 | ```
 | Failed to pull image "registry.example.com/shop/etl:9": rpc error: code = DeadlineExceeded desc = context deadline…
 | ```
 | Fix: change the image of container app in deployment/etl.
 | Related alerts: 1 pending pod
-| To see why the container cannot start, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl describe pods etl- -n shop
+| kubectl rollout undo deployment/etl -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

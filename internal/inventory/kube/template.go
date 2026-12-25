@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -80,6 +81,25 @@ var restartMarks = []restartMark{
 		words: func(value string) string { return value }},
 	{annotation: reloaderAnnotation, path: "template.reloadedFrom",
 		words: reloaderSource},
+}
+
+// AttrTemplateContent is on a ReplicaSet: the hash of its pod template
+// without the label its controller adds and without the restart marks.
+// Two ReplicaSets that share it run the same pods: the newer one only
+// restarted them.
+const AttrTemplateContent = "template.content"
+
+// templateContentHash is TemplateHash of what the pods run.
+func templateContentHash(template *corev1.PodTemplateSpec) string {
+	plain := template.DeepCopy()
+	for _, mark := range restartMarks {
+		delete(plain.Annotations, mark.annotation)
+	}
+	if len(plain.Annotations) == 0 {
+		plain.Annotations = nil
+	}
+	delete(plain.Labels, appsv1.DefaultDeploymentUniqueLabelKey)
+	return TemplateHash(plain)
 }
 
 // restartMarkChanges are the restart marks that differ between two pod

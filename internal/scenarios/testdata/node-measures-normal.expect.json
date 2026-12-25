@@ -1,0 +1,10 @@
+{
+  "name": "node-measures-normal",
+  "description": "Every measure of a node is high, as on a busy day, and none is over its limit.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/web"
+  ],
+  "quiet": true
+}

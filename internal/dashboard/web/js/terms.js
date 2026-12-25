@@ -120,7 +120,9 @@
       "crd-watcher": ["kwatch isn't reading its settings objects",
         "Changes to kwatch's own Kubernetes objects aren't picked up."],
       "leader-election": ["kwatch's leader election isn't working",
-        "Another kwatch replica may take over."]
+        "Another kwatch replica may take over."],
+      standby: ["No standby has a full copy of kwatch's state",
+        "If kwatch's node fails now, what it saved last may be lost."]
     },
     /* The license, by reason: [head, what it means]. */
     license: {
@@ -141,6 +143,8 @@
       permission_denied: "kwatch isn't allowed to read it",
       optional_permission_denied: "kwatch isn't allowed to read it",
       kubelet_unreachable: "no kubelet answers",
+      kubelet_certificate_unverified: "the kubelets' certificates aren't signed by the cluster (the kind and kubeadm default)",
+      kubelet_metrics_api_only: "the kubelets' certificates aren't signed by the cluster, so memory and CPU come from metrics-server and disk use is missing",
       kubelet_partially_unreachable: "some kubelets don't answer",
       api_unavailable: "the Kubernetes API didn't answer",
       optional_api_unavailable: "the Kubernetes API doesn't serve it",

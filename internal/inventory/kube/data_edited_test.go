@@ -34,7 +34,7 @@ func TestDataEditedIsTheLatestWriteOfValues(t *testing.T) {
 	label := dataWrite(metav1.ManagedFieldsOperationUpdate,
 		`{"f:metadata":{"f:labels":{"f:data":{}}}}`,
 		editedAt.Add(time.Hour))
-	got := dataEditedAt(secretWith(older, newer, label))
+	got := editTimeOf(secretWith(older, newer, label), dataFields)
 	if !got.Equal(editedAt) {
 		t.Errorf("edited = %v, want %v (labels are not values)", got,
 			editedAt)
@@ -44,13 +44,13 @@ func TestDataEditedIsTheLatestWriteOfValues(t *testing.T) {
 func TestDataEditedIgnoresCreationAndSubresources(t *testing.T) {
 	s := secretWith(dataWrite(metav1.ManagedFieldsOperationUpdate,
 		`{"f:data":{}}`, editedAt.Add(-time.Hour+time.Second)))
-	if got := dataEditedAt(s); !got.IsZero() {
+	if got := editTimeOf(s, dataFields); !got.IsZero() {
 		t.Errorf("creation write dated as an edit: %v", got)
 	}
 	sub := dataWrite(metav1.ManagedFieldsOperationUpdate,
 		`{"f:data":{}}`, editedAt)
 	sub.Subresource = "status"
-	if got := dataEditedAt(secretWith(sub)); !got.IsZero() {
+	if got := editTimeOf(secretWith(sub), dataFields); !got.IsZero() {
 		t.Errorf("subresource write dated as an edit: %v", got)
 	}
 }
@@ -70,7 +70,7 @@ func TestTransformKeepsOnlyTheEditTime(t *testing.T) {
 			t.Fatal("field sets kept in the cache")
 		}
 	}
-	if edited := dataEditedAt(got); !edited.Equal(editedAt) {
+	if edited := editTimeOf(got, dataFields); !edited.Equal(editedAt) {
 		t.Errorf("edited after trim = %v, want %v (spoof replaced)",
 			edited, editedAt)
 	}

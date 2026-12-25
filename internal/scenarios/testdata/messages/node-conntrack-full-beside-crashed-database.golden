@@ -1,0 +1,12 @@
+10:03:15 settled
+🟠 postgres in shop (prod-eu-1) keeps crashing: it stops at start with "FATAL: could not load server certificate file". cart fails calling service postgres with "dial tcp postgres:5432: connect: connection refused". All three failing apps use it. It runs a single replica. Affected: cart and orders. To read the output of the last crash, run kubectl logs deploy/postgres -c app -n shop --previous
+🟠 postgres in shop (prod-eu-1) keeps crashing: it stops at start with "FATAL: could not load server certificate file".
+| 🟠 **postgres** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `FATAL: could not load server certificate file`.
+| **cart** fails calling service **postgres** with `dial tcp postgres:5432: connect: connection refused`.
+| All three failing apps use it.
+| It runs a single replica.
+| Affected: **cart** and **orders**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/postgres -c app -n shop --previous
+| ```

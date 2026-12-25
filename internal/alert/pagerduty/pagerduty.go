@@ -13,6 +13,8 @@ import (
 
 const (
 	pagerdutyAPIURL = "https://events.pagerduty.com/v2/enqueue"
+	// pagerdutyEUAPIURL serves accounts in the EU service region.
+	pagerdutyEUAPIURL = "https://events.eu.pagerduty.com/v2/enqueue"
 	// summaryLimit is the Events API v2 maximum summary length.
 	summaryLimit = 1024
 )
@@ -63,10 +65,21 @@ func NewPagerDuty(
 
 	klog.InfoS("initializing pagerduty with the provided integration key")
 
+	apiURL := pagerdutyAPIURL
+	switch region, _ := config["region"].(string); region {
+	case "", "us":
+	case "eu":
+		apiURL = pagerdutyEUAPIURL
+	default:
+		klog.InfoS("initializing pagerduty with an invalid region",
+			"region", region)
+		return nil
+	}
+
 	return &Pagerduty{
 		sender:         transport.NewSender(dependencies),
 		integrationKey: integrationKey,
-		url:            pagerdutyAPIURL,
+		url:            apiURL,
 		clusterName:    clusterName,
 	}
 }

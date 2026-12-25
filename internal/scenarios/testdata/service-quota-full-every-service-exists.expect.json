@@ -1,0 +1,7 @@
+{
+  "name": "service-quota-full-every-service-exists",
+  "description": "The namespace's quota for Services is full and every Service its pods call exists.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "new-workload-asks-dns-outside-the-cluster",
+  "description": "A new Deployment has dnsPolicy None with an outside name server and cannot find the Service it needs.",
+  "root": "deployment/shop/front",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "cluster-dns//cluster-dns",
+    "service/shop/orders",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

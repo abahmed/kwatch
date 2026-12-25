@@ -1,0 +1,13 @@
+{
+  "name": "setting-names-a-port-the-service-lacks",
+  "description": "checkout is deployed with a wrong port for Service catalog and logs nothing about it.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/catalog",
+    "service/shop/catalog",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

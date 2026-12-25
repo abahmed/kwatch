@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
@@ -157,8 +158,9 @@ func wordStart(runes []rune, i int) bool {
 
 // groupedSentences is the line that counts the other findings grouped
 // under the incident, by type. Not counted: the lead's own finding,
-// advisories, and findings of the lead's failure family, which the lead
-// (or a storm sentence, which names the lead's state) already says.
+// advisories, findings on trial (they never alert on their own), and
+// findings of the lead's failure family, which the lead (or a storm
+// sentence, which names the lead's state) already says.
 // Two or more others are shown; one alone is shown unless it is only a
 // symptom of the lead's own workload.
 func groupedSentences(f caseFacts) []sentence {
@@ -178,8 +180,13 @@ func groupedSentences(f caseFacts) []sentence {
 func groupedOthers(f caseFacts) []detection.Finding {
 	var out []detection.Finding
 	for _, m := range f.members {
-		if m.Advisory || (f.ok && (m.Key() == f.lead.Key() ||
-			modeOf(m).Family() == modeOf(f.lead).Family())) {
+		// A wrong address is what the failed calls already say.
+		if m.Advisory || detection.OnTrial(m.Reason) ||
+			m.Reason == reasons.ServiceAddressWrong {
+			continue
+		}
+		if f.ok && (m.Key() == f.lead.Key() ||
+			modeOf(m).Family() == modeOf(f.lead).Family()) {
 			continue
 		}
 		out = append(out, m)

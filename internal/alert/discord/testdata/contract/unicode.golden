@@ -1,4 +1,4 @@
-POST /api/v9/webhooks/123/<secret>
+POST /api/v9/webhooks/123/<secret>?wait=true
 Content-Type: application/json
 
 {

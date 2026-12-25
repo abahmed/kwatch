@@ -19,7 +19,7 @@ func spreadSentences(f caseFacts, spread []detection.Finding) []sentence {
 	spread = slices.DeleteFunc(slices.Clone(spread),
 		func(s detection.Finding) bool {
 			return partOfRoot(f, s.Entity) || partOfPlace(f, s.Entity) ||
-				partOfNodes(f, s.Entity)
+				partOfNodes(f, s.Entity) || f.p.OnlyFronts(s.Entity)
 		})
 	var order []string
 	byState := map[string][]inventory.EntityID{}

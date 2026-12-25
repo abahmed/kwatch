@@ -23,7 +23,6 @@ import (
 	"github.com/abahmed/kwatch/internal/notification/compose"
 	backends "github.com/abahmed/kwatch/internal/observe"
 	"github.com/abahmed/kwatch/internal/pipeline"
-	"github.com/abahmed/kwatch/internal/rootcause/explain"
 	"github.com/abahmed/kwatch/internal/safego"
 	"github.com/abahmed/kwatch/internal/scope"
 	"github.com/abahmed/kwatch/internal/storage"
@@ -70,6 +69,8 @@ type pipelineBuild struct {
 	// logKeep holds the last lines of the failed runs crashLogs read,
 	// for the investigation's log section once the pod is gone.
 	logKeep *kube.LogKeep
+	// usual holds the error lines of ready pods (usualLines).
+	usual *kube.UsualLines
 	// links is the state of the dashboard links in messages; nil
 	// without the dashboard.
 	links      *dashboardLinks
@@ -112,8 +113,7 @@ func newPipelineBuild(
 		Enabled: auditCfg.Enabled && deps.has(feature.AuditLog),
 		Output:  auditCfg.Output,
 	})
-	p.incidents = incident.NewManager(p.incidentConfig(),
-		explain.NewSolver())
+	p.incidents = incident.NewManager(p.incidentConfig(), newSolver())
 	// The pipeline marks a page open when it hands the message over;
 	// delivery says when no pager took it after all.
 	deps.deliveryManager.AttachPageObserver(func(key string) {
@@ -172,6 +172,16 @@ func (p *pipelineBuild) resynced() []time.Time {
 	return p.source.Resynced()
 }
 
+// releaseDiff compares two ReplicaSets once the typed source exists.
+func (p *pipelineBuild) releaseDiff(
+	before, after inventory.EntityID,
+) ([]inventory.FieldChange, bool) {
+	if p.source == nil {
+		return nil, false
+	}
+	return p.source.ReleaseDiff(before, after)
+}
+
 // newEngine builds the decision engine. Its sink runs on the decision
 // loop, so every step hands off without waiting: delivery queues the
 // message and the audit entry goes to the decision log's worker.
@@ -191,10 +201,13 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 		Incidents: p.incidents,
 		Synced:    gate.Synced,
 		Resynced:  p.resynced,
-		SyncGate:  gate,
-		Writer:    p.newWriter(),
-		Sink:      p.recordDecision,
-		Clock:     pipelineClock{deps.clients.Clock},
+
+		ReleaseDiff: p.releaseDiff,
+
+		SyncGate: gate, AwaitSync: true,
+		Writer: p.newWriter(),
+		Sink:   p.recordDecision,
+		Clock:  pipelineClock{deps.clients.Clock},
 		Store: pipeline.NewIncidentStoreKeeping(p.state,
 			incidentRemember(deps.runtime.Lifecycle().State())),
 		Investigator: p.newInvestigator(),
@@ -307,7 +320,8 @@ func (p *pipelineBuild) newRunners(
 	// The kubelet stats and the control plane probes feed detectors
 	// that only Pro runs; Community does not read them.
 	if deps.has(feature.NodeUsage) {
-		runners = append(runners, stats.Run)
+		runners = append(runners, stats.Run, p.newReleaseRound(submit).Run,
+			p.newTrafficRound(submit).Run, p.newStoreRound(submit).Run)
 		p.stats = stats
 	}
 	if deps.has(feature.ControlPlane) {

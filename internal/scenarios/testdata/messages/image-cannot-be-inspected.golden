@@ -1,0 +1,13 @@
+11:01:15 settled
+🟠 worker in jobs (prod-eu-1) has never worked since it was created at 11:00 UTC. Cause not found yet: its node and registry are healthy and unchanged. It fails with "Failed to inspect image "registry.example.com/worker:3": rpc error: code = Unknown desc = layer not known". To see why the container cannot start, run kubectl describe pods worker- -n jobs
+🟠 worker in jobs (prod-eu-1) has never worked since it was created at 11:00 UTC. It fails with "Failed to inspect image "registry.example.com/worker:3": rpc error: code = Unknown desc = layer not…".
+| 🟠 **worker** in **jobs** (**prod-eu-1**) has never worked since it was created at 11:00 UTC.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| It fails with
+| ```
+| Failed to inspect image "registry.example.com/worker:3": rpc error: code = Unknown desc = layer not known
+| ```
+| To see why the container cannot start, run
+| ```
+| kubectl describe pods worker- -n jobs
+| ```

@@ -13,20 +13,8 @@ import (
 // that owns them is the cause of the wait, as it is of a caller whose
 // error names the Service (called-service-backends-failing). Waiting is
 // read from the init container's own finding (it has run far longer
-// than usual) and the Service from its configuration, as the
-// init-waits-on-service row reads them.
-
-// initWaitBackendsRow says that the workload whose pods back the
-// Service an init container waits for, and fail, explains the wait.
-var initWaitBackendsRow = Row{
-	Name: "init-waits-on-backends",
-	Cause: Side{Group: AnyGroup, Kind: AnyKind,
-		Modes: []detection.Mode{ModeBackendsFailing}},
-	Link: LinkBacks,
-	Effect: Side{Kind: kube.KindContainer,
-		Modes: []detection.Mode{detection.ModeInitWaiting}},
-	Prior: 0.7,
-}
+// than usual) and the Service from its log or else its configuration, as
+// the init-waits-on-service row reads them.
 
 // initWaitBackendHops lead from a waiting init container past the
 // Services it names to the workloads behind them, other than its own.

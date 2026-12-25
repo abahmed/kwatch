@@ -30,11 +30,17 @@ func (m *Manager) revive(p *Incident, now time.Time) {
 	// A crash loop's run between two crashes is no new start: the
 	// failure goes on, so it keeps its cycles and its settle clock (a
 	// loop whose runs outlast the settle would never be told).
-	loop := m.crashLoopReturn(p, p.Resolved, now)
+	// One blip that was over at once, as when a program starts before what
+	// it calls, is another matter once the workload ran well for a whole
+	// settle: the failure begins now, and its message waits for the cause.
+	loop := m.crashLoopReturn(p, p.Resolved, now) && !m.startBlip(p, now)
+	// Nor does it open again: counted, the first crash's change of reason
+	// a second later made each crash loop a chronic flapper, and its
+	// recovery was told minutes late.
 	if !loop {
 		p.Cycles = append(p.Cycles, now)
+		p.Occurrences = appendOccurrence(p.Occurrences, now)
 	}
-	p.Occurrences = appendOccurrence(p.Occurrences, now)
 	p.note(now, againNote(p.TimesThisWeek(now), ""))
 	if !loop {
 		p.Opened = now
@@ -45,4 +51,15 @@ func (m *Manager) revive(p *Incident, now time.Time) {
 	m.noteOpened(p.ID)
 	m.noteReopened(p, now)
 	m.changed[p.ID] = true
+}
+
+// blipMax is how long a failure may last and still be a blip.
+const blipMax = 5 * time.Second
+
+// startBlip reports that the only earlier failure of p was over at once
+// and that p was quiet for a settle since.
+func (m *Manager) startBlip(p *Incident, now time.Time) bool {
+	return len(p.Occurrences) == 1 &&
+		p.Resolved.Sub(p.Opened) <= blipMax &&
+		now.Sub(p.Resolved) >= m.settleFor(p)
 }

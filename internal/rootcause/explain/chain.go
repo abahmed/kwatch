@@ -316,20 +316,26 @@ func (cx *chainCtx) withoutClaimed(viable []scored) []scored {
 	}
 	out := viable[:0]
 	for _, s := range viable {
-		if s.c.isSelf() {
-			for effect := range cx.claimed {
-				if how, ok := s.c.covers[effect]; ok &&
-					how.match.row.Name != chainRow.Name {
-					s.c.dropCover(effect)
-				}
-			}
-			if len(s.c.covers) == 0 {
-				continue
-			}
+		if s.c.isSelf() && !cx.leftWithCause(s.c) {
+			continue
 		}
 		out = append(out, s)
 	}
 	return out
+}
+
+// leftWithCause drops the claimed failures from c and reports whether it
+// still names a cause. What is left over may only restate the failures
+// that were claimed (a Service its pods): that names none.
+func (cx *chainCtx) leftWithCause(c *candidate) bool {
+	explained := len(c.direct()) > 0
+	for effect := range cx.claimed {
+		if how, ok := c.covers[effect]; ok &&
+			how.match.row.Name != chainRow.Name {
+			c.dropCover(effect)
+		}
+	}
+	return len(c.covers) > 0 && (!explained || len(c.direct()) > 0)
 }
 
 // chainModes are the failures a caller may show for a call to fail:

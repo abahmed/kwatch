@@ -1,0 +1,14 @@
+{
+  "name": "payment-provider-answers-503",
+  "description": "A payment provider outside the cluster answers 503; the two services that call it stay Ready and log it.",
+  "root": "external-endpoint//api.payments.example.net",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/checkout",
+    "deployment/shop/billing",
+    "node//s1",
+    "node//s2"
+  ],
+  "tail": "10m0s"
+}

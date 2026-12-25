@@ -1,0 +1,11 @@
+{
+  "name": "queue-alarm-nobody-fails",
+  "description": "RabbitMQ's disk alarm is on and no caller fails.",
+  "maxMessages": 0,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "quiet": true,
+  "tail": "10m0s"
+}

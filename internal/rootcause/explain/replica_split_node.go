@@ -121,6 +121,8 @@ var nodeLocalMarkers = []string{
 	"invalid cni configuration", "invalid network config",
 	"no networks found in", "cni plugin not initialized",
 	"no runtime for", "runtimehandler", "failed to resolve rootfs",
+	"stale file handle", "stale nfs file handle",
+	"transport endpoint is not connected",
 }
 
 // nodeLocalErrors reports whether some effect's own error text carries a

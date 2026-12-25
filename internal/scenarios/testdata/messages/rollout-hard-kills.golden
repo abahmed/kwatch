@@ -1,7 +1,7 @@
 10:02:15 settled
 🟠 api is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/api:2. The previous image was registry.example.com/api:1. During the rollout at 10:01 UTC, 3 api pods did not stop within their 30-second grace period and were killed (exit code 137). Fix: change the image of container app in deployment/api.
 Related alerts: 3 killed alerts
-To see the rollout state, run kubectl rollout status deployment/api -n shop
+Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
 Proof: all 3 replicas fail, on 3 nodes.
 🟠 api is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/api:2.
 | 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:01 UTC release of registry.example.com/api:2.
@@ -9,8 +9,8 @@ Proof: all 3 replicas fail, on 3 nodes.
 | During the rollout at 10:01 UTC, 3 **api** pods did not stop within their 30-second grace period and were killed (exit code 137).
 | Fix: change the image of container app in deployment/api.
 | Related alerts: 3 killed alerts
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/api -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
 | *Proof: all 3 replicas fail, on 3 nodes.*

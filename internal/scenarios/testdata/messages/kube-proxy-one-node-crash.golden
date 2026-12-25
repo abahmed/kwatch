@@ -1,6 +1,6 @@
 10:04:15 settled
 🟠 kube-proxy in kube-system (prod-eu-1) keeps crashing. Cause not found yet: its node, registry and services are healthy and unchanged, so look at the app itself. It fails with "E1020 10:03:11.482113 1 proxier.go:1494] "Failed to execute iptables-restore" err="exit status 4 (iptables-restore…". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. Affected: api and worker in shop. To read the output of the last crash, run kubectl logs ds/kube-proxy -c app -n kube-system --previous
-🟠 kube-proxy in kube-system (prod-eu-1) keeps crashing.
+🟠 kube-proxy in kube-system (prod-eu-1) keeps crashing. It fails with "E1020 10:03:11.482113 1 proxier.go:1494] "Failed to execute iptables-restore" err="exit status 4 (iptables-restore…".
 | 🟠 **kube-proxy** in **kube-system** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node, registry and services are healthy and unchanged, so look at the app itself.
 | It fails with

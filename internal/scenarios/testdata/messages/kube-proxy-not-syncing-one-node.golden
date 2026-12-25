@@ -1,6 +1,6 @@
 10:04:15 settled
 🟠 kube-proxy in kube-system (prod-eu-1) is failing, affecting three workloads. No cause found in cluster state: its dependencies, node and registry are healthy and unchanged. Its error is a network timeout to 10.96.14.7:5432, so check the path to that address. It fails with "dial tcp 10.96.14.7:5432: i/o timeout". The last run of container app in pod transcode-2bd321ab-c in media lasted ten seconds; two restarts since the pod was created one hour ago. Affected: transcode in media; invoices in service-c; service-a in shop. To read the output of the last crash, run kubectl logs deploy/transcode -c app -n media --previous
-🟠 kube-proxy in kube-system (prod-eu-1) is failing, affecting three workloads.
+🟠 kube-proxy in kube-system (prod-eu-1) is failing, affecting three workloads. It fails with "dial tcp 10.96.14.7:5432: i/o timeout".
 | 🟠 **kube-proxy** in **kube-system** (**prod-eu-1**) is failing, affecting three workloads.
 | No cause found in cluster state: its dependencies, node and registry are healthy and unchanged. Its error is a network timeout to 10.96.14.7:5432, so check the path to that address.
 | It fails with `dial tcp 10.96.14.7:5432: i/o timeout`.

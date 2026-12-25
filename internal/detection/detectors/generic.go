@@ -123,7 +123,7 @@ func conditionGrace(
 	if rule.Bad == "Unknown" {
 		return DefaultGenerationGrace
 	}
-	return DefaultConditionGrace
+	return neededGrace(ctx, e, DefaultConditionGrace)
 }
 
 func conditionFinding(
@@ -174,7 +174,8 @@ func generationLag(
 	}
 	since := latest(valueSince(e, kube.AttrGeneration),
 		valueSince(e, kube.AttrObservedGen))
-	if !sustained(ctx, "generation-lag", since, DefaultGenerationGrace) {
+	if answered(e, valueSince(e, kube.AttrGeneration)) ||
+		!sustained(ctx, "generation-lag", since, DefaultGenerationGrace) {
 		return detection.Finding{}, false
 	}
 	return detection.Finding{

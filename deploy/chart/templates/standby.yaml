@@ -1,0 +1,115 @@
+{{- $standbys := include "kwatch.standbys" . | int }}
+{{- if $standbys }}
+{{- $name := printf "%s-standby" (include "kwatch.fullname" .) }}
+# Each standby keeps a copy of the first pod's state on its own volume and
+# takes over when that pod is gone. It asks the API server for the Lease
+# only. Standbys are part of Pro; in Community they stay idle.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+    app.kubernetes.io/component: standby
+spec:
+  replicas: {{ $standbys }}
+  serviceName: {{ $name }}
+  # They do not depend on each other; updates still go one at a time.
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "kwatch.standbyLabels" . | nindent 6 }}
+  template:
+    {{- include "kwatch.pod" (dict "root" . "standby" true) | trim | nindent 4 }}
+  {{- if not (include "kwatch.emptyDir" .) }}
+  # Copies only: they go with the standby, and a new one copies again.
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Delete
+    whenScaled: Delete
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with .Values.persistence.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}
+  {{- end }}
+---
+# The StatefulSet needs a Service of its own; nothing connects through it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "kwatch.standbyLabels" . | nindent 4 }}
+  ports:
+    - name: replica
+      port: {{ include "kwatch.replicaPort" . }}
+      targetPort: replica
+      protocol: TCP
+---
+# A node drain takes one kwatch pod at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kwatch.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "kwatch.podSelector" . | trim | nindent 6 }}
+---
+# The private CA kwatch's pods prove themselves to each other with. Shipped
+# empty and without data, like kwatch-state-key: kwatch fills it in, needs
+# only get and update on it, and Helm leaves the content alone.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-replica-ca
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+type: Opaque
+---
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: {{ .Release.Name }}-replica-ca
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-replica-ca"]
+  verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-replica-ca
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-replica-ca
+subjects:
+- kind: ServiceAccount
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}

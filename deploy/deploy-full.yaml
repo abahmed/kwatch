@@ -69,6 +69,9 @@ spec:
     - ports:
         - protocol: TCP
           port: 10250
+        # The health page of kube-proxy on every node.
+        - protocol: TCP
+          port: 10256
     # Pods in any namespace, on any port: in-cluster alert receivers, probe
     # targets and Services. External traffic stays limited to the ports
     # above; set allowClusterEgress=false to list peers yourself.

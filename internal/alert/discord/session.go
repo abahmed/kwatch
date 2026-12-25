@@ -41,24 +41,40 @@ func (s sessionSource) executeThread(
 }
 
 // execute sends through the webhook, inside the configured thread if
-// any, and classifies the outcome.
+// any, and classifies the outcome. It waits for the message, whose ID
+// later edits need.
 func (d *Discord) execute(
 	ctx context.Context, data *discordgo.WebhookParams,
-) error {
+) (*discordgo.Message, error) {
+	note, options := d.sendOptions(ctx)
+	var sent *discordgo.Message
+	var err error
+	if d.threadID != "" && d.sendThread != nil {
+		sent, err = d.sendThread(
+			d.id, d.token, true, d.threadID, data, options...)
+	} else {
+		sent, err = d.send(d.id, d.token, true, data, options...)
+	}
+	if errors.Is(err, discordgo.ErrJSONUnmarshal) && !note.limited {
+		// Accepted without the message (a relay that ignores wait):
+		// a retry would post it twice.
+		return nil, nil
+	}
+	return sent, note.apply(wrapDiscordRateLimit(err))
+}
+
+// sendOptions are the options of one request, and the note of a 429 it
+// may be answered with.
+func (d *Discord) sendOptions(
+	ctx context.Context,
+) (*limitNote, []discordgo.RequestOption) {
 	note := &limitNote{}
 	options := []discordgo.RequestOption{discordgo.WithContext(ctx)}
 	if d.guarded != nil {
 		options = append(options, discordgo.WithClient(
 			noteRateLimits(d.guarded, note, d.clockSource.Now)))
 	}
-	var err error
-	if d.threadID != "" && d.sendThread != nil {
-		_, err = d.sendThread(
-			d.id, d.token, false, d.threadID, data, options...)
-	} else {
-		_, err = d.send(d.id, d.token, false, data, options...)
-	}
-	return note.apply(wrapDiscordRateLimit(err))
+	return note, options
 }
 
 // limitNote is what the transport saw of a 429 during one send. The

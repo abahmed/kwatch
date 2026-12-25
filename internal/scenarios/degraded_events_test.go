@@ -36,7 +36,55 @@ const (
 // report, so neither loss happens on its own.
 func expiryDegradations(in degradeInput) []degradation {
 	at := firstFailure(in.log).Add(65 * time.Minute)
+	in.log.Entries = append(in.log.Entries[:len(in.log.Entries):len(
+		in.log.Entries)], stillReported(in.log.Entries, at)...)
 	return lateStart(in, "expiry", "relist after the TTL", at)
+}
+
+// retriedReasons are the events of a step that is tried again until it
+// works, at most retryEvery apart: the volume provisioner, the kubelet's
+// sandbox and mounts, a controller's creates.
+var retriedReasons = map[string]bool{
+	"ProvisioningFailed": true, "FailedCreatePodSandBox": true,
+	"FailedMount": true, "FailedAttachVolume": true, "FailedCreate": true,
+	// The kubelet's pull, and its create of a container.
+	"Failed": true,
+}
+
+// retryEvery is the longest back-off between two tries, and so how fresh
+// the newest report is of a failure that goes on.
+const retryEvery = 5 * time.Minute
+
+// stillReported are the events a cluster keeps writing after the log
+// ends: the newest report of each series that was still being repeated
+// when anything last happened, dated within retryEvery of at. A series
+// that had stopped by then, and one whose object is gone, stays old.
+func stillReported(entries []replay.Entry, at time.Time) []replay.Entry {
+	if len(entries) == 0 {
+		return nil
+	}
+	s := newRelistState()
+	newest := map[seriesKey]int{}
+	for i, en := range entries {
+		s.fold(i, en.Observation)
+		if isNote(en) && retriedReasons[en.Observation.Note.Reason] {
+			newest[seriesOf(en.Observation)] = i
+		}
+	}
+	end := entries[len(entries)-1].At
+	seen := at.Add(-retryEvery / 2)
+	var out []replay.Entry
+	for i, en := range entries {
+		o := en.Observation
+		if j, ok := newest[seriesOf(o)]; !ok || i != j || !isNote(en) ||
+			o.Note.Count < 2 || end.Sub(en.At) > retryEvery ||
+			s.removedAfter(o.Entity, i) || !end.Before(seen) {
+			continue
+		}
+		o.At, o.Note.At = seen, seen
+		out = append(out, replay.Entry{At: seen, Observation: o})
+	}
+	return out
 }
 
 // filterNotes drops the note entries for which drop is true.

@@ -2,7 +2,7 @@
 🟠 Quota compute-quota in shop (prod-eu-1) is used up (requests.memory). ResourceQuota compute-quota: requests.memory 200Mi of 200Mi used; this pod asks 32Mi. It was created at 10:10 UTC. Affected: web; the pods it already has still serve. Fix: raise the requests.memory limit in resourcequota/compute-quota or lower the requests of workloads in namespace shop.
 Related alerts: 1 failed pod creation
 To see the object's state and events, run kubectl describe replicaset web-7d468ab1 -n shop
-🟠 Quota compute-quota in shop (prod-eu-1) is used up (requests.memory).
+🟠 Quota compute-quota in shop (prod-eu-1) is used up (requests.memory). ResourceQuota compute-quota: requests.memory 200Mi of 200Mi used; this pod asks 32Mi.
 | 🟠 Quota **compute-quota** in **shop** (**prod-eu-1**) is used up (requests.memory).
 | ResourceQuota compute-quota: requests.memory 200Mi of 200Mi used; this pod asks 32Mi.
 | It was created at 10:10 UTC.

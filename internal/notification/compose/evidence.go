@@ -22,6 +22,7 @@ const (
 	weightTopMemory   = 0.45
 	weightTopCPU      = 0.4
 	weightTermination = 0.3
+	weightQueue       = 0.45
 )
 
 // pullWords say what a pull error class means.
@@ -52,6 +53,9 @@ var evidenceWriters = map[string]func(incident.Fact) (sentence, bool){
 	incident.FactTopCPU: func(e incident.Fact) (sentence, bool) {
 		return proof(weightTopCPU,
 			"The pods using the most CPU there are "+e.Text+"."), true
+	},
+	incident.FactQueue: func(e incident.Fact) (sentence, bool) {
+		return proof(weightQueue, e.Text+"."), true
 	},
 	incident.FactKeys: func(e incident.Fact) (sentence, bool) {
 		return proof(weightKeys, "The change touched keys "+e.Text+

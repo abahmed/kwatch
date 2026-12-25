@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"strings"
+
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
@@ -8,11 +10,12 @@ import (
 // hiddenUpstreamOf names, in plain words, the unreadable kinds that the
 // row blaming cause for effect depends on.
 func (v *view) hiddenUpstreamOf(
-	row string, cause, effect inventory.EntityID,
+	row string, cause, effect inventory.EntityID, proved bool,
 ) []string {
 	var out []string
 	for _, entry := range hiddenUpstream {
-		if !entry.applies(v, row, cause, effect) {
+		if entry.unproved && proved ||
+			!entry.applies(v, row, cause, effect) {
 			continue
 		}
 		if entry.policyDoubt {
@@ -38,6 +41,7 @@ func (e upstreamRow) applies(
 	return e.row == row &&
 		(e.cause == "" || e.cause == cause.Kind) &&
 		(e.when == nil || e.when(cause)) &&
+		(e.whenCause == nil || e.whenCause(v, cause)) &&
 		(e.whenFailure == nil || e.whenFailure(v, effect)) &&
 		hasSignal(e.signal, v.errorText(effect))
 }
@@ -50,14 +54,21 @@ func (e upstreamRow) applies(
 // it had. A candidate
 // that covers any failure through another row has its own proof; its
 // own failure, which no row explains, does not count.
-func (v *view) blindToHiddenUpstream(c *candidate, score float64) bool {
+func (v *view) blindToHiddenUpstream(
+	c *candidate, got []Contribution, score float64,
+) bool {
 	var notes []string
+	proved := provedByRelease(got)
 	for _, effect := range c.direct() {
 		how := c.covers[effect]
-		if how.derived || how.match.row.Name == selfRow.Name {
+		if how.derived || how.match.row.Name == selfRow.Name ||
+			effect == c.id && len(c.others()) > 0 ||
+			ownServiceDown(how.match.row.Name, effect) ||
+			v.callsBrokenBy(c, how.match.row.Name) {
 			continue
 		}
-		hidden := v.hiddenUpstreamOf(how.match.row.Name, c.id, effect)
+		hidden := v.hiddenUpstreamOf(how.match.row.Name, c.id, effect,
+			proved)
 		if len(hidden) == 0 {
 			return false
 		}
@@ -73,4 +84,40 @@ func (v *view) blindToHiddenUpstream(c *candidate, score float64) bool {
 			v.unverified[effect], notes)
 	}
 	return true
+}
+
+// provedByRelease reports a score that rests on what a release changed:
+// only its new revision fails, or a value it set fits the errors.
+func provedByRelease(got []Contribution) bool {
+	for _, g := range got {
+		if g.Weight > 0 && (discriminating[g.Code] ||
+			g.Code == rootcause.ProofNewRevisionFails) {
+			return true
+		}
+	}
+	return false
+}
+
+// failsOnClusterCall reports a failure whose error is a failed call to a
+// host that only the cluster knows, named with its port or in full.
+func (v *view) failsOnClusterCall(effect inventory.EntityID) bool {
+	text := v.errorText(effect)
+	if unit, ok := v.unitOf(effect); ok {
+		text = v.unitErrorText(unit)
+	}
+	text = strings.ToLower(text)
+	if endpointClass(text) == "" && !callFailed.MatchString(text) {
+		return false
+	}
+	for _, mention := range serviceMentions {
+		for _, m := range mention.FindAllStringSubmatch(text, -1) {
+			ported := len(m) > 2 && m[2] != "" && m[2] != "53"
+			if !localHosts[m[1]] && (ported || clusterLocal(m[1])) &&
+				clusterEndpoint(inventory.EntityID{
+					Kind: KindExternalEndpoint, Name: m[1]}) {
+				return true
+			}
+		}
+	}
+	return false
 }

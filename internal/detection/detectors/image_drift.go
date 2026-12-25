@@ -22,7 +22,8 @@ const DefaultImageDriftGrace = 5 * time.Minute
 // ImageDrift detects a workload whose running pods pull the same image
 // reference but run different builds of it: the tag was moved, and
 // half the replicas picked up the new content without a rollout. It
-// explains why some replicas fail and others do not.
+// explains why some replicas fail and others do not; while all of them
+// are ready it is a configuration risk, and nobody is told of it alone.
 type ImageDrift struct{}
 
 // Name implements detection.Detector.
@@ -45,6 +46,12 @@ func (ImageDrift) Detect(
 		return nil
 	}
 	builds := imageBuilds(ctx.Model, runningPodsOf(ctx.Model, e.ID))
+	// While every replica is ready the drift is only a risk.
+	serves := allReplicasReady(e)
+	severity := detection.Warning
+	if serves {
+		severity = detection.Info
+	}
 	var out []detection.Finding
 	for _, image := range sortedImages(builds) {
 		ids := builds[image].ids
@@ -55,7 +62,8 @@ func (ImageDrift) Detect(
 		}
 		out = append(out, detection.Finding{
 			Reason:   reasons.ImageDigestDrift,
-			Severity: detection.Warning,
+			Severity: severity,
+			Advisory: serves,
 			Since:    builds[image].since,
 			Summary: "Its pods run " + strconv.Itoa(len(ids)) +
 				" different builds of image " + image + " under the same tag",
@@ -66,6 +74,13 @@ func (ImageDrift) Detect(
 		})
 	}
 	return out
+}
+
+// allReplicasReady reports a workload with every wanted replica ready.
+func allReplicasReady(e inventory.Entity) bool {
+	desired, ok := desiredReplicas(e)
+	ready, known := number(e, kube.AttrReadyReplicas)
+	return ok && known && desired > 0 && ready >= desired
 }
 
 // rollingOut reports whether the workload is replacing pods right now:

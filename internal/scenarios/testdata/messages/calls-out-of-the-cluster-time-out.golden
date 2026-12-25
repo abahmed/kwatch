@@ -1,0 +1,27 @@
+10:04:15 roll-up
+🟠 kwatch (prod-eu-1) found three new problems at the same time. checkout in shop keeps crashing: "dial tcp api.payments.example.net:443: i/o timeout". mailer in shop keeps crashing: "dial tcp smtp.mailer.example:587: i/o timeout". maps in shop keeps crashing: "dial tcp maps.geo.example:443: i/o timeout". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found three new problems: checkout in shop, mailer in shop and maps in shop.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
+|
+| **Problems**
+| - **checkout** in **shop** keeps crashing
+| - **mailer** in **shop** keeps crashing
+| - **maps** in **shop** keeps crashing
+|
+| *Each one alerts on its own when it changes or resolves.*
+10:10:30 cause revised
+🟠 checkout in shop (prod-eu-1) keeps crashing because the cluster's outbound network gets no answer from several outside addresses. It fails with "dial tcp api.payments.example.net:443: i/o timeout". All three failing apps use it. Affected: mailer and maps.
+Related alerts: 6 not-ready pods, 3 unavailable workloads
+To read the output of the last crash, run kubectl logs deploy/checkout -c app -n shop --previous
+Proof: both replicas fail, on 2 nodes (checkout); both replicas fail, on 2 nodes (mailer); both replicas fail, on 2 nodes (maps).
+🟠 checkout in shop (prod-eu-1) keeps crashing because the cluster's outbound network gets no answer from several outside addresses.
+| 🟠 **checkout** in **shop** (**prod-eu-1**) keeps crashing because the cluster's outbound network gets no answer from several outside addresses.
+| It fails with `dial tcp api.payments.example.net:443: i/o timeout`.
+| All three failing apps use it.
+| Affected: **mailer** and **maps**.
+| Related alerts: 6 not-ready pods, 3 unavailable workloads
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/checkout -c app -n shop --previous
+| ```
+| *Proof: both replicas fail, on 2 nodes (checkout); both replicas fail, on 2 nodes (mailer); both replicas fail, on 2 nodes (maps).*

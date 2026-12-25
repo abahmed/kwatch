@@ -1,6 +1,6 @@
 10:02:15 settled
 🟠 mailer in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: mailer: smtp relay rejected the credentials". Its last run lasted ten seconds; six restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/mailer -c app -n shop --previous
-🟠 mailer in shop (prod-eu-1) keeps crashing.
+🟠 mailer in shop (prod-eu-1) keeps crashing. It fails with "panic: mailer: smtp relay rejected the credentials".
 | 🟠 **mailer** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | It fails with `panic: mailer: smtp relay rejected the credentials`.

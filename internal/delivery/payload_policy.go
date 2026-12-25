@@ -1,6 +1,6 @@
 package delivery
 
-import "strings"
+import "github.com/abahmed/kwatch/internal/provider/catalog"
 
 type payloadPolicy struct {
 	maxBytes int
@@ -72,7 +72,7 @@ func buildPayloadPolicies() map[string]payloadPolicy {
 }
 
 func providerPayloadPolicy(providerName string) payloadPolicy {
-	policy, ok := payloadPolicies[strings.ToLower(providerName)]
+	policy, ok := payloadPolicies[catalog.TypeOf(providerName)]
 	if ok {
 		return policy
 	}

@@ -1,0 +1,7 @@
+{
+  "name": "slow-requests-caller-released",
+  "description": "A caller is released shortly before it, another caller and the throttled Service they call are slow.",
+  "root": "deployment/shop/stock",
+  "tier": "digest",
+  "maxMessages": 2
+}

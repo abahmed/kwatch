@@ -84,6 +84,10 @@ type outbox struct {
 	seq     uint64
 	puts    map[string]OutboxRecord
 	removes map[string]struct{}
+	// moving is the batch being written; flushed, when somebody waits,
+	// closes when that batch is over (see standby_barrier.go).
+	moving  map[string]OutboxRecord
+	flushed chan struct{}
 	// live is every record on disk or waiting to be written, with the
 	// time its job was queued, for the size and age bounds.
 	live map[string]time.Time
@@ -242,6 +246,7 @@ func (o *outbox) flushJobs() (ok, wrote bool) {
 	puts, removes := o.puts, o.removes
 	o.puts = make(map[string]OutboxRecord)
 	o.removes = make(map[string]struct{})
+	o.moving = puts
 	o.mu.Unlock()
 	if len(puts) == 0 && len(removes) == 0 {
 		return true, false
@@ -251,6 +256,9 @@ func (o *outbox) flushJobs() (ok, wrote bool) {
 		if !written {
 			o.restoreBatch(puts, removes)
 		}
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.batchEndsLocked()
 	}()
 	putList := make([]OutboxRecord, 0, len(puts))
 	for _, record := range puts {

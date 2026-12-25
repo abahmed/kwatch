@@ -1,0 +1,11 @@
+{
+  "name": "new-workload-calls-service-applied-at-zero-replicas",
+  "description": "A Service's Deployment is applied with zero replicas; a new caller is Ready and every call to it is refused.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

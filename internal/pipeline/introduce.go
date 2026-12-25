@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/incident"
+	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // A roll-up or a namespace outage names the incidents it carries and
@@ -13,8 +15,10 @@ import (
 // it in full. Nothing guarantees that message, though. Updates go out
 // only when an incident changes materially, and a crash loop that just
 // goes on never does, so the cause and what the checks read could stay
-// untold for good. So each listed incident gets one introduction of its
-// own once its investigation is in, threaded under the listing (it is
+// untold for good. So each listed incident whose cause was not known when
+// it was listed gets one introduction of its own once its investigation
+// is in; a line that already named the cause needs no second message
+// (causeListed). The introduction is threaded under the listing (it is
 // written as an announcement, see announce.Listing.follow): never
 // twice, never to the pagers, and never when it already spoke on its
 // own. An incident a namespace outage holds waits for that listing to
@@ -35,7 +39,8 @@ func (a *announcer) noteListed(
 		left[d.Incident.ID] = true
 	}
 	for _, d := range before {
-		if d.Action != incident.Announce || left[d.Incident.ID] {
+		if d.Action != incident.Announce || left[d.Incident.ID] ||
+			causeListed(d.Incident) {
 			continue
 		}
 		if a.intros == nil {
@@ -43,6 +48,15 @@ func (a *announcer) noteListed(
 		}
 		a.intros[d.Incident.ID] = now.Add(outputWait)
 	}
+}
+
+// causeListed reports an incident whose line in a listing names what
+// broke it: a cause outside the failing workload itself, or its own
+// change, that kwatch rates at least likely.
+func causeListed(p incident.Incident) bool {
+	c := p.Cause
+	return c != nil && c.Rule != "" && c.Rule != explain.RuleSelf &&
+		rootcause.CertaintyOf(c) != rootcause.LevelPossible
 }
 
 // queueRestoredIntros starts the investigation of each restored

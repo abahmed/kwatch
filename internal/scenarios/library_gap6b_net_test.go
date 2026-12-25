@@ -16,6 +16,7 @@ func gap6bNetScenarios() []scenario {
 		gap6bVolumeUnhealthy(), gap6bSelectorlessNoEndpoints(),
 		gap6bEndpointSliceQuota(), gap6bDualStackMismatch(),
 		gap6bCNIDeleteFails(), gap6bCNIConfigInvalid(), gap6bCNIPluginMissing(),
+		nodeSetupLookalike(),
 	}
 }
 

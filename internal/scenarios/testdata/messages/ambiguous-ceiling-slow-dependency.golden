@@ -1,6 +1,6 @@
 10:05:45 settled
 🟠 External endpoint db.example.com:5432 (prod-eu-1) does not accept connections. It reports "dial tcp: i/o timeout".
-🟠 External endpoint db.example.com:5432 (prod-eu-1) does not accept connections.
+🟠 External endpoint db.example.com:5432 (prod-eu-1) does not accept connections. It reports "dial tcp: i/o timeout".
 | 🟠 External endpoint **db.example.com:5432** (**prod-eu-1**) does not accept connections.
 | It reports `dial tcp: i/o timeout`.
 10:07:30 material change

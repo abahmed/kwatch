@@ -178,42 +178,7 @@ func advTwoCauses() scenario {
 				"deployment/shop/checkout"},
 			Tail: duration(20 * time.Minute),
 		},
-		build: func(c *cluster) {
-			c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
-			cm := configMap(c, "shop", "checkout-flags",
-				map[string]string{"FLAG_NEW_TAX": "off"})
-			secret := configSecret(c, "shop", "checkout-keys",
-				"signing-key")
-			w := c.deployment("shop", "checkout",
-				"registry.example.com/checkout:8.4", 2)
-			configTemplate(w, func(spec *corev1.PodSpec) {
-				advEnvFromConfigMap(cm.Name)(spec)
-				spec.Containers[0].Env = []corev1.EnvVar{
-					configSecretEnv("SIGNING_KEY", secret.Name,
-						"signing-key")}
-			})
-			c.list(cm, secret, w.deployment, w.replicaSet)
-			c.list(w.pod(0, "n1"), w.pod(1, "n2"))
-			c.after(2 * time.Minute)
-			editedMap := last(c, cm)
-			editedMap.Data["FLAG_NEW_TAX"] = "on"
-			c.update(editedMap)
-			c.after(40 * time.Second)
-			rotated := last(c, secret)
-			rotated.Data["signing-key"] = []byte("rotated-key")
-			c.update(rotated)
-			c.after(20 * time.Second)
-			advRestart(c, w)
-			crash := "fatal: initialization failed (exit 1)"
-			for restarts := int32(1); restarts <= 10; restarts++ {
-				c.update(w.pod(0, "n1", startedNow, crashLoop(1, "Error",
-					crash, restarts)), w.pod(1, "n2", startedNow,
-					crashLoop(1, "Error", crash, restarts)))
-				w.setReady(0)
-				c.update(w.objects())
-				c.after(90 * time.Second)
-			}
-		},
+		build: func(c *cluster) { twoCauses(c, nil) },
 	}
 }
 

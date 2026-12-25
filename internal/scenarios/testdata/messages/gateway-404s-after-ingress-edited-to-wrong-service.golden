@@ -1,0 +1,11 @@
+10:33:15 settled
+🟠 Ingress shop is failing in shop (prod-eu-1) after the 10:30 UTC change to its backends. At the gateway, 50 of 52 requests to Service admin in shop failed (404 50). The backends changed from storefront to admin. Serves shop.example.com via ingress shop. To see the object's state and events, run kubectl describe service admin -n shop
+🟠 Ingress shop is failing in shop (prod-eu-1) after the 10:30 UTC change to its backends.
+| 🟠 Ingress **shop** is failing in **shop** (**prod-eu-1**) after the 10:30 UTC change to its backends.
+| At the gateway, 50 of 52 requests to Service **admin** in **shop** failed (404 50).
+| The backends changed from storefront to **admin**.
+| Serves shop.example.com via ingress **shop**.
+| To see the object's state and events, run
+| ```
+| kubectl describe service admin -n shop
+| ```

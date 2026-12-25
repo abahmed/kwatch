@@ -19,12 +19,14 @@ func (e *Engine) dueBeforeDrain() map[string]string {
 
 // applyDowntime applies the changes between saved fingerprints and the
 // model and returns the touched entities. It runs after the drain, so
-// it also checks the restored served memory dueBeforeDrain listed.
+// it also checks the restored served memory dueBeforeDrain listed, and
+// reads back the missed changes of a kind that was listed late.
 func (e *Engine) applyDowntime(
 	saved map[string]string,
 ) []inventory.EntityID {
 	e.storage.history.checkRestoredServed()
-	return e.applyChanges(e.downtimeChanges(saved))
+	changes := e.downtimeChanges(saved)
+	return append(e.applyChanges(changes), e.applyEdits(changes)...)
 }
 
 // downtimeChanges are the net changes between saved fingerprints and the

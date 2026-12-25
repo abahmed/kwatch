@@ -63,7 +63,7 @@ func crashLoopRunning(
 		return nil
 	}
 	oom := text(e, kube.AttrLastReason) == reasons.OOMKilled
-	if !judge.ErrorExit(e) && !oom {
+	if !judge.ErrorExit(e) && !oom && !ctx.Ongoing(crashLoopKey) {
 		return nil
 	}
 	last := timestamp(e, kube.AttrLastFinished)
@@ -76,6 +76,22 @@ func crashLoopRunning(
 	ctx.RecheckAfter(started.Add(runHold(e)).Sub(ctx.Now))
 	keepCrashLoop(ctx)
 	return []detection.Finding{crashLoopFinding(ctx, e, last)}
+}
+
+// cleanExitInLoop keeps a reported crash loop through the moment its
+// program has just ended with exit code 0: the kubelet restarts it all
+// the same and backs off again, so nothing recovered. It is nil for a
+// pod that finished its work.
+func cleanExitInLoop(
+	ctx detection.Context, e inventory.Entity,
+) []detection.Finding {
+	if !ctx.Ongoing(crashLoopKey) || stoppedOnPurpose(ctx, e, 0) ||
+		ctx.Now.Sub(terminatedAt(e)) >= maxCrashLoopHold {
+		return nil
+	}
+	ctx.RecheckAfter(terminatedAt(e).Add(maxCrashLoopHold).Sub(ctx.Now))
+	keepCrashLoop(ctx)
+	return []detection.Finding{crashLoopFinding(ctx, e, terminatedAt(e))}
 }
 
 // keepCrashLoop notes that the evaluation reports a crash loop.

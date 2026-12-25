@@ -17,7 +17,8 @@ import (
 //   - a Service's routing to a workload, and a NetworkPolicy's coverage
 //     of one: the workloads whose pod template labels the selector
 //     matches (relations routes-to and selects, read at workload level,
-//     never per pod);
+//     never per pod), and a workload's backing of a Service (backs), when
+//     an edit of its pod template labels ends it;
 //   - a workload's use of a ConfigMap, Secret or volume claim, mounted
 //     or named in its environment (references);
 //   - an Ingress or route sending traffic to a Service (routes-to), and
@@ -167,7 +168,8 @@ func linkHolds(r inventory.Reader, l heldLink) bool {
 	probe := inventory.Observation{Kind: inventory.Related,
 		Entity: l.from, Relation: l.rel}
 	_, selects := selectorKinds[l.from.Kind]
-	if selects || (l.rel == inventory.Calls && usingKinds[l.from.Kind]) {
+	template := l.rel == inventory.Calls || l.rel == inventory.Backs
+	if selects || (template && usingKinds[l.from.Kind]) {
 		probe = inventory.Observation{Kind: inventory.Observed,
 			Entity: l.from}
 	}

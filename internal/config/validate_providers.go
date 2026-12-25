@@ -50,7 +50,7 @@ func requiredProviderFields() map[string][]string {
 }
 
 func canonicalProviderName(name string) string {
-	name = strings.ToLower(name)
+	name = providercatalog.TypeOf(name)
 	if canonical, ok := providercatalog.Aliases()[name]; ok {
 		return canonical
 	}

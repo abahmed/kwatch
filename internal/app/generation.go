@@ -74,6 +74,9 @@ type generationEnv struct {
 	// stop closes when the process is asked to stop (notifyStop); nil
 	// makes runAll register the signal handler itself.
 	stop <-chan struct{}
+	// gate holds a stop back while this replica is still needed; nil when
+	// stop was given.
+	gate *stopGate
 }
 
 func newGenerationEnv(now func() time.Time) generationEnv {
@@ -92,9 +95,12 @@ func newGenerationEnv(now func() time.Time) generationEnv {
 // rebuilds are never in flight.
 func (g generationEnv) runAll(first feature.Entitlements) int {
 	if g.stop == nil {
-		stop, release := notifyStop()
+		signal, release := notifyStop()
 		defer release()
-		g.stop = stop
+		quit := make(chan struct{})
+		defer close(quit)
+		g.gate = newStopGate(signal, quit)
+		g.stop = g.gate.stop
 	}
 	entitlements := first
 	var prev previousGeneration
@@ -187,6 +193,9 @@ func (g generationEnv) prepare(
 		deps.logEdition()
 	}
 	deps.rebuild = retry
+	if err := g.joinReplicas(ctx, retry, deps); err != nil {
+		return nil, err
+	}
 	// Everything slow is built; only now does the previous generation let
 	// go of the port, so the gap with no listener is as short as it can be.
 	if prev.stopHealth != nil {

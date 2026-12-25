@@ -127,6 +127,9 @@ type rowMatch struct {
 	// inferred marks a cause that matched on a pseudo mode: a change,
 	// an absence, or a state read from the effect's own text.
 	inferred bool
+	// alone is the best match one workload is enough for, kept when this
+	// one needs several: it stands when too few workloads fail.
+	alone *rowMatch
 }
 
 // minWorkloads is the fewest distinct workloads the match needs.
@@ -137,10 +140,28 @@ func (m rowMatch) minWorkloads() int {
 	return m.row.MinWorkloads
 }
 
-// bestRow returns the matching row with the highest prior. Rows are
-// scanned in table order, so on equal priors the first row wins.
+// bestRow returns the matching row with the highest prior, and with it
+// the best one a single workload is enough for (rowMatch.alone).
 func bestRow(
 	table []Row, cause state, link LinkType, effect state,
+) (rowMatch, bool) {
+	best, ok := bestRowOf(table, cause, link, effect, false)
+	// A need raised only because the match is inferred is about the
+	// proof, which a weaker row does not have either.
+	if !ok || best.row.MinWorkloads <= 1 {
+		return best, ok
+	}
+	if alone, ok := bestRowOf(table, cause, link, effect, true); ok {
+		best.alone = &alone
+	}
+	return best, true
+}
+
+// bestRowOf is the matching row with the highest prior, of those one
+// workload is enough for when alone. Rows are scanned in table order,
+// so on equal priors the first row wins.
+func bestRowOf(
+	table []Row, cause state, link LinkType, effect state, alone bool,
 ) (rowMatch, bool) {
 	var best rowMatch
 	found := false
@@ -157,9 +178,12 @@ func bestRow(
 		if !ok {
 			continue
 		}
-		best = rowMatch{row: row, causeMode: causeMode.mode,
+		match := rowMatch{row: row, causeMode: causeMode.mode,
 			effectMode: effectMode.mode, inferred: causeMode.pseudo}
-		found = true
+		if alone && match.minWorkloads() > 1 {
+			continue
+		}
+		best, found = match, true
 	}
 	return best, found
 }
@@ -168,7 +192,7 @@ func bestRow(
 func findingModes(findings []detection.Finding) []modeHealth {
 	var out []modeHealth
 	for _, f := range findings {
-		if f.Health == detection.Healthy || f.Advisory {
+		if f.Health == detection.Healthy || f.Advisory || settingOnly(f) {
 			continue
 		}
 		out = append(out, modeHealth{mode: f.Mode, health: f.Health})
@@ -181,6 +205,15 @@ func findingModes(findings []detection.Finding) []modeHealth {
 func unhealthy(f detection.Finding) bool {
 	// A risk is advice about configuration, not a failure to explain
 	// nor a state that explains anything.
-	return !f.Advisory &&
+	return !f.Advisory && !settingOnly(f) &&
 		(f.Health == detection.Failing || f.Health == detection.Degraded)
+}
+
+// settingOnly reports a finding read from a setting alone, such as an
+// address no Service has. The pod may run well beside it, so it neither
+// dates the pod's failure nor makes the pod fail on its own: a database
+// that dies later is still the cause. A failure the setting does cause
+// shows in the program's own log.
+func settingOnly(f detection.Finding) bool {
+	return f.Mode.Within(detection.ModeServiceAddress)
 }

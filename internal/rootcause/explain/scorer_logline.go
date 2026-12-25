@@ -94,12 +94,14 @@ func classOfLine(line string) (errorClass, bool) {
 func hasContext(name logclass.Class, line string) bool {
 	switch name {
 	case logclass.Forbidden:
-		return hasAnyWord(line, "serviceaccount", "rbac", "clusterrole",
-			"apiserver", "api server",
-			"cannot get resource", "cannot list resource",
-			"cannot watch resource", "cannot create resource",
-			"cannot update resource", "cannot patch resource",
-			"cannot delete resource")
+		// Istio says "RBAC" of its own policy, not of the API server's.
+		return !rbacDenied.MatchString(line) &&
+			hasAnyWord(line, "serviceaccount", "rbac", "clusterrole",
+				"apiserver", "api server",
+				"cannot get resource", "cannot list resource",
+				"cannot watch resource", "cannot create resource",
+				"cannot update resource", "cannot patch resource",
+				"cannot delete resource")
 	case logclass.MissingSchema:
 		return hasAnyWord(line, "relation", "table", "column", "sql",
 			"postgres", "postgresql", "mysql", "database", "migration", "orm")

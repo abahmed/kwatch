@@ -1,0 +1,7 @@
+{
+  "name": "gateway-404s-begin-without-any-edit",
+  "description": "Callers start to ask a healthy Service for pages it does not have; nothing was edited.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

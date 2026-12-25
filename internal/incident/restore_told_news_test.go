@@ -10,6 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // restoredNode restores an announced incident of node n1 not being
@@ -79,4 +80,21 @@ func TestRestoredIncidentToldThisRunAdoptsNoMore(t *testing.T) {
 	r.m.adoptFingerprints(at(7 * time.Minute))
 
 	assert.NotEqual(t, fingerprint(p), p.Digest, "the new reason is news")
+}
+
+// A cause that blames a change from before the save is news only when a
+// failure that joined since then led to it.
+func TestFoundSinceNeedsANewFailureForAnOldChange(t *testing.T) {
+	node := inventory.CoreID(kube.KindNode, "", "n1")
+	p := &Incident{Root: inventory.CoreID(kube.KindDeployment, "shop",
+		"api"), Cause: &rootcause.CauseRecord{Root: node, Score: 0.9,
+		Rule:   "node-not-ready",
+		Change: &inventory.Change{Entity: node, At: at(0)}}}
+	view := toldView{savedAt: at(time.Minute)}
+
+	assert.False(t, foundSince(p, view, false), "found again")
+	assert.True(t, foundSince(p, view, true), "a failure joined")
+
+	p.Cause.Change.At = at(2 * time.Minute)
+	assert.True(t, foundSince(p, view, false), "changed since the save")
 }

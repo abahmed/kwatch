@@ -150,7 +150,7 @@ func TestTamperedSealedValueIsSkippedNotTrusted(t *testing.T) {
 			require.NoError(t, state(s).Put("k", "v"))
 			raw := rawValue(t, s, "k")
 			tamper(raw)
-			require.NoError(t, s.update(func(tx *bolt.Tx) error {
+			require.NoError(t, s.update(func(tx writeTx) error {
 				return tx.Bucket([]byte(State)).Put([]byte("k"), raw)
 			}))
 			_, ok, err := state(s).Get("k")
@@ -168,7 +168,7 @@ func TestUnopenableValueIsKeptByThePass(t *testing.T) {
 	require.NoError(t, state(s).Put("k", "v"))
 	raw := rawValue(t, s, "k")
 	raw[len(raw)-1] ^= 1
-	require.NoError(t, s.update(func(tx *bolt.Tx) error {
+	require.NoError(t, s.update(func(tx writeTx) error {
 		s.encrypt = false
 		return tx.Bucket([]byte(State)).Put([]byte("k"), raw)
 	}))

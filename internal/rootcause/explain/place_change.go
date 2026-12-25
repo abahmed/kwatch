@@ -13,7 +13,7 @@ import (
 var settingFields = map[string]bool{
 	"spec.replicas": true, "spec.minReplicas": true,
 	"spec.maxReplicas": true, "spec.selector": true, "spec.ports": true,
-	"spec.rules": true, "spec.schedule": true,
+	"spec.rules": true, "spec.schedule": true, "spec.externalName": true,
 }
 
 // containerFields are the fields of a container, below

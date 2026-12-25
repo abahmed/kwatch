@@ -55,6 +55,14 @@ func (m *Manager) retakeFormer(
 		held.State != Resolved) || !m.ofStoryAt(moved, s, where.root) {
 		return where
 	}
+	if moved.Cause == nil && wasAnnounced(moved) && where.cause != nil &&
+		where.cause.Rule != selfRow {
+		// The incident lost its cause when it moved, and the failure
+		// brings it back: the incident goes back with it.
+		delete(m.former, where.root.String())
+		m.reroot(now, moved, where.root)
+		return where
+	}
 	return m.stayWith(moved, where)
 }
 

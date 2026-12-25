@@ -12,6 +12,7 @@ var clusterRows = concatRows(
 	schedulerNamesRows(), memoryHogRows, resolverWorkloadRows, []Row{
 		pullWithoutSecretRow, diskHogRow, accountNoGrantRow, roleShortRow,
 		accountReplacedRow, apiThrottledRow, podSlotRow,
+		leadershipLostRow,
 		{
 			Name: RuleRegistryRefuses,
 			Cause: Side{Kind: kube.KindRegistry, Modes: []detection.Mode{

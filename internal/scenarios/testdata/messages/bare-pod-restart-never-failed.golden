@@ -1,9 +1,10 @@
 10:03:15 settled
-🟠 Pod migrate-once in batch (prod-eu-1) has failed.
+🟠 Pod migrate-once in batch (prod-eu-1) has failed. It fails with "migration 0042 failed: duplicate key value violates unique constraint".
 Related alerts: 1 error alert
 To see the pod's state and events, run kubectl describe pod migrate-once -n batch
-🟠 Pod migrate-once in batch (prod-eu-1) has failed.
+🟠 Pod migrate-once in batch (prod-eu-1) has failed. It fails with "migration 0042 failed: duplicate key value violates unique constraint".
 | 🟠 Pod **migrate-once** in **batch** (**prod-eu-1**) has failed.
+| It fails with `migration 0042 failed: duplicate key value violates unique constraint`.
 | Related alerts: 1 error alert
 | To see the pod's state and events, run
 | ```

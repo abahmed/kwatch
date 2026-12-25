@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/format"
 )
 
@@ -16,21 +17,27 @@ const (
 	endpointUnresolved  detection.Mode = "Unresolved"
 	endpointTLS         detection.Mode = "TLS"
 	endpointUnreachable detection.Mode = "Unreachable"
+	endpointErring      detection.Mode = "Erring"
 )
+
+// endpointDenied is a called Service that does not accept the caller's
+// credentials. It is no class of an outside endpoint: there the caller's
+// own Secret is as likely at fault.
+const endpointDenied detection.Mode = "Denied"
+
+var callDenied = regexp.MustCompile(failtext.Denied)
 
 // endpointClasses classify a failed call, first match wins.
 var endpointClasses = []struct {
 	class   detection.Mode
 	pattern *regexp.Regexp
 }{
-	{endpointTLS, regexp.MustCompile(`x509:|tls: |handshake failure`)},
-	{endpointUnresolved, regexp.MustCompile(`no such host`)},
-	{endpointRefused, regexp.MustCompile(`connection refused|` +
-		`connection reset|connection to \S+ refused`)},
-	{endpointUnreachable, regexp.MustCompile(`timed out|i/o timeout|` +
-		`deadline exceeded|no route to host|network is unreachable|` +
-		`(?:could not|couldn't|unable to|failed to|not possible to) ` +
-		`connect`)},
+	{endpointTLS, regexp.MustCompile(failtext.Untrusted)},
+	{endpointUnresolved, regexp.MustCompile(failtext.NoSuchName)},
+	{endpointRefused, regexp.MustCompile(failtext.Refused + `|` +
+		failtext.Reset)},
+	{endpointUnreachable, regexp.MustCompile(failtext.Unreachable)},
+	{endpointErring, regexp.MustCompile(failtext.Erring)},
 }
 
 // endpointPattern finds the endpoint a failed call was made to, in
@@ -160,6 +167,12 @@ func endpointIn(text string) (endpointCall, bool) {
 }
 
 func endpointClass(text string) detection.Mode {
+	return classesRead.of(text, readEndpointClass)
+}
+
+var classesRead textMemo[string, detection.Mode]
+
+func readEndpointClass(text string) detection.Mode {
 	for _, c := range endpointClasses {
 		if c.pattern.MatchString(text) {
 			return c.class
@@ -259,7 +272,7 @@ func cutRunes(text string, n int) string {
 
 // signatureName names a failure-signature entity by the normalised
 // error alone ("panic: license key rejected"). The mode is left out on
-// purpose: every mode that may share a signature (signatureFailures) is
+// purpose: every mode that may share a signature (stalledFailures) is
 // a pod failing to run, and one error at start-up shows as a crash in
 // one pod, a liveness kill in another and a pod never ready in a third.
 // The guards against false grouping are the error's own words

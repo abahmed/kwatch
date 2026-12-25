@@ -1,0 +1,11 @@
+10:03:08 settled
+🟠 api in shop (prod-eu-1) can't reach kube-dns:53: network policy api-egress (created 10:01 UTC) blocks the call. Service kube-dns itself has ready pods. api fails with "wget: bad address 'db:8080'". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 api in shop (prod-eu-1) can't reach kube-dns:53: network policy api-egress (created 10:01 UTC) blocks the call.
+| 🟠 **api** in **shop** (**prod-eu-1**) can't reach kube-dns:53: network policy **api-egress** (created 10:01 UTC) blocks the call.
+| Service kube-dns itself has ready pods.
+| **api** fails with `wget: bad address 'db:8080'`.
+| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

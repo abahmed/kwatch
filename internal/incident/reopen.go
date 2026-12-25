@@ -92,6 +92,8 @@ func (m *Manager) reopenUpdate(p *Incident, now time.Time) (Decision, bool) {
 	p.Pending.ClearReopen()
 	m.markRecurring(p, now)
 	d := m.decide(p, Update, ReasonFailingAgain)
+	// It names the cause as it is now: that is no news a moment later.
+	p.Pending.ClearRevised()
 	p.sayRecurring(&d)
 	d.Incident.Pending.leftFrom = from
 	return d, true

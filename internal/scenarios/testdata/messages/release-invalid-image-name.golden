@@ -1,13 +1,16 @@
 10:03:15 settled
-🟠 api in shop (prod-eu-1): the new version (API:2.6) keeps failing; the previous version (api:2.5) is still serving. It fails with "Failed to apply default image tag "registry.example.com/Shop/API:2.6": couldn't parse image name…". Fix: change the image of container app in deployment/api. To see why the container cannot start, run kubectl describe pods api- -n shop
+🟠 api in shop (prod-eu-1): the new version (API:2.6) keeps failing; the previous version (api:2.5) is still serving. Only change in revision 2: image registry.example.com/api:2.5 → registry.example.com/Shop/API:2.6. It fails with "Failed to apply default image tag "registry.example.com/Shop/API:2.6": couldn't parse image name…". Fix: change the image of container app in deployment/api. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/api -n shop --to-revision=1
+Proof: the previous revision ran healthy for 62 minutes before the change.
 🟠 api in shop (prod-eu-1): the new version (API:2.6) keeps failing; the previous version (api:2.5) is still serving.
 | 🟠 **api** in **shop** (**prod-eu-1**): the new version (API:2.6) keeps failing; the previous version (api:2.5) is still serving.
+| Only change in revision 2: image registry.example.com/api:2.5 → registry.example.com/Shop/API:2.6.
 | It fails with
 | ```
 | Failed to apply default image tag "registry.example.com/Shop/API:2.6": couldn't parse image name…
 | ```
 | Fix: change the image of container app in deployment/api.
-| To see why the container cannot start, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl describe pods api- -n shop
+| kubectl rollout undo deployment/api -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 62 minutes before the change.*

@@ -1,0 +1,12 @@
+10:11:45 settled
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it takes no more data: its memory is at its limit (maxmemory 100 MB) and its policy is noeviction. They fail with "OOM command not allowed when used memory > 'maxmemory'." The last run of container app in pod api-8c7a97d9-a lasted ten seconds; two restarts since the pod was created about one hour ago. It runs a single replica. Affected: api. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it takes no more data: its memory is at its limit (maxmemory 100 MB) and its policy is noeviction.
+| 🟠 **orders-db** in **shop** (**prod-eu-1**) turns its callers away because it takes no more data: its memory is at its limit (maxmemory 100 MB) and its policy is noeviction.
+| They fail with `OOM command not allowed when used memory > 'maxmemory'.`
+| The last run of container app in pod api-8c7a97d9-a lasted ten seconds; two restarts since the pod was created about one hour ago.
+| It runs a single replica.
+| Affected: **api**.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

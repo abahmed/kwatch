@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
@@ -66,6 +67,22 @@ func pullSentence(f caseFacts) string {
 		return what + " cannot be pulled from " + host + "."
 	}
 	return what + " cannot be pulled."
+}
+
+// unsaidAnswer is the registry's answer inside a back-off note, for a
+// lead that already says the pull fails and an incident with neither a
+// cause nor an investigated pull error to say why.
+func unsaidAnswer(f caseFacts, said string) []sentence {
+	if f.p.Cause != nil || investigated(f, incident.FactPull) != "" ||
+		!pullError.MatchString(said) {
+		return nil
+	}
+	who := "The registry"
+	if image := evidence(f.lead, "image"); image != "" {
+		who = rootcause.RegistryHost(image)
+	}
+	return []sentence{{part: partProof, weight: weightError,
+		text: who + " answers " + quoted(registryAnswer(said)) + "."}}
 }
 
 // registryAnswer is the end of a pull error, after its last ": ", kept

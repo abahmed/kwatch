@@ -1,6 +1,7 @@
 package kube
 
 import (
+	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"net"
@@ -36,4 +37,11 @@ func lacksIPSANs(err error) bool {
 			len(host.Certificate.IPAddresses) == 0
 	}
 	return strings.Contains(err.Error(), "doesn't contain any IP SANs")
+}
+
+// certificateRefused reports whether err is kwatch refusing the
+// kubelet's serving certificate: the kubelet did answer.
+func certificateRefused(err error) bool {
+	var refused *tls.CertificateVerificationError
+	return errors.As(err, &refused) || lacksIPSANs(err)
 }

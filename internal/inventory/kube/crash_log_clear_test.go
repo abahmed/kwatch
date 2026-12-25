@@ -32,7 +32,9 @@ func (r *crashRig) errorLine(id inventory.EntityID) bool {
 	return has
 }
 
-func TestCrashLogLineOfAnEarlierRunIsRemovedWhenThereIsNoLog(t *testing.T) {
+// A container that crashes again and whose newest run left no log keeps the
+// line of the run before: its cause does not come and go with restarts.
+func TestCrashLogLineOfAnEarlierRunStaysWhenThereIsNoLog(t *testing.T) {
 	for _, err := range []error{
 		apierrors.NewNotFound(schema.GroupResource{Resource: "pods"}, "p1"),
 		apierrors.NewBadRequest("previous terminated container not found"),
@@ -48,7 +50,7 @@ func TestCrashLogLineOfAnEarlierRunIsRemovedWhenThereIsNoLog(t *testing.T) {
 		r.crash(t, "p1", 2)
 		r.round.Round(context.Background())
 		r.applySubmitted(t)
-		assert.False(t, r.errorLine(id), "the old run's line is stale")
+		assert.True(t, r.errorLine(id), "the last known line stays")
 	}
 }
 

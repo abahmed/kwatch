@@ -49,3 +49,4 @@ security.rbac-audit|runtime|Report missing permissions||community
 alertmanager-receiver|runtime|Receive Alertmanager alerts and attach them to the incident of the workload they name|analysis.root-cause|pro
 dashboard.mcp|runtime|Serve read-only incident tools to MCP clients on the dashboard listener|analysis.root-cause|pro
 dashboard.sso|runtime|Sign in to the dashboard with an OpenID Connect provider or an authenticating proxy||pro
+lifecycle.standby|startup|Keep copies of the state on standby replicas that take over|incidents.state|pro

@@ -14,6 +14,7 @@ func Warnings(cfg *Config) []string {
 		return nil
 	}
 	warnings := providerWarnings(cfg)
+	warnings = append(warnings, retiredWebhookWarnings(cfg)...)
 	warnings = append(warnings, removedOptionWarnings(cfg)...)
 	warnings = append(warnings, removedReasonWarnings(cfg)...)
 	warnings = append(warnings, unknownProviderOptionWarnings(cfg)...)

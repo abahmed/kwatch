@@ -85,14 +85,16 @@ func crashedByItself(ctx detection.Context, e inventory.Entity) bool {
 
 // probeSummary is what a failing probe of a container says. A liveness
 // probe of a container that crashed by itself fails because nothing
-// listens while it is down: the crash is the problem, so it says that.
+// listens while it is down: the crash is the problem, so it says that,
+// unless the probe was answered in another protocol and so never passes.
 // A readiness check that the running application answers with an error
 // status is the application's own verdict on itself, so it says so with
 // the status.
 func probeSummary(ctx detection.Context, e inventory.Entity,
 	note inventory.Note, reason, fallback string,
 ) string {
-	if reason == reasons.LivenessProbeFailed && crashedByItself(ctx, e) {
+	if reason == reasons.LivenessProbeFailed && crashedByItself(ctx, e) &&
+		!kube.ProbeWrongProtocol(note.Message) {
 		code, _ := number(e, kube.AttrLastExitCode)
 		return containerRole(e) + " keeps exiting on its own with an " +
 			"error (exit code " + strconv.Itoa(int(code)) + ")"

@@ -1,10 +1,13 @@
 10:11:35 settled
-🟠 web in shop (prod-eu-1): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving. Image registry.example.com/web:1.27-alpne does not exist: registry.example.com answers "not found". Fix: change the image of container app in deployment/web. To see why the container cannot start, run kubectl describe pods web- -n shop
+🟠 web in shop (prod-eu-1): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving. Only change in revision 2: image registry.example.com/web:1.27 → registry.example.com/web:1.27-alpne; pods cannot pull the image since. Image registry.example.com/web:1.27-alpne does not exist: registry.example.com answers "not found". Fix: change the image of container app in deployment/web. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 70 minutes before the change.
 🟠 web in shop (prod-eu-1): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving.
 | 🟠 **web** in **shop** (**prod-eu-1**): the new version (web:1.27-alpne) keeps failing; the previous version (web:1.27) is still serving.
+| Only change in revision 2: image registry.example.com/web:1.27 → registry.example.com/web:1.27-alpne; pods cannot pull the image since.
 | Image registry.example.com/web:1.27-alpne does not exist: registry.example.com answers `not found`.
 | Fix: change the image of container app in deployment/web.
-| To see why the container cannot start, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl describe pods web- -n shop
+| kubectl rollout undo deployment/web -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 70 minutes before the change.*

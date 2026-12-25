@@ -10,6 +10,7 @@ const (
 	MethodPassword = "password"
 	MethodToken    = "token"
 	MethodOIDC     = "oidc"
+	MethodGitHub   = "github"
 	MethodProxy    = "proxy"
 )
 

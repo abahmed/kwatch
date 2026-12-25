@@ -120,7 +120,7 @@ func TestHiddenUpstreamOfAnyOtherRowIsEmpty(t *testing.T) {
 	v := newView(hide(f.snapshot(), calledKinds...))
 	got := v.hiddenUpstreamOf("quota-exhausted",
 		inventory.CoreID(kube.KindQuota, "shop", "q"),
-		inventory.CoreID(kube.KindPod, "shop", "p"))
+		inventory.CoreID(kube.KindPod, "shop", "p"), false)
 	if len(got) != 0 {
 		t.Fatalf("hiddenUpstreamOf = %v, want none", got)
 	}
@@ -165,7 +165,7 @@ func TestHiddenUpstreamEntriesAreGated(t *testing.T) {
 			effect: pod, want: []string{"network policies"}},
 	}
 	for _, tc := range cases {
-		got := v.hiddenUpstreamOf(tc.row, tc.cause, tc.effect)
+		got := v.hiddenUpstreamOf(tc.row, tc.cause, tc.effect, false)
 		if tc.wantNothing && len(got) != 0 ||
 			!tc.wantNothing && !slices.Equal(got, tc.want) {
 			t.Errorf("%s: hiddenUpstreamOf = %v, want %v", tc.name,
@@ -177,7 +177,7 @@ func TestHiddenUpstreamEntriesAreGated(t *testing.T) {
 		"panic: license check failed for tenant #":         nil,
 	} {
 		got := v.hiddenUpstreamOf("shared-failure-signature",
-			inventory.CoreID(KindFailureSignature, "", name), pod)
+			inventory.CoreID(KindFailureSignature, "", name), pod, false)
 		if !slices.Equal(got, want) {
 			t.Errorf("signature %q: hiddenUpstreamOf = %v, want %v",
 				name, got, want)
@@ -188,7 +188,7 @@ func TestHiddenUpstreamEntriesAreGated(t *testing.T) {
 		"open /etc/app.conf: no such file")
 	v = newView(hide(other.snapshot(), kube.KindNetworkPolicy))
 	if got := v.hiddenUpstreamOf(RuleConfigMapMissingOrChanged, configmap,
-		pod); len(got) != 0 {
+		pod, false); len(got) != 0 {
 		t.Errorf("config edit and a missing file: %v, want none", got)
 	}
 }
@@ -247,7 +247,7 @@ func TestHiddenUpstreamNeedsEveryCoverToRestOnTheKind(t *testing.T) {
 	}
 	for _, tc := range cases {
 		c := candidate(tc.rows)
-		if got := v.blindToHiddenUpstream(c, 0.8); got != tc.want {
+		if got := v.blindToHiddenUpstream(c, nil, 0.8); got != tc.want {
 			t.Errorf("%s: blind = %v, want %v", tc.name, got, tc.want)
 		}
 	}

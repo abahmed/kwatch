@@ -13,6 +13,11 @@ import (
 type DeliveryMetrics struct {
 	// OutboxDepth is the number of persisted jobs not yet settled.
 	OutboxDepth atomic.Int64
+	// SentUnconfirmed counts sends that went out before a connected
+	// standby confirmed it knows of them.
+	SentUnconfirmed atomic.Int64
+	// StandbysSynced is the standbys that have the whole state now.
+	StandbysSynced atomic.Int64
 	// Deferred counts jobs left in the outbox at shutdown for the next
 	// session to send; they are not dead letters.
 	Deferred atomic.Int64
@@ -68,6 +73,16 @@ var (
 		counter("kwatch_delivery_deferred_total",
 			"Jobs left in the outbox at shutdown for the next session",
 			func(r *Registry) int64 { return r.Delivery.Deferred.Load() }),
+		gauge("kwatch_standbys_synced",
+			"Standby replicas that have the whole state; 0 on a standby",
+			func(r *Registry) int64 {
+				return r.Delivery.StandbysSynced.Load()
+			}),
+		counter("kwatch_delivery_unconfirmed_total",
+			"Notifications sent before a connected standby confirmed them",
+			func(r *Registry) int64 {
+				return r.Delivery.SentUnconfirmed.Load()
+			}),
 		counter("kwatch_delivery_budget_folded_total",
 			"Notifications folded into a digest by the hourly budget",
 			func(r *Registry) int64 { return r.Delivery.BudgetFolded.Load() }),

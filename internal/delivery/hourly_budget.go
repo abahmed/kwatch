@@ -94,8 +94,8 @@ func (m *Manager) foldOverBudget(entry *providerEntry, job deliverJob) bool {
 	metrics.DefaultRegistry().Delivery.BudgetFolded.Add(1)
 	klog.V(2).InfoS("notification folded into the digest",
 		"component", "delivery", "operation", "hourly_budget",
-		"provider", entry.provider.Name(), "key", key)
+		"provider", entry.label(), "key", key)
 	// The summary keeps the job's outbox record until it is sent.
-	m.addToOverflowSummary(entry.provider.Name(), job)
+	m.addToOverflowSummary(entry.label(), job)
 	return true
 }

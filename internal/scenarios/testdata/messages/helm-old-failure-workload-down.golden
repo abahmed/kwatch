@@ -1,7 +1,9 @@
 10:02:55 settled
-🟠 service-b in shop (prod-eu-1): the new version (service-b:1.1) can't start (it stops at start with "panic: missing key DB_URL"); the previous version (service-b:1.0) is still serving. Its last run lasted ten seconds. It runs a single replica. Fix: change the image of container app in deployment/service-b. Rolling back the Helm release undoes this release (changes the cluster): helm rollback service-b 11 -n shop
+🟠 service-b in shop (prod-eu-1): the new version (service-b:1.1) can't start (it stops at start with "panic: missing key DB_URL"); the previous version (service-b:1.0) is still serving. Only change in revision 2: image registry.example.com/service-b:1.0 → registry.example.com/service-b:1.1; pods crash-looping since. Its last run lasted ten seconds. It runs a single replica. Fix: change the image of container app in deployment/service-b. Rolling back the Helm release undoes this release (changes the cluster): helm rollback service-b 11 -n shop
+Proof: the previous revision ran healthy for 61 minutes before the change.
 🟠 service-b in shop (prod-eu-1): the new version (service-b:1.1) can't start; the previous version (service-b:1.0) is still serving.
 | 🟠 **service-b** in **shop** (**prod-eu-1**): the new version (service-b:1.1) can't start (it stops at start with `panic: missing key DB_URL`); the previous version (service-b:1.0) is still serving.
+| Only change in revision 2: image registry.example.com/service-b:1.0 → registry.example.com/service-b:1.1; pods crash-looping since.
 | Its last run lasted ten seconds.
 | It runs a single replica.
 | Fix: change the image of container app in deployment/service-b.
@@ -9,6 +11,7 @@
 | ```
 | helm rollback service-b 11 -n shop
 | ```
+| *Proof: the previous revision ran healthy for 61 minutes before the change.*
 10:09:55 settled
 🟠 Helm release service-b in shop (prod-eu-1) has failed to upgrade or roll back at revision 12. To see its revisions, run helm history service-b -n shop
 🟠 Helm release service-b in shop (prod-eu-1) has failed to upgrade or roll back at revision 12.

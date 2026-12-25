@@ -1,0 +1,11 @@
+{
+  "name": "claim-refused-by-storage-quota",
+  "description": "A release mounts a claim that the storage quota refused when it was applied; the claim does not exist.",
+  "root": "persistentvolumeclaim/shop/data-0",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

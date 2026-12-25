@@ -2,6 +2,7 @@ package kube
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -207,4 +208,21 @@ func names(ids []inventory.EntityID) []string {
 		out = append(out, id.Name)
 	}
 	return out
+}
+
+// Kubelets whose certificates kwatch refuses did answer: the round says
+// so instead of calling them unreachable.
+func TestStatsRoundNamesRefusedCertificates(t *testing.T) {
+	refused := &tls.CertificateVerificationError{
+		Err: errors.New("signed by unknown authority")}
+	node := inventory.EntityID{Kind: "Node", Name: "n1"}
+	var tally statsTally
+	tally.add(node, refused, false)
+	if got := tally.round(1, 1).Reason; got != StatsReasonCertificate {
+		t.Errorf("reason = %q", got)
+	}
+	tally.add(node, errors.New("connection refused"), false)
+	if got := tally.round(2, 2).Reason; got != StatsReasonUnreachable {
+		t.Errorf("mixed reason = %q", got)
+	}
 }

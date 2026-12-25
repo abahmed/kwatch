@@ -1,7 +1,10 @@
 package explain
 
 import (
+	"regexp"
 	"slices"
+	"strings"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -127,11 +130,42 @@ func (v *view) provisionerModes(
 	// A node reached by this link runs the whole provisioner (see
 	// provisionerNodes): it is what keeps the volume from being made.
 	if id.Kind == kube.KindNode ||
-		v.noReadyPods(id) && !v.downAfterClaim(id, effect) {
+		v.noReadyPods(id) && !v.downAfterClaim(id, effect) &&
+			!v.driverAnswers(id, effect) {
 		return pseudoFailing(ModeProvisionerDown)
 	}
 	return nil
 }
+
+// driverRefusal is a volume driver's own answer: a gRPC status other
+// than the ones that say nobody answered.
+var driverRefusal = regexp.MustCompile(
+	`rpc error: code = (\w+) desc = `)
+
+// noAnswerCodes are the gRPC statuses of a call that got no answer.
+var noAnswerCodes = []string{"unavailable", "deadlineexceeded", "canceled",
+	"unknown"}
+
+// driverAnswers reports a claim whose newest error is the driver's own
+// refusal, repeated within a retry of now. A driver that answers is not
+// what the claim waits for; what it answers is. A workload without pods
+// answers nothing.
+func (v *view) driverAnswers(driver, claim inventory.EntityID) bool {
+	if len(rootcause.OwnedPods(v.s.Model, driver)) == 0 {
+		return false
+	}
+	for _, note := range v.s.Model.Notes(claim,
+		v.s.Now.Add(-provisionRetry)) {
+		m := driverRefusal.FindStringSubmatch(strings.ToLower(note.Message))
+		if m != nil && !slices.Contains(noAnswerCodes, m[1]) {
+			return true
+		}
+	}
+	return false
+}
+
+// provisionRetry is the longest wait of a provisioner between two tries.
+const provisionRetry = 5 * time.Minute
 
 // downAfterClaim reports a provisioner whose trouble began only after
 // the claim began to fail, beyond the slack the clocks allow: scaled
@@ -149,7 +183,9 @@ func (v *view) downAfterClaim(provisioner, claim inventory.EntityID) bool {
 			trouble = trouble.earlier(change.At)
 		}
 	}
-	return trouble.ok && trouble.t.After(waiting.t.Add(TemporalSlack))
+	// Trouble dated when kwatch started may be older than the claim.
+	return trouble.ok && !v.observedAtStart(trouble.t) &&
+		trouble.t.After(waiting.t.Add(TemporalSlack))
 }
 
 // workloadMembers are a workload, its pods and their containers: the

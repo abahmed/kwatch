@@ -132,3 +132,16 @@ func TestBrowserHealthShowsTheHeartbeat(t *testing.T) {
 		t.Errorf("community words: %q", page)
 	}
 }
+
+// The kwatch page says how many standbys could take over now.
+func TestBrowserHealthShowsTheStandbys(t *testing.T) {
+	st := spotStatus("", 0, 0)
+	kw := st["kwatch"].(map[string]any)
+	for synced, want := range []string{"0 of 2 ready to take over",
+		"1 of 2 ready to take over", "2 replicas ready to take over"} {
+		kw["standbys"] = map[string]any{"configured": 2, "synced": synced}
+		if page := seeSpot(t, st); !strings.Contains(page, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+}

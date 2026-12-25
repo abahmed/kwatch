@@ -25,6 +25,9 @@ func errorSentences(f caseFacts) []sentence {
 			return []sentence{{part: partProof, weight: weightError,
 				text: pullSentence(f)}}
 		}
+		if answer := unsaidAnswer(f, said); answer != nil {
+			return answer
+		}
 	case said != "" && quotedElsewhere(f, said):
 		return nil
 	case said != "" && !restartNoise.MatchString(said):
@@ -36,6 +39,9 @@ func errorSentences(f caseFacts) []sentence {
 		return append(out, sentence{part: partProof, weight: weightError,
 			text: errorIntro(f) + " " + namedError(f, said, out) +
 				quoted(said) + "."})
+	}
+	if kept := keptLogCause(f); kept != nil {
+		return kept
 	}
 	if first := investigatedError(f); first != nil {
 		return first
@@ -51,6 +57,9 @@ func errorSentences(f caseFacts) []sentence {
 // kubelet failing to read the log: that is not the app's error.
 func errorSaid(f caseFacts) string {
 	said := evidence(f.lead, "error", "message")
+	if said == "" {
+		said = podError(f)
+	}
 	if kube.IsRuntimeLogFailure(said) {
 		return ""
 	}
@@ -194,7 +203,7 @@ func likelyCause(f caseFacts, said string) []sentence {
 		return nil
 	}
 	return []sentence{{part: partCause, weight: 100,
-		text: LikelyCausePrefix + name + "."}}
+		reason: reasonCategory, text: LikelyCausePrefix + name + "."}}
 }
 
 // LikelyCausePrefix starts the sentence of a cause read from a log

@@ -107,3 +107,20 @@ func TestPodServiceCallsSkipsCredentialNamedVariables(t *testing.T) {
 		assert.Equal(t, "shop/db:5432", calls[0].String())
 	}
 }
+
+func TestPodServiceCallsReadsProbeCommands(t *testing.T) {
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "shop"},
+		Spec: corev1.PodSpec{Containers: []corev1.Container{{
+			ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{
+				Exec: &corev1.ExecAction{Command: []string{"sh", "-c",
+					"wget -q http://db:8080/ && wget http://localhost:80/"}}}},
+		}}},
+	}
+
+	calls := podServiceCalls(pod)
+
+	if assert.Len(t, calls, 1) {
+		assert.Equal(t, "shop/db:8080", calls[0].String())
+	}
+}

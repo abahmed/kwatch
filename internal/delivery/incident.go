@@ -61,7 +61,7 @@ func (m *Manager) dispatchIncident(
 		requestCtx, done := m.beginSend(ctx)
 		defer done()
 		return p.SendIncident(requestCtx, msg)
-	}), opts.retry, p.Name())
+	}), opts.retry, entry.label())
 }
 
 // prepareIncident applies the user template and the fallback notice to

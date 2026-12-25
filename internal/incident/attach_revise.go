@@ -16,7 +16,9 @@ import (
 // beganTooLate reports whether cause began more than
 // explain.TemporalExclusion after the announced incident id was opened.
 // A cause with an unknown start, or an incident nobody heard of yet,
-// never counts: the first message may still name the better cause.
+// never counts: the first message may still name the better cause. An
+// object deleted and made again under the same name fails anew, so its
+// incident counts from when it was made.
 func (m *Manager) beganTooLate(
 	id string, cause *rootcause.CauseRecord,
 ) bool {
@@ -25,7 +27,11 @@ func (m *Manager) beganTooLate(
 		!wasAnnounced(p) || p.Opened.IsZero() {
 		return false
 	}
-	return cause.Began.After(p.Opened.Add(explain.TemporalExclusion))
+	from := p.Opened
+	if made := m.madeAt(p.Root); made.After(from) {
+		from = made
+	}
+	return cause.Began.After(from.Add(explain.TemporalExclusion))
 }
 
 // holds reports whether incident id is the current incident of root.

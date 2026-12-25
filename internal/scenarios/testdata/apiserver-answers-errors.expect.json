@@ -1,0 +1,10 @@
+{
+  "name": "apiserver-answers-errors",
+  "description": "A fifth of the requests to the Kubernetes API end in a server error.",
+  "root": "apiserver//kube-apiserver",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ]
+}

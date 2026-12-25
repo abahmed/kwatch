@@ -27,7 +27,7 @@ func providerRank(name string) int {
 	switch {
 	case providercatalog.PagesPerson(name):
 		return rankPager
-	case emailProviders[name]:
+	case emailProviders[providercatalog.TypeOf(name)]:
 		return rankEmail
 	}
 	return rankChat

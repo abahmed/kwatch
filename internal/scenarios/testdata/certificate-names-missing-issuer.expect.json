@@ -1,0 +1,12 @@
+{
+  "name": "certificate-names-missing-issuer",
+  "description": "A Certificate names a ClusterIssuer that does not exist, so its Secret is never made and the pods that mount it wait: the missing issuer is the root.",
+  "root": "clusterissuer.cert-manager.io//corp-ca",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "secret/shop/api-tls",
+    "deployment/shop/api-service"
+  ],
+  "tail": "10m0s"
+}

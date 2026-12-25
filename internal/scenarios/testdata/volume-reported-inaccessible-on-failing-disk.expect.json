@@ -1,0 +1,12 @@
+{
+  "name": "volume-reported-inaccessible-on-failing-disk",
+  "description": "A node's disk fails: the apps on it crash on input/output errors while their replicas on another node run, and one app's volume is reported inaccessible too.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/orders",
+    "node//n2"
+  ],
+  "tail": "10m0s"
+}

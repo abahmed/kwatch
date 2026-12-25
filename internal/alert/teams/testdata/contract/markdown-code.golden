@@ -26,5 +26,6 @@ Content-Type: application/json
     }
   ],
   "text": "🔴 **service-b** in **shop** is crash-looping.\n\nIt said `boom *x* @​channel`.\n\nService **service-a** can't serve traffic. Run\n\n```\nkubectl logs service-b -n shop\n```",
-  "title": "service-b crashed in shop"
+  "title": "service-b crashed in shop",
+  "type": "message"
 }

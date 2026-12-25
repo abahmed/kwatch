@@ -17,10 +17,10 @@ file on a PVC mounted at `/var/lib/kwatch`. A Kubernetes Lease is used only as
 a lock: it stops two processes from writing the volume at once. Only the Lease
 holder claims the state file, with an epoch counter kept in the file itself,
 so a process whose claim was superseded cannot overwrite newer state. There
-is no second Pod and no Kwatch self-failover; if the Pod or its node fails,
-Kubernetes restarts it and Kwatch resumes from the volume. Kwatch runs one
-replica in every edition; scaling it up does not add failover, because the
-extra Pods only wait for the lock or the volume.
+is no second Pod and no failover by default; if the Pod or its node fails,
+Kubernetes restarts it and Kwatch resumes from the volume. Scaling the
+Deployment up does not add failover, because the extra Pods only wait for the
+lock or the volume. Pro adds it with [standby replicas](#standby-replicas).
 
 The lock matters even with one replica because two Kwatch processes can
 still exist for a short time: a node cut off from the network keeps its old
@@ -32,6 +32,33 @@ twice and the state file has one writer. Some names still say "leader"
 `*-leader-election` Role and the `kwatch_leadership_*` metrics); they are
 kept so existing installs and dashboards keep working, and all refer to this
 state lock.
+
+### Standby replicas
+
+`--set standby.replicas=1` (Pro) adds a pod that keeps a live copy of the
+state on its own volume and takes over when the first one is gone. It needs a
+second node to be useful. What it does is in
+[Architecture](./architecture.md#standby-replicas).
+
+- **Cost:** one more volume of `persistence.size` and one more pod. The
+  standby watches nothing, so the API server sees one small Lease read about
+  every 5 seconds.
+- **Check it:** `kwatch_standbys_synced` is the number of standbys with a full
+  copy. When none has one for a while, kwatch reports itself degraded
+  (`standby_missing`) and tells your alert channel.
+- **Upgrade:** `helm upgrade` as usual. The old pods keep watching until a new
+  one has the state. With one standby, a new version that cannot start leaves
+  no kwatch once `standby.handoverSeconds` is over; roll back then. With two or
+  more, the rollout stops at the first standby that does not become ready.
+- **Uninstall:** the last pod may stay for `standby.handoverSeconds`, waiting
+  for a successor.
+- **Turn it off:** set `standby.replicas` to 0. The first pod goes on from its
+  own volume. Do it while `kwatch_standbys_synced` is above 0, so that volume
+  is up to date.
+- **NetworkPolicy:** the chart's policy opens port 8063 between kwatch's own
+  pods. With a policy of your own, allow the same.
+
+The rest of this section describes kwatch without standbys.
 
 ### Planned restart: on the same node or another
 
@@ -170,6 +197,9 @@ rule. Providers on other ports need their port in
 email provider, or a custom webhook or self-hosted server on a non-443 port.
 It also opens TCP `networkPolicy.dnsMetricsPort` (default 9153) to the cluster
 DNS pods in `kube-system` for the DNS request and SERVFAIL rates.
+TCP `networkPolicy.kubeProxyHealthPort` (default 10256, `0` omits it) is open
+to the nodes for the health page of kube-proxy, under the same
+`networkPolicy.kubeletCIDRs` limit.
 `networkPolicy.apiServerPorts` must list at least one port, because an empty
 egress port list would admit all egress.
 
@@ -209,6 +239,10 @@ loses usage attributes; readiness is not affected.
 
 Reachability is visible as the optional `/health` component `kubelet-stats`:
 `degraded` with `kubelet_unreachable` (no node answered),
+`kubelet_certificate_unverified` (they answer with certificates the cluster CA
+did not sign, the kind and kubeadm default), `kubelet_metrics_api_only` (the same,
+while metrics-server gives container CPU and memory instead; disk, volume and
+pressure readings still need the kubelet),
 `kubelet_partially_unreachable` (some nodes failed, or the round ran out of
 time), `optional_permission_denied` (a kubelet answered 401 or 403), or
 `source_not_configured`. A node's kubelet counts as unreachable only after

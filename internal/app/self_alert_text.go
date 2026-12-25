@@ -28,6 +28,20 @@ var selfReasonWords = map[string]selfWords{
 			"disks are not seen coming.",
 		"Check that kwatch can reach the kubelets (port 10250) and may " +
 			"read nodes/stats and nodes/metrics; its log names the error."},
+	"kubelet_certificate_unverified": {
+		"it cannot verify the kubelets' certificates",
+		"Memory, CPU and disk use are not checked, so limits and full " +
+			"disks are not seen coming.",
+		"Have the cluster CA sign them (serverTLSBootstrap in the " +
+			"kubelet config), or set kubelet.insecureSkipVerify if " +
+			"you trust the node network."},
+	"kubelet_metrics_api_only": {
+		"it cannot verify the kubelets' certificates",
+		"Memory and CPU use come from metrics-server; disk and volume " +
+			"use are not checked, so full disks are not seen coming.",
+		"Have the cluster CA sign them (serverTLSBootstrap in the " +
+			"kubelet config), or set kubelet.insecureSkipVerify if " +
+			"you trust the node network."},
 	"kubelet_partially_unreachable": {
 		"it cannot read usage from some nodes' kubelets",
 		"Memory, CPU and disk use on those nodes are not checked.",
@@ -75,6 +89,9 @@ var selfReasonWords = map[string]selfWords{
 	"heartbeat_failed": {"its heartbeat pings fail",
 		"Your monitoring may report kwatch as down while it runs.",
 		"Check heartbeatMonitor.url and that kwatch can reach it."},
+	reasonStandbyMissing: {"no standby has a full copy of its state",
+		"If kwatch's node fails now, what it saved last may be lost.",
+		"Check that the standby pod runs and can reach the primary."},
 	"rate_limited": {"the Kubernetes API server is throttling it",
 		"Optional work (log samples, new kinds) waits, so it sees less.",
 		"Check the API server's load and its limits for kwatch."},

@@ -37,8 +37,17 @@ func (v *view) pullReasonKnown(effect inventory.EntityID, host string) bool {
 	// kubelet's reason may never come (a name that does not resolve
 	// leaves only the back-off): it needs no wait. One that serves
 	// other pods waits for the reason a missing tag would give.
-	if v.s.Now.Sub(since) < PullReasonWait && v.hostServed(host) {
-		return false
+	if v.hostServed(host) {
+		// Silence says something only to one who listened: a pull that
+		// failed before kwatch did had its reason in an event that is
+		// gone, and the registry has served others.
+		if v.observedAtStart(since) || v.predatesStart(since) {
+			return false
+		}
+		if v.s.Now.Sub(since) < PullReasonWait {
+			v.decidesAt(since.Add(PullReasonWait))
+			return false
+		}
 	}
 	if v.imageErrorAt(host) {
 		return false

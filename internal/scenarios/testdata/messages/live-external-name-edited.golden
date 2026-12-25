@@ -1,0 +1,12 @@
+10:06:20 settled
+🟠 api is failing in shop (prod-eu-1) after the 10:05 UTC change to service db. The externalName changed from db.example.com to db-old.example.com. It fails with "GET http://db:8080/ failed: wget: bad address 'db:8080'". Service api can't serve traffic. Fix: point service/db at a host that exists (now db-old.example.com). To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 api is failing in shop (prod-eu-1) after the 10:05 UTC change to service db.
+| 🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:05 UTC change to service db.
+| The externalName changed from db.example.com to db-old.example.com.
+| It fails with `GET http://db:8080/ failed: wget: bad address 'db:8080'`.
+| Service **api** can't serve traffic.
+| Fix: point service/db at a host that exists (now db-old.example.com).
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

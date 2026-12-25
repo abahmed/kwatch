@@ -193,6 +193,9 @@ func toolReads(t kube.Tool) []string {
 		seen[string(h.Kind)] = true
 		out = append(out, fmt.Sprintf("whether each %s is failing", h.Kind))
 	}
+	for _, kind := range t.Reports {
+		out = append(out, fmt.Sprintf("whether each %s is failing", kind))
+	}
 	if len(t.Refusals) > 0 {
 		out = append(out, "the policy its refusals name")
 	}

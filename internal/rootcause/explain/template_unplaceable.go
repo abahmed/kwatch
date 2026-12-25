@@ -8,24 +8,6 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// scoreOwnTemplate vetoes a scheduling constraint as the cause of new
-// pods whose own release explains why they cannot be placed: a request
-// larger than any node, or a spread the template requires, set by a
-// workload that changed in the window. The release is the cause to act
-// on; the scheduler only reports the effect.
-func scoreOwnTemplate(v *view, c *candidate) outcome {
-	if c.id.Kind != KindScheduling || len(c.others()) == 0 {
-		return outcome{}
-	}
-	for _, pod := range c.others() {
-		if !v.ownerChanged(pod) || !v.templateUnplaceable(pod) {
-			return outcome{}
-		}
-	}
-	return outcome{veto: "the release changed what its pods ask for, " +
-		"and no node can take that"}
-}
-
 // templateUnplaceable reports a pod whose own template cannot be placed
 // whatever the cluster holds.
 func (v *view) templateUnplaceable(pod inventory.EntityID) bool {
@@ -48,6 +30,18 @@ func (v *view) templateUnplaceable(pod inventory.EntityID) bool {
 	return false
 }
 
-func init() {
-	scorers = append(scorers, scorer{"own-template", scoreOwnTemplate})
+// releasedLately reports a pod of a release: its owner changed in the
+// window, or it is of the newest revision while the one before serves.
+// The second still shows a stalled release after a restart of kwatch.
+func (v *view) releasedLately(pod inventory.EntityID) bool {
+	if v.ownerChanged(pod) {
+		return true
+	}
+	deployment, ok := deploymentOf(v.s.Model, pod)
+	if !ok {
+		return false
+	}
+	newest, ok := v.s.newestReplicaSet(deployment)
+	return ok && directlyOwned(v.s.Model, pod, newest) &&
+		v.s.previousHealthy(deployment)
 }

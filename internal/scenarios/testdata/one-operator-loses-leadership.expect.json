@@ -1,0 +1,12 @@
+{
+  "name": "one-operator-loses-leadership",
+  "description": "One operator of three crashes saying that it lost its leader election; the others run.",
+  "root": "deployment/keda/scaler",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "apiserver//kube-apiserver",
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

@@ -259,7 +259,9 @@ func gap3CoreDNSRBAC() scenario {
 				"registry.example.com/cart:3.1", 2)
 			invoices := c.deployment("service-c", "invoices",
 				"registry.example.com/invoices:1.8", 2)
-			c.list(role("endpointslices"), binding)
+			c.list(role("endpointslices"), binding, &corev1.ServiceAccount{
+				ObjectMeta: c.meta("kube-system", "coredns")})
+			dnsTargets(c)
 			for _, w := range []*workload{dns, cart, invoices} {
 				c.list(w.objects())
 				c.list(w.pod(0, "n1"), w.pod(1, "n2"))

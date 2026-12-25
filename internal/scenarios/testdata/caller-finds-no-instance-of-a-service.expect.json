@@ -1,0 +1,12 @@
+{
+  "name": "caller-finds-no-instance-of-a-service",
+  "description": "A new caller's load balancer finds no instance of a service it does not name; one new Deployment behind a Service is at zero replicas.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1",
+    "deployment/shop/stock"
+  ],
+  "tail": "10m0s"
+}

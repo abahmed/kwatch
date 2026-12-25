@@ -1,0 +1,15 @@
+{
+  "name": "command-address-policy-blocks-short-name",
+  "description": "A script calls a Service of another namespace, whose new policy denies every caller; its log holds the short name and a timeout.",
+  "root": "networkpolicy/back/deny-all",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/back/ingest",
+    "service/back/ingest",
+    "deployment/web/poller",
+    "deployment/kube-system/coredns",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

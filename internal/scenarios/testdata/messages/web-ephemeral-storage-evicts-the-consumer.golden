@@ -1,0 +1,13 @@
+10:03:15 settled
+🟠 exporter in shop (prod-eu-1) was evicted. Cause not found yet: its node and registry are healthy and unchanged. It fails with "The node was low on resource: ephemeral-storage. Container exporter was using 14Gi, request is 0, has larger…". To see why the pod was evicted, run kubectl describe pods exporter- -n shop
+🟠 exporter in shop (prod-eu-1) was evicted. It fails with "The node was low on resource: ephemeral-storage. Container exporter was using 14Gi, request is 0, has larger…".
+| 🟠 **exporter** in **shop** (**prod-eu-1**) was evicted.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| It fails with
+| ```
+| The node was low on resource: ephemeral-storage. Container exporter was using 14Gi, request is 0, has larger…
+| ```
+| To see why the pod was evicted, run
+| ```
+| kubectl describe pods exporter- -n shop
+| ```

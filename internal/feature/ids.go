@@ -56,4 +56,5 @@ const (
 	AlertmanagerReceiver ID = "alertmanager-receiver"
 	DashboardMCP         ID = "dashboard.mcp"
 	DashboardSSO         ID = "dashboard.sso"
+	Standby              ID = "lifecycle.standby"
 )

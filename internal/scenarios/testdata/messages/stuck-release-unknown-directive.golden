@@ -1,14 +1,16 @@
 10:11:35 settled
-🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. The release changed env RELOADED. It fails with "2026/12/22 22:30:21 [emerg] 1#1: unknown directive "proxy_conect_timeout" in /etc/nginx/conf.d/default.conf:9". Fix: correct env var RELOADED of container app in deployment/web. To see the rollout state, run kubectl rollout status deployment/web -n shop
+🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving. Only change in revision 2: env RELOADED changed; pods crash-looping since. It fails with "2026/12/22 22:30:21 [emerg] 1#1: unknown directive "proxy_conect_timeout" in /etc/nginx/conf.d/default.conf:9". Fix: correct env var RELOADED of container app in deployment/web. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 70 minutes before the change.
 🟠 web in shop (prod-eu-1): the new version keeps failing; the previous version is still serving.
 | 🟠 **web** in **shop** (**prod-eu-1**): the new version keeps failing; the previous version is still serving.
-| The release changed env RELOADED.
+| Only change in revision 2: env RELOADED changed; pods crash-looping since.
 | It fails with
 | ```
 | 2026/12/22 22:30:21 [emerg] 1#1: unknown directive "proxy_conect_timeout" in /etc/nginx/conf.d/default.conf:9
 | ```
 | Fix: correct env var RELOADED of container app in deployment/web.
-| To see the rollout state, run
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
 | ```
-| kubectl rollout status deployment/web -n shop
+| kubectl rollout undo deployment/web -n shop --to-revision=1
 | ```
+| *Proof: the previous revision ran healthy for 70 minutes before the change.*

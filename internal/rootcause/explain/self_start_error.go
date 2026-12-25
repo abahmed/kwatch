@@ -28,6 +28,7 @@ var fatalStart = regexp.MustCompile(`(?i)` +
 	`\b(unhandled|uncaught)\b.*\b(exception|error|rejection)\b|` +
 	`exception in thread "|unhandledpromiserejection|` +
 	`^\s*panic:|\bpanicked at\b|^\s*fatal error:|` +
+	`\bfatal error: (can't|cannot|could not|unable to|failed to)\b|` +
 	`(^|[\s\[|])(fatal|critical|crit)(\]|:|\s\|)|` +
 	`\blevel=(fatal|critical|crit)\b|` +
 	`^traceback \(most recent call last\)|` +

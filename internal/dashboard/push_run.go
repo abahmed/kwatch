@@ -52,6 +52,7 @@ func (s *Server) RunPush(
 			gen := pushGen(secret.rawPassword, secret.token)
 			book, err := loadPushBook(store, gen, s.now.Now())
 			if err == nil {
+				book.signedIn = s.auth.pushOwnerIn
 				p = &pusher{book: book, send: send}
 				s.sources.push.Store(p)
 			} else if !logged {

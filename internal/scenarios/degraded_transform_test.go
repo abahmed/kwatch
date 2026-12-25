@@ -30,11 +30,13 @@ type degradation struct {
 }
 
 // degradeInput is what a transform gets: the committed log and label,
-// and a random source seeded from both, so a run is reproducible.
+// their undegraded replay, and a random source seeded from the label,
+// so a run is reproducible.
 type degradeInput struct {
-	log replay.Log
-	e   expectation
-	rng *rand.Rand
+	log  replay.Log
+	e    expectation
+	base replay.Result
+	rng  *rand.Rand
 }
 
 // edit is a changed entry list and how many entries it changed.
@@ -89,15 +91,20 @@ func degraders() []degrader {
 		{"late-start", lateStartDegradations},
 		{"watch-gap", watchGapDegradations},
 		{"forbidden", forbiddenDegradations},
+		{noiseNodeFamily, noiseNodeDegradations},
+		{noisePodFamily, noisePodDegradations},
+		{noiseNeighbourClass, noiseNeighbourDegradations},
 	}
 }
 
 // degradationsOf lists every degradation of one scenario. The set is
 // fixed by the scenario alone, whatever the sampling mode.
-func degradationsOf(log replay.Log, e expectation) []degradation {
+func degradationsOf(
+	log replay.Log, e expectation, base replay.Result,
+) []degradation {
 	var out []degradation
 	for _, d := range degraders() {
-		in := degradeInput{log: log, e: e,
+		in := degradeInput{log: log, e: e, base: base,
 			rng: seededRand(e.Name, d.name)}
 		out = append(out, d.apply(in)...)
 	}

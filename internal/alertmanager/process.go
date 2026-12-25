@@ -146,7 +146,7 @@ func (p *Processor) one(
 	}
 	unknown := status == StatusResolved && !p.store.has(key, now)
 	res := p.resolver.Resolve(target)
-	fresh, _ := p.store.observe(key, status, a.StartsAt, now, res.Matched())
+	fresh := p.store.observe(key, status, a.StartsAt, now, res.Matched())
 	if unknown {
 		// After a restart the store is empty: pass the notice on, the
 		// incident manager matches it by fingerprint or ignores it, and

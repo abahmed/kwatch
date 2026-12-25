@@ -22,6 +22,8 @@ type sampleReader struct {
 	err   error
 	lines []string
 	reads []inventory.EntityID
+	// answer, when set, gives the lines of one container.
+	answer func(c inventory.EntityID) []string
 }
 
 func (r *sampleReader) SampleLines(
@@ -30,6 +32,9 @@ func (r *sampleReader) SampleLines(
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.reads = append(r.reads, c)
+	if r.answer != nil {
+		return r.answer(c), r.err
+	}
 	return r.lines, r.err
 }
 
@@ -172,6 +177,30 @@ func TestLogSampleRoundBoundsReadsPerRound(t *testing.T) {
 	assert.LessOrEqual(t, len(h.reader.reads), 6)
 	h.round.Round(context.Background())
 	assert.Greater(t, len(h.reader.reads), 6, "the next round goes on")
+}
+
+func TestLogSampleRoundFollowsUpAFailingCallFirst(t *testing.T) {
+	h := newSampleHarness(t)
+	for i := range 60 {
+		h.workload(fmt.Sprintf("app-%02d", i), true)
+	}
+	reads := map[string][]time.Time{}
+	h.reader.answer = func(c inventory.EntityID) []string {
+		reads[c.Name] = append(reads[c.Name], h.now)
+		if c.Name == "app-40-0/app" {
+			return []string{"error: dial tcp 10.0.0.1:80: i/o timeout"}
+		}
+		return nil
+	}
+	for range 40 {
+		h.round.Round(context.Background())
+		h.now = h.now.Add(30 * time.Second)
+	}
+	assert.Len(t, reads, 60, "every workload keeps its turn")
+	seen := reads["app-40-0/app"]
+	require.Greater(t, len(seen), 3)
+	assert.Equal(t, 2*time.Minute, seen[1].Sub(seen[0]))
+	assert.Equal(t, 2*time.Minute, seen[2].Sub(seen[1]))
 }
 
 func TestLogSampleRoundRunStopsWhenCancelled(t *testing.T) {

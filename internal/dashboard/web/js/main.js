@@ -226,7 +226,7 @@
     sso_busy: "Too many tries. Wait a minute, then try again."
   };
   var NO_METHOD_NOTE = "Password sign-in is off here. Open kwatch through your company sign-in, or ask the person who runs kwatch.";
-  var METHOD_WORDS = { oidc: "single sign-on", proxy: "your proxy", password: "the shared password" };
+  var METHOD_WORDS = { oidc: "single sign-on", github: "GitHub", proxy: "your proxy", password: "the shared password" };
 
   /* signinMethods shows the single sign-on button and/or the password
      form, as /api/session said (auth). Without it, the password form

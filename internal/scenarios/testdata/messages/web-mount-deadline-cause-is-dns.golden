@@ -1,0 +1,27 @@
+10:02:15 roll-up
+🟠 kwatch (prod-eu-1) found two new problems at the same time. coredns in kube-system keeps crashing: "[FATAL] plugin/loop: Loop detected for zone "."". orders in shop is failing: volume cannot be mounted. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: coredns in kube-system and orders in shop.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **coredns** in **kube-system** keeps crashing
+| - **orders** (**shop**) — volume cannot be mounted
+|
+| *Each one alerts on its own when it changes or resolves.*
+10:03:00 cause revised
+🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes. It reports "lookup nfs.storage.svc.cluster.local on 10.96.0.10:53: read udp 10.244.1.7:41234->10.96.0.10:53: i/o timeout". The last run of container app in pod coredns-f4df4d22-a in kube-system lasted ten seconds; two restarts since the pod was created one hour ago. Affected: coredns in kube-system.
+Related alerts: 1 crash loop
+To see the cluster DNS pods, run kubectl -n kube-system get pods -l k8s-app=kube-dns
+🔴 Cluster DNS (prod-eu-1) has been failing for about two minutes. It reports "lookup nfs.storage.svc.cluster.local on 10.96.0.10:53: read udp 10.244.1.7:41234->10.96.0.10:53: i/o timeout".
+| 🔴 Cluster DNS (**prod-eu-1**) has been failing for about two minutes.
+| It reports
+| ```
+| lookup nfs.storage.svc.cluster.local on 10.96.0.10:53: read udp 10.244.1.7:41234->10.96.0.10:53: i/o timeout
+| ```
+| The last run of container app in pod coredns-f4df4d22-a in **kube-system** lasted ten seconds; two restarts since the pod was created one hour ago.
+| Affected: **coredns** in **kube-system**.
+| Related alerts: 1 crash loop
+| To see the cluster DNS pods, run
+| ```
+| kubectl -n kube-system get pods -l k8s-app=kube-dns
+| ```

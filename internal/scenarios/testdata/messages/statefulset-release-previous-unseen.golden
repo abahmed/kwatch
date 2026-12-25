@@ -11,7 +11,7 @@
 | ```
 | kubectl rollout status statefulset/queue -n streaming
 | ```
-10:15:00 material change
+10:15:30 material change
 🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 1 pods updated; queue-0 not ready. The previous image was registry.example.com/queue:4.
 🟠 The release of queue in streaming (prod-eu-1) failed: 1 of 1 pods updated; queue-0 not ready.
 | 🟠 The release of **queue** in **streaming** (**prod-eu-1**) failed: 1 of 1 pods updated; **queue-0** not ready.

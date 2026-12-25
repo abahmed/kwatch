@@ -1,0 +1,12 @@
+{
+  "name": "web-startup-probe-kills-slow-start",
+  "description": "A release adds a startup probe with too small a budget; the slow-booting app is killed before it starts and crashloops.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "5m0s"
+}

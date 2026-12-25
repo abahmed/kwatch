@@ -73,8 +73,8 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 				"min must be page, notify or digest")
 			return
 		}
-		if err := p.book.subscribe(req.Subscription, prefs,
-			req.Replaces, s.now.Now()); err != nil {
+		if err := p.book.subscribeAs(s.auth.pushOwner(r),
+			req.Subscription, prefs, req.Replaces, s.now.Now()); err != nil {
 			writeError(w, http.StatusServiceUnavailable,
 				"could not save the subscription")
 			return
@@ -97,6 +97,7 @@ func (s *Server) pushStatusHandler(w http.ResponseWriter, r *http.Request) {
 		unavailable(w)
 		return
 	}
+	p.book.renew(req.Endpoint, s.auth.pushOwner(r), s.now.Now())
 	on, failing := p.book.status(req.Endpoint)
 	writeJSON(w, r, pushStatus{Subscribed: on, Failing: failing})
 }

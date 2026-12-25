@@ -77,7 +77,7 @@ var genericRows = []Row{
 		// admission webhook or an APIService. Inferred from the webhooks'
 		// own findings (the Service itself may be scaled to zero), it
 		// needs more than one webhook: a single webhook stays its own root.
-		Name: "service-no-endpoints",
+		Name: RuleServiceNoEndpoints,
 		Cause: Side{Kind: kube.KindService,
 			Modes: []detection.Mode{
 				detection.ModeNoEndpoints, detection.ModeBackendsDegraded}},
@@ -102,7 +102,7 @@ var genericRows = []Row{
 	},
 	{
 		// Failing pods explain the Service they back.
-		Name:  "backends-failing",
+		Name:  RuleBackendsFailing,
 		Cause: Side{Kind: kube.KindPod},
 		Link:  LinkBacks,
 		Effect: Side{Kind: kube.KindService,
@@ -321,8 +321,9 @@ var workloadRows = []Row{
 		Cause: Side{Kind: kube.KindNetworkPolicy, Modes: []detection.Mode{
 			ModeChanged}},
 		Link: LinkRestricts,
-		// A policy cuts connections: the failure must say one failed.
-		Effect: Side{Kind: kube.KindPod, Signal: SignalConnection,
+		// A policy cuts connections: the failure must say that one the
+		// workload made failed.
+		Effect: Side{Kind: kube.KindPod, Signal: SignalOwnCall,
 			Modes: []detection.Mode{detection.ModeCrashLoop,
 				detection.ModeNotReady, detection.ModeProbe}},
 		Prior: 0.6,
@@ -337,13 +338,18 @@ var specificRows = concatRows(nodeRows, workloadRows, clusterRows,
 	nodeLifecycleRows,
 	operatorRows, workloadConfigRows, containerRows, calledRows, probeDegradedRows,
 	unreadyCallerRows,
-	serviceCallRows, policyCallRows, livenessStartRows, dependencyLogRows,
+	backendAtZeroRows, []Row{storeRefusesRow, storeSaysRow}, gatewayRows,
+	serviceCallRows, policyCallRows, livenessStartRows,
+	impossibleSettingRows, dependencyLogRows,
 	scalingRows, sharedRows, agentRows, preemptionRows, leaseRows, runConfigRows,
 	missingServiceRows, removedServiceRows, peerRows, serviceDefectRows,
-	isolationRows, loggedCallRows,
+	isolationRows, loggedCallRows, meshCallRows, outsideRows, backendRejectsRows,
+	relabeledRows,
+	disruptedRows, calledPortRows,
 	addressHolderRows, initWaitRows, ownLogRows,
 	finalizerRows, storageRows, policyAdmitRows, nodeDegradedRows,
-	componentRows, claimRows, helmRows, toolRows, toolChainRows)
+	componentRows, claimRows, helmRows, toolRows, toolChainRows,
+	toolNamedRows)
 
 func concatRows(groups ...[]Row) []Row {
 	var out []Row

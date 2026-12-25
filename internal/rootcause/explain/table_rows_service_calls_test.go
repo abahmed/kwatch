@@ -2,6 +2,7 @@ package explain
 
 import (
 	"testing"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -50,6 +51,41 @@ var serviceCallRowCases = []rowCase{
 			f.fail(cache[0], detection.ModeNotReady, failingH, 1, "")
 			failAPI(f, api, refusedRedis)
 			return containerOf(api[0])
+		}},
+	{row: RuleCalledServiceBackendAtZero, want: "deployment/shop/redis",
+		build: func(f *fixture) inventory.EntityID {
+			svc, api, _ := redisFixture(f, 0, 0)
+			f.observe(svc, map[string]inventory.Value{
+				kube.AttrSelector: inventory.Text("app=redis")})
+			f.observe(inventory.CoreID(kube.KindDeployment, "shop", "redis"),
+				map[string]inventory.Value{
+					kube.AttrTemplateLabels: inventory.Text("app=redis"),
+					kube.AttrReplicas:       inventory.Number(0)})
+			failAPI(f, api, refusedRedis)
+			return containerOf(api[0])
+		}},
+	{row: RuleStoreRefuses, want: "deployment/shop/redis",
+		build: func(f *fixture) inventory.EntityID {
+			_, api, cache := redisFixture(f, 1, 1)
+			f.apply(inventory.Observation{Kind: inventory.Noted,
+				Entity: cache[0], Note: inventory.Note{
+					At: t0.Add(time.Minute), Source: "kubelet",
+					Reason: "Unhealthy", Warning: true, Message: "Readiness " +
+						"probe failed: max number of clients reached"}})
+			failAPI(f, api, "ERR max number of clients reached")
+			return containerOf(api[0])
+		}},
+	{row: RuleStoreRefuses, want: "deployment/shop/redis",
+		build: func(f *fixture) inventory.EntityID {
+			// The callers stay Ready and only log the refusal.
+			_, _, cache := redisFixture(f, 1, 1)
+			f.ready(cache...)
+			f.apply(kube.StoreStateNote(cache[0], kube.StoreState{
+				Class: kube.StoreNoMemory, Says: "takes no more data",
+				Clear: t0.Add(50 * time.Minute),
+			}, t0.Add(64*time.Minute)))
+			return loggingCaller(f, "front", "ReplyError: OOM command "+
+				"not allowed when used memory > 'maxmemory'.")
 		}},
 	{row: "called-service-backend-changed", want: "deployment/shop/redis",
 		build: func(f *fixture) inventory.EntityID {

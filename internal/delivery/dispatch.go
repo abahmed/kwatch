@@ -55,7 +55,7 @@ func (m *Manager) dispatch(
 	} else {
 		err = m.dispatchMessage(ctx, entry, job, opts)
 	}
-	record := newSendRecord(entry.provider.Name(), job, opts, attempts, err)
+	record := newSendRecord(entry.label(), job, opts, attempts, err)
 	record.keyed, record.text = isPager(entry), sent
 	logSend(record)
 	m.noteSent(record, job)
@@ -92,5 +92,5 @@ func (m *Manager) dispatchMessage(
 		requestCtx, done := m.beginSend(ctx)
 		defer done()
 		return p.SendMessage(requestCtx, msg)
-	}), opts.retry, p.Name())
+	}), opts.retry, entry.label())
 }

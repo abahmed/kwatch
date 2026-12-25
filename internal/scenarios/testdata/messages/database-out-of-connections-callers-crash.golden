@@ -1,0 +1,12 @@
+10:11:15 settled
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it refuses its own health check too, with "Too many connections". They fail with "java.sql.SQLNonTransientConnectionException: Too many connections". All four failing apps use it. It runs a single replica. Affected: api-0, api-1, api-2 and one other. To read the output of the last crash, run kubectl logs deploy/api-0 -c app -n shop --previous
+🟠 orders-db in shop (prod-eu-1) turns its callers away because it refuses its own health check too, with "Too many connections".
+| 🟠 **orders-db** in **shop** (**prod-eu-1**) turns its callers away because it refuses its own health check too, with `Too many connections`.
+| They fail with `java.sql.SQLNonTransientConnectionException: Too many connections`.
+| All four failing apps use it.
+| It runs a single replica.
+| Affected: **api-0**, **api-1**, **api-2** and one other.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api-0 -c app -n shop --previous
+| ```

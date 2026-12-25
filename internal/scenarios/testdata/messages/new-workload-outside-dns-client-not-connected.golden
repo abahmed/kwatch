@@ -1,0 +1,12 @@
+10:11:15 settled
+🟠 front in shop (prod-eu-1) has never worked since it was created at 10:10 UTC. Cause: its pods do not ask the cluster DNS (dnsPolicy or dnsConfig), so they cannot find a Service by name. It fails with "NacosException: Client not connected, current status:STARTING". The error mentions it. Its last run lasted ten seconds; two restarts since its pod was created one minute ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/front -c app -n shop --previous
+🟠 front in shop (prod-eu-1) has never worked since it was created at 10:10 UTC. Cause: its pods do not ask the cluster DNS (dnsPolicy or dnsConfig), so they cannot find a Service by name.
+| 🟠 **front** in **shop** (**prod-eu-1**) has never worked since it was created at 10:10 UTC.
+| Cause: its pods do not ask the cluster DNS (dnsPolicy or dnsConfig), so they cannot find a Service by name.
+| It fails with `NacosException: Client not connected, current status:STARTING`. The error mentions it.
+| Its last run lasted ten seconds; two restarts since its pod was created one minute ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/front -c app -n shop --previous
+| ```

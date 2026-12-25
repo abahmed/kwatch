@@ -1,6 +1,6 @@
 10:01:15 settled
 🟠 Job import in batch (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in batch: job import was created at 10:00 UTC. It fails with "import failed: schema mismatch at row 1". Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs job/import -c app -n batch --previous
-🟠 Job import in batch (prod-eu-1) keeps crashing.
+🟠 Job import in batch (prod-eu-1) keeps crashing. It fails with "import failed: schema mismatch at row 1".
 | 🟠 Job **import** in **batch** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | In the last 30 minutes in batch: job **import** was created at 10:00 UTC.

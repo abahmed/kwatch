@@ -1,6 +1,6 @@
 10:05:10 settled
 🟠 service-a in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in shop: api: env V changed at 10:02 UTC. It fails with "Get "http://api.shop.svc:8080/items": read tcp 10.244.1.5:43210->10.96.22.5:8080: read: connection reset by peer". Its last run lasted ten seconds. To read the output of the last crash, run kubectl logs deploy/service-a -c app -n shop --previous
-🟠 service-a in shop (prod-eu-1) keeps crashing.
+🟠 service-a in shop (prod-eu-1) keeps crashing. It fails with "Get "http://api.shop.svc:8080/items": read tcp 10.244.1.5:43210->10.96.22.5:8080: read: connection reset by peer".
 | 🟠 **service-a** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | In the last 30 minutes in shop: api: env V changed at 10:02 UTC.
@@ -13,3 +13,8 @@
 | ```
 | kubectl logs deploy/service-a -c app -n shop --previous
 | ```
+10:08:40 healthy for 3m0s
+✅ service-a in shop (prod-eu-1) is healthy again. It was failing for about two minutes and recovered on its own.
+✅ service-a in shop (prod-eu-1) is healthy again.
+| ✅ **service-a** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for about two minutes and recovered on its own.

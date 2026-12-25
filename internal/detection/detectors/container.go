@@ -33,7 +33,8 @@ func (c Container) Detect(
 		return nil
 	}
 	return withArchMismatch(ctx, e, withMemoryContext(ctx, e,
-		withNodeOOM(ctx, e, withHowItFailed(ctx, e, c.byState(ctx, e)))))
+		withNodeOOM(ctx, e, withHowItFailed(ctx, e,
+			withEarlierMemoryKill(ctx, e, c.byState(ctx, e))))))
 }
 
 // byState finds what the container's state shows.
@@ -189,7 +190,7 @@ func terminatedFinding(
 	code, _ := number(e, kube.AttrExitCode)
 	reason := text(e, kube.AttrStateReason)
 	if code == 0 || reason == reasons.Completed || ruleRestart(e) {
-		return nil
+		return cleanExitInLoop(ctx, e)
 	}
 	if pod, ok := owningPod(ctx, e); ok && ownerJobComplete(ctx, pod) {
 		// The Job succeeded on a retry: this run is history, even an OOM.
@@ -210,6 +211,8 @@ func terminatedFinding(
 	switch {
 	case reason == reasons.OOMKilled:
 		findingReason = reasons.OOMKilled
+		summary = containerRole(e) + " was killed for exceeding its " +
+			"memory limit"
 	case flag(e, kube.AttrInit):
 		findingReason = reasons.InitContainerError
 	default:

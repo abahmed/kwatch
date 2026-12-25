@@ -1,6 +1,7 @@
 package inventory
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -108,6 +109,8 @@ type Baseline struct {
 	HourRestarts float64            `json:",omitempty"`
 	HourMemory   float64            `json:",omitempty"`
 	HourWarnings map[string]float64 `json:",omitempty"`
+	// HourPeaks are the highest values of the hour, per PeakMetric.
+	HourPeaks map[Metric]float64 `json:",omitempty"`
 	// Template is the pod template (or revision) the memory samples
 	// belong to. A new one starts the memory statistic again.
 	Template string `json:",omitempty"`
@@ -130,6 +133,7 @@ func (b Baseline) clone() Baseline {
 	for reason, count := range b.HourWarnings {
 		out.HourWarnings[reason] = count
 	}
+	out.HourPeaks = maps.Clone(b.HourPeaks)
 	out.Marks = append([]RestartMark(nil), b.Marks...)
 	return out
 }

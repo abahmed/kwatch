@@ -64,7 +64,8 @@ func newAreaPlacer(s explain.Snapshot, area explain.Area) *areaPlacer {
 // candidates outside its workload were dropped has an unclear cause.
 func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 	own := defaultRoot(a.s.Model, failure)
-	out := placement{root: own, unverified: a.area.Unverified,
+	out := placement{root: a.unexplainedRoot(failure),
+		unverified: a.area.Unverified,
 		checked:    checkedKinds(a.area.Trace.Checked[failure]),
 		considered: consideredCauses(a.area.Alternatives),
 		proCause:   a.withheld[failure]}
@@ -73,7 +74,8 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 		(!ok || a.area.Causes[i].Row == explain.RuleSelf) {
 		// A cause capped for what kwatch cannot read still groups its
 		// failures; it states nothing.
-		out.root, out.unclear = causeRoot(a.s.Model, cause.Root), true
+		out.root = a.unexplainedRoot(causeRoot(a.s.Model, cause.Root))
+		out.unclear = true
 		out.held = &heldCause{root: cause.Root, rule: cause.Row,
 			mode: cause.Mode}
 		return out
@@ -97,6 +99,11 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 		out.unclear = a.rejectedOutside(root)
 		out.root = root
 		return out
+	}
+	if cause.Row == selfRow {
+		// A Service that broke on its own is told with its workload's
+		// failure, so what it hits joins that failure.
+		root = a.unexplainedRoot(root)
 	}
 	out.root, out.cause = root, &record
 	out.outscored = a.outscoredBy(cause)

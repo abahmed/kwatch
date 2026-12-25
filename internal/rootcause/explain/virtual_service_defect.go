@@ -34,16 +34,21 @@ var serviceDefectRows = []Row{
 	serviceDefectRow(RuleServiceFamilyMismatch, ModeFamilyMismatch),
 	serviceDefectRow(RuleServiceTargetPortUnlistened,
 		ModeTargetPortUnlistened),
-	{
-		// The callers stay Ready and only their log tells of the call.
-		Name: RuleServiceTargetPortUnlistened,
-		Cause: Side{Kind: kube.KindService,
-			Modes: []detection.Mode{ModeTargetPortUnlistened}},
-		Link: LinkCalls,
+	// The callers stay Ready and only their log tells of the call.
+	loggedDefectRow(RuleServiceProtocolMismatch, ModeProtocolMismatch),
+	loggedDefectRow(RuleServiceTargetPortUnlistened,
+		ModeTargetPortUnlistened),
+}
+
+func loggedDefectRow(name string, mode detection.Mode) Row {
+	return Row{
+		Name:  name,
+		Cause: Side{Kind: kube.KindService, Modes: []detection.Mode{mode}},
+		Link:  LinkCalls,
 		Effect: Side{Group: AnyGroup, Kind: AnyKind,
 			Modes: loggedCalls},
 		Prior: 0.8,
-	},
+	}
 }
 
 func serviceDefectRow(name string, mode detection.Mode) Row {
@@ -51,13 +56,29 @@ func serviceDefectRow(name string, mode detection.Mode) Row {
 		Name:   name,
 		Cause:  Side{Kind: kube.KindService, Modes: []detection.Mode{mode}},
 		Link:   LinkCalls,
-		Effect: Side{Kind: kube.KindPod, Modes: callerFailures},
+		Effect: Side{Kind: kube.KindPod, Modes: stalledFailures},
 		Prior:  0.8,
 	}
 }
 
 // tcpCall matches the words of a call made over TCP.
 var tcpCall = regexp.MustCompile(`\btcp[46]?\b|https?://`)
+
+// overTCP reports a call made over TCP: the error says so, says that the
+// connection was refused, or names a client that speaks only TCP, as
+// Redis and the databases do. An error that speaks of UDP is not one.
+func overTCP(call clusterCall) bool {
+	line := strings.ToLower(call.line)
+	if tcpCall.MatchString(line) {
+		return true
+	}
+	if strings.Contains(line, "udp") {
+		return false
+	}
+	kind, _ := dependencyKindIn(call.line)
+	return call.class == endpointRefused ||
+		kind.Tech != "" && kind.Tech != "Memcached"
+}
 
 // serviceDefectModes is the pseudo mode of the Service the effect's
 // error names when the Service itself cannot carry the call.
@@ -92,7 +113,7 @@ func (v *view) serviceDefectModes(
 // udpOnly reports a Service that exposes the dialed port over UDP only
 // while the call is over TCP.
 func (v *view) udpOnly(e inventory.Entity, call clusterCall) bool {
-	if call.port == 0 || !tcpCall.MatchString(strings.ToLower(call.line)) {
+	if call.port == 0 || !overTCP(call) {
 		return false
 	}
 	udp := false

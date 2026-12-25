@@ -11,6 +11,7 @@ import (
 // detector that panicked is unknown, not silent: the entity keeps the
 // findings that detector raised before, while the other detectors'
 // results apply as usual. The registry asks for another evaluation.
+// Nothing begins or ends for an entity whose watch is stale.
 //
 // Findings held over a kind kwatch cannot verify are noted with the
 // incidents, which say so once the hold lasts (incident.NoteHeld).
@@ -27,7 +28,11 @@ func (e *Engine) observeResult(
 	if len(result.Panicked) > 0 || unsynced {
 		current = result.Keeping(e.tracker.Active(id))
 	}
+	if result.Stale {
+		current = e.tracker.Active(id)
+	}
 	e.deps.Incidents.NoteHeld(id,
-		unsynced && len(current) > len(result.Findings), now)
+		(unsynced || result.Stale) &&
+			len(current) > len(result.Findings), now)
 	return e.tracker.Observe(id, current)
 }
