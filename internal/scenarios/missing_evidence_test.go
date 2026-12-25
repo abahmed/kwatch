@@ -73,11 +73,13 @@ func withoutKinds(l replay.Log, kinds ...inventory.Kind) replay.Log {
 
 func TestMissingEvidenceNeverStatesAWrongRoot(t *testing.T) {
 	t.Parallel()
+	part := currentShard(t)
 	for _, loss := range evidenceLosses {
 		t.Run(loss.name, func(t *testing.T) {
 			t.Parallel()
 			for _, s := range library() {
-				if s.expect.Quiet || s.expect.SyncAfter > 0 {
+				if s.expect.Quiet || s.expect.SyncAfter > 0 ||
+					!part.holds(s.expect.Name) {
 					continue
 				}
 				intact := wrongWithout(t, s, identityLog, nil)

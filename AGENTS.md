@@ -29,8 +29,10 @@ Tooling guards (scoped `-update`, hygiene, pinned linter, golden/registry
 match) are described under "Guards" in `docs/contributing-scenario.md`.
 Regenerate scenario files only with `-run 'Test.../<name>$' -update`.
 
-`make ci` is the whole gate. CI runs it as two parallel jobs: `make ci-core`
-(Verify) and `make scenarios-gate` (Scenarios). It is `make verify`, the
+`make ci` is the whole gate. CI runs it in parallel jobs: `make ci-static`,
+`make coverage-check`, `make ci-budgets`, the dashboard in a browser and the
+shards of `scripts/scenarios-shard.sh`. The required check, Verify, passes
+only when all of them did. The gate is `make verify`, the
 `licensetest`-tagged tests (`make test-licensetest`), plus
 actionlint, ShellCheck and a `go mod tidy` drift check. Locally a missing
 actionlint, ShellCheck or Helm skips its check with a notice; under `CI=true`

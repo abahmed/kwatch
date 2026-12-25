@@ -7,7 +7,7 @@
 # wall-clock latency and memory budgets then run once more without -race.
 
 .PHONY: help build test test-short vet lint verify-fmt clean \
-	coverage coverage-check scenarios-gate verify-core ci-core verify ci verify-focused verify-fast \
+	coverage coverage-check scenarios-gate ci-static ci-budgets verify-core ci-core verify ci verify-focused verify-fast \
 	verify-latency verify-race verify-security verify-manifests \
 	verify-operational verify-scenarios verify-negative-regressions \
 	verify-dashboard-browser \
@@ -87,8 +87,8 @@ TEST_TIMEOUT ?= 30m
 # one replay of every scenario in a single log, so the gates shard cannot
 # be split further and takes as long as that replay does.
 SCENARIOS_TIMEOUT ?= 50m
-# SCENARIOS_FILTER picks a shard, e.g. -run '^TestScorecardGates$$' or
-# -skip '^TestScorecardGates$$'; CI runs the shards in parallel (see the scenarios job in ci.yml).
+# SCENARIOS_FILTER limits the run, e.g. -run '^TestScorecardGates$$'. CI
+# runs the shards of scripts/scenarios-shard.sh in parallel instead.
 SCENARIOS_FILTER ?=
 # SCENARIOS_RACE is -race by default. The gates shard clears it: its
 # long serial staging and storms replays are 5-10x slower under the race
@@ -176,10 +176,15 @@ verify-fmt:
 # The test run of the gate: race-enabled, with coverage. The scenario
 # library has no production code and its tests do not use -coverpkg, so it
 # adds no coverage; it runs in scenarios-gate instead of here.
+#
+# internal/architecture only reads the source tree: it has no production
+# code and nothing concurrent, so architecture-check runs it, once and
+# without -race.
 coverage:
 	$(GOTEST) -race -timeout $(TEST_TIMEOUT) \
 		--coverprofile=coverage.txt --covermode=atomic \
-		$$($(GOCMD) list ./... | grep -v /internal/scenarios$$)
+		$$($(GOCMD) list ./... | grep -v \
+		-e /internal/scenarios$$ -e /internal/architecture$$)
 
 coverage-check: coverage
 	./scripts/check-coverage.sh coverage.txt
@@ -192,6 +197,15 @@ scenarios-gate:
 		$(GOTEST) $(SCENARIOS_RACE) -count=1 -timeout $(SCENARIOS_TIMEOUT) \
 		$(SCENARIOS_FILTER) ./internal/scenarios/
 
+# The parts of ci-core that CI runs as parallel jobs, beside
+# coverage-check.
+ci-static: build vet lint line-check diff-check architecture-check \
+	test-layout-check hygiene-check docs-verify verify-manifests \
+	verify-negative-regressions deadcode-check lint-actions lint-shell \
+	mod-tidy-check
+
+ci-budgets: verify-latency test-licensetest
+
 verify-core: build vet lint coverage-check verify-latency line-check \
 	diff-check architecture-check test-layout-check hygiene-check \
 	verify-catalogs docs-verify verify-manifests \
@@ -199,7 +213,8 @@ verify-core: build vet lint coverage-check verify-latency line-check \
 
 verify: verify-core scenarios-gate
 
-# What the CI Verify job runs; the Scenarios job runs scenarios-gate.
+# Everything in ci except the scenarios. CI runs it as ci-static,
+# ci-budgets and coverage-check in parallel jobs.
 ci-core: verify-core test-licensetest lint-actions lint-shell mod-tidy-check
 
 ci: ci-core scenarios-gate

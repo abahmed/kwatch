@@ -48,6 +48,7 @@ func TestDegradedInputsStayHonest(t *testing.T) {
 			sampled = append(sampled, s)
 		}
 	}
+	sampled = shardOf(t, sampled)
 	found := checkDegraded(t, sampled)
 	if *updateDegraded {
 		writeDegradedKnown(t, found, sampled)

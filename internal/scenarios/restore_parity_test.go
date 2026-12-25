@@ -55,6 +55,7 @@ func TestScenarioRestoreParity(t *testing.T) {
 			sampled = append(sampled, s)
 		}
 	}
+	sampled = shardOf(t, sampled)
 	found := checkRestores(t, sampled)
 	if *updateRestoreParity {
 		writeRestoreKnown(t, found, sampled)

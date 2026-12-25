@@ -57,6 +57,7 @@ func TestMetamorphic(t *testing.T) {
 			chosen = append(chosen, s)
 		}
 	}
+	chosen = shardOf(t, chosen)
 	found, applied := runMetamorphic(t, cfg, chosen)
 	t.Logf("metamorphic: %d scenarios; relation applied to: %v",
 		len(chosen), applied)
