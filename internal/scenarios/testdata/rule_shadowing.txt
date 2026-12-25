@@ -26,11 +26,11 @@ node-removed-capacity > self  7 5 20 0.15
 policy-restricts > self  7 3 6 0.20
 quota-exhausted > self  7 5 2 0.50
 rollout > backends-failing  7 2 9 0.02
+rollout > configmap-missing-or-changed  7 2 5 0.01
 autoscaling-limit > self  6 4 2 0.10
 called-service-backend-changed > self  6 7 2 0.20
 config-missing-or-changed > log-names-own-setup  6 1 5 0.16
 rbac-change > self  6 8 0 0.35
-rollout > configmap-missing-or-changed  6 1 5 0.01
 slow-cpu-throttled > self  6 0 10 0.38
 cluster-dns-servers > self  5 6 5 0.20
 controller-failing > self  5 10 0 0.18

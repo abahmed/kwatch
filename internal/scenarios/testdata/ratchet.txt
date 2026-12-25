@@ -181,6 +181,7 @@ command-not-found-exit self
 config-breaks-image-runs-elsewhere found-high
 config-change-long-crash-loop found-high
 config-edit-seconds-before-bad-release found-likely
+config-edit-seconds-before-refused-flag found-high
 config-edit-undone-still-crashes self
 config-edited-new-pods-fail found-high
 config-edited-plain-mount found-high

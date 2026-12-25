@@ -36,12 +36,12 @@ reason/ContainerExitSegfault 4 0 0 0 | cache-unreachable-at-start | -
 reason/ContainerGCFailed 1 0 0 0 | node-pleg-not-healthy | -
 reason/ContainerMemoryStalled 0 0 0 0 | - | -
 reason/ContainerMemoryUsageHigh 0 2 1 2 | - | slow-requests-memory-near-limit
-reason/ContainersNotReady 451 180 3 180 | ack-annotation | own-volume-wait-at-start
+reason/ContainersNotReady 452 180 3 180 | ack-annotation | own-volume-wait-at-start
 reason/ControllerManagerUnavailable 1 0 0 0 | controller-manager-down | -
 reason/CoreDNSServfail 0 2 0 0 | - | -
 reason/CoreDNSSlow 0 1 0 0 | - | -
 reason/CoreDNSUnavailable 14 1 0 1 | coredns-cluster-role-edited | daemonset-rollout-overloads-api-then-dns
-reason/CrashLoopBackOff 323 126 5 126 | ack-annotation | apiserver-throttle-blip-clients-recover
+reason/CrashLoopBackOff 324 126 5 126 | ack-annotation | apiserver-throttle-blip-clients-recover
 reason/CreateContainerConfigError 13 5 1 5 | clock-skew-node-events-predate-the-edit | adv-configmap-recreated-blip
 reason/CreateContainerError 4 1 0 1 | daemonset-host-root-mount-not-shared | create-container-deadline-names-no-cause
 reason/CronJobBlocked 0 1 0 0 | - | -
@@ -60,7 +60,7 @@ reason/DaemonSetUnavailable 7 13 1 1 | cni-agent-crash-quoted | daemonset-failed
 reason/DeadlineExceeded 0 0 0 0 | - | -
 reason/DeploymentPausedEdit 0 1 0 0 | - | -
 reason/DeploymentReplicaFailure 11 0 0 0 | admission-policy-expression-error-denies-all | -
-reason/DeploymentUnavailable 477 183 31 54 | admission-policy-denies-pods | adv-two-causes-six-hours
+reason/DeploymentUnavailable 478 183 31 54 | admission-policy-denies-pods | adv-two-causes-six-hours
 reason/DeprecatedAPIInUse 0 2 2 2 | - | deprecated-api-still-called
 reason/DiskPressure 6 0 0 0 | crash-looping-pods-exhaust-node-inodes | -
 reason/ErrImageNeverPull 0 1 0 1 | - | image-never-pulled-and-absent
@@ -186,11 +186,11 @@ reason/ResourceClaimFailure 0 0 0 0 | - | -
 reason/ResourceClaimUnallocated 1 0 0 0 | resourceclaim-unallocated-pod-pending | -
 reason/ResourceQuotaExhausted 9 8 4 4 | adv-quota-after-hpa-scale-up | adv-quota-full-no-refusal-quiet
 reason/RestrictiveNetworkPolicy 5 2 2 2 | networkpolicy-blocks-backend-slow-an-hour-ago | networkpolicy-selector-flips-back
-reason/Risk. 621 620 319 503 | ack-annotation | acme-rate-limited-certificates
+reason/Risk. 622 620 319 503 | ack-annotation | acme-rate-limited-certificates
 reason/Risk.MutableImageTag 2 1 1 1 | registry-host-does-not-exist | same-tag-mixed-digests-healthy
-reason/Risk.NoMemoryLimit 601 605 317 499 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.NoReadinessProbe 612 607 316 500 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.SingleReplica 205 259 125 202 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
+reason/Risk.NoMemoryLimit 602 605 317 499 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.NoReadinessProbe 613 607 316 500 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.SingleReplica 206 259 125 202 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
 reason/RuntimeClassMissing 0 0 0 0 | - | -
 reason/ScaledToZeroRouted 2 7 0 1 | gateway-503s-at-zero-beside-ingress-edit | parked-routes-one-line
 reason/ScalingDisabled 0 0 0 0 | - | -
@@ -270,7 +270,7 @@ rule/cluster-egress-down 1 0 0 0 | calls-out-of-the-cluster-time-out | -
 rule/component-pod-etcd 2 0 0 0 | etcd-restarted-by-own-liveness-probe | -
 rule/component-pod-kube-scheduler 0 1 0 0 | - | -
 rule/config-missing-or-changed 24 9 3 8 | ambiguous-init-secret-edited | coupled-image-nil-pointer-secret-rotation
-rule/configmap-missing-or-changed 25 18 5 14 | adv-bad-config-and-stuck-drain | adv-configmap-recreated-blip
+rule/configmap-missing-or-changed 25 19 6 15 | adv-bad-config-and-stuck-drain | adv-configmap-recreated-blip
 rule/controller-failing 5 0 0 0 | controller-manager-down | -
 rule/conversion-webhook-down 1 1 1 1 | crd-conversion-webhook-gone | crd-conversion-webhook-no-endpoints
 rule/custom-resource-failing 2 0 0 0 | operator-cluster-cr-owned-failing | -
@@ -356,7 +356,7 @@ rule/release-drops-allowed-label 1 0 0 0 | live-release-drops-allowed-label | -
 rule/resolver-workload-failing 1 0 0 0 | node-local-dns-down-on-two-nodes | -
 rule/resource-claim-unallocated 1 0 0 0 | resourceclaim-unallocated-pod-pending | -
 rule/role-lacks-grant 1 0 0 0 | operator-role-lacks-lease-permission | -
-rule/rollout 115 23 9 21 | ack-annotation | adv-rollout-in-flight-node-lost
+rule/rollout 116 23 9 21 | ack-annotation | adv-rollout-in-flight-node-lost
 rule/rollout-unschedulable 1 0 0 0 | rollout-surge-pod-no-node-free-of-replica | -
 rule/routed-missing 6 0 0 0 | ingress-backend-missing | -
 rule/run-configmap-missing-or-changed 1 0 0 0 | cron-configmap-edited-hours-before | -

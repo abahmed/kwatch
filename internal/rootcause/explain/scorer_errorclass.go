@@ -62,6 +62,7 @@ var (
 // errorClasses are tried in order: the first class that names half of
 // the failures decides.
 var errorClasses = []errorClass{
+	unknownFlagClass,
 	invalidSettingClass,
 	programDefect,
 	{name: "an API server that fails its own request",

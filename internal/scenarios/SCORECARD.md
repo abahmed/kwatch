@@ -604,18 +604,18 @@ here verbatim and checked by `TestScorecardGates`.
 | --- | --- | --- | --- |
 | Correct root cause (labelled) | >= 90% | 99.5% | pass |
 | Correct root cause (held-out) | >= 80% | 100% | pass |
-| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 672 high-confidence cases, labelled and held-out) | pass |
+| Wrong high-confidence root | <= 5% (at least 20 cases) | 0% (0 of 673 high-confidence cases, labelled and held-out) | pass |
 | Wrong root stated at likely confidence or higher (labelled) | <= 0 | 0 | pass |
 | Scenarios whose first message stated a wrong root | <= 0 | 0 | pass |
-| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (657 of 657 right) | pass |
+| Calibration: high confidence | 80-100% (at least 10 cases) | 100.0% (658 of 658 right) | pass |
 | Calibration: likely confidence | 50-95% (at least 10 cases) | 94.8% (110 of 116 right) | pass |
 | Calibration: high-confidence boundary | 0.55-0.75 (committed 0.70) | 0.55 | pass |
-| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (657 of 657 right) | pass |
+| Calibration: precision at the high boundary | >= 92% (at least 10 cases) | 100.0% (658 of 658 right) | pass |
 | Messages per incident (p95) | <= 3 | 3 | pass |
 | Messages per incident (most) | <= 5 | 5 (at the limit) | pass |
 | Messages per day (scheduled-operations replay) | <= 4 | 3 (1 left); busiest day 2026-10-06, 19 messages in 7 days | pass |
 | Time to first message (page tier) | max <= 2m0s | p95 1m45s, max 1m45s (88 scenarios) | pass |
-| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (886 scenarios) | pass |
+| Time to first message (notify tier) | max <= 5m0s | p95 4m15s, max 5m0s (887 scenarios) | pass |
 | Time to first message (boot-held) | max <= 15m0s | p95 12m0s, max 12m0s (10 scenarios) | pass |
 | Time to first message (episode-held) | max <= 15m0s | p95 11m15s, max 11m15s (1 scenarios) | pass |
 | Notifications from non-events (staging day) | <= 0 | 0 | pass |
@@ -636,27 +636,27 @@ here verbatim and checked by `TestScorecardGates`.
 | Scenarios that passed and no longer do (ratchet) | <= 0 | 0 | pass |
 | Answer stability and honesty vs recorded baseline (ratchet) | <= 0 | 0 | pass |
 
-33 of 33 gates pass. 1162 labelled root cases in 1242 scenarios; first-incident tier matches in 1242 of 1242 scenarios.
-Stated-cause rate (reported, not a gate): names a specific cause in 772 of 1162 labelled cases (66.4%); 0 wrong. Correct root also counts 350 right fallbacks to the failing entity and 34 right "no cause" answers.
+33 of 33 gates pass. 1163 labelled root cases in 1243 scenarios; first-incident tier matches in 1243 of 1243 scenarios.
+Stated-cause rate (reported, not a gate): names a specific cause in 773 of 1163 labelled cases (66.5%); 0 wrong. Correct root also counts 350 right fallbacks to the failing entity and 34 right "no cause" answers.
 Staging day: 2422 notifications in 201h51m0s (12.0/h mean, peak hour 27); 0 from non-events, 0 of them notify or page.
 Storm shared node: 1000 pods, 2 messages in total, 1 in the loudest 2 minutes.
 Storm shared registry: 1000 pods, 1 messages in total, 1 in the loudest 2 minutes.
 Storm multi-cause: 1000 pods from 10 causes, 10 of them reported, 9 messages in total, 6 in the loudest 2 minutes.
 Slowest first messages: scale-down-moved-pod-never-starts page 12m0s, morning-sandbox-one-node-stuck notify 11m15s, etcd-path-intermittent-during-maintenance notify 11m15s, node-join-never-ready page 10m15s, drain-beside-stuck-replacement page 10m0s.
 Calibration: the labelled cases put high confidence at 0.55 (committed 0.70).
-Right roots: 772 with a stated cause, 350 by falling back to the failing entity with no stated cause, 34 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (6 hedges on ambiguous labels tolerated). Wrong root stated in some message: 6 scenarios, 4 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
-Wrong cause stated: 0 of 1162 labelled cases.
-No cause stated: 390 of 1162 labelled cases.
-Time to first correct root: p95 4m15s, max 47m0s over 1066 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, node-deletion-never-finishes 30m0s, hpa-metrics-outlive-recovery 25m30s. Never stated: coupled-silent-config-fault, coupled-silent-secret-fault-secret, coupled-silent-config-fault-state, adv-two-causes-stable, adv-two-causes-six-hours, bad-config-edit-seconds-before-release, config-edit-undone-still-crashes.
-Cause changes per incident told (763 incidents): most 1, mean 0.004. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1.
-Wrong cause told at any time: 3 of 1242 scenarios. Wrong before the correct one: 2 of 726 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
-Time to first correct told cause: p50 1m15s, p95 4m15s over 720 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, pod-terminating-node-lost 600s.
-Coverage: 772 of 1126 root cases answered with one cause (68.6%), 11 hedged, 343 not found; selective accuracy 100.0%, accuracy over all 99.6%.
-Upstream cause found: 772 of 783 root cases whose root is not the failing object itself (98.6%); the other 11 hedged, were unconfirmed or had none.
-Self-rooted (the failing object is the root, no cause outside it): 343 cases (30.5% of root cases); 211 give a concrete failure in their own message.
+Right roots: 773 with a stated cause, 350 by falling back to the failing entity with no stated cause, 34 by stating no cause as labelled. Wrong roots stated at likely confidence or higher: 0 (6 hedges on ambiguous labels tolerated). Wrong root stated in some message: 6 scenarios, 4 of them labelled as legitimate revisions (7 other revision labels never apply: those scenarios state no wrong root).
+Wrong cause stated: 0 of 1163 labelled cases.
+No cause stated: 390 of 1163 labelled cases.
+Time to first correct root: p95 4m15s, max 47m0s over 1067 scenarios; slowest: sporadic-probe-timeouts-no-event 47m0s, sporadic-connection-reset-no-cause 42m15s, deployment-paused-with-pending-edit 31m15s, node-deletion-never-finishes 30m0s, hpa-metrics-outlive-recovery 25m30s. Never stated: coupled-silent-config-fault, coupled-silent-secret-fault-secret, coupled-silent-config-fault-state, adv-two-causes-stable, adv-two-causes-six-hours, bad-config-edit-seconds-before-release, config-edit-undone-still-crashes.
+Cause changes per incident told (764 incidents): most 1, mean 0.004. Worst: cause-revised 1, zone-nodes-lost-staggered 1, disk-hog-moves-nodes 1.
+Wrong cause told at any time: 3 of 1243 scenarios. Wrong before the correct one: 2 of 727 (0.3%). Worst: cause-revised, disk-hog-moves-nodes.
+Time to first correct told cause: p50 1m15s, p95 4m15s over 721 scenarios. Slowest: long-page-reminder 21665s, page-unchanged-for-weeks 21615s, cronjob-pull-failures-fill-pod-capacity 1380s, scale-down-moved-pod-never-starts 720s, metrics-blip-long 675s, morning-sandbox-one-node-stuck 675s, pv-terminating-while-claim-bound 675s, metrics-apiservice-down 600s, boot-endpoints-still-down 600s, pod-terminating-node-lost 600s.
+Coverage: 773 of 1127 root cases answered with one cause (68.6%), 11 hedged, 343 not found; selective accuracy 100.0%, accuracy over all 99.6%.
+Upstream cause found: 773 of 784 root cases whose root is not the failing object itself (98.6%); the other 11 hedged, were unconfirmed or had none.
+Self-rooted (the failing object is the root, no cause outside it): 343 cases (30.4% of root cases); 211 give a concrete failure in their own message.
 Object's own failing condition stated (no "cause not found" sentence, not counted as answered): 125 cases.
 Class-level cause stated ("Likely cause: a kind of cause", not counted as answered): 71 cases; answered plus class-level 74.9%.
-Trivial baseline (blame the entity with the most failing findings): 51.7% right over 1078 scenarios, 53.5% of the 1042 whose label names a root; the engine 99.4% (68.1% with a stated cause).
+Trivial baseline (blame the entity with the most failing findings): 51.7% right over 1079 scenarios, 53.5% of the 1043 whose label names a root; the engine 99.4% (68.1% with a stated cause).
 
 ## Scenarios
 
@@ -706,11 +706,11 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | flux-helmrelease-source-fails | `helmrepository.source.toolkit.fluxcd.io/flux-system/charts` | `helmrepository.source.toolkit.fluxcd.io/flux-system/charts` | high 0.95 | notify/notify | 1 (3) | pass |
 | flux-helmrelease-follows-workload | `helmrelease/shop/orders` | `helmrelease/shop/orders` | high 1.00 | notify/notify | 1 (3) | pass |
 | flux-helmrelease-reconciling-quiet | quiet | - | - | -/- | 0 (0) | pass |
-| statefulset-release-rollback | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.77 | notify/notify | 2 (2) | pass |
-| statefulset-release-previous-unseen | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.83 | notify/notify | 2 (2) | pass |
-| daemonset-gitops-release | `daemonset/ops/agent` | `daemonset/ops/agent` | high 0.83 | notify/notify | 2 (2) | pass |
+| statefulset-release-rollback | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.87 | notify/notify | 2 (2) | pass |
+| statefulset-release-previous-unseen | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.93 | notify/notify | 2 (2) | pass |
+| daemonset-gitops-release | `daemonset/ops/agent` | `daemonset/ops/agent` | high 0.93 | notify/notify | 2 (2) | pass |
 | release-after-completed-rollout | `deployment/shop/checkout` | `deployment/shop/checkout` | high 0.83 | notify/notify | 1 (2) | pass |
-| statefulset-release-previous-fails | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.76 | notify/notify | 1 (2) | pass |
+| statefulset-release-previous-fails | `statefulset/streaming/queue` | `statefulset/streaming/queue` | high 0.86 | notify/notify | 1 (2) | pass |
 | networkpolicy-stops-covering-workload | `networkpolicy/shop/orders-egress` | `networkpolicy/shop/orders-egress` | high 0.80 | notify/notify | 1 (2) | pass |
 | networkpolicy-selector-flips-back | quiet | - | - | -/digest | 0 (0) | pass |
 | pod-restart-keeps-links | quiet | - | - | -/- | 0 (0) | pass |
@@ -1408,6 +1408,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.7% right 
 | secret-edited-hours-earlier-own-crash | `deployment/shop/orders` | `deployment/shop/orders (no cause)` | none | notify/notify | 1 (2) | pass |
 | config-edit-undone-still-crashes | `deployment/service-a/frontend` | `deployment/service-a/frontend (no cause)` | none | notify/notify | 2 (3) | pass |
 | two-config-edits-log-names-one | `configmap/shop/checkout-flags` | `configmap/shop/checkout-flags` | high 1.00 | notify/notify | 2 (2) | pass |
+| config-edit-seconds-before-refused-flag | `deployment/shop/web` | `deployment/shop/web` | high 0.97 | notify/notify | 1 (1) | pass |
 | pull-secret-absent-pods-healthy | quiet | - | - | -/- | 0 (0) | pass |
 | pull-secret-absent-slow-start | quiet | - | - | -/- | 0 (0) | pass |
 | pull-secret-absent-own-crash | `deployment/shop/reports` | `deployment/shop/reports (no cause)` | none | notify/notify | 1 (2) | pass |

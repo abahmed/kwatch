@@ -45,6 +45,10 @@ func podStorm(c *cluster, listed bool) {
 // once, and cost time in proportion to their number, also after a
 // restart that finds them all at once.
 func TestPodStormStaysCheap(t *testing.T) {
+	if raceEnabled {
+		t.Skip("the race detector slows the engine several times over; " +
+			"make verify-latency runs this budget")
+	}
 	store := newPersistingStore()
 	c := newCluster(scenarioStart, "")
 	podStorm(c, false)

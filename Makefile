@@ -247,9 +247,10 @@ LATENCY_LAG := TestEngineDecisionLagAt5000Pods
 LATENCY_MEMORY := TestMemoryBudget.*
 LATENCY_SOAK := TestSoakHeapPlateaus
 LATENCY_SCALE := TestScaleBudget
+LATENCY_STORM := TestPodStormStaysCheap
 verify-latency:
 	$(GOTEST) -count=1 -timeout $(TEST_TIMEOUT) \
-		-run '$(LATENCY_LAG)|$(LATENCY_MEMORY)|$(LATENCY_SOAK)|$(LATENCY_SCALE)' \
+		-run '$(LATENCY_LAG)|$(LATENCY_MEMORY)|$(LATENCY_SOAK)|$(LATENCY_SCALE)|$(LATENCY_STORM)' \
 		./internal/pipeline/ ./internal/app/ ./internal/scenarios/
 
 # Serialized race run for workstream or release milestones.
