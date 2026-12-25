@@ -40,7 +40,7 @@ var nodeReasons = []ReasonInfo{
 	// kill is the incident, and this is its cause.
 	reason(reasons.NodeMemoryOvercommitted, ModeMemoryOvercommitted).digest(),
 	reason(reasons.TLSCertExpired, ModeCertExpired),
-	reason(reasons.TLSCertExpiring, ModeCertExpiring).digest().trial(),
+	reason(reasons.TLSCertExpiring, ModeCertExpiring).digest(),
 	reason(reasons.APIServerUnavailable, ModeUnavailableAPIServer),
 	reason(reasons.APIServerLatency, ModeLatencyAPIServer),
 	reason(reasons.APIServerWritesSlow, ModeLatencyWrites),

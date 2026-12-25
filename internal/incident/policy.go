@@ -76,10 +76,14 @@ func digestReason(reason string) bool {
 // waitsForDigest reports whether a finding waits for the digest. An
 // expired certificate does so unless it is critical: the detector marks
 // it critical only when something uses it, and one nothing references
-// breaks nothing.
+// breaks nothing. One about to expire stops waiting in its last days,
+// when the detector raises it to a warning.
 func waitsForDigest(s detection.Finding) bool {
-	if s.Reason == reasons.TLSCertExpired {
+	switch s.Reason {
+	case reasons.TLSCertExpired:
 		return s.Severity < detection.Critical
+	case reasons.TLSCertExpiring:
+		return s.Severity < detection.Warning
 	}
 	return digestReason(s.Reason)
 }

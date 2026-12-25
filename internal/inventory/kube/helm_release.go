@@ -65,9 +65,12 @@ func HelmRevisionOf(meta metav1.Object) (HelmRevision, bool) {
 		err != nil || version <= 0 {
 		return HelmRevision{}, false
 	}
+	// Helm copies the labels of the previous revision to a new one, its
+	// modification time included: a time before the revision existed is
+	// the previous revision's, and the new one began when it was created.
 	since := meta.GetCreationTimestamp().Time
 	if unix, err := strconv.ParseInt(labels[helmModifiedLabel], 10,
-		64); err == nil && unix > 0 {
+		64); err == nil && time.Unix(unix, 0).After(since) {
 		since = time.Unix(unix, 0).UTC()
 	}
 	return HelmRevision{

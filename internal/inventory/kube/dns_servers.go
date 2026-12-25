@@ -49,27 +49,6 @@ func DNSServerPods(model inventory.Reader) []inventory.EntityID {
 	return out
 }
 
-// IsDNSServer reports whether pod serves the cluster DNS.
-func IsDNSServer(model inventory.Reader, pod inventory.EntityID) bool {
-	for _, id := range DNSServerPods(model) {
-		if id == pod {
-			return true
-		}
-	}
-	return false
-}
-
-// IsDNSWorkload reports whether id is the workload, of any kind, whose
-// pods serve the cluster DNS.
-func IsDNSWorkload(model inventory.Reader, id inventory.EntityID) bool {
-	for _, pod := range DNSServerPods(model) {
-		if top := TopOwner(model, pod); top != pod && top == id {
-			return true
-		}
-	}
-	return false
-}
-
 // dnsServices are the DNS Services the model has: the known names, and
 // any kube-system Service named for CoreDNS or selecting its label.
 func dnsServices(model inventory.Reader) []inventory.EntityID {

@@ -104,10 +104,11 @@ func coveringService(
 	cs *candidateSet, service inventory.EntityID,
 ) []inventory.EntityID {
 	var out []inventory.EntityID
-	for _, id := range sortedKeys(cs.byID) {
-		if _, ok := cs.byID[id].covers[service]; ok && id != service {
+	for id, c := range cs.byID {
+		if _, ok := c.covers[service]; ok && id != service {
 			out = append(out, id)
 		}
 	}
+	sortIDs(out)
 	return out
 }

@@ -74,7 +74,7 @@ func recreatedAfter(
 // its own finding says so, or its creation is among the changes.
 func neverWorked(f caseFacts) bool {
 	workload := affectedWorkload(f)
-	if !incident.IsWorkload(workload.Kind) {
+	if !incident.IsWorkload(workload.Kind) || f.worked[workload] {
 		return false
 	}
 	if _, ok := neverHealthySince(f, workload); ok {

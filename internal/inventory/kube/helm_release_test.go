@@ -33,17 +33,31 @@ func helmSecret(release string, version int, status string,
 
 func TestHelmRevisionOfReadsLabelsOnly(t *testing.T) {
 	s := helmSecret("service-b", 3, "failed")
-	s.Labels["modifiedAt"] = strconv.FormatInt(helmT0.Unix(), 10)
+	modified := s.CreationTimestamp.Time.Add(time.Minute)
+	s.Labels["modifiedAt"] = strconv.FormatInt(modified.Unix(), 10)
 	r, ok := HelmRevisionOf(s)
 	require.True(t, ok)
 	assert.Equal(t, HelmRevision{Namespace: "shop", Release: "service-b",
-		Status: "failed", Version: 3, Since: helmT0,
+		Status: "failed", Version: 3, Since: modified,
 		Created: s.CreationTimestamp.Time}, r)
 
 	other := helmSecret("service-b", 3, "failed")
 	other.Labels["owner"] = "someone"
 	_, ok = HelmRevisionOf(other)
 	assert.False(t, ok, "a Secret Helm did not write is ignored")
+}
+
+// Helm copies the labels of the previous revision to a new one: an upgrade
+// that just began must not read as pending since the previous revision.
+func TestHelmRevisionOfIgnoresACopiedModificationTime(t *testing.T) {
+	s := helmSecret("service-b", 3, "pending-upgrade")
+	copied := s.CreationTimestamp.Time.Add(-42 * time.Minute)
+	s.Labels["modifiedAt"] = strconv.FormatInt(copied.Unix(), 10)
+
+	r, ok := HelmRevisionOf(s)
+
+	require.True(t, ok)
+	assert.Equal(t, s.CreationTimestamp.Time, r.Since)
 }
 
 func TestHelmReleaseObservationUsesLatestRevision(t *testing.T) {

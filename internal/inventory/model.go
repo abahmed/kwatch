@@ -67,6 +67,9 @@ type record struct {
 	// served is the workload's memory of revisions it saw serving
 	// (served.go). It goes with the workload's deletion.
 	served []ServedRevision
+	// worked is when a run of the workload last lasted long enough to
+	// count as working (worked.go).
+	worked time.Time
 	// altUID is a second identifier events may use for the object, such
 	// as the config hash of a static pod's mirror.
 	altUID string

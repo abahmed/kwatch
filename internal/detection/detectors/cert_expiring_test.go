@@ -63,6 +63,21 @@ func TestCertificateExpiringUnmanagedIsALowFinding(t *testing.T) {
 		"(12 days) and nothing renews it", found[0].Summary)
 }
 
+// In its last days it can no longer wait for the digest.
+func TestCertificateExpiringSoonIsAWarning(t *testing.T) {
+	for days, want := range map[int]detection.Severity{
+		4: detection.Info, 3: detection.Warning, 1: detection.Warning,
+	} {
+		m := newTestModel()
+		id := expiringSecret(m, days, "")
+
+		found := detectExpiring(m, id, Certificate{})
+
+		require.Len(t, found, 1)
+		assert.Equal(t, want, found[0].Severity, "%d days", days)
+	}
+}
+
 func TestCertificateExpiringOutsideTheWindowIsNoFinding(t *testing.T) {
 	m := newTestModel()
 	id := expiringSecret(m, 15, "")

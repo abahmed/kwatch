@@ -261,6 +261,7 @@ func (s *componentSupervisor) watchProgress(w runWatch) error {
 		case <-ticker.C:
 			last := w.component.progress.LastProgress()
 			if s.progressStalled(last, startedAt, w) {
+				logStall(w.component.name)
 				w.cancel()
 				metrics.DefaultRegistry().ComponentStalls.Add(1)
 				return waitAfterCancellation(errComponentStalled, w.done)

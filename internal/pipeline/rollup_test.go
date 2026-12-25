@@ -87,7 +87,8 @@ func TestEngineRollupFollowsAndCloses(t *testing.T) {
 	now := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	e, seen := rollupHarness(t, now)
 	e.announcer.collect.CollectRollup(context.Background(), now,
-		[]incident.Decision{announcement("a"), announcement("b")})
+		[]incident.Decision{announcement("a"), announcement("b"),
+			announcement("c")})
 	update := announcement("a")
 	update.Action, update.Incident.Revision = incident.Update, 2
 
@@ -100,14 +101,14 @@ func TestEngineRollupFollowsAndCloses(t *testing.T) {
 		t.Fatalf("later messages stay updates, got %v", again.Action)
 	}
 
-	// a and b are unknown to the manager, so they count as closed.
+	// a, b and c are unknown to the manager, so they count as closed.
 	e.announcer.collect.Startup.CheckSummary = true
 	sent := e.announcer.collect.CloseListings(context.Background())
 
 	last := (*seen)[len(*seen)-1]
 	if !sent || last.Status != notification.StatusResolved ||
 		!strings.HasPrefix(last.Key, "rollup/") ||
-		!strings.Contains(last.Note, "two problems") {
+		!strings.Contains(last.Note, "three problems") {
 		t.Fatalf("sent=%v last=%+v", sent, last)
 	}
 	if len(e.announcer.collect.Startup.Summary.Rollups) != 0 {
@@ -150,7 +151,7 @@ func TestEngineRollupPagesOnceForSeveralPages(t *testing.T) {
 	first.Incident.Tier, second.Incident.Tier = incident.Page, incident.Page
 
 	e.announcer.collect.CollectRollup(context.Background(), now,
-		[]incident.Decision{first, second})
+		[]incident.Decision{first, second, announcement("a")})
 
 	paging := 0
 	for _, m := range *seen {
