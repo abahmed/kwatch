@@ -24,6 +24,7 @@ const (
 	ModeOwnMissingConfig  detection.Mode = "Own.Setup.MissingConfig"
 	ModeOwnMissingImage   detection.Mode = "Own.Setup.MissingImage"
 	ModeOwnMissingCommand detection.Mode = "Own.Setup.MissingCommand"
+	ModeOwnCode           detection.Mode = "Own.Setup.Code"
 )
 
 // ownSetupModes are every mode of the classes, for the row's cause.
@@ -31,7 +32,7 @@ var ownSetupModes = []detection.Mode{ModeOwnInvalidSetting,
 	ModeOwnPortInUse, ModeOwnSchema, ModeOwnLibrary, ModeOwnUnservedAPI,
 	ModeOwnBinary, ModeOwnThreads, ModeOwnDataFiles, ModeOwnClusterState,
 	ModeOwnRootImage, ModeOwnMountShare, ModeOwnMissingConfig,
-	ModeOwnMissingImage, ModeOwnMissingCommand}
+	ModeOwnMissingImage, ModeOwnMissingCommand, ModeOwnCode}
 
 // ownLogClass is one class of line the row reads.
 type ownLogClass struct {
@@ -42,8 +43,9 @@ type ownLogClass struct {
 	class logclass.Class
 	words *regexp.Regexp
 	// local marks a class whose line names an address of the process
-	// itself (the port it cannot bind); for any other class an address
-	// in the line is a service the program talked to.
+	// itself (the port it cannot bind) or a line of its source
+	// ("main.go:52"); for any other class an address in the line is a
+	// service the program talked to.
 	local bool
 	// ordinal marks a class about data one replica of a StatefulSet
 	// keeps for itself: its siblings may be healthy.
@@ -126,6 +128,16 @@ var ownLogClasses = []ownLogClass{
 			`(stat \S+: )?no such file or directory)|` +
 			`^(\S*/)?(ba|da|a)?sh: (exec: )?(line )?\d*:? ?\S+: ` +
 			`(command )?not found$`)},
+	// The language runtime stopped the program at an operation no input
+	// makes legal. What led there may be new data or a new setting, so a
+	// change that fits better still wins; the crash itself is in the code.
+	{mode: ModeOwnCode, local: true, words: regexp.MustCompile(
+		`\bpanic: runtime error: |\bnullpointerexception\b|` +
+			`\bnullreferenceexception\b|` +
+			`\barrayindexoutofboundsexception\b|` +
+			`\btypeerror: (cannot read propert|.* is not a function)|` +
+			`\battributeerror: 'nonetype' object|` +
+			`\bindexerror: |\bzerodivisionerror: `)},
 }
 
 // ownSetupFailures are the modes of a unit the row explains: a crash,

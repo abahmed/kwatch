@@ -58,11 +58,12 @@ func (m *Manager) rebuilt(p *Incident, now time.Time) bool {
 	if m.graceSettled.IsZero() || now.Before(m.graceSettled) {
 		return false
 	}
+	failing := failingNow(p)
 	for _, id := range m.graceObjects(p) {
 		if m.cfg.Verifiable != nil && !m.cfg.Verifiable(id.Kind) {
 			return false
 		}
-		if hasMemberOn(p, id) {
+		if failing[id] {
 			continue
 		}
 		if m.cfg.Watching != nil && m.cfg.Watching(id) {
@@ -90,15 +91,14 @@ func (m *Manager) graceObjects(p *Incident) []inventory.EntityID {
 	return out
 }
 
-// hasMemberOn reports whether id has a failing member in p: its
-// finding is back, so a wait counted on it is that finding's own.
-func hasMemberOn(p *Incident, id inventory.EntityID) bool {
+// failingNow are the objects with a failing member in p: their
+// finding is back, so a wait counted on one is that finding's own.
+func failingNow(p *Incident) map[inventory.EntityID]bool {
+	out := make(map[inventory.EntityID]bool, len(p.Members))
 	for key := range p.Members {
-		if key.Entity == id {
-			return true
-		}
+		out[key.Entity] = true
 	}
-	return false
+	return out
 }
 
 // graceEnd is when p is next judged out of the grace: the end of the

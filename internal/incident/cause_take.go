@@ -60,8 +60,8 @@ const outliveAfter = 10 * time.Minute
 // cause is found or in the next update.
 func outlivedCause(now time.Time, p *Incident, where placement) bool {
 	return p.Cause != nil && where.cause == nil && where.toldGone &&
-		!where.holdRestored && p.Cause.Root != where.root &&
-		now.Sub(p.toldRootSeen) >= outliveAfter
+		p.Cause.Root != where.root &&
+		now.Sub(p.toldRootSeen) >= outliveAfter && !where.restoring()
 }
 
 // staleInsideCause reports a cause in the root's own settings, read
@@ -70,7 +70,12 @@ func outlivedCause(now time.Time, p *Incident, where placement) bool {
 // while the app started now gets an HTTP status. Keeping it would go on
 // blaming a probe port the evidence no longer blames.
 func staleInsideCause(p *Incident, where placement) bool {
-	return p.Cause != nil && !where.holdRestored &&
-		where.root == p.Root && p.Cause.Root == p.Root &&
-		explain.RefutableRow(p.Cause.Rule)
+	return p.Cause != nil && where.root == p.Root &&
+		p.Cause.Root == p.Root &&
+		explain.RefutableRow(p.Cause.Rule) && !where.restoring()
+}
+
+// restoring is holdRestored, false when nothing set it.
+func (w placement) restoring() bool {
+	return w.holdRestored != nil && w.holdRestored()
 }

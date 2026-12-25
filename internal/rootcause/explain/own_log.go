@@ -102,6 +102,7 @@ func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 		// is what changed, and says more.
 		class.mode == ModeOwnMissingCommand && v.onNewRevision(unit),
 		(class.mode == ModeOwnInvalidSetting ||
+			class.mode == ModeOwnCode ||
 			class.mode == ModeOwnMissingConfig) && v.configHidden(),
 		class.mode == ModeOwnMissingConfig && v.secretMakerHidden():
 		return nil

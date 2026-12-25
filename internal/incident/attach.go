@@ -40,10 +40,12 @@ type placement struct {
 	// unclear is set, with no cause, when candidates outside root's
 	// own workload were considered and dropped.
 	unclear bool
-	// holdRestored is set while the incident is a restored one still in
+	// holdRestored reports that the incident is a restored one still in
 	// the restore grace: its model is rebuilt without the events and
-	// logs behind a cause, so a cause it cannot confirm yet stays.
-	holdRestored bool
+	// logs behind a cause, so a cause it cannot confirm yet stays. It
+	// looks at every member, and is asked for each finding attached, so
+	// only what needs the answer calls it. Nil says no.
+	holdRestored func() bool
 	// outscored lists the roots of the alternatives that explain the
 	// failures through the same row as cause and score at least as high.
 	outscored []inventory.EntityID
@@ -150,7 +152,7 @@ func (inc *Incident) noteChecked(where placement) {
 func (m *Manager) holdingRestored(
 	now time.Time, p *Incident, where placement,
 ) placement {
-	where.holdRestored = m.inGrace(p, now)
+	where.holdRestored = func() bool { return m.inGrace(p, now) }
 	return where
 }
 

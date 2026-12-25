@@ -65,19 +65,13 @@ func (v *view) groupOnset(effect inventory.EntityID) timeValue {
 	}
 	if v.onsets == nil {
 		v.onsets = map[inventory.EntityID]timeValue{}
-		v.anchored = map[inventory.EntityID][]inventory.EntityID{}
-		for _, failure := range failures(v.s.Findings) {
-			a := v.anchorOf(failure)
-			v.anchored[a] = append(v.anchored[a], failure)
-		}
+		v.indexOnsets()
 	}
 	onset := v.earliestSince(unit)
 	modes := v.unhealthyModes(unit)
-	for _, failure := range v.anchored[v.anchorOf(effect)] {
-		for _, f := range v.s.Findings[failure] {
-			if unhealthy(f) && modes[f.Mode] && !f.Since.IsZero() {
-				onset = onset.earlier(f.Since)
-			}
+	for mode, since := range v.anchorOnsets[v.anchorOf(effect)] {
+		if modes[mode] {
+			onset = onset.earlier(since)
 		}
 	}
 	if effect.Kind == kindClusterDNS {
@@ -85,6 +79,27 @@ func (v *view) groupOnset(effect inventory.EntityID) timeValue {
 	}
 	v.onsets[unit[0]] = onset
 	return onset
+}
+
+// indexOnsets fills anchorOnsets from the failures of the snapshot.
+func (v *view) indexOnsets() {
+	v.anchorOnsets = map[inventory.EntityID]map[detection.Mode]time.Time{}
+	for _, failure := range failures(v.s.Findings) {
+		a := v.anchorOf(failure)
+		began := v.anchorOnsets[a]
+		if began == nil {
+			began = map[detection.Mode]time.Time{}
+			v.anchorOnsets[a] = began
+		}
+		for _, f := range v.s.Findings[failure] {
+			if !unhealthy(f) || f.Since.IsZero() {
+				continue
+			}
+			if at, ok := began[f.Mode]; !ok || f.Since.Before(at) {
+				began[f.Mode] = f.Since
+			}
+		}
+	}
 }
 
 // lookupsFailedSince is onset, or when the first pod's lookups began to

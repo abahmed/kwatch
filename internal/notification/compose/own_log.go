@@ -39,6 +39,7 @@ var ownLogClassWords = map[string]string{
 		"the image",
 	string(explain.ModeOwnMissingCommand): "its image does not have the " +
 		"command it runs",
+	string(explain.ModeOwnCode): "its own code crashed",
 }
 
 // ownLogWords is the clause of an own-log cause about its workload:
@@ -79,6 +80,7 @@ var ownLogClassNames = map[string]string{
 		"not have",
 	string(explain.ModeOwnMissingCommand): "a command the image does " +
 		"not have",
+	string(explain.ModeOwnCode): "a bug in the program's own code",
 }
 
 // ownLogSentences tell an own-log cause the way a class read from a
