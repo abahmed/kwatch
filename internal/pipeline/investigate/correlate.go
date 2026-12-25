@@ -189,10 +189,11 @@ func describeTarget(model inventory.Reader, id inventory.EntityID) string {
 }
 
 // rootFails reports an incident whose root has a finding of its own, or
-// whose root workload has a failing pod or container of its own (a
-// crash): what failed is the cause, with or without a cause record. The
-// incident keeps no cause record for a pod that only belongs to the
-// root's own workload, so its failure must speak for the root here.
+// whose root, a workload or a pod nobody owns, has a failing pod or
+// container of its own (a crash): what failed is the cause, with or
+// without a cause record. The incident keeps no cause record for a pod
+// that only belongs to the root's own workload, so its failure must
+// speak for the root here.
 func rootFails(model inventory.Reader, p incident.Incident) bool {
 	for _, m := range p.Members {
 		if m.Advisory {
@@ -202,7 +203,7 @@ func rootFails(model inventory.Reader, p incident.Incident) bool {
 			return true
 		}
 		if pod, ok := podOfMember(model, m.Entity); ok &&
-			ownerBlamed(model, p, pod) {
+			(pod == p.Root || ownerBlamed(model, p, pod)) {
 			return true
 		}
 	}

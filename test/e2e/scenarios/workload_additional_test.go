@@ -34,14 +34,18 @@ func TestScenarioDaemonSetFailure(t *testing.T) {
 // The budget joins the incident of the crashing Deployment, and a symptom
 // that joins an announced incident is no news by itself. The rollout that
 // fails a minute later is: its update names the budget too.
+// The Deployment crashes from the start, so the first message says so. That
+// its budget then blocks node drains follows from it: the finding joins the
+// incident and sends no message of its own.
 func TestScenarioPDBDisruption(t *testing.T) {
 	inNamespaceEarly(t, "workload.pdb-disruption", func(s *Scenario) {
 		s.CreateDeployment("protected", "crash",
 			withFailingRollout(11*time.Minute))
 		s.CreatePodDisruptionBudget(
 			podDisruptionBudget("protected", "protected"))
-		s.ExpectIncident("protected", "PdbViolation",
-			10*time.Minute+slackTime)
+		s.ExpectIncident("protected", "CrashLoopBackOff", 0)
+		s.ExpectJoined("deployment", "protected", "poddisruptionbudget",
+			"protected", "PdbViolation", 10*time.Minute)
 	})
 }
 
