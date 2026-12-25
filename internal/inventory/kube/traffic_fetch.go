@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -33,10 +34,18 @@ func scrapeText(annotations map[string]string) string {
 		path = "/metrics"
 	}
 	port := annotations["prometheus.io/port"]
-	if strings.ContainsAny(port+path, " \t\n") {
+	if !portNumber(port) || strings.ContainsAny(path, " \t\n") {
 		return ""
 	}
 	return scheme + " " + port + " " + path
+}
+
+// portNumber reports a TCP port written as a plain number. Whoever owns a
+// pod writes its annotations: "80@elsewhere" in an address would lead to
+// another host than the pod.
+func portNumber(port string) bool {
+	n, err := strconv.ParseUint(port, 10, 16)
+	return err == nil && n > 0
 }
 
 // PageReader reads metrics pages from pods: bounded in size and time,
@@ -60,7 +69,7 @@ func NewPageReader(client *http.Client) *PageReader {
 func (r *PageReader) Read(
 	ctx context.Context, scheme, ip, port, path string,
 ) ([]byte, bool) {
-	if r == nil || r.client == nil || ip == "" || port == "" {
+	if r == nil || r.client == nil || ip == "" || !portNumber(port) {
 		return nil, false
 	}
 	ctx, cancel := context.WithTimeout(ctx, trafficTimeout)
