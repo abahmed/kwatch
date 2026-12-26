@@ -38,6 +38,11 @@ const (
 	VerdictSuperseded  Verdict = "instance_superseded"
 	VerdictExpired     Verdict = "expired"
 	VerdictTrialUsed   Verdict = "trial_already_used"
+
+	// Verdicts only a signed refusal carries.
+	VerdictReleased       Verdict = "released"
+	VerdictOtherCluster   Verdict = "bound_to_other_cluster"
+	VerdictUnknownLicense Verdict = "unknown_license"
 )
 
 // Inputs are everything Evaluate needs; it performs no I/O.

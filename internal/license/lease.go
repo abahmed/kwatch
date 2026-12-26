@@ -31,6 +31,10 @@ type Lease struct {
 	Nbf          int64  `json:"nbf"`
 	Exp          int64  `json:"exp"`
 	SrvTime      int64  `json:"srv_time"`
+	// FreeEnds is when the free period of this cluster ends. The server
+	// sends it only once that date is decided; zero means no end is
+	// known, and nothing may be guessed from the other dates.
+	FreeEnds int64 `json:"free_ends,omitempty"`
 
 	// InGrace is set by VerifyLease, never serialized.
 	InGrace bool `json:"-"`
