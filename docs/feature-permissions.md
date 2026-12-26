@@ -72,11 +72,8 @@ exists in both RBAC modes (`rbac.mode: full` also grants every other kind).
 Set `watch.secrets: false` to remove every Secret permission; those checks
 then report that they cannot verify. `rbac.mode: least-privilege` alone does
 not remove it. The chart prints this warning on install and kwatch logs it
-once at startup. The Community edition runs no detector on Secrets, but it
-keeps the Secret watch because its root-cause engine reads Secrets to name a
-missing Secret reference; with `watch.secrets: false` that explanation is
-given up. The one Secret permission that stays with `watch.secrets: false` is
-the license instance key, and only when a license key is configured.
+once at startup.  The one Secret permission that stays with `watch.secrets: false` is
+the license instance key.
 
 Any custom RBAC profile must be validated with `kubectl auth can-i` in the
 target cluster.

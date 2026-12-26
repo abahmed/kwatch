@@ -209,8 +209,7 @@ spec:
               key: {{ .Values.metrics.tokenSecret.key | default "token" }}
         {{- end }}
         # The dashboard settings and its Secret. optional: true lets
-        # the pod start without the dashboard (Community, or the
-        # dashboard disabled).
+        # the pod start without the dashboard.
         {{- $dashEnv := default dict .Values.dashboard }}
         # ENABLED and TRUSTED_PROXIES are always set, on or off: the
         # environment wins over the config file, so the chart values

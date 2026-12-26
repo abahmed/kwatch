@@ -20,7 +20,7 @@ so a process whose claim was superseded cannot overwrite newer state. There
 is no second Pod and no failover by default; if the Pod or its node fails,
 Kubernetes restarts it and Kwatch resumes from the volume. Scaling the
 Deployment up does not add failover, because the extra Pods only wait for the
-lock or the volume. Pro adds it with [standby replicas](#standby-replicas).
+lock or the volume. Failover comes with [standby replicas](#standby-replicas).
 
 The lock matters even with one replica because two Kwatch processes can
 still exist for a short time: a node cut off from the network keeps its old
@@ -35,7 +35,7 @@ state lock.
 
 ### Standby replicas
 
-`--set standby.replicas=1` (Pro) adds a pod that keeps a live copy of the
+`--set standby.replicas=1` adds a pod that keeps a live copy of the
 state on its own volume and takes over when the first one is gone. It needs a
 second node to be useful. What it does is in
 [Architecture](./architecture.md#standby-replicas).
@@ -98,7 +98,7 @@ Kwatch, decides when the Pod may start elsewhere:
 3. **Startup**, then readiness within the targets above.
 
 Plan for up to about 7 to 8 minutes without monitoring after a hard node
-failure. An external dead man's switch (the Pro heartbeat integration) is the
+failure. An external dead man's switch (the heartbeat) is the
 only signal during that window.
 
 To shorten the gap once you know the node is really down (powered off, not
@@ -162,10 +162,8 @@ worker counts remain the authority for memory and delivery capacity.
 
 Use the published image digest for production deployments. Version tags and
 chart versions must refer to the same release. Kwatch serves only `/healthz`,
-`/readyz`, `/availabilityz`, `/health`, and `/metrics` (Pro: Community
-answers it with an empty `404`); `/status` is added
-only when `healthCheck.statusEndpoint` is true (default false, 404 otherwise)
-and is Pro: Community answers it with `402`, and `/health` stays available.
+`/readyz`, `/availabilityz`, `/health`, and `/metrics` ; `/status` is added
+only when `healthCheck.statusEndpoint` is true (default false, 404 otherwise).
 It has no profiling endpoints to protect. `/status` is read-only and lists
 object names (workloads, nodes, budgets, webhooks) to anyone who can reach the
 health port, so do not expose that port outside the cluster; read it with
@@ -186,7 +184,7 @@ network plugins always let a node reach its own pods, so kubelet probes work
 without more (Kubernetes does not let a NetworkPolicy block a pod's own
 node); if yours enforces policy on node traffic, set `kubeletCIDRs`.
 It allows egress to DNS, to TCP 443 on any address for `api.kwatch.dev`
-(license and telemetry), `api.github.com` (update check) and HTTPS providers,
+(license), `api.github.com` (update check) and HTTPS providers,
 to TCP
 `networkPolicy.apiServerPorts` (443 and 6443) on any address, which covers the
 Kubernetes API server and HTTPS notification providers, and to the kubelet on
@@ -269,7 +267,7 @@ written before this bucket existed opens normally with no history. When
 the stored history cannot be read, the session neither restores nor
 saves it, so a read error never replaces it with an empty one. It is
 part of the kubelet stats poller, so it runs only where that does
-(`core.nodes.usage`, Pro).
+(`core.nodes.usage`).
 
 ### CPU and probes
 
@@ -499,7 +497,7 @@ restart the Deployment yourself after editing it.
   lifecycle and is used for Deployment rollouts. It is not monitoring
   readiness.
 - `/health` reports optional monitor degradation and safe reason codes.
-- `/status` (Pro, opt-in, `healthCheck.statusEndpoint`) shows open incidents and
+- `/status` (opt-in, `healthCheck.statusEndpoint`) shows open incidents and
   what kwatch cannot see. Its gaps include crash output from pod logs (when
   `pods/log` is refused) and `dashboard links in alerts` with `off: <reason>`
   when alerts carry no dashboard link. At a start the address is not known
@@ -507,22 +505,19 @@ restart the Deployment yourself after editing it.
   model: until then nothing is logged or shown as off, and the first
   message that links to the dashboard waits for them, at most 10 seconds.
 
-kwatch starts with the edition its last session ran when the state file
-says it was Pro and the cached lease is still within its grace, so a Pro
-installation builds its components once at start instead of starting as
-Community and rebuilding. When the license then changes the edition (a key
-added, removed, expired or revoked, or a first activation), kwatch
-rebuilds in the same process.
+kwatch watches a cluster only with a valid license. With a cached lease or its
+grace it starts at once and renews in the background. When the license then
+changes (a key added or removed, a first activation, a refusal or a lease that
+ended), kwatch starts or stops watching in the same process.
 The old health listener keeps answering `/healthz` (and reports not ready)
 until the new generation has built everything slow and takes the port over,
 so the kubelet's liveness probe (45 seconds of tolerance once the startup
 probe has passed) never sees a
-closed port for more than the moment of the hand-over. A configured license
-key adds a `license` component to `/health`: `running` while Pro is active,
-`degraded` with `license_invalid`, `license_expired`, `license_revoked` or
-`license_conflict` when the key cannot run Pro (kwatch then runs Community
-and says why in one log warning and one notice), and `waiting` with
-`license_pending` before the first answer.
+closed port for more than the moment of the hand-over. The
+`license` component on `/health` is `running` with a valid lease and
+`degraded` or `waiting` with a reason otherwise (see "License" in
+[configuration](./configuration.md#-license)). While kwatch does not watch the
+cluster, `/readyz` and `/availabilityz` answer 503 and the pod is not ready.
 
 `/health` reasons come from a fixed vocabulary; raw errors stay in the logs.
 The ones an operator meets most often are `component_stalled` (a required
@@ -590,7 +585,7 @@ Kwatch records a shutdown timeout and exits rather than waiting forever.
 **A lost Lease rejoins in the same process.** When the Lease is lost while
 kwatch is running (the API server was unreachable for longer than the renew
 deadline, for example), the session ends as above and kwatch then builds a
-new generation with the same edition instead of exiting. The new generation
+new generation instead of exiting. The new generation
 goes through a fresh election, checks that the Lease names this Pod and
 claims the state file with a new epoch, exactly as a start does, so it
 either leads again or waits as a standby when another Pod took the Lease.
@@ -607,7 +602,7 @@ component. kwatch still exits with code 1, and Kubernetes restarts it, in
 two cases. First, whenever it cannot prove the old session stopped: the
 session did not end within its shutdown budget, the state file was not
 released, or delivery did not stop within its drain deadline after a lost
-Lease, also when an edition change was asked for at the same time (an HTTP
+Lease, also when a license change was asked for at the same time (an HTTP
 send still in flight cannot be fenced by the state file). Second, when a
 step fails in a way waiting cannot fix: an invalid configuration, any other
 error from a session start or a running required component, or a startup
@@ -623,7 +618,7 @@ that is up but not monitoring.
 Optional component failures remain visible as bounded degraded health states and use
 bounded restart backoff; they do not create synthetic incidents.
 
-On Pro, after a restart the pipeline restores open incidents from the
+After a restart the pipeline restores open incidents from the
 state file, so they are not announced again, and waits until its model is
 rebuilt before it may recover a restored incident, so detectors can re-raise
 their findings: the required sources synced plus a two-minute settle (one
@@ -634,11 +629,8 @@ has finished its initial list, Kwatch compares the saved object fingerprints wit
 the live cluster and records changes made while it was down, so root-cause
 analysis can still find a rollout that happened during the gap. Kubernetes
 Events that expired while Kwatch was unavailable cannot be reconstructed.
-The saved history, the fingerprints and the changes made while kwatch was
-down are Pro: Community restores only the incidents it announced and starts
-from a fresh baseline.
 
-In every edition, a Secret or ConfigMap whose data was edited before Kwatch
+A Secret or ConfigMap whose data was edited before Kwatch
 started is not lost either: the informer keeps the time of the last edit
 of its data (one short annotation on the cached object, never a value, key name or
 user), and once the sources have synced Kwatch records it as a change
@@ -650,7 +642,7 @@ another owner started after it (a rollout since the edit is as likely the
 cause). An object that was only created, or whose edit time is not known,
 gets nothing.
 
-Pro also saves its detection clocks with the fingerprints (every 5 minutes
+kwatch also saves its detection clocks with the fingerprints (every 5 minutes
 and at shutdown, one value of the state bucket): when each bad state a
 check waits out began, its tracked readings, and the start, recent changes
 and first sighting of the values of the objects that fail, are waited out
@@ -677,7 +669,7 @@ then. It is typically a few kilobytes per failing container and at most
 about 3.5 MiB. A value that does not decode restores nothing; when the
 state file cannot be read the session does not overwrite it either.
 
-**One message per restart (Pro).** A restart sends at most one message,
+**One message per restart.** A restart sends at most one message,
 once the restored incidents' findings are back (about two minutes after the
 sources synced, at most ten). It carries the gap after a long downtime (the
 gap report: how long nothing was watched, what changed and what crashed
@@ -896,9 +888,8 @@ the state volume, so a copy of the volume cannot be read.
   the disk sync (about 38 ms either way in the benchmark, within noise). The
   first pass over a file rewrites every value: about 3 s for 5,000 values of
   2 KiB on a laptop.
-- **Not covered.** The start-up edition check and the last-good overlay peek at
-  the file without the key, so with encryption on they read as unavailable and
-  fall back (the edition settles once the leader holds the key). Values are not
+- **Not covered.** The last-good overlay peek reads the file without the
+  key, so with encryption on it reads as unavailable and falls back. Values are not
   bound to their bucket and key.
 
 ## Capturing an incident
@@ -1028,8 +1019,7 @@ Set `KWATCH_LOG_FORMAT=json` (or `app.logFormatter: json`; the variable wins)
 for one JSON object per line instead. The fields are `ts` (RFC 3339 with
 nanoseconds), `level` (`info`, `warning` or `error`), `msg`, `caller`
 (`file.go:56`) and every key/value pair of the line. Errors go to stderr, the
-rest to stdout. Point your log tool's severity at the `level` field; the
-Pro audit log has the same `level` and a `message` field.
+rest to stdout. Point your log tool's severity at the `level` field; the audit log has the same `level` and a `message` field.
 The audit log also has a `severity` field: the incident's severity, not the
 line's. Datadog reads `severity` before `level` by default, so a resolved
 critical incident shows as critical there; add a Status Remapper on
@@ -1113,8 +1103,7 @@ reason `persistence_restore_failed`. Watch
 `kwatch_delivery_dropped_total`.
 
 The send trail (what became of each incident's messages, shown as "Who
-was told" on the dashboard) is saved, while the dashboard runs (Pro with
-`dashboard.enabled`), by the outbox writer with its own batches and
+was told" on the dashboard) is saved, while the dashboard runs (`dashboard.enabled`), by the outbox writer with its own batches and
 loaded at the next start, so a restart keeps it; without the dashboard
 nothing reads it and it stays in memory only. It is
 bounded like the in-memory trail (512 incidents, 16 attempts each), and
@@ -1160,10 +1149,9 @@ A file that cannot be read at all is replaced by an empty one (see
 ## Security and data sent out
 
 Kwatch serves no diagnostic endpoints and writes nothing to the cluster except
-its own Lease, the license instance Secret (`kwatch-license-instance`, only
-when a license key is configured: kwatch updates its instance key there, and
+its own Lease, the license instance Secret (`kwatch-license-instance`, kwatch updates its instance key there, and
 a `deactivated-at` field appears when the license is deactivated from the
-installer's License / Pro menu) and
+installer's License menu) and
 SelfSubjectAccessReviews for its permission audit (not persisted). The
 license Secret grant is `get` and `update` on that one name, and the audit
 checks it when a key is set. Secret values are only hashed, and evidence is redacted before
@@ -1185,7 +1173,7 @@ credentials. Private and in-cluster
 addresses are allowed; see "How providers work" in
 [providers](providers.md).
 
-**Dashboard link.** With the Pro dashboard on and exposed by an Ingress or
+**Dashboard link.** With the dashboard on and exposed by an Ingress or
 HTTPRoute in kwatch's namespace, alert messages link to it (see "Link to
 the dashboard" in [providers](providers.md)), so the dashboard's host name
 reaches every provider that receives a message. The link carries no token;
@@ -1193,34 +1181,13 @@ opening it still needs a dashboard sign-in. To keep the host name out of
 alerts, expose the dashboard some other way (port-forward, a
 LoadBalancer Service) or from another namespace.
 
-**Anonymous usage stats are on by default.** An official build sends one request
-to `https://api.kwatch.dev/telemetry/heartbeat` shortly after startup and
-then at most once every 7 days. The body is exactly
-`{"cluster_uuid": "<installation ID>", "kwatch_version": "<version>"}`.
-The installation ID is a UUID derived from a salted SHA-256 hash of the
-`kube-system` namespace UID (a random UUID if that cannot be read) and kept in
-the state file; the UID itself is never sent. The salt is the telemetry's
-own: the ID cannot be matched to the license's cluster ID. Installs that
-upgraded from a build that shared the salt get a new telemetry ID once. No cluster name, resource, configuration, log line or
-incident is sent. Failures are retried after 1, 5, 15, 30 and then 60 minutes,
-each attempt times out after 3 seconds, and a failure never affects
-monitoring. The request goes through the configured outbound client
-(`app.proxyURL`, `app.caBundlePath`), so egress policies and proxies apply to
-it like any other outbound call. To turn it off, set `telemetry.enabled:
-false` or the environment variable `KWATCH_TELEMETRY` to `false`; development
-builds and CI environments never send it. Startup logs one line naming the
-endpoint and whether telemetry is enabled or skipped, and
-`kwatch_telemetry_*` metrics count attempts, successes, retries and failures.
-Air-gapped clusters should disable it, or the attempts will fail and retry.
-
-**Pro installs make one more call to `api.kwatch.dev`.** The license check
-(activation, then a renewal about once a day) sends the hashed license cluster ID,
-the license ID, the kwatch version and the node count. Nothing else is sent;
-to know when kwatch stops, use the dead man's switch
-(`heartbeatMonitor.url`). If kwatch.dev can't be reached, Pro keeps working for up to 7 days after
-the last successful check, then falls back to Community; monitoring
-continues. The Community edition makes no license call without a key. The license, telemetry and update-check calls use
-the configured proxy and CA bundle but **always verify TLS**:
+**The only call to kwatch.dev is the license check** (activation, then a
+renewal about once a day). It sends the hashed license cluster ID, the license
+ID, the kwatch version and the node count. Nothing else is sent; to know when
+kwatch stops, use the dead man's switch (`heartbeatMonitor.url`). If
+`api.kwatch.dev` can't be reached, kwatch keeps watching until its lease ends (about 60 to
+90 days after the last contact while kwatch is free), plus 4 days of grace. The license and update-check calls use the configured proxy
+and CA bundle but **always verify TLS**:
 `app.insecureSkipTLSVerify` applies to alert providers only.
 
 ## Outages and capacity
@@ -1236,7 +1203,7 @@ rejoins the election in the same process (see
 it leads again as soon as the API server is back, with no CrashLoopBackOff
 delay. Alerts that were queued stay in the outbox and are sent once the API
 server is back and kwatch holds the lock again. During the outage kwatch
-cannot tell you about it, so the heartbeat (Pro; the dead man's switch,
+cannot tell you about it, so the heartbeat (the dead man's switch,
 `heartbeatMonitor`) is the only alarm. Configure it; see
 [Heartbeat Monitor](./configuration.md#-heartbeat-monitor-dead-mans-switch).
 Set it, and `app.clusterName`, in every environment, staging included, so
@@ -1268,7 +1235,7 @@ delivery failures, and dead letters.
 
 Three layers, each for what the one before cannot see:
 
-1. **kwatch says when it is degraded** (both editions, on by default).
+1. **kwatch says when it is degraded** (on by default).
    When one of its own parts stays degraded for 10 minutes, kwatch
    sends one low-priority message to its channels, for example "kwatch
    is degraded: it cannot read usage from some nodes' kubelets since
@@ -1280,8 +1247,7 @@ Three layers, each for what the one before cannot see:
    throttling, an optional part that keeps failing, decisions that wait
    more than 10 seconds on average, and unsent alerts that do not drain
    for 10 minutes. The message is updated in place when what is wrong
-   changes (Pro, where the channel threads; Community sends the opening
-   and the close only), at most once per 10 minutes: a reason that
+   changes (where the channel threads), at most once per 10 minutes: a reason that
    keeps flipping waits, and the next update or the close carries the
    newest one. One "kwatch is back to normal after 25 min" follows the
    recovery. There is at most one open message per part,
@@ -1302,21 +1268,16 @@ Three layers, each for what the one before cannot see:
    Its route reason is `kwatch_degraded` and its severity `info`, so a
    provider route can send it to one channel only, or leave it out;
    `app.disableSelfAlerts: true` turns it off.
-2. **The heartbeat says when kwatch is down** (Pro,
-   `heartbeatMonitor`). A kwatch that is stopped, crashing, cut off
+2. **The heartbeat says when kwatch is down** (`heartbeatMonitor`). A kwatch that is stopped, crashing, cut off
    from the API server or unable to deliver anything cannot say so
    itself; only the absence of its pings can. `/health`, `/api/status`
    and the dashboard's kwatch page always show the `heartbeat`
-   component: `off` with `heartbeat_not_configured` (Pro, not set up)
-   or `heartbeat_pro_only` (Community), `running` with the last ping,
+   component: `off` with `heartbeat_not_configured` (not set up), `running` with the last ping,
    or `degraded` with `heartbeat_failed` and why. Not set up is
-   information and leaves `/health` `ok`. On Community, watch the pod
-   from outside instead, for example an alert in your own monitoring
-   when the kwatch Deployment has no ready replica.
-3. **Metrics alerts** (Pro, optional), below.
+   information and leaves `/health` `ok`.
+3. **Metrics alerts** (optional), below.
 
-kwatch exposes its own health as metrics on `/metrics`, which is a Pro
-endpoint (Community answers 404). Any monitoring system that reads
+kwatch exposes its own health as metrics on `/metrics`. Any monitoring system that reads
 Prometheus metrics and evaluates Prometheus-style rules can alert on them.
 Worth alerting on:
 
@@ -1438,48 +1399,6 @@ that they cannot verify instead of guessing. The chart also passes
 `KWATCH_WATCH_SECRETS=false`, so the setting holds when `config.yaml` comes
 from your own Secret.
 
-The Community edition keeps the Secret watch too: it runs no detector on
-Secrets, but its root-cause engine reads Secrets (and every other typed
-kind) to say that a Secret a failing pod references does not exist. Set
-`watch.secrets: false` to give up that Secret read access and that part of
-the explanation. The startup log says so.
-
-In both modes the state lock Role grants `get` and `update` only on
-kwatch's own Lease (`resourceNames`); `create` cannot be limited by name in
-Kubernetes RBAC and is granted on Leases in kwatch's namespace.
-
-Architecture tests keep the least-privilege rules equal to `SourceAccess()`
-and assert that `full` is read-only.
-
-`/health` publishes a bounded `coverage` object: watches by mode (`full`,
-`hashed`, `status`, `metadata`), the number of kinds skipped by the watch
-budget, the unavailable count, at most 50 unavailable kinds with a reason
-(`permission_denied`, `api_unavailable`, `cache_sync_failed`,
-`cache_sync_timeout`, `cache_sync_pending`, `handler_panics`,
-`watch_budget_exceeded`, `object_cap_reached`, `disabled_by_config`,
-`unknown`), a `reasons`
-count per reason, `optional` (the `permission_denied` kinds kwatch's
-checks do not need, each also marked `optional: true`), and whether the
-last discovery was complete. Dynamic kinds
-that are skipped, unavailable, or over their object cap are listed too.
-The dashboard's `GET /api/coverage` gives the same state with names: the
-namespaces in and out of the namespace scope, every typed watch and
-whether it synced, the kinds kwatch cannot read and why, and when the
-sources first synced (see "Watch coverage" in `dashboard.md`).
-
-A dynamic kind over its object cap stays watched, but objects beyond the cap
-are cached only as a small stub (name, namespace, UID, resource version), so
-informer memory stays bounded. Stubs are never observed; when room frees up,
-the object's next update brings it in in full. The Event informer lists only
-`type=Warning` events, the only Events kwatch uses.
-Coverage never affects readiness. `CoverageCatalog()` lists every built-in
-kind of Kubernetes v1.35/v1.36, the Gateway API and snapshot groups with the
-mode the plan must assign, and a test fails if a kind is dropped.
-
-Size CPU, memory, worker counts, queue capacity, and resync intervals for the
-cluster size and enabled monitors. The chart defaults are suitable for small
-installations only; large clusters require load testing before increasing
-worker counts.
 
 ## Release verification
 

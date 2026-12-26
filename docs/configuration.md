@@ -69,11 +69,11 @@ narrowing the watch list and turning off the noisy reasons.
 | `certExpiryDays` | How many days before its end a TLS certificate in a Secret that nothing renews is reported (default: 14). It is a low finding for the daily summary: the certificate is not managed by cert-manager, or its cert-manager Certificate is missing, not Ready or has been renewing for over an hour, and a pod or Ingress uses it. The finding states the end date and what renews it. `0` turns it off |
 | `oldProblemDays` | How old, in days, a problem that was already there when kwatch first saw it must be to count as old (default: 30). An old low problem (one that would only reach the digest: a Job that failed long ago, an expired certificate nothing uses) opens no issue; the dashboard overview counts it as an old problem not shown. An old problem that needs attention (an issuer that has been failing for months) is lowered to Low, and its issue says why. An issue kwatch opened before the rule, or kept from before a restart, whose every failure is such an old low problem is closed without a message and counted with the old problems: an object is never both an issue and an old problem. A new failure, a new onset or a finding that gets worse opens or raises the issue as usual; a critical one, or one that loses users traffic, is never lowered. `0` turns it off |
 | `namespaces` | 🔽 Deliver only incidents in these namespaces — or use `!kube-system` to deliver *everything except* it |
-| `namespaceSelector` | 🏷️ Pick namespaces by K8s label selector (use *instead of* `namespaces`, not with it). Pro; ignored on Community and listed at startup |
-| `reasons` | 🔽 Deliver only these reasons — or exclude some with `!` (e.g. `reasons: ["!Started"]`). Pro; ignored on Community and listed at startup |
-| `runbooks` | 📚 Map a reason to a URL; it is added to the next steps of every matching incident. Pro; ignored on Community and listed at startup |
-| `severityByReason` / `severityByOwnerKind` | 🎯 Change how loudly an incident is delivered (see [Severity](#-severity)). Keys match case-insensitively. Pro; ignored on Community and listed at startup |
-| `maintenance.enabled` | ✅ Honor maintenance annotations (default: true). Pro: Community holds nothing, even with the default annotations; annotations changed from the defaults are listed at startup as ignored |
+| `namespaceSelector` | 🏷️ Pick namespaces by K8s label selector (use *instead of* `namespaces`, not with it). |
+| `reasons` | 🔽 Deliver only these reasons — or exclude some with `!` (e.g. `reasons: ["!Started"]`). |
+| `runbooks` | 📚 Map a reason to a URL; it is added to the next steps of every matching incident. |
+| `severityByReason` / `severityByOwnerKind` | 🎯 Change how loudly an incident is delivered (see [Severity](#-severity)). Keys match case-insensitively. |
+| `maintenance.enabled` | ✅ Honor maintenance annotations (default: true). |
 | `maintenance.annotation` | Annotation used to mark deliberate maintenance (default: `kwatch.dev/maintenance`) |
 | `maintenance.untilAnnotation` | Optional RFC3339 expiry annotation (default: `kwatch.dev/maintenance-until`) |
 | `ignore*` fields | 🔕 Deprecated filters (`ignoreContainerNames`, `ignorePodNames`, `ignoreContainerMessages`, `ignoreNodeReasons`, `ignoreNodeMessages`) — each becomes one silence rule; use `silences` below |
@@ -213,14 +213,14 @@ talks to the outside world.
 | `app.proxyURL` | 🔗 Proxy for outgoing HTTP requests. An invalid URL fails startup. A URL with credentials (`http://user:pass@host`) must be an absolute `${file:/path}` reference |
 | `app.clusterName` | 🏷️ Name shown in alerts so you know which cluster. It is also part of the alert id that paging and issue providers use: set it on every cluster that sends to the same account. Without it kwatch reads the name from its nodes when they all carry one (the node label `alpha.eksctl.io/cluster-name`, the node label or annotation `cluster.x-k8s.io/cluster-name`, a `kubernetes.io/cluster/<name>` label, or a custom `clusterName` in the kube-system `kubeadm-config` ConfigMap), using only what its role already reads. It never guesses: nodes that disagree, or a value that is not plainly a name (AKS's `kubernetes.azure.com/cluster` is a resource group, GKE has no name label, kubeadm's default is `kubernetes`), give no name. A name you set always wins. The kwatch health page shows the name and where it came from, or a notice when there is none. A detected name is only shown (messages, the dashboard, self-alerts); it never becomes part of an alert id or issue marker, so ids do not change when detection starts or stops. Without a name you set, kwatch warns at start and keys new alerts by the cluster's own identity |
 | `app.disableStartupMessage` | Silence the "kwatch is alive" welcome message |
-| `app.environment` | What the cluster is for: `production` (default) or `non-production`. `non-production` caps every incident at Needs attention for the whole cluster: nothing pages, and the alert level says "Not paged: non-production cluster". Use it for staging and development clusters. Any other value fails startup. Paging itself is Pro, so on Community the setting changes nothing |
+| `app.environment` | What the cluster is for: `production` (default) or `non-production`. `non-production` caps every incident at Needs attention for the whole cluster: nothing pages, and the alert level says "Not paged: non-production cluster". Use it for staging and development clusters. Any other value fails startup. |
 | `app.logFormatter` | Log format: `text` (default) or `json`. `json` writes one JSON object per log line; in both formats INFO and WARNING go to stdout and ERROR to stderr. `KWATCH_LOG_FORMAT` overrides it. Only `json` (any letter case) switches the format; any other value is not an error and keeps the text format |
-| `app.insecureSkipTLSVerify` | 🔓 Skip TLS verification on outbound HTTP to **alert providers** (default: false). It never applies to kwatch's own calls: the license server, the anonymous usage stats and the update check always verify TLS (they still use `app.proxyURL` and `app.caBundlePath`) |
+| `app.insecureSkipTLSVerify` | 🔓 Skip TLS verification on outbound HTTP to **alert providers** (default: false). It never applies to kwatch's own calls: the license server and the update check always verify TLS (they still use `app.proxyURL` and `app.caBundlePath`) |
 | `app.caBundlePath` | 📜 Path to a PEM CA bundle for outbound HTTP. A missing or invalid bundle fails startup |
-| `app.hideProHints` | Remove every Pro hint from Community messages (default: false): the one Pro line on the first alert of an issue ("Pro shows which one and how to fix it, free during early access: kwatch.dev/pro"; "how to check it" when Pro has no fix; or the same sentence naming what Pro shows for that alert: "the exact cause", "the recent change behind this", "the likely cause it found"), the Pro sentence after a monitoring gap in the startup message, and the startup and daily "Pro checks found ..." notes. The "Most likely cause: <type of cause>." sentence stays |
+| `app.hideProHints` | No longer used. Accepted and ignored, with one log line |
 | `app.disableSelfAlerts` | Stop the messages kwatch sends about itself when one of its own parts stays degraded for 10 minutes (default: false, so they are sent). They are low priority, never page, never report an optional permission you never granted (only one lost after it worked), carry the route reason `kwatch_degraded` (severity `info`) so a route can send them to one channel or leave them out, and are capped at 6 a day; see "Alerting on kwatch itself" in production-operations.md |
-| `app.gitOpsLinks` | Pro. The web address of one application per GitOps tool (`argocd`, `flux` or `helm`), with `{app}` where its name goes, so messages and the dashboard link a change to the application that deployed it; see "Links to where a change came from" below |
-| `app.communityProvider` | The alert provider the Community edition keeps when more than one is configured (Community sends to one provider; Pro sends to all). Empty keeps one by class, not by the alphabet: a paging service (PagerDuty, Opsgenie, iLert, GoAlert, incident.io, Rootly, Splunk On-Call, Squadcast, Zenduty, SIGNL4, Alerta, Sensu Go, Datadog, New Relic, Splunk HEC) first, then chat and everything else, then email, with the name breaking a tie. When the provider cap leaves a paging service inactive, kwatch logs a warning naming it. A name that is not a configured provider is warned about and falls back the same way. `/status`, the startup log and `kwatch lint` show which provider is kept, for example `Community sends to: slack (inactive: pagerduty)` |
+| `app.gitOpsLinks` | The web address of one application per GitOps tool (`argocd`, `flux` or `helm`), with `{app}` where its name goes, so messages and the dashboard link a change to the application that deployed it; see "Links to where a change came from" below |
+| `app.communityProvider` | No longer used: every configured provider gets the alerts. Accepted and ignored, with one log line |
 
 The startup message and the upgrade notice are each a single plain sentence
 with one status emoji and no links, for example `🟡 kwatch v1.2.0 started.` and
@@ -292,7 +292,7 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 |:---|---|
 | `healthCheck.enabled` | ✅ Health endpoints (default: true) |
 | `healthCheck.port` | Port to serve health on (default: 8060) |
-| `healthCheck.statusEndpoint` | Serve the read-only `/status` view (default: false; `/status` is 404 otherwise). Needs `healthCheck.enabled`. Not available in `KwatchConfig`. Pro: Community answers `/status` with `402` and lists the setting as ignored (`ui.status`) at startup; `/health` stays available |
+| `healthCheck.statusEndpoint` | Serve the read-only `/status` view (default: false; `/status` is 404 otherwise). Needs `healthCheck.enabled`. Not available in `KwatchConfig`. |
 | `healthCheck.metricsToken` | Bearer token `/metrics` requires (`Authorization: Bearer <token>`); use a `${file:/path}` reference or `KWATCH_METRICS_TOKEN`. Empty leaves `/metrics` open. `/healthz`, `/readyz` and `/health` stay open. `/health` shows a short reason code per degraded component, never error text or object names |
 | `state.retention.incidents` | How long a resolved incident is kept (default `168h`, range `1h` to `2160h`). Restart to change; not available in `KwatchConfig` |
 | `state.retention.changes` | How long change records are kept (default `168h`, range `24h` to `720h`) |
@@ -308,11 +308,8 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
   required informer caches. Optional API absence remains degraded and does not
   fail readiness. An unrecoverable required startup or cache failure causes the
   active process to stop so Kubernetes can restart or replace it.
-- `GET /status` — only with `healthCheck.statusEndpoint: true`, and Pro
-  only. Read-only; plain text, or JSON with `?format=json`. In the Community edition the text
-  page answers `402` with "The /status page is part of kwatch Pro. /health
-  stays available." and the JSON format answers `402` with
-  `{"error":"pro_required"}`.
+- `GET /status` — only with `healthCheck.statusEndpoint: true`. Read-only;
+  plain text, or JSON with `?format=json`.
   It lists open incidents with root object names and cause lines, control
   plane, upgrade readiness, zone health and what kwatch cannot see. It uses no
   new RBAC, writes nothing and never shows Secret values. It has no
@@ -325,7 +322,7 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
   or a Pod still waiting for the state lock, can pass the rolling-update probe.
 - `GET /health` — JSON containing overall status, state lock status, component
   states, and bounded degradation reasons.
-- `GET /metrics` — 📊 Prometheus-format metrics (Pro only; Community answers empty `404`). It does not require Prometheus to be installed. Every series has a production writer; labels are a fixed, bounded set.
+- `GET /metrics` — 📊 Prometheus-format metrics . It does not require Prometheus to be installed. Every series has a production writer; labels are a fixed, bounded set.
 
 | Metric | Type | Labels | Meaning |
 |:---|:---|:---|:---|
@@ -357,10 +354,10 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_pipeline_observations_total` | counter | none | Observations the sources submitted to the decision loop |
 | `kwatch_pipeline_steps_total` | counter | none | Decision loop iterations completed |
 | `kwatch_pipeline_last_step_timestamp_seconds` | gauge | none | Unix time the decision loop last completed an iteration |
-| `kwatch_license_state` | gauge | `state` = `community`, `invalid`, `pending`, `active`, `grace`, `expired`, `revoked`, `conflict` | 1 for the current licensing state, 0 for the others (leader only) |
+| `kwatch_license_state` | gauge | `state` = `no_key`, `invalid`, `pending`, `active`, `grace`, `ending`, `refused`, `expired` | 1 for the current licensing state, 0 for the others (leader only) |
 | `kwatch_license_expiry_timestamp_seconds` | gauge | none | License expiry as a Unix timestamp; 0 without a license |
 | `kwatch_license_renewals_total` | counter | `result` = `success`, `rejected`, `error` | License activation and renewal attempts |
-| `kwatch_edition_rebuilds_total` | counter | `result` = `success`, `retry`, `failed` | In-process rebuilds after a license edition change: success once the new generation serves, retry per transient step retry, failed when a rebuild gave up and the process exits |
+| `kwatch_edition_rebuilds_total` | counter | `result` = `success`, `retry`, `failed` | In-process rebuilds after the license started or stopped monitoring: success once the new generation serves, retry per transient step retry, failed when a rebuild gave up and the process exits |
 | `kwatch_leadership_rejoins_total` | counter | `result` = `success`, `failed` | In-process rejoins of leader election after the Lease was lost: success once the new generation serves, failed when the rejoin gave up and the process exits |
 | `kwatch_heartbeat_failures_total` | counter | none | Heartbeat pings that failed or were rejected |
 | `kwatch_kubelet_stats_failures_total` | counter | none | Kubelet stats summary reads that failed, one per node per round |
@@ -381,8 +378,6 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_shutdown_timeouts_total` | counter | none | Component shutdown timeouts |
 | `kwatch_source_unavailable_total` | counter | none | Required monitor sources unavailable |
 | `kwatch_leadership_acquisitions_total`, `kwatch_leadership_losses_total`, `kwatch_leader_takeovers_total` | counter | none | State lock transitions |
-| `kwatch_telemetry_attempts_total`, `kwatch_telemetry_successes_total`, `kwatch_telemetry_retries_total` | counter | none | Anonymous usage stats |
-| `kwatch_telemetry_failures_total` | counter | `reason` = `state_read`, `invalid_identity`, `network`, `http_status`, `state_write` | Usage stats failures |
 | `kwatch_rendered_details_omitted_total` | counter | none | Provider detail sections omitted by bounds |
 | `kwatch_redacted_values_total` | counter | none | Sensitive values redacted before rendering |
 | `kwatch_redacted_entropy_total` | counter | none | Values redacted only because they looked like random secrets |
@@ -536,7 +531,7 @@ reported as `component_failed`.
 | `provider_rejected` | The `provider-<name>` component's provider refused a message permanently, for example a revoked token |
 | `provider_rate_limited` | The `provider-<name>` component's provider is rate limiting kwatch |
 | `heartbeat_failed` | A heartbeat ping failed or was rejected |
-| `heartbeat_not_configured`, `heartbeat_pro_only` | The `heartbeat` component is `off`: Pro without `heartbeatMonitor` set up, or Community, which has no heartbeat. Information only: `/health` stays `ok` |
+| `heartbeat_not_configured` | The `heartbeat` component is `off`: `heartbeatMonitor` is not set up. Information only: `/health` stays `ok` |
 | `kubelet_unreachable`, `kubelet_partially_unreachable` | The `kubelet-stats` component could reach no node's kubelet, or only some of them, in the last stats round; only usage attributes are affected |
 | `config_overlay_invalid` | The `KwatchConfig` overlay is invalid; kwatch runs on the mounted configuration (`config-overlay` component), or the watcher rejected an edit without restarting (`crd-watcher` component) |
 | `leadership_lost`, `shutdown` | Why the state lock was lost or the process ended; the `leader-election` component reports `leadership_lost` while kwatch rejoins the election |
@@ -604,9 +599,7 @@ startup while Secrets are watched. `rbac.mode: least-privilege` alone does
 not remove the access; only `watch.secrets: false` does. It lets kwatch
 notice that a Pod references a missing Secret, that a changed Secret
 (by value hash, never by value) may explain a restart, and that a
-certificate Secret has expired. The Community edition runs no detector on
-Secrets but keeps the watch for its root-cause engine, which names a Secret a
-failing Pod references that does not exist (the startup log says so). The
+certificate Secret has expired. The
 cost is RBAC: the default chart
 grant lets the kwatch ServiceAccount `list` and `watch` Secrets in every
 namespace, so anyone who can run code as that account, or who can read its
@@ -656,27 +649,27 @@ incidents.
 
 ## 🖥️ Dashboard and investigation
 
-The read-only dashboard is Pro only and off by default. It runs on its own
+The read-only dashboard is off by default. It runs on its own
 listener, never on the health port. Everything about reaching it from outside
 (Ingress, sign-in, links in alerts) is in [providers](./providers.md) and
 [production operations](./production-operations.md).
 
 | Option | Default | What it does |
 |:---|:---|:---|
-| `dashboard.enabled` | `false` | Serves the dashboard. Pro only. Community reports it as an ignored setting (`ui.dashboard`) at start and in /status |
+| `dashboard.enabled` | `false` | Serves the dashboard |
 | `dashboard.port` | `8061` | The dashboard port |
 | `dashboard.trustedProxies` | `[]` | CIDRs or addresses of the proxies that end TLS in front of kwatch. `X-Forwarded-For` and `X-Forwarded-Proto` count only from them; any entry (or own TLS) makes the dashboard https only |
 | `dashboard.tlsCertFile`, `dashboard.tlsKeyFile` | empty | Make kwatch serve TLS on the dashboard port itself. Set both or neither |
 | `dashboard.sessionLifetime` | `12h` | How long a sign-in lasts, from sign-in, as a duration between `15m` and `168h` (7 days). A value outside that range, or not a duration, is a configuration error |
 | `dashboard.signInHelp` | empty | Plain text the sign-in page shows above the link "How to get the password", for example where your team keeps the password. It is shown as text (escaped, never HTML); line breaks are kept. At most 500 characters, no control characters |
-| `dashboard.auth.allow.emails`, `.domains`, `.groups` | empty | Who may sign in with `oidc` or `proxy` (Pro): email addresses, email domains, provider groups. Any match lets a person in; with oidc or proxy enabled and no entry kwatch does not start |
+| `dashboard.auth.allow.emails`, `.domains`, `.groups` | empty | Who may sign in with `oidc` or `proxy`: email addresses, email domains, provider groups. Any match lets a person in; with oidc or proxy enabled and no entry kwatch does not start |
 | `dashboard.auth.sessionLifetime` | empty | Ends a single sign-on session sooner than `dashboard.sessionLifetime`, as a duration between `15m` and `168h`. A person disabled at the provider keeps their session until it ends, so a short value bounds that. The password's sessions are not affected |
 | `dashboard.auth.password.enabled` | `true` | The shared password sign-in. `false` is allowed only with `oidc` or `proxy` enabled; the API token is not affected |
 | `dashboard.auth.oidc.*` | off | OpenID Connect sign-in with Authorization Code and PKCE: `enabled`, `name` (the button), `issuer`, `clientID`, `clientSecret` (a `${file:/path}` reference), `redirectURL` (ends in `/auth/oidc/callback`), `scopes`, `emailClaim`, `nameClaim`, `groupsClaim`, `hostedDomain` (Google: the token's `hd` claim must be this Workspace domain). An `email_verified` of `false` (also the text `"false"`) is refused. Pro |
 | `dashboard.auth.proxy.*` | off | Take the user from a trusted authenticating proxy (needs `dashboard.trustedProxies`): `enabled`, `mode` (`assertion` or `header`), `header`, `jwksURL` or `keyURL`, `issuer`, `audience`, `signer`, claim names, `nameHeader`, `groupsHeader`, `secretHeader` and `secret` (a shared secret the proxy sends; `${file:/path}`). Header mode needs every `dashboard.trustedProxies` entry to be a single address (`/32`, `/128`); a header with more than one value is refused; with `keyURL` (AWS ALB) `audience` (the client ID) is required. Pro |
 | `investigation.logs` | `true` | Reads container logs as evidence (redacted, bounded). `false` reads no log at all, and the dashboard shows the log section as turned off |
-| `investigation.sampleLogs` | `true` | Samples a bounded slice of the log (the last 2 minutes, one pod per workload, at most 6 reads per 30 seconds) of Running and Ready pods and reports a burst of errors new against the workload's own earlier windows (`LogErrorBurst`: at least 20 error lines in the window, at least 5 times the earlier rate per window with that rate counted as at least 8, so a quiet service needs 40 lines, and at least 10 minutes of earlier windows). A window judged a burst is left out of the baseline of the windows after it, so an error storm that goes on stays a burst instead of raising its own bar; once the quiet windows of the last hour cover less than 10 minutes, the storm's rate is the workload's new normal and every window counts again. Only error-level lines count: a line that states a level (`level=`, JSON `level`/`severity`, klog `I`/`W`/`E`/`F`, or `INFO`/`DEBUG`/`ERROR` tokens) must be error, fatal, panic or critical, and a line with no level counts when it looks like an error, ignoring empty fields such as `error=null`. Pro users can mute just this finding with `reasons: ["!LogErrorBurst"]` or a silence instead of turning sampling off. The same samples report, as a low finding listed in the daily summary (`LogServiceMissing`), a workload whose log keeps failing to resolve a name shaped like a Service of the cluster (`name`, `name.namespace`, `name.namespace.svc…`) when no such Service exists in a namespace that does: the name must show in at least 3 sampled windows spread over at least 20 minutes, it clears when the Service appears or the lookups stop for 30 minutes, and a similar existing Service name is given as a hint. The samples also report, as `LogCallsFailing`, a workload whose log starts reporting calls that time out or are refused (`dial tcp … i/o timeout`, `connection refused`) while every pod stays Ready: the newest window and the one before it must show it, over at least 2 minutes, after at least 3 windows that did not, so a service that always logs such errors stays quiet. When a NetworkPolicy blocks that call, or was created lately and selects the workload's pods, the policy is named as the cause. It never pages and reads no more logs. Reads nothing when `investigation.logs` is `false`. A refused log read pauses it quietly for 5 minutes |
-| `redact.entropy` | `true` | Redacts tokens that look random, such as keys in formats no pattern knows, in every edition. `KWATCH_REDACT_ENTROPY=false` turns it off |
+| `investigation.sampleLogs` | `true` | Samples a bounded slice of the log (the last 2 minutes, one pod per workload, at most 6 reads per 30 seconds) of Running and Ready pods and reports a burst of errors new against the workload's own earlier windows (`LogErrorBurst`: at least 20 error lines in the window, at least 5 times the earlier rate per window with that rate counted as at least 8, so a quiet service needs 40 lines, and at least 10 minutes of earlier windows). A window judged a burst is left out of the baseline of the windows after it, so an error storm that goes on stays a burst instead of raising its own bar; once the quiet windows of the last hour cover less than 10 minutes, the storm's rate is the workload's new normal and every window counts again. Only error-level lines count: a line that states a level (`level=`, JSON `level`/`severity`, klog `I`/`W`/`E`/`F`, or `INFO`/`DEBUG`/`ERROR` tokens) must be error, fatal, panic or critical, and a line with no level counts when it looks like an error, ignoring empty fields such as `error=null`. You can mute just this finding with `reasons: ["!LogErrorBurst"]` or a silence instead of turning sampling off. The same samples report, as a low finding listed in the daily summary (`LogServiceMissing`), a workload whose log keeps failing to resolve a name shaped like a Service of the cluster (`name`, `name.namespace`, `name.namespace.svc…`) when no such Service exists in a namespace that does: the name must show in at least 3 sampled windows spread over at least 20 minutes, it clears when the Service appears or the lookups stop for 30 minutes, and a similar existing Service name is given as a hint. The samples also report, as `LogCallsFailing`, a workload whose log starts reporting calls that time out or are refused (`dial tcp … i/o timeout`, `connection refused`) while every pod stays Ready: the newest window and the one before it must show it, over at least 2 minutes, after at least 3 windows that did not, so a service that always logs such errors stays quiet. When a NetworkPolicy blocks that call, or was created lately and selects the workload's pods, the policy is named as the cause. It never pages and reads no more logs. Reads nothing when `investigation.logs` is `false`. A refused log read pauses it quietly for 5 minutes |
+| `redact.entropy` | `true` | Redacts tokens that look random, such as keys in formats no pattern knows, always. `KWATCH_REDACT_ENTROPY=false` turns it off |
 | `redact.allow` | `[]` | Patterns (matched against a whole token) whose tokens the entropy rule keeps; they never override a key or format rule |
 | `redact.extraPatterns` | `[]` | Your own patterns as `name` and `pattern` pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup |
 
@@ -696,7 +689,7 @@ digest, and one that goes wrong is reported by the issue it causes. They
 need no extra permission and follow the namespace scope. See
 the dashboard's Releases page.
 
-### Metrics and log backends (Pro)
+### Metrics and log backends
 
 With `investigation` on, kwatch can read the history your cluster already
 keeps, read-only, when it builds an incident's evidence. Two APIs are
@@ -784,7 +777,7 @@ letter case; an empty value counts as unset, and any other text fails startup
 | `KWATCH_WATCH_CONFIGMAPS` | `false` stops the ConfigMap watch (see `watch.configmaps`); `true` leaves the file's setting alone. It can only turn watching off; the chart sets it from `watch.configmaps` |
 | `KWATCH_LOG_FORMAT` | `json` (any letter case) writes logs as one JSON object per line (see Production operations, "Log streams and format"); overrides `app.logFormatter` when not empty. Unset, `text` or any other value is not an error and keeps klog's text lines |
 | `KWATCH_CRD_ENABLED` | Overrides `crd.enabled` in both directions; the chart sets it from `config.crd.enabled` |
-| `KWATCH_TELEMETRY` | `false` turns anonymous usage stats off |
+| `KWATCH_TELEMETRY` | No longer used: kwatch sends no usage stats. Accepted and ignored |
 | `KWATCH_CLUSTER_CHECKINS` | Deprecated and ignored (cluster check-ins were removed); logs a notice when set |
 | `KWATCH_DASHBOARD_ENABLED` | Overrides `dashboard.enabled` in both directions; the chart always sets it |
 | `KWATCH_DASHBOARD_TRUSTED_PROXIES` | Comma-separated list that overrides `dashboard.trustedProxies` in both directions; the chart always sets it |
@@ -795,9 +788,8 @@ letter case; an empty value counts as unset, and any other text fails startup
 | `KWATCH_DASHBOARD_TOKEN` | The dashboard bearer token (API requests); the chart fills it from a Secret |
 | `KWATCH_DASHBOARD_PASSWORD` | The dashboard sign-in password; the chart fills it from a Secret |
 | `KWATCH_DEPLOYMENT_NAME` | The name of kwatch's own Deployment (default `kwatch`); the dashboard Service is `<name>-dashboard`, which is how kwatch finds the Ingress or HTTPRoute that exposes it. The chart sets it |
-| `KWATCH_LICENSE_KEY` | The kwatch Pro license key. Wins over `license.key`; the chart fills it from a Secret |
+| `KWATCH_LICENSE_KEY` | The kwatch license key. Wins over `license.key`; the chart fills it from a Secret |
 | `SKIP_UPGRADE_CHECK` | A true value turns the update check off, like `upgrader.disableUpdateCheck` |
-| `CI` | Any value except empty, `false`, `0`, `no` or `off` marks a CI environment: telemetry is never sent |
 | `KWATCH_DATA_DIR` | Directory of the state file (default `/var/lib/kwatch`) |
 | `KWATCH_VOLUME_LIMIT` | Size limit of the data volume as a Kubernetes quantity such as `2Gi`; the chart sets it for `emptyDir`. An unreadable value fails startup |
 | `KWATCH_MEMORY_LIMIT` | Container memory limit in bytes (the chart sets it from the limit); kwatch sets the Go soft limit to 90% of it. Not a positive number fails startup. An explicit `GOMEMLIMIT` wins |
@@ -809,15 +801,15 @@ letter case; an empty value counts as unset, and any other text fails startup
 
 ## 🔑 License
 
-Without a key kwatch runs the Community edition and makes no license call.
-With a key, the leader replica activates it against `https://api.kwatch.dev`
-(HTTPS egress, through `app.proxyURL` and `app.caBundlePath` like other
-outbound calls) before it builds its components, then renews it daily. The
-lease is cached in the state file, so a restart or a short outage keeps Pro.
-Leases last 3 days and an expired lease gets a 4 day grace period, so a
-cluster that cannot reach the license server keeps Pro for up to 7 days
-after the last successful check, then falls back to Community. Monitoring
-continues.
+kwatch watches a cluster only with a valid license. Without a key the pod
+runs, is not ready and says why on `/health`. With a key, the leader replica
+activates it against `https://api.kwatch.dev` (HTTPS egress, through
+`app.proxyURL` and `app.caBundlePath` like other outbound calls) before it
+builds its components, then renews it daily. The lease is cached in the state
+file and in the Secret `kwatch-license-instance`, so a restart, a lost volume
+or a short outage does not stop kwatch. The signed lease says
+until when kwatch may watch without the server: while kwatch is free, about 60
+to 90 days after the last contact. An expired lease gets 4 days of grace.
 The local clock is tracked and persisted, so setting it back never extends a
 lease, and a key extended on the server keeps working past its own expiry.
 
@@ -825,37 +817,54 @@ lease, and a key extended on the server keeps working past its own expiry.
 |:---|---|
 | `license.key` | The license key. Use `${KWATCH_LICENSE_KEY}`; the `KWATCH_LICENSE_KEY` variable wins over the file. The key is never logged, only the masked license ID. Spaces and line breaks inside the key are removed when the configuration loads, so a pasted or wrapped key still works. A key written as text in the file (not through `${...}` or the variable) is warned about at startup: a ConfigMap is readable by anyone who can read ConfigMaps. A `KwatchConfig` cannot set it |
 
-A key that cannot run Pro never stops kwatch: it runs the Community edition
-and says why. The license manager logs one warning per distinct reason
-(`invalid`, `expired`, `revoked` or `conflict`, at startup too), `/health`
-shows a `license` component (`degraded` with `license_invalid`,
-`license_expired`, `license_revoked` or `license_conflict`; `waiting` with
-`license_pending` before the first answer), and your alert providers get a
-"kwatch Pro is disabled: ..." notice once per reason, even when Pro never
-ran. If the system clock stepped forward and was corrected, Pro returns at
-the next renewal (within about a day): the license server's signed time in a
-newer lease pulls the local clock guard back. License keys are verified
-against the signing keys compiled into the binary, each named by a key id
-(`kid`); a rotation ships the new key id in a new release while keys signed
-under the old one keep verifying, so there is nothing to configure.
+**What stops monitoring.** Only two things: a lease and its grace that ended
+without a renewal, or a signed refusal from the license server (released,
+revoked, in use on another cluster, replaced key, ended, unknown license, or a
+cluster registered to another account). kwatch checks the signature of a
+refusal against the signing keys compiled into the binary. A server that is
+down, slow or answers without a valid signature changes nothing.
+
+After a refusal a running kwatch keeps watching for 7 more days and says so in
+your alert channels on day 0, day 3 and day 6; the date survives restarts. A
+lease that cannot be renewed is announced 7 and 3 days before kwatch would
+stop. When the license is renewed, kwatch starts watching again by itself.
+
+`/health` shows a `license` component with one of these reasons:
+
+| Reason | Meaning |
+|:---|---|
+| `license_no_key` | No license key; kwatch does not watch |
+| `license_invalid` | The key cannot be read or its signature is wrong; kwatch does not watch |
+| `license_pending` | No answer from the license server yet; kwatch does not watch until it has a first lease |
+| `license_refused` | The server refused the license; kwatch does not watch |
+| `license_ending` | The server refused the license; kwatch keeps watching until its 7 days end |
+| `license_expired` | The lease and its grace ended without a renewal; kwatch does not watch |
+| `license_not_renewed` | The lease could not be renewed lately; kwatch keeps watching |
+
+While kwatch does not watch, `/readyz` and `/availabilityz` answer 503, so the
+pod is not ready and `kubectl rollout status` waits.
+
+If the system clock stepped forward and was corrected, the license server's
+signed time in a newer lease pulls the local clock guard back. A signing key
+is named by a key id (`kid`); a rotation ships the new key id in a new release
+while keys signed under the old one keep verifying, so there is nothing to
+configure.
 
 kwatch keeps its instance key in the Secret `kwatch-license-instance` in its
 own namespace (the chart's RBAC names that one Secret). `/status` shows a
-License section, notices go to your alert providers once per change (license
-ending at 14 and 3 days, grace, Pro disabled with the reason, Pro enabled),
-and the installer's **License / Pro** menu shows the state. Removing the key
-there (and uninstalling) releases the cluster binding so the key can move to
-another cluster; the running leader notices through the `deactivated-at` field of that Secret and
-falls back to Community.
+License section, and the installer's **License** menu shows the state.
+Removing the key there (and uninstalling) releases the cluster, so the license
+can move to another one; the running leader notices through the
+`deactivated-at` field of that Secret and stops watching.
 
 
 ### Removed: cluster check-ins
 
 kwatch no longer sends cluster check-ins. `clusterCheckins` and
 `KWATCH_CLUSTER_CHECKINS` are still accepted, ignored, and logged once as
-deprecated; remove them. Pro talks to `api.kwatch.dev` only for the daily
+deprecated; remove them. kwatch talks to `api.kwatch.dev` only for the daily
 license renewal. To learn when kwatch itself stops, use the dead man's
-switch (Pro): `heartbeatMonitor.url` pings your own monitoring on a schedule.
+switch: `heartbeatMonitor.url` pings your own monitoring on a schedule.
 
 ## 🔄 Upgrader
 
@@ -867,53 +876,10 @@ you manage updates yourself (e.g. you pin images).
 | `upgrader.disableUpdateCheck` | 🔕 Don't check for new kwatch versions |
 | `upgrader.notifyProviders` | 📬 Names of configured alert providers (keys under `alert`) that receive the update notice, for example `[email]`. Empty (the default) sends it to every provider. A name that is not a configured provider is a validation error |
 
-## 📡 Anonymous usage stats
+### Removed: usage stats
 
-Telemetry is **on by default** in official builds. kwatch sends a small
-anonymous heartbeat so the project can count active installs.
-
-**What is sent.** One HTTPS `POST` with a JSON body of exactly two fields:
-
-```json
-{"cluster_uuid": "<installation ID>", "kwatch_version": "<version>"}
-```
-
-The installation ID is a UUID derived once from a salted SHA-256 hash of the
-`kube-system` namespace UID, so the UID itself never leaves the cluster; if
-that namespace cannot be read, kwatch uses a random UUID instead. It is kept in
-kwatch's state file. The salt is the telemetry's own, so the ID cannot be
-matched to the license's cluster ID; an install that upgrades from a build
-that shared the salt sends a new ID once. The field is named `cluster_uuid` for wire
-compatibility. No cluster name, namespace, resource name, node count,
-configuration, provider setting, log line or incident is sent. As with any
-HTTPS request, the receiving service sees the connection's source address and
-the `User-Agent` `kwatch-telemetry/1`.
-
-**Where and how often.** To `https://api.kwatch.dev/telemetry/heartbeat`,
-from the active replica, using kwatch's configured outbound HTTP client
-(`app.proxyURL`, `app.caBundlePath`). The first heartbeat is sent shortly after
-startup, then at most once every 7 days (the last successful send is stored in
-the state file). A failed attempt is retried after 1, 5, 15, 30 and then 60
-minutes. Each attempt times out after 3 seconds, and a failure never affects
-monitoring.
-
-| Parameter | What it does |
-|:---|---|
-| `telemetry.enabled` | ✅ Send anonymous usage stats, at most weekly (default: `true`) |
-
-**How to disable it.** Set `telemetry.enabled: false` in the configuration, or
-set the environment variable `KWATCH_TELEMETRY` to `false`, `0`, `off` or `no`.
-An unrecognized value (a typo such as `flase`) is logged as a warning and
-read as off: a typo never switches telemetry on.
-Development builds, recognized CI environments (`CI` is set) and installs
-without a state store do not send telemetry. At startup kwatch logs one line
-naming the endpoint and either that it is enabled or why it is skipped
-(`disabled`, `disabled_env`, `dev_build`, `ci_environment`). Outcomes are
-counted by `kwatch_telemetry_attempts_total`, `_successes_total`,
-`_retries_total` and `kwatch_telemetry_failures_total{reason}`.
-A failed heartbeat is retried after 1, 5, 15, 30 and then every 60 minutes.
-Only the first failure of each kind is logged; repeats log at verbosity 2,
-so a cluster without internet access gets one line, not one an hour.
+kwatch no longer sends anonymous usage stats. `telemetry.enabled` and
+`KWATCH_TELEMETRY` are still accepted, ignored, and logged once.
 
 ---
 
@@ -925,7 +891,6 @@ heartbeat.
 
 ### 🌐 Active Probes
 
-`activeProbeMonitor` is Pro; ignored on Community and listed at startup.
 
 Besides your own probes, kwatch reads the API server's `/metrics` and the
 cluster DNS pods' metrics port (9153). Both are optional: without access to
@@ -1027,9 +992,6 @@ activeProbeMonitor:
 
 ### 💓 Heartbeat Monitor (dead man's switch)
 
-Pro only. Community ignores `heartbeatMonitor`, and kwatch lists it as an
-ignored Pro setting.
-
 | Parameter | What it does |
 |:---|---|
 | `heartbeatMonitor.enabled` | Send pings to a health-check URL (default: false) |
@@ -1047,8 +1009,6 @@ after a whole interval.
 
 ### 🎯 Severity
 
-`severityByReason` and `severityByOwnerKind` are Pro; ignored on Community and listed at startup.
-Community keeps the built-in severity.
 
 Every incident carries a severity, shown as the color of its headline, and you control it.
 Severity decides how loudly it is delivered. The values `severityByReason` and
@@ -1160,7 +1120,6 @@ silences the finding backed by that Event.
 
 ### 📝 Custom message templates
 
-`templates` and `alert.<provider>.templates` are Pro; ignored on Community and listed at startup.
 
 In plain words: if the default alert text isn't yours, write your own. `templates` maps a
 reason to a Go `text/template` used by plain-text providers. The template receives
@@ -1177,7 +1136,6 @@ not parse is a configuration error: startup and `kwatch lint` both report it.
 
 ### 📚 Runbooks
 
-Pro; ignored on Community and listed at startup.
 
 `runbooks` maps a reason to a URL that is added to the next steps of every incident with that reason.
 Each value must be an absolute `http` or `https` URL; startup and `kwatch lint` reject anything else.
@@ -1189,7 +1147,7 @@ runbooks:
 
 ### 🔗 Links to where a change came from
 
-Pro (messages and the dashboard). When kwatch blames or lists a change, it
+When kwatch blames or lists a change, it
 links it to its source using only what the objects already carry:
 
 - **GitOps application**: the app kwatch finds on the object (Argo CD's
@@ -1230,8 +1188,7 @@ app:
 
 A message shows the links on one line of its own, after the text
 ("Source: Argo CD app shop · commit 1a2b3c4"); providers without links write
-each as "label: address", and the short note never carries one. Community
-messages name no change, so they carry no source line.
+each as "label: address", and the short note never carries one.
 
 ### 🔐 Secret-backed credentials are required
 
@@ -1305,9 +1262,6 @@ searchable history of everything it decided. `kwatch-scorecard` reads this log.
 |:---|---|
 | `auditLog.enabled` | Write one structured JSON entry per incident decision (default: true) |
 | `auditLog.output` | Destination: `stdout` (default) or a file path |
-
-The audit log is Pro: Community writes no audit log, and a file `output`
-is listed at startup as an ignored setting.
 
 Each line has `message` (one short sentence built from the other fields,
 such as `deployment/service-a in prod: alert updated (still open)`) and `level`
@@ -1389,15 +1343,13 @@ offline render (`helm template`, Argo CD) it hashes just the Secret's name, so
 restart the Deployment, change a checksum value you set in `podAnnotations`,
 or run a reloader.
 
-**Environment booleans.** `KWATCH_WATCH_SECRETS`, `KWATCH_CRD_ENABLED`
-and `KWATCH_TELEMETRY` accept `true`/`false`,
+**Environment booleans.** `KWATCH_WATCH_SECRETS` and
+`KWATCH_CRD_ENABLED` accept `true`/`false`,
 `1`/`0`, `on`/`off` and `yes`/`no` in any letter case; an empty value counts
 as unset. Any other text does not stop kwatch: startup logs a warning naming
 the variable and the value is ignored, never read as "on". The safe side
-wins: a bad `KWATCH_TELEMETRY` turns telemetry
-off, a bad `KWATCH_WATCH_SECRETS` stops the Secret watch, and a bad
-`KWATCH_CRD_ENABLED` keeps the file's `crd.enabled`. `KWATCH_WATCH_SECRETS`
-and `KWATCH_TELEMETRY` can only turn a setting off:
+wins: a bad `KWATCH_WATCH_SECRETS` stops the Secret watch, and a bad
+`KWATCH_CRD_ENABLED` keeps the file's `crd.enabled`. `KWATCH_WATCH_SECRETS` can only turn the watch off:
 `true` leaves `config.yaml`'s setting alone.
 
 The CRD schema rejects values kwatch would reject: `resyncSeconds` must be
@@ -1413,14 +1365,14 @@ A `KwatchConfig` may set only the fields of the CRD schema: `namespaces`,
 `reasons`, `namespaceSelector`, the `ignore*` lists, `silences`,
 `resyncSeconds`, `severityByOwnerKind`, `severityByReason`,
 `activeProbeMonitor`, `templates`, `runbooks`, `clusterCheckins` (ignored),
-`crd.enabled`, `telemetry.enabled`, `auditLog.enabled`,
+`crd.enabled`, `telemetry.enabled` (ignored), `auditLog.enabled`,
 `upgrader.disableUpdateCheck`, `heartbeatMonitor.enabled` and `interval`,
 `maintenance.*` and `app.clusterName`, `app.environment`,
 `app.disableStartupMessage` and `app.logFormatter`. Anything else kwatch knows (the license, `healthCheck`,
 `watch.secrets`, `app.proxyURL`, the TLS settings, `alert` and the rest) is
 refused and the overlay is treated as invalid, so the rule holds even for an
-object that was not pruned by the CRD schema. An overlay can turn telemetry
-and the update check off but never back on, and its
+object that was not pruned by the CRD schema. An overlay can turn the
+update check off but never back on, and its
 `activeProbeMonitor` targets may not be literal loopback, link-local,
 cloud metadata, unspecified or multicast addresses, or `localhost`, unless
 the mounted configuration lists the same target. The metadata addresses

@@ -368,7 +368,7 @@ In the last case kwatch still finds it when:
 
 - other workloads log errors calling it (connection refused, timeouts):
   the called-backend rules name it as the cause of their failures;
-- active probes are on (Pro, `activeProbeMonitor`): an explicit `http` or
+- active probes are on (`activeProbeMonitor`): an explicit `http` or
   `tcp` target, or `autoServices`, which opens a TCP connection to each
   Service's first port. A TCP probe sees a port that is not listening; a
   program that listens and never answers needs an explicit `http` target.
@@ -392,11 +392,11 @@ one bucket per data class:
 | `evidence` | Log excerpts and termination messages | 30 days, at most 128 MiB |
 | `timeline` | Health transitions, changes, events, decisions | 7 days, at most 32 MiB (about 100,000 entries): whichever limit is reached first, so a busy cluster keeps less than 7 days. The objects of open incidents are held: the cap evicts other objects' entries first, then thins the middle of a held object (an old stretch keeps one entry per hour), and keeps its first 8 and newest 32 entries and its decision times to the end; those decision times also outlive the 7 days while the incident is open |
 | `fingerprints` | Last seen digest per object | No expiry |
-| `state` | Cluster identity, version, startup and telemetry markers (with the pending digest and what digests listed in full today), each workload's last healthy time and the revisions it was seen serving, the flight recorder's pseudonym salt, and the 7-day counts behind the cause self-check and the unexplained list in `/status` | No expiry; a healthy time lasts 7 days, a served revision 30 days (5 per workload, dropped when the workload is deleted); the counts hold 7 days |
+| `state` | Cluster identity, version, startup markers (with the pending digest and what digests listed in full today), each workload's last healthy time and the revisions it was seen serving, the flight recorder's pseudonym salt, and the 7-day counts behind the cause self-check and the unexplained list in `/status` | No expiry; a healthy time lasts 7 days, a served revision 30 days (5 per workload, dropped when the workload is deleted); the counts hold 7 days |
 | `flight` | The flight recorder: sanitized, compressed batches of what the sources observed (names hashed; log error lines, event and condition messages kept scrubbed unless `KWATCH_FLIGHT_TEXT=false`), exported with `kwatch replay-export` | 48 hours, at most 64 MiB |
 | `threads` | Provider thread IDs, so updates stay in one conversation | No expiry |
 | `outbox` | Delivery jobs not yet accepted by a provider | Until accepted; at most 2048 jobs, none older than 24 hours |
-| `trails` | Per incident, what became of its messages at each provider (the dashboard's "Who was told"). Written only while the dashboard runs (Pro with `dashboard.enabled`) | The 512 incidents told most recently, 16 attempts each (the newest, plus the first one a channel accepted); a trail whose incident record is gone is deleted at the next start |
+| `trails` | Per incident, what became of its messages at each provider (the dashboard's "Who was told"). Written only while the dashboard runs (`dashboard.enabled`) | The 512 incidents told most recently, 16 attempts each (the newest, plus the first one a channel accepted); a trail whose incident record is gone is deleted at the next start |
 | `usage` | Per container, its memory and CPU history of the last 24 hours (for the dashboard) | 24 hours after the container's last reading; the writer bounds the entry count |
 
 A compactor off the decision loop enforces retention and a total size cap of
@@ -418,16 +418,14 @@ the temporary copy. Only the Lease holder opens the file for writing, and every
 write checks a claim epoch, so a process that lost the Lease cannot overwrite
 newer state.
 
-On Pro, a restart restores the last 24 hours of change records (the newest 1024) and
+A restart restores the last 24 hours of change records (the newest 1024) and
 each workload's last healthy time into the model, before the sources report,
 with the original actors and times. The comparison of fingerprints with the
 cluster then adds only what the records do not explain: a change the records
 hold for the same object and class, made after the snapshot, wins over
 "changed while kwatch was down". A state file without these records restores
 as before. Records carry a version, and one of a newer version is skipped.
-The history, the fingerprints and the changes made while kwatch was down
-are Pro: Community restores only the incidents it announced and starts
-from a fresh baseline.
+
 
 Migration: an older file with a complete chain of migration steps
 (`internal/storage/migrate.go`) is converted in place at open, in one
@@ -471,7 +469,7 @@ from the network can run beside its replacement for a while; see
 
 ## Standby replicas
 
-`standby.replicas` in the chart adds standbys (Pro) beside the first pod: a
+`standby.replicas` in the chart adds standbys beside the first pod: a
 StatefulSet, each pod with its own volume.
 
 - **One pod decides.** The Lease holder, the primary, watches the cluster,

@@ -52,12 +52,12 @@ Each line matches the package's `doc.go`.
 | `internal/kubeclient` | Kubernetes client construction and informer helpers. Only `app` constructs clients. |
 | `internal/redact` | Removes secrets from text before kwatch keeps or sends it. A leaf. |
 | `internal/cloudmeta` | The cloud metadata addresses that delivery and KwatchConfig probes both refuse. A leaf. |
-| `internal/license` | Verifies Pro license keys and activation leases offline; no network I/O. |
+| `internal/license` | Verifies license keys and activation leases offline; no network I/O. |
 | `internal/safego` | Runs work so that a panic cannot end the process. |
 | `internal/format`, `internal/ratelimit`, `internal/clock` | Pure text helpers, the rate-limit error type, the time dependency. |
-| `internal/observe` | Pro read-only clients for the cluster's Prometheus-compatible and Loki APIs, and detection of the in-cluster Services that serve them. A leaf: bounded reads, no kwatch imports. |
-| `internal/alertmanager` | Pro receiver for Alertmanager webhooks: auth, limits, label mapping, workload resolution, dedup. |
-| `internal/mcp` | Pro read-only MCP endpoint at `/mcp` on the dashboard listener. Its tools read the dashboard's own GET endpoints. |
+| `internal/observe` | Read-only clients for the cluster's Prometheus-compatible and Loki APIs, and detection of the in-cluster Services that serve them. A leaf: bounded reads, no kwatch imports. |
+| `internal/alertmanager` | Receiver for Alertmanager webhooks: auth, limits, label mapping, workload resolution, dedup. |
+| `internal/mcp` | Read-only MCP endpoint at `/mcp` on the dashboard listener. Its tools read the dashboard's own GET endpoints. |
 | `internal/audit` | One JSON line per incident decision, for offline scoring. |
 | `internal/replay` | Records and replays observations on a simulated clock. Test tooling; only `internal/flight` imports it in production code, for its log format and sanitizer. |
 | `internal/flight` | The flight recorder: a bounded, sanitized ring of the observation stream in the state file, and `kwatch replay-export`. |
@@ -192,7 +192,7 @@ namespace. Issue reproductions are sanitized before they join the suite.
 ## Operating model
 
 One replica, `Recreate` strategy, a PVC at `/var/lib/kwatch`. The Lease is a
-lock; [standby replicas](./architecture.md#standby-replicas) (Pro, off by
+lock; [standby replicas](./architecture.md#standby-replicas) (off by
 default) add failover. The state file is fenced by its own epoch
 counter, claimed only by the Lease holder.
 The supervisor starts components when the Lease is held and stops them when
