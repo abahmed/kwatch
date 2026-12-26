@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
 // statusOf is the HTTP status of path on the health port, or 0 when
@@ -24,7 +23,7 @@ func statusOf(port int, path string) int {
 	return resp.StatusCode
 }
 
-// During an edition rebuild the kubelet's liveness probe must keep
+// During an license rebuild the kubelet's liveness probe must keep
 // getting answers: the rebuild's steps can last as long as its tolerance.
 // The old listener stays up, not ready, until the next generation has
 // built everything slow and takes the port over.
@@ -38,9 +37,9 @@ func TestRebuildKeepsAnsweringLivenessUntilTheNextGenerationBinds(
 	}
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen == 1 {
-			return endGeneration(deps, restartTo(feature.ProEntitlements()))
+			return endGeneration(deps, true)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	var live, ready int
 	h.bootErr = func(gen, _ int) error {
@@ -51,7 +50,7 @@ func TestRebuildKeepsAnsweringLivenessUntilTheNextGenerationBinds(
 		return nil
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, http.StatusOK, live,

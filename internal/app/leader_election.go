@@ -174,12 +174,12 @@ func finishElection(
 		if err != nil {
 			return err
 		}
-		// A session that ended for an edition rebuild keeps the Lease for
+		// A session that ended for a license rebuild keeps the Lease for
 		// the next generation; the release is kept in case a stop signal
 		// arrives before one is built (generationResult.abandon), and so
 		// is a term given up on an outage (gaveUp). A lost Lease is not
 		// ours to release.
-		if ctx.Err() != nil || deps.editionRestart.Load() ||
+		if ctx.Err() != nil || deps.licenseRestart.Load() ||
 			callbacks.gaveUp.Load() {
 			deps.setLeaseRelease(func(releaseCtx context.Context) {
 				releaseLease(
@@ -191,7 +191,7 @@ func finishElection(
 	select {
 	case err := <-callbacks.activeErrors:
 		// An elector that returned on its own lost the Lease, even when
-		// the session also asked for an edition rebuild: delivery must
+		// the session also asked for a license rebuild: delivery must
 		// then be fenced (awaitRelease).
 		if !callbacks.ended.Load() && ctx.Err() == nil {
 			deps.leaseLost.Store(true)

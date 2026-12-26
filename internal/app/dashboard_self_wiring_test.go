@@ -11,7 +11,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/dashboard"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/status"
 )
@@ -23,7 +22,6 @@ func TestServerDepsWireTheDashboardSelfReport(t *testing.T) {
 	dash := dashboard.NewServer(dashboard.Options{Token: "tok"}, now)
 	dash.SetStatus(func() status.Report { return status.Report{} })
 	deps := newServerDeps(t.Context(), func() {}, &bootstrap{
-		entitlements: feature.ProEntitlements(),
 		healthServer: health.NewHealthServerWithClock(
 			config.HealthCheck{}, now),
 		dashboardServer: dash, deliveryManager: &delivery.Manager{},

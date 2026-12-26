@@ -17,7 +17,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
 // Session starts that fail in a row back off before each rejoin, each
@@ -32,10 +31,10 @@ func TestFailedSessionStartsBackOffBeforeRejoining(t *testing.T) {
 		case 4:
 			return loseLease(deps) // this session had started
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 6, h.gen)
 	require.Equal(t, []time.Duration{time.Second, 2 * time.Second,
 		4 * time.Second, time.Second}, h.sleeps.waits)
@@ -52,27 +51,27 @@ func TestStopDuringTheRejoinBackoffEnds(t *testing.T) {
 		return failStartAndRejoin(deps)
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 1, h.gen, "no generation was built")
 }
 
-// An edition rebuild that also lost the Lease fences delivery: a manager
+// An license rebuild that also lost the Lease fences delivery: a manager
 // that did not stop fails the process instead of rebuilding.
 func TestEditionRebuildAfterALostLeaseFencesDelivery(t *testing.T) {
 	h := newGenHarness(t)
 	h.fired = true
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen > 1 {
-			return endGeneration(deps, nil)
+			return endGeneration(deps, false)
 		}
-		code := endGeneration(deps, restartTo(feature.ProEntitlements()))
+		code := endGeneration(deps, true)
 		deps.leaseLost.Store(true)
 		deps.deliveryManager = delivery.NewManagerWithDependencies(
 			delivery.Dependencies{Clock: clock.RealClock{}})
 		return code
 	}
 
-	require.Equal(t, 1, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 1, h.env().runAll())
 	require.Equal(t, 1, h.gen, "no generation was built")
 }
 
@@ -87,7 +86,7 @@ func TestRejoinRetriesAuthErrorsAFirstStartDoesNot(t *testing.T) {
 		if gen == 1 {
 			return loseLease(deps)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	h.apiErr = func(gen, attempt int) error {
 		switch {
@@ -99,13 +98,13 @@ func TestRejoinRetriesAuthErrorsAFirstStartDoesNot(t *testing.T) {
 			return forbidden
 		}
 	}
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 2, h.gen)
 	require.Len(t, h.apiSleeps.waits, 2)
 
 	first := newGenHarness(t)
 	first.apiErr = func(int, int) error { return forbidden }
-	require.Equal(t, 1, first.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 1, first.env().runAll())
 	require.Empty(t, first.apiSleeps.waits)
 }
 
@@ -119,7 +118,7 @@ func TestRejoinRetriesAMissingKwatchConfigType(t *testing.T) {
 		if gen == 1 {
 			return loseLease(deps)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	h.apiErr = func(gen, attempt int) error {
 		if gen == 2 && attempt <= 2 {
@@ -127,12 +126,12 @@ func TestRejoinRetriesAMissingKwatchConfigType(t *testing.T) {
 		}
 		return nil
 	}
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Len(t, h.apiSleeps.waits, 2)
 
 	first := newGenHarness(t)
 	first.apiErr = func(int, int) error { return missing }
-	_ = first.env().runAll(feature.CommunityEntitlements())
+	_ = first.env().runAll()
 	require.Empty(t, first.apiSleeps.waits)
 }
 
@@ -167,7 +166,7 @@ func missingTypeClient() *dynamicfake.FakeDynamicClient {
 	return client
 }
 
-// A stop while the generation after an edition rebuild is still starting
+// A stop while the generation after an license rebuild is still starting
 // releases the Lease the previous generation kept for it.
 func TestStopWhileRebuildingReleasesTheKeptLease(t *testing.T) {
 	var released atomic.Bool
@@ -175,7 +174,7 @@ func TestStopWhileRebuildingReleasesTheKeptLease(t *testing.T) {
 	h.stop = make(chan struct{})
 	h.apiBlock = true
 	h.serve = func(gen int, deps *serverDeps) int {
-		code := endGeneration(deps, restartTo(feature.ProEntitlements()))
+		code := endGeneration(deps, true)
 		deps.setLeaseRelease(func(context.Context) { released.Store(true) })
 		return code
 	}
@@ -187,7 +186,7 @@ func TestStopWhileRebuildingReleasesTheKeptLease(t *testing.T) {
 		return apierrors.NewServiceUnavailable("down")
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 2, h.gen)
 	require.True(t, released.Load(), "the kept Lease was released")
 }
@@ -204,7 +203,7 @@ func TestRejoinGivesUpOnAuthErrorsAfterItsWindow(t *testing.T) {
 		return apierrors.NewUnauthorized("token revoked")
 	}
 
-	require.Equal(t, 1, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 1, h.env().runAll())
 	require.Equal(t, 2, h.gen)
 	require.LessOrEqual(t, h.apiSleeps.total(), rebuildAuthWindow)
 	require.NotEmpty(t, h.apiSleeps.waits)

@@ -28,8 +28,8 @@ func inClusterClient() kubernetes.Interface {
 }
 
 // SideCipher is the cipher for reading a state file that may hold sealed
-// values, from a process that is not the leader: the edition peek, the
-// last good KwatchConfig and `kwatch replay-export`. They run in the pod,
+// values, from a process that is not the leader: the last good
+// KwatchConfig and `kwatch replay-export`. They run in the pod,
 // so they load the state key from its Secret. It never creates a key.
 // With no key available (outside a cluster, no access, no key yet) it
 // returns nil and an encrypted file then fails to open, which each

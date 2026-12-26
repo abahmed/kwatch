@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/kubeclient"
@@ -16,9 +15,6 @@ import (
 // investigates. Without investigation nothing is read and no excerpt is
 // collected.
 func (p *pipelineBuild) newInvestigator() investigate.Investigator {
-	if !p.deps.has(feature.Investigation) {
-		return nil
-	}
 	client := p.deps.clients.Kubernetes
 	logs := kube.LogReader{Client: client}
 	sources := investigate.Sources{

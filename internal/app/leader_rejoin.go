@@ -14,7 +14,7 @@ import (
 // session that never got going may rejoin.
 
 // sessionStartError marks an error from a step the leader session runs
-// before its components start: the state claim, the edition plan and the
+// before its components start: the state claim and the
 // startup bookkeeping.
 type sessionStartError struct{ err error }
 
@@ -131,7 +131,7 @@ func nextPrevious(res generationResult, failed int) previousGeneration {
 }
 
 // release frees what the previous generation still holds when the next
-// one is not built: the health port and, after an edition rebuild, the
+// one is not built: the health port and, after a license rebuild, the
 // Lease. Both steps tolerate having run before.
 func (p previousGeneration) release() {
 	switch {

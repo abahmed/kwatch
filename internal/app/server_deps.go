@@ -9,7 +9,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/dashboard"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/heartbeat"
 	"github.com/abahmed/kwatch/internal/kubeclient"
@@ -33,18 +32,6 @@ type serverDeps struct {
 	heartbeat        *heartbeat.HeartbeatMonitor
 	pipelineProgress *componentProgress
 	threadWake       *threadWake
-	// entitlements is what the installation may run; nil is the
-	// Community edition. inactivePro
-	// is the Pro configuration it does not run, for /status.
-	entitlements feature.Entitlements
-	inactivePro  []string
-	// notice is what the edition does not run, for /status and the
-	// one-time upgrade message.
-	notice editionNotice
-	// edition is the edition the installation runs now. The leader's
-	// license manager updates it; the health server and standby replicas
-	// read it. It starts as the bootstrap edition.
-	edition editionHolder
 	// license is the licensing wiring; nil runs without licensing.
 	license *licenseSetup
 	// overlay is how the startup KwatchConfig turned out.
@@ -55,9 +42,9 @@ type serverDeps struct {
 	// self is kwatch's view of itself while a pipeline runs, for the
 	// dashboard overview (self_report.go).
 	self selfHolder
-	// editionRestart is set when the leader session ended because the
-	// license changed the edition; RunWithClock then rebuilds.
-	editionRestart atomic.Bool
+	// licenseRestart is set when the leader session ended because the
+	// license changed whether kwatch watches; RunWithClock then rebuilds.
+	licenseRestart atomic.Bool
 	// leaseLost is set when the election ended because this pod lost the
 	// Lease while the application still ran: kwatch then rejoins the
 	// election in a new generation instead of exiting.
@@ -72,7 +59,7 @@ type serverDeps struct {
 	// generation: it is then never rebuilt.
 	stop    <-chan struct{}
 	stopped atomic.Bool
-	// rebuild paces the retries of a generation built after an edition
+	// rebuild paces the retries of a generation built after a license
 	// change; nil on a first start, which never retries.
 	rebuild *rebuildRetry
 	// openedStore is the state file the leader session opened. A rebuild
@@ -84,9 +71,6 @@ type serverDeps struct {
 	// replicas keeps this pod's copy of the primary's state while it
 	// waits, and serves its own while it leads; nil without standbys.
 	replicas *replicas
-
-	// editionLogged makes logEdition log once per generation.
-	editionLogged sync.Once
 
 	// releaseLease is set after a graceful active session so shutdown can
 	// hand over the Lease once delivery has drained.
@@ -108,14 +92,10 @@ func newServerDeps(
 		heartbeat:        boot.heartbeat,
 		pipelineProgress: newComponentProgress(boot.clock.Now()),
 		threadWake:       boot.threadWake,
-		entitlements:     boot.entitlements,
-		inactivePro:      boot.inactivePro,
-		notice:           boot.notice,
 		license:          boot.license,
 		overlay:          boot.overlay,
 		displayName:      boot.displayName,
 	}
-	deps.edition.Store(boot.entitlements)
 	if deps.dashboardServer != nil {
 		deps.dashboardServer.SetSelf(deps.self.Report)
 		wireDashboardBlindSpots(deps.dashboardServer, deps.healthServer)
@@ -125,17 +105,6 @@ func newServerDeps(
 		}
 	}
 	return deps
-}
-
-// setEdition records the edition the license entitles and applies what
-// depends on it before components exist: the /status page, its JSON
-// format and /metrics.
-func (d *serverDeps) setEdition(e feature.Entitlements) {
-	d.edition.Store(e)
-	if d.healthServer == nil {
-		return
-	}
-	applyEditionEndpoints(d.healthServer, e)
 }
 
 // componentSpec names a background component and records whether its failure
@@ -206,29 +175,4 @@ func (d *serverDeps) leaseRelease() func(context.Context) {
 	d.leaseMu.Lock()
 	defer d.leaseMu.Unlock()
 	return d.releaseLease
-}
-
-// logEdition logs what the edition does not run: the Pro settings the
-// configuration sets and the Pro detectors. With a license key the edition
-// is not known until the leader settled the license, and a Pro start would
-// otherwise warn for a second about an edition it is about to leave, so
-// the leader session calls it once the edition is resolved. Without a key
-// the bootstrap edition is final and the generation logs it at once.
-func (d *serverDeps) logEdition() {
-	d.editionLogged.Do(func() {
-		logInactivePro(d.entitlements, d.inactivePro)
-		logEditionNotice(d.entitlements, d.notice)
-		logDroppedPagers(d.notice)
-	})
-}
-
-// licenseKeyConfigured reports a configured license key. Until the leader
-// settled it the edition may still change.
-func (d *serverDeps) licenseKeyConfigured() bool {
-	return d.license != nil && d.license.key != ""
-}
-
-// has reports whether the installation may use id.
-func (d *serverDeps) has(id feature.ID) bool {
-	return entitled(d.entitlements, id)
 }

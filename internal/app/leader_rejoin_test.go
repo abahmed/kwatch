@@ -120,20 +120,20 @@ func TestPermanentSessionStartFailureStillFails(t *testing.T) {
 }
 
 // An elector that returned on its own lost the Lease, even when the
-// session asked for an edition rebuild: delivery is then fenced.
+// session asked for an license rebuild: delivery is then fenced.
 func TestEditionRestartWithALostLeaseMarksTheLoss(t *testing.T) {
 	deps := testServerDeps()
 	callbacks := &leaderCallbacks{activeErrors: make(chan error, 1)}
-	callbacks.activeErrors <- errEditionChanged
+	callbacks.activeErrors <- errLicenseChanged
 
 	err := finishElection(context.Background(), deps, callbacks, nil, "a")
 
-	require.ErrorIs(t, err, errEditionChanged)
+	require.ErrorIs(t, err, errLicenseChanged)
 	require.True(t, deps.leaseLost.Load())
 
 	deps = testServerDeps()
 	callbacks = &leaderCallbacks{activeErrors: make(chan error, 1)}
-	callbacks.activeErrors <- errEditionChanged
+	callbacks.activeErrors <- errLicenseChanged
 	callbacks.ended.Store(true)
 	_ = finishElection(context.Background(), deps, callbacks, nil, "a")
 	require.False(t, deps.leaseLost.Load(), "a term this pod ended")

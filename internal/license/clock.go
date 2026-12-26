@@ -32,17 +32,48 @@ func (c ClockGuard) Effective(now time.Time) time.Time {
 	return now
 }
 
+// timeline is licensing time: a starting point that advances with the
+// monotonic clock.
+type timeline struct {
+	base  time.Time // wall time at the starting point
+	local time.Time // Now at the starting point
+	mono  time.Duration
+}
+
+// nowLocked is the time license decisions use. It advances by the
+// monotonic clock from the first reading (or Config.ClockAnchor), so a
+// wall clock that jumps forward does not end a lease, and one set back
+// does not extend it. A restart reads the wall clock again; the guard
+// then covers a clock set back. The caller holds m.mu.
+func (m *Manager) nowLocked() time.Time {
+	now := m.cfg.Now()
+	if m.timeline.base.IsZero() {
+		start := now
+		if !m.cfg.ClockAnchor.IsZero() {
+			start = m.cfg.ClockAnchor
+		}
+		m.startTimelineLocked(start.Round(0), start)
+	}
+	t := m.timeline
+	if m.cfg.Monotonic != nil {
+		return t.base.Add(m.cfg.Monotonic() - t.mono)
+	}
+	return t.base.Add(now.Sub(t.local))
+}
+
+// startTimelineLocked makes base the licensing time of the reading local.
+func (m *Manager) startTimelineLocked(base, local time.Time) {
+	m.timeline = timeline{base: base, local: local}
+	if m.cfg.Monotonic != nil {
+		m.timeline.mono = m.cfg.Monotonic()
+	}
+}
+
 // observeLocalLocked folds the local reading into the guard so that every
 // refresh and status tick moves the high-water mark, and writes it out at
-// least hourly. now.Sub uses the monotonic reading when it has one, so a
-// wall clock that was set back or is frozen still falls behind and is
-// caught by RolledBack. The caller holds m.mu.
+// least hourly. The caller holds m.mu.
 func (m *Manager) observeLocalLocked(now time.Time) {
-	if m.anchor.IsZero() {
-		m.anchor = now
-	}
 	m.clock.Observe(now)
-	m.clock.Observe(m.anchor.Round(0).Add(now.Sub(m.anchor)))
 	if m.clock.MaxSeen.Sub(m.savedMax) >= clockPersistEvery {
 		m.persistLocked()
 	}
@@ -53,13 +84,19 @@ func (m *Manager) observeLocalLocked(now time.Time) {
 // is more than rollbackTolerance ahead of the server, the local clock
 // stepped forward and was corrected, so a lease newer than the cached one
 // (a replay of an old response cannot be) pulls the mark back to the
-// server's time and Pro recovers at once instead of when real time catches
-// up. The caller holds m.mu.
+// server's time and kwatch recovers at once instead of when real time
+// catches up. A server far ahead of licensing time (kwatch started with a
+// slow clock, or the machine was suspended) moves that time forward; it
+// never moves back, because a replayed lease could ask for that. The
+// caller holds m.mu.
 func (m *Manager) observeServerTimeLocked(lease Lease) {
 	srv := time.Unix(lease.SrvTime, 0).UTC()
 	if m.clock.MaxSeen.After(srv.Add(rollbackTolerance)) &&
 		m.newerThanCachedLocked(lease) {
 		m.clock.MaxSeen = srv
+	}
+	if srv.After(m.nowLocked().Add(rollbackTolerance)) {
+		m.startTimelineLocked(srv, m.cfg.Now())
 	}
 	m.clock.Observe(srv)
 }

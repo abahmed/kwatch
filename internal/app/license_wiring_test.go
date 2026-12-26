@@ -17,7 +17,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/license"
 	"github.com/abahmed/kwatch/internal/license/licensetest"
@@ -57,6 +56,8 @@ type licenseWorld struct {
 	instance string
 	ttl      time.Duration
 	reject   string // error code to answer with, status 403
+	// plainRefusal leaves the signature out of a refusal.
+	plainRefusal bool
 }
 
 func newLicenseWorld(t *testing.T) *licenseWorld {
@@ -112,13 +113,21 @@ func (w *licenseWorld) serve(rw http.ResponseWriter, r *http.Request) {
 		rw.WriteHeader(status)
 		_ = json.NewEncoder(rw).Encode(body)
 	}
-	if w.reject != "" {
-		reply(http.StatusForbidden, map[string]any{"error": w.reject})
-		return
-	}
 	var req map[string]any
 	_ = json.Unmarshal(raw, &req)
 	str := func(k string) string { s, _ := req[k].(string); return s }
+	if w.reject != "" {
+		body := map[string]any{"error": w.reject}
+		if !w.plainRefusal {
+			body["verdict"] = w.refusal(str, now)
+		}
+		reply(http.StatusForbidden, body)
+		return
+	}
+	if r.URL.Path == "/license/check" {
+		reply(http.StatusOK, map[string]any{"ok": true})
+		return
+	}
 	if p := r.URL.Path; p == "/license/activate" || p == "/license/move" {
 		w.instance = str("instance_pub")
 	}
@@ -136,14 +145,28 @@ func (w *licenseWorld) serve(rw http.ResponseWriter, r *http.Request) {
 	reply(http.StatusOK, map[string]any{"lease": lease})
 }
 
+// refusal signs w.reject for the request whose fields str reads.
+func (w *licenseWorld) refusal(
+	str func(string) string, now time.Time,
+) string {
+	cluster := str("cluster_uuid")
+	if cluster == "" {
+		cluster = str("cluster") // the name /license/check uses
+	}
+	return licensetest.SignRefusal(license.Refusal{
+		KID: "v1", LID: testLID, ClusterUUID: cluster,
+		Nonce: str("nonce"), Verdict: license.Verdict(w.reject),
+		Iat: now.Unix(), SrvTime: now.Unix(),
+	}, w.priv)
+}
+
 // licensedDeps is a leader-session fixture whose license points at w.
 func licensedDeps(
-	t *testing.T, w *licenseWorld, key string, e feature.Entitlements,
+	t *testing.T, w *licenseWorld, key string,
 ) *serverDeps {
 	t.Helper()
 	deps := activeDeps(t)
 	useLease(t, deps)
-	deps.entitlements = e
 	useWorldClients(deps, w)
 	_, err := deps.clients.Kubernetes.CoreV1().Namespaces().Create(
 		context.Background(), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{
@@ -157,7 +180,7 @@ func licensedDeps(
 	deps.license = &licenseSetup{
 		key: key, endpoint: w.srv.URL, verifier: w.verifier(),
 		now: w.clock.Now, tick: 10 * time.Millisecond,
-		debounce: 30 * time.Millisecond, initialSync: 5 * time.Second,
+		settle: 30 * time.Millisecond, initialSync: 5 * time.Second,
 	}
 	return deps
 }
@@ -218,71 +241,16 @@ func scrapeMetrics(t *testing.T) string {
 	return rr.Body.String()
 }
 
-func TestLicenseNoKeyMakesNoCallsAndWritesNoKey(t *testing.T) {
-	w := newLicenseWorld(t)
-	deps := licensedDeps(t, w, "", feature.CommunityEntitlements())
-	done, stop := runSession(t, deps)
-
-	require.Eventually(t, deps.healthServer.Ready, 15*time.Second,
-		5*time.Millisecond)
-	time.Sleep(100 * time.Millisecond)
-	stop()
-	require.NoError(t, awaitSession(t, done))
-
-	require.Zero(t, w.total(), "Community must not call the server")
-	secret, found := instanceSecret(t, deps)
-	require.True(t, found)
-	require.Empty(t, secret.Data, "Community must not write the Secret")
-	require.False(t, deps.editionRestart.Load())
-	require.Equal(t, feature.CommunityEdition, deps.edition.Load().Edition())
-}
-
-func TestLicenseValidKeyIsProFromTheFirstBuild(t *testing.T) {
-	w := newLicenseWorld(t)
-	key := w.key(license.PlanPro, 300*24*time.Hour)
-	deps := licensedDeps(t, w, key, feature.CommunityEntitlements())
-
-	// The process booted as Community. Before any component exists the
-	// license activates and asks for a rebuild with the Pro edition.
-	done, _ := runSession(t, deps)
-	require.ErrorIs(t, awaitSession(t, done), errEditionChanged)
-
-	require.True(t, deps.editionRestart.Load())
-	require.Equal(t, feature.ProEdition, deps.edition.Load().Edition())
-	require.Equal(t, 1, w.count("/license/activate"))
-	secret, found := instanceSecret(t, deps)
-	require.True(t, found)
-	require.Len(t, secret.Data[licenseInstanceKeyField], ed25519.SeedSize)
-	require.False(t, deps.healthServer.Ready(), "no component was built")
-
-	text := scrapeMetrics(t)
-	require.Contains(t, text, `kwatch_license_state{state="active"} 1`)
-	require.Contains(t, text, `kwatch_license_state{state="community"} 0`)
-	require.Contains(t, text, `kwatch_license_renewals_total{result="success"}`)
-	require.NotZero(t, metrics.DefaultRegistry().LicenseExpiry.Load())
-
-	// The rebuilt generation is Pro: it keeps the cached lease and runs.
-	deps.entitlements = feature.ProEntitlements()
-	deps.editionRestart.Store(false)
-	done, stop := runSession(t, deps)
-	require.Eventually(t, deps.healthServer.Ready, 15*time.Second,
-		5*time.Millisecond)
-	stop()
-	require.NoError(t, awaitSession(t, done))
-	require.Equal(t, 1, w.count("/license/activate"),
-		"the cached lease is reused")
-	require.Zero(t, w.count("/license/renew"))
-}
-
-// activate runs the first generation so a lease is cached, then returns
-// deps ready for the Pro generation.
+// activated runs a first session so a lease is cached, then returns deps
+// ready for the next one.
 func activated(t *testing.T, w *licenseWorld, key string) *serverDeps {
 	t.Helper()
-	deps := licensedDeps(t, w, key, feature.CommunityEntitlements())
-	done, _ := runSession(t, deps)
-	require.ErrorIs(t, awaitSession(t, done), errEditionChanged)
-	deps.entitlements = feature.ProEntitlements()
-	deps.editionRestart.Store(false)
+	deps := licensedDeps(t, w, key)
+	done, stop := runSession(t, deps)
+	require.Eventually(t, deps.healthServer.Ready, 15*time.Second,
+		5*time.Millisecond)
+	stop()
+	require.NoError(t, awaitSession(t, done))
 	return deps
 }
 
@@ -298,9 +266,9 @@ func TestLicenseGraceDoesNotRestartTheSession(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return metrics.DefaultRegistry().LicenseStateIndex.Load() == 4
 	}, 5*time.Second, 5*time.Millisecond, "state never became grace")
-	time.Sleep(300 * time.Millisecond) // many debounce periods
-	require.False(t, deps.editionRestart.Load(),
-		"active to grace keeps Pro and must not restart")
+	time.Sleep(300 * time.Millisecond) // many settle times
+	require.False(t, deps.licenseRestart.Load(),
+		"active to grace keeps watching and must not restart")
 	require.Contains(t, scrapeMetrics(t),
 		`kwatch_license_state{state="grace"} 1`)
 
@@ -317,9 +285,8 @@ func TestLicenseExpiryRestartsTheSessionOnce(t *testing.T) {
 
 	w.clock.Advance(15 * 24 * time.Hour) // past the lease and its grace
 
-	require.ErrorIs(t, awaitSession(t, done), errEditionChanged)
-	require.True(t, deps.editionRestart.Load())
-	require.Equal(t, feature.CommunityEdition, deps.edition.Load().Edition())
+	require.ErrorIs(t, awaitSession(t, done), errLicenseChanged)
+	require.True(t, deps.licenseRestart.Load())
 	require.Contains(t, scrapeMetrics(t),
 		`kwatch_license_state{state="expired"} 1`)
 	// The channel results exactly once: nothing more arrives.
@@ -343,38 +310,5 @@ func TestLicenseRestartRequestIsIdempotent(t *testing.T) {
 	default:
 		t.Fatal("restart was not requested")
 	}
-	require.True(t, l.deps.editionRestart.Load())
-}
-
-func TestLicenseRevokedKeyStaysCommunity(t *testing.T) {
-	w := newLicenseWorld(t)
-	w.reject = "revoked"
-	deps := licensedDeps(t, w,
-		w.key(license.PlanPro, 300*24*time.Hour),
-		feature.CommunityEntitlements())
-	done, stop := runSession(t, deps)
-
-	require.Eventually(t, deps.healthServer.Ready, 15*time.Second,
-		5*time.Millisecond)
-	require.False(t, deps.editionRestart.Load())
-	require.Contains(t, scrapeMetrics(t),
-		`kwatch_license_renewals_total{result="rejected"}`)
-	stop()
-	require.NoError(t, awaitSession(t, done))
-}
-
-func TestLicenseUntrustedKeyIsInvalidWithTheDefaultVerifier(t *testing.T) {
-	w := newLicenseWorld(t)
-	deps := licensedDeps(t, w,
-		w.key(license.PlanPro, 300*24*time.Hour),
-		feature.CommunityEntitlements())
-	deps.license.verifier = nil // production: no trusted key compiled in
-	done, stop := runSession(t, deps)
-
-	require.Eventually(t, deps.healthServer.Ready, 15*time.Second,
-		5*time.Millisecond)
-	stop()
-	require.NoError(t, awaitSession(t, done))
-	require.Zero(t, w.total())
-	require.Equal(t, feature.CommunityEdition, deps.edition.Load().Edition())
+	require.True(t, l.deps.licenseRestart.Load())
 }

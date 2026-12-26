@@ -1,27 +1,15 @@
 package app
 
 import (
-	"errors"
-
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/dashboard"
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
 // dashboardAuth turns dashboard.auth into the dashboard's options.
-// Single sign-on is Pro: a Community install that configures it is
-// refused here, so the dashboard is not served with a sign-in the
-// operator believes is in place.
-func dashboardAuth(
-	dc config.Dashboard, e feature.Entitlements,
-) (dashboard.AuthOptions, error) {
+func dashboardAuth(dc config.Dashboard) (dashboard.AuthOptions, error) {
 	a := dc.Auth
 	if !a.SSOEnabled() {
 		return dashboard.AuthOptions{NoPassword: !a.PasswordEnabled()}, nil
-	}
-	if !feature.OrCommunity(e).Has(feature.DashboardSSO) {
-		return dashboard.AuthOptions{}, errors.New("dashboard.auth.oidc, " +
-			"github and proxy need the Pro edition")
 	}
 	warnEntraEmailOnly(a)
 	out := dashboard.AuthOptions{

@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
 // Rebuilding must not leave the old generation's goroutines behind: the
@@ -32,14 +31,14 @@ func TestRebuildLeavesNoGoroutinesBehind(t *testing.T) {
 	h.serve = func(gen int, deps *serverDeps) int {
 		require.NoError(t, deps.deliveryManager.Start(deps.ctx))
 		if gen < 4 {
-			return endGeneration(deps, restartTo(feature.ProEntitlements()))
+			return endGeneration(deps, true)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	warmSignals()
 	baseline := runtime.NumGoroutine()
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 4, h.gen)
@@ -56,7 +55,7 @@ func TestRebuildFailureReleasesTheBuiltGeneration(t *testing.T) {
 		return config.HealthCheck{Enabled: true, Port: port}
 	}
 	h.serve = func(gen int, deps *serverDeps) int {
-		return endGeneration(deps, restartTo(feature.ProEntitlements()))
+		return endGeneration(deps, true)
 	}
 	warmSignals()
 	baseline := runtime.NumGoroutine()
@@ -64,7 +63,7 @@ func TestRebuildFailureReleasesTheBuiltGeneration(t *testing.T) {
 	h.bootErr = func(gen, _ int) error { return nil }
 	hold := freeHolder(t, port, h)
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	hold()
 	require.Equal(t, 1, code)

@@ -5,7 +5,8 @@ import "github.com/prometheus/client_golang/prometheus"
 var (
 	editionRebuildsDesc = prometheus.NewDesc(
 		"kwatch_edition_rebuilds_total",
-		"In-process rebuilds after a license edition change, by result",
+		"In-process rebuilds after the license started or "+
+			"stopped monitoring, by result",
 		[]string{"result"}, nil)
 
 	// editionRebuildResults: success (the new generation is built and

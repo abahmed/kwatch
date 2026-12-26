@@ -6,72 +6,153 @@ import (
 	"time"
 )
 
-func TestManagerVerdicts(t *testing.T) {
-	const day = 24 * time.Hour
-	tests := []struct {
-		name   string
-		status int
-		body   map[string]any
-		want   State
-		delay  time.Duration
-	}{
-		{"conflict", 409,
-			map[string]any{"error": "bound_to_other_cluster",
-				"bound_since": 5}, StateConflict, 5 * time.Minute},
-		{"revoked", 403, map[string]any{"error": "revoked"}, StateRevoked, day},
-		{"suspended", 403,
-			map[string]any{"error": "suspended"}, StateRevoked, day},
-		{"key replaced", 403,
-			map[string]any{"error": "key_replaced"}, StateInvalid, day},
-		{"trial used", 403,
-			map[string]any{"error": "trial_already_used"}, StateInvalid, day},
-		{"server expired", 403,
-			map[string]any{"error": "expired"}, StateExpired, day},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+// A refusal before kwatch ever ran with the license gives no notice.
+func TestManagerRefusedAtTheFirstStart(t *testing.T) {
+	for _, verdict := range refusalVerdicts {
+		t.Run(string(verdict), func(t *testing.T) {
 			h := newHarness(t)
-			h.worker.set(func(string) (int, map[string]any, map[string]string) {
-				return tt.status, tt.body, nil
-			})
-			d := h.run()
-			if st := h.m.Status(); st.State != tt.want || st.Reason == "" {
-				t.Fatalf("status = %+v", st)
-			}
-			if d != tt.delay {
+			h.refuse(verdict)
+			if d := h.run(); d != 5*time.Minute {
 				t.Fatalf("delay = %v", d)
 			}
-			// Recovery clears the verdict.
-			h.worker.set(nil)
+			st := h.m.Status()
+			if st.State != StateRefused || st.Verdict != verdict {
+				t.Fatalf("status = %+v", st)
+			}
+			h.worker.set(nil) // registered again
 			h.m.cycle(context.Background())
 			if st := h.m.Status(); st.State != StateActive {
 				t.Fatalf("after recovery: %+v", st)
+			}
+			if h.leases.refusal != (RefusalRecord{}) {
+				t.Fatal("the refusal was not cleared")
 			}
 		})
 	}
 }
 
-func TestManagerInstanceSuperseded(t *testing.T) {
+// Every answer except a verified refusal is no answer: a running kwatch
+// stays active for the whole lease, and a new one keeps waiting.
+func TestManagerUnverifiedAnswersChangeNothing(t *testing.T) {
+	v, priv := testEnv()
+	_ = v
+	foreign := SignRefusal(Refusal{KID: "v1", LID: "lic_abcdef1234",
+		ClusterUUID: "uuid-1", Nonce: "old", Verdict: VerdictRevoked}, priv)
+	answers := map[string]struct {
+		status int
+		body   map[string]any
+	}{
+		"unsigned revoked": {403, map[string]any{"error": "revoked",
+			"unsigned": true}},
+		"replayed refusal": {403, map[string]any{"error": "revoked",
+			"unsigned": true, "verdict": foreign}},
+		"suspended without a verdict": {403,
+			map[string]any{"error": "suspended"}},
+		"superseded":     {409, map[string]any{"error": "instance_superseded"}},
+		"proof mismatch": {403, map[string]any{"error": "cluster_proof_mismatch"}},
+		"proxy page":     {200, map[string]any{"html": "login"}},
+		"not found":      {404, map[string]any{}},
+		"down":           {503, map[string]any{}},
+		"rate limited":   {429, map[string]any{"error": "rate_limited"}},
+	}
+	for name, a := range answers {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			answer := func(string) (int, map[string]any, map[string]string) {
+				body := map[string]any{}
+				for k, v := range a.body {
+					body[k] = v
+				}
+				return a.status, body, nil
+			}
+			h.worker.set(answer)
+			h.run()
+			if st := h.m.Status(); st.State != StatePending {
+				t.Fatalf("before activation: %+v", st)
+			}
+			h.worker.set(nil)
+			h.m.cycle(context.Background())
+			h.worker.set(answer)
+			h.clock.Advance(48 * time.Hour)
+			h.m.cycle(context.Background())
+			if st := h.m.Status(); st.State != StateActive {
+				t.Fatalf("while running: %+v", st)
+			}
+			if n := h.worker.count("/license/activate"); n > 2 {
+				t.Fatalf("activations = %d: took the binding back", n)
+			}
+		})
+	}
+}
+
+// refuse makes every answer a signed refusal.
+func (h *harness) refuse(verdict Verdict) {
+	h.worker.set(func(string) (int, map[string]any, map[string]string) {
+		return 403, map[string]any{"error": string(verdict)}, nil
+	})
+}
+
+// A verified refusal gives a running kwatch 7 days, counted once: neither
+// a restart, a lost lease renewal, another verdict nor a clock set back
+// moves the deadline.
+func TestManagerRefusalNoticeSurvivesRestarts(t *testing.T) {
 	h := newHarness(t)
+	ctx := context.Background()
 	h.run()
 	h.clock.Advance(25 * time.Hour)
-	h.worker.set(func(p string) (int, map[string]any, map[string]string) {
-		if p == "/license/renew" {
-			return 409, map[string]any{"error": "instance_superseded"}, nil
+	h.refuse(VerdictReleased)
+	h.m.cycle(ctx)
+	deadline := h.clock.Now().Add(RefusalNotice)
+	check := func(when string, want State, verdict Verdict) {
+		t.Helper()
+		st := h.m.Status()
+		if st.State != want || !st.StopsAt.Equal(deadline) ||
+			st.Verdict != verdict {
+			t.Fatalf("%s: %+v", when, st)
 		}
-		return 0, nil, nil
-	})
+	}
+	check("refused", StateEnding, VerdictReleased)
+	h.clock.Advance(3 * 24 * time.Hour)
+	h.m = h.newManager(h.key)
+	h.refuse(VerdictRevoked)
+	h.run()
+	check("restarted, another verdict", StateEnding, VerdictRevoked)
+	h.clock.Advance(4*24*time.Hour - time.Minute)
+	check("last minute, after the lease and its grace", StateEnding,
+		VerdictRevoked)
+	h.clock.Advance(time.Minute)
+	check("over", StateRefused, VerdictRevoked)
+	h.clock.Advance(clockPersistEvery) // the guard is written hourly
+	check("an hour later", StateRefused, VerdictRevoked)
+	h.clock.Advance(-3 * 24 * time.Hour)
+	h.m = h.newManager(h.key)
+	h.run()
+	check("clock set back", StateRefused, VerdictRevoked)
+}
+
+// A refusal is about one key: a new key for the same license is asked
+// for at once and is not held to the old answer.
+func TestManagerRefusalOfAnOldKeyDoesNotStopANewOne(t *testing.T) {
+	h := newHarness(t)
+	h.run()
+	h.refuse(VerdictKeyReplaced)
 	h.m.cycle(context.Background())
-	if st := h.m.Status(); st.State != StateConflict {
+	h.clock.Advance(RefusalNotice)
+	if st := h.m.Status(); st.State != StateRefused {
 		t.Fatalf("status = %+v", st)
 	}
-	// Retry renews (does not re-activate and steal the binding).
-	if n := h.worker.count("/license/activate"); n != 1 {
-		t.Fatalf("activates = %d", n)
+	h.worker.set(nil)
+	_, priv := testEnv()
+	k := testKey(testNow.Add(400 * 24 * time.Hour))
+	h.m = h.newManager(SignKey(k, priv))
+	ctx := context.Background()
+	h.m.init(ctx)
+	if d := h.m.initialDelay(ctx); d != 0 {
+		t.Fatalf("the new key waits %v", d)
 	}
-	h.m.cycle(context.Background())
-	if n := h.worker.count("/license/activate"); n != 1 {
-		t.Fatalf("activates after retry = %d", n)
+	h.m.cycle(ctx)
+	if st := h.m.Status(); st.State != StateActive {
+		t.Fatalf("status = %+v", st)
 	}
 }
 
@@ -99,7 +180,7 @@ func TestManagerOfflineGraceExpiry(t *testing.T) {
 		t.Fatalf("after failures: %+v", st)
 	}
 	h.clock.Advance(5 * 24 * time.Hour)
-	if st := m.Status(); st.State != StateGrace || !st.State.ProEnabled() {
+	if st := m.Status(); st.State != StateGrace || !st.State.Watching() {
 		t.Fatalf("grace: %+v", st)
 	}
 	h.clock.Advance(3 * 24 * time.Hour)

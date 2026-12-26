@@ -11,7 +11,6 @@ import (
 	"k8s.io/client-go/util/retry"
 	"k8s.io/klog/v2"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/replica"
 	"github.com/abahmed/kwatch/internal/safego"
@@ -41,17 +40,12 @@ func openToLead(
 
 // lead serves the claimed store to standbys until endLead, and says so on
 // the Lease before anything is decided or sent. It outlives ctx: a planned
-// stop still sends its last writes. Only an edition with standbys serves.
+// stop still sends its last writes.
 func (r *replicas) lead(
 	ctx context.Context, deps *serverDeps, state *storage.Store,
 ) error {
 	if r == nil {
 		return nil
-	}
-	if !deps.has(feature.Standby) {
-		r.alone.Store(true)
-		r.watch.lead("", state.Epoch())
-		return r.announce(ctx, deps)
 	}
 	source, err := state.NewSource(storage.StreamOptions{})
 	if err != nil {
@@ -147,7 +141,6 @@ func (r *replicas) endLead() {
 		return
 	}
 	r.source.Store(nil)
-	r.alone.Store(false)
 	r.mu.Lock()
 	cancel, served := r.endServing, r.served
 	r.endServing, r.served = nil, nil

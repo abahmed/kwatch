@@ -121,8 +121,7 @@ func (w *weeklySummary) handled(now, scheduled time.Time) {
 }
 
 // channel is the provider that gets the summary: the configured one when
-// it is active, else the first. A Community edition has one provider, so
-// the choice among several is Pro's by itself.
+// it is active, else the first.
 func (w *weeklySummary) channel() (string, bool) {
 	names := w.providers()
 	if len(names) == 0 {

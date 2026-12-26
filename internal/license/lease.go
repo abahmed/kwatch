@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// Grace is how long a lease keeps working after it expires. The server
-// issues 3 day leases, so a cluster runs at most 7 days without contact.
+// Grace is how long a lease keeps working after it expires. The lease
+// alone says how long a cluster runs without contact.
 const Grace = 4 * 24 * time.Hour
 
 // Errors returned by lease verification.

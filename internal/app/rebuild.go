@@ -13,7 +13,7 @@ import (
 	"github.com/abahmed/kwatch/internal/storage"
 )
 
-// An edition change rebuilds the application in process (RunWithClock). The
+// A license that starts or stops monitoring rebuilds the application in process (RunWithClock). The
 // new generation reopens the state file and rebinds the health port that the
 // previous one just released, so the steps that touch them retry briefly on
 // the errors a slow release causes, then fail loudly.
@@ -48,19 +48,19 @@ type rebuildReason string
 
 const (
 	rebuildNone rebuildReason = ""
-	// rebuildEdition: the license changed the edition.
-	rebuildEdition rebuildReason = "edition"
+	// rebuildLicense: the license changed whether kwatch watches.
+	rebuildLicense rebuildReason = "license"
 	// rebuildLeadershipLost: the Lease was lost while the application
 	// still ran; the next generation rejoins the election.
 	rebuildLeadershipLost rebuildReason = "leadership_lost"
 )
 
 // rebuildReason is why this generation asked for a new one, if it did.
-// An edition change wins: it also changes what the next one runs.
+// A license change wins: it also changes what the next one runs.
 func (d *serverDeps) rebuildReason() rebuildReason {
 	switch {
-	case d.editionRestart.Load():
-		return rebuildEdition
+	case d.licenseRestart.Load():
+		return rebuildLicense
 	case d.leaseLost.Load():
 		return rebuildLeadershipLost
 	default:
@@ -72,7 +72,7 @@ func (d *serverDeps) rebuildReason() rebuildReason {
 // value runs the step once, which is how the first start behaves.
 type rebuildRetry struct {
 	sleep sleepFunc
-	// reason names the rebuild in logs and metrics; empty is an edition
+	// reason names the rebuild in logs and metrics; empty is a license
 	// rebuild.
 	reason rebuildReason
 }
@@ -136,7 +136,7 @@ func (r *rebuildRetry) what() string {
 	if r.rejoin() {
 		return "leadership rejoin"
 	}
-	return "edition rebuild"
+	return "license rebuild"
 }
 
 // fail reports a rebuild that gave up, so `kubectl logs --previous` of
@@ -161,14 +161,13 @@ func (r *rebuildRetry) succeed() {
 	metrics.DefaultRegistry().IncEditionRebuild("success")
 }
 
-func logRebuild(deps *serverDeps, reason rebuildReason) {
+func logRebuild(reason rebuildReason) {
 	if reason == rebuildLeadershipLost {
 		klog.InfoS("lost the state lock Lease; rejoining leader "+
 			"election in a new generation", "component", "app",
 			"reason", string(reason))
 		return
 	}
-	klog.InfoS(fmt.Sprintf("edition changed to %s, rebuilding components",
-		editionLabel(deps.edition.Load().Edition())), "component", "app",
-		"reason", string(reason))
+	klog.InfoS("license changed, rebuilding components",
+		"component", "app", "reason", string(reason))
 }

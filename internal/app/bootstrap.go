@@ -38,13 +38,6 @@ type bootstrap struct {
 	heartbeat       *heartbeat.HeartbeatMonitor
 	clock           clock.Clock
 	threadWake      *threadWake
-	// entitlements is what this installation may run, created once at
-	// startup. inactivePro names the Pro features the configuration sets
-	// that it does not run.
-	entitlements feature.Entitlements
-	inactivePro  []string
-	// notice is what the edition does not run (detectors, provider cap).
-	notice editionNotice
 	// license is the licensing wiring built from the configuration.
 	license *licenseSetup
 	// overlay is how the startup KwatchConfig turned out.
@@ -59,7 +52,7 @@ func newBootstrap(
 	ctx context.Context,
 	cfg *config.Config,
 	now func() time.Time, processStart time.Time,
-	entitlements feature.Entitlements, api *crd.StartupRetry,
+	api *crd.StartupRetry,
 ) (*bootstrap, error) {
 	clockSource := clock.Func(now)
 	clients, err := kubeclient.NewClusterClientSet(&net.Resolver{}, clockSource)
@@ -81,9 +74,6 @@ func newBootstrap(
 	if err := redact.Configure(cfg.RedactOptions()); err != nil {
 		return nil, fmt.Errorf("configure redaction: %w", err)
 	}
-	// Dropped after the overlay, so a KwatchConfig cannot enable Pro.
-	notice := newEditionNotice(entitlements, cfg)
-	cfg, inactive := applyEdition(cfg, entitlements)
 	// The overlay may change monitor and alert settings, so the snapshot
 	// and the clients that depend on it (outbound HTTP, kubelet) are built
 	// once, here.
@@ -95,19 +85,17 @@ func newBootstrap(
 	}
 	wake := &threadWake{}
 	deliveryManager, err := newDeliveryManager(
-		runtime, clients, clockSource, wake, entitlements)
+		runtime, clients, clockSource, wake)
 	if err != nil {
 		return nil, err
 	}
-	healthServer := newHealthServer(
-		runtime, clockSource, overlay.invalid, entitlements)
+	healthServer := newHealthServer(runtime, clockSource, overlay.invalid)
 	dashboardServer := newDashboardServer(
-		ctx, runtime, clients.Kubernetes, clockSource, entitlements)
+		ctx, runtime, clients.Kubernetes, clockSource)
 	dashboardServer.SetClusterNameSource(nameFrom)
 	boot := newBootstrapDeps(
 		runtime, clients, healthServer, dashboardServer, deliveryManager,
-		clockSource, wake, entitlements, inactive, notice, overlay,
-		processStart,
+		clockSource, wake, overlay, processStart,
 	)
 	boot.displayName = displayName
 	return boot, nil
@@ -132,9 +120,7 @@ func newBootstrapDeps(
 	runtime config.RuntimeConfig, clients kubeclient.ClientSet,
 	healthServer *health.HealthServer, dashboardServer *dashboard.Server,
 	deliveryManager *delivery.Manager, clockSource clock.Clock,
-	threadWake *threadWake, entitlements feature.Entitlements,
-	inactive []string, notice editionNotice, overlay overlayOutcome,
-	processStart time.Time,
+	threadWake *threadWake, overlay overlayOutcome, processStart time.Time,
 ) *bootstrap {
 	return &bootstrap{
 		runtime:         runtime,
@@ -149,7 +135,6 @@ func newBootstrapDeps(
 		heartbeat: heartbeat.NewHeartbeatMonitorWithRuntime(
 			runtime, clients.HTTP, healthServer.Ready),
 		clock: clockSource, threadWake: threadWake,
-		entitlements: entitlements, inactivePro: inactive, notice: notice,
 		license: newLicenseSetup(runtime, processStart),
 		overlay: overlay,
 	}
@@ -159,12 +144,11 @@ func newBootstrapDeps(
 func newDeliveryManager(
 	runtime config.RuntimeConfig, clients kubeclient.ClientSet,
 	clockSource clock.Clock, wake *threadWake,
-	entitlements feature.Entitlements,
 ) (*delivery.Manager, error) {
 	manager := delivery.NewManagerWithDependencies(
 		delivery.Dependencies{
 			HTTPClient: clients.HTTP, Clock: clockSource,
-			OnDelivered: wake.Notify, Entitlements: entitlements,
+			OnDelivered: wake.Notify, Entitlements: feature.ProEntitlements(),
 		},
 	)
 	if err := manager.InitRuntime(
@@ -199,73 +183,29 @@ func permissionChecks(runtime config.RuntimeConfig) []inventorykube.Access {
 	return checks
 }
 
-// newHealthServer builds the health server for the edition: /status
-// (text and JSON) and /metrics are Pro features.
+// newHealthServer builds the health server.
 func newHealthServer(
 	runtime config.RuntimeConfig, now clock.Clock, overlayInvalid bool,
-	entitlements feature.Entitlements,
 ) *health.HealthServer {
 	server := health.NewHealthServerWithClock(
 		runtime.Lifecycle().HealthCheck(), now)
 	reportOverlayHealth(server, overlayInvalid)
-	applyEditionEndpoints(server, entitlements)
-	if !feature.OrCommunity(entitlements).Limits().Metrics {
-		klog.InfoS(health.MetricsProText, "component", "health",
-			"operation", "start")
-	}
 	return server
 }
 
-// applyEditionEndpoints opens or closes the Pro endpoints of the health
-// server for e: the text /status page, its JSON format and /metrics.
-// /health is in every edition. A nil e is Community.
-func applyEditionEndpoints(
-	server *health.HealthServer, e feature.Entitlements,
-) {
-	limits := feature.OrCommunity(e).Limits()
-	if limits.StatusJSON {
-		server.AllowStatusJSON()
-	} else {
-		server.DenyStatusJSON()
-	}
-	if limits.StatusText {
-		server.AllowStatusText()
-	} else {
-		server.DenyStatusText()
-	}
-	if limits.Metrics {
-		server.AllowMetrics()
-	} else {
-		server.DenyMetrics()
-	}
-}
-
-// dashboardSSOOffMessage says why the dashboard is not served when
-// single sign-on is configured and the edition lacks it. It is logged
-// at every start, and an edition change starts the components again.
-const dashboardSSOOffMessage = "dashboard off: single sign-on needs " +
-	"Pro; renew the license or remove dashboard.auth"
-
-// newDashboardServer builds the optional dashboard server. It is Pro
-// only and off by default, so Community never opens its port. The
-// listener is opened later by the generation. The bearer token and the
+// newDashboardServer builds the optional dashboard server. It is off by
+// default. The listener is opened later by the generation. The bearer token and the
 // sign-in password come from KWATCH_DASHBOARD_TOKEN and
 // KWATCH_DASHBOARD_PASSWORD (set by the chart from its Secret).
 func newDashboardServer(
 	ctx context.Context, runtime config.RuntimeConfig,
-	client kubernetes.Interface, now clock.Clock, e feature.Entitlements,
+	client kubernetes.Interface, now clock.Clock,
 ) *dashboard.Server {
 	dc := runtime.Lifecycle().Dashboard()
-	if dc.Enabled && dc.Auth.SSOEnabled() &&
-		!feature.OrCommunity(e).Has(feature.DashboardSSO) {
-		klog.Warningf("%s: component=dashboard-server",
-			dashboardSSOOffMessage)
+	if !dc.Enabled {
 		return nil
 	}
-	if !feature.OrCommunity(e).Limits().Dashboard || !dc.Enabled {
-		return nil
-	}
-	auth, err := dashboardAuth(dc, e)
+	auth, err := dashboardAuth(dc)
 	if err != nil {
 		klog.ErrorS(err, "dashboard is not served",
 			"component", "dashboard-server")
@@ -289,11 +229,10 @@ func newDashboardServer(
 		SessionLifetime: dc.Lifetime(),
 		SignInHelp:      dc.SignInHelp,
 		Auth:            auth,
-		Edition:         string(feature.OrCommunity(e).Edition()),
-		ChangeHistory: feature.OrCommunity(e).Has(
-			feature.ChangeCorrelation),
-		MCP:   feature.OrCommunity(e).Has(feature.DashboardMCP),
-		Scope: dashboardScope(runtime.Scope(), now),
+		Edition:         "pro",
+		ChangeHistory:   true,
+		MCP:             true,
+		Scope:           dashboardScope(runtime.Scope(), now),
 		Self: dashboard.Self{
 			Namespace:  envOrKwatch("POD_NAMESPACE"),
 			Deployment: envOrKwatch(dashboardDeploymentEnv),

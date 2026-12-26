@@ -4,7 +4,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/metrics"
 )
@@ -117,8 +116,7 @@ func (p *selfProbes) lagging() bool {
 
 // newSelfAlerter wires self alerts for the session, or returns nil
 // when they are off (app.disableSelfAlerts) or nothing could send or
-// report them. Both editions run them; edits of an open message need
-// threads (Pro), so Community gets the opening and the close only.
+// report them.
 func newSelfAlerter(deps *serverDeps, store selfAlertStore) *selfAlerter {
 	app := deps.runtime.Application()
 	if app.DisableSelfAlerts || deps.healthServer == nil ||
@@ -135,7 +133,7 @@ func newSelfAlerter(deps *serverDeps, store selfAlertStore) *selfAlerter {
 		proven: probes.provenParts,
 		sink:   deps.deliveryManager, store: store,
 		now: deps.clients.Clock.Now, cluster: deps.clusterName(),
-		updates: deps.has(feature.NativeThreads)}
+		updates: true}
 }
 
 // selfAlertRun is the alerter's component run, nil when it is off.

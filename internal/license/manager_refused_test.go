@@ -14,10 +14,10 @@ func TestManagerConflictRetriesFastThenHourly(t *testing.T) {
 	if d := h.run(); d != 5*time.Minute {
 		t.Fatalf("first conflict delay = %v", d)
 	}
-	if st := h.m.Status(); st.State != StateConflict {
+	if st := h.m.Status(); st.State != StateRefused {
 		t.Fatalf("status = %+v", st)
 	}
-	since := h.m.conflictSince
+	since := h.m.refusedSince
 	if since.IsZero() {
 		t.Fatal("conflict start not recorded")
 	}
@@ -29,7 +29,7 @@ func TestManagerConflictRetriesFastThenHourly(t *testing.T) {
 		}
 	}
 	// The streak keeps its start: the state did not change, so no new log.
-	if !h.m.conflictSince.Equal(since) {
+	if !h.m.refusedSince.Equal(since) {
 		t.Fatal("conflict streak restarted")
 	}
 	h.clock.Advance(5 * time.Minute)
@@ -58,7 +58,7 @@ func TestManagerConflictEndsWhenReleased(t *testing.T) {
 	if d != 24*time.Hour {
 		t.Fatalf("delay after recovery = %v", d)
 	}
-	if !h.m.conflictSince.IsZero() {
+	if !h.m.refusedSince.IsZero() {
 		t.Fatal("conflict streak not cleared")
 	}
 }
@@ -67,7 +67,7 @@ func TestManagerConflictSurvivesNetworkBlip(t *testing.T) {
 	h := newHarness(t)
 	h.worker.bound, h.worker.cluster = true, "other-cluster"
 	h.run()
-	since := h.m.conflictSince
+	since := h.m.refusedSince
 	h.worker.set(func(string) (int, map[string]any, map[string]string) {
 		return 503, map[string]any{"error": "down"}, nil
 	})
@@ -78,7 +78,7 @@ func TestManagerConflictSurvivesNetworkBlip(t *testing.T) {
 	if d := h.m.cycle(context.Background()); d != 5*time.Minute {
 		t.Fatalf("delay = %v", d)
 	}
-	if !h.m.conflictSince.Equal(since) {
+	if !h.m.refusedSince.Equal(since) {
 		t.Fatal("a failed attempt restarted the streak")
 	}
 }

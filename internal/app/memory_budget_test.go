@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/flight"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -101,7 +100,7 @@ func TestMemoryBudgetLargeCluster(t *testing.T) {
 
 	synced := func(inventory.Kind) bool { return true }
 	registry := newDetectorRegistry(
-		synced, nil, feature.ProEntitlements(), nil)
+		synced, nil)
 	findings := detectAll(model, registry, now)
 	sampler.sample("detect")
 

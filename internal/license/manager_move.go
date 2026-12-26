@@ -109,7 +109,7 @@ func (m *Manager) performMove(
 	m.mu.Lock()
 	m.released, m.movedAt = false, m.cfg.Now()
 	m.mu.Unlock()
-	m.clearConflict()
+	m.clearRefused()
 	m.refresh(ctx)
 	if here {
 		return MoveOutcome{Result: MoveAlreadyHere}, true
@@ -118,12 +118,13 @@ func (m *Manager) performMove(
 }
 
 // holdsLease reports whether this cluster already has a good lease and no
-// adverse server verdict.
+// refusal.
 func (m *Manager) holdsLease(b Binding) bool {
 	m.mu.Lock()
-	lease, verdict := m.lease, m.verdict
+	lease := m.lease
+	refused := m.refusalLocked(b.ClusterUUID).Verdict != VerdictNone
 	m.mu.Unlock()
-	if verdict != VerdictNone {
+	if refused {
 		return false
 	}
 	_, err := m.v.VerifyLease(lease, b, m.effective())

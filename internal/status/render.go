@@ -290,11 +290,7 @@ func (r Report) writeLicense(b *strings.Builder) {
 	}
 	line(b, "")
 	line(b, "License")
-	line(b, "  Edition: "+l.Edition)
 	line(b, "  State: "+l.State)
-	if l.Plan != "" {
-		line(b, "  Plan: "+l.Plan)
-	}
 	if l.LID != "" {
 		line(b, "  License ID: "+l.LID)
 	}
@@ -305,8 +301,8 @@ func (r Report) writeLicense(b *strings.Builder) {
 		label string
 		at    *time.Time
 	}{
-		{"Grace until", l.GraceUntil}, {"Last renewed", l.LastRenew},
-		{"Next attempt", l.NextAttempt},
+		{"Watching until", l.StopsAt}, {"Grace until", l.GraceUntil},
+		{"Last renewed", l.LastRenew}, {"Next attempt", l.NextAttempt},
 	} {
 		if f.at != nil {
 			line(b, "  "+f.label+": "+
@@ -315,8 +311,5 @@ func (r Report) writeLicense(b *strings.Builder) {
 	}
 	if l.Reason != "" {
 		line(b, "  Reason: "+l.Reason)
-	}
-	if l.Hint != "" {
-		line(b, "  "+l.Hint)
 	}
 }
