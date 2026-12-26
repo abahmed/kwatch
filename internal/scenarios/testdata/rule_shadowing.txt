@@ -133,6 +133,7 @@ called-service-backend-changed > rollout  1 1 0 0.27
 called-service-backends-failing > calls-unserved-port  1 6 0 0.01
 called-service-backends-failing > scheduler-capacity  1 0 1 -0.28 RISKY
 called-service-config-rejects > self  1 1 0 0.45
+called-service-joined > self  1 1 0 0.45
 called-service-no-endpoints > self  1 1 0 0.10
 called-service-rejects > self  1 1 0 0.60
 called-service-silent > log-names-dependency  1 1 0 0.16

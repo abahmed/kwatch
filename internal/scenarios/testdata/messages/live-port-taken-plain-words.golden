@@ -1,0 +1,14 @@
+13:01:15 settled
+🟠 web is failing in shop (prod-eu-1) after the 13:00 UTC release. Only change in revision 2: args unset → --port=8080 (by kubectl); pods crash-looping since. It fails with "httpd: bind: Address already in use". It runs a single replica. Fix: change args of container app in deployment/web (now --port=8080). Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 240 minutes before the change.
+🟠 web is failing in shop (prod-eu-1) after the 13:00 UTC release.
+| 🟠 **web** is failing in **shop** (**prod-eu-1**) after the 13:00 UTC release.
+| Only change in revision 2: args unset → --port=8080 (by kubectl); pods crash-looping since.
+| It fails with `httpd: bind: Address already in use`.
+| It runs a single replica.
+| Fix: change args of container app in deployment/web (now --port=8080).
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/web -n shop --to-revision=1
+| ```
+| *Proof: the previous revision ran healthy for 240 minutes before the change.*

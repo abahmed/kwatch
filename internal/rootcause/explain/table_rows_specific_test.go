@@ -265,6 +265,7 @@ func TestTableRows(t *testing.T) {
 		podSlotRowCases, unreadyCallerRowCases, reportedFaultRowCases,
 		nodeSetupRowCases, serviceChangedRowCases,
 		outsideRowCases, purposeRowCases, serverSideRowCases,
+		joinedRowCases,
 		slowRowCases}
 	tested := map[string]bool{}
 	for _, group := range groups {

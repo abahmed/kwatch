@@ -23,7 +23,7 @@ var specificLeads = []specificLead{
 	{createdLead, false}, {volumeHeldLead, true}, {provisionerLead, true},
 	{finalizerLead, true}, {attachmentLead, true},
 	{removedDependencyLead, true}, {removalLead, true},
-	{targetPortLead, true},
+	{targetPortLead, true}, {joinedLead, true},
 }
 
 func leadText(f caseFacts) string {

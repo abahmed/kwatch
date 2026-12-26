@@ -251,6 +251,7 @@ no-win rule/called-service-backends-not-ready
 no-negative rule/called-service-backends-not-ready
 no-negative rule/called-service-changed
 no-negative rule/called-service-config-rejects
+no-negative rule/called-service-joined
 no-negative rule/called-service-rejects
 no-negative rule/called-service-silent
 no-negative rule/claim-no-storage-class

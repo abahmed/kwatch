@@ -156,17 +156,26 @@ func containerFails(p *Incident) bool {
 	return false
 }
 
-// unsaidFindings drops, from the "entity=reason" pairs of a cause, that
-// the root's release restarts more when p says so already (restated).
+// repeatable are findings of the root that may only count what p says of
+// it already, though they come later.
+var repeatable = []string{
+	reasons.ReleaseRegression, reasons.CronJobNoRecentSuccess,
+}
+
+// unsaidFindings drops, from the "entity=reason" pairs of a cause, the
+// root's repeatable findings that p says already (restated).
 func (p *Incident) unsaidFindings(pairs []string) []string {
-	said := p.Root.String() + "=" + reasons.ReleaseRegression
-	if !slices.Contains(pairs, said) ||
-		!restatedOnce(p, reasons.ReleaseRegression) {
-		return pairs
+	out := pairs
+	for _, reason := range repeatable {
+		said := p.Root.String() + "=" + reason
+		if !slices.Contains(out, said) || !restatedOnce(p, reason) {
+			continue
+		}
+		out = slices.DeleteFunc(slices.Clone(out), func(pair string) bool {
+			return pair == said
+		})
 	}
-	return slices.DeleteFunc(slices.Clone(pairs), func(pair string) bool {
-		return pair == said
-	})
+	return out
 }
 
 // causePart is the cause identity p's fingerprint reads.

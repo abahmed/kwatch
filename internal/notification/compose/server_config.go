@@ -18,7 +18,7 @@ func serverConfigCause(cause *rootcause.CauseRecord) bool {
 // pods behind service db loaded it, and api does not read it."
 func serverConfigSentences(f caseFacts) []sentence {
 	if !serverConfigCause(f.p.Cause) {
-		return lostLabelSentences(f)
+		return append(lostLabelSentences(f), joinedSentences(f)...)
 	}
 	_, service, ok := strings.Cut(string(f.p.Cause.Mode), "/")
 	if !ok {

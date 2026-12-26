@@ -1,0 +1,11 @@
+{
+  "name": "live-port-taken-plain-words",
+  "description": "A container cannot listen on a port that another container of its pod holds; its log says so in plain words.",
+  "root": "deployment/shop/web",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

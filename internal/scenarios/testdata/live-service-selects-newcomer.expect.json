@@ -1,0 +1,13 @@
+{
+  "name": "live-service-selects-newcomer",
+  "description": "A new Deployment carries the label an older Service selects and does not listen on its port; callers are refused.",
+  "root": "deployment/shop/db-admin",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "deployment/shop/db",
+    "deployment/shop/api",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

@@ -39,6 +39,11 @@ func noRecentSuccess(
 		summary = "Has not succeeded since " + since.UTC().Format(
 			time.DateOnly)
 	}
+	// The job was well until its next scheduled run: a change made
+	// between the two can be what broke it.
+	if first := timestamp(e, kube.AttrFirstUnsuccessfulRun); !first.IsZero() {
+		since = first
+	}
 	return detection.Finding{
 		Reason: reasons.CronJobNoRecentSuccess, Severity: detection.Info,
 		Health: detection.Degraded, Since: since,

@@ -57,7 +57,7 @@ var complaint = regexp.MustCompile(`(?i)\b(?:no such file or directory|` +
 	`no response|no space left on device|unavailable|giving up|` +
 	`segmentation fault|(?:unknown|unrecognized|invalid) (?:shorthand )?` +
 	`(?:flag|option|argument|command)|(?:can't|could not|couldn't) \w+)\b|` +
-	failtext.NoSuchName)
+	failtext.NoSuchName + `|` + failtext.PortTaken)
 
 // firstComplaint is the index of the first such line, or -1.
 func firstComplaint(lines []string) int {

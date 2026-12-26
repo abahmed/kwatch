@@ -39,12 +39,8 @@ func restated(p *Incident, reason string) bool {
 	if stuckReasons[reason] {
 		return causeTold(p) || failureTold(p, reason)
 	}
-	if reason == reasons.CronJobRepeatedFailure {
-		// People were told that the last run failed and why; that the
-		// next runs fail too is the same story. A higher tier still
-		// counts on its own.
-		_, told := p.rootReasons[reasons.CronJobLastRunFailed]
-		return told || hasReason(p, reasons.CronJobLastRunFailed)
+	if again, ok := scheduleRestated(p, reason); ok {
+		return again
 	}
 	if reason == reasons.ReleaseRegression {
 		return p.PreviousServes || containerFails(p)
@@ -61,6 +57,23 @@ func restated(p *Incident, reason string) bool {
 		}
 	}
 	return false
+}
+
+// scheduleRestated decides for the reasons that count a CronJob's runs;
+// ok is false for any other reason.
+func scheduleRestated(p *Incident, reason string) (again, ok bool) {
+	switch reason {
+	case reasons.CronJobRepeatedFailure:
+		// People were told that the last run failed and why; that the
+		// next runs fail too is the same story. A higher tier still
+		// counts on its own.
+		_, told := p.rootReasons[reasons.CronJobLastRunFailed]
+		return told || hasReason(p, reasons.CronJobLastRunFailed), true
+	case reasons.CronJobNoRecentSuccess:
+		// Runs that fail for a reason people were told do not succeed.
+		return failureTold(p, reason), true
+	}
+	return false, false
 }
 
 // waitingReasons only say that a pod has waited for some minutes. They
