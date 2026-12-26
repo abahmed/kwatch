@@ -1905,7 +1905,7 @@ Trivial baseline (blame the entity with the most failing findings): 51.8% right 
 | live-release-drops-allowed-label | `deployment/shop/api` | `deployment/shop/api` | high 1.00 | notify/notify | 1 (2) | pass |
 | live-readiness-command-calls-crashed-server | `deployment/shop/db` | `deployment/shop/db` | high 1.00 | notify/notify | 1 (2) | pass |
 | live-claim-made-then-deleted | `persistentvolumeclaim/shop/data` | `persistentvolumeclaim/shop/data` | high 0.90 | notify/notify | 1 (2) | pass |
-| live-service-selects-newcomer | `deployment/shop/db-admin` | `deployment/shop/db-admin` | high 0.85 | notify/notify | 1 (2) | pass |
+| live-service-selects-newcomer | `deployment/shop/db-admin` | `deployment/shop/db-admin` | high 0.85 | notify/notify | 1 (1) | pass |
 | live-port-taken-plain-words | `deployment/shop/web` | `deployment/shop/web` | high 1.00 | notify/notify | 1 (2) | pass |
 | live-cron-image-gone-told-once | `cronjob/ops/report` | `cronjob/ops/report` | high 0.90 | notify/notify | 1 (1) | pass |
 

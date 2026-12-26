@@ -40,6 +40,7 @@ func liveServiceSelectsNewcomer() scenario {
 			api := liveApp(c, "shop", "api")
 			c.after(93 * time.Second)
 			admin := liveTierApp(c, "db-admin")
+			admin.deployment.CreationTimestamp = metav1.NewTime(c.now)
 			c.create(admin.objects())
 			fresh := admin.pod(0, "n1", createdAt(c.now))
 			c.create(fresh)

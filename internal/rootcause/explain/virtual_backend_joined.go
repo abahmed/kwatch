@@ -56,6 +56,16 @@ func (v *view) joinedAndRefuses(
 	return served
 }
 
+// backendJoined reports a Service that a new workload joined, which
+// refuses the calls effect makes to it (joinedAndRefuses).
+func (v *view) backendJoined(service, effect inventory.EntityID) bool {
+	call, ok := v.clusterCallOf(effect)
+	return ok && call.service == service && slices.ContainsFunc(
+		v.ownersOfPods(service), func(id inventory.EntityID) bool {
+			return v.joinedAndRefuses(id, effect, call)
+		})
+}
+
 // failedOtherwise are words that say a call failed another way than refused.
 var failedOtherwise = regexp.MustCompile(failtext.Timeout + `|` +
 	failtext.NoRoute)
@@ -76,25 +86,36 @@ func (v *view) settledBefore(owner, newcomer inventory.EntityID) bool {
 	if len(changes) == 0 {
 		return true
 	}
+	born := v.bornAt(newcomer)
 	return v.onlyCreated(owner) && !replacedAnother(changes) &&
-		slices.ContainsFunc(v.changesOf(newcomer),
-			func(c inventory.Change) bool {
-				return c.Created &&
-					c.At.Sub(changes[len(changes)-1].At) > TemporalSlack
-			})
+		born.ok && born.t.Sub(changes[len(changes)-1].At) > TemporalSlack
 }
 
 // createdBefore reports a workload that was created, for the first time,
 // inside the causal window and before the effect began.
 func (v *view) createdBefore(id, effect inventory.EntityID) bool {
-	changes := v.changesOf(id)
-	if replacedAnother(changes) {
+	if replacedAnother(v.changesOf(id)) {
 		return false
 	}
-	start := v.startOf(effect).t
-	return slices.ContainsFunc(changes, func(c inventory.Change) bool {
-		return c.Created && !c.At.After(start.Add(TemporalSlack))
-	})
+	born := v.bornAt(id)
+	return born.ok && !born.t.Before(v.changeFrom(id)) &&
+		!born.t.After(v.startOf(effect).t.Add(TemporalSlack))
+}
+
+// bornAt is when id was created: the change kwatch saw, or the time the
+// object carries when kwatch was installed later.
+func (v *view) bornAt(id inventory.EntityID) timeValue {
+	for _, change := range v.changesOf(id) {
+		if change.Created {
+			return timeValue{t: change.At, ok: true}
+		}
+	}
+	entity, ok := v.s.Model.Entity(id)
+	if !ok {
+		return timeValue{}
+	}
+	created := attributeTime(entity, kube.AttrCreated)
+	return timeValue{t: created, ok: !created.IsZero()}
 }
 
 // declaresTarget reports a workload with a pod that declares the port
