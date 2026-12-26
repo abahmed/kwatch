@@ -1,0 +1,12 @@
+{
+  "name": "live-node-chosen-volume-refused",
+  "description": "A pod has a node chosen by the scheduler and waits for a claim whose access mode the provisioner refuses.",
+  "root": "persistentvolumeclaim/shop/shared",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1",
+    "scheduler//kube-scheduler"
+  ],
+  "tail": "10m0s"
+}

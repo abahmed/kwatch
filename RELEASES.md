@@ -8,6 +8,8 @@
 
 - **More failures told with their cause.** A crash in the program's own code, an image that is not built for the node's CPU, a seccomp profile that is not on the node, and a store that answers that it is out of memory or connections are named in the message. The creation of a database is no longer blamed for callers it refuses later. One-line channels such as ntfy show the cause too, also when two problems start at the same moment.
 
+- **A pod that waits for its volume says so.** Once the scheduler has chosen a node, a pod whose volume is not ready is no longer reported as "not looked at by the scheduler", and a claim whose volume cannot be made is told once, not again when it is still waiting two minutes later.
+
 - **A new workload caught by someone else's Service is named.** When a new Deployment carries the labels an older Service selects and does not listen on its port, part of the calls to that Service is refused. The callers' message now names the new Deployment and what to change. A program that only prints that its port is already in use has that line quoted, and a CronJob whose failure was told no longer sends a second message to say it has not succeeded since. An edit made between a CronJob's last good run and its next one stays the cause of the runs that fail after it. When a cause comes back with another object, such as a second claim for the same missing storage class, the message tells that object's own failure instead of "failing again".
 
 - **A certificate for another host is found.** When an Ingress serves a host with a certificate that is for other names, the digest says so. A certificate nothing renews that ends within three days is a notification instead of a digest line.

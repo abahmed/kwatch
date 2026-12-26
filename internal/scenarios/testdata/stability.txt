@@ -7,5 +7,5 @@ wrong_cause_told 3
 wrong_before_correct 2
 time_to_correct_p50_s 75
 time_to_correct_p95_s 255
-coverage_pct 68.673
+coverage_pct 68.7
 selective_accuracy_pct 100
