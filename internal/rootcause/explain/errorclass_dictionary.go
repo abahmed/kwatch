@@ -32,6 +32,18 @@ var configDictionary = []string{"in json at position",
 	"numberformatexception", "formatexception: input string",
 	"invalid literal for int()"}
 
+// unknownFlagClass is a program that refuses its own command line, which
+// the workload's template holds. A flag may also be read from a config
+// object, so that is not argued against.
+var unknownFlagClass = errorClass{
+	name: "a command-line flag the program does not know",
+	kind: "an unknown flag",
+	markers: []string{"unrecognized option", "unrecognized argument",
+		"unknown flag", "unknown shorthand flag",
+		"flag provided but not defined", "unknown option '-"},
+	fits: codeKinds,
+}
+
 var expiredCertificateClass = errorClass{
 	name: "an expired certificate",
 	kind: "an expired certificate",

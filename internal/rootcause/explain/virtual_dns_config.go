@@ -79,7 +79,7 @@ func (v *view) changedDNSHops(effect inventory.EntityID) []hop {
 // or not.
 func (v *view) dnsConfigObjects() []inventory.EntityID {
 	out := append([]inventory.EntityID(nil), kube.DNSServices(v.s.Model)...)
-	for _, pod := range kube.DNSServerPods(v.s.Model) {
+	for _, pod := range v.dnsServers() {
 		for _, id := range v.s.Model.Related(pod, inventory.References,
 			inventory.Outgoing) {
 			if id.Kind == kube.KindConfigMap {

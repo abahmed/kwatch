@@ -90,27 +90,40 @@ func (v *view) agentHops(pod inventory.EntityID) []hop {
 	var out []hop
 	for _, node := range v.s.Model.Related(pod, inventory.RunsOn,
 		inventory.Outgoing) {
-		for _, other := range v.s.Model.Related(node, inventory.RunsOn,
-			inventory.Incoming) {
-			if other == pod || !v.nodeAgent(other, own) ||
-				!v.agentDown(other) {
-				continue
+		for _, agent := range v.servingAgents(node) {
+			// An agent does not explain the pods of its own workload.
+			if agent.set != own && v.agentDown(agent.pod) {
+				out = append(out, hop{link: LinkNodeAgent, to: agent.pod})
 			}
-			out = append(out, hop{link: LinkNodeAgent, to: other})
 		}
 	}
 	return append(out, v.absentAgentHops(pod)...)
 }
 
-// nodeAgent reports a pod of a DaemonSet other than the failing pod's
-// own workload that serves its node: any DaemonSet of kube-system, or a
-// DaemonSet of another namespace that runs on every node of its kind.
-func (v *view) nodeAgent(pod, own inventory.EntityID) bool {
-	top := rootcause.TopOwner(v.s.Model, pod)
-	if top.Kind != kube.KindDaemonSet || top == own {
-		return false
+// nodeAgent is a pod that serves its node and the DaemonSet it is of.
+type nodeAgent struct{ pod, set inventory.EntityID }
+
+// servingAgents are the pods on node that serve it: those of any DaemonSet
+// of kube-system, or of a DaemonSet of another namespace that runs on
+// every node of its kind. They are read once per view.
+func (v *view) servingAgents(node inventory.EntityID) []nodeAgent {
+	agents, ok := v.agents[node]
+	if ok {
+		return agents
 	}
-	return pod.Namespace == "kube-system" || v.runsOnEveryNode(top, pod)
+	for _, pod := range v.s.Model.Related(node, inventory.RunsOn,
+		inventory.Incoming) {
+		top := rootcause.TopOwner(v.s.Model, pod)
+		if top.Kind == kube.KindDaemonSet && (pod.Namespace ==
+			"kube-system" || v.runsOnEveryNode(top, pod)) {
+			agents = append(agents, nodeAgent{pod: pod, set: top})
+		}
+	}
+	if v.agents == nil {
+		v.agents = map[inventory.EntityID][]nodeAgent{}
+	}
+	v.agents[node] = agents
+	return agents
 }
 
 // runsOnEveryNode reports a DaemonSet with a pod on each of at least

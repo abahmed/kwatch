@@ -31,18 +31,18 @@ func (c *Collector) CollectRollup(
 			rest = append(rest, d)
 		}
 	}
-	if len(announcements) < rollupMin {
-		return decisions, false
-	}
 	c.holdCoveredPages(announcements)
+	if len(announcements) < rollupMin {
+		return append(announcements, rest...), false
+	}
 	msg := c.env.Messages.Rollup(announcements, now)
 	c.sendListing(ctx, now, announcements, msg, false)
 	return rest, true
 }
 
-// holdCoveredPages lets only the first page-tier member of a roll-up
+// holdCoveredPages lets only the first page-tier problem of one tick
 // page: its page stands for the problems found at the same time. The
-// others notify, in this roll-up and in their later messages, and page
+// others notify, in the roll-up or their own messages, and page
 // again only if they outlast the hold of a repeated page.
 func (c *Collector) holdCoveredPages(announcements []incident.Decision) {
 	// One page stands for the problems of its own namespace; a page of

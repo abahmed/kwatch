@@ -163,6 +163,7 @@ ImageVolumeMountFailed
 IngressBackendNotFound
 IngressBackendPortMissing
 IngressClassMissing
+IngressTLSNameMismatch
 IngressTLSSecretMissing
 InitContainerError
 InitContainerRestartPolicyForbidden
@@ -395,3 +396,4 @@ KubeProxyFailing
 # A setting that names a port its Service lacks, or a Service that does
 # not exist where another workload's same setting names one that does.
 ServiceAddressWrong
+TLSCertExpiring

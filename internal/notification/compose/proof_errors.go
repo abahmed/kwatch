@@ -17,15 +17,15 @@ func errorSentences(f caseFacts) []sentence {
 	}
 	said := errorSaid(f)
 	switch {
+	case ownLogCause(f.p.Cause) && onlyWaits(said):
+		// The kubelet only repeats that it waits; the cause was read
+		// from what it said before.
+		return ownLogSentences(f, "")
 	case missingImage.MatchString(said) && !blamesAnother(f):
 		return []sentence{{part: partProof, weight: weightError,
 			text: missingImageText(said)}}
 	case pullNoise.MatchString(said):
-		if !strings.Contains(leadText(f), " pull") {
-			return []sentence{{part: partProof, weight: weightError,
-				text: pullSentence(f)}}
-		}
-		if answer := unsaidAnswer(f, said); answer != nil {
+		if answer := pullAnswer(f, said); answer != nil {
 			return answer
 		}
 	case said != "" && quotedElsewhere(f, said):
@@ -51,6 +51,22 @@ func errorSentences(f caseFacts) []sentence {
 			text: "Its last output was " + quoted(last) + "."}}
 	}
 	return nil
+}
+
+// pullAnswer says that the image cannot be pulled, or what the registry
+// answered when the lead says that already.
+func pullAnswer(f caseFacts, said string) []sentence {
+	if !strings.Contains(leadText(f), " pull") {
+		return []sentence{{part: partProof, weight: weightError,
+			text: pullSentence(f)}}
+	}
+	return unsaidAnswer(f, said)
+}
+
+// onlyWaits reports a kubelet note that says it waits before the next
+// try, and nothing about why.
+func onlyWaits(said string) bool {
+	return pullNoise.MatchString(said) || restartNoise.MatchString(said)
 }
 
 // errorSaid is the failure's own error line, empty when it is the

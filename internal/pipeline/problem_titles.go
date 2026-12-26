@@ -34,7 +34,11 @@ func (a *announcer) problemSteps(
 	p incident.Incident, now time.Time,
 ) []incident.FixStep {
 	d := incident.Decision{Incident: p, Action: incident.Update}
-	return FixSteps(a.messages.Write(d, now))
+	// Steps carry no dashboard link, and asking for its address can wait
+	// for the first list of the routes, which only this loop applies.
+	w := a.messages
+	w.Dashboard = nil
+	return FixSteps(w.Write(d, now))
 }
 
 // problemTitle is the composer's problem title of p, bounded and uncut.

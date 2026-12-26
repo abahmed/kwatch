@@ -20,6 +20,11 @@ const DefaultCertWindow = 14 * 24 * time.Hour
 // changing.
 const certRecheck = time.Hour
 
+// certUrgentWindow is how long before its end a certificate that nothing
+// renews can no longer wait for the digest: what serves it breaks within
+// days, and a digest may be read after that.
+const certUrgentWindow = 3 * 24 * time.Hour
+
 // certManagerGroup is the API group of cert-manager's Certificate.
 const certManagerGroup = "cert-manager.io"
 
@@ -58,12 +63,21 @@ func (c Certificate) expiring(
 		return nil
 	}
 	return []detection.Finding{{
-		Reason: reasons.TLSCertExpiring, Severity: detection.Info,
+		Reason: reasons.TLSCertExpiring, Severity: expiringSeverity(remaining),
 		Summary: "Has a certificate that expires on " +
 			notAfter.UTC().Format("2006-01-02") + " (" +
 			dayCount(notAfter.Sub(ctx.Now)) + ") and " + why,
 		Evidence: certificateUsers(ctx, e),
 	}}
+}
+
+// expiringSeverity is Info, which waits for the digest, until the
+// certificate ends within certUrgentWindow.
+func expiringSeverity(remaining time.Duration) detection.Severity {
+	if remaining <= certUrgentWindow {
+		return detection.Warning
+	}
+	return detection.Info
 }
 
 // dayCount is the days left, rounded up: "1 day", "12 days".

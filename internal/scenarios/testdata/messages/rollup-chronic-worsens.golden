@@ -1,6 +1,6 @@
 10:02:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. api and worker in shop keep crashing: "panic: connection refused". Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: api in shop and worker in shop.
+🟠 kwatch (prod-eu-1) found two new problems: api and worker in shop keep crashing: "panic: connection refused".
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

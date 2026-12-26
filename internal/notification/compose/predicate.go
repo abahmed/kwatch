@@ -299,8 +299,12 @@ var pluralVerbs = map[string]string{
 // says "only" reads badly after "now", so "now has only 1 of 3
 // replicas ready" is written "now has 1 of 3 replicas ready". A state
 // that counts time puts "now" last: "has not been ready for three
-// minutes now", never "now has not been ready".
+// minutes now", never "now has not been ready". A state that names when
+// it began ("since 12:28 UTC") already says it still holds.
 func nowState(state string) string {
+	if strings.Contains(state, " since ") {
+		return state
+	}
 	if strings.HasPrefix(state, "has been ") ||
 		strings.HasPrefix(state, "has not been ") {
 		return state + " now"

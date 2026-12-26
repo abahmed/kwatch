@@ -16,6 +16,7 @@ func configExposureScenarios() []scenario {
 		configEditBesideRelease(true),
 		configEditBesideRelease(false), secretEditedHoursEarlierOwnCrash(),
 		configEditUndoneStillCrashes(), tieSettledByLog(),
+		configEditBesideRefusedFlag(),
 	}
 }
 
@@ -261,10 +262,33 @@ func configEditBesideRelease(badRelease bool) scenario {
 			"three seconds before a release with a harmless new flag."
 		e.Root = "configmap/shop/theme"
 	}
-	return scenario{expect: e, build: buildConfigEditBeforeRelease}
+	return scenario{expect: e, build: configEditBeforeRelease("")}
 }
 
-func buildConfigEditBeforeRelease(c *cluster) {
+// configEditBesideRefusedFlag is configEditBesideRelease with a program
+// that says it does not know the flag: that settles it on the release.
+func configEditBesideRefusedFlag() scenario {
+	return scenario{
+		expect: expectation{
+			Name: "config-edit-seconds-before-refused-flag",
+			Description: "A harmless ConfigMap edit lands three seconds " +
+				"before a release whose new flag the program refuses.",
+			Root: "deployment/shop/web", Tier: "notify", MaxMessages: 1,
+			MustNotBlame: []string{"node//n1", "zone//zone-a",
+				"configmap/shop/theme"},
+		},
+		build: configEditBeforeRelease(
+			"web: unrecognized option '--live-theme'"),
+	}
+}
+
+// configEditBeforeRelease edits a ConfigMap, releases a new flag, and
+// crashes the new pod with message.
+func configEditBeforeRelease(message string) func(c *cluster) {
+	return func(c *cluster) { buildConfigEditBeforeRelease(c, message) }
+}
+
+func buildConfigEditBeforeRelease(c *cluster, message string) {
 	theme := configMap(c, "shop", "theme", map[string]string{"COLOR": "blue"})
 	w := c.deployment("shop", "web", "registry.example.com/web:1.0", 1)
 	configTemplate(w, func(spec *corev1.PodSpec) {
@@ -293,7 +317,7 @@ func buildConfigEditBeforeRelease(c *cluster) {
 	for restarts := int32(1); restarts <= 6; restarts++ {
 		c.after(time.Duration(restarts*restarts) * 6 * time.Second)
 		c.update(w.pod(0, "n1", startedNow,
-			crashLoop(1, "Error", "", restarts)))
+			crashLoop(1, "Error", message, restarts)))
 	}
 	c.after(5 * time.Minute)
 }

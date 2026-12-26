@@ -11,14 +11,16 @@ import (
 // ownStateKnown reports a message that already tells what is wrong
 // with the failing object itself: its lead says the kubelet keeps
 // killing it for a failing liveness check or names the setting that
-// holds a wrong address, a readiness gate holds its
-// pods out of service (gateSentences), or the numbers of the quota or
-// limit range that refuses its pods are told (refusalSentences). A
-// "Cause not found yet" sentence would read as if nothing were known, so
-// checkedSentences leave it out and the known kill or condition leads.
+// holds a wrong address, its image lacks the command it runs, a
+// readiness gate holds its pods out of service (gateSentences), or the
+// numbers of the quota or limit range that refuses its pods are told
+// (refusalSentences). A "Cause not found yet" sentence would read as if
+// nothing were known, so checkedSentences leave it out and the known
+// kill or condition leads.
 func ownStateKnown(f caseFacts) bool {
 	if f.ok && (f.lead.Reason == reasons.LivenessKilled ||
-		f.lead.Reason == reasons.ServiceAddressWrong) {
+		f.lead.Reason == reasons.ServiceAddressWrong ||
+		cannotRunCommand(f)) {
 		return true
 	}
 	gates, _ := unmetGates(f.members)

@@ -119,3 +119,19 @@ func TestOwnLogTellsTheKubeletAnswerAsAnError(t *testing.T) {
 		t.Fatalf("sentences = %+v", got)
 	}
 }
+
+// Between two pulls the kubelet only says that it waits; the message
+// still says why the image cannot be pulled.
+func TestOwnLogCauseSurvivesTheBackOffNote(t *testing.T) {
+	f := ownCauseFacts(string(explain.ModeOwnImagePlatform))
+	f.p.Cause.SharedError = ""
+	f.lead = detection.Finding{Evidence: []detection.Evidence{{
+		Label: detection.EvidenceError,
+		Value: `Back-off pulling image "r.example/api:9"`,
+	}}}
+	got := errorSentences(f)
+	want := "Likely cause: an image that is not built for this node's CPU."
+	if len(got) != 1 || got[0].text != want {
+		t.Fatalf("sentences = %+v", got)
+	}
+}

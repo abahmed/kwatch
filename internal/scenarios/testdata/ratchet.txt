@@ -25,7 +25,7 @@ adv-forbidden-partner-api self
 adv-hpa-max-throttled found-high
 adv-init-wait-selector-edited found-high
 adv-lookalike-redis self
-adv-netpol-unrelated-crash self
+adv-netpol-unrelated-crash found-likely
 adv-node-blip-then-bad-rollout found-high
 adv-node-lost-and-app-crash found-high,found-high
 adv-oom-two-victims self,found-likely
@@ -143,7 +143,7 @@ certificate-peer-expired-not-our-mounted-secret found-high
 chain-capped-at-three-steps found-high,found-likely
 chain-postgres-api-ingress found-high
 chain-timeline-line found-high
-chain-wrong-time-order found-high,found-high
+chain-wrong-time-order found-likely,found-high
 change-blast-overlap found-high
 change-blast-overlap-two-of-five-pods found-high
 chaos-experiment-breaks-pod found-high
@@ -181,6 +181,7 @@ command-not-found-exit self
 config-breaks-image-runs-elsewhere found-high
 config-change-long-crash-loop found-high
 config-edit-seconds-before-bad-release found-likely
+config-edit-seconds-before-refused-flag found-high
 config-edit-undone-still-crashes self
 config-edited-new-pods-fail found-high
 config-edited-plain-mount found-high
@@ -283,12 +284,12 @@ dependency-host-from-configmap found-high
 dependency-host-in-credential-key self
 dependency-probe-certificate-expired found-high
 dependency-probe-no-route found-high
-dependency-probe-slow-app-crashes self
+dependency-probe-slow-app-crashes found-likely
 dependency-probe-slow-callers-time-out found-high
 dependency-probe-slow-one-node found-possible
 dependency-probe-untrusted-callers-reject found-high
 dependency-probe-untrusted-refusal-answers self
-dependency-probe-up-app-crashes self
+dependency-probe-up-app-crashes found-likely
 dependency-refuses-connections found-high
 deployment-crashing-then-deleted unknown
 deployment-paused-no-edit quiet
@@ -797,9 +798,9 @@ pod-stuck-terminating-finalizer found-high
 pod-terminating-node-lost found-high
 pods-bound-to-node-that-no-longer-exists found-high
 pods-wait-for-the-node-that-is-down found-high
-policy-applied-before-startup-panic self
+policy-applied-before-startup-panic found-likely
 policy-blocks-call-by-address found-high
-policy-created-before-code-crash self
+policy-created-before-code-crash found-likely
 policy-second-allow-callee-crashing found-high
 pool-boot-broken self
 pool-boot-quiet quiet

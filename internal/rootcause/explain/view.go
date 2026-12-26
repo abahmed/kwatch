@@ -97,10 +97,12 @@ type view struct {
 	blast map[inventory.EntityID]map[inventory.EntityID]bool
 	// failing memoises failingPodSet; nil until computed.
 	failingPods map[inventory.EntityID]bool
-	// onsets memoises groupOnset per failure unit, and anchored lists
-	// the failures of each anchor; both nil until computed.
-	onsets   map[inventory.EntityID]timeValue
-	anchored map[inventory.EntityID][]inventory.EntityID
+	// onsets memoises groupOnset per failure unit, and anchorOnsets when
+	// each mode began at each anchor; both nil until computed.
+	onsets       map[inventory.EntityID]timeValue
+	anchorOnsets map[inventory.EntityID]map[detection.Mode]time.Time
+	// agents memoises servingAgents per node.
+	agents map[inventory.EntityID][]nodeAgent
 	// history memoises historyFrom; zero until computed.
 	history time.Time
 	// exposures memoises exposureFrom per ConfigMap or Secret.

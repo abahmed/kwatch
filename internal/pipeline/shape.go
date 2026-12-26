@@ -26,5 +26,7 @@ func (a *announcer) withReplicas(d incident.Decision) incident.Decision {
 		return d
 	}
 	d.Facts.Replicas = incident.ReplicaCountOf(a.history, d.Incident)
+	d.Facts.Worked = incident.WorkedBefore(a.history, d.Incident,
+		d.Facts.Changes)
 	return d
 }

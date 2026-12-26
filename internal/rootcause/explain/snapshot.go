@@ -21,6 +21,9 @@ type Snapshot struct {
 	// Findings holds the active findings of each entity. Every entity
 	// with a Failing or Degraded finding is a failure to explain.
 	Findings map[inventory.EntityID][]detection.Finding
+	// crowd holds the failures the Solver leaves out of a solve because
+	// others say the same (crowd.go).
+	crowd crowd
 	// Links resolves links computed at read time, such as selects and
 	// managed-by. Nil means only stored relations are followed.
 	Links LinkReader

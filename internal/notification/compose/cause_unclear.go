@@ -69,7 +69,7 @@ func checkedSentences(f caseFacts) []sentence {
 		onlyAdvisory(f.members) || p.LeftoverObjects() >= 2 {
 		return nil
 	}
-	recent := recentChangeSentence(f)
+	recent := append(exitSentences(f), recentChangeSentence(f)...)
 	if !checkedSaysMore(f) {
 		return recent
 	}
@@ -80,7 +80,7 @@ func checkedSentences(f caseFacts) []sentence {
 		return recent
 	}
 	next := "."
-	if lookAtTheApp(f, len(recent) > 0) {
+	if lookAtTheApp(f, len(recentChangeSentence(f)) > 0) {
 		subject := "the app"
 		if f.ok {
 			subject = helperSubject(f.lead.Summary)

@@ -1,6 +1,6 @@
 10:02:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. Disruption budget cart-max in shop is failing: pods are selected by more than one disruption budget. Disruption budget cart-min in shop is failing: pods are selected by more than one disruption budget. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: disruption budget cart-max in shop and disruption budget cart-min in shop.
+🟠 kwatch (prod-eu-1) found two new problems: Disruption budget cart-max in shop is failing: pods are selected by more than one disruption budget. Disruption budget cart-min in shop is failing: pods are selected by more than one disruption budget.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

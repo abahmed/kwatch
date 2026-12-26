@@ -13,7 +13,7 @@ import (
 // snapshot.
 func Explain(s Snapshot) Explanation {
 	v := newView(s)
-	every := failures(s.Findings)
+	every := s.crowd.without(failures(s.Findings))
 	graph := v.chainGraph(every)
 	all := focused(every, s.Focus)
 	if s.Focus != nil {

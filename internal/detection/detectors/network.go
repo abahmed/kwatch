@@ -197,6 +197,7 @@ func (Ingress) Detect(
 	out = append(out, ingressBackends(ctx, e)...)
 	out = append(out, ingressBackendPorts(ctx, e)...)
 	out = append(out, ingressTLSSecrets(ctx, e)...)
+	out = append(out, ingressTLSNames(ctx, e)...)
 	return append(out, ingressClass(ctx, e)...)
 }
 

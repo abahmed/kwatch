@@ -1,6 +1,6 @@
 10:06:25 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. db in media was scaled to 0 replicas at 10:05 UTC, so calls to it fail. db in shop was scaled to 0 replicas at 10:05 UTC, so calls to it fail. Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: db in media and db in shop.
+🟠 kwatch (prod-eu-1) found two new problems: db in media was scaled to 0 replicas at 10:05 UTC, so calls to it fail. db in shop was scaled to 0 replicas at 10:05 UTC, so calls to it fail.
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

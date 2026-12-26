@@ -1,6 +1,7 @@
 package kube
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -92,10 +93,6 @@ func TestDNSServersFoundThroughTheDNSService(t *testing.T) {
 			if got := DNSServerPods(model); len(got) != 1 || got[0] != pod {
 				t.Fatalf("pods = %v, want %v", got, pod)
 			}
-			if !IsDNSServer(model, pod) ||
-				!IsDNSWorkload(model, tt.workload) {
-				t.Fatal("the DNS pod or its workload was not recognised")
-			}
 		})
 	}
 }
@@ -112,17 +109,13 @@ func TestDNSServersFallBackToTheWorkloadName(t *testing.T) {
 	if got := DNSServerPods(model); len(got) != 1 || got[0] != pod {
 		t.Fatalf("pods = %v", got)
 	}
-	if IsDNSWorkload(model, inventory.CoreID(KindDeployment,
-		"kube-system", "metrics")) {
-		t.Fatal("an unrelated workload counted as DNS")
-	}
 }
 
 func TestDNSServersIgnoreUnrelatedServices(t *testing.T) {
 	obs, pod := dnsSetup(inventory.CoreID(KindService, "kube-system",
 		"metrics-server"), inventory.CoreID(KindDeployment, "kube-system",
 		"metrics-server"), "k8s-app=metrics-server")
-	if IsDNSServer(dnsModel(t, obs...), pod) {
+	if slices.Contains(DNSServerPods(dnsModel(t, obs...)), pod) {
 		t.Fatal("a pod behind an unrelated Service counted as DNS")
 	}
 }

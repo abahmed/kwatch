@@ -126,6 +126,7 @@ func setPortMatchAttributes(attrs map[string]inventory.Value, obj any) {
 		set(AttrServicePortSpecs, servicePortSpecs(o))
 	case *networkingv1.Ingress:
 		set(AttrIngressBackendPorts, ingressBackendPorts(o))
+		set(AttrIngressTLSHosts, ingressTLSHosts(o))
 	case *corev1.Pod:
 		set(AttrPodPorts, podPorts(o))
 	}

@@ -85,6 +85,12 @@ func (d Digester) HashSecretData(obj any) (any, error) {
 		secret.Annotations[certExpiryAnnotation] =
 			notAfter.Format(time.RFC3339)
 	}
+	if names := certificateNames(cert); names != "" {
+		if secret.Annotations == nil {
+			secret.Annotations = map[string]string{}
+		}
+		secret.Annotations[certNamesAnnotation] = names
+	}
 	for key, value := range secret.Data {
 		secret.Data[key] = []byte(d.digest(value))
 	}
@@ -167,6 +173,9 @@ func (s SecretSchema) Describe(obj any) (Description, bool) {
 		if notAfter, err := time.Parse(time.RFC3339, raw); err == nil {
 			attrs[AttrCertExpiry] = inventory.Time(notAfter)
 		}
+	}
+	if names := secret.Annotations[certNamesAnnotation]; names != "" {
+		attrs[AttrCertNames] = inventory.Text(names)
 	}
 	return Description{
 		ID: objectID(KindSecret, secret), UID: string(secret.UID),

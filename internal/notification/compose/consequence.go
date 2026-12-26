@@ -96,6 +96,9 @@ func impactGroups(
 	for _, id := range f.p.Impact {
 		switch {
 		case id == subject || id == f.p.Root:
+		case id.Kind != kube.KindService && id.Kind != kube.KindIngress &&
+			!incident.IsWorkload(id.Kind):
+			// A pod or container: one incident can hold thousands.
 		case onlyFailsRequests(f, id):
 			// It serves; the gateway sentence says what it answers.
 		case f.ok && strings.Contains(f.lead.Summary, " "+id.Name+" "):

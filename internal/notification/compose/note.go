@@ -54,6 +54,7 @@ type caseFacts struct {
 	// Community.
 	gathered  map[string]bool
 	confirmed string
+	worked    map[inventory.EntityID]bool // incident.WorkedBefore
 	// rootUnseen is set when the check that reads the root itself came
 	// back absent: a proof then cannot confirm the cause.
 	rootUnseen bool
@@ -99,8 +100,8 @@ func gatherFacts(d incident.Decision, now time.Time, fix *inventory.Change,
 		window: d.Facts.Window, wake: d.Facts.Wake,
 		causeState: d.Facts.Cause, reach: d.Facts.Reach,
 		replicas: d.Facts.Replicas, release: d.Facts.Release,
-		claimQuota: d.Facts.ClaimQuota,
-		gathered:   incident.GatheredChecks(d.Facts.Report)}
+		claimQuota: d.Facts.ClaimQuota, worked: d.Facts.Worked,
+		gathered: incident.GatheredChecks(d.Facts.Report)}
 	if c := d.Facts.Correlation; c != nil {
 		f.confirmed = c.Confirmed
 	}

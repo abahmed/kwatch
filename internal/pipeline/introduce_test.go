@@ -41,16 +41,17 @@ func newIntroRig(t *testing.T) *introRig {
 				Namespace: "shop", Name: name}, PagedKnown: true}
 	}
 	r.e.deps.Incidents.Restore([]incident.Record{mk("a", "service-a"),
-		mk("b", "api")}, time.Time{})
+		mk("b", "api"), mk("c", "web")}, time.Time{})
 	return r
 }
 
-// rollUp announces both incidents in one tick: one roll-up names them.
+// rollUp announces three incidents in one tick: one roll-up names them.
 func (r *introRig) rollUp(t *testing.T) {
 	t.Helper()
 	r.e.announcer.announce(context.Background(), holdsNow,
 		[]incident.Decision{decisionOf(r.e, "a", incident.Announce),
-			decisionOf(r.e, "b", incident.Announce)})
+			decisionOf(r.e, "b", incident.Announce),
+			decisionOf(r.e, "c", incident.Announce)})
 	require.NotEmpty(t, r.sent)
 	require.Equal(t, incident.Reason("roll-up"), r.sent[0].Reason)
 }
@@ -159,7 +160,8 @@ func TestRolledUpIncidentWithAKnownCauseIsNotIntroduced(t *testing.T) {
 			Score: confidence}
 		r.e.announcer.announce(context.Background(), holdsNow,
 			[]incident.Decision{known,
-				decisionOf(r.e, "b", incident.Announce)})
+				decisionOf(r.e, "b", incident.Announce),
+				decisionOf(r.e, "c", incident.Announce)})
 		r.investigate(t, "a")
 		r.e.announcer.announce(context.Background(),
 			holdsNow.Add(time.Second), nil)

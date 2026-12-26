@@ -1,6 +1,6 @@
 10:01:15 roll-up
 🟠 kwatch (prod-eu-1) found two new problems at the same time. service-a in web cannot pull its image because secret regcred does not exist. worker in web keeps crashing: "Error: config: required key QUEUE_URL is not set". Each one alerts on its own when it changes or resolves.
-🟠 kwatch (prod-eu-1) found two new problems: service-a in web and worker in web.
+🟠 kwatch (prod-eu-1) found two new problems: service-a in web cannot pull its image because secret regcred does not exist. worker in web keeps crashing: "Error: config: required key QUEUE_URL is not set".
 | 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
 |
 | **Problems**

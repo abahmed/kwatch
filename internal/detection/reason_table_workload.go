@@ -90,6 +90,8 @@ var workloadReasons = []ReasonInfo{
 	reason(reasons.CronJobNoRecentSuccess, ModeScheduleNoRecentSuccess),
 	reason(reasons.LoadBalancerSyncFailed, ModeLoadBalancerSyncFailed),
 	reason(reasons.IngressTLSSecretMissing, ModeIngressTLSSecretMissing),
+	reason(reasons.IngressTLSNameMismatch,
+		ModeIngressTLSNameMismatch).digest(),
 	reason(reasons.IngressClassMissing, ModeIngressClassMissing),
 	reason(reasons.PriorityClassMissing, ModeReferencePriorityClassMissing),
 	reason(reasons.RuntimeClassMissing, ModeReferenceRuntimeClassMissing),

@@ -30,6 +30,8 @@ const maxMergeRounds = 64
 // A Solver is not safe for concurrent use. It does no I/O.
 type Solver struct {
 	areas []solvedArea
+	// crowd is the followers of the last Solve (crowd.go).
+	crowd crowd
 	// Contained, when set, is told about each group of failures whose
 	// explanation panicked and was set aside (quarantine.go).
 	Contained func(failures []inventory.EntityID, reason any)
@@ -55,9 +57,13 @@ func NewSolver() *Solver { return &Solver{} }
 // returned. dirty lists the entities whose health, relations, notes or
 // changes moved since the last Solve. The snapshot's Focus is ignored.
 func (sv *Solver) Solve(s Snapshot, dirty []inventory.EntityID) []Area {
-	failing := idSet(failures(s.Findings))
+	every, moved := failures(s.Findings), idSet(dirty)
+	s.crowd = crowdsOf(s, every)
+	follow := s.crowd.followedBy(sv.crowd, moved)
+	sv.crowd = s.crowd
+	failing := idSet(s.crowd.without(every))
 	focus := map[inventory.EntityID]bool{}
-	sv.dropStale(s.Now, idSet(dirty), failing, focus)
+	sv.dropStale(s.Now, moved, failing, focus)
 	for id := range failing {
 		if !sv.covers(id) {
 			focus[id] = true
@@ -76,10 +82,15 @@ func (sv *Solver) Solve(s Snapshot, dirty []inventory.EntityID) []Area {
 	}
 	fresh = append(fresh, solvedAreas(Explanation{
 		Areas: unexplainedAreas(aside, failing, focus)})...)
-	sv.areas = append(sv.areas, fresh...)
 	out := make([]Area, 0, len(fresh))
+	for _, a := range sv.areas {
+		if area, ok := follow.movedOf(a.area); ok {
+			out = append(out, area)
+		}
+	}
+	sv.areas = append(sv.areas, fresh...)
 	for _, a := range fresh {
-		out = append(out, a.area)
+		out = append(out, follow.widen(a.area))
 	}
 	return out
 }

@@ -102,8 +102,8 @@ func TestRollupPagesEveryClusterScopedRoot(t *testing.T) {
 			Incident: incident.Incident{ID: id, Tier: incident.Page,
 				Opened: foldNow, Root: node(id)}}
 	}
-	c, sent := foldHarness(record("n1"), record("n2"))
+	c, sent := foldHarness(record("n1"), record("n2"), record("n3"))
 	c.CollectRollup(context.Background(), foldNow,
-		[]incident.Decision{announce("n1"), announce("n2")})
-	assert.Equal(t, 2, pagesIn(*sent))
+		[]incident.Decision{announce("n1"), announce("n2"), announce("n3")})
+	assert.Equal(t, 3, pagesIn(*sent))
 }

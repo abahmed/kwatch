@@ -229,20 +229,7 @@ func (v *view) quotedMissing(pod inventory.EntityID) []missingRef {
 // cause. pod depends on the answer.
 func (v *view) dnsUnwell(pod inventory.EntityID) bool {
 	v.gate(pod, kube.ClusterDNS)
-	if v.failing(kube.ClusterDNS) {
-		return true
-	}
-	for id := range v.s.Findings {
-		if v.dnsServer(id) && v.unitFailing(id) {
-			return true
-		}
-	}
-	return slices.ContainsFunc(kube.DNSServerPods(v.s.Model),
-		func(server inventory.EntityID) bool {
-			ready, known := v.s.Model.Attribute(server, kube.AttrReady)
-			isReady, _ := ready.Value.AsBool()
-			return known && !isReady
-		})
+	return v.dnsNow().unwell
 }
 
 // lookedUpHost is the host a failed name lookup names, or "".

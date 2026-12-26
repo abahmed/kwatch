@@ -21,7 +21,7 @@ func firstRolloutLead(f caseFacts) (string, bool) {
 		return "", false
 	}
 	created, ok := neverHealthySince(f, root)
-	if !ok {
+	if !ok || f.worked[root] {
 		return "", false
 	}
 	return f.leadName(root) + " has never become healthy since " +
@@ -86,6 +86,9 @@ func createdLead(f caseFacts) (string, bool) {
 		return "", false
 	}
 	workload := affectedWorkload(f)
+	if f.worked[workload] {
+		return "", false
+	}
 	return f.leadName(workload) + " has never worked since it was " +
 		"created at " + clock(change.At), true
 }

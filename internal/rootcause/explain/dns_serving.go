@@ -40,7 +40,7 @@ func (v *view) dnsServingHops(pod inventory.EntityID) []hop {
 	}
 	var out []hop
 	seen := map[inventory.EntityID]bool{}
-	for _, server := range kube.DNSServerPods(v.s.Model) {
+	for _, server := range v.dnsServers() {
 		top := rootcause.TopOwner(v.s.Model, server)
 		if top != server && !seen[top] {
 			seen[top] = true
@@ -53,7 +53,7 @@ func (v *view) dnsServingHops(pod inventory.EntityID) []hop {
 // dnsServersReady reports cluster DNS servers that all run ready, with
 // the cluster DNS itself neither unavailable nor failing its probe.
 func (v *view) dnsServersReady() bool {
-	servers := kube.DNSServerPods(v.s.Model)
+	servers := v.dnsServers()
 	if len(servers) == 0 || v.failing(kube.ClusterDNS) {
 		return false
 	}
@@ -71,7 +71,7 @@ func (v *view) dnsServersReady() bool {
 func (v *view) dnsServingModes(
 	id, effect inventory.EntityID, link LinkType,
 ) []modeHealth {
-	if link == LinkResolvesWith && kube.IsDNSWorkload(v.s.Model, id) &&
+	if link == LinkResolvesWith && v.dnsNow().workloads[id] &&
 		v.unitDNS(effect) {
 		return pseudoFailing(ModeResolution)
 	}

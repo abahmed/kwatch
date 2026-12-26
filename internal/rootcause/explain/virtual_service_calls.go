@@ -73,6 +73,8 @@ type callMemo struct {
 	meshBlocks   map[blockKey]meshBlock
 	owners       map[inventory.EntityID][]inventory.EntityID
 	addressIndex *addressIndex
+	// dns holds what is read once per view about the cluster DNS.
+	dns *dnsState
 }
 
 // callModes are the pseudo modes of what a failing pod's call depends

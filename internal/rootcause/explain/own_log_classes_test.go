@@ -37,6 +37,21 @@ func TestOwnLogModeReadsFixedSentences(t *testing.T) {
 			"shop/api": ModeOwnMissingConfig,
 		"rpc error: code = NotFound desc = failed to pull and unpack " +
 			"image \"r.example/api:9\"": ModeOwnMissingImage,
+		"rpc error: code = NotFound desc = failed to pull and unpack " +
+			"image \"r.example/api:9\": no match for platform in " +
+			"manifest: not found": ModeOwnImagePlatform,
+		"failed to generate seccomp spec opts: cannot load seccomp " +
+			"profile \"/var/lib/kubelet/seccomp/audit.json\": open " +
+			"/var/lib/kubelet/seccomp/audit.json: no such file or " +
+			"directory": ModeOwnSeccomp,
+		"panic: runtime error: invalid memory address or nil pointer " +
+			"dereference": ModeOwnCode,
+		"Exception in thread \"main\" java.lang.NullPointerException " +
+			"at Main.run(Main.java:42)": ModeOwnCode,
+		"TypeError: Cannot read properties of undefined (reading " +
+			"'id')": ModeOwnCode,
+		"AttributeError: 'NoneType' object has no attribute " +
+			"'cart'": ModeOwnCode,
 	} {
 		if got, ok := OwnLogMode(line); !ok || got != mode {
 			t.Errorf("%q: got %q (%v), want %q", line, got, ok, mode)
@@ -55,6 +70,8 @@ func TestOwnLogModeLeavesLookAlikes(t *testing.T) {
 		"rpc error: code = NotFound desc = no such order",
 		"failed to pull image \"r.example/api:9\": 401 unauthorized",
 		"java.lang.OutOfMemoryError: Java heap space",
+		"panic: dial tcp 10.0.0.5:5432: connect: connection refused",
+		"KeyError: 'DATABASE_URL'",
 		"couldn't get secret db: failed to decrypt data: no matching key",
 	} {
 		if mode, ok := OwnLogMode(line); ok {

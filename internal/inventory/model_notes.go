@@ -1,5 +1,7 @@
 package inventory
 
+import "time"
+
 // Notes and object identity: which notes belong to the object an entity
 // currently is.
 
@@ -140,6 +142,7 @@ func (m *Model) currentUID(rec *record) string {
 func (r *record) startNewObject(uid string) {
 	r.dropNotesAbout(uid, false)
 	r.health = nil
+	r.worked = time.Time{}
 }
 
 // dropNotesAbout keeps only the notes about the object with this UID (or

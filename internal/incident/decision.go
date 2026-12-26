@@ -71,6 +71,9 @@ type Facts struct {
 	// on an announcement or an update; nil when unknown or none is
 	// short (ReplicaCountOf).
 	Replicas *ReplicaCount
+	// Worked are the workloads of the incident that did work since they
+	// were created (WorkedBefore), so no message says they never did.
+	Worked map[inventory.EntityID]bool
 	// Release is what the root workload measures since its last release
 	// beside what it did before; nil when nothing rose.
 	Release *ReleaseNumbers

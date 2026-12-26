@@ -62,6 +62,7 @@ var (
 // errorClasses are tried in order: the first class that names half of
 // the failures decides.
 var errorClasses = []errorClass{
+	unknownFlagClass,
 	invalidSettingClass,
 	programDefect,
 	{name: "an API server that fails its own request",
@@ -277,19 +278,6 @@ func ErrorKind(text string) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-// LikelyCause is the class text of a line no marker names but the log
-// reader does ("credentials the server rejects"), which a message
-// words as a likely cause. It is false when a marker names the line.
-func LikelyCause(line string) (string, bool) {
-	for _, class := range errorClasses {
-		if class.describes(line) {
-			return "", false
-		}
-	}
-	class, ok := classOfLine(line)
-	return class.name, ok
 }
 
 func hasMarker(text string, markers []string) bool {

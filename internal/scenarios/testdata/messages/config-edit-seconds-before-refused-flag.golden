@@ -1,0 +1,15 @@
+10:06:24 settled
+🟠 web is failing in shop (prod-eu-1) after the 10:05 UTC release. The release changed the args to --live-theme. It fails with "web: unrecognized option '--live-theme'". Also changed before it broke: config map theme changed at 10:05 UTC. It runs a single replica. Fix: change args of container app in deployment/web (now --live-theme). Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/web -n shop --to-revision=1
+Proof: the previous revision ran healthy for 65 minutes before the change.
+🟠 web is failing in shop (prod-eu-1) after the 10:05 UTC release.
+| 🟠 **web** is failing in **shop** (**prod-eu-1**) after the 10:05 UTC release.
+| The release changed the args to --live-theme.
+| It fails with `web: unrecognized option '--live-theme'`.
+| Also changed before it broke: config map theme changed at 10:05 UTC.
+| It runs a single replica.
+| Fix: change args of container app in deployment/web (now --live-theme).
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/web -n shop --to-revision=1
+| ```
+| *Proof: the previous revision ran healthy for 65 minutes before the change.*

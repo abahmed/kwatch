@@ -8,7 +8,7 @@ called-service-backends-failing > self  18 16 25 0.07
 claim-not-usable > self  17 4 13 0.22
 webhook-rejects > self  14 26 4 0.60
 config-missing-or-changed > self  12 5 8 0.25
-self > backends-failing  12 2 27 -0.25
+self > backends-failing  11 2 25 -0.25
 external-endpoint-unreachable > self  10 12 4 0.20
 policy-blocks-call > self  10 6 4 0.55
 external-endpoint-failing > self  9 29 14 0.40
@@ -26,11 +26,11 @@ node-removed-capacity > self  7 5 20 0.15
 policy-restricts > self  7 3 6 0.20
 quota-exhausted > self  7 5 2 0.50
 rollout > backends-failing  7 2 9 0.02
+rollout > configmap-missing-or-changed  7 2 5 0.01
 autoscaling-limit > self  6 4 2 0.10
 called-service-backend-changed > self  6 7 2 0.20
 config-missing-or-changed > log-names-own-setup  6 1 5 0.16
 rbac-change > self  6 8 0 0.35
-rollout > configmap-missing-or-changed  6 1 5 0.01
 slow-cpu-throttled > self  6 0 10 0.38
 cluster-dns-servers > self  5 6 5 0.20
 controller-failing > self  5 10 0 0.18
@@ -61,6 +61,8 @@ called-service-changed > self  3 3 0 0.30
 configmap-missing-or-changed > rollout  3 1 2 0.03
 dns-config-changed > self  3 6 1 0.40
 helper-container-blocks-pod > self  3 0 0 0.40
+log-names-own-setup > backends-failing  3 0 6 -0.01 RISKY
+log-names-own-setup > self  3 2 1 0.19
 memory-limit-too-low > cluster-dns-failing  3 1 2 -0.10
 memory-limit-too-low > cluster-dns-servers  3 1 2 0.00
 mesh-policy-denies-call > self  3 0 3 0.60
@@ -92,8 +94,6 @@ dns-service-changed > self  2 4 0 0.40
 external-endpoint-unreachable > shared-failure-signature  2 0 2 0.43
 helm-release-failed > rollout  2 1 1 -0.03
 limit-range-rejects > self  2 2 0 0.75
-log-names-own-setup > backends-failing  2 0 4 -0.01 RISKY
-log-names-own-setup > self  2 2 0 0.19
 metrics-api-down > self  2 0 13 0.55
 missing-service-configured > self  2 1 1 0.45
 node-agent-absent > self  2 2 1 0.20
@@ -183,6 +183,7 @@ lease-holder-failing > self  1 0 1 0.40
 limit-range-rejects > own-change  1 1 0 0.23
 log-names-dependency > backends-failing  1 0 1 0.29
 log-names-dependency > self  1 1 0 0.19
+log-names-own-setup > policy-blocks-call  1 1 0 0.20
 memory-limit-too-low > shared-node  1 0 1 0.41
 memory-over-request > node-memory-pressure  1 1 0 0.30
 node-agent-named-by-error > shared-node  1 1 0 0.26

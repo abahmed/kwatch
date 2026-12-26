@@ -100,6 +100,7 @@ func (h *historyRecorder) stop(deadline <-chan time.Time) bool {
 func (h *historyRecorder) observed(o inventory.Observation) {
 	h.sampler.observe(o)
 	h.served(o)
+	h.worked(o)
 	if o.Kind == inventory.Noted {
 		h.unexplained.observeNote(o)
 	}
