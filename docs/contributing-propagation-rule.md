@@ -26,8 +26,7 @@ and the checks all read it from there, so no other code changes. Real example:
      proof from both sides: the object is broken, and this failure is of the
      kind that would follow. Leave it out for a cause that a detector already
      finds, and name the detector's modes in `Cause.Modes` instead.
-   - `Says` follows the cause's name in a message. `About` is the category a
-     Community message names (`compose/cause_category.go` lists them).
+   - `Says` follows the cause's name in a message.
    - `Prior` is 0.5 to 0.7 for a general cause and above for one whose proof
      names this very failure.
 2. **Use the shared vocabulary.** These are single tables; add a line there

@@ -32,7 +32,7 @@
 <p align="center">
   <b>Website:</b> <a href="https://kwatch.dev">kwatch.dev</a> ·
   <b>Docs:</b> <a href="https://docs.kwatch.dev">docs.kwatch.dev</a> ·
-  <a href="https://kwatch.dev/pro">Pro, free during early access</a> ·
+  <a href="https://app.kwatch.dev">Free during early access</a> ·
   <a href="https://discord.gg/kzJszdKmJ7">Discord</a>
 </p>
 
@@ -51,11 +51,11 @@ The image is multi-arch: `linux/amd64`, `linux/arm64`, `linux/arm/v7` and
 `linux/arm/v6`, so it runs on x86 and ARM clusters, including Raspberry Pi.
 
 One command, and it walks you through the rest: which cluster, where alerts
-should go. Run it again any time to upgrade, change settings or manage your
+should should go. Run it again any time to upgrade, change settings or manage your
 license.
 
 <p align="center">
-  <a href="https://kwatch.dev"><img src="./assets/kwatch-demo.gif" width="900" alt="kwatch demo: one-command install, Discord alerts and Pro set up, then a crashing app triggers a kwatch alert in Discord with its root cause"></a>
+  <a href="https://kwatch.dev"><img src="./assets/kwatch-demo.gif" width="900" alt="kwatch demo: one-command install, Discord alerts set up, then a crashing app triggers a kwatch alert in Discord with its root cause"></a>
 </p>
 
 ---
@@ -67,9 +67,9 @@ license.
 <td width="33%" valign="top"><b>🔕 Quiet by default</b><br>One message, then silence until something new is true.</td>
 </tr>
 <tr>
-<td valign="top"><b>🕵️ What changed</b><br>See what changed, when, and which tool did it (Pro).</td>
-<td valign="top"><b>👉 The next step</b><br>Every message ends with the command to run (Pro).</td>
-<td valign="top"><b>📣 50+ channels</b><br>Slack, Teams, PagerDuty, email, webhooks and more (one on Community, all on Pro).</td>
+<td valign="top"><b>🕵️ What changed</b><br>See what changed, when, and which tool did it.</td>
+<td valign="top"><b>👉 The next step</b><br>Every alert says what to do next, with the command when there is one.</td>
+<td valign="top"><b>📣 50+ channels</b><br>Slack, Teams, PagerDuty, email, webhooks and more.</td>
 </tr>
 </table>
 
@@ -79,8 +79,6 @@ It is 03:07. A release went out, pods (the running copies of your apps) are
 crash looping (starting, failing and restarting over and over), a Service has no
 endpoints, and two other apps fail their health checks. Every alert is true.
 None of them says why.
-
-These samples show Pro. Community says what is failing and the type of cause.
 
 kwatch sends this instead (an illustrative message):
 
@@ -151,10 +149,10 @@ More in the [glossary](https://docs.kwatch.dev/glossary) and the
   storms. kwatch waits for failures to settle, merges what belongs together
   and speaks when there is news. Successful rollouts, scaling and node
   drains never wake anyone.
-- 🕵️ **What changed (Pro).** Rollouts, config edits and image updates sit on a
+- 🕵️ **What changed.** Rollouts, config edits and image updates sit on a
   timeline with the tool or GitOps app that made them, so a message can say
   "after the 14:02 release by argocd-controller".
-- 👉 **The next step (Pro).** A message ends with the command to run: read the crash
+- 👉 **The next step.** An alert says what to do, with the command when there is one: read the crash
   log, describe the node, or roll back.
 - 📣 **50+ channels.** Slack, Microsoft Teams, Discord, PagerDuty, Opsgenie,
   email, Jira, webhooks and more. Paging tools get a stable key, so the same
@@ -163,8 +161,6 @@ More in the [glossary](https://docs.kwatch.dev/glossary) and the
 
 <details>
 <summary><b>📨 More example messages</b></summary>
-
-Samples show Pro.
 
 One node runs low on memory and starts evicting pods. Instead of one alert
 per pod, you get one message with the cause, then one when it is over.
@@ -218,7 +214,7 @@ probe is never listed:
 *Each gets its own message when it changes or resolves.*
 ```
 
-One message per problem, with its cause and the command to fix or check it.
+One message per problem, with its cause and what to do next.
 Known and low-priority problems stay quiet, and the resolve message tells you
 what happened.
 
@@ -288,8 +284,7 @@ An incident over time:
 | **Control plane** | API server, etcd, DNS, webhooks |
 | **Custom resources** | Failing conditions on CRDs |
 
-Built in, no rules to write. Community covers pod failures and NotReady
-nodes; Pro covers everything. The full list is in the
+Built in, no rules to write. The full list is in the
 [coverage guide](./docs/kubernetes-coverage.md).
 
 <sub>The chart's default `rbac.mode: least-privilege` grants read access to
@@ -308,9 +303,10 @@ installer can install without Secret access. Settings are in the
 
 ## 🚀 Install
 
-**Installer (recommended).** One command, and it walks you through it. It checks your cluster before it changes
-anything, asks where alerts should go, stores credentials in a Kubernetes
-Secret, installs kwatch and checks that it is running.
+**Installer (recommended).** One command, and it walks you through it. It
+checks your cluster before it changes anything, registers it with your email,
+asks where alerts should go, stores credentials in a Kubernetes Secret,
+installs kwatch and checks that it is running.
 
 ```bash
 bash <(curl -fsSL https://kwatch.dev/kwatch.sh)
@@ -320,82 +316,56 @@ Prefer Helm? See the [chart guide](./deploy/chart/README.md).
 
 **Requirements:** Kubernetes 1.23 or newer; on older clusters HPA, PodDisruptionBudget, CronJob and EndpointSlice checks may be unavailable.
 
-## ⭐ Editions
+## 🔑 Your license
 
-One binary, two editions. Community needs no account and no key. Pro is free
-during early access. No credit card required.
+One product with everything in it. **Free during early access, then $9 per
+cluster per month.** No credit card required.
 
-| | Community | Pro |
-| --- | --- | --- |
-| Detection | Pods: crash loops, OOM kills, Pending and unschedulable pods, image pull errors, config errors, evictions, init-container failures, liveness and startup probe failures; node NotReady | Adds node pressure and draining, readiness, rollouts, Jobs and CronJobs, PDBs, HPAs, storage, network, admission, certificates, quota, custom resources, control plane, probes and unusual events |
-| Root cause | What is failing and the type of cause ("Most likely cause: a config change.") | The exact cause (which object or change), full proof and confidence, shared-factor suspects, recent changes and the tool or GitOps app that made them, affected services, log excerpts, fix commands and the setting to change, recurrence ("This is the third time this week") |
-| Channels | 1 provider (pick with `app.communityProvider`), namespace filters and silences | All providers, routing by scope, threads, text templates, audit log |
-| Noise control | Related alerts arrive as one incident, in Community and Pro. Dedup and settling; failures already present at start are announced one by one if still failing after the startup window; announced incidents survive a restart, so their resolves are still sent | Flapping detection, startup summary, state kept on disk across restarts, changes made while kwatch was down, gap report |
-| Operations | RBAC audit, secret redaction, health (`/health`) | Heartbeat monitor (dead man's switch), Prometheus `/metrics`, severity overrides, maintenance holds, runbook links, `/status` (text and JSON), flight recorder and `replay-export` |
-| Dashboard | None | Read-only web dashboard: active and resolved issues, who was told, and an overview of the cluster and of kwatch itself (`dashboard.enabled`) |
-| Account | None | Email only |
-| Support | GitHub issues and Discussions | Dedicated support: installation help, and your feature requests and fixes come first |
+Your email registers the cluster: the installer sends you a code, you type it,
+and kwatch starts watching. kwatch needs that license to watch a cluster.
 
-Pro includes dedicated support. Go to [**Get help**](https://app.kwatch.dev/help).
-Community support is on
-[GitHub](https://github.com/abahmed/kwatch/issues).
-
-When a Pro license ends, kwatch falls back to Community. Alerts never stop.
-The authoritative list is the catalog in [`internal/feature`](./internal/feature),
-and the comparison is on [kwatch.dev/pro](https://kwatch.dev/pro).
-
-### 🔑 Get Pro
-
-1. Sign in at [app.kwatch.dev](https://app.kwatch.dev) with your email and
-   press **Get a free Pro license**. Your key appears right away.
-2. Run the installer, open its **License / Pro** menu and choose **Add or
-   replace key**.
-
-Licenses are managed only through the installer. For a non-interactive
-install, set `KWATCH_LICENSE_KEY` in the environment of the same command.
-
-- One key runs one cluster. Move it to another up to 3 times in 30 days.
-- kwatch checks its license about once a day (see
+- One license runs one cluster. Manage, move or release your clusters at
+  [app.kwatch.dev](https://app.kwatch.dev) or in the installer's **License**
+  menu.
+- For a non-interactive install, set `KWATCH_LICENSE_KEY` in the environment
+  of the same command. With Helm, set `license.existingSecret` or
+  `license.key`.
+- kwatch renews its license about once a day (see
   [what leaves my cluster](#-what-leaves-my-cluster)). If it can't reach
-  kwatch.dev, Pro keeps working for up to 7 days after the last successful
-  check, then falls back to Community. Monitoring continues.
-- The license state is in the startup log, in `/status` (Pro) and in the
-  installer's **License / Pro** menu.
+  api.kwatch.dev it keeps watching until its signed lease ends (about 60 to 90
+  days after the last contact while kwatch is free), tells your channel before
+  that ends, and starts again by itself once the license is renewed.
+- The license state is in `/health`, in `/status`, in the log and in the
+  installer's **License** menu.
 
-Details: [licensing](./docs/licensing.md).
+Need a hand? [**Get help**](https://app.kwatch.dev/help). Details:
+[licensing](./docs/licensing.md).
 
 ## 🔒 What leaves my cluster
 
 **Root cause, without your data leaving the cluster.**
 kwatch analyzes events and logs where they live.
 
-Only optional anonymous usage stats and Pro license checks reach kwatch.dev.
+Only the license check reaches kwatch.dev.
 Never cluster names, pod names, logs or events. Alerts go only to the
 channels you set up.
 
 - **Your alerts**, to the channels you configure. Secrets and tokens are
   redacted before anything is stored or sent.
-- **Usage stats, weekly (opt-out)**: an anonymous ID derived from your
-  cluster (a one-way hash that can't be traced back to it or matched to your
-  license) and the kwatch version.
-  Turn it off with `telemetry.enabled: false` or `KWATCH_TELEMETRY=false`.
-- **Pro license renewal, daily**: a hashed cluster ID, the license ID, the
-  kwatch version and the node count. Community without a key makes no
-  license calls.
+- **License renewal, daily**: a hashed cluster ID, the license ID, the kwatch
+  version and the node count.
 - **Nothing else goes to kwatch.dev.** To know when kwatch itself stops,
-  kwatch Pro can ping your own monitoring (`heartbeatMonitor.url`).
-- The license, the telemetry and the update check always verify TLS, even if
+  kwatch can ping your own monitoring (`heartbeatMonitor.url`).
+- The license and the update check always verify TLS, even if
   `app.insecureSkipTLSVerify` is set for your alert providers.
 
 Nothing from your workloads. Separately, kwatch asks the GitHub API at
 startup and then daily whether a newer release exists, and posts one notice
 per release to your channels; turn that off with
-`upgrader.disableUpdateCheck: true`. Both settings sit under `config:` in
-the chart values.
+`upgrader.disableUpdateCheck: true` under `config:` in the chart values.
 
-No internet access? Community runs fully offline; Pro needs the license
-server at least once every 7 days. See
-[air-gapped and offline clusters](./docs/air-gapped.md).
+kwatch needs to reach `api.kwatch.dev` on port 443, directly or through a proxy. See
+[restricted networks](./docs/air-gapped.md).
 
 ## ❓ FAQ
 
@@ -408,19 +378,12 @@ them.
 </details>
 
 <details>
-<summary><b>What does Pro support include?</b></summary>
-
-Community questions go to GitHub issues and Discussions. Pro includes dedicated support: installation help, and
-your feature requests and kwatch fixes come first.
-</details>
-
-<details>
 <summary><b>What access does it need?</b></summary>
 
 Read access to the resources it watches (this is set with RBAC, Kubernetes permissions). It writes only its own state lock
 Lease, its state file, and permission self-checks that are not persisted. In
 its own namespace it also gets and updates, by name and without create, the
-Secrets `kwatch-license-instance` (only when a license key is configured),
+Secrets `kwatch-license-instance` (its license identity),
 `kwatch-digest-key`, and `kwatch-state-key` (used when state encryption is
 on). It never gets `pods/exec` or `nodes/proxy`.
 
@@ -432,16 +395,10 @@ to remove Secret access, except those named Secrets.
 <details>
 <summary><b>What happens when kwatch restarts?</b></summary>
 
-With Pro, it picks up where it left off: open incidents are not announced
-again and changes made while it was down still explain failures. After a
-gap of 5 minutes or more it sends a gap report: what changed and what
-crashed while it was down, compared with before. Community saves
-only the incidents it announced that are still open, and restores them
-so their resolves are still sent; history and baselines start fresh. Any
-other failure already present is announced on its own if it is still
-failing once the two-minute startup window ends (Pro sends one startup
-summary instead), and one that recovers inside the window is never
-mentioned. See
+It picks up where it left off: open incidents are not announced again and
+changes made while it was down still explain failures. After a gap of 5
+minutes or more it sends a gap report: what changed and what crashed while it
+was down, compared with before. See
 [production operations](./docs/production-operations.md).
 </details>
 
@@ -454,13 +411,11 @@ overrides, runbook links and a message budget per channel. See the
 </details>
 
 <details>
-<summary><b>Why is Pro free?</b></summary>
+<summary><b>What does it cost?</b></summary>
 
-We want kwatch proven on real clusters before we charge anything. During
-early access, licenses renew for free, with up to 5 clusters per company
-with a work email, or 2 with a personal email. There are no payment
-details. After early access, Pro is $49 per cluster per month, announced
-in advance.
+Free during early access, then $9 per cluster per month. You are told in your
+channel and by email before the free period of a cluster ends, and you are
+never charged unless you say yes.
 </details>
 
 ## 📏 Tested like a product

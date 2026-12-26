@@ -180,7 +180,7 @@ kwatch does not learn from user feedback. It reasons from the cluster:
 
 ## Reliability
 
-- One replica with a Lease lock. This is not HA; Pro adds standby
+- One replica with a Lease lock. This is not HA; `standby.enabled` adds standby
   replicas. Without them, a restart on the same
   node, with a gap of 1 to 2 minutes, is accepted. A restart on another
   node adds the move of the `ReadWriteOnce` volume (detach, then attach:
