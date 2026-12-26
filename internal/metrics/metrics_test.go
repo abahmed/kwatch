@@ -54,8 +54,6 @@ func TestHandlerExposesStableMetricContract(t *testing.T) {
 	r.InformerHandlerPanics.Store(13)
 	r.RenderedDetailsOmitted.Store(14)
 	r.RedactedValues.Store(15)
-	r.IncTelemetryFailure("state_read")
-	r.IncTelemetryFailure("arbitrary error text")
 
 	body := scrape(t, r)
 	for _, metric := range []string{
@@ -75,8 +73,6 @@ func TestHandlerExposesStableMetricContract(t *testing.T) {
 		"kwatch_informer_handler_panics_total 13",
 		"kwatch_rendered_details_omitted_total 14",
 		"kwatch_redacted_values_total 15",
-		`kwatch_telemetry_failures_total{reason="state_read"} 1`,
-		`kwatch_telemetry_failures_total{reason="network"} 1`,
 	} {
 		if !strings.Contains(body, metric) {
 			t.Fatalf("metrics output is missing %q", metric)

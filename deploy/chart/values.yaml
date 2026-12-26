@@ -95,8 +95,8 @@ terminationGracePeriodSeconds: 60
 # server (apiServerPorts, any address because it differs per cluster), the
 # kubelet on every node (kubeletPort, for node stats, limited to
 # kubeletCIDRs when set), the cluster DNS metrics port (dnsMetricsPort, to
-# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (license and
-# telemetry), api.github.com (update check) and HTTPS alert providers. A
+# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (the
+# license), api.github.com (update check) and HTTPS alert providers. A
 # provider on any other port needs it in extraEgressPorts: the email
 # provider uses SMTP (25, 465 or 587, matching its configured port) and a
 # custom webhook may use its own port. extraEgress takes full NetworkPolicy
@@ -337,16 +337,12 @@ podLabels: {}
 # (open incidents with object names, no authentication) on that port; it is
 # off by default. Reach it with kubectl port-forward, never expose the port.
 #
-# Two outbound checks are on by default. Anonymous usage stats
-# sends an installation ID and the kwatch version at most once every 7
-# days; the update check asks the GitHub API at startup and then daily
+# The update check asks the GitHub API at startup and then daily
 # whether a newer kwatch release exists, and posts one notice per release
-# to your alert providers. Turn them off here, or in the Secret's
+# to your alert providers. Turn it off here, or in the Secret's
 # config.yaml when configSecretName is set:
 #
 #   config:
-#     telemetry:
-#       enabled: false
 #     rootcause:
 #       logLines: false   # default true: a likely cause from the last error line
 #     upgrader:

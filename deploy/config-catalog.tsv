@@ -17,7 +17,7 @@ activeProbeMonitor.http|json|[]|Monitors|JSON array of HTTP probe targets with o
 activeProbeMonitor.tcp|json|[]|Monitors|JSON array of TCP probe targets.|active|
 activeProbeMonitor.dns|json|[]|Monitors|JSON array of DNS probe targets.|active|
 upgrader.disableUpdateCheck|boolean|false|Operations|Disable the update notification.|active|
-telemetry.enabled|boolean|true|Operations|Send anonymous usage stats (at most weekly).|active|
+telemetry.enabled|boolean|empty|Compatibility|No longer used: kwatch sends no usage stats. Accepted and ignored with one log line.|deprecated|
 rootcause.logLines|boolean|true|Operations|Name a likely cause from the last error line when no other signal names one.|active|
 maintenance.enabled|boolean|true|Operations|Honor maintenance annotations while preserving cluster-level alerts.|active|
 maintenance.annotation|string|kwatch.dev/maintenance|Operations|Annotation that marks deliberate maintenance on a resource.|active|
@@ -46,11 +46,11 @@ kubelet.insecureSkipVerify|boolean|false|Security|Skip kubelet serving certifica
 watch.secrets|boolean|true|Scope|Watch Secrets (values hashed, never stored); false removes Secret RBAC and Secret-based checks report that they cannot verify.|active|
 activeProbeMonitor.autoDependencies|boolean|false|Monitors|Probe the endpoints outside the cluster that pod environments name, over TCP; a refused dependency explains its callers.|active|
 healthCheck.statusEndpoint|boolean|false|Security|Serve the read-only /status view (object names, no authentication) on the health port; off by default.|active|
-app.hideProHints|boolean|false|Operations|Remove every Pro hint from Community messages: the one Pro line on the first alert of an issue ("Pro shows which one and how to fix it, free during early access: kwatch.dev/pro") and the Pro-checks notes; the "Most likely cause: …" sentence stays.|active|
+app.hideProHints|boolean|empty|Compatibility|No longer used. Accepted and ignored with one log line.|deprecated|
 license.key|string|empty|Operations|kwatch license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Without one kwatch does not watch the cluster.|active|
-app.communityProvider|string|empty|Operations|Alert provider the Community edition keeps when several are configured; empty keeps a pager first, then chat and the rest, then email, with the name breaking a tie.|active|
+app.communityProvider|string|empty|Compatibility|No longer used: every configured provider gets the alerts. Accepted and ignored with one log line.|deprecated|
 clusterCheckins|boolean|empty|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor to learn when kwatch stops.|deprecated|heartbeatMonitor
-dashboard.enabled|boolean|false|Operations|Serve the read-only incident dashboard API on a separate listener; Off by default.|active|
+dashboard.enabled|boolean|false|Operations|Serve the read-only incident dashboard (web UI and API) on a separate listener; Off by default.|active|
 dashboard.port|integer|8061|Operations|Port for the dashboard API listener; must not equal healthCheck.port.|active|
 dashboard.tlsCertFile|string|empty|Security|Certificate file kwatch serves on the dashboard port itself (with tlsKeyFile); reloaded when it changes.|active|
 dashboard.tlsKeyFile|string|empty|Security|Key file for dashboard.tlsCertFile.|active|
@@ -100,15 +100,15 @@ observability.logs.tokenFile|string|empty|Security|Path of a mounted file holdin
 observability.logs.labels.namespace|string|empty|Scope|Stream label that holds the namespace, when kwatch cannot find it (default namespace or k8s_namespace_name).|active|
 observability.logs.labels.pod|string|empty|Scope|Stream label that holds the pod name; set together with the namespace label.|active|
 observability.logs.labels.container|string|empty|Scope|Stream label that holds the container name.|active|
-dashboard.auth.password.enabled|boolean|empty|Security|Sign in with the shared dashboard password; false (only with oidc or proxy enabled) turns it off. Default true.|active|
+dashboard.auth.password.enabled|boolean|empty|Security|Sign in with the shared dashboard password; false (only with oidc, github or proxy enabled) turns it off. Default true.|active|
 dashboard.auth.proxy.enabled|boolean|false|Security|Accept the user a trusted authenticating proxy names (needs dashboard.trustedProxies and an allow rule); off by default.|active|
-dashboard.auth.proxy.mode|string|empty|Security|assertion (a signed JWT the proxy adds; preferred) or header (a plain header; believed only from dashboard.trustedProxies).|active|
+dashboard.auth.proxy.mode|string|empty|Security|assertion (a signed JWT the proxy adds; preferred) or header (a plain header; needs single-address dashboard.trustedProxies, and a proxy that overwrites the header).|active|
 dashboard.auth.proxy.header|string|empty|Security|Header that carries the proxy's signed assertion, or in header mode the user's email.|active|
 dashboard.auth.proxy.jwksURL|string|empty|Security|Where the assertion's signing keys are published (Cloudflare Access, Google IAP); needs audience.|active|
-dashboard.auth.proxy.keyURL|string|empty|Security|Public key address with {kid} in it, for AWS ALB assertions; needs signer.|active|
+dashboard.auth.proxy.keyURL|string|empty|Security|Public key address with {kid} in it, for AWS ALB assertions; needs signer and audience.|active|
 dashboard.auth.proxy.issuer|string|empty|Security|Issuer the assertion must carry; checked when set.|active|
-dashboard.auth.proxy.audience|string|empty|Security|Audience the assertion must carry; required with jwksURL.|active|
-dashboard.auth.proxy.signer|string|empty|Security|AWS ALB load balancer ARN the assertion must be signed by; required with keyURL.|active|
+dashboard.auth.proxy.audience|string|empty|Security|Audience the assertion must carry (for an AWS ALB, the OIDC client ID); required with jwksURL and with keyURL.|active|
+dashboard.auth.proxy.signer|string|empty|Security|AWS ALB load balancer ARN the assertion must be signed by; required with keyURL, with audience.|active|
 dashboard.auth.proxy.emailClaim|string|empty|Security|Assertion claim that holds the email address; default email.|active|
 dashboard.auth.proxy.nameClaim|string|empty|Security|Assertion claim that holds the display name; default name.|active|
 dashboard.auth.proxy.groupsClaim|string|empty|Security|Assertion claim that holds the groups; default groups.|active|
@@ -124,9 +124,9 @@ dashboard.auth.oidc.scopes|list|null|Security|OAuth scopes requested; default op
 dashboard.auth.oidc.emailClaim|string|empty|Security|ID token claim that holds the email address; default email.|active|
 dashboard.auth.oidc.nameClaim|string|empty|Security|ID token claim that holds the display name; default name.|active|
 dashboard.auth.oidc.groupsClaim|string|empty|Security|ID token claim that holds the groups; default groups.|active|
-dashboard.auth.allow.emails|list|null|Security|Email addresses allowed to sign in with oidc or proxy (case-insensitive).|active|
-dashboard.auth.allow.domains|list|null|Security|Email domains allowed to sign in with oidc or proxy (exact, case-insensitive).|active|
-dashboard.auth.allow.groups|list|null|Security|Provider groups allowed to sign in with oidc or proxy (case-sensitive).|active|
+dashboard.auth.allow.emails|list|null|Security|Email addresses allowed to sign in with oidc, github or proxy (case-insensitive).|active|
+dashboard.auth.allow.domains|list|null|Security|Email domains allowed to sign in with oidc, github or proxy (exact, case-insensitive).|active|
+dashboard.auth.allow.groups|list|null|Security|Provider groups allowed to sign in with oidc or proxy (case-sensitive); with github, organizations (acme) and teams (acme/platform).|active|
 dashboard.auth.proxy.secretHeader|string|empty|Security|Header the proxy adds with a shared secret; a request without it names nobody. Set with secret.|active|
 dashboard.auth.proxy.secret|string|empty|Security|Shared secret the proxy sends in secretHeader, as a ${file:/path} reference (or KWATCH_DASHBOARD_PROXY_SECRET).|active|
 dashboard.auth.oidc.hostedDomain|string|empty|Security|Google Workspace domain the ID token hd claim must name; empty checks nothing.|active|

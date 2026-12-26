@@ -41,7 +41,6 @@ chart_values=(
 	--set image.repository="${image%%:*}"
 	--set image.tag="${image##*:}"
 	--set image.pullPolicy=Never
-	--set config.telemetry.enabled=false
 	--set dashboard.enabled=true
 	--set license.instanceSecret=true
 )

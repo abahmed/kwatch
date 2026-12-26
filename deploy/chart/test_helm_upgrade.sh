@@ -44,8 +44,7 @@ helm install "$release" "$work/deploy/chart" --namespace "$namespace" \
   --create-namespace -f "$old_values" -f "$old_config" --set image.tag="$old_tag" --wait \
   --timeout 3m || { dump "$namespace"; exit 1; }
 new_values=(-f "$old_values" -f "$old_config" --set image.repository=kwatch
-  --set image.tag=ci --set image.pullPolicy=Never
-  --set config.telemetry.enabled=false)
+  --set image.tag=ci --set image.pullPolicy=Never)
 image_of() {
   kubectl -n "$1" get deployment kwatch \
     -o jsonpath='{.spec.template.spec.containers[0].image}'

@@ -12,10 +12,9 @@ import (
 func TestStartupManagerAnnouncesUpgradeAfterDowntime(t *testing.T) {
 	now := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
 	store := &testStateStore{
-		firstRun:  false,
-		version:   "old-version",
-		lastSeen:  now.Add(-10 * time.Minute),
-		clusterID: "cluster-1",
+		firstRun: false,
+		version:  "old-version",
+		lastSeen: now.Add(-10 * time.Minute),
 	}
 	manager := newStartupManagerWithRuntime(
 		store,
@@ -23,12 +22,9 @@ func TestStartupManagerAnnouncesUpgradeAfterDowntime(t *testing.T) {
 		clock.RealClock{},
 	)
 	manager.now = func() time.Time { return now }
-	result, err := manager.Start(context.Background())
+	err := manager.Start(context.Background())
 	if err != nil {
 		t.Fatalf("Start returned error: %v", err)
-	}
-	if result.ClusterID != "cluster-1" || result.CurrentVersion != "dev" {
-		t.Fatalf("startup result = %+v", result)
 	}
 	msg, ok := manager.StartupMessage()
 	want := "🟠 kwatch dev started; nothing was monitored from 11:50 to " +
@@ -39,14 +35,9 @@ func TestStartupManagerAnnouncesUpgradeAfterDowntime(t *testing.T) {
 }
 
 type testStateStore struct {
-	firstRun  bool
-	version   string
-	lastSeen  time.Time
-	clusterID string
-}
-
-func (s *testStateStore) EnsureClusterID(context.Context) (string, error) {
-	return s.clusterID, nil
+	firstRun bool
+	version  string
+	lastSeen time.Time
 }
 
 func (s *testStateStore) IsFirstRun(context.Context) (bool, error) {
@@ -58,7 +49,7 @@ func (s *testStateStore) GetStoredVersion(context.Context) (string, error) {
 }
 
 func (s *testStateStore) MarkAsInitialized(
-	context.Context, string, string,
+	context.Context, string,
 ) error {
 	return nil
 }
@@ -83,13 +74,12 @@ func (resetStateStore) StoreWasReset() bool { return true }
 // old problems are about to be announced again.
 func TestStartupManagerAnnouncesStateReset(t *testing.T) {
 	now := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
-	store := &resetStateStore{testStateStore{version: "dev",
-		clusterID: "cluster-1"}}
+	store := &resetStateStore{testStateStore{version: "dev"}}
 	manager := newStartupManagerWithRuntime(store,
 		config.RuntimeConfigFor(&config.Config{}), clock.RealClock{})
 	manager.now = func() time.Time { return now }
 
-	if _, err := manager.Start(context.Background()); err != nil {
+	if err := manager.Start(context.Background()); err != nil {
 		t.Fatalf("Start returned error: %v", err)
 	}
 

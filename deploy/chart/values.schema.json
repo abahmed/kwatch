@@ -805,11 +805,11 @@
             },
             "hideProHints": {
               "type": "boolean",
-              "description": "Remove every Pro hint from Community messages: the one Pro line on the first alert of an issue (\"Pro shows which one and how to fix it, free during early access: kwatch.dev/pro\") and the Pro-checks notes; the \"Most likely cause: …\" sentence stays"
+              "description": "No longer used; accepted and ignored"
             },
             "communityProvider": {
               "type": "string",
-              "description": "Alert provider the Community edition keeps when several are configured; empty keeps a pager first, then chat and the rest, then email, with the name breaking a tie"
+              "description": "No longer used; accepted and ignored"
             },
             "logFormatter": {
               "type": "string",
@@ -885,6 +885,7 @@
         },
         "telemetry": {
           "type": "object",
+          "description": "No longer used; accepted and ignored",
           "properties": {
             "enabled": {
               "type": "boolean"

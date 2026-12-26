@@ -17,6 +17,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
+	"github.com/abahmed/kwatch/internal/clock"
+	"github.com/abahmed/kwatch/internal/delivery"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/license"
 	"github.com/abahmed/kwatch/internal/license/licensetest"
@@ -193,11 +195,14 @@ func emptyInstanceSecret(namespace string) *corev1.Secret {
 }
 
 // runSession runs a leader session and returns its result channel and a
-// stop function.
+// stop function. Like a new generation, it gets a delivery manager of its
+// own: a stopped one does not start again and would end the session.
 func runSession(
 	t *testing.T, deps *serverDeps,
 ) (<-chan error, context.CancelFunc) {
 	t.Helper()
+	deps.deliveryManager = delivery.NewManagerWithDependencies(
+		delivery.Dependencies{Clock: clock.RealClock{}})
 	deps.readiness.begin(1, false)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)

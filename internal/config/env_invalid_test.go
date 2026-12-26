@@ -7,7 +7,7 @@ import (
 
 func TestLoadConfigIgnoresInvalidEnvironmentBooleanWithWarning(t *testing.T) {
 	for _, name := range []string{
-		watchSecretsEnv, crdEnabledEnv, telemetryEnv,
+		watchSecretsEnv, crdEnabledEnv,
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(name, "flase")
@@ -26,15 +26,11 @@ func TestLoadConfigIgnoresInvalidEnvironmentBooleanWithWarning(t *testing.T) {
 
 func TestInvalidEnvironmentBooleanFallsBackToTheSafeSide(t *testing.T) {
 	t.Setenv(watchSecretsEnv, "flase")
-	t.Setenv(telemetryEnv, "ture")
 	t.Setenv(crdEnabledEnv, "maybe")
 	cfg := loadConfigText(t, "crd:\n  enabled: true\n")
 
 	if cfg.Runtime.Application().WatchSecrets {
 		t.Error("an invalid KWATCH_WATCH_SECRETS must not watch Secrets")
-	}
-	if cfg.Telemetry.Enabled {
-		t.Error("an invalid KWATCH_TELEMETRY must turn telemetry off")
 	}
 	if !cfg.Runtime.Lifecycle().CRDEnabled() {
 		t.Error("an invalid KWATCH_CRD_ENABLED must keep the file's value")
