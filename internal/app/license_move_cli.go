@@ -96,7 +96,7 @@ func (c licenseCLI) awaitMove(
 				"kwatch yet. Is kwatch running with this license key? " +
 				"Only its leader answers; the request stays queued for " +
 				"10 minutes. Check the license status in the " +
-				"installer's License / Pro menu, or try again")
+				"installer, or try again")
 		}
 	}
 }
@@ -108,8 +108,8 @@ func printMoveResult(
 	switch res.Result {
 	case license.MoveMoved:
 		_, _ = fmt.Fprintf(out, "License %s is now active on this "+
-			"cluster. The previous cluster drops to Community at its next "+
-			"daily check.\n", lid)
+			"cluster. The previous cluster stops watching 7 days after "+
+			"its next daily check.\n", lid)
 		return 0
 	case license.MoveAlreadyHere:
 		_, _ = fmt.Fprintf(out, "License %s is already active on this "+
@@ -122,7 +122,7 @@ func printMoveResult(
 	case license.MoveInvalidKey:
 		_, _ = fmt.Fprintln(errOut, "ERROR: the license server does not "+
 			"accept this key. Check it, or regenerate it at "+
-			"https://kwatch.dev/account")
+			"https://app.kwatch.dev")
 	case license.MoveStale:
 		_, _ = fmt.Fprintln(errOut, "ERROR: the request waited too long "+
 			"for the running kwatch and was dropped; try again.")

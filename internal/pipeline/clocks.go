@@ -155,7 +155,7 @@ func (e *Engine) exportClocks(now time.Time) *clockState {
 // still waits for some of them; the saved ones stay.
 func (e *Engine) clocksDue(now time.Time, force bool) *clockState {
 	s := e.storage
-	if s.openOnly || (s.clocksRestored && !s.reconciled) {
+	if s.clocksRestored && !s.reconciled {
 		return nil
 	}
 	if !force && !s.clocked.IsZero() && now.Sub(s.clocked) <

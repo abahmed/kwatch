@@ -15,11 +15,11 @@ func runLicenseCmd(t *testing.T, args ...string) (int, string, string) {
 	return code, out.String(), errOut.String()
 }
 
-func TestLicenseStatusWithoutAKeyIsCommunity(t *testing.T) {
+func TestLicenseStatusWithoutAKeySaysSo(t *testing.T) {
 	t.Setenv("CONFIG_FILE", "")
 	t.Setenv("KWATCH_LICENSE_KEY", "")
 	code, out, errOut := runLicenseCmd(t, "status")
-	if code != 0 || !strings.Contains(out, "Community") {
+	if code != 0 || !strings.Contains(out, "No license key") {
 		t.Fatalf("code=%d out=%q err=%q", code, out, errOut)
 	}
 }

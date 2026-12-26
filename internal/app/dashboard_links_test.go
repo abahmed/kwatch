@@ -9,7 +9,6 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -124,28 +123,23 @@ func TestReportPodLogsIsAHealthSignal(t *testing.T) {
 
 func TestCrashLogsRunOnlyWithInvestigationLogs(t *testing.T) {
 	cases := map[string]struct {
-		entitled, logs, want bool
+		logs, want bool
 	}{
-		"pro with logs":    {true, true, true},
-		"pro without logs": {true, false, false},
-		"community":        {false, true, false},
+		"with logs":    {true, true},
+		"without logs": {false, false},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			deps := investigationDeps(tc.entitled, tc.logs)
+			deps := investigationDeps(tc.logs)
 			assert.Equal(t, tc.want, crashLogsEnabled(deps))
 		})
 	}
 }
 
-func investigationDeps(entitled, logs bool) *serverDeps {
+func investigationDeps(logs bool) *serverDeps {
 	cfg := &config.Config{}
 	cfg.Investigation.Logs = logs
-	deps := &serverDeps{runtime: config.CompileRuntimeConfig(cfg)}
-	if entitled {
-		deps.entitlements = feature.ProEntitlements()
-	}
-	return deps
+	return &serverDeps{runtime: config.CompileRuntimeConfig(cfg)}
 }
 
 // Until the routes are listed a missing address is not known to be

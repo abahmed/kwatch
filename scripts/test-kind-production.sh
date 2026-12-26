@@ -48,10 +48,18 @@ chart_values=(
 	--set image.tag="${image##*:}"
 	--set image.pullPolicy=Never
 	--set config.crd.enabled=true
-	--set config.telemetry.enabled=false
+	--set license.instanceSecret=true
 	--set rbac.mode="$rbac_mode"
 	--set watch.secrets="$watch_secrets"
 )
+
+# The image is a licensetest build: this variable makes it watch without a
+# license key. Helm may drop it, so it is set again after every change.
+license_for_test() {
+	kubectl set env "deployment/$release" --namespace "$namespace" \
+		KWATCH_EDITION_OVERRIDE=pro >/dev/null
+}
+
 wait_for_running_replicas() {
 	local expected="$1"
 	for _ in $(seq 1 90); do
@@ -113,6 +121,7 @@ helm install "$release" deploy/chart \
 	--namespace "$namespace" \
 	"${chart_values[@]}" \
 	--wait=false
+license_for_test
 
 wait_for_deployment_rollout "$replicas"
 
@@ -319,25 +328,12 @@ wait_http() {
 start_port_forward "$leader_pod"
 wait_http /healthz
 wait_http /readyz
-# /metrics is part of Pro. The release image runs Community, where it
-# answers 404; set KWATCH_EDITION=pro for an image built with the
-# licensetest tag. In Pro, kwatch_delivery_queue_depth is exported even
-# with no provider configured (provider="none"), so its absence means the
-# metrics endpoint is broken.
-metrics_url="http://127.0.0.1:$port/metrics"
-if [ "${KWATCH_EDITION:-community}" = pro ]; then
-	metrics=$(curl --fail --silent "$metrics_url")
-	if ! grep -Eq '^kwatch_delivery_queue_depth([ {]|$)' <<<"$metrics"; then
-		echo "metrics endpoint does not export kwatch_delivery_queue_depth" >&2
-		exit 1
-	fi
-else
-	metrics_code=$(curl --silent --output /dev/null \
-		--write-out '%{http_code}' "$metrics_url")
-	if [ "$metrics_code" != 404 ]; then
-		echo "Community /metrics answered $metrics_code, want 404" >&2
-		exit 1
-	fi
+# kwatch_delivery_queue_depth is exported even with no provider configured
+# (provider="none"), so its absence means the endpoint is broken.
+metrics=$(curl --fail --silent "http://127.0.0.1:$port/metrics")
+if ! grep -Eq '^kwatch_delivery_queue_depth([ {]|$)' <<<"$metrics"; then
+	echo "metrics endpoint does not export kwatch_delivery_queue_depth" >&2
+	exit 1
 fi
 
 echo "Generating $load_count pod events"
@@ -372,12 +368,14 @@ helm upgrade "$release" deploy/chart \
 	"${chart_values[@]}" \
 	--set podAnnotations.operational-test=upgraded \
 	--wait=false
+license_for_test
 wait_for_deployment_rollout "$replicas"
 wait_for_kwatch "after the restart"
 assert_state_volume_bound
 
 echo "Testing rollback retention"
 helm rollback "$release" 1 --namespace "$namespace" --wait=false
+license_for_test
 wait_for_deployment_rollout "$replicas"
 wait_for_kwatch "after the rollback"
 assert_state_volume_bound

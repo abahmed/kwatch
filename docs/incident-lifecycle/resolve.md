@@ -238,8 +238,7 @@ message (`Recovery.Told`, set by `NoteResolveTold`), the thread hears it
 once, quietly, with `ReasonFixConfirmed` and a message marked
 `Confirmation`: "Fix confirmed: healthy for 30 minutes. Rollback to revision 13
 held." The fix is credited only when kwatch saw
-what fixed it, and only in Pro: who fixed it is a fix fact, so Community
-says nothing, like "did not hold".
+what fixed it.
 
 The follow-up is never a message of its own. Slack with a bot token edits
 the reply that said the incident resolved, so nobody is notified, or, when
@@ -255,7 +254,7 @@ thread, and an incident that failed again inside the window was never
 confirmed. The confirmation is stamped on the saved record when it is
 made, so a restart does not send it again. There is no setting for it:
 silences and maintenance windows apply as for any message, and a
-provider's routes and the edition's native threads decide who hears it.
+provider's routes and threads decide who hears it.
 
 ## Closes without a message
 

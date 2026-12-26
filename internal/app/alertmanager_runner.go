@@ -7,7 +7,6 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/alertmanager"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/pipeline"
 )
 
@@ -18,19 +17,19 @@ const (
 	alertmanagerRetry = 30 * time.Second
 )
 
-// initAlerts builds the receiver's tracker when the receiver is on and
-// the edition runs it. Without either it stays nil: no listener starts
+// initAlerts builds the receiver's tracker when the receiver is on.
+// Otherwise it stays nil: no listener starts
 // and /api/status reports it off.
 func (p *pipelineBuild) initAlerts() {
 	cfg := p.deps.runtime.Lifecycle().Alertmanager()
-	if cfg.Enabled && p.deps.has(feature.AlertmanagerReceiver) {
+	if cfg.Enabled {
 		p.alerts = alertmanager.NewTracker(p.clock.Now)
 	}
 }
 
 // alertmanagerRunner serves the receiver until ctx ends. It is an
 // input of the pipeline: when the generation ends, for example when the
-// Pro license does, the listener stops with it. Incidents keep the alert
+// license does, the listener stops with it. Incidents keep the alert
 // evidence they hold. A port that cannot be opened is logged and tried
 // again; it never stops kwatch.
 func (p *pipelineBuild) alertmanagerRunner(

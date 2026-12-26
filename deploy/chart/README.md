@@ -106,15 +106,14 @@ helm upgrade kwatch kwatch/kwatch \
   --values values.yaml
 ```
 
-When a license key is configured (`license.key`, `license.existingSecret` or
-`license.instanceSecret: true`), the chart ships the empty Secret
-`kwatch-license-instance` and a Role that gives kwatch get and update on that
-one name (no `create` on Secrets). The Secret name `kwatch-license-instance`
-is fixed, not derived from the release name: a second release (or a reinstall
-under another release name) in the same namespace finds a Secret owned by the
-first release and the install fails. Delete the Secret, or use a new namespace. Without a key neither is rendered. Set
-`license.instanceSecret: true` when the key reaches kwatch another way, for
-example inside the `configSecretName` Secret. When the key lives in
+The chart ships the empty Secret `kwatch-license-instance` and a Role that
+gives kwatch get and update on that one name (no `create` on Secrets). The
+Secret name is fixed, not derived from the release name: a second release (or
+a reinstall under another release name) in the same namespace finds a Secret
+owned by the first release and the install fails. Delete the Secret, or use a
+new namespace. Set `license.instanceSecret: true` when the key reaches kwatch
+another way, for example inside the `configSecretName` Secret.
+When the key lives in
 `license.existingSecret`, the chart rolls the pod when that Secret's content
 changes, but only where Helm `lookup` can read it (a live `helm install` or
 `upgrade`); an offline render (`helm template`, Argo CD) hashes the Secret's
@@ -124,12 +123,12 @@ keep`). Because neither the previous nor the new manifest has `data`, Helm's
 three-way merge leaves the instance key kwatch wrote alone on upgrade. If you
 install without this chart's
 templates, create that Secret empty (type Opaque) yourself, or the license
-stays pending and Community. Besides the instance key, kwatch writes a
+stays pending and kwatch does not watch the cluster. Besides the instance key, kwatch writes a
 `deactivated-at` field to the same Secret when the license is deactivated
-from the installer's License / Pro menu, so the running leader drops its lease
-and falls back to Community. Licenses use 3 day leases
-with a 4 day grace, so a cluster that cannot reach the license server keeps
-Pro for at most 7 days.
+from the installer's License menu, so the running leader drops its lease
+and stops watching. A cluster that cannot reach the
+license server keeps watching until its signed lease ends (about 60 to 90 days
+after the last contact while kwatch is free), plus 4 days of grace.
 
 Helm upgrades the `KwatchConfig` CRD automatically. The chart keeps the CRD
 when the release is removed so configuration resources are not deleted by
@@ -164,7 +163,7 @@ helm uninstall kwatch --namespace kwatch
 The Secret `kwatch-license-instance` (the license instance identity) is
 annotated `helm.sh/resource-policy: keep`, so uninstall leaves it in place and
 a reinstall keeps the same identity. kwatch also keeps a copy of its signed
-Pro lease and clock guard there (field `lease-cache`), so Pro offline grace
+lease and clock guard there (field `lease-cache`), so the offline grace
 survives a lost data volume, including `persistence.emptyDir`. Delete the
 Secret yourself to start fresh:
 
@@ -210,10 +209,10 @@ Karpenter annotation with `--set-string`.
 | `config.app.logFormatter` | `text` or `json`: `json` writes one JSON object per line (`ts`, `level`, `msg`, `caller`, fields); INFO and WARNING go to stdout and ERROR to stderr in both formats. `KWATCH_LOG_FORMAT` overrides it | `text` |
 | `config.app.environment` | `production` or `non-production`: `non-production` caps every incident at Needs attention, so nothing in the cluster pages (a staging or development cluster). The schema rejects other values | `production` |
 | `config.app.caBundlePath` / `config.app.insecureSkipTLSVerify` | Extra PEM CA bundle for outbound HTTP (added to the system roots) and a switch that skips TLS verification (testing only). Not settable from a `KwatchConfig` | `""` / `false` |
-| `license.existingSecret` | Existing Secret with the key `license-key`, read as `KWATCH_LICENSE_KEY` (optional: the pod starts as Community without it) | `""` |
+| `license.existingSecret` | Existing Secret with the key `license-key`, read as `KWATCH_LICENSE_KEY` (without it the pod runs but is not ready and watches nothing) | `""` |
 | `license.key` | The license key itself (discouraged: it lands in release history). When set and `existingSecret` is empty, the chart creates the Secret `<release>-license` | `""` |
 | `license.instanceSecret` | Render the license instance Secret and its Role even though no key is set through the chart (the key reaches kwatch another way). Otherwise they are rendered only with `license.key` or `license.existingSecret` | `false` |
-| `config.healthCheck.statusEndpoint` | Pro only. Serve the read-only `/status` view (open incident object names, no authentication) on the health port. Off by default; with the NetworkPolicy on it is limited like the rest of the port. Reach it with `kubectl port-forward` | `false` |
+| `config.healthCheck.statusEndpoint` | Serve the read-only `/status` view (open incident object names, no authentication) on the health port. Off by default; with the NetworkPolicy on it is limited like the rest of the port. Reach it with `kubectl port-forward` | `false` |
 | `metrics.tokenSecret.name`, `.key` | Secret holding a bearer token. When set, `/metrics` needs `Authorization: Bearer <token>`; `/healthz` and `/readyz` stay open. Unset leaves `/metrics` open | `{}` |
 | `config.state.retention.incidents` / `.changes` / `.evidence` / `.recording` | How long resolved incidents, changes, log and termination evidence, and the flight recording are kept (durations such as `168h`; ranges in the config reference). Restart to change | `168h` / `168h` / `720h` / `48h` |
 | `config.state.encryption.enabled` | Encrypt the state file at rest with AES-256-GCM. The key is stored in the Secret `kwatch-state-key` in the release namespace. Enabling encrypts the existing file during the next compaction pass; disabling writes it back plain (the key must still be in the Secret). A missing or wrong key stops kwatch with a clear error. Restart to change | `false` |
@@ -231,20 +230,20 @@ Karpenter annotation with `--set-string`.
 | `networkPolicy.extraEgressPorts` | Extra TCP egress ports open to any address, for providers not on 443: SMTP (`25`, `465` or `587`) for email, or a webhook's custom port | `[]` |
 | `networkPolicy.kubeletCIDRs` | Node address ranges the kubelet egress rule is limited to; empty allows any address. Also admitted to the health port, for kubelet probes on a network plugin that enforces policy on node traffic | `[]` |
 | `networkPolicy.healthIngressFrom` | Extra peers (`namespaceSelector`, `podSelector` or `ipBlock`) that may reach the health port (`/health`, `/metrics`, `/status`), such as your Prometheus namespace. Without it only pods in the release namespace (and `kubeletCIDRs`) can | `[]` |
-| `dashboard.enabled` | Serve the read-only dashboard (web UI and `/api/*`) on its own port and ClusterIP Service `<fullname>-dashboard`. Pro only; Community never opens the port | `false` |
+| `dashboard.enabled` | Serve the read-only dashboard (web UI and `/api/*`) on its own port and ClusterIP Service `<fullname>-dashboard` | `false` |
 | `dashboard.port` | Dashboard port; must not equal the health port `config.healthCheck.port` (the render fails when they are equal) | `8061` |
 | `dashboard.trustedProxies` | CIDRs or addresses of the proxies that terminate TLS in front of kwatch (Ingress controller, Gateway, load balancer), for example `["10.0.0.0/8"]`. `X-Forwarded-For` and `X-Forwarded-Proto` count only from these peers, and the client is the first hop from the right that is not itself listed. Any entry (or `dashboard.tls.secretName`) makes the dashboard https only: sign-in over plain http is refused and the cookie is `Secure`. Empty means local (port-forward over http); behind a proxy, sign-in failures are then limited per connecting address, so set it | `[]` |
 | `dashboard.tls.secretName` | `kubernetes.io/tls` Secret kwatch serves https from itself, for a LoadBalancer or NodePort with nothing in front. Renewals are picked up without a restart | `""` |
 | `dashboard.sessionLifetime` | How long a sign-in lasts, as a duration between `15m` and `168h` (7 days). Empty keeps `12h` | `""` |
 | `dashboard.signInHelp` | Plain text the sign-in page shows above the link "How to get the password", such as where your team keeps it. Shown as text, never as HTML; at most 500 characters | `""` |
-| `observability` | Metrics and logs backends for incidents (Pro), rendered into kwatch's `observability` settings. `{}` keeps auto-discovery of Prometheus, Thanos, VictoriaMetrics and Loki Services that answer without credentials. Keys: `disabled`, `metrics` and `logs` (each `url`, `pathPrefix`, `tenant`; `logs.labels` with `namespace`, `pod`, `container`) | `{}` |
+| `observability` | Metrics and logs backends for incidents, rendered into kwatch's `observability` settings. `{}` keeps auto-discovery of Prometheus, Thanos, VictoriaMetrics and Loki Services that answer without credentials. Keys: `disabled`, `metrics` and `logs` (each `url`, `pathPrefix`, `tenant`; `logs.labels` with `namespace`, `pod`, `container`) | `{}` |
 | `observability.metrics.existingSecret`, `observability.logs.existingSecret`, `.secretKey` | Secret and key holding a bearer token. The chart mounts it as a file and sets `tokenFile`; with `configSecretName` set `tokenFile` yourself: `/var/run/secrets/kwatch-observability/metrics-token` or `logs-token` | `""`, `token` |
-| `dashboard.auth` | Single sign-on (Pro, off by default), rendered into kwatch's `dashboard.auth` settings: `oidc` (OpenID Connect), `proxy` (a trusted authenticating proxy, needs `dashboard.trustedProxies`), `allow` (`emails`, `domains`, `groups`; required with either) and `password.enabled`, `sessionLifetime` (a shorter life for single sign-on sessions), `oidc.hostedDomain` and `proxy.secretHeader`/`proxy.secret` (a shared secret the proxy sends; give it as a `${file:...}` reference to a Secret you mount with `extraVolumes`). Header mode needs single-address `trustedProxies`. See [dashboard](../../docs/dashboard.md#single-sign-on) | `{}` |
+| `dashboard.auth` | Single sign-on (off by default), rendered into kwatch's `dashboard.auth` settings: `oidc` (OpenID Connect), `proxy` (a trusted authenticating proxy, needs `dashboard.trustedProxies`), `allow` (`emails`, `domains`, `groups`; required with either) and `password.enabled`, `sessionLifetime` (a shorter life for single sign-on sessions), `oidc.hostedDomain` and `proxy.secretHeader`/`proxy.secret` (a shared secret the proxy sends; give it as a `${file:...}` reference to a Secret you mount with `extraVolumes`). Header mode needs single-address `trustedProxies`. See [dashboard](../../docs/dashboard.md#single-sign-on) | `{}` |
 | `dashboard.auth.oidc.existingSecret`, `.secretKey` | Secret and key holding the OIDC client secret. The chart mounts it as a file and sets `clientSecret` to the `${file:...}` reference; with `configSecretName` set the reference yourself: `${file:/var/run/secrets/kwatch-dashboard/oidc-client-secret}` | `""`, `client-secret` |
 | `dashboard.auth.github.existingSecret`, `.secretKey` | Secret and key holding the client secret of the GitHub App. The chart mounts it as a file and sets `clientSecret` to the `${file:...}` reference; with `configSecretName` set the reference yourself: `${file:/var/run/secrets/kwatch-dashboard-github/client-secret}` | `""`, `client-secret` |
 | `dashboard.auth.proxy.existingSecret`, `.secretKey` | Secret and key holding the shared secret of header mode (`secretHeader`). The chart mounts it as a file and sets `secret` to the `${file:...}` reference; with `configSecretName` set the reference yourself: `${file:/var/run/secrets/kwatch-dashboard-proxy/proxy-secret}`, or set `KWATCH_DASHBOARD_PROXY_SECRET` | `""`, `proxy-secret` |
 | `dashboard.existingSecret` | Existing Secret with the keys `password` (sign-in) and `token` (API bearer token). Without it the chart ships `<release>-dashboard` empty and kwatch writes a generated password (`XXXX-XXXX-XXXX-XXXX`) and token into it once, so every renderer (`helm template`, Argo CD, Flux) sees the same manifest and the values never change. kwatch gets and updates only that Secret. Edits take effect after a restart; changing the password signs everyone out | `""` |
-| `config.investigation.logs` | Pro evidence reads container logs (redacted, bounded). `false` reads none and the dashboard shows the log section as turned off | `true` |
+| `config.investigation.logs` | Evidence reads container logs (redacted, bounded). `false` reads none and the dashboard shows the log section as turned off | `true` |
 | `config.investigation.sampleLogs` | Samples a bounded slice of the logs of Running and Ready pods for a burst of errors (redacted). `false` reads none | `true` |
 | `config.redact.entropy` | Redacts tokens that look random, such as keys in formats no pattern knows. Set `false` to turn it off | `true` |
 | `config.redact.allow` | Patterns (whole-token match) whose tokens the entropy rule keeps | `[]` |
@@ -324,21 +323,19 @@ scale-down matters more. The chart does **not** set
 `--set-string 'podAnnotations.karpenter\.sh/do-not-disrupt=true'`. The chart
 ships no PodDisruptionBudget: on a single pod `minAvailable: 1` would block
 every drain of its node, and `maxUnavailable: 1` allows the one eviction a
-drain needs. Create your own if you want one. kwatch runs one replica in
-every edition; scaling it up does not add failover, because the extra pods
+drain needs. Create your own if you want one. kwatch runs one replica;
+scaling it up does not add failover, because the extra pods
 only wait for the lock or the volume.
 
 Delivery is at least once: queued notifications are kept in a persisted outbox
 (at most 2048 jobs, none older than 24 hours), so a restart does not lose them,
 and a send interrupted mid-request may repeat.
 
-Anonymous usage stats are on by default: an anonymous installation ID (with its
-own salt, not the license's cluster ID) and the kwatch version, sent at most
-once every 7 days. With a Pro license kwatch also renews the license daily
-(a hashed cluster ID, the license ID, the version and the node count).
-Nothing else goes to kwatch.dev; to know when kwatch stops, set the dead
-man's switch (Pro) `heartbeatMonitor.url` to your own monitoring. Set
-`telemetry.enabled: false` in `config` (or in the Secret's `config.yaml`) to
-turn telemetry off (see the [configuration reference](../../docs/configuration.md#-anonymous-usage-stats)).
+kwatch is free during early access, then $9 per cluster per month. Registering
+with an email address through the installer registers the cluster. kwatch
+renews the license about once a day with a hashed cluster ID, the license ID,
+the version and the node count, and sends nothing else to kwatch.dev. To know
+when kwatch stops, set the dead man's switch `heartbeatMonitor.url` to your
+own monitoring.
 
 The full configuration reference is in [`docs/configuration.md`](../../docs/configuration.md).

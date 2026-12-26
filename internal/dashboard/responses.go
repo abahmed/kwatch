@@ -78,8 +78,8 @@ type IncidentDetail struct {
 	Timeline         []Event   `json:"timeline"`
 	CapturedLogLines []string  `json:"capturedLogLines"`
 	DocsLink         string    `json:"docsLink,omitempty"`
-	// Evidence is one section per check the last investigation ran (Pro
-	// only; absent otherwise), and Correlation what kwatch concluded
+	// Evidence is one section per check the last investigation ran
+	// (absent otherwise), and Correlation what kwatch concluded
 	// across them.
 	Evidence    []EvidenceSection `json:"evidence,omitempty"`
 	Correlation *Correlation      `json:"correlation,omitempty"`
@@ -276,7 +276,6 @@ type Event struct {
 // without delivery (responses_self.go).
 type StatusResponse struct {
 	Version            string          `json:"version"`
-	Edition            string          `json:"edition"`
 	LastScan           time.Time       `json:"lastScan,omitzero"`
 	LastScanLate       bool            `json:"lastScanLate"`
 	KwatchNamespace    string          `json:"kwatchNamespace"`

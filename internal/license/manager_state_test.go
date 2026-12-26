@@ -35,15 +35,15 @@ func TestManagerSubscribeOnlyOnChange(t *testing.T) {
 	}
 	// Coalescing: two changes with no reader leave only the latest.
 	h.setUID("other")
-	h.m.Status() // invalid
+	h.m.Status() // pending
 	h.setUID("kube-uid")
 	h.m.Status() // active
 	h.setUID("other")
-	h.m.Status() // invalid
+	h.m.Status() // pending
 	if len(ch) != 1 {
 		t.Fatalf("buffered = %d", len(ch))
 	}
-	if st := <-ch; st.State != StateInvalid {
+	if st := <-ch; st.State != StatePending {
 		t.Fatalf("latest = %+v", st)
 	}
 }
@@ -53,19 +53,11 @@ func TestManagerKubeSystemUIDChange(t *testing.T) {
 	h.run()
 	h.setUID("cloned-cluster-uid")
 	st := h.m.Status()
-	if st.State != StateInvalid || st.Plan == "" {
+	if st.State != StatePending || st.Plan == "" {
 		t.Fatalf("status = %+v", st)
 	}
-	if st.State.ProEnabled() {
-		t.Fatal("clone must not enable Pro")
-	}
-	// The server also refuses, because the proof differs.
-	h.worker.set(func(p string) (int, map[string]any, map[string]string) {
-		return 403, map[string]any{"error": "cluster_proof_mismatch"}, nil
-	})
-	h.m.cycle(context.Background())
-	if h.m.Status().State != StateConflict {
-		t.Fatalf("status = %+v", h.m.Status())
+	if st.State.Watching() {
+		t.Fatal("a clone must not start on a copied lease")
 	}
 }
 

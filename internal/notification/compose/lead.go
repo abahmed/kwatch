@@ -10,9 +10,7 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
-// leadSentences writes what broke and why in one sentence. The
-// Community message stops before the cause and tells its category in
-// a sentence of its own (causeTeaser).
+// leadSentences writes what broke and why in one sentence.
 func leadSentences(f caseFacts) []sentence {
 	subject := leadSubject(f)
 	if workload, ok := removalSubject(f); ok {
@@ -25,9 +23,8 @@ func leadSentences(f caseFacts) []sentence {
 		text = leadText(f)
 	}
 	_, why := chosenLead(f)
-	lead := sentence{part: partLead, text: endSentence(text),
-		shortSwap: startShortSwap(f), saysWhy: why}
-	return append([]sentence{lead}, causeTeaser(f)...)
+	return []sentence{{part: partLead, text: endSentence(text),
+		shortSwap: startShortSwap(f), saysWhy: why}}
 }
 
 // leadIsGroup reports an incident caused by a place failing as a whole:

@@ -96,7 +96,7 @@ func attachOutbox(deps *serverDeps, state *storage.Store) {
 
 // deliveryOutbox is the outbox delivery keeps in state. Only the
 // dashboard reads the send trail, so the trail is saved only while the
-// dashboard runs (Pro, enabled); otherwise the store hides it and
+// dashboard runs; otherwise the store hides it and
 // delivery keeps the trail in memory alone.
 func deliveryOutbox(
 	deps *serverDeps, state *storage.Store,

@@ -28,8 +28,12 @@ func (m *Manager) initialDelay(ctx context.Context) time.Duration {
 		return 0
 	}
 	m.mu.Lock()
-	lease := m.lease
+	lease, refused := m.lease, m.refusal.Verdict != VerdictNone
 	m.mu.Unlock()
+	if refused {
+		// Ask at once: the license may be back, or the key is a new one.
+		return 0
+	}
 	eff := m.effective()
 	l, err := m.v.VerifyLease(lease, b, eff)
 	if err != nil {
@@ -99,14 +103,12 @@ func (m *Manager) cycle(ctx context.Context) time.Duration {
 }
 
 func (m *Manager) nextDelay(err error) time.Duration {
-	var conflict ErrConflict
-	if errors.As(err, &conflict) {
-		return m.conflictDelay()
-	}
-	if err == nil || verdictFor(err) != VerdictNone {
-		m.clearConflict()
+	var refused RefusedError
+	if errors.As(err, &refused) {
+		return m.refusedDelay()
 	}
 	if err == nil {
+		m.clearRefused()
 		m.mu.Lock()
 		m.failures = 0
 		m.rateUntil = time.Time{}
@@ -124,36 +126,7 @@ func (m *Manager) nextDelay(err error) time.Duration {
 	m.mu.Lock()
 	m.rateUntil = time.Time{}
 	m.mu.Unlock()
-	var se *StatusError
-	if verdictFor(err) != VerdictNone ||
-		(errors.As(err, &se) && se.Status >= 400 && se.Status < 500) {
-		m.mu.Lock()
-		m.failures = 0
-		m.mu.Unlock()
-		return m.interval()
-	}
 	return m.backoff()
-}
-
-func verdictFor(err error) Verdict {
-	var c ErrConflict
-	switch {
-	case errors.As(err, &c), errors.Is(err, ErrProofMismatch):
-		return VerdictConflict
-	case errors.Is(err, ErrRevoked):
-		return VerdictRevoked
-	case errors.Is(err, ErrSuspended):
-		return VerdictSuspended
-	case errors.Is(err, ErrKeyReplaced):
-		return VerdictKeyReplaced
-	case errors.Is(err, ErrInstanceSuperseded):
-		return VerdictSuperseded
-	case errors.Is(err, ErrServerExpired):
-		return VerdictExpired
-	case errors.Is(err, ErrTrialUsed):
-		return VerdictTrialUsed
-	}
-	return VerdictNone
 }
 
 func (m *Manager) nodeCount(ctx context.Context) int {

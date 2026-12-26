@@ -27,7 +27,7 @@ func (a *announcer) noteResolveTold(
 
 // confirmFixes hands the thread of each recovery confirmed since the last
 // tick its follow-up. A scope that no longer wants the incident (a
-// silence, a maintenance window) and the Community edition say nothing.
+// silence, a maintenance window) says nothing.
 func (a *announcer) confirmFixes(ctx context.Context, now time.Time) {
 	for _, p := range a.incidents.TakeConfirmed() {
 		if a.scope != nil && !a.scope(p) {

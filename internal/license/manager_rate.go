@@ -18,7 +18,7 @@ func (m *Manager) noteRateLimited(delay time.Duration) {
 	m.mu.Unlock()
 	if first {
 		klog.Warningf("license server rate limited the license check; "+
-			"kwatch keeps its current edition until it answers: "+
+			"kwatch keeps its current license state until it answers: "+
 			"component=license retryAt=%s", until.UTC().Format(time.RFC3339))
 	}
 }

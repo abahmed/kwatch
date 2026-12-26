@@ -13,7 +13,6 @@ import (
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/detectors"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/flight"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -53,12 +52,10 @@ type pipelineBuild struct {
 	evidence kube.Submit
 	// gap is the unmonitored time before this start, for the gap report.
 	gap startNotice
-	// withheld counts the Pro findings Community does not show.
-	withheld *feature.Withheld
 	// allSynced is set once every source synced, so the weekly summary reads
 	// incidents as they are and not as they were saved.
 	allSynced atomic.Bool
-	// stats is the kubelet stats poller once it runs (Pro); the
+	// stats is the kubelet stats poller once it runs; the
 	// dashboard reads its usage history.
 	stats *kube.StatsPoller
 	// crashLogs reads crashed containers' previous logs and the current
@@ -79,10 +76,10 @@ type pipelineBuild struct {
 	// reads which objects a detector still watches through it.
 	detectors *detection.Registry
 	// alerts is the Alertmanager receiver's tracker; nil when the
-	// receiver is off or the edition does not run it.
+	// receiver is off.
 	alerts *alertmanager.Tracker
 	// observe finds and reads the cluster's metrics and log backends;
-	// nil when the edition or configuration leaves them off.
+	// nil when the configuration leaves them off.
 	observe *backends.Detector
 	// observeNoted is the backends line last logged (observe_wiring.go).
 	observeNoted string
@@ -94,10 +91,8 @@ func newPipelineBuild(
 	deps *serverDeps, state *storage.Store,
 ) (*pipelineBuild, error) {
 	p := &pipelineBuild{deps: deps, state: state,
-		clock: deps.clients.Clock, withheld: feature.NewWithheld()}
-	if deps.has(FlightRecorder) {
-		p.flight = newFlightRecorder(state, p.clock.Now)
-	}
+		clock: deps.clients.Clock}
+	p.flight = newFlightRecorder(state, p.clock.Now)
 	p.model = inventory.NewModel(inventory.Options{
 		EnrichmentSources: kube.EnrichmentSources(),
 	})
@@ -110,7 +105,7 @@ func newPipelineBuild(
 	p.scope = findingScope
 	auditCfg := deps.runtime.Lifecycle().AuditLog()
 	p.auditLog = audit.NewLogger(audit.Config{
-		Enabled: auditCfg.Enabled && deps.has(feature.AuditLog),
+		Enabled: auditCfg.Enabled,
 		Output:  auditCfg.Output,
 	})
 	p.incidents = incident.NewManager(p.incidentConfig(), newSolver())
@@ -124,23 +119,13 @@ func newPipelineBuild(
 	return p, nil
 }
 
-// incidentConfig is the lifecycle configuration of the edition. Without
-// the Pro lifecycle there are no flapping incidents, paging rules,
-// reminders or hand-overs, and no severity overrides; without change
-// correlation the journal links no changes and takes no snapshots.
+// incidentConfig is the lifecycle configuration.
 func (p *pipelineBuild) incidentConfig() incident.Config {
 	deps := p.deps
 	cfg := p.baseIncidentConfig()
-	if deps.has(feature.SeverityOverrides) {
-		policy := deps.runtime.Policy()
-		cfg.SeverityByReason = policy.SeverityByReason()
-		cfg.SeverityByOwnerKind = policy.SeverityByOwnerKind()
-	}
-	if !deps.has(feature.Flapping) {
-		cfg.NoFlapping, cfg.NoPaging = true, true
-		cfg.NoReminders, cfg.NoHandover = true, true
-	}
-	cfg.NoJournalDetail = !deps.has(feature.ChangeCorrelation)
+	policy := deps.runtime.Policy()
+	cfg.SeverityByReason = policy.SeverityByReason()
+	cfg.SeverityByOwnerKind = policy.SeverityByOwnerKind()
 	cfg.OldProblem = deps.runtime.Lifecycle().OldProblem()
 	cfg.NonProduction = deps.runtime.Application().NonProduction
 	return cfg
@@ -192,12 +177,10 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 	// as the source has handed it over.
 	gate := pipeline.NewSyncGate(p.synced)
 	p.detectors = newDetectorRegistry(gate.Synced, p.fresh,
-		deps.entitlements, p.withheld, detectors.WithCertWindow(
-			deps.runtime.Lifecycle().CertExpiry()))
+		detectors.WithCertWindow(deps.runtime.Lifecycle().CertExpiry()))
 	return pipeline.NewEngine(pipeline.Dependencies{
 		Model:     p.model,
 		Detectors: p.detectors,
-		Withheld:  p.withheld,
 		Incidents: p.incidents,
 		Synced:    gate.Synced,
 		Resynced:  p.resynced,
@@ -221,18 +204,13 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 				deps.dashboardServer.NoteScan()
 			}
 		},
-		Entitlements: deps.entitlements,
-		InactivePro:  deps.inactivePro,
-
-		ProDetectorsOff: deps.notice.detectors,
-		CommunitySends:  deps.notice.sends,
-		Alerting:        alertingState(deps.runtime),
-		Observability:   p.observeStatus,
-		Gap:             p.gap.gap,
-		Notify:          p.notify,
-		Restart:         p.gap.restart,
-		Audit:           p.recordAudit,
-		NoLogLines:      !deps.runtime.Lifecycle().LogLines(),
+		Alerting:      alertingState(deps.runtime),
+		Observability: p.observeStatus,
+		Gap:           p.gap.gap,
+		Notify:        p.notify,
+		Restart:       p.gap.restart,
+		Audit:         p.recordAudit,
+		NoLogLines:    !deps.runtime.Lifecycle().LogLines(),
 	})
 }
 
@@ -247,19 +225,11 @@ func (p *pipelineBuild) notify(report string) {
 	}
 }
 
-// newWriter composes messages for the edition: Community writes the
-// category of the cause without its object or proofs, and runbooks
-// need Pro. While the Pro
-// dashboard is served, messages link to it at the address found in the
-// model (dashboard_address.go).
+// newWriter composes the messages. While the dashboard is served, they
+// link to it at the address found in the model (dashboard_address.go).
 func (p *pipelineBuild) newWriter() compose.Writer {
-	app := p.deps.runtime.Application()
-	var runbooks map[string]string
-	if p.deps.has(feature.Runbooks) {
-		runbooks = p.deps.runtime.Policy().Runbooks()
-	}
-	w := compose.NewWriter(p.deps.clusterName(), runbooks).
-		ForEdition(p.deps.entitlements, app.HideProHints)
+	w := compose.NewWriter(p.deps.clusterName(),
+		p.deps.runtime.Policy().Runbooks())
 	w.GitOpsLinks = p.deps.runtime.Policy().GitOpsLinks()
 	w.NoLogLines = !p.deps.runtime.Lifecycle().LogLines()
 	if p.deps.dashboardServer != nil {
@@ -317,16 +287,10 @@ func (p *pipelineBuild) newRunners(
 			deps, source, dynamicSource))),
 	}
 	runners = append(runners, p.logRunners(submit)...)
-	// The kubelet stats and the control plane probes feed detectors
-	// that only Pro runs; Community does not read them.
-	if deps.has(feature.NodeUsage) {
-		runners = append(runners, stats.Run, p.newReleaseRound(submit).Run,
-			p.newTrafficRound(submit).Run, p.newStoreRound(submit).Run)
-		p.stats = stats
-	}
-	if deps.has(feature.ControlPlane) {
-		runners = append(runners, p.newProber(submit).Run)
-	}
+	runners = append(runners, stats.Run, p.newReleaseRound(submit).Run,
+		p.newTrafficRound(submit).Run, p.newStoreRound(submit).Run,
+		p.newProber(submit).Run)
+	p.stats = stats
 	if p.flight != nil {
 		runners = append(runners, p.flight.Run)
 	}

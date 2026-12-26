@@ -1,20 +1,17 @@
 package app
 
 import (
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 )
 
 // crashLogsEnabled reports whether crashed containers' previous logs
-// are read: only with investigation, and only while its log reads
-// (investigation.logs) are on.
+// are read: only while the log reads (investigation.logs) are on.
 func crashLogsEnabled(deps *serverDeps) bool {
-	return deps.has(feature.Investigation) &&
-		deps.runtime.Application().InvestigationLogs
+	return deps.runtime.Application().InvestigationLogs
 }
 
 // logSamplingEnabled reports whether the logs of Running and Ready pods
-// are sampled for error bursts: with investigation, while its log reads
+// are sampled for error bursts: while the log reads
 // are on, unless investigation.sampleLogs turns the sample off.
 func logSamplingEnabled(deps *serverDeps) bool {
 	return crashLogsEnabled(deps) &&

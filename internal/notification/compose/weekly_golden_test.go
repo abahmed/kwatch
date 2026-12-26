@@ -38,11 +38,3 @@ func TestWeeklySummaryGoldenPlainText(t *testing.T) {
 	got := msg.Title + "\n\n" + msg.Note + "\n"
 	checkWeeklyGolden(t, "weekly_summary_plain.golden", got)
 }
-
-func TestWeeklySummaryGoldenCommunityFirstWeek(t *testing.T) {
-	in := weeklyInput(busyWeek())
-	in.Since = dec(3, 11, 20)
-	msg, _ := NewWriter("", nil).WeeklySummary(in)
-	checkWeeklyGolden(t, "weekly_summary_community_first_week.golden",
-		msg.Title+"\n\n"+msg.Note+"\n")
-}

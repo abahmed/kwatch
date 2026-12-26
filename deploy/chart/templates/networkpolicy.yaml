@@ -28,7 +28,7 @@ spec:
     # the node ranges in kubeletCIDRs (kubelet probes, when your network
     # plugin enforces policy on node traffic) and the scrapers listed in
     # healthIngressFrom. No other pod in the cluster can reach it.
-    # /metrics is part of Pro; Community answers it with 404.
+    # kwatch serves /metrics on the health port.
     - from:
         - namespaceSelector:
             matchLabels:
@@ -128,7 +128,7 @@ spec:
         - protocol: TCP
           port: {{ . }}
         {{- end }}
-    # External HTTPS: api.kwatch.dev (license and telemetry), api.github.com
+    # External HTTPS: api.kwatch.dev (the license), api.github.com
     # (update check) and HTTPS alert providers. They sit behind CDNs, so
     # there is no fixed address. Listed on its own because apiServerPorts
     # may omit 443.

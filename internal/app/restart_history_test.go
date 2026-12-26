@@ -19,7 +19,7 @@ func startAt(
 	t.Helper()
 	sm := newStartupManager(disk, true,
 		clock.Func(func() time.Time { return now }))
-	_, err := sm.Start(context.Background())
+	err := sm.Start(context.Background())
 	require.NoError(t, err)
 	return sm
 }

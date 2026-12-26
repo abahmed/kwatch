@@ -111,9 +111,9 @@ func (c *leaderCallbacks) onStoppedLeading() {
 	if !started {
 		return
 	}
-	// A session that ended for a license edition change is a planned
+	// A session that ended for a license change is a planned
 	// rebuild, not a lost Lease; nor is a term this pod gave up.
-	loss := c.parent.Err() == nil && !c.deps.editionRestart.Load() &&
+	loss := c.parent.Err() == nil && !c.deps.licenseRestart.Load() &&
 		!c.gaveUp.Load()
 	if loss {
 		metrics.DefaultRegistry().LeadershipLosses.Add(1)
@@ -170,8 +170,8 @@ func (c *leaderCallbacks) recordRenewal(renewal time.Time) {
 	c.deps.healthServer.SetLeadershipRenewal(renewal)
 }
 
-// warnStandby logs once that this replica waits as an idle standby. Every
-// edition runs one active pod; the replica keeps waiting to take over.
+// warnStandby logs once that this replica waits as an idle standby. kwatch
+// runs one active pod; the replica keeps waiting to take over.
 func (c *leaderCallbacks) warnStandby(leader string) {
 	if !c.standbyWarned.CompareAndSwap(false, true) {
 		return

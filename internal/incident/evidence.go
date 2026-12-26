@@ -26,8 +26,8 @@ const (
 )
 
 // Check names. Each names one read-only look a suggested step would
-// otherwise ask the reader to take; compose drops a read-only step in
-// Pro when the check that covers it came back ok.
+// otherwise ask the reader to take; compose drops a read-only step
+// when the check that covers it came back ok.
 const (
 	CheckPodState     = "pod-state"
 	CheckLogs         = "logs"
@@ -58,7 +58,7 @@ const (
 	CheckProbeLog     = "probe-log"
 	CheckCloseCall    = "close-call"
 	CheckServicePath  = "service-path"
-	// The metrics and log backends of the cluster (Pro, when
+	// The metrics and log backends of the cluster (when
 	// configured or found).
 	CheckMetricsMemory   = "metrics-memory"
 	CheckMetricsThrottle = "metrics-throttle"

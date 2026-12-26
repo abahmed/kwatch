@@ -25,7 +25,9 @@ func TestNoProvidersNoticeWarnsWhenNothingWouldReceiveAnAlert(t *testing.T) {
 }
 
 func TestNoProvidersNoticeIsEmptyWithAProvider(t *testing.T) {
-	cfg := deliveryConfig()
+	cfg := config.DefaultConfig()
+	cfg.Alert = map[string]map[string]interface{}{
+		"webhook": {"url": "https://hooks.example.test/w"}}
 	cfg.Runtime = config.CompileRuntimeConfig(cfg)
 	require.Empty(t, noProvidersNotice(cfg.Runtime))
 }

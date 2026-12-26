@@ -7,14 +7,14 @@ import (
 	"github.com/abahmed/kwatch/internal/notification"
 )
 
-// CutLevels names the evidence cut levels a Pro message goes through
+// CutLevels names the evidence cut levels a message goes through
 // when it does not fit a provider: 1 trims the log quote from the top,
 // 2 drops the last proof facts (spread and change), 3 cuts more proof
 // from the bottom, 4 drops the quote, 5 shortens the cause. The fix is
 // never cut.
 var CutLevels = []int{1, 2, 3, 4, 5}
 
-// CutLevel is a Pro message sized for limit so that fitting it reaches
+// CutLevel is a message sized for limit so that fitting it reaches
 // level. The same words at every level keep goldens readable.
 func CutLevel(level, limit int) notification.Message {
 	m := Announce()

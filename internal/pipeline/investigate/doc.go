@@ -1,4 +1,4 @@
-// Package investigate gathers the evidence of an incident for Pro. A
+// Package investigate gathers the evidence of an incident. A
 // registry of read-only checks (pod state, logs, events, usage, node,
 // volume, Service and Ingress chains, rollout, control plane, config
 // keys and more) runs in parallel under one budget; the root-kind

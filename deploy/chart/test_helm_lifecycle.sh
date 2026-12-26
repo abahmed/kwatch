@@ -32,7 +32,7 @@ helm install "$release" deploy/chart \
   --namespace "$namespace" \
   --create-namespace \
   --set image.tag=ci \
-  --set config.telemetry.enabled=false \
+  --set license.instanceSecret=true \
   --set dashboard.enabled=true \
   --wait=false
 
@@ -63,7 +63,7 @@ awk '{ print } /helm.sh\/resource-policy: keep/ { print "    lifecycle-test: upg
 mv "$crd_template.new" "$crd_template"
 
 helm upgrade "$release" "$tmp_chart/chart" --namespace "$namespace" \
-  --set image.tag=ci --set config.telemetry.enabled=false \
+  --set image.tag=ci --set license.instanceSecret=true \
   --set dashboard.enabled=true --wait=false
 test "$(dashboard_secret)" = "$dashboard_before" || {
   echo "FAIL: helm upgrade replaced the dashboard password or token"
@@ -79,7 +79,7 @@ helm install "$second_release" deploy/chart \
   --namespace "$second_namespace" \
   --create-namespace \
   --set image.tag=ci \
-  --set config.telemetry.enabled=false \
+  --set license.instanceSecret=true \
   --wait=false
 test "$(kubectl get crd kwatchconfigs.kwatch.abahmed.dev \
   -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-name}')" = "$release"
@@ -109,7 +109,7 @@ test "$(state_key)" = "$key_before" || {
 }
 
 install_args=(--namespace "$namespace" --set image.tag=ci
-  --set config.telemetry.enabled=false --wait=false)
+  --set license.instanceSecret=true --wait=false)
 
 # A reinstall under the same release name adopts the kept Secrets and keeps
 # the key.

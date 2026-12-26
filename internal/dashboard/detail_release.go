@@ -69,8 +69,8 @@ type WrongRelease struct {
 const releaseWindow = 24 * time.Hour
 
 // releaseBookSnapshot is a copy of the book, without its detail when
-// the change history (Pro) is off: a book kept from a Pro run serves
-// none of it.
+// the change history is off: a book kept from a run that had it
+// serves none of it.
 func (s *Server) releaseBookSnapshot() (release.Book, bool) {
 	book := s.sources.releases.Load()
 	if book == nil {

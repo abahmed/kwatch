@@ -51,6 +51,6 @@ func TestDetailWithoutEvidenceOmitsIt(t *testing.T) {
 		"/api/incidents/a").Body.String()
 	if strings.Contains(body, `"evidence"`) ||
 		strings.Contains(body, `"correlation"`) {
-		t.Fatalf("a Community detail carries evidence: %s", body)
+		t.Fatalf("a detail without evidence carries evidence: %s", body)
 	}
 }

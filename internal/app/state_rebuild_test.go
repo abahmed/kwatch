@@ -80,7 +80,7 @@ func TestOpenStorePermanentFailureOnARebuildFailsOnce(t *testing.T) {
 	require.Equal(t, 1, opener.calls)
 	require.Empty(t, rec.waits)
 	require.Equal(t, before[2]+1, rebuildCounts()[2])
-	require.Contains(t, out.String(), "edition rebuild failed")
+	require.Contains(t, out.String(), "license rebuild failed")
 }
 
 func TestOpenStoreExhaustedRetriesFailWithTheRebuildMessage(t *testing.T) {
@@ -94,6 +94,6 @@ func TestOpenStoreExhaustedRetriesFailWithTheRebuildMessage(t *testing.T) {
 
 	require.True(t, storage.IsLockTimeout(err))
 	require.Equal(t, rebuildRetryBudget, rec.total())
-	require.Contains(t, out.String(), "edition rebuild failed")
+	require.Contains(t, out.String(), "license rebuild failed")
 	require.Contains(t, out.String(), "state store")
 }

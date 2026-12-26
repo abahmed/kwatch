@@ -1,68 +1,54 @@
-# 🔌 Air-gapped and offline clusters
+# 🔌 Restricted networks and private registries
 
-Use this page when kwatch runs in a cluster with no internet access, or
-with outbound traffic limited to a proxy. It says what works without a
-network, every connection kwatch makes outside the cluster and how to turn
-each one off, how to install from a private registry, and why Pro needs
-the license server.
+Use this page when kwatch runs in a cluster whose outbound traffic is limited
+to a proxy or an allow list. It says every connection kwatch makes outside the
+cluster and how to turn each one off, how to install from a private registry,
+and what kwatch needs from the license server.
 
 In short:
 
-- **Community works fully offline, with no time limit.** Without a license
-  key kwatch makes no license call. Turn off the two checks that are on by
-  default (telemetry and the update check), pick an alert provider you can
-  reach inside your network, and nothing leaves the cluster except your
-  alerts.
-- **Pro needs to reach the license server.** The first activation and the
-  daily renewal go to `https://api.kwatch.dev`. There is no offline license
-  mode, no long-lived key and no license file you can renew by hand. A
-  cluster that cannot reach the server keeps Pro for up to 7 days after the
-  last successful check, then runs the Community edition. Alerts never stop.
-  See [Pro without internet access](#pro-without-internet-access).
+- **kwatch needs `https://api.kwatch.dev` on port 443**, directly or through
+  `app.proxyURL`, for the first activation and then a daily renewal. A cluster that cannot reach it keeps
+  being watched until its signed lease ends: about 60 to 90 days after the last
+  contact while kwatch is free. A cluster with no way out at all cannot register.
+- **Everything else is optional.** Turn off the update check, pick an alert
+  provider you can reach inside your network, and nothing else leaves the
+  cluster.
 
 ## Every outbound connection
 
 Apart from the Kubernetes API server and the kubelets, these are all the
-connections kwatch opens. The telemetry, the update check and the license
-check go through kwatch's outbound HTTP client, so `app.proxyURL` and
+connections kwatch opens. The update check and the license check go through kwatch's outbound HTTP client, so `app.proxyURL` and
 `app.caBundlePath` apply to them, and they always verify TLS.
 
 | Connection | Destination | When | How to turn it off | Without network |
 | --- | --- | --- | --- | --- |
-| Anonymous usage stats | `https://api.kwatch.dev/telemetry/heartbeat` | Shortly after startup, then at most once every 7 days | `telemetry.enabled: false`, or `KWATCH_TELEMETRY=false` | Each attempt fails after at most 3 seconds and is retried after 1, 5, 15, 30 and then every 60 minutes, logged once, at info level; repeats of the same failure log only at verbosity 2. Monitoring is not affected |
 | Update check | The GitHub API (latest kwatch release) | At startup, then every 24 hours | `upgrader.disableUpdateCheck: true`, or `SKIP_UPGRADE_CHECK=true` | One info log line ("failed to get latest release") per attempt. Nothing is sent to your providers |
-| Pro license check | `https://api.kwatch.dev` | Only with a license key: activation, then about once a day | Remove the key (`license.key`, `KWATCH_LICENSE_KEY`) | See [Pro without internet access](#pro-without-internet-access) |
+| License check | `https://api.kwatch.dev` | Activation, then about once a day | It cannot be turned off; kwatch needs it to watch the cluster | See [The license server](#the-license-server) |
 | Your alert providers | The URLs and hosts you configure under `alert.*` | On every alert | Configure only providers inside your network | Failed sends are retried and then dead-lettered, like any provider outage |
-| Dead man's switch (Pro) | `heartbeatMonitor.url` | On its schedule | Leave `heartbeatMonitor.url` empty | Point it at monitoring inside your network |
-| Active probes (Pro) | The targets you list in `activeProbeMonitor` | On their schedule | Leave `activeProbeMonitor` unset | Probes reach in-cluster targets as usual |
-| Dashboard browser alerts (Pro) | The browser's push service (Google, Mozilla, Apple or Microsoft) | Only after someone turns on **Browser alerts** in the dashboard | Leave browser alerts off | The push services are on the internet, so these notifications cannot arrive |
+| Dead man's switch | `heartbeatMonitor.url` | On its schedule | Leave `heartbeatMonitor.url` empty | Point it at monitoring inside your network |
+| Active probes | The targets you list in `activeProbeMonitor` | On their schedule | Leave `activeProbeMonitor` unset | Probes reach in-cluster targets as usual |
+| Dashboard browser alerts | The browser's push service (Google, Mozilla, Apple or Microsoft) | Only after someone turns on **Browser alerts** in the dashboard | Leave browser alerts off | The push services are on the internet, so these notifications cannot arrive |
 
-Nothing else leaves the cluster. Development builds and CI environments
-never send telemetry, and prerelease builds skip the update check. What
+Nothing else leaves the cluster. Prerelease builds skip the update check. What
 each request carries is in
-[What leaves my cluster](../README.md#-what-leaves-my-cluster) and in the
-[configuration notes](./configuration.md#-anonymous-usage-stats).
+[What leaves my cluster](../README.md#-what-leaves-my-cluster).
 
-At startup kwatch logs `adoption telemetry skipped` with
-`reason="disabled"` (or `disabled_env`) and `update check disabled`, so the
-log shows that both are off.
+## Configuration
 
-## Configuration for an offline cluster
 
-With the Helm chart, put both switches under `config:` in your values (or in
+With the Helm chart, put the switch under `config:` in your values (or in
 the `config.yaml` of the Secret that `configSecretName` names, which
 replaces `config:`):
 
 ```yaml
 config:
-  telemetry:
-    enabled: false
   upgrader:
     disableUpdateCheck: true
 ```
 
-With your own `config.yaml`, set the same two keys, or set the environment
-variables `KWATCH_TELEMETRY=false` and `SKIP_UPGRADE_CHECK=true`.
+With your own `config.yaml`, set the same key, or set the environment
+variable `SKIP_UPGRADE_CHECK=true`.
 
 ## Install from a private registry
 
@@ -107,8 +93,6 @@ image:
 imagePullSecrets:
   - name: registry-pull
 config:
-  telemetry:
-    enabled: false
   upgrader:
     disableUpdateCheck: true
 ```
@@ -150,63 +134,41 @@ take a server address and have a self-hosted version:
 | n8n | `alert.n8n.url` |
 | Custom webhook | `alert.webhook.url` |
 
-The Community edition sends to one provider; when more than one is
-configured, `app.communityProvider` picks it. With the chart's
+With the chart's
 NetworkPolicy on (`networkPolicy.enabled`), open a provider port other than
 443 with `networkPolicy.extraEgressPorts`, for example `[587]` for SMTP.
 
-## Pro without internet access
+## The license server
 
-Pro cannot run in a fully air-gapped cluster, and this is by design. The
-license server binds each license to one cluster, and the regular check is
-how it knows the same key is not running on another cluster at the same
-time. A license that worked offline could not be checked that way. This is
-how licensing behaves:
+The license server binds each license to one cluster, and the regular check is
+how it knows the same key is not running on another cluster at the same time.
 
 - **Verification is offline, activation is not.** kwatch checks the license
-  key and the activation lease against signing keys compiled into the
-  binary, with no network call. But the lease itself comes only from the
-  license server: without a first successful activation there is no lease,
-  and Pro never starts.
-- **A key without a reachable server stays pending.** At the first start
-  kwatch waits at most 10 seconds for the activation, then runs the
-  Community edition. `/health` shows the `license` component as `waiting`
-  with `license_pending`; this does not affect readiness. kwatch logs one
-  warning ("license check with the license server failed") and retries
-  after 1, 5, 15 and 30 minutes, then every hour.
-- **A running Pro install keeps Pro for up to 7 days.** Leases last 3 days
-  and are renewed about once a day; an expired lease has a 4 day grace
-  period. The lease is kept in the state file, so restarts do not shorten
-  this. When the lease expires, your providers get "the kwatch license
-  could not be renewed and is in its grace period until ...". When the
-  grace period ends, they get "kwatch Pro is disabled: ... kwatch continues
-  in the Community edition.", `/health` shows `license` as `degraded` with
-  `license_expired`, and kwatch rebuilds as Community in the same process.
-- **Alerts never stop.** Licensing never takes monitoring down. After the
-  fallback kwatch runs with Community's limits: Pro detections and features
-  stop, and alerts go to one provider (`app.communityProvider`).
-- **Pro comes back on its own.** kwatch keeps retrying the server. The
-  first renewal that succeeds after the network returns restores Pro, and
-  your providers get "kwatch Pro is enabled."
-- **No offline key change.** Each license runs for a fixed period (see
-  "Why is Pro free?" in the [README](../README.md) FAQ). Activating a new
-  key also needs the license server; there is no license file to carry
-  in.
+  key and the activation lease against signing keys compiled into the binary,
+  with no network call. But the lease itself comes only from the license
+  server: without a first successful activation kwatch does not watch.
+- **A key without a reachable server waits.** The pod runs and is not ready;
+  `/health` says `not ready: cannot reach api.kwatch.dev:443; retrying`.
+  kwatch retries after 1, 5, 15 and 30 minutes, then every hour, and starts
+  watching with the first answer.
+- **A running kwatch keeps watching until its lease ends.** While kwatch is
+  free a lease runs about 60 to 90 days and is checked about once a day; an
+  expired lease has 4 days of grace. Restarts
+  do not shorten this. Your alert channels are told before kwatch would stop.
+- **It comes back on its own.** The first renewal that succeeds after the
+  network returns starts it again.
 
-### Restricted egress instead of none
-
-If the cluster may reach the internet through a proxy, Pro works when the
+If the cluster may reach the internet through a proxy, kwatch works when the
 proxy allows HTTPS to `api.kwatch.dev`. Set `app.proxyURL` to the proxy and,
 if it re-signs TLS, `app.caBundlePath` to its CA bundle: the license call
 always verifies TLS and ignores `app.insecureSkipTLSVerify`.
 `api.kwatch.dev` has no fixed IP addresses, so allow it by host name at the
 proxy rather than by address in a NetworkPolicy. The chart's NetworkPolicy
-already opens port 443 when a license key is configured.
+already opens port 443.
 
 ## Related pages
 
-- [Configuration notes](./configuration.md): the `license`, `telemetry`,
-  `upgrader` and `app` settings.
+- [Configuration notes](./configuration.md): the `license`, `upgrader` and `app` settings.
 - [Production operations](./production-operations.md#security-and-data-sent-out):
   security and data sent out.
 - [Licensing](./licensing.md): license keys and how they are verified.

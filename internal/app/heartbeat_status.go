@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/heartbeat"
 )
@@ -52,15 +51,6 @@ func heartbeatInterval(deps *serverDeps) (int, bool) {
 		return defaultHeartbeatInterval, true
 	}
 	return cfg.Interval, true
-}
-
-// publishHeartbeatEdition says on /health that the Community edition
-// has no heartbeat, so its absence is not mistaken for one that works.
-func publishHeartbeatEdition(deps *serverDeps) {
-	if !deps.has(feature.Heartbeat) {
-		publishHeartbeat(deps, health.HeartbeatStatus{
-			State: health.HeartbeatProOnly})
-	}
 }
 
 // publishHeartbeat hands a heartbeat state to the health server.

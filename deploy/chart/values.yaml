@@ -95,8 +95,8 @@ terminationGracePeriodSeconds: 60
 # server (apiServerPorts, any address because it differs per cluster), the
 # kubelet on every node (kubeletPort, for node stats, limited to
 # kubeletCIDRs when set), the cluster DNS metrics port (dnsMetricsPort, to
-# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (license and
-# telemetry), api.github.com (update check) and HTTPS alert providers. A
+# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (the
+# license), api.github.com (update check) and HTTPS alert providers. A
 # provider on any other port needs it in extraEgressPorts: the email
 # provider uses SMTP (25, 465 or 587, matching its configured port) and a
 # custom webhook may use its own port. extraEgress takes full NetworkPolicy
@@ -143,7 +143,7 @@ networkPolicy:
   # entry is a NetworkPolicy peer: a namespaceSelector, a podSelector or an
   # ipBlock. List your Prometheus here, for example
   # [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}].
-  # /metrics is part of Pro; Community answers it with 404.
+  # kwatch serves /metrics on the health port.
   healthIngressFrom: []
   # -- Extra TCP egress ports open to any address, e.g. [587] for SMTP.
   extraEgressPorts: []
@@ -184,7 +184,7 @@ resources:
 # existingClaim to reuse a PVC, or emptyDir for evaluation clusters without
 # storage. emptyDir loses all state when the pod is rescheduled or the node
 # fails, so open incidents may be announced again after a restart. The
-# Pro lease is not lost: a signed copy lives in kwatch-license-instance.
+# license lease is not lost: a signed copy lives in kwatch-license-instance.
 persistence:
   size: 2Gi
   storageClass: ""
@@ -211,7 +211,7 @@ persistence:
   # free text, as before. Sets KWATCH_FLIGHT_TEXT.
   flightRecorderText: true
 
-# -- Standby replicas (Pro). Each keeps a live copy of the state on its own
+# -- Standby replicas. Each keeps a live copy of the state on its own
 # volume and takes over when the first pod is gone: at once on a planned
 # stop, in under a minute when a node dies. A standby watches nothing, so
 # the API server's load stays that of one replica. 1 is enough for most
@@ -327,26 +327,22 @@ podLabels: {}
 # kwatch configuration. kwatch watches every supported resource; use
 # namespaces (include and exclude), silences and the ignore filters
 # (ignorePodNames, ignoreContainerNames and the like) to narrow what is
-# delivered. reasons and namespaceSelector narrow it further in Pro. The
+# delivered. reasons and namespaceSelector narrow it further. The
 # chart installs the KwatchConfig CRD and enables live configuration
 # overlay by default.
 #
 # config.healthCheck.port sets the container port and the probe port. The
 # health server cannot be disabled: the probes need it.
-# config.healthCheck.statusEndpoint (Pro): true serves the read-only /status view
+# config.healthCheck.statusEndpoint: true serves the read-only /status view
 # (open incidents with object names, no authentication) on that port; it is
 # off by default. Reach it with kubectl port-forward, never expose the port.
 #
-# Two outbound checks are on by default. Anonymous usage stats
-# sends an installation ID and the kwatch version at most once every 7
-# days; the update check asks the GitHub API at startup and then daily
+# The update check asks the GitHub API at startup and then daily
 # whether a newer kwatch release exists, and posts one notice per release
-# to your alert providers. Turn them off here, or in the Secret's
+# to your alert providers. Turn it off here, or in the Secret's
 # config.yaml when configSecretName is set:
 #
 #   config:
-#     telemetry:
-#       enabled: false
 #     rootcause:
 #       logLines: false   # default true: a likely cause from the last error line
 #     upgrader:
@@ -370,8 +366,7 @@ podLabels: {}
 #
 # Weekly summary: one short message a week to one alert channel, listing
 # what opened and resolved in the last 7 days. Off unless you turn it on;
-# nothing is sent in a week when nothing opened or resolved. Community and
-# Pro both get it; Pro adds the dashboard link and the choice of channel.
+# nothing is sent in a week when nothing opened or resolved.
 #   enabled   send it (default false)
 #   day       day of the week, in timezone (default monday)
 #   hour      hour of that day, 0 to 23 (default 9)
@@ -415,27 +410,37 @@ metrics:
 #     state:
 #       encryption: {enabled: true}
 
-# kwatch Pro license. Without a key kwatch runs the Community edition and
-# makes no license call. kwatch reads the key from the KWATCH_LICENSE_KEY
-# environment variable, which this chart fills from a Secret key named
-# license-key (optional: the pod starts without the Secret). Prefer
-# existingSecret: a key in values.yaml lands in release history and GitOps
-# repositories. Activation needs HTTPS egress to api.kwatch.dev. kwatch also
-# keeps its instance key in the Secret kwatch-license-instance in the release
-# namespace; the chart grants access to that one name only (see rbac.yaml).
+# The license that registers this cluster. kwatch is free during early
+# access; get a key at https://app.kwatch.dev. The chart does not render
+# without one of key, existingSecret or instanceSecret. kwatch reads the key
+# from the KWATCH_LICENSE_KEY environment variable, which this chart fills
+# from a Secret key named license-key. Prefer existingSecret: a key in
+# values.yaml lands in release history and GitOps repositories. The license
+# needs HTTPS egress to api.kwatch.dev. kwatch also keeps its instance key
+# in the Secret kwatch-license-instance in the release namespace; the chart
+# grants access to that one name only (see rbac.yaml).
 license:
   # -- Name of an existing Secret with the key `license-key`.
   existingSecret: ""
   # -- The license key itself (discouraged). When set and existingSecret is
   # empty, the chart creates the Secret <release>-license.
   key: ""
-  # -- The chart renders the license instance Secret and its Role only when
-  # a key is configured here (key or existingSecret). Set true when the key
-  # reaches kwatch another way, for example in the configSecretName Secret
-  # or an extra environment variable, so the license can activate.
+  # -- Set true when the key reaches kwatch another way than key or
+  # existingSecret, for example in the configSecretName Secret. The chart
+  # then renders without a key and without the check below.
   instanceSecret: false
+  # A short Job that asks api.kwatch.dev, before an install or upgrade,
+  # whether this key may run on this cluster. It changes nothing; when it
+  # fails, the release that runs keeps running. Argo CD runs it as PreSync.
+  check:
+    # -- Run the check. Turn it off when your GitOps tool may not run Jobs,
+    # or the server is only reachable through your own CA bundle.
+    enabled: true
+    # -- Extra environment variables of the check, for example HTTPS_PROXY.
+    # With config.app.proxyURL set it uses that proxy by itself.
+    env: []
 
-# -- Metrics and logs backends for incidents (Pro). Empty `{}` keeps the
+# -- Metrics and logs backends for incidents. Empty `{}` keeps the
 # default: kwatch looks for Prometheus, Thanos, VictoriaMetrics and Loki
 # Services in the cluster and reads one only when it answers without
 # credentials. Rendered into kwatch's `observability` settings. A token
@@ -453,7 +458,7 @@ license:
 #       labels: {namespace: namespace, pod: pod, container: container}
 observability: {}
 
-# -- Read-only dashboard: web UI and API. Pro only, off by default. Runs
+# -- Read-only dashboard: web UI and API. Off by default. Runs
 # on its own listener and ClusterIP Service. The <release>-dashboard
 # Secret holds the sign-in password (key password) and the API bearer
 # token (key token). The chart ships that Secret empty and kwatch fills
@@ -495,7 +500,7 @@ dashboard:
   # empty and kwatch writes a generated password and token into it once.
   # An edit to the Secret takes effect when kwatch restarts.
   existingSecret: ""
-  # -- Single sign-on (Pro, off by default). Rendered into kwatch's
+  # -- Single sign-on (off by default). Rendered into kwatch's
   # `dashboard.auth` settings, see docs/dashboard.md "Single sign-on".
   # Empty keeps the shared password. Needs trustedProxies for `proxy`,
   # and an allow rule (emails, domains or groups) for any method:
@@ -534,7 +539,7 @@ dashboard:
   # healthIngressFrom always may.
   networkPolicyFrom: []
 
-# -- Alertmanager receiver. Pro only, off by default. kwatch takes the
+# -- Alertmanager receiver. Off by default. kwatch takes the
 # standard Alertmanager webhook on its own listener and ClusterIP Service
 # `<fullname>-alertmanager`, adds each alert as evidence to the incident
 # of the workload it names, and sends the cause to your channels. In

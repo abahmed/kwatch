@@ -51,21 +51,16 @@ func TestAccuracyDocShape(t *testing.T) {
 func TestSampleAlertsShape(t *testing.T) {
 	t.Parallel()
 	doc := buildSamples(t, publishMeta{Version: "dev"})
-	if len(doc.Alerts) != 2 ||
-		doc.Alerts[0].Edition != "community" ||
-		doc.Alerts[1].Edition != "pro" {
-		t.Fatalf("want community then pro alerts, got %+v", doc.Alerts)
+	if len(doc.Alerts) != 1 || doc.Alerts[0].Edition != "pro" {
+		t.Fatalf("want one alert, got %+v", doc.Alerts)
 	}
 	for _, a := range doc.Alerts {
 		if a.Text == "" || a.Fields.Note == "" || a.Fields.Short == "" {
 			t.Errorf("%s alert is empty: %+v", a.Edition, a)
 		}
 	}
-	if strings.Contains(doc.Alerts[0].Text, "Fix:") {
-		t.Error("community sample shows a Pro-only fix")
-	}
-	if !strings.Contains(doc.Alerts[1].Text, "Fix:") {
-		t.Error("pro sample lacks its fix")
+	if !strings.Contains(doc.Alerts[0].Text, "Fix:") {
+		t.Error("the sample lacks its fix")
 	}
 }
 

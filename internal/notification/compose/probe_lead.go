@@ -20,17 +20,16 @@ var probeLeadKinds = []struct{ reason, effect string }{
 	{reasons.ReadinessProbeFailed, "is not ready"},
 }
 
-// probeLead words a workload whose own health check fails when nothing
-// else explains it, plainly, as a junior reads it: "catalog in shop is
-// not ready: its readiness check (/readyz on port 8081) answers HTTP
-// 503" (it is taken out of traffic), "… keeps being restarted: its
-// liveness check fails (connection refused)" (Kubernetes restarts it),
-// or "… does not answer within 1s" for a check that timed out. When the
-// container's last run logged an error, it is added: "… after it failed
-// at start-up: ConnectException: Connection refused". The application's
-// own words on an error status are proof (probeLogSentences), which a
-// Community message leaves out. A probe of a port nothing listens on is
-// a cause of its own and keeps its own lead.
+// probeLead words a workload whose own health check fails when nothing else
+// explains it, plainly, as a junior reads it: "catalog in shop is not ready:
+// its readiness check (/readyz on port 8081) answers HTTP 503" (it is taken
+// out of traffic), "… keeps being restarted: its liveness check fails
+// (connection refused)" (Kubernetes restarts it), or "… does not answer
+// within 1s" for a check that timed out. When the container's last run logged
+// an error, it is added: "… after it failed at start-up: ConnectException:
+// Connection refused". The application's own words on an error status are
+// proof (probeLogSentences). A probe of a port nothing listens on is a cause
+// of its own and keeps its own lead.
 func probeLead(f caseFacts) (string, bool) {
 	m, kind, ok := probeLeadMember(f)
 	// A flapping incident keeps its own words (flappingState).

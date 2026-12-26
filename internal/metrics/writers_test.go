@@ -17,7 +17,6 @@ import (
 // helper method instead of touching the field directly.
 var writtenVia = map[string]string{
 	"IncidentActions":    "IncIncident",
-	"TelemetryFailures":  "IncTelemetryFailure",
 	"StorageResets":      "IncStorageReset",
 	"Investigations":     "IncInvestigation",
 	"Unexplained":        "AddUnexplained",

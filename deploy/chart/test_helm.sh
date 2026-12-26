@@ -4,6 +4,18 @@ set -euo pipefail
 # Helm chart template tests
 cd "$(dirname "$0")"
 
+# The chart needs a license. Every test gets a key, without the check Job,
+# unless it sets its own license values; no_key runs helm without one.
+no_key() { command helm "$@"; }
+helm() {
+  case " $* " in
+    *" license."*|*"=license."*) command helm "$@" ;;
+    " template "*) command helm "$@" \
+      --set license.key=KW1-test,license.check.enabled=false ;;
+    *) command helm "$@" ;;
+  esac
+}
+
 echo "=== values.yaml has no duplicate top-level keys ==="
 DUP=$(grep -E '^[A-Za-z_][A-Za-z0-9_-]*:' values.yaml | cut -d: -f1 | sort | uniq -d)
 [ -z "$DUP" ] || {
@@ -529,7 +541,7 @@ fi
 echo "PASS: Secret access warning"
 
 echo "=== license ==="
-# No key: the env var reads an optional Secret and nothing is created.
+# The key reaches the pod from an optional Secret.
 grep -A6 -F "name: KWATCH_LICENSE_KEY" <<<"$OUT1" |
   grep -Fq "optional: true" || {
   echo "FAIL: KWATCH_LICENSE_KEY must be an optional secretKeyRef"; exit 1;
@@ -538,10 +550,16 @@ grep -A4 -F "name: KWATCH_LICENSE_KEY" <<<"$OUT1" |
   grep -Fq "name: test1-license" || {
   echo "FAIL: the default license Secret is <release>-license"; exit 1;
 }
-if helm template test1 . --show-only templates/license-secret.yaml \
-  >/dev/null 2>&1; then
-  echo "FAIL: no Secret may be created without license.key"; exit 1;
+if OUT_NO_KEY=$(no_key template test1 . -n monitoring 2>&1); then
+  echo "FAIL: the chart must not render without a license"; exit 1;
 fi
+for want in "needs a license key" "https://app.kwatch.dev" \
+  "kubectl create secret generic kwatch-license -n monitoring" \
+  "license.existingSecret=kwatch-license"; do
+  grep -Fq -- "$want" <<<"$OUT_NO_KEY" || {
+    echo "FAIL: the missing license text lacks: $want"; exit 1;
+  }
+done
 OUT_LIC=$(helm template test-lic . --set license.key=KW1-test 2>&1)
 grep -Fq 'license-key: "KW1-test"' <<<"$OUT_LIC" || {
   echo "FAIL: license.key must create <release>-license"; exit 1;
@@ -576,18 +594,8 @@ for mode in full least-privilege; do
     fi
   done
 done
-# Without a key the chart renders neither the instance Secret nor the Role
-# that reads it; with a key (or license.instanceSecret) it ships the Secret
-# empty, kept on uninstall and without data, so Helm's three-way merge
-# leaves kwatch's key alone.
-if helm template test-lic . --show-only templates/license-instance-secret.yaml \
-  >/dev/null 2>&1; then
-  echo "FAIL: no instance Secret may be rendered without a license key"; exit 1
-fi
-if grep -Fq "name: test1-license" <<<"$(helm template test1 . \
-  --show-only templates/rbac.yaml 2>&1)"; then
-  echo "FAIL: no license Role may be rendered without a license key"; exit 1
-fi
+# The instance Secret ships empty, kept on uninstall and without data, so
+# Helm's three-way merge leaves kwatch's key alone.
 for set_args in "--set license.key=KW1-test" \
   "--set license.existingSecret=my-license" \
   "--set license.instanceSecret=true"; do
@@ -623,6 +631,51 @@ if helm template test-lic . --set license.bogus=1 >/dev/null 2>&1; then
   echo "FAIL: license.bogus must be rejected by the schema"; exit 1;
 fi
 echo "PASS: license"
+
+echo "=== license check ==="
+check_of() {
+  helm template test-chk . -n monitoring \
+    --show-only templates/license-check.yaml "$@" 2>&1
+}
+OUT_CHK=$(check_of --set license.key=KW1-test)
+[ "$(grep -c 'helm.sh/hook: pre-install,pre-upgrade' <<<"$OUT_CHK")" = 5 ] &&
+  [ "$(grep -c '^kind: ' <<<"$OUT_CHK")" = 5 ] || {
+  echo "FAIL: every object of the check must be a hook"; exit 1;
+}
+for want in 'args: \["license", "check"\]' 'resourceNames: \["kube-system"\]' \
+  'verbs: \["get"\]' 'secretName: test-chk-license-check' \
+  'name: KWATCH_LICENSE_KEY_FILE' 'readOnlyRootFilesystem: true'; do
+  grep -Eq "$want" <<<"$OUT_CHK" || {
+    echo "FAIL: the license check lacks $want"; exit 1;
+  }
+done
+if grep -E 'args:|KW1-' <<<"$OUT_CHK" | grep -v 'license-key: "KW1-test"' |
+  grep -Fq KW1-; then
+  echo "FAIL: the key may only be in the check's Secret"; exit 1
+fi
+OUT_CHK=$(check_of --set license.existingSecret=my-license)
+if grep -Fq 'kind: Secret' <<<"$OUT_CHK" ||
+  ! grep -Fq 'secretName: my-license' <<<"$OUT_CHK"; then
+  echo "FAIL: the check must read the existing Secret"; exit 1
+fi
+OUT_CHK=$(check_of --set license.key=KW1-test \
+  --set config.app.proxyURL=http://proxy.example.com:3128 \
+  --set 'license.check.env[0].name=EXTRA' \
+  --set 'license.check.env[0].value=yes')
+for want in 'value: "http://proxy.example.com:3128"' \
+  '$(KUBERNETES_SERVICE_HOST)' 'name: EXTRA'; do
+  grep -Fq "$want" <<<"$OUT_CHK" || {
+    echo "FAIL: the check's environment lacks $want"; exit 1;
+  }
+done
+for off in "license.key=KW1-test,license.check.enabled=false" \
+  "license.instanceSecret=true"; do
+  if grep -Fq license-check <<<"$(helm template test-chk . --set "$off" 2>&1)"
+  then
+    echo "FAIL: no license check expected with $off"; exit 1
+  fi
+done
+echo "PASS: license check"
 
 echo "=== pod scheduling and volumes ==="
 OUT_POD=$(helm template test-pod . --set priorityClassName=kwatch-critical \

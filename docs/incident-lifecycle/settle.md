@@ -88,8 +88,7 @@ failure mode or set of reasons), never from an update, a recovery or a
 move, and a resolved incident keeps the last one. It is persisted
 (`Record.Problem`); an older record gets one when its findings are back.
 The dashboard names incidents by it, so an incident nobody was told about
-has a title too; the root's key is only the last resort. A Community
-title says what fails and never the cause.
+has a title too; the root's key is only the last resort.
 
 ---
 

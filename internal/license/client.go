@@ -140,6 +140,10 @@ type Result struct {
 	// unsigned, so it only corrects request timestamps: only the srv_time
 	// inside a verified lease may move the clock guard.
 	SrvTime time.Time
+	// Refusal is the signed refusal of an error answer, and Nonce the
+	// nonce of the request it must name (see Verifier.VerifyRefusal).
+	Refusal string
+	Nonce   string
 }
 
 // ActivateRequest is the body of POST /license/activate.
@@ -206,6 +210,8 @@ type wireResponse struct {
 	BoundSince int64  `json:"bound_since"`
 	// RetryAfter is seconds until a transfer slot frees (transfer_limit).
 	RetryAfter int64 `json:"retry_after"`
+	// Verdict is the signed refusal; older servers send none.
+	Verdict string `json:"verdict"`
 }
 
 // Activate binds the license to this cluster and instance.
@@ -253,7 +259,7 @@ func (c *Client) activateOnce(
 	if err != nil {
 		return Result{}, err
 	}
-	return c.call(ctx, path, body, "", true)
+	return c.call(ctx, path, body, callOptions{nonce: nonce, wantLease: true})
 }
 
 // Renew fetches a fresh lease, authenticated by priv (the instance key).
@@ -290,7 +296,8 @@ func (c *Client) signed(
 		return Result{}, err
 	}
 	sig := base64.RawURLEncoding.EncodeToString(ed25519.Sign(priv, body))
-	return c.call(ctx, path, body, sig, wantLease)
+	return c.call(ctx, path, body,
+		callOptions{nonce: nonce, sig: sig, wantLease: wantLease})
 }
 
 func (c *Client) httpClient() *http.Client {
@@ -305,9 +312,15 @@ func (c *Client) httpClient() *http.Client {
 	return &cp
 }
 
+// callOptions says how one request is sent and read.
+type callOptions struct {
+	nonce     string // the nonce inside the body
+	sig       string // the instance signature, empty for none
+	wantLease bool   // a success must carry a lease
+}
+
 func (c *Client) call(
-	ctx context.Context, path string, body []byte,
-	sig string, wantLease bool,
+	ctx context.Context, path string, body []byte, opts callOptions,
 ) (Result, error) {
 	endpoint := strings.TrimRight(c.Endpoint, "/")
 	if endpoint == "" {
@@ -325,8 +338,8 @@ func (c *Client) call(
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", ua)
-	if sig != "" {
-		req.Header.Set("X-Kwatch-Sig", sig)
+	if opts.sig != "" {
+		req.Header.Set("X-Kwatch-Sig", opts.sig)
 	}
 	resp, err := c.httpClient().Do(req)
 	if err != nil {
@@ -340,11 +353,11 @@ func (c *Client) call(
 	var w wireResponse
 	parseErr := json.Unmarshal(raw, &w)
 	res := Result{SrvTime: serverTime(w.SrvTime, resp.Header)}
-	if resp.StatusCode == http.StatusNoContent && !wantLease {
+	if resp.StatusCode == http.StatusNoContent && !opts.wantLease {
 		return res, nil
 	}
 	if resp.StatusCode == http.StatusOK {
-		if parseErr != nil || (wantLease && w.Lease == "") {
+		if parseErr != nil || (opts.wantLease && w.Lease == "") {
 			return res, &TransientError{
 				Status: resp.StatusCode,
 				Err:    errors.New("malformed response body"),
@@ -353,5 +366,6 @@ func (c *Client) call(
 		res.Lease = w.Lease
 		return res, nil
 	}
+	res.Refusal, res.Nonce = w.Verdict, opts.nonce
 	return res, classify(resp.StatusCode, w, resp.Header.Get("Retry-After"))
 }

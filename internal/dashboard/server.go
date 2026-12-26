@@ -75,12 +75,11 @@ type Options struct {
 	// without a restart.
 	TLSCertFile string
 	TLSKeyFile  string
-	Edition     string
 	// ChangeHistory shows what people changed around an incident on its
-	// page: the change analysis (analysis.changes) is Pro.
+	// page (analysis.changes).
 	ChangeHistory bool
 	// MCP serves the read-only MCP endpoint at /mcp on this listener
-	// (dashboard.mcp, Pro). It uses the dashboard's own sign-in.
+	// (dashboard.mcp). It uses the dashboard's own sign-in.
 	MCP   bool
 	Scope Scope
 	Self  Self

@@ -47,7 +47,7 @@ implementation-only notes may remain beside code when they are not published.
   recovery, outage handling, and release operations.
 - [Air-gapped and offline clusters](./air-gapped.md) — every outbound
   connection and how to turn it off, installing from a private registry,
-  and what Pro needs from the license server.
+  and what kwatch needs from the license server.
 - [Configuration notes](./configuration.md) — offline configuration and
   endpoint notes; the published reference remains on `kwatch.dev`.
 - [Provider notes](./providers.md) — offline provider behavior and transport

@@ -118,18 +118,14 @@ func TestHeldReturnsSurviveRestoreAndResolve(t *testing.T) {
 	assert.Zero(t, times)
 }
 
-// Nothing reminds of an incident someone acknowledged, or when
-// reminders are off; a digest-tier incident is listed by the digest as
-// an ongoing problem instead.
+// Nothing reminds of an incident someone acknowledged; a digest-tier incident
+// is listed by the digest as an ongoing problem instead.
 func TestHeldReturnsRespectQuietIncidents(t *testing.T) {
-	m := NewManager(Config{NoReminders: true}, nil)
+	m := NewManager(Config{}, nil)
 	p := &Incident{Tier: Notify}
 	p.sent.told = true
 	p.marks.ReturnsSince = at(0)
 	now := at(ChronicRemindEvery)
-	assert.False(t, m.returnsDue(p, now), "reminders off")
-
-	m = NewManager(Config{}, nil)
 	assert.True(t, m.returnsDue(p, now))
 	assert.False(t, m.returnsDue(p, now.Add(-time.Minute)), "too soon")
 	p.Tier = Digest

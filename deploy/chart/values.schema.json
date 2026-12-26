@@ -75,7 +75,7 @@
     },
     "license": {
       "type": "object",
-      "description": "kwatch Pro license",
+      "description": "The license that registers this cluster; required",
       "properties": {
         "existingSecret": {
           "type": "string",
@@ -90,14 +90,32 @@
         "instanceSecret": {
           "type": "boolean",
           "default": false,
-          "description": "Render the license instance Secret and its Role even when no key is set through the chart (for a key that reaches kwatch another way)"
+          "description": "Render without key or existingSecret, for a key that reaches kwatch another way"
+        },
+        "check": {
+          "type": "object",
+          "description": "Job that asks the license server before an install or upgrade; changes nothing",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Run the check"
+            },
+            "env": {
+              "type": "array",
+              "default": [],
+              "description": "Extra environment variables of the check",
+              "items": {"type": "object"}
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
     },
     "alertmanager": {
       "type": "object",
-      "description": "Alertmanager receiver. Pro only, off by default.",
+      "description": "Alertmanager receiver. Off by default.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -154,7 +172,7 @@
     "observability": {
       "type": "object",
       "default": {},
-      "description": "Metrics and logs backends for incidents (Pro): rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
+      "description": "Metrics and logs backends for incidents: rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
       "properties": {
         "disabled": {"type": "boolean"},
         "metrics": {
@@ -185,7 +203,7 @@
     },
     "dashboard": {
       "type": "object",
-      "description": "Read-only incident dashboard: web UI and API. Pro only, off by default.",
+      "description": "Read-only incident dashboard: web UI and API. Off by default.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -217,7 +235,7 @@
         "auth": {
           "type": "object",
           "default": {},
-          "description": "Single sign-on (Pro): rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey (github.existingSecret and github.secretKey) name the Secret holding the client secret",
+          "description": "Single sign-on: rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey (github.existingSecret and github.secretKey) name the Secret holding the client secret",
           "properties": {
             "password": {"type": "object"},
             "allow": {"type": "object"},
@@ -261,7 +279,7 @@
     },
     "standby": {
       "type": "object",
-      "description": "Standby replicas (Pro)",
+      "description": "Standby replicas",
       "additionalProperties": false,
       "properties": {
         "replicas": {
@@ -780,18 +798,18 @@
             },
             "gitOpsLinks": {
               "type": "object",
-              "description": "Pro. GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes",
+              "description": "GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes",
               "additionalProperties": {
                 "type": "string"
               }
             },
             "hideProHints": {
               "type": "boolean",
-              "description": "Remove every Pro hint from Community messages: the one Pro line on the first alert of an issue (\"Pro shows which one and how to fix it, free during early access: kwatch.dev/pro\") and the Pro-checks notes; the \"Most likely cause: …\" sentence stays"
+              "description": "No longer used; accepted and ignored"
             },
             "communityProvider": {
               "type": "string",
-              "description": "Alert provider the Community edition keeps when several are configured; empty keeps a pager first, then chat and the rest, then email, with the name breaking a tie"
+              "description": "No longer used; accepted and ignored"
             },
             "logFormatter": {
               "type": "string",
@@ -867,6 +885,7 @@
         },
         "telemetry": {
           "type": "object",
+          "description": "No longer used; accepted and ignored",
           "properties": {
             "enabled": {
               "type": "boolean"
@@ -1042,7 +1061,7 @@
         },
         "investigation": {
           "type": "object",
-          "description": "What Pro reads to gather evidence",
+          "description": "What kwatch reads to gather evidence",
           "properties": {
             "logs": {
               "type": "boolean",

@@ -10,12 +10,12 @@ import (
 // line and the one before it.
 const minQuoteLines = 2
 
-// Pinned reports a Pro message whose fix is pinned.
+// Pinned reports a message whose fix is pinned.
 func Pinned(doc []notification.Block) bool {
 	return len(doc) > 0 && doc[len(doc)-1].Pinned
 }
 
-// FitPinned fits a Pro message into limit in the evidence cut order:
+// FitPinned fits a message into limit in the evidence cut order:
 // first the quote loses lines from the top (keeping the last ones, which
 // carry the signature) down to minQuoteLines; then the proof is cut from
 // the bottom, the fix staying whole; then the quote is dropped; last the

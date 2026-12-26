@@ -22,7 +22,7 @@ import (
 // failures went since is the run's own decision (moveEmpty), as it
 // would be without the restart.
 func (m *Manager) handOver(p *Incident, now time.Time) {
-	if m.cfg.NoHandover || !p.restored || p.rejoined ||
+	if !p.restored || p.rejoined ||
 		len(p.Members) > 0 ||
 		p.SupersededBy != "" || !wasAnnounced(p) || m.inGrace(p, now) {
 		return

@@ -200,14 +200,14 @@ func waitBackground(supervisor *componentSupervisor, rebuild bool) {
 	}
 }
 
-// stopServersAtExit stops the generation's listeners. An edition rebuild
+// stopServersAtExit stops the generation's listeners. A license rebuild
 // keeps answering liveness: a kubelet that finds no listener for its
 // whole tolerance restarts the pod, and the rebuild's own steps can take
 // that long. Readiness is withdrawn; the next generation closes the
 // listener just before it binds the port (generationEnv.run). The
 // dashboard always stops: the next generation builds its own for the
-// new edition, and an old one left open would keep serving the old
-// edition's pages, or hold the port the new one needs.
+// new session, and an old one left open would keep serving old
+// pages, or hold the port the new one needs.
 //
 // The two listeners stop at the same time, so together they take one
 // healthStopTimeout, which is what the shutdown budget counts
@@ -272,8 +272,8 @@ func componentExit(err error) (error, int) {
 	switch {
 	case err == nil:
 		return nil, 0
-	case errors.Is(err, errEditionChanged):
-		klog.InfoS("rebuilding for the new edition")
+	case errors.Is(err, errLicenseChanged):
+		klog.InfoS("rebuilding after the license changed")
 		return nil, 0
 	case errors.Is(err, errLeaseLostRejoin):
 		klog.InfoS("rejoining leader election after losing the Lease")

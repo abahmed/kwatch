@@ -16,9 +16,13 @@ import (
 
 const (
 	// licenseLeaseCacheField mirrors the lease and the clock guard in the
-	// instance Secret, so Pro offline grace survives an emptyDir restart.
+	// instance Secret, so the offline grace survives an emptyDir restart.
 	// Both are kept in one field: deleting it removes the lease too.
 	licenseLeaseCacheField = "lease-cache"
+	// licenseRefusalField mirrors the refusal in force, so a lost data
+	// volume does not start its notice again. It has a field of its own:
+	// 1.x writes the lease field and would drop what it does not know.
+	licenseRefusalField = "refusal"
 	// leaseMirrorEvery is how far the clock guard may advance before the
 	// Secret copy is written again; the lease is written on every change.
 	leaseMirrorEvery   = time.Hour
@@ -67,6 +71,27 @@ func (s boltLeaseStore) SaveLease(
 		leaseRecord{Lease: lease, MaxSeen: clock.MaxSeen})
 }
 
+// LoadRefusal implements license.RefusalStore.
+func (s boltLeaseStore) LoadRefusal() (license.RefusalRecord, error) {
+	rec, _, err := s.loadRefusal()
+	return rec, err
+}
+
+// loadRefusal also reports whether a record, empty or not, was found.
+func (s boltLeaseStore) loadRefusal() (
+	rec license.RefusalRecord, found bool, err error,
+) {
+	found, err = s.disk.get(stateLicenseRefusal, &rec)
+	return rec, found, err
+}
+
+// SaveRefusal implements license.RefusalStore. A cleared refusal is
+// written as an empty record, so an older copy in the Secret never
+// brings it back.
+func (s boltLeaseStore) SaveRefusal(r license.RefusalRecord) error {
+	return s.disk.put(stateLicenseRefusal, r)
+}
+
 // LoadLeaseCache reads the Secret copy of the lease; empty when absent.
 func (s kubeInstanceStore) LoadLeaseCache(
 	ctx context.Context,
@@ -89,21 +114,18 @@ func (s kubeInstanceStore) LoadLeaseCache(
 func (s kubeInstanceStore) SaveLeaseCache(
 	ctx context.Context, rec leaseRecord,
 ) error {
-	raw, err := json.Marshal(rec)
+	return s.saveJSON(ctx, licenseLeaseCacheField, rec)
+}
+
+// saveJSON writes value as JSON to one field of the instance Secret.
+func (s kubeInstanceStore) saveJSON(
+	ctx context.Context, field string, value any,
+) error {
+	raw, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
-	existing, err := s.secrets().Get(
-		ctx, licenseInstanceSecret, metav1.GetOptions{})
-	if err != nil {
-		return err
-	}
-	if existing.Data == nil {
-		existing.Data = map[string][]byte{}
-	}
-	existing.Data[licenseLeaseCacheField] = raw
-	_, err = s.secrets().Update(ctx, existing, metav1.UpdateOptions{})
-	return err
+	return s.saveField(ctx, field, string(raw))
 }
 
 // mirroredLeaseStore keeps the lease in the state file and a copy in the
@@ -177,5 +199,41 @@ func (s *mirroredLeaseStore) SaveLease(
 		return localErr
 	}
 	s.last = rec
+	return localErr
+}
+
+// LoadRefusal implements license.RefusalStore. The state file decides
+// when it holds a record; the Secret copy stands in for a lost volume.
+func (s *mirroredLeaseStore) LoadRefusal() (license.RefusalRecord, error) {
+	rec, found, localErr := s.local.loadRefusal()
+	if found && localErr == nil {
+		return rec, nil
+	}
+	ctx, cancel := context.WithTimeout(
+		context.Background(), leaseMirrorTimeout)
+	defer cancel()
+	secret, err := s.secret.secrets().Get(
+		ctx, licenseInstanceSecret, metav1.GetOptions{})
+	if err != nil {
+		return license.RefusalRecord{}, localErr
+	}
+	raw := secret.Data[licenseRefusalField]
+	if len(raw) == 0 || json.Unmarshal(raw, &rec) != nil {
+		return license.RefusalRecord{}, localErr
+	}
+	return rec, nil
+}
+
+// SaveRefusal implements license.RefusalStore. A failed Secret write is
+// logged; only the state file's error is returned.
+func (s *mirroredLeaseStore) SaveRefusal(r license.RefusalRecord) error {
+	localErr := s.local.SaveRefusal(r)
+	ctx, cancel := context.WithTimeout(
+		context.Background(), leaseMirrorTimeout)
+	defer cancel()
+	if err := s.secret.saveJSON(ctx, licenseRefusalField, r); err != nil {
+		klog.ErrorS(err, "mirror the license refusal to its Secret",
+			"component", "license")
+	}
 	return localErr
 }

@@ -11,7 +11,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/detectors"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/notification/compose"
@@ -122,9 +121,8 @@ func composeStale(
 		registry.SetFresh(stale.Fresh)
 	}
 	return pipeline.Dependencies{
-		Entitlements: feature.ProEntitlements(),
-		Model:        model,
-		Detectors:    registry,
+		Model:     model,
+		Detectors: registry,
 		Incidents: incident.NewManager(incident.Config{
 			SeverityByReason:    policy.SeverityByReason(),
 			SeverityByOwnerKind: policy.SeverityByOwnerKind(),

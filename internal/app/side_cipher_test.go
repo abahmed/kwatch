@@ -2,6 +2,7 @@ package app
 
 import (
 	"crypto/rand"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,9 +12,10 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/storage"
 )
+
+var stateNow = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 
 // withStateKey makes the side readers see a state key Secret holding a
 // new key, and returns the cipher for it.
@@ -57,29 +59,9 @@ func TestSideCipherLoadsAnExistingKeyAndNeverCreatesOne(t *testing.T) {
 	require.Nil(t, SideCipher())
 }
 
-func TestEditionPeekReadsAnEncryptedStateFile(t *testing.T) {
-	cipher := withStateKey(t)
-	path := stateFileWithOptions(t, feature.ProEdition,
-		stateNow.Add(48*time.Hour), encrypted(cipher))
-
-	require.True(t, fileRunsPro(path, stateNow))
-	require.Equal(t, feature.ProEdition,
-		EffectiveEntitlements(path, stateNow).Edition())
-}
-
-func TestEditionPeekWithoutAKeyReadsCommunityWithoutCrashing(t *testing.T) {
-	cipher := withStateKey(t)
-	path := stateFileWithOptions(t, feature.ProEdition,
-		stateNow.Add(48*time.Hour), encrypted(cipher))
-	useSideClient(t, fake.NewSimpleClientset())
-
-	require.False(t, fileRunsPro(path, stateNow))
-}
-
 func TestLastGoodReadsAnEncryptedStateFile(t *testing.T) {
 	cipher := withStateKey(t)
-	path := stateFileWithOptions(t, feature.CommunityEdition,
-		time.Time{}, encrypted(cipher))
+	path := filepath.Join(t.TempDir(), "state.db")
 	store, err := storage.Open(path, encrypted(cipher))
 	require.NoError(t, err)
 	_, err = store.Claim()

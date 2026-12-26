@@ -137,11 +137,10 @@ var appModes = []detection.Mode{detection.ModeCrashLoop,
 
 // lookAtTheApp reports a failure whose next place to look is the app
 // itself: a workload whose lead is one of appModes, with nothing kwatch
-// could not see (Unverified), no shared factor a Pro analysis found
-// (ProCause) and no recent change (changed) to look at first.
+// could not see (Unverified) and no recent change (changed) to look at first.
 func lookAtTheApp(f caseFacts, changed bool) bool {
 	p := f.p
-	if changed || f.changeSeen || p.ProCause || len(p.Unverified) > 0 {
+	if changed || len(p.Unverified) > 0 {
 		return false
 	}
 	if !isWorkloadKind(p.Root.Kind) && p.Root.Kind != kube.KindPod {

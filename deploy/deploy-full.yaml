@@ -24,7 +24,7 @@ spec:
     # the node ranges in kubeletCIDRs (kubelet probes, when your network
     # plugin enforces policy on node traffic) and the scrapers listed in
     # healthIngressFrom. No other pod in the cluster can reach it.
-    # /metrics is part of Pro; Community answers it with 404.
+    # kwatch serves /metrics on the health port.
     - from:
         - namespaceSelector:
             matchLabels:
@@ -46,7 +46,7 @@ spec:
           port: 443
         - protocol: TCP
           port: 6443
-    # External HTTPS: api.kwatch.dev (license and telemetry), api.github.com
+    # External HTTPS: api.kwatch.dev (the license), api.github.com
     # (update check) and HTTPS alert providers. They sit behind CDNs, so
     # there is no fixed address. Listed on its own because apiServerPorts
     # may omit 443.
@@ -97,6 +97,22 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: kwatch-digest-key
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+---
+# Source: kwatch/templates/license-instance-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-license-instance
   namespace: kwatch
   labels:
     helm.sh/chart: kwatch-1.5.0
@@ -524,7 +540,7 @@ rules:
 - apiGroups: [""]
   resources: ["nodes/stats", "nodes/metrics", "pods/log"]
   verbs: ["get"]
-# /readyz: the prober and Pro evidence read the API server readiness checks.
+# /readyz: the prober and the evidence reads read the API server readiness checks.
 - nonResourceURLs: ["/readyz", "/metrics", "/version"]
   verbs: ["get"]
 - apiGroups: ["authorization.k8s.io"]
@@ -621,6 +637,35 @@ rules:
   resources: ["secrets"]
   resourceNames: ["kwatch-state-key"]
   verbs: ["get", "update"]
+---
+# Source: kwatch/templates/rbac.yaml
+# The license instance key lives in one Secret in this namespace, shipped
+# pre-created and empty by templates/license-instance-secret.yaml. kwatch
+# only reads and updates it, so the grant is limited by resourceNames and
+# there is no create: create cannot be restricted by name in RBAC and would
+# cover every Secret in the namespace. This grant does not depend on
+# rbac.mode or watch.secrets.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-license
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups:
+    - ""
+  resources:
+    - secrets
+  resourceNames:
+    - kwatch-license-instance
+  verbs:
+    - get
+    - update
 ---
 # Source: kwatch/templates/rbac.yaml
 # Restart evidence reads the previous kwatch Pod by name, so get on pods
@@ -742,6 +787,27 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: kwatch-state-key
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-license
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-license
 subjects:
 - kind: ServiceAccount
   name: kwatch
@@ -912,8 +978,8 @@ spec:
             # and RBAC this chart installs.
             - name: KWATCH_CRD_ENABLED
               value: "true"
-            # The license key. optional: true lets the pod start, as the
-            # Community edition, when the Secret does not exist.
+            # The license key. optional: true lets the pod start and say
+            # what is missing when the Secret does not exist.
             - name: KWATCH_LICENSE_KEY
               valueFrom:
                 secretKeyRef:
@@ -921,8 +987,7 @@ spec:
                   key: license-key
                   optional: true
             # The dashboard settings and its Secret. optional: true lets
-            # the pod start without the dashboard (Community, or the
-            # dashboard disabled).
+            # the pod start without the dashboard.
             # ENABLED and TRUSTED_PROXIES are always set, on or off: the
             # environment wins over the config file, so the chart values
             # decide both ways.

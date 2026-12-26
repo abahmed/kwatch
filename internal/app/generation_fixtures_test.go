@@ -16,7 +16,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/config/crd"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/storage"
 )
@@ -115,7 +114,7 @@ func (h *genHarness) load() (*config.Config, error) {
 
 func (h *genHarness) boot(
 	ctx context.Context, cfg *config.Config, _ func() time.Time, _ time.Time,
-	entitlements feature.Entitlements, api *crd.StartupRetry,
+	api *crd.StartupRetry,
 ) (*bootstrap, error) {
 	h.boots++
 	h.events = append(h.events, "boot")
@@ -131,10 +130,10 @@ func (h *genHarness) boot(
 	runtime := cfg.Runtime
 	boot := &bootstrap{
 		runtime: runtime, clients: kubeclient.ClientSet{Clock: clk},
-		healthServer: newHealthServer(runtime, clk, false, entitlements),
+		healthServer: newHealthServer(runtime, clk, false),
 		deliveryManager: delivery.NewManagerWithDependencies(
 			delivery.Dependencies{Clock: clk}),
-		clock: clk, threadWake: &threadWake{}, entitlements: entitlements,
+		clock: clk, threadWake: &threadWake{},
 	}
 	if h.tweakBoot != nil {
 		h.tweakBoot(boot)
@@ -160,15 +159,15 @@ func (h *genHarness) run(_ context.Context, deps *serverDeps) int {
 	h.events = append(h.events, "serve")
 	defer func() { h.events = append(h.events, "served") }()
 	if h.serve == nil {
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	return h.serve(h.gen, deps)
 }
 
 // endGeneration ends a generation the way the production shutdown does:
 // the health server runs under the supervisor and waitShutdown stops
-// everything. A non-nil next asks for an edition rebuild.
-func endGeneration(deps *serverDeps, next *feature.Entitlements) int {
+// everything. rebuild asks for an license rebuild.
+func endGeneration(deps *serverDeps, rebuild bool) int {
 	supervisor := newComponentSupervisor(time.Now)
 	if deps.runtime.Lifecycle().HealthCheck().Enabled {
 		supervisor.startOwned(deps.ctx, componentSpec{
@@ -176,17 +175,14 @@ func endGeneration(deps *serverDeps, next *feature.Entitlements) int {
 			run: deps.healthServer.Serve,
 		})
 	}
-	if next == nil {
+	if !rebuild {
 		deps.cancel()
 	} else {
-		deps.editionRestart.Store(true)
-		deps.edition.Store(*next)
-		supervisor.errCh <- errEditionChanged
+		deps.licenseRestart.Store(true)
+		supervisor.errCh <- errLicenseChanged
 	}
 	return waitShutdown(deps, supervisor)
 }
-
-func restartTo(e feature.Entitlements) *feature.Entitlements { return &e }
 
 // loseLease ends a generation the way a lost Lease does: the election
 // returns (finishElection, as for a pod that held no session) and the

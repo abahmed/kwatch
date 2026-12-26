@@ -25,8 +25,6 @@ type areaPlacer struct {
 	// outside caches, per own root, whether a rejected candidate lies
 	// outside that workload.
 	outside map[inventory.EntityID]bool
-	// withheld are the failures a withheld Pro cause would explain.
-	withheld map[inventory.EntityID]bool
 	// upstream caches, per cause blaming a Service, the cause that
 	// blames the workload behind it (attach_upstream.go).
 	upstream map[int]int
@@ -49,8 +47,7 @@ func newAreaPlacer(s explain.Snapshot, area explain.Area) *areaPlacer {
 	}
 	return &areaPlacer{s: s, area: area, covering: covering, held: held,
 		records: map[int]rootcause.CauseRecord{}, blamed: map[int]bool{},
-		outside:  map[inventory.EntityID]bool{},
-		withheld: idSet(area.Withheld)}
+		outside: map[inventory.EntityID]bool{}}
 }
 
 // placementOf finds the incident a failure of the area belongs to. A
@@ -67,8 +64,7 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 	out := placement{root: a.unexplainedRoot(failure),
 		unverified: a.area.Unverified,
 		checked:    checkedKinds(a.area.Trace.Checked[failure]),
-		considered: consideredCauses(a.area.Alternatives),
-		proCause:   a.withheld[failure]}
+		considered: consideredCauses(a.area.Alternatives)}
 	i, ok := a.covering[failure]
 	if cause, held := a.held[failure]; held &&
 		(!ok || a.area.Causes[i].Row == explain.RuleSelf) {
@@ -202,13 +198,4 @@ func (a *areaPlacer) record(i int) rootcause.CauseRecord {
 		a.records[i] = record
 	}
 	return record
-}
-
-// idSet is the set of ids.
-func idSet(ids []inventory.EntityID) map[inventory.EntityID]bool {
-	out := make(map[inventory.EntityID]bool, len(ids))
-	for _, id := range ids {
-		out[id] = true
-	}
-	return out
 }

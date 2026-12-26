@@ -11,9 +11,7 @@ const HeartbeatComponent = "heartbeat"
 // a degradation; the others are information and never turn /health
 // red.
 const (
-	// HeartbeatProOnly: the Community edition has no heartbeat.
-	HeartbeatProOnly = "pro_only"
-	// HeartbeatNotConfigured: Pro, but heartbeatMonitor is off or has
+	// HeartbeatNotConfigured: heartbeatMonitor is off or has
 	// no URL, so nobody is told when kwatch stops.
 	HeartbeatNotConfigured = "not_configured"
 	// HeartbeatWaiting: configured, and no ping was sent yet (pings
@@ -61,8 +59,6 @@ func heartbeatComponentOf(state string) (string, string, bool) {
 		return "degraded", "heartbeat_failed", false
 	case HeartbeatWaiting:
 		return "waiting", "", true
-	case HeartbeatProOnly:
-		return "off", "heartbeat_pro_only", true
 	default:
 		return "off", "heartbeat_not_configured", true
 	}

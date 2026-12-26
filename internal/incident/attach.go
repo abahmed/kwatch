@@ -49,9 +49,6 @@ type placement struct {
 	// outscored lists the roots of the alternatives that explain the
 	// failures through the same row as cause and score at least as high.
 	outscored []inventory.EntityID
-	// proCause is set when a Pro analysis the edition withholds (a
-	// shared factor) would have explained the failure.
-	proCause bool
 	// toldGone is set when the root of the cause told was seen failing
 	// and no longer does (cause_sticky.go).
 	toldGone bool
@@ -205,7 +202,7 @@ func (m *Manager) ratchetTier(
 	p *Incident, computed Tier, now time.Time,
 ) Tier {
 	tier := m.keptTier(p, computed, now)
-	if tier > Notify && (m.override.noPage || m.override.nonProd) {
+	if tier > Notify && m.override.nonProd {
 		return Notify
 	}
 	return tier

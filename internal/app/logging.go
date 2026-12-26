@@ -22,7 +22,7 @@ func applyLogFormat(format string) {
 }
 
 // logFormat remembers the format applied to klog for the whole process.
-// klog's logger is process global, so an edition rebuild must not reset it
+// klog's logger is process global, so a license rebuild must not reset it
 // while the previous generation's health server still logs through it: the
 // format is changed only when it really changes.
 type logFormat struct {

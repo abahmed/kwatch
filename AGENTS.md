@@ -283,7 +283,7 @@ enforces, are in `docs/contributor-architecture.md`.
 | `internal/pipeline` | Engine loop: observation queue, model update, detectors, incident manager, scope, investigation, downtime reconciliation, audit entries; the only producer of incident decisions |
 | `internal/pipeline/announce` | Collecting steps: startup summary, digest, roll-up, namespace outage hold, listings; the pipeline wires it and it never imports the pipeline |
 | `internal/pipeline/coverage` | Memory of the coverage backstop (failing workloads, hand-backs) and its timings |
-| `internal/pipeline/investigate` | Pro evidence: a registry of read-only checks run in parallel per incident (the root-kind investigators lead the bounded channel summary), the dashboard report sections, correlation (`correlate.go`) and the `Investigator` contract |
+| `internal/pipeline/investigate` | Evidence: a registry of read-only checks run in parallel per incident (the root-kind investigators lead the bounded channel summary), the dashboard report sections, correlation (`correlate.go`) and the `Investigator` contract |
 | `internal/delivery/*` | Delivery manager for notification messages: routing, retries, fallback, pacing, queue coalescing, transport, provider dispatch |
 | `internal/delivery/api` | Neutral provider contract shared by delivery and the static catalog |
 | `internal/alert/*` | Provider adapters; one subpackage per provider |
@@ -292,10 +292,10 @@ enforces, are in `docs/contributor-architecture.md`.
 | `internal/config/crd` | KwatchConfig resource watcher, including late install and restart |
 | `internal/rbac` | Permission audit derived from `kube.SourceAccess`; reports capability gaps, never incidents |
 | `internal/status` | The read-only "what is wrong now" report behind the opt-in `/status` endpoint; reads state kwatch already holds, runs no loop |
-| `internal/dashboard` | The opt-in, Pro-only read-only dashboard on its own port: `/api/*` (bearer token or session cookie), password sign-in, and the embedded web UI (`web/`, plain HTML/CSS/JS, no build step, hashed asset names, strict CSP, no outside requests) |
+| `internal/dashboard` | The opt-in, read-only dashboard on its own port: `/api/*` (bearer token or session cookie), password sign-in, and the embedded web UI (`web/`, plain HTML/CSS/JS, no build step, hashed asset names, strict CSP, no outside requests) |
 | `cmd/kwatch-scorecard` | Offline tool that prints the noise scorecard from an audit log |
-| `internal/alertmanager` | Pro Alertmanager webhook receiver on its own port: auth, rate limits, label mapping, inventory resolution, dedup; hands alerts to the pipeline through a sink |
-| `internal/mcp` | Pro read-only MCP endpoint (streamable HTTP, JSON-RPC subset) mounted by the dashboard at `/mcp`; its three tools read the dashboard's own GET endpoints in process, no write tool |
+| `internal/alertmanager` | Alertmanager webhook receiver on its own port: auth, rate limits, label mapping, inventory resolution, dedup; hands alerts to the pipeline through a sink |
+| `internal/mcp` | Read-only MCP endpoint (streamable HTTP, JSON-RPC subset) mounted by the dashboard at `/mcp`; its three tools read the dashboard's own GET endpoints in process, no write tool |
 | `internal/audit`, `internal/scorecard` | Decision log and its offline noise scorecard |
 | `internal/replay`, `internal/scenarios` | Test tooling only: observation record/replay on a simulated clock, and the labelled scenario library with the scorecard gate; nothing in production imports them |
 | `internal/provider/catalog` | Dependency-free provider identities and metadata |
@@ -303,7 +303,7 @@ enforces, are in `docs/contributor-architecture.md`.
 | `internal/redact` | Secret and private-address redaction at ingest and in the e2e sanitizer (leaf) |
 | `internal/ratelimit` | Provider rate-limit errors and Retry-After parsing; a leaf because SDK providers and delivery both use it |
 | `internal/cloudmeta` | Cloud metadata addresses and host names; a leaf because the delivery transport and KwatchConfig probes both refuse them |
-| `internal/health`, `internal/upgrader`, `internal/telemetry`, `internal/heartbeat` | Diagnostics server, upgrade check, telemetry, heartbeat |
+| `internal/health`, `internal/upgrader`, `internal/heartbeat` | Diagnostics server, upgrade check, heartbeat |
 | `internal/kubeclient` | Kubernetes access: the application-owned `ClientSet`, HTTP client, informer trimming, and panic-safe handlers |
 
 Application composition is split by responsibility:
@@ -340,7 +340,7 @@ Every background saver, watcher, ticker, source, and worker has an owner,
 cancellation path, bounded shutdown, and observable failure.
 
 The health server serves `/healthz`, `/readyz`, `/availabilityz`,
-`/health` and `/metrics` (Pro: Community answers it with `404`), plus
+`/health` and `/metrics` (always served), plus
 `/status` only when `healthCheck.statusEndpoint` is true (default false;
 otherwise 404). `/status` is the read-only view of
 open incidents with object names, built by `internal/status`; it has no
@@ -821,7 +821,7 @@ run the smallest focused package validation first.
 
 ## Production-grade guardrails
 
-Kwatch runs as one replica with the `Recreate` strategy. Pro can add standby
+Kwatch runs as one replica with the `Recreate` strategy. It can have standby
 replicas (`standby.replicas`, 0 by default; see "Standby replicas" in
 `docs/architecture.md`); without them there is no failover and the Lease is only
 a lock: it stops two processes from writing the state volume at once, for example
@@ -995,7 +995,7 @@ discovery call; discovery must stop with its watcher generation.
 Kwatch exposes no write API. Liveness, readiness, availability, health, and
 metrics are the only health-port endpoints, plus the opt-in read-only
 `/status` (`healthCheck.statusEndpoint`). The opt-in dashboard
-(`dashboard.enabled`, Pro) is read-only on its own port; its only POSTs are
+(`dashboard.enabled`) is read-only on its own port; its only POSTs are
 sign-in and sign-out. Do not add other diagnostics, debug, or action
 endpoints until the core reaches its production goals
 (`docs/production-goals.md`).

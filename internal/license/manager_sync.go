@@ -3,7 +3,6 @@ package license
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"k8s.io/klog/v2"
 )
@@ -23,24 +22,24 @@ func (m *Manager) activate(ctx context.Context, b Binding) error {
 	return m.handle(res, err, b)
 }
 
-// sync renews a valid cached lease, or activates when there is none (or a
-// server verdict says the binding is in doubt).
+// sync renews a valid cached lease, or activates when there is none or
+// the server refused the last one.
 func (m *Manager) sync(ctx context.Context, b Binding) error {
 	m.mu.Lock()
-	lease, verdict, priv := m.lease, m.verdict, m.priv
+	lease, priv := m.lease, m.priv
+	refused := m.refusalLocked(b.ClusterUUID).Verdict != VerdictNone
 	m.mu.Unlock()
 
 	cur, err := m.v.VerifyLease(lease, b, m.effective())
-	renewable := err == nil &&
-		(verdict == VerdictNone || verdict == VerdictSuperseded)
-	if !renewable {
+	if err != nil || refused {
 		return m.activate(ctx, b)
 	}
 	res, err := m.signedCall(ctx, b, cur.Iat,
 		func(req SignedRequest) (Result, error) {
 			return m.cfg.Client.Renew(ctx, priv, req)
 		})
-	if errors.Is(err, ErrUnauthorized) {
+	if _, signed := m.refused(res, b); !signed &&
+		errors.Is(err, ErrUnauthorized) {
 		// The binding is gone (for example after a transfer): activate once.
 		return m.activate(ctx, b)
 	}
@@ -55,24 +54,23 @@ func (m *Manager) handle(res Result, callErr error, b Binding) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if callErr != nil {
-		if v := verdictFor(callErr); v != VerdictNone {
-			m.verdict = v
-		}
+		err := m.errorAnswerLocked(res, callErr, b)
 		m.persistLocked()
-		return callErr
+		return err
 	}
 	lease, err := m.v.verifyLeaseSigned(res.Lease, b)
 	if err == nil {
 		if lease.SrvTime > 0 {
 			m.observeServerTimeLocked(lease)
 		}
-		_, err = checkLeaseWindow(lease, m.clock.Effective(m.cfg.Now()))
+		_, err = checkLeaseWindow(lease, m.clock.Effective(m.nowLocked()))
 	}
 	if err != nil {
 		m.persistLocked()
-		return fmt.Errorf("license: server returned an unusable lease: %w", err)
+		return unusableLease(err)
 	}
-	m.lease, m.verdict = res.Lease, VerdictNone
+	m.lease = res.Lease
+	m.setRefusalLocked(RefusalRecord{})
 	m.persistLocked()
 	m.recordReportedLocked()
 	return nil
@@ -91,7 +89,7 @@ func (m *Manager) persistLocked() {
 
 // CheckDeactivated picks up a release made by another process (see
 // Config.DeactivatedAt): the cached lease is dropped and the status falls
-// back to pending, which entitles Community. It is cheap to call on every
+// back to pending, which does not watch. It is cheap to call on every
 // status tick.
 func (m *Manager) CheckDeactivated(ctx context.Context) {
 	if m.applyDeactivation(ctx) {
@@ -116,7 +114,7 @@ func (m *Manager) applyDeactivation(ctx context.Context) bool {
 	defer m.mu.Unlock()
 	changed := false
 	if iat, ok := leaseIssuedAt(m.lease); ok && iat <= at.Unix() {
-		m.lease, m.verdict = "", VerdictNone
+		m.lease = ""
 		m.persistLocked()
 		changed = true
 	}

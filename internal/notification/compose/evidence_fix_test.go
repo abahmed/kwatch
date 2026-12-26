@@ -7,7 +7,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -82,16 +81,6 @@ func TestWriteProSizesFromTheLimitWhenThePeakIsLower(t *testing.T) {
 		evidenceAt)
 	if !strings.Contains(commandsOf(m), "--limits=memory=384Mi") {
 		t.Fatalf("steps = %s", commandsOf(m))
-	}
-}
-
-func TestWriteCommunityGetsNoComputedFix(t *testing.T) {
-	w := NewWriter("", nil).ForEdition(feature.OrCommunity(nil), false)
-	with := w.Write(oomDecision("255Mi", gatheredReport), evidenceAt)
-	without := w.Write(oomDecision("255Mi", nil), evidenceAt)
-	if strings.Contains(commandsOf(with), "set resources") ||
-		with.Evidence != nil || with.Note != without.Note {
-		t.Fatalf("Community changed: %s", commandsOf(with))
 	}
 }
 

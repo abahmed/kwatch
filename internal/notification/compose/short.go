@@ -220,7 +220,7 @@ func clipWords(text string, n int) string {
 // startOnlyLead adds what a "has never worked" lead leaves out: the
 // cause in the workload's own settings, or the check that kills it.
 func startOnlyLead(f caseFacts) []sentence {
-	if f.community || !creationInLead(f) {
+	if !creationInLead(f) {
 		return nil
 	}
 	if ownCause(f.p.Cause) && !ownLogCause(f.p.Cause) {

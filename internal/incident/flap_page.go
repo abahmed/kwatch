@@ -10,13 +10,12 @@ package incident
 // closes it.
 
 // pagesFlapper reports an update that tells the pagers a held page keeps
-// coming back, and remembers that it did. It is sent once per incident:
-// after it the alert is open (Paged), and the flapper does not page again
-// each time it resolves and returns.
-// Someone who acknowledged the incident knows about it, paging off means
-// paging off, and a held page that is half of an outage another incident
-// already paged for (pagedBeside) must not open a second alert beside it,
-// as releaseHeldPage does not either.
+// coming back, and remembers that it did. It is sent once per incident: after
+// it the alert is open (Paged), and the flapper does not page again each time
+// it resolves and returns. Someone who acknowledged the incident knows about
+// it, and a held page that is half of an outage another incident already
+// paged for (pagedBeside) must not open a second alert beside it, as
+// releaseHeldPage does not either.
 func (m *Manager) pagesFlapper(
 	p *Incident, action Action, why Reason,
 ) bool {
@@ -25,8 +24,7 @@ func (m *Manager) pagesFlapper(
 		return false
 	}
 	if !p.Delivery.PageHeld() || p.Delivery.OpenAtPagers() ||
-		p.Delivery.flapPaged || m.override.noPage ||
-		m.override.nonProd {
+		p.Delivery.flapPaged || m.override.nonProd {
 		return false
 	}
 	if p.State != Flapping && p.RepeatCount < m.cfg.FlapCycles {

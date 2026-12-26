@@ -15,6 +15,5 @@ var serviceChangedRules = []Rule{{
 		Effect: Side{Kind: kube.KindPod,
 			Modes: stalledFailures},
 		Prior: 0.7},
-	Says:  "no longer carries the calls to it",
-	About: "a network problem",
+	Says: "no longer carries the calls to it",
 }}

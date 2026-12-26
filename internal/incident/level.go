@@ -27,9 +27,10 @@ const (
 	levelLoweredTo  = "lowered-notify"
 	levelSilenced   = "lowered-silent"
 	levelOverride   = "override"
-	levelNoPaging   = "paging-off"
-	levelNonProd    = "non-production"
-	levelRecurring  = "recurring"
+	// levelNoPaging is only read back: 1.x wrote it.
+	levelNoPaging  = "paging-off"
+	levelNonProd   = "non-production"
+	levelRecurring = "recurring"
 	// levelOwnStart is in own_start.go, levelYoungNetwork in
 	// young_node_page.go, levelPageUnchanged in page_unchanged.go.
 )
@@ -64,8 +65,6 @@ func (m *Manager) levelFor(
 		return loweredLevel(p.Tier)
 	case overridden < base && base == Page && m.override.nonProd:
 		return levelNonProd
-	case overridden < base && base == Page && m.override.noPage:
-		return levelNoPaging
 	case overridden != base:
 		return levelOverride
 	}

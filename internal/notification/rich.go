@@ -274,6 +274,13 @@ func (m *Message) AppendNote(sep, text string) {
 		Block{Kind: Para, Spans: []Span{{Text: text}}})
 }
 
+// AppendNotice ends every text of m with a sentence about the message
+// itself, such as that it is a test.
+func (m *Message) AppendNotice(text string) {
+	m.Short = m.ShortText() + " " + text
+	m.AppendNote("\n", text)
+}
+
 // AppendMessage adds the narrative of other after the narrative of m.
 func (m *Message) AppendMessage(sep string, other Message) {
 	if len(m.Doc) == 0 {

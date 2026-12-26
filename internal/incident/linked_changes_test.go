@@ -112,30 +112,3 @@ func TestSafeChangeBoundsFields(t *testing.T) {
 	assert.Len(t, got.Fields[0].After, maxChangeValue)
 	assert.Len(t, change.Fields, maxChangeFields+3, "input untouched")
 }
-
-// Without change correlation (Community) the journal links no changes
-// and takes no snapshots; the lifecycle is the same.
-func TestNoJournalDetailLinksNoChanges(t *testing.T) {
-	run := func(cfg Config) Incident {
-		r := newRig(t, cfg)
-		serviceA := entity(kube.KindPod, "service-a")
-		deploy := entity(kube.KindDeployment, "service-a")
-		r.observe(deploy)
-		r.observe(serviceA)
-		r.relate(serviceA, inventory.OwnedBy, deploy)
-		r.change(deploy, -5*time.Minute, image("service-a:1", "service-a:2"))
-		r.raise(at(0), sig(serviceA, "CrashLoopBackOff", 2))
-		r.tick(at(2 * time.Minute))
-		return r.only()
-	}
-	full := run(Config{})
-	plain := run(Config{NoJournalDetail: true})
-
-	assert.NotEmpty(t, full.Journal.Changes)
-	assert.Empty(t, plain.Journal.Changes)
-	assert.Empty(t, plain.Journal.Breaks)
-	assert.Equal(t, full.State, plain.State)
-	assert.Equal(t, full.Tier, plain.Tier)
-	assert.Equal(t, full.Journal.Transitions, plain.Journal.Transitions)
-	assert.Equal(t, full.Journal.ErrorKey, plain.Journal.ErrorKey)
-}

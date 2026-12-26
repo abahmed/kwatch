@@ -55,7 +55,7 @@ func NewHTTPClient(cfg config.ApplicationRuntime) (*http.Client, error) {
 }
 
 // NewPlatformHTTPClient builds the client for kwatch's own services: the
-// license server, the adoption telemetry and the update check. It follows
+// license server and the update check. It follows
 // the same proxy and CA bundle as the provider client but always verifies
 // TLS: app.insecureSkipTLSVerify exists for the operator's own provider
 // endpoints, and must never expose the license key or those calls to an
@@ -105,7 +105,7 @@ func applyCABundle(tlsCfg *tls.Config, path string) error {
 	if err != nil {
 		return fmt.Errorf("app.caBundlePath cannot be read: %w", err)
 	}
-	// Keep the system roots so public endpoints (telemetry, update check,
+	// Keep the system roots so public endpoints (update check,
 	// SaaS providers) still verify next to a private bundle.
 	pool, sysErr := x509.SystemCertPool()
 	if sysErr != nil || pool == nil {

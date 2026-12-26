@@ -13,7 +13,7 @@ import (
 type detailContext struct {
 	now   time.Time
 	model inventory.HistoryReader
-	// changes allows the change history (Pro: analysis.changes).
+	// changes allows the change history (analysis.changes).
 	changes bool
 	trail   []DeliveryAttempt
 	// known reports whether an incident ID can still be opened.

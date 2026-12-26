@@ -8,12 +8,9 @@ import (
 
 // recentReturn is the last occurrence of an incident that fails again
 // less than incident.ConfirmWindow after that occurrence recovered, and
-// how soon it came back. ok is false in Community, and for a return
+// how soon it came back. ok is false for a return
 // after the window, which the recurrence line already covers.
 func recentReturn(f caseFacts) (incident.Occurrence, time.Duration, bool) {
-	if f.community {
-		return incident.Occurrence{}, 0, false
-	}
 	o, ok := f.p.LastOccurrence()
 	if !ok || o.Resolved.IsZero() {
 		return incident.Occurrence{}, 0, false

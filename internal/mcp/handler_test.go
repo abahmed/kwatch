@@ -25,7 +25,7 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/api/incidents/inc-1":
 		_, _ = w.Write([]byte(`{"id":"inc-1","recurrence":{"count30d":2}}`))
 	case r.URL.Path == "/api/status":
-		_, _ = w.Write([]byte(`{"version":"1","edition":"pro",` +
+		_, _ = w.Write([]byte(`{"version":"1",` +
 			`"secret":"no","watchedNamespaces":["shop"]}`))
 	default:
 		w.WriteHeader(http.StatusNotFound)

@@ -125,12 +125,6 @@ func TestBrowserHealthShowsTheHeartbeat(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
-	kw["heartbeat"] = map[string]any{"state": "pro_only"}
-	page = seeSpot(t, st)
-	if !strings.Contains(page, "watch its pod from outside") ||
-		strings.Contains(page, "heartbeatMonitor") {
-		t.Errorf("community words: %q", page)
-	}
 }
 
 // The kwatch page says how many standbys could take over now.

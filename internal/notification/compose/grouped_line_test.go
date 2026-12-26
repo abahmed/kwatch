@@ -180,34 +180,23 @@ func TestGroupedLineIsPlainText(t *testing.T) {
 	}
 }
 
-// The line is kept in Community and Pro alike. In Pro it sits above
-// the command, so the message still ends on what to run; Community has
-// no command, and the Pro line follows it.
-func TestGroupedLineShowsInCommunityAndPro(t *testing.T) {
+// The line sits above the command, so the message still ends on what
+// to run.
+func TestGroupedLineStaysAboveTheCommand(t *testing.T) {
 	p := groupedWith(badRollout(), 2, detection.ModeProbe, false)
-	full, community, _ := communityWriters()
-
-	for name, w := range map[string]Writer{"pro": full,
-		"community": community} {
-		msg := w.Write(announce(p), at(7, 0))
-		require.Contains(t, msg.Note, groupedPrefix+"2 probe failures",
-			name)
-		lines := strings.Split(msg.Note, "\n")
-		at := slices.IndexFunc(lines, func(l string) bool {
-			return strings.HasPrefix(l, groupedPrefix)
-		})
-		require.Greater(t, at, 0, name)
-		if name == "community" {
-			assert.Contains(t, lines[at+1], proFixWords)
-			continue
-		}
-		assert.Contains(t, lines[at+1], "kubectl", name)
-		at = slices.IndexFunc(msg.Doc, func(b notification.Block) bool {
-			return strings.HasPrefix(b.Text(), groupedPrefix)
-		})
-		require.Greater(t, at, 0, name)
-		assert.Equal(t, notification.CodeBlock, msg.Doc[at+2].Kind, name)
-	}
+	msg := Writer{}.Write(announce(p), at(7, 0))
+	require.Contains(t, msg.Note, groupedPrefix+"2 probe failures")
+	lines := strings.Split(msg.Note, "\n")
+	at := slices.IndexFunc(lines, func(l string) bool {
+		return strings.HasPrefix(l, groupedPrefix)
+	})
+	require.Greater(t, at, 0)
+	assert.Contains(t, lines[at+1], "kubectl")
+	at = slices.IndexFunc(msg.Doc, func(b notification.Block) bool {
+		return strings.HasPrefix(b.Text(), groupedPrefix)
+	})
+	require.Greater(t, at, 0)
+	assert.Equal(t, notification.CodeBlock, msg.Doc[at+2].Kind)
 }
 
 // A provider's length cut drops the grouped line like the other lines

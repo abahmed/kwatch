@@ -60,6 +60,8 @@ type MaintenanceConfig struct {
 	UntilAnnotation string `json:"untilAnnotation,omitempty"`
 }
 
+// TelemetryConfig is no longer used. It stays so existing KwatchConfig
+// objects load.
 type TelemetryConfig struct {
 	Enabled *bool `json:"enabled,omitempty"`
 }

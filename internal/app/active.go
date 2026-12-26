@@ -8,7 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
+	"k8s.io/klog/v2"
+
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/storage"
 	"github.com/abahmed/kwatch/internal/upgrader"
@@ -39,26 +40,17 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 		return err
 	}
 	disk := diskState{store: state, client: deps.clients.Kubernetes}
-	lic, err := settleLicense(activeCtx, deps, cancel, disk)
-	if err != nil {
-		return err
-	}
-	// The edition is final for this generation: say what it does not run.
-	deps.logEdition()
-	// The edition is judged from the state as the last start left it,
-	// before startup marks this one.
-	edition, err := planEdition(activeCtx, disk, deps.entitlements,
-		len(deps.notice.inactive) > 0)
-	if err != nil {
-		return failStartup(deps, cancel, lic, state, "edition", err)
+	lic := startLicense(activeCtx, deps, disk)
+	if lic.idle() {
+		return runIdle(ctx, activeCtx, cancel, deps, lic, state)
 	}
 	session := newSessionStartup(deps, disk)
-	result, err := session.Start(activeCtx)
+	err = session.Start(activeCtx)
 	if err != nil {
 		return failStartup(deps, cancel, lic, state, "startup", err)
 	}
 	detachSessions := stateReady(deps, disk)
-	announceSession(deps, state, session, disk, edition)
+	announceSession(deps, state, session, disk)
 	lic.watch(activeCtx)
 
 	threads := restoreThreads(deps, disk)
@@ -66,7 +58,7 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 	supervisor, guard := newComponentSupervisor(deps.clients.Clock.Now),
 		&storeGuard{}
 	startActiveComponents(activeCtx, deps, supervisor,
-		activeResources{state: state, disk: disk, result: result,
+		activeResources{state: state, disk: disk,
 			session: session, threads: threads, guard: guard, lic: lic})
 	err = awaitLiveSession(ctx, deps, supervisor, lic)
 	// Readiness goes first: the session is over from this moment, and the
@@ -78,12 +70,28 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 		supervisor: supervisor, delivery: deps.deliveryManager,
 		threads: threads, session: session, state: state, guard: guard,
 		handOver:       deps.replicas.handOver,
-		failed:         err != nil && !errors.Is(err, errEditionChanged),
+		failed:         err != nil && !errors.Is(err, errLicenseChanged),
 		leadershipLost: leadershipLost(ctx, deps),
 		lastRenewal:    lastRenewalFrom(deps),
 		now:            deps.clients.Clock.Now,
 	})
 	return err
+}
+
+// stateEditionLast is where 1.x records the edition its last start ran.
+const stateEditionLast = "edition.last"
+
+// recordEdition writes what 1.x wrote for a licensed start. An older
+// kwatch started on this state then carries on without announcing a
+// change.
+func recordEdition(disk diskState) {
+	record := struct {
+		Edition string `json:"edition"`
+	}{Edition: "pro"}
+	if err := disk.put(stateEditionLast, record); err != nil {
+		klog.ErrorS(err, "record the edition for older versions",
+			"component", "startup")
+	}
 }
 
 // failStartup ends a session that could not finish its startup state work
@@ -103,8 +111,7 @@ func newSessionStartup(deps *serverDeps, disk diskState) *startupManager {
 		newKubernetesRestartEvidence(
 			deps.clients.Kubernetes, kubeclient.GetNamespace()),
 	)
-	session.gapReport = deps.has(feature.GapReport)
-	session.hideProHints = deps.runtime.Application().HideProHints
+	session.gapReport = true
 	session.configDigest = configDigest()
 	return session
 }
@@ -132,19 +139,19 @@ func awaitSessionEnd(
 	case <-ctx.Done():
 		return nil
 	case <-lic.restarted():
-		return errEditionChanged
+		return errLicenseChanged
 	}
 }
 
-// announceSession tells the providers what this start found, once each:
-// the startup message and the unsent jobs, the edition notice and the
-// refused KwatchConfig; then it keeps the spec that applied cleanly.
+// announceSession tells the providers what this start found, once each: the
+// startup message and the unsent jobs, and the refused KwatchConfig; then it
+// keeps the spec that applied cleanly.
 func announceSession(
 	deps *serverDeps, state *storage.Store, session *startupManager,
-	disk diskState, edition editionPlan,
+	disk diskState,
 ) {
 	announceStartup(deps, state, session)
-	announceEdition(deps, disk, edition)
+	recordEdition(disk)
 	announceOverlay(deps, disk)
 	rememberOverlay(deps, disk)
 }
@@ -294,7 +301,6 @@ func endSession(
 type activeResources struct {
 	state   *storage.Store
 	disk    diskState
-	result  startupResult
 	session *startupManager
 	threads *threadSaver
 	// guard records whether a component may still write to the store.
@@ -312,22 +318,10 @@ func startActiveComponents(
 	// replica that waited as standby would otherwise look stalled the
 	// moment it starts leading.
 	deps.pipelineProgress.Touch(deps.clients.Clock.Now())
-	supervisor.startOwned(ctx, componentSpec{
-		name:     "delivery",
-		required: true,
-		progress: deliveryProgress(deps),
-		run: func(ctx context.Context) error {
-			return runDelivery(ctx, deps)
-		},
-	})
+	supervisor.startOwned(ctx, deliveryComponent(deps))
 	supervisor.startOwned(ctx, pipelineComponent(deps, res))
 	upgraderConfig := deps.runtime.Lifecycle().Upgrader()
 	optional := []componentSpec{
-		monitoredRun(deps, "telemetry", configureTelemetryRunner(
-			deps.runtime.Lifecycle().Telemetry(), res.disk,
-			res.result.ClusterID, res.result.CurrentVersion,
-			deps.clients.Clock.Now, deps.clients.PlatformHTTP,
-		)),
 		monitoredRun(deps, "upgrader", upgrader.NewUpgrader(
 			&upgraderConfig, deps.deliveryManager, res.disk,
 			deps.clients.PlatformHTTP,
@@ -341,12 +335,23 @@ func startActiveComponents(
 		selfAlertRun(deps, res.disk),
 	}
 	optional = append(optional, conditionalComponents(deps)...)
-	publishHeartbeatEdition(deps)
 	for _, component := range optional {
 		supervisor.startOptional(ctx, component)
 	}
 	// From here a lost Lease is no longer a failed session start.
 	deps.sessionLive.Store(true)
+}
+
+// deliveryComponent is delivery's supervised component.
+func deliveryComponent(deps *serverDeps) componentSpec {
+	return componentSpec{
+		name:     "delivery",
+		required: true,
+		progress: deliveryProgress(deps),
+		run: func(ctx context.Context) error {
+			return runDelivery(ctx, deps)
+		},
+	}
 }
 
 // pipelineComponent is the pipeline's supervised component.
@@ -369,12 +374,9 @@ func pipelineComponent(
 }
 
 // conditionalComponents are the optional components that only some
-// configurations or editions run.
+// configurations run.
 func conditionalComponents(deps *serverDeps) []componentSpec {
-	var optional []componentSpec
-	if deps.has(feature.Heartbeat) {
-		optional = append(optional, heartbeatComponent(deps))
-	}
+	optional := []componentSpec{heartbeatComponent(deps)}
 	if deps.runtime.Lifecycle().CRDEnabled() {
 		optional = append(optional,
 			monitoredComponent(deps, "crd-watcher", runCRDWatcher))

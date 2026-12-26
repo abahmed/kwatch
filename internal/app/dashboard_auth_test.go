@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
 func oidcDashboard() config.Dashboard {
@@ -16,20 +15,8 @@ func oidcDashboard() config.Dashboard {
 			ClientSecret: "s", RedirectURL: "https://k.example.com/x"}}}
 }
 
-// Single sign-on is Pro: the Community edition refuses it, so the
-// dashboard is not served behind a sign-in the operator thinks is there.
-func TestCommunityRefusesSingleSignOn(t *testing.T) {
-	_, err := dashboardAuth(oidcDashboard(), feature.CommunityEntitlements())
-	if err == nil {
-		t.Fatal("the Community edition accepted dashboard.auth.oidc")
-	}
-	if _, err := dashboardAuth(oidcDashboard(), nil); err == nil {
-		t.Fatal("no entitlements accepted dashboard.auth.oidc")
-	}
-}
-
-func TestProEditionGetsSingleSignOnOptions(t *testing.T) {
-	got, err := dashboardAuth(oidcDashboard(), feature.ProEntitlements())
+func TestDashboardAuthGetsSingleSignOnOptions(t *testing.T) {
+	got, err := dashboardAuth(oidcDashboard())
 	if err != nil || got.OIDC == nil || got.OIDC.ClientSecret != "s" ||
 		got.Allow.Domains[0] != "example.com" || got.NoPassword {
 		t.Fatalf("options = %+v, err = %v", got, err)
@@ -37,16 +24,14 @@ func TestProEditionGetsSingleSignOnOptions(t *testing.T) {
 	off := false
 	d := oidcDashboard()
 	d.Auth.Password.Enabled = &off
-	if got, _ := dashboardAuth(d, feature.ProEntitlements()); !got.NoPassword {
+	if got, _ := dashboardAuth(d); !got.NoPassword {
 		t.Fatal("password.enabled=false was lost")
 	}
 }
 
-// Without single sign-on configured, any edition gets the old
-// behaviour.
+// Without single sign-on configured nothing changes.
 func TestNoSingleSignOnChangesNothing(t *testing.T) {
-	got, err := dashboardAuth(config.Dashboard{Enabled: true},
-		feature.CommunityEntitlements())
+	got, err := dashboardAuth(config.Dashboard{Enabled: true})
 	if err != nil || got.OIDC != nil || got.Proxy != nil || got.NoPassword {
 		t.Fatalf("options = %+v, err = %v", got, err)
 	}
@@ -62,7 +47,7 @@ func TestHardeningSettingsReachTheDashboard(t *testing.T) {
 	d.Auth.Proxy = config.DashboardProxyAuth{Enabled: true,
 		Mode: config.ProxyModeHeader, Header: "X-Auth-Request-Email",
 		SecretHeader: "X-Kwatch-Secret", Secret: "shh"}
-	got, err := dashboardAuth(d, feature.ProEntitlements())
+	got, err := dashboardAuth(d)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,8 +12,8 @@ var (
 		[]string{"result"}, nil)
 
 	licenseStates = [...]string{
-		"community", "invalid", "pending", "active", "grace", "expired",
-		"revoked", "conflict",
+		"no_key", "invalid", "pending", "active", "grace", "ending",
+		"refused", "expired",
 	}
 
 	// licenseRenewalResults: success; rejected (the server refused the
@@ -22,7 +22,7 @@ var (
 )
 
 // The license fields of Registry: LicenseStateIndex indexes licenseStates
-// (zero is community), LicenseExpiry is the license expiry as Unix seconds
+// (zero is no_key), LicenseExpiry is the license expiry as Unix seconds
 // (0 without one) and LicenseRenewals counts by licenseRenewalResults.
 func init() {
 	scalarMetrics = append(scalarMetrics, gauge(

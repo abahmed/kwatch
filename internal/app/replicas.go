@@ -54,9 +54,6 @@ type replicas struct {
 	cut time.Time
 
 	source atomic.Pointer[storage.Source]
-	// alone is true while this replica leads in an edition that runs no
-	// standby.
-	alone atomic.Bool
 	// alerts answers Alertmanager while this replica leads.
 	alerts atomic.Pointer[http.Handler]
 	// endServing cuts the standbys off and frees the port; served closes
@@ -243,7 +240,7 @@ func (r *replicas) held(term uint64) (copyState, time.Time) {
 	}
 	switch {
 	case status.Led && status.Term >= term:
-		// An edition without standbys may have led on without the Lease
+		// A primary without standbys may have led on without the Lease
 		// hearing of it.
 		return copyWhole, time.Time{}
 	case status.Term == 0:

@@ -1,8 +1,8 @@
 package notification
 
-// Evidence is what Pro gathered for a message, for providers that lay it
+// Evidence is what kwatch gathered for a message, for providers that lay it
 // out themselves (Teams, email, the generic webhook). Compose sets it only
-// for a Pro message whose incident was investigated, so every other
+// for a message whose incident was investigated, so every other
 // message and payload stays as it was.
 type Evidence struct {
 	// Confirmed is set when gathered evidence proves the cause.

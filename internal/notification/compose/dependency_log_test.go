@@ -24,9 +24,6 @@ func TestDependencyWordsNameTheDependencyAndQuoteTheLog(t *testing.T) {
 		"db:5432 (from its log: ") {
 		t.Fatalf("words = %q", got)
 	}
-	if causeCategory(cause) != categoryDependency {
-		t.Fatalf("category = %q", causeCategory(cause))
-	}
 }
 
 func TestDependencyStepsCheckTheServiceOrTheAddress(t *testing.T) {

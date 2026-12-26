@@ -228,7 +228,7 @@ bottom:
      count in words), `s-done` the rest of a count that is not a
      level ("Other levels" on the nodes card), striped so it never
      reads as Low's solid grey;
-   - **Noisiest this week** (Pro, `js/ovnoisy.js`, from
+   - **Noisiest this week** (`js/ovnoisy.js`, from
      `insights.noisyWeek`): up to five failures that caused the most
      messages in 7 days, each with its issue link, one line of
      evidence, one line of advice (always fix the workload first) and,
@@ -486,9 +486,8 @@ it rolled out and how long before or after the issue started, the
 verdict as a chip with a sentence, what changed ("Image app: api:1.4 →
 api:1.5", "Also changed: environment, probes", the GitOps application or
 the field manager, the `kubernetes.io/change-cause` note) and how to
-undo it. Pro adds the restarts per hour before and after and the first
-fatal line a new container stopped with, only when kept (Community shows
-neither, with no empty slot). The undo:
+undo it. It adds the restarts per hour before and after and the first
+fatal line a new container stopped with, only when kept. The undo:
 
 - a workload Argo CD or Flux deploys: "Revert the change in Git: a
   rollback in the cluster would be overwritten by the next sync" (text
@@ -529,8 +528,8 @@ A Deployment stalls only when it misses its progress deadline: a slow
 rollout that keeps going is still rolling out. A StatefulSet or
 DaemonSet stalls when no replica was updated or got ready for 15
 minutes; one that waits for people on purpose (the `OnDelete` strategy,
-a StatefulSet partition) never stalls. Without change history (not Pro),
-no release shows Pro detail, even one kept from a Pro run.
+a StatefulSet partition) never stalls. Without change history
+no release shows this detail, even one kept from an earlier run.
 
 | Verdict | Means |
 |:--|:--|
@@ -638,7 +637,7 @@ standbys have everything on disk and could take over now, amber when
 none; absent when the chart runs none), the **Heartbeat** row (`kwatch.heartbeat`,
 words in `KW.TERMS.heartbeat`: pinging with the interval and last ping,
 failing with why and since when (amber), waiting, not set up with the
-setting to use, or, for `pro_only`, watching the pod from outside;
+setting to use;
 never a warning when not set up) beside
 **Resources**, then **Where alerts
 go** (`delivery`, per channel: kind, the last failure or "delivering", a
@@ -668,7 +667,7 @@ namespaces, the kinds, the gaps and the "Permission to add" YAML, see
 no row has a gap: one left without its pair takes the whole row. Before
 `resources` is known the Resources card is the old **State file** gauge.
 Last, only when there are some, **Likely wrong causes (last 7 days)**
-(`likelyMisses`, Pro): issues that recovered after something other than
+(`likelyMisses`): issues that recovered after something other than
 the cause they named changed, each linking to its issue with the cause it
 named and what changed instead, and, while the flight recording still
 holds it (48 hours), the `kubectl exec … kwatch replay-export --since …
@@ -866,7 +865,7 @@ and whether a container still crashed or it was short of replicas. "What
 we sent" lists, folded, the text each channel accepted, with its time
 and "(shortened)" when it was cut.
 
-Gating: the dashboard is Pro. Within it, `changes` needs the change
+`changes` needs the change
 analysis (`analysis.changes`), and usage readings exist only where the
 kubelet stats poller runs (`core.nodes.usage`); without them those parts
 are simply absent. Containers and usage are the inventory as it is now,
@@ -1546,7 +1545,7 @@ the issue: the release's `id`, `kind`, `namespace`, `name`, `at`,
 `cause`, `verdict`, `final`, `rolledOut`, `rolloutSeconds`, `stalled`,
 `deadline`, `ready`, `desired`, `oldServing`, `incident`, `newest` (no
 later release of the workload), `undo` (`text`, `command`, `mutating`)
-and, in Pro, `detail` (`restartsBefore`, `restartsAfter`,
+and `detail` (`restartsBefore`, `restartsAfter`,
 `readyBefore`, `errorLine`). `GET /api/overview` carries `releases`:
 `{total, bad, badIncidents, wrong}` for the last 24 hours (`bad` counts
 regressed, failed and down; `wrong` is up to five of them with `id`,
@@ -1715,12 +1714,12 @@ objects" until the first read is done, and "Alert links are off" with
 | `coverage` | totals of `/api/coverage`: `watched` (running watches), `synced`, `unreadable`, `unsynced` (first list not finished; these are among `watched`), `notWatched`, `total` (`watched` + `unreadable` + `notWatched`), `allNamespaces`, `namespaces`, `excludedNamespaces`, `syncedAt`; absent while the pipeline is not running |
 | `delivery` | per alert channel, by name: `{name, provider, kind, sent, failed, retrying, lastSuccess, lastError}`. The counts are the incident messages of the last `deliveryWindowHours` (24) from the send trail kwatch keeps per incident (the 512 incidents told last, 16 attempts each, so a busy day can count less); `failed` were given up or handed to the fallback. `lastSuccess` and `lastError` are the channel's own health, summaries and digests included. Every channel the delivery health knows is listed, even without sends |
 | `stateFile` | `bytes` (the state file's size), `capBytes` (the size cap the compactor keeps the stored data under: 512 MiB by default) and `capKnown`; while no session runs it is absent |
-| `likelyMisses` | the cause self-check's likely wrong causes of the last 7 days, newest first, at most 50 (Pro; absent otherwise): `{id, rule, root, other, change, opened, resolved, exportSince, exportUntil}`, `other` and `change` saying what changed instead, the export window 10 minutes either side of the incident |
+| `likelyMisses` | the cause self-check's likely wrong causes of the last 7 days, newest first, at most 50: `{id, rule, root, other, change, opened, resolved, exportSince, exportUntil}`, `other` and `change` saying what changed instead, the export window 10 minutes either side of the incident |
 | `resources` | kwatch's own container, read from its cgroup (v2, else v1) every 15 s, so it needs no metrics-server and no extra permission: `memory` `{used, limit, goUsed, goLimit, cache, level}` (`used` is the container's, file cache included; `goUsed` the memory the Go runtime holds and `goLimit` its limit; `cache` the file cache in `used`; `level` "", "warn" or "bad" judged on `goUsed` against `goLimit`, else `limit`: warn from 80% and bad from 95%, left below 70% and 90%, each change held for 3 minutes of samples, so it does not flap), `cpu` `{cores, limitCores}` (use between the last two samples; absent until there are two), `disk` `{used, total}` of the volume that holds the state file, and `stateFile` as above. `limit` and `limitCores` are absent when the container has none; a part kwatch can't read is absent, and `resources` is absent when nothing is known. `disk` and `stateFile` need a state file |
 | `nonProduction` | true when `app.environment: non-production` is set: nothing in the cluster pages, every incident is capped at Needs attention |
 | `restarts24h`, `outboxPending` | the restarts of the last 24 hours and the messages waiting, as in `self` |
 | `failedSendsLastHour` | as `failedLastHour` |
-| `heartbeat` | the heartbeat's `state` (`not_configured`, `pro_only`, `waiting`, `ok`, `failing`), `intervalSeconds`, `lastPing`, `lastFailure`, `failure` (`unreachable`, `rejected`) and `httpStatus`; absent before a session publishes it |
+| `heartbeat` | the heartbeat's `state` (`not_configured`, `waiting`, `ok`, `failing`), `intervalSeconds`, `lastPing`, `lastFailure`, `failure` (`unreachable`, `rejected`) and `httpStatus`; absent before a session publishes it |
 
 ## Overview API
 
@@ -1752,7 +1751,7 @@ resolved and not quiet.
 | `nodes` | Nodes with the most issues | the 5 nodes with the most active issues (the issue is about the node, or its pods run there, from the live inventory), with how many are urgent; each links to `/issues?status=active&node=` |
 | `causes` | Top causes this week | the 5 failure families with the most issues kwatch holds (it keeps a week), counted as `/issues?status=all&mode=` lists them (active quiet issues left out), with a plain label ("Image pull failures", "Out of memory"; other families split into words) and how many are still active |
 | `namespaces` | Namespaces with active issues | one tile per namespace with active issues: its most urgent severity and count, with `urgent`, `attention` and `low` counts, most urgent first, then most issues, then A to Z; at most 60 (`more` counts the rest). Each tile is a link to `/issues?status=active&namespace=`, in a list, with the count and severity in words, not color alone. Cluster-wide issues have no tile |
-| `noisyWeek` | Noisiest this week | Pro only, absent when empty (insights_noisy.go, insights_noisy_words.go): at most 5 failures (one failing object and failure family), worst first by messages, then pages. `messages` counts the times people were told in the last 7 days (occurrences kwatch kept; digest and quiet issues left out), at least 3. `kind`: `paged_self_cleared` (paged at least twice and every page recovered on its own within 10 minutes, no fix or trigger by a person recorded, no traffic loss; acknowledgement is only extra evidence), `blips` (no page, 3 or more told and recovered on their own in under 3 minutes), else `recurring`. `advice` always says to fix the workload first. `setting` (YAML) is set only when safe: `severityByReason` (`high` for `paged_self_cleared`, else `normal`) only when the same reason is noisy on 2 or more workloads that week (the advice says how many); for one non-page workload a `silences` rule limited to its namespace, pod names and reason (the advice warns a silence hides it completely); never a silence for a page; none for traffic loss, a Service, Ingress, node or webhook root, or pages that did not clear on their own. Nothing predictive |
+| `noisyWeek` | Noisiest this week | Absent when empty (insights_noisy.go, insights_noisy_words.go): at most 5 failures (one failing object and failure family), worst first by messages, then pages. `messages` counts the times people were told in the last 7 days (occurrences kwatch kept; digest and quiet issues left out), at least 3. `kind`: `paged_self_cleared` (paged at least twice and every page recovered on its own within 10 minutes, no fix or trigger by a person recorded, no traffic loss; acknowledgement is only extra evidence), `blips` (no page, 3 or more told and recovered on their own in under 3 minutes), else `recurring`. `advice` always says to fix the workload first. `setting` (YAML) is set only when safe: `severityByReason` (`high` for `paged_self_cleared`, else `normal`) only when the same reason is noisy on 2 or more workloads that week (the advice says how many); for one non-page workload a `silences` rule limited to its namespace, pod names and reason (the advice warns a silence hides it completely); never a silence for a page; none for traffic loss, a Service, Ingress, node or webhook root, or pages that did not clear on their own. Nothing predictive |
 | `days` | the week chart | the 7 calendar days ending today in the requested zone (`tzName`, else `tz`, as on `/api/trends`, so a daylight-saving change is counted right): `{date, opened, resolved, paged, untold, resolvedAlerted}` (`resolvedAlerted`: the resolves of issues someone was alerted about); `opened` counts every kept opening (reopens included), `resolved` every resolve (earlier occurrences included, a superseded incident not), `paged` the openings that paged (an earlier occurrence that paged, or the current one while the issue is urgent and a message of it went out), `untold` the openings no message reached (settled, recovered or moved before alerting, or an earlier occurrence that was not heard; counted as `untold` on `/api/trends`, and also in `opened`, always present, 0 when none), `seconds` (how much of the day has passed) and `offSeconds` (how much of it kwatch was not running, from `self.notWatching`); quiet issues left out |
 | `quiet` | not drawn now | only when nothing is active: `objects` (the inventory's size), `namespaces` and `kinds` watched (coverage) and `lastScan`, with the scope from `/api/status` in the Issues page's words: "Watching every namespace (34 namespaces now) · 2,841 objects · last checked 10 s ago · What kwatch is watching" |
 
@@ -1844,7 +1843,7 @@ true while the stream is quiet.
   or reset state file, signs everyone out and the sign-in page says
   kwatch restarted. A password session is never logged; a single
   sign-on session is logged by its owner's email (below).
-- **Single sign-on** (`sso*.go`, `session_user.go`; Pro, off unless
+- **Single sign-on** (`sso*.go`, `session_user.go`; off unless
   `dashboard.auth` is set). `AuthOptions` hold the allow rules, the
   OpenID Connect settings and the trusted-proxy settings. A sign-in by
   OIDC (`/auth/oidc/login`, `/auth/oidc/callback`, `https` only) uses
@@ -2163,7 +2162,7 @@ Browser tests (`-tags browser`) also run with `KWATCH_BROWSER_TEXT_WIDER=1` (tex
 - **Setup checklist** (`js/kwsetup.js`) on the kwatch health page,
   `#setup`. One rule for every item: "✓" done, "!" needs your action
   (a setting not set or failing: no cluster name, heartbeat not set
-  up, failing or not in this edition, no channel, Secrets not
+  up, failing, no channel, Secrets not
   watched, permissions missing), "…" only while something is in
   progress (the first heartbeat ping not out yet, facts not read yet).
   "This cluster has no name" is said there only, not in a notice too.

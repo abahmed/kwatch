@@ -342,12 +342,14 @@ diff-check:
 		git diff --check HEAD; \
 	fi
 
-# The licensetest build tag compiles the test-only edition override that
-# the e2e image uses to run as Pro. Its unit tests are skipped by the
+# The licensetest build tag compiles the test-only license override that
+# the e2e image uses to watch without a key. Its unit tests are skipped by the
 # default build, so run them here. Release images never use this tag.
 test-licensetest:
 	$(GOCMD) test -race -count=1 -tags licensetest \
 		./internal/app/ ./internal/license/...
+	$(GOCMD) test -race -count=1 -tags licensetest -run TestLicenseTestBuild \
+		./internal/delivery/
 
 mod-tidy-check:
 	$(GOCMD) mod tidy -diff

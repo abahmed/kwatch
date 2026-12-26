@@ -18,13 +18,12 @@ const maxProblemTitle = 140
 const maxFullTitle = 400
 
 // ProblemTitle is the stable headline of p's problem: the lead of its
-// announcement as it would be written now, whatever state the incident
-// is in, without the cluster tag and bounded to maxProblemTitle. It is
-// never the wording of an update, a recovery or a move, so the
-// dashboard names one problem the same way for its whole life. The
-// Community writer keeps its own lead: it names what is failing, not
-// the cause. names is the declared spelling of custom kinds; nil when
-// none is known. Empty for an incident with no member to lead with.
+// announcement as it would be written now, whatever state the incident is in,
+// without the cluster tag and bounded to maxProblemTitle. It is never the
+// wording of an update, a recovery or a move, so the dashboard names one
+// problem the same way for its whole life. names is the declared spelling of
+// custom kinds; nil when none is known. Empty for an incident with no member
+// to lead with.
 func (w Writer) ProblemTitle(
 	p incident.Incident, names map[inventory.Kind]string, now time.Time,
 ) string {
@@ -60,9 +59,6 @@ func (w Writer) ProblemSubject(
 		return inventory.EntityID{}
 	}
 	d := problemDecision(p, names)
-	if w.Community {
-		d, _ = w.communityOf(d, now)
-	}
 	return leadSubject(gatherFacts(d, now, nil))
 }
 
