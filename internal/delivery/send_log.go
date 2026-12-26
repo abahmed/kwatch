@@ -29,6 +29,8 @@ type sendRecord struct {
 	fallback  string
 	// keyed marks a provider that holds alerts by key.
 	keyed bool
+	// test marks an alert about a test Pod.
+	test bool
 	// text is the provider-neutral text of an incident message, as
 	// prepared for the provider's renderer.
 	text string
@@ -52,6 +54,9 @@ func logSend(r sendRecord) {
 	}
 	if r.fallback != "" {
 		pairs = append(pairs, "fallbackFor", r.fallback)
+	}
+	if r.test {
+		pairs = append(pairs, "test", true)
 	}
 	klog.InfoS("provider send", pairs...)
 }
@@ -127,6 +132,7 @@ func newSendRecord(
 		provider: provider, key: job.key(), kind: kind,
 		placement: placement, retries: max(attempts-1, 0), err: err,
 		fallback: opts.fallbackFrom,
+		test:     job.incident != nil && job.incident.Test,
 	}
 }
 

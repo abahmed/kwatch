@@ -226,3 +226,14 @@ func TestResolvePlacementFollowsWhatAnnouncedIt(t *testing.T) {
 		ChatCarrier: "startup summary"}
 	assert.Equal(t, "edit", resolvePlacement(paging))
 }
+
+func TestDispatchLogsAnAlertOfATestPodAsATest(t *testing.T) {
+	out := captureKlog(t)
+	job := deliverJob{kind: jobIncident, incident: &notification.Message{
+		Key: "pod/shop/check", Revision: 1, Note: "x", Test: true}}
+
+	assert.NoError(t, dispatchOnce(&failingThenOKProvider{}, job, 1))
+	klog.Flush()
+
+	assert.Contains(t, sendLine(out.String()), "test=true")
+}

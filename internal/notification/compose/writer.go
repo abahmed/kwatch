@@ -59,7 +59,7 @@ func (w Writer) clusterTag() string {
 
 // Write composes the message for one decision.
 func (w Writer) Write(d incident.Decision, now time.Time) notification.Message {
-	return w.linked(w.withSourceLinks(d, w.write(d, now, nil)))
+	return asTest(d, w.linked(w.withSourceLinks(d, w.write(d, now, nil))))
 }
 
 // Subject is the entity the message of d leads with. The incident keeps
@@ -73,7 +73,7 @@ func (w Writer) Subject(d incident.Decision) inventory.EntityID {
 func (w Writer) WriteResolvedBy(
 	d incident.Decision, now time.Time, fix inventory.Change,
 ) notification.Message {
-	return w.linked(w.write(d, now, &fix))
+	return asTest(d, w.linked(w.write(d, now, &fix)))
 }
 
 // resolvedMessage fills msg as the note of a resolved incident.

@@ -348,6 +348,8 @@ diff-check:
 test-licensetest:
 	$(GOCMD) test -race -count=1 -tags licensetest \
 		./internal/app/ ./internal/license/...
+	$(GOCMD) test -race -count=1 -tags licensetest -run TestLicenseTestBuild \
+		./internal/delivery/
 
 mod-tidy-check:
 	$(GOCMD) mod tidy -diff

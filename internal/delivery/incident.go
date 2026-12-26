@@ -84,6 +84,9 @@ func prepareIncident(
 		m.AppendNote("\n", "(Sent through the fallback because "+
 			fallbackFrom+" failed.)")
 	}
+	if buildNotice != "" {
+		m.AppendNotice(buildNotice)
+	}
 	if maxBytes > 0 {
 		if flat := m.NoteText(); len(flat) > maxBytes {
 			// A cut would land inside markup: send the plain lines.
