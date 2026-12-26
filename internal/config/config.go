@@ -9,7 +9,8 @@ type Config struct {
 	// App general configuration
 	App App `yaml:"app"`
 
-	// Telemetry configures the minimal adoption heartbeat.
+	// Telemetry is no longer used: kwatch sends no usage stats. It stays
+	// so existing configuration files load.
 	Telemetry Telemetry `yaml:"telemetry"`
 
 	// RootCause tunes how causes are named.
@@ -169,13 +170,9 @@ type Config struct {
 	fileWarnings []string
 }
 
-// Telemetry configures the minimal adoption heartbeat. It is enabled
-// for official builds by default and can be disabled by the operator.
-// Telemetry is the weekly adoption heartbeat: a per-cluster UUID and the
-// kwatch version, nothing else. On by default, and announced at startup with
-// the endpoint and effective setting without exposing the payload.
+// Telemetry is accepted and ignored (removedOptionWarnings).
 type Telemetry struct {
-	Enabled bool `yaml:"enabled"`
+	Enabled *bool `yaml:"enabled,omitempty"`
 }
 
 // RootCause tunes how kwatch names a cause.
@@ -224,21 +221,18 @@ type App struct {
 	// certificates used in outbound HTTP calls.
 	CABundlePath string `yaml:"caBundlePath"`
 
-	// HideProHints removes the one-line Pro note or teaser from
-	// Community messages and the startup count of Pro findings. /status
-	// still counts them. Default false.
-	HideProHints bool `yaml:"hideProHints"`
+	// HideProHints is no longer used. It stays so existing configuration
+	// files load.
+	HideProHints *bool `yaml:"hideProHints,omitempty"`
 
 	// DisableSelfAlerts stops the messages kwatch sends about itself
 	// when one of its own parts stays degraded (kubelet reads, pod
 	// logs, alert delivery, ...). Default false: they are sent.
 	DisableSelfAlerts bool `yaml:"disableSelfAlerts"`
 
-	// CommunityProvider names the alert provider the Community edition
-	// keeps when more than one is configured (it runs one). Empty keeps
-	// the first by name; a name that is not configured is warned about
-	// and falls back the same way. Pro runs every provider.
-	CommunityProvider string `yaml:"communityProvider"`
+	// CommunityProvider is no longer used: every configured provider gets
+	// the alerts. It stays so existing configuration files load.
+	CommunityProvider *string `yaml:"communityProvider,omitempty"`
 
 	// Environment says what the cluster is for: "production" (the
 	// default, also when empty) or "non-production", which caps every

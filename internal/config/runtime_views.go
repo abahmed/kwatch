@@ -88,14 +88,11 @@ func (p PolicyRuntime) Maintenance() MaintenanceConfig {
 	return p.values.maintenance
 }
 
-// LifecycleRuntime groups health, telemetry, upgrade, audit, heartbeat,
+// LifecycleRuntime groups health, upgrade, audit, heartbeat,
 // CRD and resync settings.
 type LifecycleRuntime struct {
 	values runtimeLifecycle
 }
-
-// Telemetry returns the telemetry settings.
-func (o LifecycleRuntime) Telemetry() Telemetry { return o.values.telemetry }
 
 // License returns the license settings.
 func (o LifecycleRuntime) License() License { return o.values.license }

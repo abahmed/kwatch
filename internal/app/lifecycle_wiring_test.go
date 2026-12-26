@@ -76,10 +76,10 @@ func TestDeliveryProgressRequiresProviders(t *testing.T) {
 }
 
 func TestMonitoredRunSkipsMissingRunner(t *testing.T) {
-	spec := monitoredRun(componentDeps(), "telemetry", nil)
+	spec := monitoredRun(componentDeps(), "alive", nil)
 
 	require.Nil(t, spec.run)
-	require.Equal(t, "telemetry", spec.name)
+	require.Equal(t, "alive", spec.name)
 }
 
 func TestMonitoredRunWrapsRunnerWithHealthHooks(t *testing.T) {
@@ -101,17 +101,17 @@ func TestComponentIsRunningOnlyWhileItRuns(t *testing.T) {
 	deps := componentDeps()
 	running := make(chan struct{})
 	release := make(chan struct{})
-	spec := monitoredRun(deps, "telemetry", func(context.Context) error {
+	spec := monitoredRun(deps, "alive", func(context.Context) error {
 		close(running)
 		<-release
 		return nil
 	})
-	_, before := deps.healthServer.ComponentStatuses()["telemetry"]
+	_, before := deps.healthServer.ComponentStatuses()["alive"]
 	done := make(chan error, 1)
 
 	go func() { done <- spec.run(context.Background()) }()
 	<-running
-	during := deps.healthServer.ComponentStatuses()["telemetry"]
+	during := deps.healthServer.ComponentStatuses()["alive"]
 	close(release)
 	require.NoError(t, <-done)
 

@@ -106,15 +106,14 @@ helm upgrade kwatch kwatch/kwatch \
   --values values.yaml
 ```
 
-When a license key is configured (`license.key`, `license.existingSecret` or
-`license.instanceSecret: true`), the chart ships the empty Secret
-`kwatch-license-instance` and a Role that gives kwatch get and update on that
-one name (no `create` on Secrets). The Secret name `kwatch-license-instance`
-is fixed, not derived from the release name: a second release (or a reinstall
-under another release name) in the same namespace finds a Secret owned by the
-first release and the install fails. Delete the Secret, or use a new namespace. Without a key neither is rendered. Set
-`license.instanceSecret: true` when the key reaches kwatch another way, for
-example inside the `configSecretName` Secret. When the key lives in
+The chart ships the empty Secret `kwatch-license-instance` and a Role that
+gives kwatch get and update on that one name (no `create` on Secrets). The
+Secret name is fixed, not derived from the release name: a second release (or
+a reinstall under another release name) in the same namespace finds a Secret
+owned by the first release and the install fails. Delete the Secret, or use a
+new namespace. Set `license.instanceSecret: true` when the key reaches kwatch
+another way, for example inside the `configSecretName` Secret.
+When the key lives in
 `license.existingSecret`, the chart rolls the pod when that Secret's content
 changes, but only where Helm `lookup` can read it (a live `helm install` or
 `upgrade`); an offline render (`helm template`, Argo CD) hashes the Secret's
@@ -332,13 +331,11 @@ Delivery is at least once: queued notifications are kept in a persisted outbox
 (at most 2048 jobs, none older than 24 hours), so a restart does not lose them,
 and a send interrupted mid-request may repeat.
 
-Anonymous usage stats are on by default: an anonymous installation ID (with its
-own salt, not the license's cluster ID) and the kwatch version, sent at most
-once every 7 days. With a Pro license kwatch also renews the license daily
-(a hashed cluster ID, the license ID, the version and the node count).
-Nothing else goes to kwatch.dev; to know when kwatch stops, set the dead
-man's switch (Pro) `heartbeatMonitor.url` to your own monitoring. Set
-`telemetry.enabled: false` in `config` (or in the Secret's `config.yaml`) to
-turn telemetry off (see the [configuration reference](../../docs/configuration.md#-anonymous-usage-stats)).
+kwatch is free during early access, then $9 per cluster per month. Registering
+with an email address through the installer registers the cluster. kwatch
+renews the license about once a day with a hashed cluster ID, the license ID,
+the version and the node count, and sends nothing else to kwatch.dev. To know
+when kwatch stops, set the dead man's switch `heartbeatMonitor.url` to your
+own monitoring.
 
 The full configuration reference is in [`docs/configuration.md`](../../docs/configuration.md).

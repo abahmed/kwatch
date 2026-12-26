@@ -42,10 +42,6 @@ type Registry struct {
 	LeadershipAcquisitions   atomic.Int64
 	LeadershipLosses         atomic.Int64
 	LeaderTakeovers          atomic.Int64
-	TelemetryAttempts        atomic.Int64
-	TelemetrySuccesses       atomic.Int64
-	TelemetryRetries         atomic.Int64
-	TelemetryFailures        [5]atomic.Int64
 	RenderedDetailsOmitted   atomic.Int64
 	RedactedValues           atomic.Int64
 	RedactedEntropy          atomic.Int64
@@ -135,9 +131,6 @@ func gauge(name, help string, load func(*Registry) int64) scalarMetric {
 var (
 	incidentsDesc = prometheus.NewDesc("kwatch_incidents_total",
 		"Incident lifecycle decisions by action", []string{"action"}, nil)
-	telemetryFailuresDesc = prometheus.NewDesc(
-		"kwatch_telemetry_failures_total",
-		"Failed adoption telemetry operations", []string{"reason"}, nil)
 
 	storageResetsDesc = prometheus.NewDesc(
 		"kwatch_storage_resets_total",
@@ -160,11 +153,6 @@ var (
 		"migration_failed"}
 
 	incidentActions = [...]string{"announce", "update", "resolve"}
-
-	telemetryFailureReasons = [...]string{
-		"state_read", "invalid_identity", "network", "http_status",
-		"state_write",
-	}
 )
 
 var scalarMetrics = []scalarMetric{
@@ -241,14 +229,6 @@ var scalarMetrics = []scalarMetric{
 		func(r *Registry) int64 { return r.LeadershipLosses.Load() }),
 	counter("kwatch_leader_takeovers_total", "Leader election takeovers",
 		func(r *Registry) int64 { return r.LeaderTakeovers.Load() }),
-	counter("kwatch_telemetry_attempts_total",
-		"Adoption telemetry HTTP attempts",
-		func(r *Registry) int64 { return r.TelemetryAttempts.Load() }),
-	counter("kwatch_telemetry_successes_total",
-		"Successful adoption telemetry reports",
-		func(r *Registry) int64 { return r.TelemetrySuccesses.Load() }),
-	counter("kwatch_telemetry_retries_total", "Adoption telemetry retries",
-		func(r *Registry) int64 { return r.TelemetryRetries.Load() }),
 	counter("kwatch_rendered_details_omitted_total",
 		"Provider detail sections omitted by bounds",
 		func(r *Registry) int64 { return r.RenderedDetailsOmitted.Load() }),
@@ -319,21 +299,9 @@ func (r *Registry) AddUnexplained(kind string, n int) {
 	}
 }
 
-// IncTelemetryFailure records one failure using a bounded reason label.
-func (r *Registry) IncTelemetryFailure(reason string) {
-	for i, allowed := range telemetryFailureReasons {
-		if reason == allowed {
-			r.TelemetryFailures[i].Add(1)
-			return
-		}
-	}
-	r.TelemetryFailures[2].Add(1)
-}
-
 // Describe implements prometheus.Collector.
 func (r *Registry) Describe(ch chan<- *prometheus.Desc) {
 	ch <- incidentsDesc
-	ch <- telemetryFailuresDesc
 	ch <- storageResetsDesc
 	r.describeLicense(ch)
 	r.describeRebuilds(ch)
@@ -355,12 +323,6 @@ func (r *Registry) Collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(
 			incidentsDesc, prometheus.CounterValue,
 			float64(r.IncidentActions[i].Load()), action,
-		)
-	}
-	for i, reason := range telemetryFailureReasons {
-		ch <- prometheus.MustNewConstMetric(
-			telemetryFailuresDesc, prometheus.CounterValue,
-			float64(r.TelemetryFailures[i].Load()), reason,
 		)
 	}
 	for i, reason := range storageResetReasons {

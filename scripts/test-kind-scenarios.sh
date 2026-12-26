@@ -472,9 +472,8 @@ fi
 kubectl apply -f "$kwatch_manifest"
 # The e2e image is a licensetest build; this makes it watch the cluster
 # without a license key.
-# Test runs must not send adoption telemetry to api.kwatch.dev.
 kubectl --namespace kwatch set env deployment/kwatch \
-	KWATCH_EDITION_OVERRIDE=pro KWATCH_TELEMETRY=false \
+	KWATCH_EDITION_OVERRIDE=pro \
 	KWATCH_DEBUG_GOROUTINES=true
 # KWATCH_VERBOSITY=4 makes Kwatch log every finding and incident membership
 # change, which explains an incident that does not resolve.

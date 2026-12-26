@@ -75,7 +75,7 @@ func TestOptionalComponentsReportNoProgress(t *testing.T) {
 			func(ctx context.Context, _ *serverDeps) error {
 				return block(ctx)
 			}),
-		monitoredRun(deps, "telemetry", block),
+		monitoredRun(deps, "alive", block),
 		selfReportedRun(deps, "rbac", block),
 	}
 	for _, spec := range specs {

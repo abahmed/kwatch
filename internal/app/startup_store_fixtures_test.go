@@ -3,25 +3,15 @@ package app
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 // memoryState is an in-memory startupStateStore for tests.
 type memoryState struct {
-	clusterID   string
 	initialized bool
 	version     string
 	lastSeen    time.Time
 	session     runtimeSession
 	announced   string
-}
-
-func (m *memoryState) EnsureClusterID(context.Context) (string, error) {
-	if m.clusterID == "" {
-		m.clusterID = uuid.New().String()
-	}
-	return m.clusterID, nil
 }
 
 func (m *memoryState) IsFirstRun(context.Context) (bool, error) {
@@ -33,9 +23,9 @@ func (m *memoryState) GetStoredVersion(context.Context) (string, error) {
 }
 
 func (m *memoryState) MarkAsInitialized(
-	_ context.Context, clusterID, version string,
+	_ context.Context, version string,
 ) error {
-	m.clusterID, m.version, m.initialized = clusterID, version, true
+	m.version, m.initialized = version, true
 	return nil
 }
 

@@ -45,7 +45,7 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 		return runIdle(ctx, activeCtx, cancel, deps, lic, state)
 	}
 	session := newSessionStartup(deps, disk)
-	result, err := session.Start(activeCtx)
+	err = session.Start(activeCtx)
 	if err != nil {
 		return failStartup(deps, cancel, lic, state, "startup", err)
 	}
@@ -58,7 +58,7 @@ func runActiveComponents(ctx context.Context, deps *serverDeps) error {
 	supervisor, guard := newComponentSupervisor(deps.clients.Clock.Now),
 		&storeGuard{}
 	startActiveComponents(activeCtx, deps, supervisor,
-		activeResources{state: state, disk: disk, result: result,
+		activeResources{state: state, disk: disk,
 			session: session, threads: threads, guard: guard, lic: lic})
 	err = awaitLiveSession(ctx, deps, supervisor, lic)
 	// Readiness goes first: the session is over from this moment, and the
@@ -143,8 +143,9 @@ func awaitSessionEnd(
 	}
 }
 
-// announceSession tells the providers what this start found, once each:
-// the startup message and the unsent jobs, and the refused KwatchConfig; then it keeps the spec that applied cleanly.
+// announceSession tells the providers what this start found, once each: the
+// startup message and the unsent jobs, and the refused KwatchConfig; then it
+// keeps the spec that applied cleanly.
 func announceSession(
 	deps *serverDeps, state *storage.Store, session *startupManager,
 	disk diskState,
@@ -300,7 +301,6 @@ func endSession(
 type activeResources struct {
 	state   *storage.Store
 	disk    diskState
-	result  startupResult
 	session *startupManager
 	threads *threadSaver
 	// guard records whether a component may still write to the store.
@@ -322,11 +322,6 @@ func startActiveComponents(
 	supervisor.startOwned(ctx, pipelineComponent(deps, res))
 	upgraderConfig := deps.runtime.Lifecycle().Upgrader()
 	optional := []componentSpec{
-		monitoredRun(deps, "telemetry", configureTelemetryRunner(
-			deps.runtime.Lifecycle().Telemetry(), res.disk,
-			res.result.ClusterID, res.result.CurrentVersion,
-			deps.clients.Clock.Now, deps.clients.PlatformHTTP,
-		)),
 		monitoredRun(deps, "upgrader", upgrader.NewUpgrader(
 			&upgraderConfig, deps.deliveryManager, res.disk,
 			deps.clients.PlatformHTTP,

@@ -12,7 +12,7 @@ import (
 )
 
 // app.insecureSkipTLSVerify is for the operator's own provider endpoints.
-// The license server, the telemetry and the update check always verify.
+// The license server and the update check always verify.
 func TestPlatformHTTPClientVerifiesTLSWhenProvidersDoNot(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(
 		func(http.ResponseWriter, *http.Request) {}))

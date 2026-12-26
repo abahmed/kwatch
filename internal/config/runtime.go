@@ -27,9 +27,6 @@ type ApplicationRuntime struct {
 	LogFormatter          string
 	InsecureSkipTLSVerify bool
 	CABundlePath          string
-	// HideProHints removes the Pro note from Community messages
-	// (app.hideProHints).
-	HideProHints bool
 	// DisableSelfAlerts stops kwatch's messages about its own degraded
 	// parts (app.disableSelfAlerts).
 	DisableSelfAlerts bool
@@ -56,7 +53,6 @@ type ApplicationRuntime struct {
 // These private views keep the snapshot navigable without exposing mutable
 // maps and slices as public fields. Accessors return defensive copies.
 type runtimeLifecycle struct {
-	telemetry    Telemetry
 	license      License
 	upgrader     Upgrader
 	healthCheck  HealthCheck
@@ -120,7 +116,6 @@ func CompileRuntimeConfig(c *Config) RuntimeConfig {
 		compiled:    true,
 		application: applicationRuntime(c),
 		lifecycle: runtimeLifecycle{
-			telemetry:    c.Telemetry,
 			license:      c.License,
 			upgrader:     c.Upgrader,
 			healthCheck:  c.HealthCheck,
@@ -170,7 +165,6 @@ func applicationRuntime(c *Config) ApplicationRuntime {
 		LogFormatter:              c.App.LogFormatter,
 		InsecureSkipTLSVerify:     c.App.InsecureSkipTLSVerify,
 		CABundlePath:              c.App.CABundlePath,
-		HideProHints:              c.App.HideProHints,
 		DisableSelfAlerts:         c.App.DisableSelfAlerts,
 		NonProduction:             c.App.NonProduction(),
 		KubeletInsecureSkipVerify: c.Kubelet.InsecureSkipVerify,

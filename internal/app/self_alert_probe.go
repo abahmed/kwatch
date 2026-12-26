@@ -25,7 +25,7 @@ const (
 var selfQuietParts = map[string]bool{
 	"leadership": true, "leader-election": true, "license": true,
 	"config-overlay": true, "crd-watcher": true, "coverage": true,
-	"rbac": true, "telemetry": true, "upgrader": true,
+	"rbac": true, "upgrader": true,
 	"dashboard": true, "dashboard-credentials": true,
 	"self-alerts": true,
 }

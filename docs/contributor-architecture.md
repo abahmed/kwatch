@@ -65,7 +65,7 @@ Each line matches the package's `doc.go`.
 | `internal/selfcheck` | Per-rule counts of whether recovery followed a change to the named cause. Display only. |
 | `internal/scenarios` | Labeled scenario library and the scorecard gate. Tests only. |
 | `internal/scorecard` | Measures notification quality against the production goals. |
-| `internal/feature`, `internal/heartbeat`, `internal/telemetry`, `internal/upgrader`, `internal/version` | Feature identifiers, the external heartbeat ping, adoption telemetry, release check, build version. |
+| `internal/feature`, `internal/heartbeat`, `internal/upgrader`, `internal/version` | Feature identifiers, the external heartbeat ping, release check, build version. |
 | `internal/architecture` | Tests that enforce repository layout. No production code. |
 
 ## Import direction

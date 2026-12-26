@@ -41,31 +41,28 @@ func TestStartupManagerFirstRunInitializesState(t *testing.T) {
 	assert.NoError(t, startManager(sm))
 
 	assert.True(t, state.initialized)
-	assert.NotEmpty(t, state.clusterID)
 	assert.Equal(t, "dev", state.version)
 }
 
 func TestStartupManagerUpgradeRecordsVersion(t *testing.T) {
 	state := &memoryState{
-		initialized: true, clusterID: "existing", version: "v0.10.0",
+		initialized: true, version: "v0.10.0",
 	}
 	sm := newTestStartupManager(state, nil, quietApp())
 
 	assert.NoError(t, startManager(sm))
 
-	assert.Equal(t, "existing", state.clusterID)
 	assert.Equal(t, "dev", state.version)
 }
 
 func TestStartupManagerSameVersionKeepsState(t *testing.T) {
 	state := &memoryState{
-		initialized: true, clusterID: "same", version: "dev",
+		initialized: true, version: "dev",
 	}
 	sm := newTestStartupManager(state, nil, quietApp())
 
 	assert.NoError(t, startManager(sm))
 
-	assert.Equal(t, "same", state.clusterID)
 	assert.Equal(t, "dev", state.version)
 }
 
@@ -80,6 +77,5 @@ func TestStartupManagerWithStartupMessageEnabled(t *testing.T) {
 // startManager runs Start and keeps only its error for tests that assert
 // persisted state rather than the returned decision.
 func startManager(sm *startupManager) error {
-	_, err := sm.Start(context.Background())
-	return err
+	return sm.Start(context.Background())
 }

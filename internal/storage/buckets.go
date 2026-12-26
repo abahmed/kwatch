@@ -34,7 +34,7 @@ const (
 	// is deleted by the next save, within 5 minutes.
 	Fingerprints Bucket = "fingerprints"
 	// State: small lifecycle values (cluster identity, version, session,
-	// telemetry and upgrade bookkeeping), no expiry.
+	// upgrade bookkeeping), no expiry.
 	State Bucket = "state"
 	// Threads: provider thread IDs, no expiry.
 	Threads Bucket = "threads"

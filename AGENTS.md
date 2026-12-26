@@ -303,7 +303,7 @@ enforces, are in `docs/contributor-architecture.md`.
 | `internal/redact` | Secret and private-address redaction at ingest and in the e2e sanitizer (leaf) |
 | `internal/ratelimit` | Provider rate-limit errors and Retry-After parsing; a leaf because SDK providers and delivery both use it |
 | `internal/cloudmeta` | Cloud metadata addresses and host names; a leaf because the delivery transport and KwatchConfig probes both refuse them |
-| `internal/health`, `internal/upgrader`, `internal/telemetry`, `internal/heartbeat` | Diagnostics server, upgrade check, telemetry, heartbeat |
+| `internal/health`, `internal/upgrader`, `internal/heartbeat` | Diagnostics server, upgrade check, heartbeat |
 | `internal/kubeclient` | Kubernetes access: the application-owned `ClientSet`, HTTP client, informer trimming, and panic-safe handlers |
 
 Application composition is split by responsibility:

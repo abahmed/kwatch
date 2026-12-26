@@ -6,7 +6,6 @@ func DefaultConfig() *Config {
 		App: App{LogFormatter: "text"},
 		// Official builds report a small anonymous adoption heartbeat once a
 		// week. Development builds and CI remain suppressed.
-		Telemetry: Telemetry{Enabled: true},
 		RootCause: RootCause{LogLines: true},
 		License:   License{Endpoint: DefaultLicenseEndpoint},
 		// Informers are event-driven; a periodic resync is a cheap safety net

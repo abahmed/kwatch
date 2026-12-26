@@ -128,7 +128,7 @@ spec:
         - protocol: TCP
           port: {{ . }}
         {{- end }}
-    # External HTTPS: api.kwatch.dev (license and telemetry), api.github.com
+    # External HTTPS: api.kwatch.dev (the license), api.github.com
     # (update check) and HTTPS alert providers. They sit behind CDNs, so
     # there is no fixed address. Listed on its own because apiServerPorts
     # may omit 443.

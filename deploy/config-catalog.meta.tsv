@@ -26,7 +26,7 @@ upgrader.disableUpdateCheck|Operations|Disable the update notification.|active|
 upgrader.notifyProviders|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
 license.key|Operations|kwatch license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Without one kwatch does not watch the cluster.|active|
 clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor to learn when kwatch stops.|deprecated|heartbeatMonitor
-telemetry.enabled|Operations|Send anonymous usage stats (at most weekly).|active|
+telemetry.enabled|Compatibility|No longer used: kwatch sends no usage stats. Accepted and ignored with one log line.|deprecated|
 rootcause.logLines|Operations|Name a likely cause from the last error line when no other signal names one.|active|
 maintenance.enabled|Operations|Honor maintenance annotations while preserving cluster-level alerts.|active|
 maintenance.annotation|Operations|Annotation that marks deliberate maintenance on a resource.|active|
@@ -39,8 +39,8 @@ app.gitOpsLinks|Operations|JSON map of GitOps tool (argocd, flux or helm) to the
 app.logFormatter|Operations|Log output format: text or json.|active|
 app.insecureSkipTLSVerify|Security|Skip TLS verification for outbound providers; strongly discouraged.|active|
 app.caBundlePath|Security|Path to a mounted PEM bundle for outbound provider TLS.|active|
-app.hideProHints|Operations|Remove every Pro hint from Community messages: the one Pro line on the first alert of an issue ("Pro shows which one and how to fix it, free during early access: kwatch.dev/pro") and the Pro-checks notes; the "Most likely cause: …" sentence stays.|active|
-app.communityProvider|Operations|Alert provider the Community edition keeps when several are configured; empty keeps a pager first, then chat and the rest, then email, with the name breaking a tie.|active|
+app.hideProHints|Compatibility|No longer used. Accepted and ignored with one log line.|deprecated|
+app.communityProvider|Compatibility|No longer used: every configured provider gets the alerts. Accepted and ignored with one log line.|deprecated|
 app.environment|Operations|What the cluster is for: production (default) or non-production; non-production caps every incident at Needs attention, so nothing in the cluster pages.|active|
 healthCheck.enabled|Operations|Expose the built-in health endpoint.|active|
 healthCheck.port|Operations|Port for health and optional diagnostic endpoints.|active|

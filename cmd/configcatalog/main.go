@@ -112,6 +112,14 @@ func readFriendlyMetadata(path string) map[string]metadata {
 	return result
 }
 
+// describe puts the metadata of a field into its catalog line, keeping
+// the type and the default the line has.
+func describe(line string, meta metadata) string {
+	parts := strings.SplitN(line, "|", 4)
+	return strings.Join(append(parts[:3], meta.category,
+		meta.description, meta.status, meta.replacement), "|")
+}
+
 func walk(t reflect.Type, value reflect.Value, prefix string, old map[string]string, friendly map[string]metadata, seen *map[string]bool, discovered *[]string, missing *[]string) {
 	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -142,11 +150,16 @@ func walk(t reflect.Type, value reflect.Value, prefix string, old map[string]str
 			walk(fieldType, fieldValue, path, old, friendly, seen, discovered, missing)
 			continue
 		}
-		if line, ok := old[path]; ok {
+		meta, ok := friendly[path]
+		if line, had := old[path]; had {
+			// The metadata file wins, so an edit of it that is not
+			// regenerated fails verify-catalogs.
 			old[path] = refreshLine(path, line, fieldType, fieldValue)
+			if ok {
+				old[path] = describe(old[path], meta)
+			}
 			continue
 		}
-		meta, ok := friendly[path]
 		if !ok {
 			*missing = append(*missing, path)
 			continue
