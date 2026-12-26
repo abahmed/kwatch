@@ -42,7 +42,6 @@ type Book struct {
 	locks [lockStripes]sync.Mutex
 
 	mu    sync.Mutex
-	off   bool
 	items map[string]conversation
 	order []string
 }
@@ -50,19 +49,6 @@ type Book struct {
 // NewBook returns an empty Book.
 func NewBook(now clock.Clock) *Book {
 	return &Book{clock: clock.Require(now), items: map[string]conversation{}}
-}
-
-// Disable makes every message a new one, and keeps nothing.
-func (b *Book) Disable() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.off = true
-}
-
-func (b *Book) disabled() bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.off
 }
 
 // Deliver shows m in the chat. The first message of an incident is
@@ -75,7 +61,7 @@ func (b *Book) Deliver(
 	ctx context.Context, ch Channel, m notification.Message,
 ) error {
 	if b == nil || m.Key == "" || m.IsInformational() ||
-		m.IsSummary() || b.disabled() {
+		m.IsSummary() {
 		_, err := ch.Post(ctx, View{Root: m}, "")
 		return err
 	}

@@ -127,8 +127,8 @@ func showcaseServer() *Server {
 	now := time.Now().UTC()
 	items := showcaseIncidents(now)
 	s := NewServer(Options{Token: testToken, Password: testPassword,
-		Edition: "Pro", ChangeHistory: true,
-		Self: Self{Namespace: "kwatch", Deployment: "kwatch"}},
+		ChangeHistory: true,
+		Self:          Self{Namespace: "kwatch", Deployment: "kwatch"}},
 		clock.Func(func() time.Time { return time.Now() }))
 	s.SetIncidents(&fakeIncidents{items: items})
 	s.SetStatus(func() status.Report {

@@ -17,7 +17,7 @@ const maxRollupNames = 3
 func rollupNames(decisions []incident.Decision, now time.Time) string {
 	var names []string
 	for _, d := range decisions {
-		f := proFacts(d, now)
+		f := gatherFacts(d, now, nil)
 		name := f.objectName(leadSubject(f))
 		if !slices.Contains(names, name) {
 			names = append(names, name)

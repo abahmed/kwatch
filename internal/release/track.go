@@ -25,7 +25,7 @@ type View struct {
 	// Own is kwatch's own namespace and Deployment: its rollouts are
 	// kwatch restarting, not a release to judge.
 	OwnNamespace, OwnWorkload string
-	// Detail adds the health comparison and the error line (Pro).
+	// Detail adds the health comparison and the error line.
 	Detail bool
 }
 

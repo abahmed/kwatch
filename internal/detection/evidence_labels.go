@@ -150,7 +150,7 @@ const (
 // EvidenceProbeLog is the last line naming a failure in the current log
 // of a running container whose probe the application answers with an
 // HTTP error status: the application's own words on why. It is quoted,
-// never interpreted, and only Pro reads it (the crash-log round).
+// never interpreted (the crash-log round).
 const EvidenceProbeLog = "probe log"
 
 // EvidenceWebhookIntercepts lists the resources ("pods, services") a

@@ -2,8 +2,6 @@ package status
 
 import (
 	"time"
-
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
 // Bounds keep /status small however big the cluster is.
@@ -48,32 +46,12 @@ type Report struct {
 	// Unexplained counts, over the last seven days, what kwatch saw but
 	// could not explain. It is display only.
 	Unexplained Unexplained `json:"unexplained"`
-	// Edition names the product edition ("Community" or "Pro"); empty
-	// for a report that does not say.
-	Edition string `json:"edition,omitempty"`
-	// ProInactive names the Pro features the configuration sets and the
-	// edition does not run.
-	ProInactive []string `json:"proFeaturesInactive,omitempty"`
-	// ProDetectorsOff names the Pro detector families the edition does
-	// not run.
-	ProDetectorsOff []string `json:"proDetectorsNotRunning,omitempty"`
 	// Observability words the metrics and log backends kwatch reads,
 	// or says they are off and why; empty for a report that does not
 	// say.
 	Observability string `json:"observability,omitempty"`
-	// CommunitySends names the provider a capped edition sends to and the
-	// ones it leaves inactive, such as "slack (inactive: pagerduty)".
-	CommunitySends string `json:"communitySends,omitempty"`
-	// ProChecks counts the Pro findings a Community edition found over
-	// the last seven days and does not show; nil for Pro or when Pro
-	// hints are off. The installer's License / Pro screen reads its
-	// line.
-	ProChecks *feature.WithheldCounts `json:"-"`
 	// License is the licensing state; nil for a report that does not say.
 	License *License `json:"license,omitempty"`
-	// Brief leaves the self-check and unexplained sections out of the
-	// text. Community reports are brief.
-	Brief bool `json:"-"`
 }
 
 // Unexplained is the unexplained counts of the last seven days.

@@ -78,7 +78,7 @@ func healthStatus(o healthOpts) map[string]any {
 		slack["failed"] = 3
 		slack["lastError"] = isoAgo(time.Minute)
 	}
-	return map[string]any{"version": "v1.2.0", "edition": "pro",
+	return map[string]any{"version": "v1.2.0",
 		"lastScan": isoAgo(time.Minute), "kwatchNamespace": "kwatch",
 		"watchedNamespaces": []string{"*"},
 		"self": map[string]any{"startedAt": isoAgo(4 * time.Hour),

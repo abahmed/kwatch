@@ -5,7 +5,6 @@ import (
 
 	"k8s.io/klog/v2"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -34,7 +33,7 @@ func (e *Engine) applyDowntime(
 func (e *Engine) downtimeChanges(
 	saved map[string]string,
 ) []inventory.Observation {
-	if saved == nil || !e.deps.entitled(feature.DowntimeChanges) {
+	if saved == nil {
 		return nil
 	}
 	return withoutRestored(e.deps.Model, DowntimeChanges(
@@ -78,7 +77,7 @@ func (e *Engine) reportGap(changes []inventory.Observation) {
 	}
 	now := e.deps.Clock.Now()
 	e.storage.history.sampler.pauseUntil(now.Add(restoreGrace))
-	if e.deps.Notify == nil || !e.deps.entitled(feature.GapReport) {
+	if e.deps.Notify == nil {
 		return
 	}
 	crashes, rebooted := gapCrashes(e.deps.Model, gap)

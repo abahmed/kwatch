@@ -13,7 +13,7 @@ import (
 // Service's facts, so both are one incident at the origin.
 
 // slowRule is one kind of fact as a rule.
-func slowRule(kind, says, about string, prior float64) Rule {
+func slowRule(kind, says string, prior float64) Rule {
 	return Rule{
 		Row: Row{
 			Name:  "slow-" + kind,
@@ -27,17 +27,17 @@ func slowRule(kind, says, about string, prior float64) Rule {
 			return slices.Contains(kube.SlowCauses(v.s.Model, effect),
 				kube.SlowCause{Kind: kind, Entity: cause})
 		},
-		Says: says, About: about,
+		Says: says,
 	}
 }
 
 var slowRules = []Rule{
 	slowRule(kube.SlowCPU, "is held back at its CPU limit",
-		"a resource limit", 0.85),
+		0.85),
 	slowRule(kube.SlowNode, "stalls the workloads on it",
-		"a node problem", 0.75),
+		0.75),
 	slowRule(kube.SlowRelease, "was released shortly before",
-		"a recent rollout", 0.55),
+		0.55),
 }
 
 // slowHops lead from a slow Service to the objects its facts are read

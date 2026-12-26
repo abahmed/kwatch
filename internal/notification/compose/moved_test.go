@@ -24,8 +24,8 @@ func movedInto(reach incident.MovedReach) incident.Decision {
 }
 
 // A thread that says "Moved" never points at nothing: when the incident
-// that took over is only in the daily summary, or nowhere, it says so,
-// in both editions. The title stays the move itself.
+// that took over is only in the daily summary, or nowhere, it says
+// so. The title stays the move itself.
 func TestMovedNoteSaysWhereAnUnpostedIncidentIs(t *testing.T) {
 	cases := []struct {
 		reach incident.MovedReach
@@ -37,7 +37,7 @@ func TestMovedNoteSaysWhereAnUnpostedIncidentIs(t *testing.T) {
 			"posts nothing about it here or in the daily summary."},
 	}
 	for _, tc := range cases {
-		for _, w := range []Writer{{}, {Community: true}} {
+		for _, w := range []Writer{{}} {
 			msg := w.Write(movedInto(tc.reach), revisionNow)
 			assert.Contains(t, msg.Note, tc.want)
 			assert.Equal(t, "Moved: this is now part of the namespace "+

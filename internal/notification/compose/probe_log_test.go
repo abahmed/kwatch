@@ -8,7 +8,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -61,13 +60,4 @@ func TestWriteProbeLogNeedsAnAnsweredProbeAndALine(t *testing.T) {
 		got := Writer{}.Write(announce(p), writerNow).Note
 		assert.NotContains(t, got, "from its log")
 	}
-}
-
-func TestWriteProbeLogIsLeftOutOfCommunity(t *testing.T) {
-	community := Writer{}.ForEdition(feature.CommunityEntitlements(), true)
-	got := community.Write(
-		announce(unreadyApp("HTTP 500", probeLogLine)), writerNow).Note
-
-	assert.NotContains(t, got, probeLogLine)
-	assert.NotContains(t, got, "from its log")
 }

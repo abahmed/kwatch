@@ -13,7 +13,6 @@ import (
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/detectors"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/flight"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -205,7 +204,6 @@ func (p *pipelineBuild) newEngine() (*pipeline.Engine, error) {
 				deps.dashboardServer.NoteScan()
 			}
 		},
-		Entitlements:  feature.ProEntitlements(),
 		Alerting:      alertingState(deps.runtime),
 		Observability: p.observeStatus,
 		Gap:           p.gap.gap,

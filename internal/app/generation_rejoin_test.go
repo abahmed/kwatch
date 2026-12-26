@@ -57,7 +57,7 @@ func healthOn(port int) func(int) config.HealthCheck {
 // the next generation takes the port.
 func TestLeaseLossRejoinsInProcess(t *testing.T) {
 	port := freeTCPPort(t)
-	before, edition := rejoinCounts(), rebuildCounts()
+	before, rebuilt := rejoinCounts(), rebuildCounts()
 	h := newGenHarness(t)
 	h.health = healthOn(port)
 	h.serve = func(gen int, deps *serverDeps) int {
@@ -83,7 +83,7 @@ func TestLeaseLossRejoinsInProcess(t *testing.T) {
 	require.Equal(t, http.StatusOK, live)
 	require.Equal(t, "leadership_lost", reason)
 	require.Equal(t, before[0]+1, rejoinCounts()[0], "rejoin counted")
-	require.Equal(t, edition, rebuildCounts(), "not an license rebuild")
+	require.Equal(t, rebuilt, rebuildCounts(), "not a license rebuild")
 }
 
 // A Lease lost again in the rejoined generation rejoins again.
@@ -263,7 +263,7 @@ func TestAwaitReleaseFencesDeliveryOnlyAfterALostLease(t *testing.T) {
 	}
 
 	require.NoError(t, awaitRelease(deps, fired, false),
-		"an license rebuild keeps the Lease and only warns")
+		"a license rebuild keeps the Lease and only warns")
 	require.ErrorIs(t, awaitRelease(deps, fired, true), errDeliveryRunning)
 }
 

@@ -3,39 +3,39 @@ resyncSeconds|Performance|Periodic safety resync interval in seconds; zero keeps
 certExpiryDays|Alerts|Days before expiry at which a TLS Secret certificate that nothing renews is reported as a low finding; zero turns it off.|active|
 oldProblemDays|Performance|Days after which a problem kwatch found already there is old: a low one opens no issue and is only counted, one that needs attention is lowered to Low; zero turns it off.|active|
 namespaces|Scope|Comma-separated namespaces to watch; leave empty to watch every namespace.|active|
-namespaceSelector|Scope|Pro only. Kubernetes label selector used to choose namespaces.|active|
-reasons|Scope|Pro only. Comma-separated event reasons to allow or exclude with a leading !.|active|
-severityByOwnerKind|Alerts|Pro only. JSON map overriding severity by workload owner kind.|active|
-severityByReason|Alerts|Pro only. JSON map overriding severity by detected reason.|active|
-heartbeatMonitor.enabled|Monitors|Pro only. Send a periodic external dead-man heartbeat.|active|
-heartbeatMonitor.interval|Monitors|Pro only. Seconds between heartbeat notifications.|active|
-heartbeatMonitor.url|Security|Pro only. External dead-man heartbeat URL; stored only through a mounted Secret.|secret|
-activeProbeMonitor.enabled|Monitors|Pro only. Run explicitly configured application probes.|active|
-activeProbeMonitor.intervalSeconds|Monitors|Pro only. Seconds between active probe rounds.|active|
-activeProbeMonitor.timeoutSeconds|Monitors|Pro only. Timeout for each active probe.|active|
-activeProbeMonitor.failureThreshold|Monitors|Pro only. Consecutive probe failures before alerting.|active|
-activeProbeMonitor.autoServices|Monitors|Pro only. Probe discoverable Service ports automatically; opt in to avoid unexpected traffic.|active|
-activeProbeMonitor.excludeNamespaces|Monitors|Pro only. Namespaces automatic Service probing skips, for default-deny ingress that does not admit kwatch.|active|
-activeProbeMonitor.autoDependencies|Monitors|Pro only. Probe the endpoints outside the cluster that pod environments name, over TCP; a refused dependency explains its callers.|active|
-activeProbeMonitor.dependencyTLS|Monitors|Pro only. Also start a TLS handshake (a ClientHello, no application bytes) with the probed dependencies on a TLS port, so an expired or mismatched certificate is seen from kwatch's pod.|active|
-activeProbeMonitor.dependencySlowMs|Monitors|Pro only. Connect time in milliseconds past which a probed dependency counts as slow from kwatch's pod; zero turns it off.|active|
-activeProbeMonitor.http|Monitors|Pro only. JSON array of HTTP probe targets with optional paths, headers, and latency limits.|active|
-activeProbeMonitor.tcp|Monitors|Pro only. JSON array of TCP probe targets.|active|
-activeProbeMonitor.dns|Monitors|Pro only. JSON array of DNS probe targets.|active|
+namespaceSelector|Scope|Kubernetes label selector used to choose namespaces.|active|
+reasons|Scope|Comma-separated event reasons to allow or exclude with a leading !.|active|
+severityByOwnerKind|Alerts|JSON map overriding severity by workload owner kind.|active|
+severityByReason|Alerts|JSON map overriding severity by detected reason.|active|
+heartbeatMonitor.enabled|Monitors|Send a periodic external dead-man heartbeat.|active|
+heartbeatMonitor.interval|Monitors|Seconds between heartbeat notifications.|active|
+heartbeatMonitor.url|Security|External dead-man heartbeat URL; stored only through a mounted Secret.|secret|
+activeProbeMonitor.enabled|Monitors|Run explicitly configured application probes.|active|
+activeProbeMonitor.intervalSeconds|Monitors|Seconds between active probe rounds.|active|
+activeProbeMonitor.timeoutSeconds|Monitors|Timeout for each active probe.|active|
+activeProbeMonitor.failureThreshold|Monitors|Consecutive probe failures before alerting.|active|
+activeProbeMonitor.autoServices|Monitors|Probe discoverable Service ports automatically; opt in to avoid unexpected traffic.|active|
+activeProbeMonitor.excludeNamespaces|Monitors|Namespaces automatic Service probing skips, for default-deny ingress that does not admit kwatch.|active|
+activeProbeMonitor.autoDependencies|Monitors|Probe the endpoints outside the cluster that pod environments name, over TCP; a refused dependency explains its callers.|active|
+activeProbeMonitor.dependencyTLS|Monitors|Also start a TLS handshake (a ClientHello, no application bytes) with the probed dependencies on a TLS port, so an expired or mismatched certificate is seen from kwatch's pod.|active|
+activeProbeMonitor.dependencySlowMs|Monitors|Connect time in milliseconds past which a probed dependency counts as slow from kwatch's pod; zero turns it off.|active|
+activeProbeMonitor.http|Monitors|JSON array of HTTP probe targets with optional paths, headers, and latency limits.|active|
+activeProbeMonitor.tcp|Monitors|JSON array of TCP probe targets.|active|
+activeProbeMonitor.dns|Monitors|JSON array of DNS probe targets.|active|
 upgrader.disableUpdateCheck|Operations|Disable the update notification.|active|
 upgrader.notifyProviders|Operations|Configured alert provider names that receive the update notice; empty sends it to every provider.|active|
-license.key|Operations|kwatch Pro license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Empty runs the Community edition.|active|
-clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor (Pro) to learn when kwatch stops.|deprecated|heartbeatMonitor
+license.key|Operations|kwatch license key; reference it as ${KWATCH_LICENSE_KEY}. The KWATCH_LICENSE_KEY variable wins over this setting. Without one kwatch does not watch the cluster.|active|
+clusterCheckins|Compatibility|Removed: kwatch no longer sends cluster check-ins. Accepted and ignored with a deprecation notice; use heartbeatMonitor to learn when kwatch stops.|deprecated|heartbeatMonitor
 telemetry.enabled|Operations|Send anonymous usage stats (at most weekly).|active|
 rootcause.logLines|Operations|Name a likely cause from the last error line when no other signal names one.|active|
-maintenance.enabled|Operations|Pro only. Honor maintenance annotations while preserving cluster-level alerts.|active|
-maintenance.annotation|Operations|Pro only. Annotation that marks deliberate maintenance on a resource.|active|
-maintenance.untilAnnotation|Operations|Pro only. Optional annotation containing the maintenance expiry timestamp.|active|
+maintenance.enabled|Operations|Honor maintenance annotations while preserving cluster-level alerts.|active|
+maintenance.annotation|Operations|Annotation that marks deliberate maintenance on a resource.|active|
+maintenance.untilAnnotation|Operations|Optional annotation containing the maintenance expiry timestamp.|active|
 app.clusterName|Operations|Cluster name shown in notifications.|active|
 app.proxyURL|Operations|Optional proxy for outbound provider requests.|active|
 app.disableStartupMessage|Operations|Disable the startup notification.|active|
 app.disableSelfAlerts|Operations|Stop kwatch from sending a message when one of its own parts is degraded.|active|
-app.gitOpsLinks|Operations|Pro. JSON map of GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes; messages and the dashboard then link a change to the application that deployed it.|active|
+app.gitOpsLinks|Operations|JSON map of GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes; messages and the dashboard then link a change to the application that deployed it.|active|
 app.logFormatter|Operations|Log output format: text or json.|active|
 app.insecureSkipTLSVerify|Security|Skip TLS verification for outbound providers; strongly discouraged.|active|
 app.caBundlePath|Security|Path to a mounted PEM bundle for outbound provider TLS.|active|
@@ -44,8 +44,8 @@ app.communityProvider|Operations|Alert provider the Community edition keeps when
 app.environment|Operations|What the cluster is for: production (default) or non-production; non-production caps every incident at Needs attention, so nothing in the cluster pages.|active|
 healthCheck.enabled|Operations|Expose the built-in health endpoint.|active|
 healthCheck.port|Operations|Port for health and optional diagnostic endpoints.|active|
-healthCheck.statusEndpoint|Security|Pro only. Serve the read-only /status view (object names, no authentication) on the health port; off by default.|active|
-dashboard.enabled|Operations|Serve the read-only incident dashboard (web UI and API) on a separate listener; Pro only, off by default.|active|
+healthCheck.statusEndpoint|Security|Serve the read-only /status view (object names, no authentication) on the health port; off by default.|active|
+dashboard.enabled|Operations|Serve the read-only incident dashboard (web UI and API) on a separate listener; Off by default.|active|
 dashboard.port|Operations|Port for the dashboard API listener; must not equal healthCheck.port.|active|
 dashboard.trustedProxies|Security|CIDRs or addresses of the proxies that terminate TLS in front of the dashboard; X-Forwarded-For and X-Forwarded-Proto count only from them, and any entry makes the dashboard https only.|active|
 dashboard.tlsCertFile|Security|Certificate file kwatch serves on the dashboard port itself (with tlsKeyFile); reloaded when it changes.|active|
@@ -53,7 +53,7 @@ dashboard.tlsKeyFile|Security|Key file for dashboard.tlsCertFile.|active|
 dashboard.sessionLifetime|Security|How long a dashboard sign-in lasts, as a duration between 15m and 168h (7 days); empty keeps 12h.|active|
 dashboard.signInHelp|Operations|Plain text the sign-in page shows above the link on getting the password (escaped, at most 500 characters).|active|
 dashboard.auth.password.enabled|Security|Sign in with the shared dashboard password; false (only with oidc, github or proxy enabled) turns it off. Default true.|active|
-dashboard.auth.proxy.enabled|Security|Pro only. Accept the user a trusted authenticating proxy names (needs dashboard.trustedProxies and an allow rule); off by default.|active|
+dashboard.auth.proxy.enabled|Security|Accept the user a trusted authenticating proxy names (needs dashboard.trustedProxies and an allow rule); off by default.|active|
 dashboard.auth.proxy.mode|Security|assertion (a signed JWT the proxy adds; preferred) or header (a plain header; needs single-address dashboard.trustedProxies, and a proxy that overwrites the header).|active|
 dashboard.auth.proxy.header|Security|Header that carries the proxy's signed assertion, or in header mode the user's email.|active|
 dashboard.auth.proxy.jwksURL|Security|Where the assertion's signing keys are published (Cloudflare Access, Google IAP); needs audience.|active|
@@ -68,7 +68,7 @@ dashboard.auth.proxy.nameHeader|Security|Header that holds the display name in h
 dashboard.auth.proxy.groupsHeader|Security|Header that holds comma-separated groups in header mode.|active|
 dashboard.auth.proxy.secretHeader|Security|Header the proxy adds with a shared secret; a request without it names nobody. Set with secret.|active|
 dashboard.auth.proxy.secret|Security|Shared secret the proxy sends in secretHeader, as a ${file:/path} reference (or KWATCH_DASHBOARD_PROXY_SECRET).|active|
-dashboard.auth.oidc.enabled|Security|Pro only. Sign people in with an OpenID Connect provider (Authorization Code with PKCE); off by default.|active|
+dashboard.auth.oidc.enabled|Security|Sign people in with an OpenID Connect provider (Authorization Code with PKCE); off by default.|active|
 dashboard.auth.oidc.name|Security|Provider name on the sign-in button (Sign in with NAME); default SSO.|active|
 dashboard.auth.oidc.issuer|Security|OpenID Connect issuer URL (https); discovery reads its .well-known/openid-configuration.|active|
 dashboard.auth.oidc.clientID|Security|OAuth client ID registered with the provider.|active|
@@ -79,7 +79,7 @@ dashboard.auth.oidc.emailClaim|Security|ID token claim that holds the email addr
 dashboard.auth.oidc.nameClaim|Security|ID token claim that holds the display name; default name.|active|
 dashboard.auth.oidc.groupsClaim|Security|ID token claim that holds the groups; default groups.|active|
 dashboard.auth.oidc.hostedDomain|Security|Google Workspace domain the ID token hd claim must name; empty checks nothing.|active|
-dashboard.auth.github.enabled|Security|Pro only. Sign people in with a GitHub App you register; off by default and not together with oidc.|active|
+dashboard.auth.github.enabled|Security|Sign people in with a GitHub App you register; off by default and not together with oidc.|active|
 dashboard.auth.github.url|Security|GitHub Enterprise address (https); empty is https://github.com.|active|
 dashboard.auth.github.clientID|Security|Client ID of the GitHub App.|active|
 dashboard.auth.github.clientSecret|Security|Client secret of the GitHub App as a ${file:/path} reference to a mounted Secret (or KWATCH_DASHBOARD_GITHUB_CLIENT_SECRET).|active|
@@ -88,7 +88,7 @@ dashboard.auth.allow.emails|Security|Email addresses allowed to sign in with oid
 dashboard.auth.allow.domains|Security|Email domains allowed to sign in with oidc, github or proxy (exact, case-insensitive).|active|
 dashboard.auth.allow.groups|Security|Provider groups allowed to sign in with oidc or proxy (case-sensitive); with github, organizations (acme) and teams (acme/platform).|active|
 dashboard.auth.sessionLifetime|Security|How long a single sign-on session lasts at most, as a duration between 15m and 168h; empty keeps dashboard.sessionLifetime.|active|
-alertmanager.enabled|Operations|Receive Alertmanager alerts on a separate listener and attach each to the incident of the workload it names; Pro only, off by default.|active|
+alertmanager.enabled|Operations|Receive Alertmanager alerts on a separate listener and attach each to the incident of the workload it names; Off by default.|active|
 alertmanager.port|Operations|Port for the Alertmanager receiver; must not equal healthCheck.port or dashboard.port.|active|
 alertmanager.token|Security|Bearer token Alertmanager sends, at least 24 characters; required when the receiver is on. Use ${file:/path} to read it from a mounted Secret.|active|
 alertmanager.labels|Operations|Maps a field (namespace, pod, container, deployment, statefulset, daemonset, job, cronjob, node, service) to the label names it is read from, replacing that field's defaults.|active|
@@ -97,10 +97,10 @@ alertmanager.tls.certFile|Security|Certificate file kwatch serves on the receive
 alertmanager.tls.keyFile|Security|Key file for alertmanager.tls.certFile.|active|
 alertmanager.rateLimit.perMinute|Operations|Requests per minute the receiver accepts from one source address.|active|
 crd.enabled|Operations|Watch KwatchConfig and supported CRD status conditions; restart kwatch when configuration changes; enabled by the interactive installer after installing the CRD.|active|
-auditLog.enabled|Operations|Pro only. Write structured incident lifecycle records to the configured audit sink.|active|
-auditLog.output|Operations|Pro only. Audit output: stdout or a supported output sink.|active|
-templates|Operations|Pro only. JSON map of optional reason-specific message templates.|active|
-runbooks|Operations|Pro only. JSON map of reason-to-runbook URLs.|active|
+auditLog.enabled|Operations|Write structured incident lifecycle records to the configured audit sink.|active|
+auditLog.output|Operations|Audit output: stdout or a supported output sink.|active|
+templates|Operations|JSON map of optional reason-specific message templates.|active|
+runbooks|Operations|JSON map of reason-to-runbook URLs.|active|
 silences|Noise reduction|JSON array of scoped silence rules, including eventMessages substring matches for attached Kubernetes Events.|active|
 ignoreContainerNames|Compatibility|Legacy container suppression field.|deprecated|silences
 ignorePodNames|Compatibility|Legacy pod-name suppression field.|deprecated|silences
@@ -110,7 +110,7 @@ ignoreNodeMessages|Compatibility|Legacy node-message suppression field.|deprecat
 kubelet.insecureSkipVerify|Security|Skip kubelet serving certificate verification for direct node stats reads; only for self-signed kubelet certificates.|active|
 watch.configmaps|Scope|Watch ConfigMaps (values hashed; host and endpoint values kept); false removes ConfigMap RBAC and ConfigMap-based checks report that they cannot verify.|active|
 watch.secrets|Scope|Watch Secrets (values hashed, never stored); false removes Secret RBAC and Secret-based checks report that they cannot verify.|active|
-investigation.logs|Scope|Read container logs for Pro evidence (redacted, bounded); false reads no log and shows the log section as turned off.|active|
+investigation.logs|Scope|Read container logs for evidence (redacted, bounded); false reads no log and shows the log section as turned off.|active|
 investigation.sampleLogs|Scope|Sample a bounded slice of the logs of Running and Ready pods for a burst of errors (redacted); false reads none.|active|
 healthCheck.metricsToken|Security|Bearer token /metrics requires on the health port; use a ${file:/path} reference. Empty leaves /metrics open; /healthz and /readyz stay open.|active|
 state.retention.incidents|Operations|How long a resolved incident is kept, as a duration between 1h and 2160h; empty keeps 168h. Needs a restart.|active|
@@ -119,7 +119,7 @@ state.retention.evidence|Operations|How long log excerpts and termination messag
 state.retention.recording|Operations|How long the flight recording is kept, between 1h and 336h; empty keeps 48h. Needs a restart.|active|
 state.encryption.enabled|Operations|Encrypt the state file at rest with AES-256-GCM. The key lives in the Secret kwatch-state-key in kwatch's namespace. Turning it on encrypts the existing file during the next compaction pass; turning it off writes it back plain. kwatch refuses to start if the key Secret cannot be used. Needs a restart.|active|
 state.maxSizeMiB|Operations|Size in MiB the state file is kept under, between 256 and 16384; 0 keeps 512. Keep it at or under a quarter of the volume. Needs a restart.|active|
-redact.entropy|Security|Redact tokens that look random, such as keys in formats no pattern knows; on in every edition. KWATCH_REDACT_ENTROPY overrides it.|active|
+redact.entropy|Security|Redact tokens that look random, such as keys in formats no pattern knows; on always. KWATCH_REDACT_ENTROPY overrides it.|active|
 redact.allow|Security|Patterns (whole-token match) whose tokens the entropy rule keeps; never overrides a key or format rule.|active|
 redact.extraPatterns|Security|Your own redaction patterns as name and pattern pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup.|active|
 weeklySummary.enabled|Operations|Send one short weekly summary of what opened and resolved to one alert channel. Off unless you turn it on.|active|
@@ -127,12 +127,12 @@ weeklySummary.day|Operations|Day of the week the weekly summary is sent, in week
 weeklySummary.hour|Operations|Hour of the day the weekly summary is sent, 0 to 23, in weeklySummary.timezone.|active|
 weeklySummary.timezone|Operations|IANA zone for the weekly summary day and hour, for example Europe/Berlin; times inside the message stay UTC.|active|
 weeklySummary.channel|Operations|Name of the one configured alert channel that gets the weekly summary; empty uses the first configured channel.|active|
-observability.disabled|Scope|Turn off detection of the cluster's metrics and log backends and every read of them; Pro only.|active|
-observability.metrics.url|Scope|Base URL of a Prometheus-compatible API (Prometheus, Thanos, Mimir, Cortex, VictoriaMetrics); empty looks for one in the cluster. Pro only.|active|
+observability.disabled|Scope|Turn off detection of the cluster's metrics and log backends and every read of them.|active|
+observability.metrics.url|Scope|Base URL of a Prometheus-compatible API (Prometheus, Thanos, Mimir, Cortex, VictoriaMetrics); empty looks for one in the cluster.|active|
 observability.metrics.pathPrefix|Scope|Path before the metrics API, such as /prometheus for Mimir.|active|
 observability.metrics.tenant|Scope|Tenant sent as the X-Scope-OrgID header to the metrics backend.|active|
 observability.metrics.tokenFile|Security|Path of a mounted file holding a bearer token for the metrics backend; read on every request.|active|
-observability.logs.url|Scope|Base URL of a Loki API; empty looks for one in the cluster. Pro only.|active|
+observability.logs.url|Scope|Base URL of a Loki API; empty looks for one in the cluster.|active|
 observability.logs.pathPrefix|Scope|Path before the Loki API.|active|
 observability.logs.tenant|Scope|Tenant sent as the X-Scope-OrgID header to the log backend.|active|
 observability.logs.tokenFile|Security|Path of a mounted file holding a bearer token for the log backend; read on every request.|active|

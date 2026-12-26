@@ -1,16 +1,16 @@
 # kwatch feature catalog v2
-core.detection.pods|runtime|Detect pod and container failures||community
-core.pods.scheduling|runtime|Detect pod scheduling failures|core.detection.pods|community
-core.pods.oom|runtime|Detect out-of-memory kills and repeated OOMs|core.detection.pods|community
+core.detection.pods|runtime|Detect pod and container failures||pro
+core.pods.scheduling|runtime|Detect pod scheduling failures|core.detection.pods|pro
+core.pods.oom|runtime|Detect out-of-memory kills and repeated OOMs|core.detection.pods|pro
 core.pods.readiness|runtime|Detect sustained pod readiness and readiness probe failures|core.detection.pods|pro
 core.pods.advanced|runtime|Detect preemption, admission rejection, grace-period kills and scheduling gates|core.detection.pods|pro
-core.pods.restarts|runtime|Detect crash loops and excessive restarts|core.detection.pods|community
+core.pods.restarts|runtime|Detect crash loops and excessive restarts|core.detection.pods|pro
 core.detection.workloads|runtime|Detect workload rollout and execution failures||pro
 core.workloads.rollouts|runtime|Detect stuck workload rollouts and failed or stuck Helm releases|core.detection.workloads|pro
 core.workloads.jobs|runtime|Detect failed Jobs and failed or missed CronJobs|core.detection.workloads|pro
 core.workloads.pdb|runtime|Detect PodDisruptionBudgets that block disruption|core.detection.workloads|pro
 core.workloads.hpa|runtime|Diagnose HorizontalPodAutoscaler failures|core.detection.workloads|pro
-core.detection.nodes|runtime|Detect nodes that are not ready||community
+core.detection.nodes|runtime|Detect nodes that are not ready||pro
 core.nodes.usage|runtime|Detect node pressure and draining, and resource pressure from kubelet stats|core.detection.nodes|pro
 core.detection.storage|runtime|Detect claim, volume and attachment failures||pro
 core.storage.usage|runtime|Detect volumes nearly full|core.detection.storage|pro
@@ -23,19 +23,19 @@ core.detection.control-plane|runtime|Check API server, etcd, DNS, scheduler and 
 core.detection.probes|runtime|Run configured HTTP, TCP and DNS checks||pro
 core.detection.risks|runtime|Quote configuration risks (no probe, no limit, mutable tag, single replica) when a failure shows their cost|core.detection.workloads|pro
 core.detection.unusual-events|runtime|Report repeated Warning events kwatch has no detector for, quoting the event||pro
-analysis.root-cause|runtime|Explain each incident by its most likely root cause||community
+analysis.root-cause|runtime|Explain each incident by its most likely root cause||pro
 analysis.shared-factors|runtime|Suspect a node that workloads failing together share when nothing else explains them|analysis.root-cause|pro
 analysis.changes|runtime|Relate incidents to recent changes and who made them|analysis.root-cause|pro
 analysis.impact|runtime|Show which workloads and services an incident affects|analysis.root-cause|pro
 analysis.investigation|runtime|Attach a redacted log excerpt to announcements||pro
 analysis.observability|runtime|Add metric history and logs from the cluster's Prometheus-compatible and Loki backends to the evidence|analysis.investigation|pro
-incidents.noise-control|runtime|Settle, group related alerts into one incident and send only material changes|analysis.root-cause|community
+incidents.noise-control|runtime|Settle, group related alerts into one incident and send only material changes|analysis.root-cause|pro
 incidents.flapping|runtime|Recognise flapping and routine recurring incidents|incidents.noise-control|pro
 incidents.startup-summary|startup|Summarise pre-existing incidents once at cold start||pro
 incidents.state|startup|Keep incidents and history on disk across restarts||pro
 incidents.downtime-changes|startup|Report changes made while kwatch was down|incidents.state|pro
 incidents.gap-report|startup|Report what changed and crashed while kwatch was down|incidents.downtime-changes|pro
-policy.scope|runtime|Filter by namespace lists and silences||community
+policy.scope|runtime|Filter by namespace lists and silences||pro
 policy.severity|runtime|Override severity by reason and owner kind||pro
 policy.maintenance|runtime|Hold incidents for objects under maintenance||pro
 policy.runbooks|runtime|Attach reason-aware runbook links||pro
@@ -43,9 +43,9 @@ delivery.routing|runtime|Route incidents to providers by scope||pro
 delivery.threads|runtime|Update one message thread per incident where supported||pro
 delivery.templates|runtime|Render operator-selected text templates||pro
 delivery.audit-log|runtime|Write a JSON line for every incident decision||pro
-delivery.weekly-summary|runtime|Send one short summary of the week to a channel||community
+delivery.weekly-summary|runtime|Send one short summary of the week to a channel||pro
 delivery.heartbeat|runtime|Ping an external monitor so it notices when kwatch stops||pro
-security.rbac-audit|runtime|Report missing permissions||community
+security.rbac-audit|runtime|Report missing permissions||pro
 alertmanager-receiver|runtime|Receive Alertmanager alerts and attach them to the incident of the workload they name|analysis.root-cause|pro
 dashboard.mcp|runtime|Serve read-only incident tools to MCP clients on the dashboard listener|analysis.root-cause|pro
 dashboard.sso|runtime|Sign in to the dashboard with an OpenID Connect provider or an authenticating proxy||pro

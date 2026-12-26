@@ -48,7 +48,7 @@
   --radius-input: 8px;  /* inputs */
   --radius-card: 10px;  /* every card and panel */
   --radius-output: 14px;/* kwatch output shown as a product screen (hero alert) */
-  --radius-pill: 999px; /* buttons and the Pro badge only */
+  --radius-pill: 999px; /* buttons only */
 
   --max: 1280px;        /* marketing and docs shell width */
   --max-app: 1000px;    /* app content width */

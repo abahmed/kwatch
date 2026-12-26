@@ -83,10 +83,6 @@ func viewText(v livemsg.View) string {
 		telegramTextLimit-len(latest)-len(sep)) + sep + latest
 }
 
-// DisableThreads implements api.ThreadSwitch: every update is a message
-// of its own.
-func (t *Telegram) DisableThreads() { t.live.Disable() }
-
 // SnapshotThreads implements delivery.ThreadStateProvider.
 func (t *Telegram) SnapshotThreads() map[string]string {
 	return t.live.Snapshot()

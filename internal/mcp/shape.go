@@ -56,7 +56,7 @@ func shapeStatus(body []byte) (string, bool) {
 		return "kwatch returned an unreadable status.", true
 	}
 	out := map[string]json.RawMessage{}
-	for _, k := range []string{"version", "edition", "cluster",
+	for _, k := range []string{"version", "cluster",
 		"lastScan", "lastScanLate", "watchedNamespaces",
 		"excludedNamespaces", "failedLastHour", "perChannelHealth"} {
 		if v, ok := in[k]; ok {

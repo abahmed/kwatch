@@ -26,9 +26,6 @@ func (a *announcer) saveBeforeHandoff(id string) {
 		return
 	}
 	records := withRecord(s.last, current)
-	if s.openOnly {
-		records = openAnnounced(records, a.collect.Startup.Baselined)
-	}
 	s.last = records
 	s.incidents.writeNow(storeSnapshot{incidents: records,
 		hasIncidents: true})

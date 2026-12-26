@@ -73,16 +73,14 @@
      what kwatch can't do, then what that means. Words only, no fix
      steps. */
   /* The heartbeat (the API's kwatch.heartbeat), by state: whether
-     anyone is told when kwatch itself stops. Plain words; the
-     Community words never ask for a setting it cannot use. */
+     anyone is told when kwatch itself stops. Plain words. */
   KW.TERMS.heartbeat = {
     label: "Heartbeat",
     ok: "Pinging",
     waiting: "Set up; the first ping goes out once kwatch is ready.",
     rejected: "The monitoring URL refused the ping",
     unreachable: "The monitoring URL did not answer",
-    not_configured: "Not set up. Nobody is told when kwatch itself stops. Set heartbeatMonitor.url to a monitoring URL that alerts when pings stop.",
-    pro_only: "Not part of this edition. To learn when kwatch stops, watch its pod from outside, for example an alert when the kwatch Deployment has no ready replica."
+    not_configured: "Not set up. Nobody is told when kwatch itself stops. Set heartbeatMonitor.url to a monitoring URL that alerts when pings stop."
   };
 
   /* kwatch's own node carries a spot or preemptible label (the API's
@@ -126,12 +124,14 @@
     },
     /* The license, by reason: [head, what it means]. */
     license: {
-      license_invalid: ["The license key isn't valid", "Pro features are off."],
-      license_expired: ["The Pro license has expired", "Pro features are off."],
-      license_revoked: ["The Pro license was revoked", "Pro features are off."],
-      license_conflict: ["The license is in use on another cluster", "Pro features are off here."],
-      license_pending: ["kwatch is still checking its license", "Pro features wait until it is checked."],
-      other: ["The Pro license needs a look", "Pro features may be off."]
+      license_no_key: ["kwatch has no license key", "kwatch is not watching this cluster."],
+      license_invalid: ["The license key isn't valid", "kwatch is not watching this cluster."],
+      license_pending: ["kwatch is still checking its license", "It starts watching once the license is checked."],
+      license_refused: ["This cluster's license was refused", "kwatch is not watching this cluster."],
+      license_ending: ["This cluster's license was refused", "kwatch keeps watching for a few days, then stops."],
+      license_expired: ["The license was not renewed in time", "kwatch is not watching this cluster until it is renewed."],
+      license_not_renewed: ["kwatch can't renew its license yet", "It keeps watching and keeps trying."],
+      other: ["The license needs a look", "Run the kwatch installer to see its state."]
     },
     other: "Part of kwatch isn't working ({part})",
     /* Issues not announced yet only because kwatch has not read their

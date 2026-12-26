@@ -8,7 +8,7 @@ import (
 	"github.com/abahmed/kwatch/internal/delivery/providertest"
 )
 
-// TestEvidenceCardLayout pins the Pro card: cause, what kwatch found,
+// TestEvidenceCardLayout pins the card: cause, what kwatch found,
 // the monospace quote and the fix, with no action. Update with
 // go test -run 'TestEvidenceCardLayout' -update (KWATCH_UPDATE_ALL=1).
 func TestEvidenceCardLayout(t *testing.T) {
@@ -43,6 +43,6 @@ func TestTeamsUsesEvidenceCardOnlyWithEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(pro), "What kwatch found") {
-		t.Fatal("a Pro message did not get the evidence card")
+		t.Fatal("a message did not get the evidence card")
 	}
 }

@@ -20,10 +20,10 @@ const (
 	memoryStepMi   = 64
 )
 
-// proSteps are a Pro message's steps: the read-only ones kwatch did not
+// caseSteps are the steps of a message: the read-only ones kwatch did not
 // already run, then the fixes the gathered evidence makes concrete.
 // Without a report they are the plain steps.
-func proSteps(f caseFacts) []notification.Step {
+func caseSteps(f caseFacts) []notification.Step {
 	p := f.p
 	if f.possible != nil {
 		// The checks that would confirm a possibility are still worth

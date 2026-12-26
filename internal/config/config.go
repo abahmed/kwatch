@@ -15,7 +15,7 @@ type Config struct {
 	// RootCause tunes how causes are named.
 	RootCause RootCause `yaml:"rootcause"`
 
-	// License holds the kwatch Pro license key.
+	// License holds the kwatch license key.
 	License License `yaml:"license"`
 
 	// ClusterCheckins is deprecated and ignored: kwatch no longer sends
@@ -39,15 +39,15 @@ type Config struct {
 	// State tunes retention and the size cap of the state file.
 	State StateConfig `yaml:"state"`
 
-	// Dashboard configures the read-only incident dashboard API. Pro only,
-	// off by default.
+	// Dashboard configures the read-only incident dashboard API, off by
+	// default.
 	Dashboard Dashboard `yaml:"dashboard"`
 
-	// Alertmanager configures the Alertmanager receiver. Pro only, off
-	// by default.
+	// Alertmanager configures the Alertmanager receiver, off by
+	// default.
 	Alertmanager Alertmanager `yaml:"alertmanager"`
 
-	// Observability: metrics and log backends for evidence. Pro only.
+	// Observability: metrics and log backends for evidence.
 	Observability Observability `yaml:"observability"`
 	// Maintenance names the annotations that mark deliberate maintenance.
 	// Incidents whose objects are under maintenance are not delivered.
@@ -147,9 +147,9 @@ type Config struct {
 
 	// Watch turns optional watched resources on or off.
 	Watch WatchConfig `yaml:"watch"`
-	// Redact tunes secret redaction; it is on in every edition.
+	// Redact tunes secret redaction; it is on always.
 	Redact RedactConfig `yaml:"redact"`
-	// Investigation tunes what Pro reads to gather evidence.
+	// Investigation tunes what kwatch reads to gather evidence.
 	Investigation InvestigationConfig `yaml:"investigation"`
 
 	// Runtime is the defensive snapshot of derived configuration used by
@@ -185,11 +185,11 @@ type RootCause struct {
 	LogLines bool `yaml:"logLines"`
 }
 
-// License configures the kwatch Pro license. The key is a credential:
+// License configures the kwatch license. The key is a credential:
 // reference it with ${ENV} or ${file:/path}, or set KWATCH_LICENSE_KEY,
 // which wins over this file. It is never logged.
 type License struct {
-	// Key is the license key. Empty runs the Community edition.
+	// Key is the license key. Without one kwatch does not watch the cluster.
 	Key string `yaml:"key"`
 	// Endpoint is the license server. It exists for testing only.
 	Endpoint string `yaml:"endpoint"`
@@ -303,8 +303,8 @@ type HealthCheck struct {
 	MetricsToken string `yaml:"metricsToken"`
 }
 
-// Dashboard configures the read-only incident dashboard API. It is Pro
-// only and off by default. The dashboard runs on its own listener, never
+// Dashboard configures the read-only incident dashboard API. It is
+// off by default. The dashboard runs on its own listener, never
 // on the health port.
 type Dashboard struct {
 	// Enabled serves the read-only dashboard API on a separate listener.
@@ -338,7 +338,7 @@ type Dashboard struct {
 	// "How to get the password": where people of this cluster find the
 	// password. Shown as text, never HTML. At most 500 characters.
 	SignInHelp string `yaml:"signInHelp"`
-	// Auth is single sign-on beside the password (Pro, off by default).
+	// Auth is single sign-on beside the password (off by default).
 	Auth DashboardAuth `yaml:"auth"`
 }
 

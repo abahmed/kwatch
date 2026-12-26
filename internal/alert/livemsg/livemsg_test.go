@@ -158,14 +158,6 @@ func TestARestartKeepsTheMessage(t *testing.T) {
 	chat.want(t, "post 🔴 api fails re:", "edit m1 ✅ api is back")
 }
 
-func TestDisabledEveryMessageIsItsOwn(t *testing.T) {
-	now, chat := epoch, &fakeChat{}
-	b := bookAt(&now)
-	b.Disable()
-	deliver(t, b, chat, opening, resolve)
-	chat.want(t, "post 🔴 api fails re:", "post ✅ api is back re:")
-}
-
 func TestKeptIncidentsAreBounded(t *testing.T) {
 	now, chat := epoch, &fakeChat{}
 	b := bookAt(&now)

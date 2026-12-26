@@ -115,7 +115,7 @@
     },
     "alertmanager": {
       "type": "object",
-      "description": "Alertmanager receiver. Pro only, off by default.",
+      "description": "Alertmanager receiver. Off by default.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -172,7 +172,7 @@
     "observability": {
       "type": "object",
       "default": {},
-      "description": "Metrics and logs backends for incidents (Pro): rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
+      "description": "Metrics and logs backends for incidents: rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
       "properties": {
         "disabled": {"type": "boolean"},
         "metrics": {
@@ -203,7 +203,7 @@
     },
     "dashboard": {
       "type": "object",
-      "description": "Read-only incident dashboard: web UI and API. Pro only, off by default.",
+      "description": "Read-only incident dashboard: web UI and API. Off by default.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -235,7 +235,7 @@
         "auth": {
           "type": "object",
           "default": {},
-          "description": "Single sign-on (Pro): rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey (github.existingSecret and github.secretKey) name the Secret holding the client secret",
+          "description": "Single sign-on: rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey (github.existingSecret and github.secretKey) name the Secret holding the client secret",
           "properties": {
             "password": {"type": "object"},
             "allow": {"type": "object"},
@@ -279,7 +279,7 @@
     },
     "standby": {
       "type": "object",
-      "description": "Standby replicas (Pro)",
+      "description": "Standby replicas",
       "additionalProperties": false,
       "properties": {
         "replicas": {
@@ -798,7 +798,7 @@
             },
             "gitOpsLinks": {
               "type": "object",
-              "description": "Pro. GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes",
+              "description": "GitOps tool (argocd, flux or helm) to the web address of one application, with {app} where its name goes",
               "additionalProperties": {
                 "type": "string"
               }
@@ -1060,7 +1060,7 @@
         },
         "investigation": {
           "type": "object",
-          "description": "What Pro reads to gather evidence",
+          "description": "What kwatch reads to gather evidence",
           "properties": {
             "logs": {
               "type": "boolean",

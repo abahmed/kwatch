@@ -27,7 +27,7 @@ rules:
 - apiGroups: [""]
   resources: ["nodes/stats", "nodes/metrics", "pods/log"]
   verbs: ["get"]
-# /readyz: the prober and Pro evidence read the API server readiness checks.
+# /readyz: the prober and the evidence reads read the API server readiness checks.
 - nonResourceURLs: ["/readyz", "/metrics", "/version"]
   verbs: ["get"]
 - apiGroups: ["authorization.k8s.io"]
@@ -65,7 +65,7 @@ rules:
 - apiGroups: ["metrics.k8s.io"]
   resources: ["pods"]
   verbs: ["list"]
-# /readyz: the prober and Pro evidence read the API server readiness checks.
+# /readyz: the prober and the evidence reads read the API server readiness checks.
 - nonResourceURLs: ["/readyz", "/metrics", "/version"]
   verbs: ["get"]
 - apiGroups: ["apps"]

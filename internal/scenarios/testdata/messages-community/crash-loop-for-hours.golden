@@ -1,7 +1,0 @@
-10:02:35 settled
-🟠 service-a in staging (prod-eu-1) keeps crashing. Most likely cause: a missing dependency.
-Pro shows which one and how to check it, free during early access: kwatch.dev/pro
-🟠 service-a in staging (prod-eu-1) keeps crashing. Most likely cause: a missing dependency.
-| 🟠 **service-a** in **staging** (**prod-eu-1**) keeps crashing.
-| Most likely cause: a missing dependency.
-| *Pro shows which one and how to check it, free during early access: kwatch.dev/pro*

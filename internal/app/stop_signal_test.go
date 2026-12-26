@@ -23,7 +23,7 @@ func askRebuild(deps *serverDeps) {
 // A stop that arrives while the leader session drains for a license
 // rebuild ends the process: the signal is consumed, so a rebuilt
 // generation would run until it is killed.
-func TestStopDuringEditionRebuildEndsTheProcess(t *testing.T) {
+func TestStopDuringLicenseRebuildEndsTheProcess(t *testing.T) {
 	h := newGenHarness(t)
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen > 1 {
@@ -43,7 +43,7 @@ func TestStopDuringEditionRebuildEndsTheProcess(t *testing.T) {
 // The same stop still waits for the draining session and releases the
 // Lease: the rebuild shortcut (no wait, Lease kept) is only for a rebuild
 // the ended session itself reported.
-func TestStopSignalDuringEditionRebuildWaitsForTheSession(t *testing.T) {
+func TestStopSignalDuringLicenseRebuildWaitsForTheSession(t *testing.T) {
 	h := newGenHarness(t)
 	h.stop = make(chan struct{})
 	var drained, released atomic.Bool
@@ -74,7 +74,7 @@ func TestStopSignalDuringEditionRebuildWaitsForTheSession(t *testing.T) {
 }
 
 // A rebuild the session reported keeps the Lease for the next generation.
-func TestEditionRebuildKeepsTheLease(t *testing.T) {
+func TestLicenseRebuildKeepsTheLease(t *testing.T) {
 	h := newGenHarness(t)
 	var released atomic.Bool
 	h.serve = func(gen int, deps *serverDeps) int {

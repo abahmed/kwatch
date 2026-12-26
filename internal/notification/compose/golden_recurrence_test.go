@@ -42,10 +42,6 @@ func recurrenceCases() []goldenCase {
 		{"recurrence_pro", func() notification.Message {
 			return Writer{}.Write(announce(seenThrice(rolledBack)), at(5, 0))
 		}},
-		{"recurrence_community", func() notification.Message {
-			return Writer{Community: true}.Write(
-				announce(seenThrice(rolledBack)), at(5, 0))
-		}},
 		{"recurrence_count_only", func() notification.Message {
 			return Writer{}.Write(announce(seenThrice(
 				earlier(2, incident.FixNone, "", ""))), at(5, 0))

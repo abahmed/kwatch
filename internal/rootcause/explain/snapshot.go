@@ -62,10 +62,6 @@ type Snapshot struct {
 	Now time.Time
 	// Window is the causal window. Zero means DefaultWindow.
 	Window time.Duration
-	// NoSharedFactors withholds shared-factor-only causes: the edition
-	// does not include them. The failures one would have explained are
-	// listed in Area.Withheld instead.
-	NoSharedFactors bool
 	// NoLogLines turns the log reader off: a cause is then named only
 	// by the markers (rootcause.logLines: false).
 	NoLogLines bool

@@ -8,14 +8,12 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
-// A workload that fails on its own (selfLead) and whose container
-// stopped at start with a fatal line (explain.FatalStartLine, kept on
-// the cause as SharedError) has its reason in that line: "api in
-// staging is down: it stops at start with "PostgreSQL persistence
-// requires connection string 'MainDb'"". The line is what the
-// container wrote, not a guess, so it is said plainly at any certainty.
-// It is the application's own words, which a Community message leaves
-// out with the other proof, and a list (a roll-up, a digest) leaves out
+// A workload that fails on its own (selfLead) and whose container stopped at
+// start with a fatal line (explain.FatalStartLine, kept on the cause as
+// SharedError) has its reason in that line: "api in staging is down: it stops
+// at start with "PostgreSQL persistence requires connection string
+// 'MainDb'"". The line is what the container wrote, not a guess, so it is
+// said plainly at any certainty. A list (a roll-up, a digest) leaves it out
 // to keep each line short and to group the workloads alike.
 
 // runtimeIntro is the runtime's own opening of a fatal line ("Unhandled
@@ -30,7 +28,7 @@ var runtimeIntro = regexp.MustCompile(`^(?i:(?:unhandled|uncaught) ` +
 // is not built for this node's CPU (arm64)"; "" otherwise.
 func selfStartClause(f caseFacts) string {
 	c := f.p.Cause
-	if f.community || f.inList || c == nil ||
+	if f.inList || c == nil ||
 		f.p.State == incident.Flapping ||
 		!explain.FatalStartLine(c.SharedError) {
 		return ""

@@ -1,12 +1,10 @@
 package status
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/format"
 )
 
@@ -24,14 +22,12 @@ func (r Report) Text() string {
 	r.writeUpgrade(&b)
 	r.writeZones(&b)
 	r.writeGaps(&b)
-	if !r.Brief {
-		r.writeCauseChecks(&b)
-		r.writeUnexplained(&b)
-	}
+	r.writeCauseChecks(&b)
+	r.writeUnexplained(&b)
 	if r.Alerting == AlertingNone {
 		line(&b, AlertingNoneLabel)
 	}
-	r.writeEdition(&b)
+	r.writeObservability(&b)
 	r.writeLicense(&b)
 	return b.String()
 }
@@ -221,65 +217,12 @@ func (r Report) writeUnexplained(b *strings.Builder) {
 	}
 }
 
-// proDetectorNamesShown is how many family names the one-line text shows
-// before it ends in an ellipsis.
-const proDetectorNamesShown = 3
-
-// ProDetectorsText words the Pro detector families an edition does not
-// run: the count and the first few names.
-func ProDetectorsText(names []string) string {
-	shown := names
-	suffix := ""
-	if len(names) > proDetectorNamesShown {
-		shown, suffix = names[:proDetectorNamesShown], ", …"
-	}
-	return fmt.Sprintf("Pro detectors not running: %d (%s%s)", len(names),
-		strings.Join(shown, ", "), suffix)
-}
-
-// CommunitySendsText words the provider the Community edition keeps.
-func CommunitySendsText(sends string) string {
-	return "Community sends to: " + sends
-}
-
-// writeEdition names the edition and the Pro features the configuration
-// sets that the edition does not run.
-func (r Report) writeEdition(b *strings.Builder) {
-	if r.Edition == "" {
-		return
-	}
-	line(b, "")
-	line(b, "Edition: "+r.Edition)
-	if len(r.ProInactive) > 0 {
-		line(b, "Pro features configured but inactive: "+
-			strings.Join(r.ProInactive, ", "))
-	}
-	if len(r.ProDetectorsOff) > 0 {
-		line(b, ProDetectorsText(r.ProDetectorsOff))
-	}
+// writeObservability names the metrics and log backends kwatch reads.
+func (r Report) writeObservability(b *strings.Builder) {
 	if r.Observability != "" {
+		line(b, "")
 		line(b, "Observability: "+r.Observability)
 	}
-	if r.CommunitySends != "" {
-		line(b, CommunitySendsText(r.CommunitySends))
-	}
-	if r.ProChecks != nil {
-		line(b, ProChecksText(*r.ProChecks))
-	}
-}
-
-// ProChecksText is the /status line of the withheld Pro findings.
-func ProChecksText(c feature.WithheldCounts) string {
-	total := c.Total()
-	if total == 0 {
-		return "Pro checks: no issues in the last 7 days."
-	}
-	issues := "issues"
-	if total == 1 {
-		issues = "issue"
-	}
-	return fmt.Sprintf("Pro checks: %d %s in the last 7 days (%s). "+
-		"Details are in Pro.", total, issues, c.Text())
 }
 
 // writeLicense renders the licensing section.

@@ -77,14 +77,11 @@ func TestFixConfirmedIsAQuietFollowUp(t *testing.T) {
 	assert.Equal(t, p.ID, msg.Key)
 }
 
-// Who fixed it is a fix fact, which Community does not tell: it says
-// nothing, like "did not hold". Nor is an unconfirmed recovery told.
-func TestFixConfirmedFollowsTheEditionAndTheConfirmation(t *testing.T) {
+// An unconfirmed recovery is not told.
+func TestFixConfirmedFollowsTheConfirmation(t *testing.T) {
 	p := confirmedIncident(incident.FixRollback, rollbackTo13())
-	_, ok := Writer{Community: true}.WriteFixConfirmed(p, writerNow)
-	assert.False(t, ok, "community")
 
 	p.Recovery.ConfirmedAt = time.Time{}
-	_, ok = Writer{}.WriteFixConfirmed(p, writerNow)
+	_, ok := Writer{}.WriteFixConfirmed(p, writerNow)
 	assert.False(t, ok, "not confirmed")
 }

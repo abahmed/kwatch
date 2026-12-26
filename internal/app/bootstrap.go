@@ -16,7 +16,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config/crd"
 	"github.com/abahmed/kwatch/internal/dashboard"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/heartbeat"
 	inventorykube "github.com/abahmed/kwatch/internal/inventory/kube"
@@ -148,7 +147,7 @@ func newDeliveryManager(
 	manager := delivery.NewManagerWithDependencies(
 		delivery.Dependencies{
 			HTTPClient: clients.HTTP, Clock: clockSource,
-			OnDelivered: wake.Notify, Entitlements: feature.ProEntitlements(),
+			OnDelivered: wake.Notify,
 		},
 	)
 	if err := manager.InitRuntime(
@@ -194,8 +193,8 @@ func newHealthServer(
 }
 
 // newDashboardServer builds the optional dashboard server. It is off by
-// default. The listener is opened later by the generation. The bearer token and the
-// sign-in password come from KWATCH_DASHBOARD_TOKEN and
+// default. The listener is opened later by the generation. The bearer token
+// and the sign-in password come from KWATCH_DASHBOARD_TOKEN and
 // KWATCH_DASHBOARD_PASSWORD (set by the chart from its Secret).
 func newDashboardServer(
 	ctx context.Context, runtime config.RuntimeConfig,
@@ -229,7 +228,6 @@ func newDashboardServer(
 		SessionLifetime: dc.Lifetime(),
 		SignInHelp:      dc.SignInHelp,
 		Auth:            auth,
-		Edition:         "pro",
 		ChangeHistory:   true,
 		MCP:             true,
 		Scope:           dashboardScope(runtime.Scope(), now),

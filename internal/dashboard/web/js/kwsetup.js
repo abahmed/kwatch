@@ -16,7 +16,7 @@
   var DONE = true, TODO = false, PENDING = null;
 
   /* heartbeatState: ok is done; waiting (set up, first ping not out
-     yet) is in progress; not set, failing or not in this edition need
+     yet) is in progress; not set or failing need
      your action; absent (not reported yet) is in progress. */
   function heartbeatState(hb) {
     if (!hb.state) return PENDING;

@@ -27,7 +27,7 @@ func newSessionServer(shared bool, password string) *sessionServer {
 		proxies = []string{"192.0.2.0/24", "10.0.0.0/8"}
 	}
 	s.Server = NewServer(Options{Token: testToken, Password: password,
-		TrustedProxies: proxies, Edition: "Pro"},
+		TrustedProxies: proxies},
 		clock.Func(func() time.Time { return s.now }))
 	s.SetIncidents(&fakeIncidents{})
 	return s
@@ -270,7 +270,7 @@ func TestSessionMissingCredentialsDoNotCountAsFailures(t *testing.T) {
 func TestSessionForwardedProtoNeedsTrustedPeer(t *testing.T) {
 	s := newSessionServer(true, testPassword)
 	s.Server = NewServer(Options{Token: testToken, Password: testPassword,
-		TrustedProxies: []string{"192.0.2.0/24"}, Edition: "Pro"},
+		TrustedProxies: []string{"192.0.2.0/24"}},
 		clock.Func(func() time.Time { return s.now }))
 	claimed := loginRequest(testPassword)
 	claimed.RemoteAddr = "10.0.0.5:1234"

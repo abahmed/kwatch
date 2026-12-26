@@ -7,7 +7,7 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
-// Wording and category of the rows that blame a Service whose own
+// Wording of the rows that blame a Service whose own
 // declaration cannot carry the call, or a policy that isolates it.
 func init() {
 	for rule, w := range map[string]causeWording{
@@ -36,10 +36,6 @@ func init() {
 			words: "cuts off every pod of the service the API server calls"},
 	} {
 		causeWords[rule] = w
-		causeCategories[rule] = categoryDependency
-		if rule == explain.RuleFinalizerHoldsAddresses {
-			causeCategories[rule] = categoryFinalizer
-		}
 	}
 }
 

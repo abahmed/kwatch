@@ -13,8 +13,8 @@ import (
 
 // An license rebuild keeps the health listener but stops the dashboard:
 // the next generation builds its own, and the old one must not keep
-// serving the old edition or hold the port.
-func TestEditionRebuildStopsTheDashboard(t *testing.T) {
+// serving the old session or hold the port.
+func TestLicenseRebuildStopsTheDashboard(t *testing.T) {
 	for _, rebuild := range []bool{true, false} {
 		now := clock.Func(func() time.Time { return time.Unix(100, 0) })
 		dash := dashboard.NewServer(dashboard.Options{Token: "tok"}, now)

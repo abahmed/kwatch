@@ -100,13 +100,11 @@ func newAnnouncer(
 		Incidents: deps.Incidents, Messages: deps.Writer,
 		History: a.history, Scope: deps.InScope, Sink: deps.Sink,
 		Write: a.write, WithChanges: a.withChanges,
-		KindNames:     a.kindNames,
-		SaveStartup:   storage.saveStartup,
-		OwnNamespace:  os.Getenv("POD_NAMESPACE"),
-		Withheld:      deps.Withheld.Counts,
-		WithheldToday: deps.Withheld.Today,
-		Restart:       deps.Restart,
-		Notify:        deps.Notify,
+		KindNames:    a.kindNames,
+		SaveStartup:  storage.saveStartup,
+		OwnNamespace: os.Getenv("POD_NAMESPACE"),
+		Restart:      deps.Restart,
+		Notify:       deps.Notify,
 	})
 	return a
 }
@@ -156,8 +154,6 @@ func (a *announcer) announce(
 		func() { listed = c.ListRestored(ctx, now) })
 	contain("announce", "restored intros",
 		func() { a.queueRestoredIntros(now) })
-	contain("announce", "pro checks",
-		func() { c.SendDailyProChecks(ctx, now) })
 	return summarised || digested || grouped || rolled || closed ||
 		listed || expired || introduced
 }

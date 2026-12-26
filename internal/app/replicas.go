@@ -240,7 +240,7 @@ func (r *replicas) held(term uint64) (copyState, time.Time) {
 	}
 	switch {
 	case status.Led && status.Term >= term:
-		// An edition without standbys may have led on without the Lease
+		// A primary without standbys may have led on without the Lease
 		// hearing of it.
 		return copyWhole, time.Time{}
 	case status.Term == 0:

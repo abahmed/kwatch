@@ -14,7 +14,7 @@ const (
 	fogColor = "#F2F3F0"
 )
 
-// Bodies is the mail of m as plain text and, for a Pro message with
+// Bodies is the mail of m as plain text and, for a message with
 // evidence, the HTML alternative; html is "" otherwise. SMTP and every
 // mail API provider send the same bodies.
 func Bodies(m notification.Message) (text, html string) {
@@ -27,7 +27,7 @@ func Bodies(m notification.Message) (text, html string) {
 	return evidenceText(m), evidenceHTML(m)
 }
 
-// evidenceText is a Pro message as plain text in the spec's order: the
+// evidenceText is a message as plain text in the spec's order: the
 // cause, what kwatch found, the log quote and the fix.
 func evidenceText(m notification.Message) string {
 	ev := m.Evidence

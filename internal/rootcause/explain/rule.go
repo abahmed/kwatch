@@ -23,9 +23,6 @@ type Rule struct {
 	// Own marks a cause in the subject's own configuration: Says is then
 	// a whole clause ("its memory limit is too low for normal use").
 	Own bool
-	// About is the category a Community message names, such as "a node
-	// problem": one of the categories of the compose package.
-	About string
 }
 
 // ModeHolds is the pseudo mode of a cause whose rule's When holds. Each

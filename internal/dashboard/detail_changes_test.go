@@ -100,11 +100,11 @@ func TestDetailChangesMarkTheChangeTheCauseBlames(t *testing.T) {
 	}
 }
 
-func TestDetailChangesNeedTheChangeHistoryEntitlement(t *testing.T) {
+func TestDetailChangesNeedTheChangeHistory(t *testing.T) {
 	tm, p := changesFixture(t)
 	d := detailOf(t, contextServer(tm.m, false, p), "c")
 	if d.Changes != nil || d.FixedBy != nil {
-		t.Errorf("Community shows changes: %+v %+v", d.Changes, d.FixedBy)
+		t.Errorf("changes shown without the history: %+v %+v", d.Changes, d.FixedBy)
 	}
 }
 

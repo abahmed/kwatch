@@ -7,7 +7,7 @@ import (
 	"github.com/abahmed/kwatch/internal/notification"
 )
 
-// evidenceSummary is what a Pro message carries for providers that lay
+// evidenceSummary is what a message carries for providers that lay
 // out the evidence themselves: the key facts, the log quote, the fix
 // steps and the incident's shape (addShape). nil without a report: a
 // mail or card provider lays out a message with evidence in its

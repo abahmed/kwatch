@@ -27,9 +27,7 @@ func severityTier(severity string) (Tier, bool) {
 type overrides struct {
 	byReason map[string]Tier
 	byKind   map[string]Tier
-	// noPage caps every tier at Notify: paging is off.
-	noPage bool
-	// nonProd caps every tier at Notify too: the cluster is set as not
+	// nonProd caps every tier at Notify: the cluster is set as not
 	// production (Config.NonProduction).
 	nonProd bool
 }
@@ -71,7 +69,7 @@ func compileOverrides(in map[string]string) map[string]Tier {
 func (o overrides) apply(p *Incident, base Tier) Tier {
 	tier := o.override(p, base)
 	if tier > Notify &&
-		(o.noPage || o.nonProd || p.Delivery.PageHeld()) {
+		(o.nonProd || p.Delivery.PageHeld()) {
 		// A repeat of a page that just resolved stays held whatever the
 		// override says (see tier): the page of this outage was sent.
 		return Notify

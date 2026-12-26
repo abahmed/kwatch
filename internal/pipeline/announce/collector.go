@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/notification"
@@ -35,13 +34,6 @@ type Env struct {
 	KindNames func(incident.Incident) map[inventory.Kind]string
 	// SaveStartup hands the startup marker to the incident writer.
 	SaveStartup func(StartupState)
-	// Withheld counts the Pro findings a Community edition did not
-	// show; the startup sends their count when Messages.ProNote is set.
-	// Optional.
-	Withheld func(time.Time) feature.WithheldCounts
-	// WithheldToday counts the Pro findings first withheld on the UTC
-	// day of a time, for the daily Pro checks note. Optional.
-	WithheldToday func(time.Time) feature.WithheldCounts
 	// OwnNamespace is the namespace kwatch runs in, when known: its own
 	// risks are left out of the digest.
 	OwnNamespace string
@@ -122,8 +114,6 @@ type Collector struct {
 	folded map[string]bool
 	// readiness is the daily upgrade-readiness line of the digest.
 	readiness readinessItem
-	// proChecks is the last Pro checks note (see pro_checks.go).
-	proChecks proChecks
 }
 
 // New returns a Collector over env.
@@ -170,9 +160,6 @@ func (c *Collector) NoteQuietResolves(ids []string) {
 	s.Collected = slices.DeleteFunc(s.Collected, gone)
 	// The restored summary must not list it as still failing either.
 	s.Warm = slices.DeleteFunc(s.Warm, gone)
-	for _, id := range ids {
-		delete(s.baselined, id)
-	}
 	c.Low.Opened = slices.DeleteFunc(c.Low.Opened, gone)
 	for _, h := range c.Outages {
 		h.Held = slices.DeleteFunc(h.Held, gone)

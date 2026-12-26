@@ -18,7 +18,7 @@ import (
 
 func mcpServer(on bool, items ...incident.Incident) *Server {
 	s := NewServer(Options{Token: testToken, Password: testPassword,
-		Edition: "Pro", MCP: on},
+		MCP: on},
 		clock.Func(func() time.Time { return testEpoch }))
 	s.SetIncidents(&fakeIncidents{items: items})
 	s.SetStatus(func() status.Report { return status.Report{At: testEpoch} })

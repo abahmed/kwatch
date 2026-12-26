@@ -63,7 +63,7 @@ type Entry struct {
 	RootCause     string `json:"rootCause,omitempty"`
 	Confidence    string `json:"confidence,omitempty"`
 	// Evidence lists the checks the investigation ran as "check:status"
-	// (Pro), and ReadSteps counts the message's read-only commands, so a
+	//, and ReadSteps counts the message's read-only commands, so a
 	// reader can see that kwatch ran a read instead of asking for it.
 	Evidence  []string `json:"evidence,omitempty"`
 	ReadSteps int      `json:"readSteps,omitempty"`

@@ -9,7 +9,7 @@ import (
 	"github.com/abahmed/kwatch/internal/delivery/providertest"
 )
 
-// A Pro message is mailed with the same HTML layout SMTP sends, beside
+// A message is mailed with the same HTML layout SMTP sends, beside
 // the plain text; any other message stays plain text only.
 func TestMailgunMailsProHTML(t *testing.T) {
 	rec := providertest.NewRecorder(t)
@@ -25,7 +25,7 @@ func TestMailgunMailsProHTML(t *testing.T) {
 	text, page := formBodies(t, rec, "text", "html")
 	if !strings.Contains(page, "<h3>What kwatch found</h3>") ||
 		!strings.Contains(text, "What kwatch found") {
-		t.Fatalf("Pro bodies missing: text %.80q html %.80q", text, page)
+		t.Fatalf("bodies missing: text %.80q html %.80q", text, page)
 	}
 	if err := c.SendIncident(ctx, providertest.Announce()); err != nil {
 		t.Fatalf("SendIncident: %v", err)

@@ -110,13 +110,13 @@ func TestBrowserHealthShowsClusterNameAndNoNameNotice(t *testing.T) {
 
 // Every setup item follows one rule: "!" (is-todo) needs your action,
 // "…" (is-unknown) only while something is in progress. The heartbeat
-// set but not pinged yet is in progress; not set, failing or not in
-// this edition needs action; pinging is done.
+// set but not pinged yet is in progress; not set or failing
+// needs action; pinging is done.
 func TestBrowserSetupStatesFollowOneRule(t *testing.T) {
 	for _, c := range []struct{ state, want string }{
 		{"ok", "is-done"}, {"waiting", "is-unknown"},
 		{"not_configured", "is-todo"}, {"failing", "is-todo"},
-		{"pro_only", "is-todo"}, {"", "is-unknown"},
+		{"", "is-unknown"},
 	} {
 		st := spotStatus("", 0, 0)
 		if c.state != "" {

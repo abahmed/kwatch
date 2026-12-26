@@ -83,8 +83,8 @@ func (p Incident) RecurrenceAt(now time.Time) Recurrence {
 
 // Sentence words the recurrence: "Seen 3 times in the last 30 days.
 // Last fixed by alice, rollback to revision 13 (2d ago)." Empty for a
-// first occurrence. The fix is told only when withFix is set.
-func (r Recurrence) Sentence(now time.Time, withFix bool) string {
+// first occurrence.
+func (r Recurrence) Sentence(now time.Time) string {
 	if r.Count < 1 {
 		return ""
 	}
@@ -93,7 +93,7 @@ func (r Recurrence) Sentence(now time.Time, withFix bool) string {
 		seen = fmt.Sprintf("Seen %d times", r.Count)
 	}
 	out := seen + " in the last 30 days."
-	if f := r.LastFix; withFix && f != nil {
+	if f := r.LastFix; f != nil {
 		by := f.What
 		if f.Actor != "" {
 			by = f.Actor + ", " + by

@@ -3,7 +3,7 @@
 {{- $name := printf "%s-standby" (include "kwatch.fullname" .) }}
 # Each standby keeps a copy of the first pod's state on its own volume and
 # takes over when that pod is gone. It asks the API server for the Lease
-# only. Standbys are part of Pro; in Community they stay idle.
+# only.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

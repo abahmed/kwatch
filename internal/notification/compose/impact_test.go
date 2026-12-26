@@ -1,7 +1,6 @@
 package compose
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -9,7 +8,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -54,36 +52,13 @@ func TestImpactKeepsAWorkloadNameAsWritten(t *testing.T) {
 		got[0].text)
 }
 
-// noImpact is an edition that has everything e has except Impact.
-type noImpact struct{ feature.Entitlements }
-
-func (n noImpact) Has(id feature.ID) bool {
-	return id != feature.Impact && n.Entitlements.Has(id)
-}
-
-// What else a failure affected is said only with the Impact
-// capability: Pro has it, Community does not.
-func TestWriterSaysWhatWasAffectedOnlyWithImpact(t *testing.T) {
+// What else a failure affected is said when it ends.
+func TestWriterSaysWhatWasAffected(t *testing.T) {
 	d := runbookDecision(incident.Resolve, "OOMKilled")
 	d.Incident.Opened = d.Incident.Resolved.Add(-10 * time.Minute)
 	d.Incident.Journal.Widest = incident.Radius{Pods: 3}
-	const affected = "Three pods were affected."
-	for name, tc := range map[string]struct {
-		e    feature.Entitlements
-		says bool
-	}{
-		"pro":            {feature.ProEntitlements(), true},
-		"pro w/o impact": {noImpact{feature.ProEntitlements()}, false},
-		"community":      {feature.CommunityEntitlements(), false},
-	} {
-		w := Writer{}.ForEdition(tc.e, true)
-		note := w.Write(d, d.Incident.Resolved).Note
-		assert.Equal(t, tc.says, strings.Contains(note, affected),
-			"%s: %s", name, note)
-	}
-	assert.Equal(t, Writer{}.Write(d, d.Incident.Resolved),
-		Writer{}.ForEdition(feature.ProEntitlements(), true).
-			Write(d, d.Incident.Resolved), "Pro is unchanged")
+	assert.Contains(t, Writer{}.Write(d, d.Incident.Resolved).Note,
+		"Three pods were affected.")
 }
 
 // An affected Ingress whose own finding says its TLS Secret is missing

@@ -470,8 +470,8 @@ if ! grep -q "image: $KWATCH_IMAGE\$" "$kwatch_manifest" ||
 	exit 1
 fi
 kubectl apply -f "$kwatch_manifest"
-# The e2e image is a licensetest build; this makes it run as Pro, because the
-# audit log and many detectors the scenarios exercise are Pro features.
+# The e2e image is a licensetest build; this makes it watch the cluster
+# without a license key.
 # Test runs must not send adoption telemetry to api.kwatch.dev.
 kubectl --namespace kwatch set env deployment/kwatch \
 	KWATCH_EDITION_OVERRIDE=pro KWATCH_TELEMETRY=false \

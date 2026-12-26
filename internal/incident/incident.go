@@ -61,10 +61,6 @@ type Incident struct {
 	// Unverified names what root-cause rules could not check because
 	// kwatch cannot see it ("secrets in service-c"); every message says so.
 	Unverified []string
-	// ProCause: an analysis the edition withholds would explain the
-	// incident, so a Community message says Pro found a cause. Not
-	// persisted.
-	ProCause bool
 	// Members are the findings this incident explains, keyed by finding key.
 	Members map[detection.Key]detection.Finding
 	// Merged lists the roots of the other node, zone or pool failures

@@ -30,7 +30,7 @@ func readinessErrorLogged() scenario {
 			Name: "readiness-error-logged",
 			Description: "Both replicas of a Deployment run, answer " +
 				"their readiness probe with HTTP 503 and log why; the " +
-				"Pro message quotes the line.",
+				"message quotes the line.",
 			Root: "deployment/shop/catalog", Tier: "notify",
 			MaxMessages: 3, Tail: duration(30 * time.Minute),
 			MustNotBlame: []string{"node//n1", "node//n2"},

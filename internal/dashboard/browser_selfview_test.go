@@ -29,7 +29,8 @@ func TestBrowserHealthShowsBlindSpots(t *testing.T) {
 	want := "kwatch is running, but 2 things need a look|" +
 		"kwatch can't read node stats from the kubeletsNo kubelet " +
 		"answers. Memory and CPU use may be missing on issue pages. / " +
-		"The Pro license has expiredPro features are off.|false|2"
+		"The license was not renewed in timekwatch is not watching this " +
+		"cluster until it is renewed.|false|2"
 	if got != want {
 		t.Errorf("health page says\n%q, want\n%q", got, want)
 	}

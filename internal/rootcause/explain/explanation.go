@@ -58,9 +58,6 @@ type Area struct {
 	Inputs []inventory.EntityID
 	// Trace is the reasoning behind the choice.
 	Trace Trace
-	// Withheld are the failures a shared factor would have explained
-	// when Snapshot.NoSharedFactors withheld it, sorted.
-	Withheld []inventory.EntityID
 	// ChangeRefuted are the failures that changed just before they
 	// began but whose own change a check proves did not break them
 	// (refutedChange), sorted. A cause that blamed that change no
