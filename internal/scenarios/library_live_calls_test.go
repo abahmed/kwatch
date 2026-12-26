@@ -14,7 +14,7 @@ func liveCallScenarios() []scenario {
 	return append([]scenario{
 		liveInnocentRelease(), liveReleaseDropsLabel(),
 		liveChainOfThree(), liveEditedConfigBehindCallers(),
-	}, liveOtherSideScenarios()...)
+	}, append(liveOtherSideScenarios(), liveNewcomerScenarios()...)...)
 }
 
 // liveInnocentRelease: db is scaled to zero and a harmless release of

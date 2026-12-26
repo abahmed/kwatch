@@ -21,6 +21,9 @@ func init() {
 				"lets in"},
 		explain.RuleCalledServiceSilent: {
 			words: "changed and no longer answers its callers"},
+		explain.RuleCalledServiceJoined: {
+			words: "also receives calls to the service they use, which " +
+				"are refused since"},
 		explain.RuleCalledServiceConfigRejects: {
 			words: "changed for the service they call, not for them"},
 		explain.RuleServiceTargetPortUnlistened: {

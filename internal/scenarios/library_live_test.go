@@ -53,12 +53,20 @@ func liveScaleDown(c *cluster, namespace string, w *workload) {
 // liveCallFails crash-loops callers, whose own words say that the call
 // to service did not work.
 func liveCallFails(c *cluster, line string, callers ...*workload) {
+	liveCallFailsSaying(c, []string{line}, callers...)
+}
+
+// liveCallFailsSaying quotes one of the lines after each crash, in turn.
+func liveCallFailsSaying(
+	c *cluster, lines []string, callers ...*workload,
+) {
 	for restarts := int32(1); restarts <= 6; restarts++ {
 		for _, w := range callers {
 			pod := w.pod(0, "n1", crashLoop(1, "Error", "", restarts))
 			c.update(pod)
 			c.emit(kube.CrashLogObservation(kube.ContainerID(pod.Namespace,
-				pod.Name, "app"), c.now, []string{line}))
+				pod.Name, "app"), c.now,
+				lines[int(restarts-1)%len(lines):][:1]))
 			w.setReady(0)
 			c.update(w.objects())
 		}

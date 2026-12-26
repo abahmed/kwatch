@@ -26,6 +26,8 @@ func TestCronJobSchemaCountsRunsSinceSuccess(t *testing.T) {
 	assert.True(t, ok)
 	runs, _ := desc.Attributes[kube.AttrRunsSinceSuccess].AsNumber()
 	assert.Equal(t, 3.0, runs, "02:00, 03:00 and 04:00 ran after 01:01")
+	first := desc.Attributes[kube.AttrFirstUnsuccessfulRun].AsTime()
+	assert.True(t, first.Equal(base.Add(2*time.Hour)), first)
 	assert.Equal(t, "Forbid",
 		desc.Attributes[kube.AttrConcurrencyPolicy].AsText())
 }
@@ -53,4 +55,6 @@ func TestCronJobSchemaZeroRunsAfterSuccess(t *testing.T) {
 
 	runs, _ := desc.Attributes[kube.AttrRunsSinceSuccess].AsNumber()
 	assert.Zero(t, runs)
+	_, missed := desc.Attributes[kube.AttrFirstUnsuccessfulRun]
+	assert.False(t, missed)
 }
