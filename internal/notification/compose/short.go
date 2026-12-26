@@ -105,12 +105,23 @@ func shortTail(best sentence, room int) string {
 		return fitWords(text, room)
 	}
 	if best.reason == reasonWords && strings.HasSuffix(tail, `…".`) {
-		words := fitWords(text, room)
-		if words != "" && !strings.HasSuffix(words, `…".`) {
-			return words
-		}
+		return cmp.Or(wholeWords(text, room), tail)
 	}
 	return tail
+}
+
+// wholeWords is fitWords when dropping the introduction loses nothing
+// and tells the error to its end: an introduction that is a sentence of
+// its own ("14 pods can't start on 3 nodes.") is a fact, and a few words
+// left of a wrapped error do not say what failed.
+func wholeWords(text string, room int) string {
+	before, _, _ := strings.Cut(text, quoteOpen)
+	words := fitWords(text, room)
+	if strings.Contains(before, ". ") || strings.HasSuffix(words, `…".`) ||
+		utf8.RuneCountInString(words) < minShortQuote+len(`It reports "".`) {
+		return ""
+	}
+	return words
 }
 
 // shortOf is the lead as the message's Short says it.

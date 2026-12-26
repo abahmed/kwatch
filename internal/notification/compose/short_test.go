@@ -161,3 +161,22 @@ func TestShortTellsAWholeErrorBeforeItsIntroduction(t *testing.T) {
 	assert.Contains(t, cut, " The last run of web-")
 	assert.LessOrEqual(t, utf8.RuneCountInString(cut), maxShort)
 }
+
+// An introduction that tells a fact of its own stays, and so does one
+// whose error has only a few words of its own.
+func TestShortKeepsAnIntroductionThatSaysSomething(t *testing.T) {
+	msg := notification.Message{Marker: "!"}
+	for _, proof := range []string{
+		"14 pods can't start on 3 nodes: no free pod IPs. Their events " +
+			"say " + quoted("failed to assign an IP address to container"),
+		"It fails with " + quoted(`Failed to inspect image "worker:3" `+
+			"of registry.example.com: rpc error: code = Unknown "+
+			"desc = layer not known"),
+	} {
+		got := shortText(msg, []sentence{
+			{part: partLead, text: strings.Repeat("a", 90)},
+			{part: partProof, reason: reasonWords, text: proof + "."}})
+		assert.Contains(t, got, proof[:12])
+		assert.NotContains(t, got, "It reports")
+	}
+}

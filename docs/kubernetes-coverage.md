@@ -168,7 +168,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Completed | varies | `Completed`, `PodCompleted` | - |
 | Condition | varies | `ConditionFailure` | - |
 | Config.ServiceAddress | varies | `ServiceAddressWrong` | - |
-| CrashLoop | failing | `CrashLoopBackOff` | `container`, `container_crashloop_run` |
+| CrashLoop | failing | `CrashLoopBackOff` | `container`, `container_crashloop_run`, `container_memory_repeat` |
 | CrashLoop.Liveness | failing | `LivenessKilled` | `container_liveness` |
 | CreateError | failing | `CreateContainerError` | `container` |
 | CreateError.Config | failing | `CreateContainerConfigError` | `container` |
@@ -195,7 +195,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Exit.CommandNotFound | varies | `ContainerExitCommandNotFound` | `exit_codes` |
 | Exit.FloatingPoint | varies | `ContainerExitFloatingPoint` | `exit_codes` |
 | Exit.IllegalInstruction | varies | `ContainerExitIllegalInstruction` | `exit_codes` |
-| Exit.Killed | varies | `ContainerExitKilled` | `exit_codes` |
+| Exit.Killed | varies | `ContainerExitKilled` | `container_memory_repeat`, `exit_codes` |
 | Exit.NotExecutable | varies | `ContainerExitNotExecutable` | `exit_codes` |
 | Exit.Segfault | varies | `ContainerExitSegfault` | `exit_codes` |
 | Failed | varies | `PhaseFailed`, `PodFailed` | `generic`, `pod_failed` |
@@ -215,7 +215,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Ingress.ClassMissing | degraded | `IngressClassMissing` | `ingress` |
 | Ingress.TLSNameMismatch | varies | `IngressTLSNameMismatch` | - |
 | Ingress.TLSSecretMissing | degraded | `IngressTLSSecretMissing` | `ingress` |
-| InitError | varies | `InitContainerError` | `container` |
+| InitError | varies | `InitContainerError` | `container`, `container_memory_repeat` |
 | InitWaiting | degraded | `InitContainerWaiting` | `init_wait` |
 | Initializing | varies | `PodInitializing` | - |
 | Inodes.Usage | varies | `NodeInodesUsageCritical`, `NodeInodesUsageHigh` | `usage` |
