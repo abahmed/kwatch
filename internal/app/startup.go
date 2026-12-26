@@ -78,11 +78,9 @@ type startupManager struct {
 	// stateReset records that the state file was replaced at open, so
 	// the startup message can say why old problems are announced again.
 	stateReset bool
-	// gapReport is true when the edition sends the gap report after the
+	// gapReport is true when the gap report is sent after the
 	// sources sync: the startup message then leaves the gap to it.
 	gapReport bool
-	// hideProHints drops the Pro sentence from the Community message.
-	hideProHints bool
 	// gapEnd is when the gap was measured; zero without a gap.
 	gapEnd time.Time
 	// gapSent makes the gap message one-shot: a restarted pipeline

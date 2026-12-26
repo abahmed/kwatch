@@ -15,7 +15,6 @@ import (
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/metrics"
 )
 
@@ -53,21 +52,19 @@ func healthOn(port int) func(int) config.HealthCheck {
 	}
 }
 
-// A lost Lease rebuilds in process with the entitlements it ran with,
+// A lost Lease rebuilds in process,
 // and the old listener keeps answering liveness, naming the loss, until
 // the next generation takes the port.
-func TestLeaseLossRejoinsWithTheSameEntitlements(t *testing.T) {
+func TestLeaseLossRejoinsInProcess(t *testing.T) {
 	port := freeTCPPort(t)
 	before, edition := rejoinCounts(), rebuildCounts()
 	h := newGenHarness(t)
 	h.health = healthOn(port)
-	var rebuilt feature.Edition
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen == 1 {
 			return loseLease(deps)
 		}
-		rebuilt = deps.entitlements.Edition()
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	var live int
 	var reason string
@@ -79,15 +76,14 @@ func TestLeaseLossRejoinsWithTheSameEntitlements(t *testing.T) {
 		return nil
 	}
 
-	code := h.env().runAll(feature.ProEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 2, h.gen, "a lost Lease rejoins in a new generation")
-	require.Equal(t, feature.ProEdition, rebuilt)
 	require.Equal(t, http.StatusOK, live)
 	require.Equal(t, "leadership_lost", reason)
 	require.Equal(t, before[0]+1, rejoinCounts()[0], "rejoin counted")
-	require.Equal(t, edition, rebuildCounts(), "not an edition rebuild")
+	require.Equal(t, edition, rebuildCounts(), "not an license rebuild")
 }
 
 // A Lease lost again in the rejoined generation rejoins again.
@@ -97,10 +93,10 @@ func TestLeaseLostAgainRejoinsAgain(t *testing.T) {
 		if gen < 3 {
 			return loseLease(deps)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 3, h.gen)
 }
 
@@ -114,7 +110,7 @@ func TestRejoinRetriesAnUnreachableAPIThenServes(t *testing.T) {
 		if gen == 1 {
 			return loseLease(deps)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	var reason string
 	h.apiErr = func(gen, attempt int) error {
@@ -131,7 +127,7 @@ func TestRejoinRetriesAnUnreachableAPIThenServes(t *testing.T) {
 		}
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 2, h.gen)
@@ -148,7 +144,7 @@ func TestRejoinRetriesBeyondTheFirstStartBudget(t *testing.T) {
 		if gen == 1 {
 			return loseLease(deps)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 	h.apiErr = func(gen, attempt int) error {
 		if gen == 2 && attempt <= 15 {
@@ -157,7 +153,7 @@ func TestRejoinRetriesBeyondTheFirstStartBudget(t *testing.T) {
 		return nil
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 2, h.gen)
 	require.Greater(t, h.apiSleeps.total(), firstStartAPIBudget)
 }
@@ -172,7 +168,7 @@ func TestFirstStartRetriesAnUnreachableAPIThenServes(t *testing.T) {
 		return nil
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 1, h.gen)
 	require.Len(t, h.apiSleeps.waits, 2)
 }
@@ -186,7 +182,7 @@ func TestFirstStartGivesUpOnTheAPIAfterItsBudget(t *testing.T) {
 		return apierrors.NewServiceUnavailable("down")
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 1, code)
 	require.Equal(t, 1, h.gen)
@@ -218,7 +214,7 @@ func TestStopDuringTheRejoinAPIRetryReturnsPromptly(t *testing.T) {
 	}
 	done := make(chan int, 1)
 
-	go func() { done <- h.env().runAll(feature.CommunityEntitlements()) }()
+	go func() { done <- h.env().runAll() }()
 
 	select {
 	case code := <-done:
@@ -239,7 +235,7 @@ func TestRejoinFailsWhenDeliveryDidNotStop(t *testing.T) {
 	h.fired = true // every release wait gives up at once
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen > 1 {
-			return endGeneration(deps, nil)
+			return endGeneration(deps, false)
 		}
 		code := loseLease(deps)
 		// A manager whose workers never finished: Done stays open.
@@ -248,7 +244,7 @@ func TestRejoinFailsWhenDeliveryDidNotStop(t *testing.T) {
 		return code
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 1, code)
 	require.Equal(t, 1, h.gen, "no generation was built")
@@ -267,7 +263,7 @@ func TestAwaitReleaseFencesDeliveryOnlyAfterALostLease(t *testing.T) {
 	}
 
 	require.NoError(t, awaitRelease(deps, fired, false),
-		"an edition rebuild keeps the Lease and only warns")
+		"an license rebuild keeps the Lease and only warns")
 	require.ErrorIs(t, awaitRelease(deps, fired, true), errDeliveryRunning)
 }
 
@@ -299,6 +295,6 @@ func TestRejoinFailsWhenTheStateFileIsStillHeld(t *testing.T) {
 		return loseLease(deps)
 	}
 
-	require.Equal(t, 1, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 1, h.env().runAll())
 	require.Equal(t, 1, h.gen)
 }

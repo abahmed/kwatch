@@ -7,7 +7,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
 )
@@ -34,22 +33,18 @@ func TestDashboardDetailKeepsStepsWithoutTheRunbook(t *testing.T) {
 	}
 }
 
-func TestNewDashboardServerNeedsProAndEnabled(t *testing.T) {
+func TestNewDashboardServerOnlyWhenEnabled(t *testing.T) {
 	now := clock.Func(func() time.Time { return time.Unix(0, 0) })
 	cfg := config.DefaultConfig()
-	pro := feature.ProEntitlements()
 	if newDashboardServer(context.Background(),
-		config.CompileRuntimeConfig(cfg), nil, now, pro) != nil {
+		config.CompileRuntimeConfig(cfg), nil, now) != nil {
 		t.Fatal("a disabled dashboard was built")
 	}
 	cfg.Dashboard.Enabled = true
 	runtime := config.CompileRuntimeConfig(cfg)
-	if newDashboardServer(context.Background(), runtime, nil, now, nil) != nil {
-		t.Fatal("Community built the dashboard")
-	}
 	t.Setenv(dashboardPasswordEnv, "pw")
 	t.Setenv(dashboardDeploymentEnv, "kwatch-prod")
-	if newDashboardServer(context.Background(), runtime, nil, now, pro) == nil {
-		t.Fatal("Pro with the dashboard enabled built nothing")
+	if newDashboardServer(context.Background(), runtime, nil, now) == nil {
+		t.Fatal("an enabled dashboard built nothing")
 	}
 }

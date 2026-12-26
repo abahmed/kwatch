@@ -9,7 +9,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/inventory"
 	inventorykube "github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/kubeclient"
@@ -38,8 +37,7 @@ func TestMaintenanceAnnotationsCarryConfiguredNames(t *testing.T) {
 
 func TestNewActiveProberDisabledBuildsNothing(t *testing.T) {
 	deps := &serverDeps{
-		entitlements: feature.ProEntitlements(),
-		runtime:      runtimeWith(&config.Config{}),
+		runtime: runtimeWith(&config.Config{}),
 	}
 
 	prober, ok := newActiveProber(deps, nil, nil)
@@ -49,19 +47,18 @@ func TestNewActiveProberDisabledBuildsNothing(t *testing.T) {
 }
 
 func TestNewActiveProberEnabledBuildsProber(t *testing.T) {
-	deps := &serverDeps{entitlements: feature.ProEntitlements(),
-		runtime: runtimeWith(&config.Config{
-			ActiveProbeMonitor: config.ActiveProbeMonitor{
-				Enabled:           true,
-				IntervalSeconds:   5,
-				TimeoutSeconds:    1,
-				FailureThreshold:  2,
-				HTTP:              []config.HTTPProbeTarget{{Name: "api"}},
-				TCP:               []config.TCPProbeTarget{{Name: "db"}},
-				DNS:               []config.DNSProbeTarget{{Name: "dns"}},
-				ExcludeNamespaces: []string{"locked"},
-			},
-		}),
+	deps := &serverDeps{runtime: runtimeWith(&config.Config{
+		ActiveProbeMonitor: config.ActiveProbeMonitor{
+			Enabled:           true,
+			IntervalSeconds:   5,
+			TimeoutSeconds:    1,
+			FailureThreshold:  2,
+			HTTP:              []config.HTTPProbeTarget{{Name: "api"}},
+			TCP:               []config.TCPProbeTarget{{Name: "db"}},
+			DNS:               []config.DNSProbeTarget{{Name: "dns"}},
+			ExcludeNamespaces: []string{"locked"},
+		},
+	}),
 		clients: kubeclient.ClientSet{Clock: clock.RealClock{}},
 	}
 
@@ -105,7 +102,7 @@ func TestPipelineClockDelegatesToApplicationClock(t *testing.T) {
 func TestNewDetectorRegistryUsesSyncPredicate(t *testing.T) {
 	registry := newDetectorRegistry(func(inventory.Kind) bool {
 		return true
-	}, nil, feature.ProEntitlements(), nil)
+	}, nil)
 	model := inventory.NewModel(inventory.Options{})
 
 	registry.Evaluate(model, time.Now(),
@@ -122,7 +119,7 @@ func TestNewDetectorRegistryHoldsScheduleWhileTheWatchIsStale(
 	fresh := false
 	registry := newDetectorRegistry(nil, func(inventory.Kind) bool {
 		return fresh
-	}, feature.ProEntitlements(), nil)
+	})
 	model := inventory.NewModel(inventory.Options{})
 	id := inventory.CoreID(inventorykube.KindCronJob, "default", "nightly")
 	next := time.Date(2026, 9, 30, 1, 0, 0, 0, time.UTC)

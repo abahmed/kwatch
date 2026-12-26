@@ -87,8 +87,8 @@ func TestHandlerExposesStableMetricContract(t *testing.T) {
 func TestLicenseMetricsAreBoundedAndExactlyOneStateIsSet(t *testing.T) {
 	r := &Registry{}
 	text := scrape(t, r)
-	if !strings.Contains(text, `kwatch_license_state{state="community"} 1`) {
-		t.Fatalf("a fresh registry is community:\n%s", text)
+	if !strings.Contains(text, `kwatch_license_state{state="no_key"} 1`) {
+		t.Fatalf("a fresh registry has no key:\n%s", text)
 	}
 
 	r.SetLicenseState("grace")
@@ -102,7 +102,7 @@ func TestLicenseMetricsAreBoundedAndExactlyOneStateIsSet(t *testing.T) {
 
 	for _, want := range []string{
 		`kwatch_license_state{state="grace"} 1`,
-		`kwatch_license_state{state="community"} 0`,
+		`kwatch_license_state{state="no_key"} 0`,
 		`kwatch_license_state{state="active"} 0`,
 		`kwatch_license_expiry_timestamp_seconds 1.79e+09`,
 		`kwatch_license_renewals_total{result="success"} 2`,
@@ -122,7 +122,7 @@ func TestLicenseMetricsAreBoundedAndExactlyOneStateIsSet(t *testing.T) {
 	}
 }
 
-func TestEditionRebuildMetricIsBounded(t *testing.T) {
+func TestLicenseRebuildMetricIsBounded(t *testing.T) {
 	r := &Registry{}
 	r.IncEditionRebuild("retry")
 	r.IncEditionRebuild("retry")

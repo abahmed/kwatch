@@ -221,17 +221,14 @@ func startSources(
 
 // newDetectorRegistry builds the production registry from the shared
 // default detector set, so production, replay and scenarios all run the
-// same detectors. Only the detectors the edition is entitled to are
-// registered; a nil e is Community. The Pro findings Community
-// withholds are counted in withheld (optional). fresh is whether a
+// same detectors. fresh is whether a
 // synced kind's watch still gets through (kube.Source.Fresh); nil
 // treats every kind as fresh.
 func newDetectorRegistry(
-	synced, fresh func(inventory.Kind) bool, e feature.Entitlements,
-	withheld *feature.Withheld, opts ...detectors.Option,
+	synced, fresh func(inventory.Kind) bool, opts ...detectors.Option,
 ) *detection.Registry {
 	r := detection.NewRegistry(synced,
-		detectors.Entitled(e, withheld, opts...)...)
+		detectors.Entitled(feature.ProEntitlements(), nil, opts...)...)
 	r.SetFresh(fresh)
 	return r
 }
@@ -309,7 +306,7 @@ func newActiveProber(
 	deps *serverDeps, model inventory.Reader, submit kube.Submit,
 ) (*kube.ActiveProber, bool) {
 	cfg := deps.runtime.ActiveProbe()
-	if !cfg.Enabled || !deps.has(feature.ActiveProbes) {
+	if !cfg.Enabled {
 		return nil, false
 	}
 	targets := probeTargets(cfg)

@@ -177,26 +177,20 @@ type Gap struct {
 	Reason string `json:"reason"`
 }
 
-// ConflictHint tells an operator whose license is bound to another cluster
-// where to move it.
-const ConflictHint = "license is bound to another cluster — move it " +
-	"from the installer's License / Pro menu or transfer it at " +
-	"https://kwatch.dev/account"
-
 // License is the licensing section of /status. It never carries the key,
 // only the masked license ID.
 type License struct {
-	Edition string `json:"edition"`
-	State   string `json:"state"`
-	Plan    string `json:"plan,omitempty"`
+	State string `json:"state"`
 	// LID is the masked license ID.
 	LID string `json:"lid,omitempty"`
 	// DaysLeft counts whole days to the license expiry, never negative.
-	DaysLeft    *int       `json:"daysLeft,omitempty"`
-	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
-	GraceUntil  *time.Time `json:"graceUntil,omitempty"`
+	DaysLeft   *int       `json:"daysLeft,omitempty"`
+	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
+	GraceUntil *time.Time `json:"graceUntil,omitempty"`
+	// StopsAt is when kwatch stops, or stopped, because the server
+	// refused the license.
+	StopsAt     *time.Time `json:"stopsAt,omitempty"`
 	LastRenew   *time.Time `json:"lastRenew,omitempty"`
 	NextAttempt *time.Time `json:"nextAttempt,omitempty"`
 	Reason      string     `json:"reason,omitempty"`
-	Hint        string     `json:"hint,omitempty"`
 }

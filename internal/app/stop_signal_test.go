@@ -11,33 +11,30 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/abahmed/kwatch/internal/feature"
 )
 
-// askRebuild marks the generation the way the license does when it flips
-// the edition: the leader session starts to end, nothing reached the
+// askRebuild marks the generation the way the license does when it stops
+// monitoring: the leader session starts to end, nothing reached the
 // supervisor's error channel yet.
 func askRebuild(deps *serverDeps) {
-	deps.editionRestart.Store(true)
-	deps.edition.Store(feature.ProEntitlements())
+	deps.licenseRestart.Store(true)
 }
 
-// A stop that arrives while the leader session drains for an edition
+// A stop that arrives while the leader session drains for a license
 // rebuild ends the process: the signal is consumed, so a rebuilt
 // generation would run until it is killed.
 func TestStopDuringEditionRebuildEndsTheProcess(t *testing.T) {
 	h := newGenHarness(t)
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen > 1 {
-			return endGeneration(deps, nil)
+			return endGeneration(deps, false)
 		}
 		askRebuild(deps)
 		deps.cancel() // the application is asked to stop
 		return waitShutdown(deps, newComponentSupervisor(time.Now))
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 1, h.gen, "a stopped generation was rebuilt")
@@ -69,7 +66,7 @@ func TestStopSignalDuringEditionRebuildWaitsForTheSession(t *testing.T) {
 		return code
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 1, h.gen, "a stopped generation was rebuilt")
@@ -82,13 +79,13 @@ func TestEditionRebuildKeepsTheLease(t *testing.T) {
 	var released atomic.Bool
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen > 1 {
-			return endGeneration(deps, nil)
+			return endGeneration(deps, false)
 		}
 		deps.setLeaseRelease(func(context.Context) { released.Store(true) })
-		return endGeneration(deps, restartTo(feature.ProEntitlements()))
+		return endGeneration(deps, true)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 2, h.gen)
@@ -103,12 +100,12 @@ func TestStopBetweenGenerationsBuildsNothing(t *testing.T) {
 	var released atomic.Bool
 	h.serve = func(_ int, deps *serverDeps) int {
 		deps.setLeaseRelease(func(context.Context) { released.Store(true) })
-		code := endGeneration(deps, restartTo(feature.ProEntitlements()))
+		code := endGeneration(deps, true)
 		close(h.stop)
 		return code
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 1, h.gen, "a generation was built after the stop")
@@ -125,7 +122,7 @@ func TestStopWhileBuildingIsNotAFailure(t *testing.T) {
 		return errors.New("bootstrap interrupted")
 	}
 
-	require.Equal(t, 0, h.env().runAll(feature.CommunityEntitlements()))
+	require.Equal(t, 0, h.env().runAll())
 	require.Equal(t, 1, h.gen)
 }
 
@@ -144,13 +141,13 @@ func TestSignalBetweenGenerationsIsNotLost(t *testing.T) {
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen == 1 {
 			return endGeneration(deps,
-				restartTo(feature.ProEntitlements()))
+				true)
 		}
 		// Nothing ends this generation but the signal.
 		return waitShutdown(deps, newComponentSupervisor(time.Now))
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 2, h.gen)
@@ -174,7 +171,7 @@ func TestSignalDuringARejoinEndsTheProcess(t *testing.T) {
 		return waitShutdown(deps, newComponentSupervisor(time.Now))
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 2, h.gen)
@@ -198,7 +195,7 @@ func TestSignalDuringTheAPIRetryEndsTheProcess(t *testing.T) {
 	}
 	done := make(chan int, 1)
 
-	go func() { done <- h.env().runAll(feature.CommunityEntitlements()) }()
+	go func() { done <- h.env().runAll() }()
 
 	select {
 	case code := <-done:

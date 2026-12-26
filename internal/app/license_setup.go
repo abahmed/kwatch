@@ -3,59 +3,26 @@ package app
 import (
 	"context"
 	"errors"
-	"sync/atomic"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/license"
 	"github.com/abahmed/kwatch/internal/safego"
 )
 
-// errEditionChanged ends a leader session whose license state flipped the
-// edition. The application then rebuilds in process (see RunWithClock) so
-// every component is built with the new entitlements.
-var errEditionChanged = errors.New("edition changed")
-
-// editionHolder is the edition the installation currently runs. The
-// leader updates it; the health server and standby replicas read it. The
-// zero value is the Community edition.
-type editionHolder struct {
-	value atomic.Pointer[feature.Entitlements]
-}
-
-// Load returns the current entitlements, Community when none were set.
-func (h *editionHolder) Load() feature.Entitlements {
-	if p := h.value.Load(); p != nil {
-		return feature.OrCommunity(*p)
-	}
-	return feature.CommunityEntitlements()
-}
-
-// Store replaces the current entitlements.
-func (h *editionHolder) Store(e feature.Entitlements) {
-	e = feature.OrCommunity(e)
-	h.value.Store(&e)
-}
-
-// entitlementsFor is what a licensing status entitles. A test build may
-// still override it (see edition_override_licensetest.go).
-func entitlementsFor(st license.Status) feature.Entitlements {
-	e := feature.CommunityEntitlements()
-	if st.State.ProEnabled() {
-		e = feature.ProEntitlements()
-	}
-	return editionOverride(e)
-}
+// errLicenseChanged ends a leader session whose license started or stopped
+// allowing kwatch to watch the cluster. The application then rebuilds in
+// process (see RunWithClock).
+var errLicenseChanged = errors.New("license changed")
 
 // Default licensing timings. Tests shorten them through licenseSetup.
 const (
 	// licenseInitialSync bounds the first activation before components
 	// are built.
 	licenseInitialSync = 10 * time.Second
-	// licenseEditionDebounce is how long a changed edition must hold
-	// before the session restarts for it.
-	licenseEditionDebounce = 30 * time.Second
+	// licenseSettle is how long a license that no longer allows
+	// monitoring must hold before the session stops for it.
+	licenseSettle = 30 * time.Second
 	// licenseTick re-evaluates the license against the clock, which is
 	// what moves it into grace or expiry between renewals.
 	licenseTick = time.Minute
@@ -70,7 +37,7 @@ type licenseSetup struct {
 	// Tests inject their own; no other path can add a trusted key.
 	verifier    *license.Verifier
 	initialSync time.Duration
-	debounce    time.Duration
+	settle      time.Duration
 	tick        time.Duration
 	// processStart is when this process started, taken from the
 	// application clock once and kept across in-process rebuilds. A
@@ -92,11 +59,30 @@ func (s *licenseSetup) syncTimeout() time.Duration {
 	return licenseInitialSync
 }
 
-func (s *licenseSetup) editionDebounce() time.Duration {
-	if s.debounce > 0 {
-		return s.debounce
+// settleTime is licenseSettle, or the test's.
+func (s *licenseSetup) settleTime() time.Duration {
+	if s.settle > 0 {
+		return s.settle
 	}
-	return licenseEditionDebounce
+	return licenseSettle
+}
+
+// clock is the licensing clock: the application's, unless a test set one.
+func (s *licenseSetup) clock(app func() time.Time) func() time.Time {
+	if s.now != nil {
+		return s.now
+	}
+	return app
+}
+
+// clockAnchor starts licensing time at the process start, so a rebuild
+// does not pick up a wall clock that jumped since. A test clock is not
+// the one the process start was read from.
+func (s *licenseSetup) clockAnchor() time.Time {
+	if s.now != nil {
+		return time.Time{}
+	}
+	return s.processStart
 }
 
 func (s *licenseSetup) tickEvery() time.Duration {

@@ -70,10 +70,36 @@ func runDashboard(ctx context.Context, deps *serverDeps) error {
 			// Stopped for shutdown: nothing to report.
 			return nil
 		}
+		if deps.dashboardOff.Load() {
+			return stayOff(ctx)
+		}
 		return err
 	}
 	recoverComponent(deps, dashboardComponent)()
-	return deps.dashboardServer.Serve(ctx)
+	err := deps.dashboardServer.Serve(ctx)
+	if deps.dashboardOff.Load() {
+		return stayOff(ctx)
+	}
+	return err
+}
+
+// stayOff keeps the component of a closed dashboard until the generation
+// ends, so the supervisor does not take the close for a failure.
+func stayOff(ctx context.Context) error {
+	<-ctx.Done()
+	return nil
+}
+
+// closeDashboard closes the dashboard of a kwatch whose license does not
+// let it watch the cluster. The generation that follows a valid license
+// serves it again.
+func closeDashboard(deps *serverDeps) {
+	if deps.dashboardServer == nil {
+		return
+	}
+	deps.dashboardOff.Store(true)
+	stopDashboardServer(deps)
+	deps.healthServer.ClearComponentStatus(dashboardComponent)
 }
 
 // dashboardCredentialsMissing reports a chart-managed Secret that could

@@ -66,16 +66,17 @@ func TestLicenseSectionShowsEverythingButTheKey(t *testing.T) {
 	days := 12
 	r := sampleReport()
 	r.License = &License{
-		Edition: "Pro", State: "grace", Plan: "pro", LID: "lic_…abcd",
-		DaysLeft: &days, GraceUntil: &at, LastRenew: &at,
+		State: "grace", LID: "lic_…abcd",
+		DaysLeft: &days, StopsAt: &at, GraceUntil: &at, LastRenew: &at,
 		NextAttempt: &at, Reason: "lease expired; renew soon",
 	}
 
 	text := r.Text()
 
 	for _, want := range []string{
-		"\nLicense\n", "  Edition: Pro\n", "  State: grace\n",
-		"  Plan: pro\n", "  License ID: lic_…abcd\n", "  Days left: 12\n",
+		"\nLicense\n", "  State: grace\n",
+		"  License ID: lic_…abcd\n", "  Days left: 12\n",
+		"  Watching until: 2026-10-01 08:30 UTC\n",
 		"  Grace until: 2026-10-01 08:30 UTC\n",
 		"  Last renewed: 2026-10-01 08:30 UTC\n",
 		"  Next attempt: 2026-10-01 08:30 UTC\n",
@@ -84,20 +85,6 @@ func TestLicenseSectionShowsEverythingButTheKey(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q in\n%s", want, text)
 		}
-	}
-}
-
-func TestLicenseSectionHintsAtTheTransferOnConflict(t *testing.T) {
-	r := sampleReport()
-	r.License = &License{
-		Edition: "Community", State: "conflict", Hint: ConflictHint,
-	}
-	text := r.Text()
-	want := "license is bound to another cluster — move it from the " +
-		"installer's License / Pro menu or transfer it at " +
-		"https://kwatch.dev/account"
-	if !strings.Contains(text, want) {
-		t.Fatalf("missing the hint in\n%s", text)
 	}
 }
 

@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/license"
 	"github.com/abahmed/kwatch/internal/storage"
 )
@@ -36,11 +35,11 @@ func TestRebuildClosesTheStateFileBeforeTheNextGenerationOpensIt(t *testing.T) {
 	var closedAtReopen bool
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen > 1 {
-			return endGeneration(deps, nil)
+			return endGeneration(deps, false)
 		}
 		first, path = holdStateFile(t, deps)
 		closeStore(first) // the leader session's last step
-		return endGeneration(deps, restartTo(feature.ProEntitlements()))
+		return endGeneration(deps, true)
 	}
 	h.bootErr = func(gen, _ int) error {
 		if gen == 2 {
@@ -55,7 +54,7 @@ func TestRebuildClosesTheStateFileBeforeTheNextGenerationOpensIt(t *testing.T) {
 		return nil
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.True(t, closedAtReopen, "state file open at the next build")
@@ -71,17 +70,17 @@ func TestRebuildFailsWhenThePreviousGenerationKeepsTheStateFile(
 	h.fired = true // the release wait runs out at once
 	h.serve = func(_ int, deps *serverDeps) int {
 		holdStateFile(t, deps) // never closed: an abandoned writer
-		return endGeneration(deps, restartTo(feature.ProEntitlements()))
+		return endGeneration(deps, true)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 1, code)
 	require.Equal(t, 1, h.gen, "no second generation was built")
 	after := rebuildCounts()
 	require.Equal(t, before[2]+1, after[2])
 	logged := out.String()
-	require.Contains(t, logged, "edition rebuild failed")
+	require.Contains(t, logged, "license rebuild failed")
 	require.Contains(t, logged, "still holds the state file")
 }
 
@@ -106,21 +105,19 @@ func TestRebuildLogsOneLineAndCountsSuccess(t *testing.T) {
 	h := newGenHarness(t)
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen == 1 {
-			return endGeneration(deps, restartTo(feature.ProEntitlements()))
+			return endGeneration(deps, true)
 		}
-		require.Equal(t, feature.ProEdition,
-			deps.entitlements.Edition(), "rebuilt with the new edition")
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	after := rebuildCounts()
 	require.Equal(t, before[0]+1, after[0], "one rebuild succeeded")
 	require.Equal(t, before[2], after[2])
 	require.Equal(t, 1, countLines(out.String(),
-		"edition changed to Pro, rebuilding components"))
+		"license changed, rebuilding components"))
 	require.Empty(t, h.sleeps.waits)
 }
 
@@ -136,12 +133,12 @@ func TestRebuildRetriesATransientBuildFailureThenServes(t *testing.T) {
 	}
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen == 1 {
-			return endGeneration(deps, restartTo(feature.ProEntitlements()))
+			return endGeneration(deps, true)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, []time.Duration{time.Second, 2 * time.Second},
@@ -166,12 +163,12 @@ func TestRebuildRetriesABusyHealthPortUntilItIsFree(t *testing.T) {
 	h.sleeps.onSleep = func(int) { require.NoError(t, held.Close()) }
 	h.serve = func(gen int, deps *serverDeps) int {
 		if gen == 1 {
-			return endGeneration(deps, restartTo(feature.ProEntitlements()))
+			return endGeneration(deps, true)
 		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, false)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, []time.Duration{time.Second}, h.sleeps.waits)
@@ -189,16 +186,16 @@ func TestRebuildPermanentConfigErrorExitsLikeAFirstStart(t *testing.T) {
 		return nil
 	}
 	h.serve = func(_ int, deps *serverDeps) int {
-		return endGeneration(deps, restartTo(feature.ProEntitlements()))
+		return endGeneration(deps, true)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 1, code)
 	require.Empty(t, h.sleeps.waits, "a permanent error is not retried")
 	after := rebuildCounts()
 	require.Equal(t, before[2]+1, after[2])
-	require.Contains(t, out.String(), "edition rebuild failed")
+	require.Contains(t, out.String(), "license rebuild failed")
 	require.Contains(t, out.String(), "invalid configuration")
 }
 
@@ -208,12 +205,12 @@ func TestFirstStartConfigErrorKeepsItsOwnMessage(t *testing.T) {
 	h := newGenHarness(t)
 	h.loadErr = func(int) error { return errors.New("invalid configuration") }
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 1, code)
 	require.Equal(t, before, rebuildCounts(), "not a rebuild")
 	require.Contains(t, out.String(), "failed to load config")
-	require.NotContains(t, out.String(), "edition rebuild failed")
+	require.NotContains(t, out.String(), "license rebuild failed")
 }
 
 func TestRebuildGivesUpAfterTheRetryBudgetAndExits(t *testing.T) {
@@ -227,36 +224,29 @@ func TestRebuildGivesUpAfterTheRetryBudgetAndExits(t *testing.T) {
 		return nil
 	}
 	h.serve = func(_ int, deps *serverDeps) int {
-		return endGeneration(deps, restartTo(feature.ProEntitlements()))
+		return endGeneration(deps, true)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 1, code)
 	require.Equal(t, rebuildRetryBudget, h.sleeps.total())
 	after := rebuildCounts()
 	require.Equal(t, before[1]+5, after[1])
 	require.Equal(t, before[2]+1, after[2])
-	require.Contains(t, out.String(), "edition rebuild failed")
+	require.Contains(t, out.String(), "license rebuild failed")
 }
 
-// A license that flips Pro, Community, Pro in quick succession must not
+// A license that starts, stops and starts monitoring in quick succession must not
 // run two rebuilds at once: each generation is built only after the
 // previous one has served to its end and been released.
 func TestRebuildDoubleFlipNeverOverlapsGenerations(t *testing.T) {
 	h := newGenHarness(t)
-	editions := []feature.Entitlements{
-		feature.ProEntitlements(), feature.CommunityEntitlements(),
-		feature.ProEntitlements(),
-	}
 	h.serve = func(gen int, deps *serverDeps) int {
-		if gen <= len(editions) {
-			return endGeneration(deps, restartTo(editions[gen-1]))
-		}
-		return endGeneration(deps, nil)
+		return endGeneration(deps, gen <= 3)
 	}
 
-	code := h.env().runAll(feature.CommunityEntitlements())
+	code := h.env().runAll()
 
 	require.Equal(t, 0, code)
 	require.Equal(t, 4, h.gen)
@@ -270,10 +260,10 @@ func TestRebuildDoubleFlipNeverOverlapsGenerations(t *testing.T) {
 func TestRebuildRequestFromAFlippingLicenseIsOnlyHonouredOnce(t *testing.T) {
 	deps := &serverDeps{}
 	l := &licenseSession{deps: deps, restart: make(chan struct{})}
-	for range 3 { // Pro, Community, Pro seen before the session ends
+	for range 3 { // three changes seen before the session ends
 		l.requestRestart(license.Status{State: license.StateExpired})
 		l.requestRestart(license.Status{State: license.StateActive})
 	}
 	require.True(t, isClosed(l.restarted()))
-	require.True(t, deps.editionRestart.Load())
+	require.True(t, deps.licenseRestart.Load())
 }

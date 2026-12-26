@@ -7,7 +7,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
-// baseIncidentConfig is the lifecycle configuration every edition
+// baseIncidentConfig is the lifecycle configuration every kwatch
 // shares: which kinds and objects kwatch can verify and whose watch
 // still gets through, and kwatch's own namespace and Deployment (the
 // chart's POD_NAMESPACE and POD_NAME), so its own volume wait at start
