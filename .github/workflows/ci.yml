@@ -181,6 +181,23 @@ jobs:
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: go.mod
+        # Its one cache is shared by every job, and whichever saved first
+        # decides what is in it. The step below keeps what a shard needs.
+        cache: false
+
+    # Compiling the dependencies takes a shard about two minutes. Builds
+    # with and without the race detector share nothing, so each has its own
+    # cache; scenarios-shard.sh says which shards run without it.
+    - name: Restore compiled dependencies
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: >-
+          scenarios-${{ runner.os }}-${{ runner.arch }}-${{
+          (matrix.shard == 'gates' || matrix.shard == 'weights')
+          && 'plain' || 'race' }}-${{ hashFiles('go.mod', 'go.sum') }}
 
     - name: Run scenarios
       env:
