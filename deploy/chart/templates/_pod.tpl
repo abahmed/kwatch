@@ -192,8 +192,8 @@ spec:
         # and RBAC this chart installs.
         - name: KWATCH_CRD_ENABLED
           value: {{ dig "crd" "enabled" true (default dict .Values.config) | toString | quote }}
-        # The license key. optional: true lets the pod start, as the
-        # Community edition, when the Secret does not exist.
+        # The license key. optional: true lets the pod start and say
+        # what is missing when the Secret does not exist.
         - name: KWATCH_LICENSE_KEY
           valueFrom:
             secretKeyRef:

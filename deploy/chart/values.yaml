@@ -415,25 +415,35 @@ metrics:
 #     state:
 #       encryption: {enabled: true}
 
-# kwatch Pro license. Without a key kwatch runs the Community edition and
-# makes no license call. kwatch reads the key from the KWATCH_LICENSE_KEY
-# environment variable, which this chart fills from a Secret key named
-# license-key (optional: the pod starts without the Secret). Prefer
-# existingSecret: a key in values.yaml lands in release history and GitOps
-# repositories. Activation needs HTTPS egress to api.kwatch.dev. kwatch also
-# keeps its instance key in the Secret kwatch-license-instance in the release
-# namespace; the chart grants access to that one name only (see rbac.yaml).
+# The license that registers this cluster. kwatch is free during early
+# access; get a key at https://app.kwatch.dev. The chart does not render
+# without one of key, existingSecret or instanceSecret. kwatch reads the key
+# from the KWATCH_LICENSE_KEY environment variable, which this chart fills
+# from a Secret key named license-key. Prefer existingSecret: a key in
+# values.yaml lands in release history and GitOps repositories. The license
+# needs HTTPS egress to api.kwatch.dev. kwatch also keeps its instance key
+# in the Secret kwatch-license-instance in the release namespace; the chart
+# grants access to that one name only (see rbac.yaml).
 license:
   # -- Name of an existing Secret with the key `license-key`.
   existingSecret: ""
   # -- The license key itself (discouraged). When set and existingSecret is
   # empty, the chart creates the Secret <release>-license.
   key: ""
-  # -- The chart renders the license instance Secret and its Role only when
-  # a key is configured here (key or existingSecret). Set true when the key
-  # reaches kwatch another way, for example in the configSecretName Secret
-  # or an extra environment variable, so the license can activate.
+  # -- Set true when the key reaches kwatch another way than key or
+  # existingSecret, for example in the configSecretName Secret. The chart
+  # then renders without a key and without the check below.
   instanceSecret: false
+  # A short Job that asks api.kwatch.dev, before an install or upgrade,
+  # whether this key may run on this cluster. It changes nothing; when it
+  # fails, the release that runs keeps running. Argo CD runs it as PreSync.
+  check:
+    # -- Run the check. Turn it off when your GitOps tool may not run Jobs,
+    # or the server is only reachable through your own CA bundle.
+    enabled: true
+    # -- Extra environment variables of the check, for example HTTPS_PROXY.
+    # With config.app.proxyURL set it uses that proxy by itself.
+    env: []
 
 # -- Metrics and logs backends for incidents (Pro). Empty `{}` keeps the
 # default: kwatch looks for Prometheus, Thanos, VictoriaMetrics and Loki

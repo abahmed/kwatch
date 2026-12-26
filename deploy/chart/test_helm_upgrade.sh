@@ -43,15 +43,49 @@ helm install "$release" "$work/deploy/chart" --namespace "$namespace" \
   --server-side=false \
   --create-namespace -f "$old_values" -f "$old_config" --set image.tag="$old_tag" --wait \
   --timeout 3m || { dump "$namespace"; exit 1; }
+new_values=(-f "$old_values" -f "$old_config" --set image.repository=kwatch
+  --set image.tag=ci --set image.pullPolicy=Never
+  --set config.telemetry.enabled=false)
+image_of() {
+  kubectl -n "$1" get deployment kwatch \
+    -o jsonpath='{.spec.template.spec.containers[0].image}'
+}
+# A key the license check refuses stops the upgrade before anything
+# changes: the old version keeps running.
+if helm upgrade "$release" "$root_dir/deploy/chart" \
+  --namespace "$namespace" "${new_values[@]}" \
+  --set license.key=not-a-key --timeout 5m; then
+  echo "FAIL: a bad license key did not stop the upgrade"; exit 1
+fi
+kubectl -n "$namespace" logs "job/$release-license-check" |
+  grep -Fxq "result=bad_key" || {
+  echo "FAIL: the license check did not say bad_key"
+  kubectl -n "$namespace" describe "job/$release-license-check" || true
+  exit 1
+}
+case $(image_of "$namespace") in
+  *":$old_tag") echo "PASS: a refused key leaves the old version running" ;;
+  *) echo "FAIL: the refused upgrade changed the Deployment"; exit 1 ;;
+esac
+# kwatch:ci has no license here, so it comes up and says that it does not
+# watch; the e2e jobs run the licensed one.
+wait_unlicensed() {
+  for _ in $(seq 1 60); do
+    if kubectl -n "$1" logs deployment/kwatch --tail=200 2>/dev/null |
+      grep -q "not ready: no license key"; then
+      return 0
+    fi
+    sleep 3
+  done
+  dump "$1"
+  echo "FAIL: the upgraded kwatch does not say that it has no license key"
+  exit 1
+}
 helm upgrade "$release" "$root_dir/deploy/chart" --namespace "$namespace" \
-  -f "$old_values" -f "$old_config" --set image.repository=kwatch --set image.tag=ci \
-  --set config.telemetry.enabled=false \
-  --set image.pullPolicy=Never --wait --timeout 5m ||
+  "${new_values[@]}" --set license.instanceSecret=true --wait=false ||
   { dump "$namespace"; exit 1; }
-kubectl -n "$namespace" rollout status deployment/kwatch --timeout=3m ||
-  { dump "$namespace"; exit 1; }
-image=$(kubectl -n "$namespace" get deployment kwatch \
-  -o jsonpath='{.spec.template.spec.containers[0].image}')
+wait_unlicensed "$namespace"
+image=$(image_of "$namespace")
 test "$image" = "kwatch:ci" || {
   echo "FAIL: upgraded Deployment runs $image"; exit 1;
 }
@@ -79,8 +113,7 @@ kubectl -n "$manifest_ns" patch deployment kwatch --type=json -p "[
   {\"op\":\"replace\",\"path\":\"$container/image\",\"value\":\"kwatch:ci\"},
   {\"op\":\"replace\",\"path\":\"$container/imagePullPolicy\",
    \"value\":\"Never\"}]"
-kubectl -n "$manifest_ns" rollout status deployment/kwatch --timeout=3m ||
-  { dump "$manifest_ns"; exit 1; }
+wait_unlicensed "$manifest_ns"
 echo "PASS: manifest upgrade"
 
 echo "Upgrade from $old_tag passed."

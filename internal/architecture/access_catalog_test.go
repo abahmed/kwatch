@@ -101,7 +101,8 @@ func TestDeployFullMatchesChart(t *testing.T) {
 	}
 	out, err := exec.Command("helm", "template", "kwatch",
 		"../../deploy/chart", "--namespace", "kwatch",
-		"--set", "rbac.mode=full").CombinedOutput()
+		"--set", "rbac.mode=full",
+		"--set", "license.instanceSecret=true").CombinedOutput()
 	if err != nil {
 		t.Fatalf("helm template failed: %v\n%s", err, out)
 	}

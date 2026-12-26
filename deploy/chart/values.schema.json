@@ -75,7 +75,7 @@
     },
     "license": {
       "type": "object",
-      "description": "kwatch Pro license",
+      "description": "The license that registers this cluster; required",
       "properties": {
         "existingSecret": {
           "type": "string",
@@ -90,7 +90,25 @@
         "instanceSecret": {
           "type": "boolean",
           "default": false,
-          "description": "Render the license instance Secret and its Role even when no key is set through the chart (for a key that reaches kwatch another way)"
+          "description": "Render without key or existingSecret, for a key that reaches kwatch another way"
+        },
+        "check": {
+          "type": "object",
+          "description": "Job that asks the license server before an install or upgrade; changes nothing",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Run the check"
+            },
+            "env": {
+              "type": "array",
+              "default": [],
+              "description": "Extra environment variables of the check",
+              "items": {"type": "object"}
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

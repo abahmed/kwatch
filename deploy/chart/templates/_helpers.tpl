@@ -251,7 +251,8 @@ true
 {{/*
 Secret that holds the license key (key license-key). An existing Secret
 wins; otherwise it is the Secret this chart creates when license.key is
-set. The deployment reads it with optional: true, so it may not exist.
+set. The deployment reads it with optional: true: without it the pod
+starts, watches nothing and says why on /readyz.
 */}}
 {{- define "kwatch.licenseSecretName" -}}
 {{- $license := default dict .Values.license -}}
@@ -261,14 +262,36 @@ set. The deployment reads it with optional: true, so it may not exist.
 {{/*
 True when a license key reaches kwatch through this chart (license.key or
 license.existingSecret) or the operator says it reaches it another way
-(license.instanceSecret). Only then does the chart render the license
-instance Secret, its Role and the HTTPS egress the license needs.
+(license.instanceSecret). The chart does not render without one, see
+license-check.yaml.
 */}}
 {{- define "kwatch.licenseConfigured" -}}
 {{- $license := default dict .Values.license -}}
 {{- if or $license.key $license.existingSecret $license.instanceSecret -}}
 true
 {{- end -}}
+{{- end }}
+
+{{/*
+What helm prints when no license is set.
+*/}}
+{{- define "kwatch.licenseMissingText" -}}
+{{- printf "\n\nkwatch needs a license key to watch this cluster. It is free during early access.\n\n1. Get a key: https://app.kwatch.dev\n2. Put it in a Secret:\n   kubectl create secret generic kwatch-license -n %s --from-literal=license-key=<your key>\n3. Add this to your helm command or values:\n   --set license.existingSecret=kwatch-license\n\nThe key reaches kwatch another way? Set license.instanceSecret=true.\n" .Release.Namespace -}}
+{{- end }}
+
+{{/*
+Labels and hook annotations of the license check. Call it with the chart's
+context and the hook weight. A failed Job stays, so its log can be read;
+the next run replaces it.
+*/}}
+{{- define "kwatch.licenseCheckMeta" -}}
+{{- $root := index . 0 -}}
+labels:
+  {{- include "kwatch.labels" $root | nindent 2 }}
+annotations:
+  helm.sh/hook: pre-install,pre-upgrade
+  helm.sh/hook-weight: {{ index . 1 | quote }}
+  helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 {{- end }}
 
 {{/*
