@@ -624,8 +624,8 @@ spec:
             valueFrom:
               fieldRef:
                 fieldPath: metadata.namespace
-          # The Pro license key. optional: the pod starts as Community
-          # when the Secret does not exist.
+          # The license key. optional: without it the pod starts, watches
+          # nothing and says why on /readyz.
           - name: KWATCH_LICENSE_KEY
             valueFrom:
               secretKeyRef:

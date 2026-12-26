@@ -108,6 +108,22 @@ metadata:
     helm.sh/resource-policy: keep
 type: Opaque
 ---
+# Source: kwatch/templates/license-instance-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-license-instance
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+---
 # Source: kwatch/templates/state-key-secret.yaml
 apiVersion: v1
 kind: Secret
@@ -623,6 +639,35 @@ rules:
   verbs: ["get", "update"]
 ---
 # Source: kwatch/templates/rbac.yaml
+# The license instance key lives in one Secret in this namespace, shipped
+# pre-created and empty by templates/license-instance-secret.yaml. kwatch
+# only reads and updates it, so the grant is limited by resourceNames and
+# there is no create: create cannot be restricted by name in RBAC and would
+# cover every Secret in the namespace. This grant does not depend on
+# rbac.mode or watch.secrets.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-license
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups:
+    - ""
+  resources:
+    - secrets
+  resourceNames:
+    - kwatch-license-instance
+  verbs:
+    - get
+    - update
+---
+# Source: kwatch/templates/rbac.yaml
 # Restart evidence reads the previous kwatch Pod by name, so get on pods
 # is granted only in kwatch's own namespace.
 kind: Role
@@ -742,6 +787,27 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: kwatch-state-key
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-license
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-1.5.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-license
 subjects:
 - kind: ServiceAccount
   name: kwatch
@@ -912,8 +978,8 @@ spec:
             # and RBAC this chart installs.
             - name: KWATCH_CRD_ENABLED
               value: "true"
-            # The license key. optional: true lets the pod start, as the
-            # Community edition, when the Secret does not exist.
+            # The license key. optional: true lets the pod start and say
+            # what is missing when the Secret does not exist.
             - name: KWATCH_LICENSE_KEY
               valueFrom:
                 secretKeyRef:

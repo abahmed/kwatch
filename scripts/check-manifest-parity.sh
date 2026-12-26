@@ -79,8 +79,10 @@ fi
 
 # Compare the important Deployment and RBAC fields of the raw manifest with
 # the chart rendered with rbac.mode=least-privilege (the default) and a
-# license key set (the raw manifest ships the license Role). scripts/manifestfields prints both as
-# sorted "path = value" lines. Differences listed in the allowlist are
+# license key set (the raw manifest reads the license Secret). The check Job
+# and its access are left out: the installer runs that check for the raw
+# manifests. scripts/manifestfields prints both as sorted "path = value"
+# lines. Differences listed in the allowlist are
 # intentional: the raw manifest is the core install only (see its header),
 # and it mounts a Secret where the chart mounts its ConfigMap.
 if ! command -v helm >/dev/null 2>&1; then
@@ -96,7 +98,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 go build -o "$tmp/manifestfields" ./scripts/manifestfields
 helm template kwatch deploy/chart --namespace kwatch \
-	--set license.key=parity >"$tmp/chart.yaml"
+	--set license.key=parity --set license.check.enabled=false \
+	>"$tmp/chart.yaml"
 printf '%s\n' \
 	'Role kwatch-config-overlay ' \
 	'container kwatch.env KWATCH_CRD_ENABLED ' \
@@ -117,7 +120,8 @@ fi
 # deploy-no-secrets.yaml is the same install without Secret access: it
 # must match the chart rendered with watch.secrets=false.
 helm template kwatch deploy/chart --namespace kwatch \
-	--set license.key=parity --set watch.secrets=false >"$tmp/chart-ns.yaml"
+	--set license.key=parity --set license.check.enabled=false \
+	--set watch.secrets=false >"$tmp/chart-ns.yaml"
 "$tmp/manifestfields" deploy/deploy-no-secrets.yaml |
 	grep -vF -f "$tmp/allow" >"$tmp/raw-ns.txt"
 "$tmp/manifestfields" "$tmp/chart-ns.yaml" | grep -vF -f "$tmp/allow" \

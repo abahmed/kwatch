@@ -1,0 +1,136 @@
+{{- $license := default dict .Values.license }}
+{{- if not (include "kwatch.licenseConfigured" .) }}
+{{- fail (include "kwatch.licenseMissingText" .) }}
+{{- end }}
+{{- $check := default dict $license.check }}
+{{- $fromChart := or $license.key $license.existingSecret }}
+{{- if and (ne $check.enabled false) $fromChart }}
+{{- $name := printf "%s-license-check" .Release.Name }}
+{{- $clusterName := printf "%s-license-check" (include "kwatch.clusterRoleName" .) | trunc 253 | trimSuffix "-" }}
+{{- $secret := ternary $license.existingSecret $name (not (empty $license.existingSecret)) }}
+{{- $proxy := dig "app" "proxyURL" "" (default dict .Values.config) }}
+# Asks the license server whether this key may run on this cluster, before
+# anything is installed or upgraded. It changes nothing and saves nothing:
+# when it fails, the release that runs keeps running. Hooks run before the
+# chart's own objects exist, so it brings its own service account, its own
+# read of the kube-system namespace (the cluster's ID) and, for
+# license.key, its own copy of the key. All of them are deleted after it
+# succeeded. Turn it off with license.check.enabled=false.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  {{- include "kwatch.licenseCheckMeta" (list . "-10") | nindent 2 }}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $clusterName }}
+  {{- include "kwatch.licenseCheckMeta" (list . "-10") | nindent 2 }}
+rules:
+- apiGroups: [""]
+  resources: ["namespaces"]
+  resourceNames: ["kube-system"]
+  verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $clusterName }}
+  {{- include "kwatch.licenseCheckMeta" (list . "-9") | nindent 2 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $clusterName }}
+subjects:
+- kind: ServiceAccount
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+{{- if not $license.existingSecret }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  {{- include "kwatch.licenseCheckMeta" (list . "-10") | nindent 2 }}
+type: Opaque
+stringData:
+  license-key: {{ $license.key | quote }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  {{- include "kwatch.licenseCheckMeta" (list . "0") | nindent 2 }}
+spec:
+  # Three tries of at most 30 seconds each, for a network that is slow to
+  # open.
+  backoffLimit: 2
+  activeDeadlineSeconds: 240
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kwatch-license-check
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: true
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (include "kwatch.dep" (list . "nodeSelector") | fromYaml) }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (include "kwatch.tolerations" . | trim) }}
+      tolerations:
+        {{- . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: license-check
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["license", "check"]
+          terminationMessagePolicy: FallbackToLogsOnError
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: KWATCH_LICENSE_KEY_FILE
+              value: /license/license-key
+            {{- if and $proxy (not (contains "${" $proxy)) }}
+            # app.proxyURL; the API server is reached directly.
+            - name: HTTPS_PROXY
+              value: {{ $proxy | quote }}
+            - name: NO_PROXY
+              value: "$(KUBERNETES_SERVICE_HOST),.svc,.cluster.local"
+            {{- end }}
+            {{- with $check.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: license
+              mountPath: /license
+              readOnly: true
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+      volumes:
+        - name: license
+          secret:
+            secretName: {{ $secret }}
+            defaultMode: 0400
+            # Without the Secret the check says so, instead of a pod that
+            # never starts.
+            optional: true
+{{- end }}

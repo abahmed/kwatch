@@ -5,9 +5,9 @@ set -euo pipefail
 # web UI and API on their own Service, password sign-in with a session
 # cookie, the cookie on /api/*, sign-out, and shared mode refusing sign-in
 # over plain http. The password must survive a re-render and a helm upgrade,
-# forwarded headers count only from trusted proxies, and Community refuses
-# the dashboard. The image must be built with the licensetest tag; it
-# runs as Pro through KWATCH_EDITION_OVERRIDE.
+# forwarded headers count only from trusted proxies, and without a license
+# there is no dashboard. The image must be built with the licensetest tag;
+# it watches without a key through KWATCH_EDITION_OVERRIDE.
 release="${KWATCH_RELEASE:-kwatch-dash}"
 namespace="${KWATCH_NAMESPACE:-kwatch-dash}"
 cluster="${KIND_CLUSTER_NAME:-kwatch-ops}"
@@ -43,6 +43,7 @@ chart_values=(
 	--set image.pullPolicy=Never
 	--set config.telemetry.enabled=false
 	--set dashboard.enabled=true
+	--set license.instanceSecret=true
 )
 
 rollout() {
@@ -171,23 +172,34 @@ start_forward
 	"http://127.0.0.1:$port/login")" = 204 ] ||
 	fail "a trusted proxy that says https must be believed"
 
-echo "Community refuses the dashboard"
+echo "Without a license the pod is up, not ready, and has no dashboard"
 kubectl --namespace "$namespace" set env "deployment/$release" \
 	KWATCH_EDITION_OVERRIDE- >/dev/null
-kubectl --namespace "$namespace" rollout status "deployment/$release" \
-	--timeout=240s
-start_forward_expect_closed() {
-	kill "${forward_pid:-}" >/dev/null 2>&1 || true
-	kubectl --namespace "$namespace" port-forward \
-		"service/$release-dashboard" "$port:8061" \
-		>"$work/forward.log" 2>&1 &
-	forward_pid=$!
-	sleep 5
-	if curl --silent --max-time 5 --output /dev/null \
-		"http://127.0.0.1:$port/"; then
-		fail "Community must not open the dashboard port"
+unlicensed=""
+for _ in $(seq 1 60); do
+	if kubectl --namespace "$namespace" logs "deployment/$release" \
+		--tail=200 2>/dev/null | grep -q "not ready: no license key"; then
+		unlicensed=yes
+		break
 	fi
-}
-start_forward_expect_closed
+	sleep 3
+done
+[ "$unlicensed" = yes ] || fail "the log does not say that the key is missing"
+[ "$(kubectl --namespace "$namespace" get deployment "$release" \
+	-o jsonpath='{.status.readyReplicas}')" = "" ] ||
+	fail "a kwatch without a license must not be ready"
+pod=$(kubectl --namespace "$namespace" get pods \
+	-l "app.kubernetes.io/instance=$release" \
+	--field-selector=status.phase=Running \
+	-o jsonpath='{.items[0].metadata.name}')
+kill "${forward_pid:-}" >/dev/null 2>&1 || true
+kubectl --namespace "$namespace" port-forward "pod/$pod" "$port:8061" \
+	>"$work/forward.log" 2>&1 &
+forward_pid=$!
+sleep 5
+if curl --silent --max-time 5 --output /dev/null \
+	"http://127.0.0.1:$port/"; then
+	fail "without a license the dashboard port must stay closed"
+fi
 
 echo "Kind dashboard test passed."
