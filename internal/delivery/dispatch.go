@@ -72,6 +72,14 @@ func endedByShutdown(ctx context.Context, err error) bool {
 	return ctx.Err() != nil || errors.Is(err, context.Canceled)
 }
 
+// withBuildNotice says on a plain message that a test build sent it.
+func withBuildNotice(text string) string {
+	if buildNotice == "" {
+		return text
+	}
+	return text + "\n" + buildNotice
+}
+
 // dispatchMessage sends a plain operator message as text, cut to the
 // provider's payload limit.
 func (m *Manager) dispatchMessage(
@@ -81,7 +89,7 @@ func (m *Manager) dispatchMessage(
 	opts deliverOpts,
 ) error {
 	p := entry.provider
-	msg := job.msg
+	msg := withBuildNotice(job.msg)
 	if opts.fallbackFrom != "" {
 		msg = "[fallback — primary " + opts.fallbackFrom + " failed] " + msg
 	}

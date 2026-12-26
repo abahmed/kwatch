@@ -93,6 +93,9 @@ type Message struct {
 	// resolve went to: a provider that cannot do that ignores it, and
 	// it never opens a conversation, pages or reopens a ticket.
 	Confirmation bool `json:",omitempty"`
+	// Test marks an alert about a Pod that fails on purpose; the send log
+	// carries it, so the installer can tell that the test arrived.
+	Test bool `json:",omitempty"`
 	// Listed describes what a digest holds, for the audit log: counts and
 	// the first incidents named. Nil for every other message.
 	Listed *Listed `json:",omitempty"`
