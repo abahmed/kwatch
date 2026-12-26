@@ -192,7 +192,6 @@ func NewManager(cfg Config, explainer Explainer) *Manager {
 		changed:   make(map[string]bool),
 		resolved:  newResolvedIndex(),
 	}
-	m.override.noPage = cfg.NoPaging
 	m.override.nonProd = cfg.NonProduction
 	return m
 }

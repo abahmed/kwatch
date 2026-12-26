@@ -9,8 +9,6 @@ import "github.com/abahmed/kwatch/internal/rootcause/explain"
 func init() {
 	causeWords[explain.RuleCalledServiceBackendsSaturated] = causeWording{
 		words: "is saturated: its pods are ready but cannot keep up"}
-	causeCategories[explain.RuleCalledServiceBackendsSaturated] =
-		categoryDependency
 	proofPhrases[explain.ProofSaturated] = "its metrics show it " +
 		"saturated while the incident lasted and not before"
 }

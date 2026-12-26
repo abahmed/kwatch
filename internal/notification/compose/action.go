@@ -27,7 +27,7 @@ var rollbackWords = map[certainty]string{
 // rollback kwatch withholds for want of a record of the previous
 // version serving is said first (withheldSentence).
 func actionSentences(f caseFacts) []sentence {
-	steps := proSteps(f)
+	steps := caseSteps(f)
 	action := firstAction(f, steps)
 	if withheld, ok := withheldSentence(steps); ok {
 		return append([]sentence{withheld}, action...)
@@ -75,8 +75,7 @@ func rollbackStep(steps []notification.Step) (notification.Step, bool) {
 	return notification.Step{}, false
 }
 
-// evidenceFix is a fix the gathered evidence made concrete. It only
-// exists in Pro, so Community never reaches it.
+// evidenceFix is a fix the gathered evidence made concrete.
 func evidenceFix(steps []notification.Step) (notification.Step, bool) {
 	for _, step := range steps {
 		if step.Mutating && strings.HasPrefix(step.Command,

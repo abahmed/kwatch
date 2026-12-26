@@ -121,7 +121,7 @@ func TestPermanentSessionStartFailureStillFails(t *testing.T) {
 
 // An elector that returned on its own lost the Lease, even when the
 // session asked for an license rebuild: delivery is then fenced.
-func TestEditionRestartWithALostLeaseMarksTheLoss(t *testing.T) {
+func TestLicenseRestartWithALostLeaseMarksTheLoss(t *testing.T) {
 	deps := testServerDeps()
 	callbacks := &leaderCallbacks{activeErrors: make(chan error, 1)}
 	callbacks.activeErrors <- errLicenseChanged

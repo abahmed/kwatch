@@ -101,7 +101,7 @@ func Checks(namespace, lease string, crdEnabled bool) []kube.Access {
 // and update on the one Secret that holds the instance key, in the
 // namespace kwatch runs in. The Role grants them by name, so they are
 // checked by name. They are optional: without them the license stays
-// pending and monitoring goes on in the Community edition.
+// pending and kwatch does not watch the cluster.
 func LicenseChecks(namespace, secret string) []kube.Access {
 	secrets := kube.Resource{Name: "secrets"}
 	var checks []kube.Access

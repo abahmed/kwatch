@@ -83,18 +83,13 @@ func (m *Manager) reminderDue(p *Incident, now time.Time) bool {
 	return !last.IsZero() && now.Sub(last) >= every
 }
 
-// remindQuiet reports an incident nothing reminds of now: reminders
-// are off, someone acknowledged it, it is an idle webhook, or the
+// remindQuiet reports an incident nothing reminds of now: someone
+// acknowledged it, it is an idle webhook, or the
 // restore grace is not over (bootQuiet).
 func (m *Manager) remindQuiet(p *Incident, now time.Time) bool {
-	return m.cfg.NoReminders || acked(p) || idleWebhook(p) ||
+	return acked(p) || idleWebhook(p) ||
 		m.bootQuiet(now)
 }
-
-// RemindersOff reports a configuration that turned the reminders off:
-// nothing repeats an open incident, the digest's daily line of a
-// notification still failing included.
-func (m *Manager) RemindersOff() bool { return m.cfg.NoReminders }
 
 // bootQuiet reports the first minutes after a start that restored live
 // incidents: until the restore grace is over the model is still being

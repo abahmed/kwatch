@@ -44,5 +44,5 @@ The held-out set is scored separately and never used to tune the engine.
 ## sample-alerts.json
 
 The first alert of the `oom-limit-too-low` scenario, rendered by the real
-composer: once as Community, once as Pro. Each entry has the plain `text`
+composer (`edition` stays `pro` for its readers). The entry has the plain `text`
 and its `fields` (marker, status, short, note, confidence, steps).

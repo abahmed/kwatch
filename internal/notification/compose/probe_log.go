@@ -21,8 +21,7 @@ var probeCheckWords = map[string]string{
 
 // probeLogSentences put the line the application logged next to the
 // error status its probe got: "Its readiness check answers HTTP 500
-// (from its log: "…")." The line is quoted, never interpreted. It is
-// proof, which a Community message leaves out.
+// (from its log: "…")." The line is quoted, never interpreted.
 func probeLogSentences(f caseFacts) []sentence {
 	answered := answeredByProbeLead(f)
 	for _, m := range f.members {

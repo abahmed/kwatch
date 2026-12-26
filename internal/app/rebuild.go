@@ -13,10 +13,11 @@ import (
 	"github.com/abahmed/kwatch/internal/storage"
 )
 
-// A license that starts or stops monitoring rebuilds the application in process (RunWithClock). The
-// new generation reopens the state file and rebinds the health port that the
-// previous one just released, so the steps that touch them retry briefly on
-// the errors a slow release causes, then fail loudly.
+// A license that starts or stops monitoring rebuilds the application in
+// process (RunWithClock). The new generation reopens the state file and
+// rebinds the health port that the previous one just released, so the steps
+// that touch them retry briefly on the errors a slow release causes, then
+// fail loudly.
 
 const (
 	// rebuildBackoffInitial is the first wait; each retry doubles it.

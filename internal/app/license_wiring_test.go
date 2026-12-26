@@ -192,22 +192,6 @@ func emptyInstanceSecret(namespace string) *corev1.Secret {
 	}, Type: corev1.SecretTypeOpaque}
 }
 
-func instanceSecret(
-	t *testing.T, deps *serverDeps,
-) (*corev1.Secret, bool) {
-	t.Helper()
-	list, err := deps.clients.Kubernetes.CoreV1().Secrets("").
-		List(context.Background(), metav1.ListOptions{})
-	require.NoError(t, err)
-	for i := range list.Items {
-		if list.Items[i].Name == licenseInstanceSecret {
-			return &list.Items[i], true
-		}
-	}
-	require.Empty(t, list.Items, "no other Secret may be created")
-	return nil, false
-}
-
 // runSession runs a leader session and returns its result channel and a
 // stop function.
 func runSession(

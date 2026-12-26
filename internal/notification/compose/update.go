@@ -72,8 +72,7 @@ func changeSentencesFor(f caseFacts) []sentence {
 		// failed release instead of saying "now failing" again; the
 		// cause line follows it.
 		lead := sentence{part: partLead, text: endSentence(text)}
-		out := append([]sentence{lead}, causeTeaser(f)...)
-		out = append(out, strongestProof(f)...)
+		out := append([]sentence{lead}, strongestProof(f)...)
 		return append(out, raisedSentences(f)...)
 	}
 	if worse := worseningSentences(f); len(worse) > 0 {
@@ -113,8 +112,6 @@ func raisedSentences(f caseFacts) []sentence {
 // revisedSentences restate the case under its new cause, led by what
 // the thread now learns: "Cause now known: Node n3 is low on memory."
 // A cause that replaces one already told says "Cause changed:" instead.
-// The Community message puts the label on its category: "service-b
-// keeps crashing. Cause changed: a config change."
 func revisedSentences(f caseFacts) []sentence {
 	lead := leadSentences(f)
 	label := "Cause now known: "
@@ -125,27 +122,21 @@ func revisedSentences(f caseFacts) []sentence {
 		// Two causes fit alike: the lead says that none is confirmed.
 		label = ""
 	}
-	labeled := &lead[0]
-	if last := &lead[len(lead)-1]; last.fact == factCauseTeaser {
-		labeled = last
-		last.text = strings.TrimPrefix(last.text, teaserLabel)
-	}
-	labeled.text = label + labeled.text
+	lead[0].text = label + lead[0].text
 	lead = append(lead, strongestProof(f)...)
 	return append(lead, formerRootSentences(f)...)
 }
 
 // changeWords say what a revision that replaces a told cause is made
 // of, so the reader knows why it changed and which diagnosis it replaces:
-// " (new evidence; earlier: api in shop)". The Community message never
-// names a cause, so it names no earlier one.
+// " (new evidence; earlier: api in shop)".
 func changeWords(f caseFacts) string {
 	var parts []string
 	if why := f.p.CauseWhy(); why != "" {
 		parts = append(parts, why)
 	}
 	former := f.p.FormerRoot()
-	if !f.community && former != (inventory.EntityID{}) &&
+	if former != (inventory.EntityID{}) &&
 		former != leadSubject(f) && former.Kind != rootcause.KindScheduling {
 		// The scheduler's reason is no object a reader was told about.
 		parts = append(parts, "earlier: "+f.objectName(former))

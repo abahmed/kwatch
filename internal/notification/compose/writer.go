@@ -25,16 +25,6 @@ type Writer struct {
 	// Cluster is the configured cluster name. When set, every lead says
 	// it once: "service-b is down in shop (prod-eu-1) after …".
 	Cluster string
-	// Community writes the Community message: what is failing and the
-	// category of its cause, without the cause's object, steps, proofs,
-	// counterfactuals, confidence, changes, impact or investigation
-	// output (see ForEdition).
-	Community bool
-	// ProNote adds the footer line that names what Pro would add.
-	ProNote bool
-	// NoImpact drops the sentences that say what else a failure
-	// affects (partConsequence); the Impact capability keeps them.
-	NoImpact bool
 	// Dashboard returns the dashboard's public address, such as
 	// https://kwatch.example.com, or "" when it has none. When it has
 	// one, messages link to it (see dashboard_link.go). Nil: no links.
@@ -47,6 +37,10 @@ type Writer struct {
 	// inList writes the line a list gives an incident (listWriter).
 	inList bool
 }
+
+// listWriter writes the title a list (a digest, a roll-up, a grouped
+// recovery) gives an incident: without the cluster tag and links.
+func (w Writer) listWriter() Writer { return Writer{inList: true} }
 
 // NewWriter builds a Writer for the cluster named cluster, which may be
 // empty; runbook keys are matched case-insensitively.
@@ -89,8 +83,7 @@ func (w Writer) resolvedMessage(
 ) notification.Message {
 	msg.Status = notification.StatusResolved
 	mark, sentences := resolveNote(f)
-	fill(&msg, mark, w.shape(
-		respell(arrange(sentences), d.Facts.KindNames), proLine{}))
+	fill(&msg, mark, respell(arrange(sentences), d.Facts.KindNames))
 	boldNames(msg.Doc, incidentNames(f.p, w.Cluster))
 	msg.Steps = stillSteps(f)
 	msg.Opening = w.opening(d, now)
@@ -101,16 +94,9 @@ func (w Writer) resolvedMessage(
 func (w Writer) write(
 	d incident.Decision, now time.Time, fix *inventory.Change,
 ) notification.Message {
-	var note proLine
-	if w.Community {
-		d, note = w.communityOf(d, now)
-		fix = nil
-	}
 	f := gatherFacts(d, now, fix)
 	f.cluster = w.Cluster
-	f.community, f.inList, f.noLogLines = w.Community, w.inList,
-		w.NoLogLines
-	f.changeSeen = note.changeSeen
+	f.inList, f.noLogLines = w.inList, w.NoLogLines
 	p := f.p
 	msg := notification.Message{
 		Key: p.ID, DedupKey: p.AlertKey, Revision: p.Revision,
@@ -125,18 +111,13 @@ func (w Writer) write(
 	}
 	msg.Status = status(p)
 	msg.Output = d.Facts.Output
-	if !w.Community {
-		msg.Steps = append(proSteps(f), w.runbookSteps(f.members)...)
-		msg.Confidence = confidenceOf(f)
-	}
-	fill(&msg, marker(p), w.shape(
-		respell(trimTimeline(arrange(noteSentences(d, f))),
-			d.Facts.KindNames), note))
+	msg.Steps = append(caseSteps(f), w.runbookSteps(f.members)...)
+	msg.Confidence = confidenceOf(f)
+	fill(&msg, marker(p), respell(
+		trimTimeline(arrange(noteSentences(d, f))), d.Facts.KindNames))
 	boldNames(msg.Doc, incidentNames(p, w.Cluster))
-	if !w.Community {
-		pinFix(msg.Doc, msg.Steps)
-		msg.Evidence = evidenceSummary(d, msg.Steps)
-	}
+	pinFix(msg.Doc, msg.Steps)
+	msg.Evidence = evidenceSummary(d, msg.Steps)
 	msg.Opens = d.Action == incident.Announce
 	if !msg.Opens {
 		msg.Opening = w.opening(d, now)
@@ -369,15 +350,4 @@ func sortedSet(values map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// isAcronym reports whether text starts with two capital letters.
-func (w Writer) shape(sentences []sentence, note proLine) []sentence {
-	if w.NoImpact {
-		sentences = withoutPart(sentences, partConsequence)
-	}
-	if !w.Community {
-		return sentences
-	}
-	return w.communitySentences(sentences, note)
 }

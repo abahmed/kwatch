@@ -103,7 +103,7 @@ type Record struct {
 	OldServing bool `json:"oldServing,omitempty"`
 	// Incident is the issue the release caused, when one did.
 	Incident string `json:"incident,omitempty"`
-	// Detail is the health comparison and the error line (Pro).
+	// Detail is the health comparison and the error line.
 	Detail *Detail `json:"detail,omitempty"`
 }
 

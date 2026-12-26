@@ -7,13 +7,12 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
-// "Noisiest this week" (Pro): the failures that caused the most
+// "Noisiest this week": the failures that caused the most
 // messages in the last week and what to change about each. It only
 // reads the incidents kwatch keeps and never changes any setting.
 const (
@@ -203,7 +202,7 @@ func widely(groups map[string]*noisyGroup) map[string]int {
 }
 
 // noisiest lists the loudest failures of the week, worst first: most
-// messages, then most pages. Only Pro shows it.
+// messages, then most pages.
 func noisiest(
 	items []incident.Incident, now time.Time, red func(string) string,
 	atRisk riskFunc,
@@ -254,9 +253,4 @@ func noisyReason(p incident.Incident, family string) string {
 		}
 	}
 	return ""
-}
-
-// pro reports the Pro edition.
-func (s *Server) pro() bool {
-	return strings.EqualFold(s.opts.Edition, string(feature.ProEdition))
 }

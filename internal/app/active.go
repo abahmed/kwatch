@@ -83,7 +83,7 @@ const stateEditionLast = "edition.last"
 
 // recordEdition writes what 1.x wrote for a licensed start. An older
 // kwatch started on this state then carries on without announcing a
-// change of edition.
+// change.
 func recordEdition(disk diskState) {
 	record := struct {
 		Edition string `json:"edition"`

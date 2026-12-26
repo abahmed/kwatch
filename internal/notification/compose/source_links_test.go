@@ -76,16 +76,6 @@ func TestWriteAddsNoSourceLineWithoutAnAddress(t *testing.T) {
 	}
 }
 
-func TestCommunityMessageHasNoSourceLine(t *testing.T) {
-	p := sourcedRelease(inventory.Change{
-		Repo: "https://github.com/example/shop", Commit: sourceSHA})
-	w := Writer{Community: true}
-
-	msg := w.Write(announce(p), writerNow)
-
-	assert.Empty(t, sourceLine(msg))
-}
-
 func TestWriteLinksTheFirstRecentChangeWithoutACause(t *testing.T) {
 	p := sourcedRelease(inventory.Change{})
 	p.Cause = nil

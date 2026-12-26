@@ -4,7 +4,6 @@ import (
 	"sort"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/redact"
 	"github.com/abahmed/kwatch/internal/status"
@@ -27,34 +26,11 @@ func (e *Engine) Status() status.Report {
 		LikelyMisses: e.storage.history.checks.missesReport(now),
 		Unexplained:  e.storage.history.unexplained.report(now),
 	}
-	entitlements := feature.OrCommunity(e.deps.Entitlements)
-	report.Edition = editionName(entitlements.Edition())
-	report.ProInactive = e.deps.InactivePro
-	report.ProDetectorsOff = e.deps.ProDetectorsOff
-	report.CommunitySends = e.deps.CommunitySends
 	report.Alerting = e.deps.Alerting
 	if e.deps.Observability != nil {
 		report.Observability = e.deps.Observability()
 	}
-	if e.deps.Writer.Community {
-		counts := e.deps.Withheld.Counts(now)
-		report.ProChecks = &counts
-	}
-	if !entitlements.Limits().RootCauseDetail {
-		// The self-check and the unexplained counts are Pro detail.
-		report.Brief = true
-		report.CauseChecks, report.Unexplained = nil, status.Unexplained{}
-		report.LikelyMisses = nil
-	}
 	return report
-}
-
-// editionName is the edition as /status names it.
-func editionName(edition feature.Edition) string {
-	if edition == feature.ProEdition {
-		return "Pro"
-	}
-	return "Community"
 }
 
 // Readiness is the upgrade-readiness answer for the digest.

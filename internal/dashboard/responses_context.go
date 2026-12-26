@@ -71,7 +71,7 @@ type RecoveryInfo struct {
 }
 
 // ContainerRow is one container of the affected pods as kwatch sees it
-// now. Usage fields are set only when kwatch reads kubelet usage (Pro);
+// now. Usage fields are set only when kwatch reads kubelet usage;
 // UsageAt is when it last read them. Bytes and millicores, 0 when
 // unknown.
 type ContainerRow struct {

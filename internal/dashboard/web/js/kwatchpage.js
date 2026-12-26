@@ -454,19 +454,17 @@
     return c;
   }
 
-  /* about: version, plan and what it watches: a slim card across the
+  /* about: version and what it watches: a slim card across the
      top of the page. */
   function about(s, syncedAt) {
     var c = KW.viz.card("About this kwatch");
     c.classList.add("pwide", "kp-about");
-    var ed = (s.edition || "").toLowerCase();
     // The first full read of the cluster is a check too: never "Not
     // yet" beside "Finished reading the cluster".
     var at = KW.valid(s.lastScan) ? s.lastScan : KW.valid(syncedAt) ? syncedAt : "";
     var last = at ? KW.timeEl(at, "", true) : "Not yet";
     var dl = KW.el("dl", "kp-facts-row");
     [["Version", s.version || "unknown", "mono"],
-      ["Plan", ed === "pro" ? "Pro" : ed === "community" ? "Community" : s.edition || "unknown"],
       // scopeLine starts "Watching …": the label says it once.
       ["Last cluster check", last], ["Watching", KW.scopeLine(s).replace(/^Watching /, "")]].forEach(function (r) {
       var item = dl.appendChild(KW.el("div"));
@@ -482,7 +480,7 @@
     var tags = { c: "" }, k = null, cov = null, s = null, opened = false, covErr = false;
     var pg = KW.pageView(main, { title: "kwatch health", tab: "kwatch health · kwatch",
       sub: "Is kwatch itself working, can it see your cluster, and do alerts get out.", read: read, conn: draw });
-    // About comes first: which kwatch this is (version, plan, last
+    // About comes first: which kwatch this is (version, last
     // check, what it watches); then what needs a look and the verdict.
     var aboutBox = pg.body.appendChild(KW.el("div", "kp-top"));
     var notes = pg.body.appendChild(KW.el("div", "ov-notes"));

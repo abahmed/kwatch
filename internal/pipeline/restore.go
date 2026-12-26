@@ -35,12 +35,8 @@ func (e *Engine) endWarm(now time.Time) {
 func (e *Engine) restore() error {
 	startup := &e.announcer.collect.Startup
 	began := e.deps.Clock.Now()
-	if e.deps.Store == nil || e.deps.baselineStart() {
+	if e.deps.Store == nil {
 		startup.ColdStart = true
-		if e.deps.baselineStart() {
-			startup.HoldUntilSync()
-			return e.restoreAnnounced()
-		}
 		return nil
 	}
 	records, err := e.deps.Store.LoadIncidents()
@@ -54,9 +50,6 @@ func (e *Engine) restore() error {
 	records = incident.TrimHistory(records, e.deps.Clock.Now())
 	grace := e.deps.Clock.Now().Add(restoreGrace)
 	startup.Restore(marker, found, len(records), grace)
-	if !e.deps.summarisesStartup() {
-		startup.WarmAt = time.Time{}
-	}
 	e.deps.Incidents.Restore(records, grace)
 	e.storage.last = records
 	e.announcer.collect.RestoreDigest()
@@ -89,57 +82,9 @@ func (e *Engine) restore() error {
 }
 
 // startHistory restores the baselines and the change history and starts
-// the history writer. A baseline (Community) start keeps nothing from
-// disk, so it neither restores them nor writes a timeline to restore.
+// the history writer.
 func (e *Engine) startHistory() {
-	if e.deps.baselineStart() {
-		return
-	}
 	e.storage.history.start()
-}
-
-// restoreAnnounced is the restore of a baseline (Community) start: only
-// the incidents announced before the restart and still open come back, so
-// kwatch can send their resolves. The failures that exist now are the
-// baseline, whatever the earlier run knew about them.
-func (e *Engine) restoreAnnounced() error {
-	if e.deps.Store == nil {
-		return nil
-	}
-	records, err := e.deps.Store.LoadIncidents()
-	if err != nil {
-		return fmt.Errorf("pipeline: restore incidents: %w", err)
-	}
-	kept := openAnnounced(records, nil)
-	if len(kept) == 0 {
-		return nil
-	}
-	e.deps.Incidents.Restore(kept, e.deps.Clock.Now().Add(restoreGrace))
-	e.storage.last = kept
-	klog.InfoS("restored announced incidents", "component", "pipeline",
-		"operation", "restore", "incidents", len(kept), "coldStart", true)
-	return nil
-}
-
-// openAnnounced keeps the records a baseline start saves and restores:
-// open incidents that someone was told about, flapping ones included (a
-// Pro run whose licence lapsed starts as a baseline, and their resolves
-// still close their threads and alerts). skip names incidents to leave
-// out; the baselined ones are, because nobody heard of them, and a
-// resolve of one would be news from nowhere.
-func openAnnounced(
-	records []incident.Record, skip func(id string) bool,
-) []incident.Record {
-	var kept []incident.Record
-	for _, r := range records {
-		open := r.State == incident.Open ||
-			r.State == incident.Recovering || r.State == incident.Flapping
-		if open && !r.Announced.IsZero() && !r.Unheard &&
-			(skip == nil || !skip(r.ID)) {
-			kept = append(kept, r)
-		}
-	}
-	return kept
 }
 
 // save hands the writer a snapshot of the incidents and, once the initial
@@ -161,13 +106,9 @@ func (e *Engine) saveAt(now time.Time, force bool) {
 		return
 	}
 	records := incident.TrimHistory(e.deps.Incidents.Export(), now)
-	if e.storage.openOnly {
-		records = openAnnounced(records,
-			e.announcer.collect.Startup.Baselined)
-	}
 	e.storage.last = records
 	snapshot := storeSnapshot{incidents: records, hasIncidents: true}
-	if !e.storage.openOnly && e.storage.reconciled &&
+	if e.storage.reconciled &&
 		(force || e.storage.fingerprintsDue(now)) {
 		fingerprints := Fingerprints(e.deps.Model, now)
 		e.storage.carried.keep(fingerprints)

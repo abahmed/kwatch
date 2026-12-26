@@ -26,7 +26,7 @@ type Incident struct {
 	Steps      []notification.Step `json:"steps,omitempty"`
 	Confidence string              `json:"confidence,omitempty"`
 	Route      notification.Route  `json:"route"`
-	// Evidence is what Pro gathered: confirmed, the check count, key
+	// Evidence is what kwatch gathered: confirmed, the check count, key
 	// facts, the log quote and the fix. Absent otherwise, so existing
 	// receivers see the same payload.
 	Evidence *notification.Evidence `json:"evidence,omitempty"`

@@ -40,7 +40,7 @@ func docOf(
 func sentenceBlocks(
 	s sentence, steps []notification.Step,
 ) []notification.Block {
-	if s.part == partChecked || s.part == partHint {
+	if s.part == partChecked {
 		return []notification.Block{{Kind: notification.Small,
 			Spans: podSpans(s.text)}}
 	}

@@ -48,7 +48,7 @@ func TestProbeLogEvidenceQuotesTheAppWhenItAnswersAnError(t *testing.T) {
 	assert.Equal(t, appHealthLine,
 		evidenceOf(found[0], detection.EvidenceProbeLog))
 	assert.NotContains(t, found[0].Summary, appHealthLine,
-		"the summary is the same in every edition")
+		"the summary is the same always")
 }
 
 func TestProbeLogEvidenceIsLeftOutWhenNothingAnswered(t *testing.T) {

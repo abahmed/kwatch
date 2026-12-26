@@ -9,7 +9,7 @@ import (
 )
 
 // The dashboard calls a provider a pager exactly when the shared list
-// says it pages a person, the list the Community ranking reads too.
+// says it pages a person.
 func TestChannelKindPagerIsTheSharedPagingList(t *testing.T) {
 	for _, name := range providercatalog.Names() {
 		got := channelKind(name) == channelPager

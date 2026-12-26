@@ -10,7 +10,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/detectors"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/kubeclient"
@@ -228,7 +227,7 @@ func newDetectorRegistry(
 	synced, fresh func(inventory.Kind) bool, opts ...detectors.Option,
 ) *detection.Registry {
 	r := detection.NewRegistry(synced,
-		detectors.Entitled(feature.ProEntitlements(), nil, opts...)...)
+		detectors.Default(opts...)...)
 	r.SetFresh(fresh)
 	return r
 }

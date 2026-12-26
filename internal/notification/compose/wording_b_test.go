@@ -34,7 +34,7 @@ func TestMergeTitlesJoinsTheSameState(t *testing.T) {
 }
 
 // A resolve says how the incident ended when no fixing change is
-// named, in Community too, where the cause stays out.
+// named.
 func TestResolveSaysHowItEnded(t *testing.T) {
 	p := podCrash(incident.Notify)
 	p.State, p.Resolved = incident.Resolved, writerNow
@@ -46,9 +46,9 @@ func TestResolveSaysHowItEnded(t *testing.T) {
 
 	p.Fix = incident.FixRollback
 	d.Incident = p
-	community := Writer{Community: true}.Write(d, writerNow)
-	assert.Contains(t, community.Note, "; a rollback fixed it.")
-	assert.Contains(t, community.Note, "It was failing for")
+	fixed := Writer{}.Write(d, writerNow)
+	assert.Contains(t, fixed.Note, "; a rollback fixed it.")
+	assert.Contains(t, fixed.Note, "It was failing for")
 }
 
 // A node summary in the API's words reads as plain English, and a

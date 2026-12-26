@@ -237,8 +237,8 @@ func TestRebuildGivesUpAfterTheRetryBudgetAndExits(t *testing.T) {
 	require.Contains(t, out.String(), "license rebuild failed")
 }
 
-// A license that starts, stops and starts monitoring in quick succession must not
-// run two rebuilds at once: each generation is built only after the
+// A license that starts, stops and starts monitoring in quick succession must
+// not run two rebuilds at once: each generation is built only after the
 // previous one has served to its end and been released.
 func TestRebuildDoubleFlipNeverOverlapsGenerations(t *testing.T) {
 	h := newGenHarness(t)

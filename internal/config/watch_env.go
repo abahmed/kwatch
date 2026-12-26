@@ -58,7 +58,7 @@ func ParseEnvBool(name, raw string) (value, set bool, err error) {
 	return parsed, true, nil
 }
 
-// clusterCheckinsEnv used to turn the removed Pro cluster check-ins off.
+// clusterCheckinsEnv used to turn the removed cluster check-ins off.
 // It is ignored; setting it only logs a deprecation notice.
 const clusterCheckinsEnv = "KWATCH_CLUSTER_CHECKINS"
 

@@ -57,7 +57,7 @@ func TestStopDuringTheRejoinBackoffEnds(t *testing.T) {
 
 // An license rebuild that also lost the Lease fences delivery: a manager
 // that did not stop fails the process instead of rebuilding.
-func TestEditionRebuildAfterALostLeaseFencesDelivery(t *testing.T) {
+func TestLicenseRebuildAfterALostLeaseFencesDelivery(t *testing.T) {
 	h := newGenHarness(t)
 	h.fired = true
 	h.serve = func(gen int, deps *serverDeps) int {

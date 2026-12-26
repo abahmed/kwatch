@@ -22,7 +22,7 @@ func TestRender(t *testing.T) {
 			t.Fatalf("row %q has %d fields, want 5", lines[i+1], len(fields))
 		}
 		if fields[0] != string(definition.ID) ||
-			fields[4] != string(feature.TierOf(definition.ID)) {
+			fields[4] != everyFeature {
 			t.Errorf("row %q mismatches %q", lines[i+1], definition.ID)
 		}
 	}

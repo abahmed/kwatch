@@ -47,15 +47,10 @@ func resolveNote(f caseFacts) (string, []sentence) {
 
 // resolveDetail says how long it lasted and what ended it: who fixed
 // it, or how it ended when nobody is named ("It was failing for four
-// minutes and recovered on its own."). The Community message says how
-// long and how it ended only: the cause and the fixer are Pro detail.
+// minutes and recovered on its own.").
 func resolveDetail(f caseFacts, subject inventory.EntityID) sentence {
 	lasted := "it was " + downWord(f.p) + " for " +
 		humanDuration(failedSpan(f.p))
-	if f.community {
-		return sentence{part: partFollowUp,
-			text: sentenceCase(lasted + endedWords(f, subject))}
-	}
 	cause := resolvedCause(f, subject)
 	if fix := resolveFixer(f, subject); fix != "" {
 		return sentence{part: partProof,
@@ -287,8 +282,7 @@ func pastTense(text string) string {
 // incident.StillCrashingNote, a container that keeps crashing; a
 // subject that has no replicas "has not recovered". rest is
 // the reason after its prefix, "2h; coverage check continues". The
-// warning that it is still not healthy is a follow-up, not proof, so
-// a Community message keeps it.
+// warning that it is still not healthy is a follow-up.
 func stoppedTracking(
 	f caseFacts, subject inventory.EntityID, rest string,
 ) []sentence {

@@ -36,7 +36,7 @@ func TestRecurrenceCountsToldOccurrencesInWindow(t *testing.T) {
 
 	assert.Equal(t, 2, got.Count)
 	assert.Equal(t, "Seen 2 times in the last 30 days.",
-		got.Sentence(recNow, true))
+		got.Sentence(recNow))
 }
 
 func TestRecurrenceAbsentForFirstTimeAndInsideRepeatRun(t *testing.T) {
@@ -54,7 +54,7 @@ func TestRecurrenceAbsentForFirstTimeAndInsideRepeatRun(t *testing.T) {
 func TestRecurrenceSingularWording(t *testing.T) {
 	got := recIncident(toldAgo(2, detection.ModeCrashLoop)).RecurrenceAt(recNow)
 	assert.Equal(t, "Seen once in the last 30 days.",
-		got.Sentence(recNow, true))
+		got.Sentence(recNow))
 }
 
 func TestRecurrenceLastFixNeedsAnObservedChange(t *testing.T) {
@@ -67,14 +67,12 @@ func TestRecurrenceLastFixNeedsAnObservedChange(t *testing.T) {
 
 	assert.Equal(t, "Seen 2 times in the last 30 days. Last fixed by "+
 		"alice, rollback to revision 13 (2d ago).",
-		withFix.RecurrenceAt(recNow).Sentence(recNow, true))
-	assert.Equal(t, "Seen 2 times in the last 30 days.",
-		withFix.RecurrenceAt(recNow).Sentence(recNow, false))
+		withFix.RecurrenceAt(recNow).Sentence(recNow))
 	// The latest occurrence has no observed fix: no claim, even though
 	// an earlier one had.
 	assert.Equal(t, "Seen 2 times in the last 30 days.",
 		recIncident(fixed, plain).RecurrenceAt(recNow).Sentence(
-			recNow, true))
+			recNow))
 }
 
 func TestFixedWhatClaimsOnlyObservedChanges(t *testing.T) {

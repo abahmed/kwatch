@@ -11,7 +11,6 @@ import (
 // takeCause adopts the cause of a placement. A grouped incident speaks for
 // several nodes and keeps none.
 func (p *Incident) takeCause(now time.Time, where placement) {
-	p.ProCause = p.ProCause || where.proCause
 	if where.held != nil {
 		p.held = where.held
 	}

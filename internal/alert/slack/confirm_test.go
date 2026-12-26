@@ -173,16 +173,8 @@ func TestSlackConfirmationNeverGoesToTheChannel(t *testing.T) {
 
 // Providers that cannot thread take no confirmation.
 func TestSlackTakesConfirmationsOnlyWithThreads(t *testing.T) {
-	s, rec := numberedSlack(t)
+	s, _ := numberedSlack(t)
 	require.True(t, s.TakesConfirmations())
-	ctx := context.Background()
-	require.NoError(t, s.SendIncident(ctx, providertest.Announce()))
-	require.NoError(t, s.SendIncident(ctx, resolveKept()))
-	before := len(rec.Requests())
-	s.DisableThreads()
-	require.False(t, s.TakesConfirmations())
-	require.NoError(t, s.SendIncident(ctx, confirmation()))
-	require.Len(t, rec.Requests(), before, "a thread exists but is off")
 
 	compact := newTestSlack(map[string]interface{}{
 		"token": "xoxb-test", "channel": "#alerts", "compact": true}, "dev")

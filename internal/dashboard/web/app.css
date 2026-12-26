@@ -388,7 +388,7 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 .links-404 { margin-top: 14px; }
 .ch-detail + .link, .ch-msg + .link { margin-top: 4px; min-height: 28px; }
 
-/* Evidence (Pro), under "Why kwatch thinks this". Mono blocks stay on --ink in both modes; color
+/* Evidence, under "Why kwatch thinks this". Mono blocks stay on --ink in both modes; color
    only inside badges and the chain's break chip. */
 .ev-summary { color: var(--text-muted); margin: 16px 0 12px; }
 .ev-card { margin-bottom: 12px; }

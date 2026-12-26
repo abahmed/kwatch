@@ -56,7 +56,7 @@ func (c *Collector) failingProblems(now time.Time) []ongoingItem {
 // digest listed in the last FailingAfter.
 func (c *Collector) failingNow(now time.Time) []incident.Incident {
 	m := c.env.Incidents
-	if m == nil || m.RemindersOff() || m.InRestoreWindow(now) {
+	if m == nil || m.InRestoreWindow(now) {
 		return nil
 	}
 	var out []incident.Incident
@@ -115,7 +115,7 @@ func latest(a, b time.Time) time.Time {
 // it last opened one. Zero when none ever falls due.
 func (c *Collector) failingOpenAt() time.Time {
 	m := c.env.Incidents
-	if m == nil || m.RemindersOff() {
+	if m == nil {
 		return time.Time{}
 	}
 	var first time.Time
