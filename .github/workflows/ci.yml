@@ -165,6 +165,8 @@ jobs:
         - robustness-2
         - robustness-3
         - robustness-4
+        - rules
+        - staging
         - long
         - rest
     permissions:
