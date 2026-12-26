@@ -118,20 +118,22 @@ func verifyProviders(am *delivery.Manager, out, errOut io.Writer) int {
 	return 0
 }
 
-// runLicense dispatches `kwatch license status|deactivate|move`.
+// runLicense dispatches `kwatch license status|check|deactivate|move`.
 func runLicense(args []string, out, errOut io.Writer) int {
 	if len(args) != 1 {
-		return usageError(errOut, "license", "status|deactivate|move", args)
+		return usageError(errOut, "license", "status|check|deactivate|move", args)
 	}
 	switch args[0] {
 	case "status":
 		return app.LicenseStatus(out, errOut)
+	case "check":
+		return app.LicenseCheck(out, errOut)
 	case "deactivate":
 		return app.LicenseDeactivate(out, errOut)
 	case "move":
 		return app.LicenseMove(out, errOut)
 	}
-	return usageError(errOut, "license", "status|deactivate|move", args)
+	return usageError(errOut, "license", "status|check|deactivate|move", args)
 }
 
 // lintStrict runs the --strict checks: unknown keys, and rules that
