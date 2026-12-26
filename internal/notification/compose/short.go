@@ -86,17 +86,42 @@ func shortText(msg notification.Message, sentences []sentence) string {
 	if best.reason == noReason {
 		return lead
 	}
-	tail := fitTail(cmp.Or(best.short, best.text), room)
+	if tail := shortTail(best, room); tail != "" {
+		return lead + " " + tail
+	}
+	return lead
+}
+
+// shortTail writes the reason in at most room runes. Words that only
+// fit whole without their introduction lose the introduction: the end of
+// an error line often says the most.
+func shortTail(best sentence, room int) string {
+	text := cmp.Or(best.short, best.text)
+	tail := fitTail(text, room)
 	if tail == "" && best.cut != "" {
 		tail = fitTail(best.cut, room)
 	}
 	if tail == "" {
-		tail = fitWords(cmp.Or(best.short, best.text), room)
+		return fitWords(text, room)
 	}
-	if tail != "" {
-		return lead + " " + tail
+	if best.reason == reasonWords && strings.HasSuffix(tail, `…".`) {
+		return cmp.Or(wholeWords(text, room), tail)
 	}
-	return lead
+	return tail
+}
+
+// wholeWords is fitWords when dropping the introduction loses nothing
+// and tells the error to its end: an introduction that is a sentence of
+// its own ("14 pods can't start on 3 nodes.") is a fact, and a few words
+// left of a wrapped error do not say what failed.
+func wholeWords(text string, room int) string {
+	before, _, _ := strings.Cut(text, quoteOpen)
+	words := fitWords(text, room)
+	if strings.Contains(before, ". ") || strings.HasSuffix(words, `…".`) ||
+		utf8.RuneCountInString(words) < minShortQuote+len(`It reports "".`) {
+		return ""
+	}
+	return words
 }
 
 // shortOf is the lead as the message's Short says it.

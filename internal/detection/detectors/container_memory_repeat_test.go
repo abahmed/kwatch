@@ -61,3 +61,36 @@ func TestAMemoryKillStaysTheReasonOfTheKillsAfterIt(t *testing.T) {
 		})
 	}
 }
+
+// An init container reads the same way: OOMKilled for one run, a bare
+// 137 for the next, reported while it is terminated.
+func TestAMemoryKillStaysTheReasonOfAnInitContainer(t *testing.T) {
+	ended := func(at time.Time, reason string) map[string]inventory.Value {
+		return map[string]inventory.Value{
+			kube.AttrInit:        inventory.Bool(true),
+			kube.AttrState:       inventory.Text("terminated"),
+			kube.AttrStateReason: inventory.Text(reason),
+			kube.AttrExitCode:    inventory.Number(137),
+			kube.AttrFinished:    inventory.Time(at),
+		}
+	}
+	for first, want := range map[string]string{
+		reasons.OOMKilled: reasons.OOMKilled,
+		"Error":           reasons.InitContainerError,
+	} {
+		t.Run(first, func(t *testing.T) {
+			m := inventory.NewModel(inventory.Options{})
+			id := inventory.EntityID{Kind: kube.KindContainer,
+				Namespace: "default", Name: "pod-1/warm"}
+			r := detection.NewRegistry(nil, Container{})
+			put(m, id, t0, ended(t0, first))
+			r.Evaluate(m, t0, id)
+			at := t0.Add(time.Minute)
+			put(m, id, at, ended(at, "Error"))
+			got := r.Evaluate(m, at, id).Findings
+			if len(got) != 1 || got[0].Reason != want {
+				t.Fatalf("want one %s finding: %+v", want, got)
+			}
+		})
+	}
+}
