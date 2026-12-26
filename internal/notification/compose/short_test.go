@@ -142,3 +142,22 @@ func TestShortSkipsANoteThatRepeatsTheLead(t *testing.T) {
 
 	assert.Equal(t, "! n2 has not reported.", got)
 }
+
+// An error line that fits whole only without its introduction is told
+// whole; one that never fits keeps the introduction and is cut.
+func TestShortTellsAWholeErrorBeforeItsIntroduction(t *testing.T) {
+	proof := func(words string) []sentence {
+		return []sentence{{part: partLead, text: strings.Repeat("a", 80)},
+			{part: partProof, reason: reasonWords,
+				text: "The last run of web-577d7d7dbc-m55j8/app exited " +
+					"with code 3 after logging " + quoted(words) + "."}}
+	}
+	msg := notification.Message{Marker: "!"}
+	whole := `Exception in thread "main" ` +
+		"java.lang.OutOfMemoryError: Java heap space"
+	assert.Contains(t, shortText(msg, proof(whole)),
+		` It reports "`+whole+`".`)
+	cut := shortText(msg, proof(strings.Repeat("word ", 40)))
+	assert.Contains(t, cut, " The last run of web-")
+	assert.LessOrEqual(t, utf8.RuneCountInString(cut), maxShort)
+}

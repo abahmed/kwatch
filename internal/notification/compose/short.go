@@ -86,17 +86,31 @@ func shortText(msg notification.Message, sentences []sentence) string {
 	if best.reason == noReason {
 		return lead
 	}
-	tail := fitTail(cmp.Or(best.short, best.text), room)
+	if tail := shortTail(best, room); tail != "" {
+		return lead + " " + tail
+	}
+	return lead
+}
+
+// shortTail writes the reason in at most room runes. Words that only
+// fit whole without their introduction lose the introduction: the end of
+// an error line often says the most.
+func shortTail(best sentence, room int) string {
+	text := cmp.Or(best.short, best.text)
+	tail := fitTail(text, room)
 	if tail == "" && best.cut != "" {
 		tail = fitTail(best.cut, room)
 	}
 	if tail == "" {
-		tail = fitWords(cmp.Or(best.short, best.text), room)
+		return fitWords(text, room)
 	}
-	if tail != "" {
-		return lead + " " + tail
+	if best.reason == reasonWords && strings.HasSuffix(tail, `…".`) {
+		words := fitWords(text, room)
+		if words != "" && !strings.HasSuffix(words, `…".`) {
+			return words
+		}
 	}
-	return lead
+	return tail
 }
 
 // shortOf is the lead as the message's Short says it.
