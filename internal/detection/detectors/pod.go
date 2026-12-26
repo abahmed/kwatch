@@ -229,7 +229,8 @@ func (d Pod) notStarted(
 }
 
 // unscheduled reports a pending pod without any scheduling condition: no
-// scheduler has looked at it, which is how a stopped scheduler shows.
+// scheduler has looked at it, which is how a stopped scheduler shows, or
+// it chose a node and has not placed the pod there.
 func (d Pod) unscheduled(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
@@ -242,7 +243,7 @@ func (d Pod) unscheduled(
 	return []detection.Finding{{
 		Reason: reasons.PodPending, Severity: detection.Warning,
 		Since: created,
-		Summary: "Pod has not been looked at by the scheduler for " +
+		Summary: unscheduledSummary(ctx, e) +
 			format.Duration(ctx.Now.Sub(created)),
 	}}
 }

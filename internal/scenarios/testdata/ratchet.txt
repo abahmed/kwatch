@@ -537,6 +537,7 @@ live-evicted-pods-exit-clean found-high
 live-external-name-edited found-high
 live-harmless-release-beside-scale-down found-likely
 live-init-waits-on-scaled-down-db found-likely
+live-node-chosen-volume-refused found-high
 live-port-renamed-by-release found-high
 live-port-taken-plain-words found-high
 live-readiness-command-calls-crashed-server found-high

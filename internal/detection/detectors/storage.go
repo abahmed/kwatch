@@ -110,9 +110,11 @@ func firstConsumerClass(ctx detection.Context, e inventory.Entity) bool {
 	return false
 }
 
-// podScheduled reports a pod the scheduler placed on a node.
+// podScheduled reports a pod the scheduler placed on a node, or chose a
+// node for: either way its volumes are asked for.
 func podScheduled(ctx detection.Context, pod inventory.Entity) bool {
-	if text(pod, kube.ConditionKey("PodScheduled")) == "True" {
+	if text(pod, kube.ConditionKey("PodScheduled")) == "True" ||
+		kube.NodeChosen(pod) != "" {
 		return true
 	}
 	return len(ctx.Model.Related(pod.ID, inventory.RunsOn,

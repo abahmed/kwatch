@@ -60,7 +60,7 @@ reason/DaemonSetUnavailable 7 13 1 1 | cni-agent-crash-quoted | daemonset-failed
 reason/DeadlineExceeded 0 0 0 0 | - | -
 reason/DeploymentPausedEdit 0 1 0 0 | - | -
 reason/DeploymentReplicaFailure 11 0 0 0 | admission-policy-expression-error-denies-all | -
-reason/DeploymentUnavailable 480 183 31 54 | admission-policy-denies-pods | adv-two-causes-six-hours
+reason/DeploymentUnavailable 481 183 31 54 | admission-policy-denies-pods | adv-two-causes-six-hours
 reason/DeprecatedAPIInUse 0 2 2 2 | - | deprecated-api-still-called
 reason/DiskPressure 6 0 0 0 | crash-looping-pods-exhaust-node-inodes | -
 reason/ErrImageNeverPull 0 1 0 1 | - | image-never-pulled-and-absent
@@ -149,7 +149,7 @@ reason/PdbOverlap 0 1 0 0 | - | -
 reason/PdbSelectsNothing 0 5 0 4 | - | removed-mesh-beside-live-failure
 reason/PdbSyncFailed 0 0 0 0 | - | -
 reason/PdbViolation 0 1 1 1 | - | crash-looping-statefulset-blocks-drain
-reason/PersistentVolumeClaimFailure 18 4 0 0 | claim-names-missing-storage-class | -
+reason/PersistentVolumeClaimFailure 19 4 0 0 | claim-names-missing-storage-class | -
 reason/PersistentVolumeFailure 0 1 0 0 | - | -
 reason/PhaseFailed 0 0 0 0 | - | -
 reason/PhasePending 0 0 0 0 | - | -
@@ -160,7 +160,7 @@ reason/PodFailed 4 9 1 8 | cron-run-failed-then-recovered | job-retry-succeeds
 reason/PodInitializing 0 0 0 0 | - | -
 reason/PodKilledAtGrace 1 1 1 1 | rollout-hard-kills | rollout-hard-kills-healthy
 reason/PodNameTaken 0 1 0 0 | - | -
-reason/PodPending 74 20 1 20 | adv-rollout-in-flight-node-lost | scale-down-moved-pod-held
+reason/PodPending 75 20 1 20 | adv-rollout-in-flight-node-lost | scale-down-moved-pod-held
 reason/PodPreempted 2 1 1 1 | preempted-by-higher-priority | preempted-and-rescheduled
 reason/PodPreemptedRepeatedly 0 0 0 0 | - | -
 reason/PodResizeDeferred 1 0 0 0 | pod-resize-deferred-no-room | -
@@ -175,7 +175,7 @@ reason/PriorityClassMissing 2 0 0 0 | priorityclass-deleted-replicasets-refused 
 reason/ProgressDeadlineExceeded 4 0 0 0 | fix-rollout-also-fails | -
 reason/ProjectedConfigMapMissing 2 1 1 1 | moved-root-returns | adv-configmap-recreated-blip
 reason/ProjectedSecretMissing 13 1 1 1 | cert-manager-controller-down-pods-wait-for-secret | missing-ref-secret-recreated-within-window
-reason/ProvisioningFailed 10 4 0 0 | claim-names-missing-storage-class | -
+reason/ProvisioningFailed 11 4 0 0 | claim-names-missing-storage-class | -
 reason/ReadinessFlapping 1 4 0 2 | dependency-down-callers-unready | sporadic-connection-reset-no-cause
 reason/ReadinessProbeFailed 11 9 1 9 | cache-unreachable-at-start | probe-undeclared-port-slow-start-quiet
 reason/RegistryUnavailable 0 1 0 1 | - | registry-unavailable
@@ -186,11 +186,11 @@ reason/ResourceClaimFailure 0 0 0 0 | - | -
 reason/ResourceClaimUnallocated 1 0 0 0 | resourceclaim-unallocated-pod-pending | -
 reason/ResourceQuotaExhausted 9 8 4 4 | adv-quota-after-hpa-scale-up | adv-quota-full-no-refusal-quiet
 reason/RestrictiveNetworkPolicy 5 2 2 2 | networkpolicy-blocks-backend-slow-an-hour-ago | networkpolicy-selector-flips-back
-reason/Risk. 624 621 320 504 | ack-annotation | acme-rate-limited-certificates
+reason/Risk. 625 621 320 504 | ack-annotation | acme-rate-limited-certificates
 reason/Risk.MutableImageTag 2 1 1 1 | registry-host-does-not-exist | same-tag-mixed-digests-healthy
-reason/Risk.NoMemoryLimit 604 606 318 500 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.NoReadinessProbe 615 608 317 501 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.SingleReplica 208 260 126 203 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
+reason/Risk.NoMemoryLimit 605 606 318 500 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.NoReadinessProbe 616 608 317 501 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.SingleReplica 209 260 126 203 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
 reason/RuntimeClassMissing 0 0 0 0 | - | -
 reason/ScaledToZeroRouted 2 7 0 1 | gateway-503s-at-zero-beside-ingress-edit | parked-routes-one-line
 reason/ScalingDisabled 0 0 0 0 | - | -
@@ -258,7 +258,7 @@ rule/called-service-silent 1 0 0 0 | live-server-hangs-after-release | -
 rule/calls-unserved-port 3 1 1 1 | chaos-experiment-on-unrelated-pod | shared-egress-proxy-down
 rule/certificate-expired 2 1 1 1 | certificate-expired | certificate-peer-expired-not-our-mounted-secret
 rule/claim-no-storage-class 1 0 0 0 | claim-no-storage-class | -
-rule/claim-not-usable 17 7 4 7 | claim-full-unlisted-volume | claim-names-missing-storage-class
+rule/claim-not-usable 18 7 4 7 | claim-full-unlisted-volume | claim-names-missing-storage-class
 rule/claim-pins-pod 4 0 0 0 | adv-statefulset-zone-without-nodes | -
 rule/claim-pins-volume 1 0 0 0 | pv-terminating-while-claim-bound | -
 rule/claim-restores-from-snapshot 1 0 0 0 | volume-snapshot-delete-blocked-by-restoring-claim | -
@@ -373,7 +373,7 @@ rule/scheduler-names-priority-class 1 0 0 0 | pod-priority-class-preemption-neve
 rule/scheduler-names-scarce-node 1 1 1 1 | node-hugepages-allocatable-lost | device-plugin-down-gpu-unavailable
 rule/scheduler-names-spread 1 0 0 0 | upgrade-changes-topology-spread-counting | -
 rule/scheduler-unavailable 3 1 0 1 | scheduler-config-names-removed-plugin | scheduler-leader-lost-after-etcd-slow
-rule/self 17 923 436 653 | ambiguous-cron-no-change | admission-policy-denies-pods
+rule/self 17 924 436 654 | ambiguous-cron-no-change | admission-policy-denies-pods
 rule/service-family-mismatch 1 0 0 0 | service-ipv6-family-pods-ipv4-only | -
 rule/service-name-is-address 1 0 0 0 | service-external-name-is-an-ip-address | -
 rule/service-no-endpoints 3 7 1 7 | removed-engine-two-services | backends-self-cause-not-its-service-or-pods

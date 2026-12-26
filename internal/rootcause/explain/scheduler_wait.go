@@ -28,7 +28,8 @@ func (v *view) neverScheduled(id inventory.EntityID) bool {
 	if !ok || id.Kind != kube.KindPod {
 		return false
 	}
-	return attrText(e, kube.AttrScheduled) == "" &&
+	return attrText(e, kube.ConditionKey("PodScheduled")) == "" &&
+		kube.NodeChosen(e) == "" &&
 		attrText(e, kube.AttrOtherScheduler) == "" &&
 		len(v.s.Model.Related(id, inventory.RunsOn,
 			inventory.Outgoing)) == 0

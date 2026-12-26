@@ -5,7 +5,7 @@ scheduler-capacity > self  26 11 22 0.20
 shared-node > self  22 29 15 -0.11
 configmap-missing-or-changed > self  20 20 8 0.15
 called-service-backends-failing > self  18 16 25 0.07
-claim-not-usable > self  17 4 13 0.22
+claim-not-usable > self  18 4 14 0.22
 webhook-rejects > self  14 26 4 0.60
 config-missing-or-changed > self  12 5 8 0.25
 self > backends-failing  11 2 25 -0.25

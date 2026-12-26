@@ -39,7 +39,7 @@ func restated(p *Incident, reason string) bool {
 	if stuckReasons[reason] {
 		return causeTold(p) || failureTold(p, reason)
 	}
-	if again, ok := scheduleRestated(p, reason); ok {
+	if again, ok := laterRestated(p, reason); ok {
 		return again
 	}
 	if reason == reasons.ReleaseRegression {
@@ -59,10 +59,14 @@ func restated(p *Incident, reason string) bool {
 	return false
 }
 
-// scheduleRestated decides for the reasons that count a CronJob's runs;
-// ok is false for any other reason.
-func scheduleRestated(p *Incident, reason string) (again, ok bool) {
+// laterRestated decides for the reasons that count a CronJob's runs or
+// a claim's wait; ok is false for any other reason.
+func laterRestated(p *Incident, reason string) (again, ok bool) {
 	switch reason {
+	case reasons.PersistentVolumeClaim:
+		// People were told that the volume cannot be made; that the
+		// claim still waits for it minutes later is the same story.
+		return hasReason(p, reasons.ProvisioningFailed), true
 	case reasons.CronJobRepeatedFailure:
 		// People were told that the last run failed and why; that the
 		// next runs fail too is the same story. A higher tier still

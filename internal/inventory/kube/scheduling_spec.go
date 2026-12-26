@@ -20,6 +20,25 @@ const AttrSchedulingSpec = "scheduling.spec"
 // ask for the default one.
 const AttrOtherScheduler = "scheduler.other"
 
+// AttrNodeChosen names the node the scheduler chose for a pod it has not
+// placed there yet: it waits for the pod's volume, say. The scheduler
+// writes it to status.nominatedNodeName.
+const AttrNodeChosen = "scheduler.chosen"
+
+// NodeChosen is the node the scheduler chose for a pod that no node
+// holds yet, "" when there is none. A pod the scheduler refused may name
+// a node too: the one it empties for the pod, which is no choice yet.
+func NodeChosen(e inventory.Entity) string {
+	if v, ok := e.Attribute(ConditionKey("PodScheduled")); ok &&
+		v.Value.AsText() == "False" {
+		return ""
+	}
+	if v, ok := e.Attribute(AttrNodeChosen); ok {
+		return v.Value.AsText()
+	}
+	return ""
+}
+
 // maxSchedulingSpecBytes bounds the stored spec. A bigger one is stored
 // as TooBig, so a reader knows it cannot judge the pod.
 const maxSchedulingSpecBytes = 8 << 10
@@ -97,6 +116,9 @@ func setSchedulingSpec(attrs map[string]inventory.Value, pod *corev1.Pod) {
 	if name := pod.Spec.SchedulerName; name != "" &&
 		name != corev1.DefaultSchedulerName {
 		attrs[AttrOtherScheduler] = inventory.Text(name)
+	}
+	if node := pod.Status.NominatedNodeName; node != "" {
+		attrs[AttrNodeChosen] = inventory.Text(node)
 	}
 	spec := buildSchedulingSpec(pod)
 	if spec.empty() {
