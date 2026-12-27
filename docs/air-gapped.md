@@ -164,7 +164,8 @@ if it re-signs TLS, `app.caBundlePath` to its CA bundle: the license call
 always verifies TLS and ignores `app.insecureSkipTLSVerify`.
 `api.kwatch.dev` has no fixed IP addresses, so allow it by host name at the
 proxy rather than by address in a NetworkPolicy. The chart's NetworkPolicy
-already opens port 443.
+already opens port 443 and the port in `app.proxyURL`. If that URL is a
+`${file:}` reference, set its port in `networkPolicy.proxyPort`.
 
 ## Related pages
 

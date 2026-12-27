@@ -110,7 +110,8 @@ terminationGracePeriodSeconds: 60
 # outside the cluster:
 #   - activeProbeMonitor http/tcp/dns targets, and autoServices and
 #     autoDependencies targets on an external address and port;
-#   - app.proxyURL (the proxy's port);
+#   - app.proxyURL when it is a ${...} reference: set its port in proxyPort
+#     (the port of a plain URL is opened by itself);
 #   - alert providers and heartbeat URLs on a port other than 443.
 # With the policy on and none of these opened, external probes report every
 # target down and providers stop delivering. Open them with
@@ -147,6 +148,10 @@ networkPolicy:
   healthIngressFrom: []
   # -- Extra TCP egress ports open to any address, e.g. [587] for SMTP.
   extraEgressPorts: []
+  # The TCP port of the proxy kwatch uses, for egress. Left at 0, the chart
+  # reads it from config.app.proxyURL. Set it when that is a ${...} reference
+  # or lives in your own config Secret.
+  proxyPort: 0
   ingress: []
   # -- Extra NetworkPolicy egress rules, appended to the defaults (the
   # same list the older `egress` key takes; both are rendered).

@@ -135,6 +135,13 @@ spec:
     - ports:
         - protocol: TCP
           port: 443
+    {{- with include "kwatch.proxyPort" . }}
+    # The proxy of app.proxyURL: the license check and HTTPS alert
+    # providers go through it. Open to any address.
+    - ports:
+        - protocol: TCP
+          port: {{ . }}
+    {{- end }}
     {{- with .Values.networkPolicy.dnsMetricsPort }}
     # Cluster DNS metrics (CoreDNS or kube-dns pods): DNS request and
     # SERVFAIL rates.

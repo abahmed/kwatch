@@ -206,7 +206,7 @@ on by default), so receivers and probe targets that run in the cluster work
 without extra rules. The defaults do not cover what your own configuration
 makes kwatch dial outside the cluster:
 active probe targets (`http`, `tcp`, `dns`), every `autoServices` Service
-and `autoDependencies` endpoint, the `app.proxyURL` port, and heartbeat or
+and `autoDependencies` endpoint, the port of an `app.proxyURL` given as a `${file:}` reference (the port of a plain URL is opened), and heartbeat or
 provider URLs on a port other than 443. With the policy enabled they fail
 (for example, active probes report every target down) until you open them
 with `networkPolicy.extraEgressPorts`, a precise `networkPolicy.extraEgress` rule,

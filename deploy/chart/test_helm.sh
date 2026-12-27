@@ -272,6 +272,39 @@ OUT_NP_EXTRA=$(helm template test-np . --set networkPolicy.enabled=true \
 grep -Fq "port: 587" <<<"$OUT_NP_EXTRA" || {
   echo "FAIL: network policy ignores extraEgressPorts"; exit 1;
 }
+# The port of app.proxyURL is open: the one it names, else its scheme's.
+# A reference has no port the chart can read.
+proxy_policy() {
+  helm template test-np . --set networkPolicy.enabled=true \
+    --set-string "config.app.proxyURL=$1" \
+    --show-only templates/networkpolicy.yaml 2>&1
+}
+while read -r url want; do
+  grep -A4 -F 'The proxy of app.proxyURL' <<<"$(proxy_policy "$url")" |
+    grep -Eq "port: $want\$" || {
+    echo "FAIL: egress to the proxy $url misses port $want"; exit 1;
+  }
+done <<'PROXIES'
+http://proxy.example.com:3128 3128
+http://proxy.example.com:3128/ 3128
+http://[2001:db8::1]:8080 8080
+http://proxy.example.com 80
+https://proxy.example.com 443
+socks5://proxy.example.com 1080
+PROXIES
+# shellcheck disable=SC2016 # the reference is literal
+for url in '' '${file:/etc/kwatch/proxy}'; do
+  OUT_NP_PROXY=$(proxy_policy "$url")
+  if ! grep -Fq 'kind: NetworkPolicy' <<<"$OUT_NP_PROXY" ||
+    grep -Fq 'The proxy of app.proxyURL' <<<"$OUT_NP_PROXY"; then
+    echo "FAIL: no proxy egress rule expected with '$url'"; exit 1;
+  fi
+done
+OUT_NP_PROXY=$(helm template test-np . --set networkPolicy.enabled=true \
+  --set networkPolicy.proxyPort=3128 2>&1)
+grep -Fq "port: 3128" <<<"$OUT_NP_PROXY" || {
+  echo "FAIL: network policy ignores proxyPort"; exit 1;
+}
 if grep -Fq "port: 587" <<<"$OUT2"; then
   echo "FAIL: SMTP egress must not be open by default"; exit 1;
 fi

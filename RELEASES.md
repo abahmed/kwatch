@@ -8,6 +8,8 @@
 
 - **A license check before anything changes.** `helm install` and `helm upgrade` check the license with a small Job first, so a wrong key stops the upgrade and the running kwatch stays. Turn it off with `license.check.enabled: false` where hooks do not fit, for example in GitOps.
 
+- **Works behind a proxy with the network policy on.** The chart opens the port in `app.proxyURL`, so the license check and alerts get through a proxy on any port. Set `networkPolicy.proxyPort` when the URL is a `${file:}` reference.
+
 - **Nothing sent but the license check.** The weekly usage stats are gone. `telemetry.enabled`, `KWATCH_TELEMETRY`, `app.communityProvider` and `app.hideProHints` are still accepted, ignored and logged once.
 
 - **Thousands of identical failures no longer slow kwatch down.** A pod its node rejects at admission is recreated about every second, so one mistake can leave thousands of failed pods. kwatch now studies a sample of failures that are the same in every way and applies what it finds to the rest, so its analysis keeps up and none of them counts as healthy. A restart with many open problems no longer waits for the dashboard address.
