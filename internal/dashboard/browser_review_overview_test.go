@@ -3,6 +3,7 @@
 package dashboard
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -131,5 +132,31 @@ func TestBrowserOverviewTileSaysWhereAndUnsent(t *testing.T) {
 		if got != c.want {
 			t.Errorf("tile = %q, want %q", got, c.want)
 		}
+	}
+}
+
+// At 375x812 the first answer of an issue starts on the first screen,
+// with the copy buttons after the header's lines.
+func TestBrowserPhoneIssueShowsTheFirstAnswer(t *testing.T) {
+	d := saidDetail()
+	said := d["summary"].(map[string]any)["said"].(map[string]any)
+	said["lines"] = append(said["lines"].([]any), map[string]any{
+		"text": "Unable to resolve service for type Example.IClient " +
+			"while attempting to activate Example.Worker", "code": true})
+	srv := stubIssueServer(t, d)
+	tab := pagingTab(t, srv, 375, 812, "/issues/stub-1", ".ds-r-what dd")
+	time.Sleep(600 * time.Millisecond)
+	got := evalString(t, tab, `(() => {
+	  const top = document.querySelector(".ds-r-what").
+	    getBoundingClientRect().top;
+	  const acts = document.querySelector(".ds-head .d-acts");
+	  return [Math.round(top), acts.parentNode.className,
+	    acts === acts.parentNode.lastElementChild,
+	    !!document.querySelector(".ntf-ask")].join("|");
+	})()`)
+	p := strings.Split(got, "|")
+	if top, _ := strconv.Atoi(p[0]); top >= 520 || p[1] != "ds-head" ||
+		p[2] != "true" {
+		t.Errorf("top|parent|last|prompt = %s", got)
 	}
 }

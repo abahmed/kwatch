@@ -64,6 +64,18 @@
     return dl;
   }
 
+  /* The copy buttons sit beside the chips, and on a phone after the
+     header's last line, so the first answer is on the first screen. */
+  var PHONE = window.matchMedia("(max-width: 700px)");
+  function placeActs(head, bar, acts) {
+    function place() {
+      if (PHONE.matches) head.appendChild(acts);
+      else bar.appendChild(acts);
+    }
+    PHONE.addEventListener("change", place);
+    place();
+  }
+
   /* top builds the summary card from the template's, keeping its
      chips, title, copy buttons and notes. The header: the level and
      state chips with the copy buttons, the short title, one line of
@@ -77,10 +89,11 @@
     var head = sum.appendChild(KW.el("header", "ds-head"));
     var bar = head.appendChild(KW.el("div", "ds-top"));
     bar.appendChild(KW.$("[data-chips]", old));
-    bar.appendChild(KW.$(".d-acts", old));
+    var acts = KW.$(".d-acts", old);
     head.appendChild(KW.$("[data-title]", old));
     head.appendChild(hook("ul", "ds-where", "dsWhere"));
     head.appendChild(hook("p", "ds-lead", "dsLead")).hidden = true;
+    placeActs(head, bar, acts);
     var body = sum.appendChild(KW.el("div", "ds ds-body"));
     var stage = body.appendChild(KW.el("div", "ds-stage"));
     var notes = body.appendChild(KW.el("div", "ds-notes"));
@@ -231,6 +244,17 @@
     return bare(s);
   }
 
+  /* restated: the Summary's answers quote every error the whole title
+     does, so on a phone the title's line would only say them twice. */
+  function restated(full, s) {
+    var quotes = full.match(/"[^"]{8,}"/g);
+    if (!quotes) return false;
+    var said = JSON.stringify([s.what, s.why, s.said, s.proof]);
+    return quotes.every(function (q) {
+      return said.indexOf(q.slice(1, -1)) >= 0;
+    });
+  }
+
   /* what: under the short title, one description line, only when the
      heading had to shorten the title: the whole title (a title that
      only adds "in <namespace>" counts as the same). The plain sentence
@@ -247,6 +271,7 @@
     lead.textContent = "";
     lead.hidden = !cut;
     if (cut) KW.hideMarks(lead, full);
+    lead.classList.toggle("ds-restated", cut && restated(full, sum(inc)));
     var said = !core(w, inc) || core(w, inc) === short || (cut && core(w, inc) === core(full, inc));
     // The whole title under the heading only when it says more than
     // the plain sentence of What's wrong? does: never the same thing
