@@ -221,3 +221,25 @@ func TestBrowserNotesAndEmptySearch(t *testing.T) {
 		t.Errorf("tab counts hidden or empty")
 	}
 }
+
+// Activity rows name the issue, and a folded burst names its workloads.
+func TestBrowserActivityNamesWhatHappened(t *testing.T) {
+	var events []any
+	for i := range 7 {
+		events = append(events, map[string]any{"id": "i" + strconv.Itoa(i),
+			"kind": "started", "at": listAgo(time.Minute),
+			"workload": "svc" + strconv.Itoa(i), "namespace": "demo",
+			"severity": "notify", "title": "svc" + strconv.Itoa(i) +
+				" in demo can't pull its image"})
+	}
+	srv := listsServer(t, map[string]any{"/api/activity": map[string]any{
+		"events": events, "total": len(events)}})
+	tab := pagingTab(t, srv, 1440, 900, "/activity", ".act-row")
+	got := evalString(t, tab, `[document.querySelector(".act-title").
+	  textContent, document.querySelector(".act-fold").textContent].join("|")`)
+	p := strings.SplitN(got, "|", 2)
+	if !strings.Contains(p[0], "pull its image") ||
+		!strings.Contains(p[1], "svc2, svc3, svc4 and 2 more") {
+		t.Errorf("activity = %q", got)
+	}
+}

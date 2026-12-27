@@ -228,6 +228,10 @@
         text(T.ok + (hb.intervalSeconds ? " every " + KW.duration(hb.intervalSeconds) : "") + " · last ping ");
       }
       if (KW.valid(hb.lastPing)) v.appendChild(KW.timeEl(hb.lastPing));
+    } else if (!hb.state || hb.state === "not_configured") {
+      // The setup checklist says what to do, once.
+      text("Not set up. ");
+      v.appendChild(KW.el("a", "ulink", "See setup")).href = "#setup";
     } else {
       text(T[hb.state] || T.not_configured);
     }

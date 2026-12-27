@@ -47,3 +47,6 @@
   .act-chips { grid-column: 2; grid-row: 1; }
   .act-fold > .rv-b { padding: 0 14px; }
 }
+.act-title { font-size: var(--t-small); color: var(--text-muted); overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+@media (max-width: 700px) { .act-title { -webkit-line-clamp: 2; line-clamp: 2; } }

@@ -104,7 +104,13 @@
     bar.hidden = true;
     if (box.hidden) return;
     var h = hold(inc, why);
-    KW.$("[data-why-text]", box).textContent = lead(plain(text), inc);
+    var said = lead(plain(text), inc);
+    // On a failing issue "Closes after ..." reads as a countdown.
+    var m = /^Closes after (.+) healthy$/.exec(said);
+    var failing = inc.state === "open" && m;
+    KW.$("[data-why-text]", box).classList.toggle("muted", !!failing);
+    KW.$("[data-why-text]", box).textContent = failing ?
+      "kwatch closes this once it has been healthy for " + m[1] + "." : said;
     box.title = "Why kwatch keeps this issue open. It closes on its own; nobody needs to close it.";
     if (!h) return;
     box.dataset.hold = h.mode;
