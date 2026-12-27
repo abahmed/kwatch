@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/abahmed/kwatch/internal/incident"
+	"github.com/abahmed/kwatch/internal/notification"
 )
 
 // "Alerted" is counted only with an accepted send or a saved thread on
@@ -72,4 +73,44 @@ func sentTrail(s *Server, items ...incident.Incident) *Server {
 	})
 	s.sources.trail.Store(&trail)
 	return s
+}
+
+// A "carried" entry proves only with an accepted send of its carrier
+// around that time.
+func TestCarriedCountsWithItsCarrier(t *testing.T) {
+	ok := func(at time.Duration) []DeliveryAttempt {
+		return []DeliveryAttempt{{Result: deliveredOK,
+			At: testEpoch.Add(at)}}
+	}
+	cases := []struct {
+		name, carrier string
+		sends         []DeliveryAttempt
+		want          bool
+	}{
+		{"accepted", "roll-up", ok(time.Second), true},
+		{"digest window", "digest", ok(35 * time.Minute), true},
+		{"never sent", "roll-up", nil, false},
+		{"refused", "roll-up", []DeliveryAttempt{{Result: "failed",
+			At: testEpoch}}, false},
+		{"an earlier one", "roll-up", ok(-time.Hour), false},
+		{"a later one", "startup summary", ok(time.Hour), false},
+	}
+	p := testIncident("a", "shop", 0)
+	for _, c := range cases {
+		s := &Server{}
+		reads := 0
+		s.SetDeliveryTrail(func(id string) []DeliveryAttempt {
+			reads++
+			if id == notification.CarrierTrailKey(c.carrier) {
+				return c.sends
+			}
+			return []DeliveryAttempt{{Result: carriedResult,
+				Carrier: c.carrier, At: testEpoch}}
+		})
+		proven := s.proof()
+		got := proven(p, p.Opened, time.Time{})
+		assert.Equal(t, c.want, got, c.name)
+		assert.Equal(t, c.want, proven(p, p.Opened, time.Time{}), c.name)
+		assert.Equal(t, 2, reads, "%s: each key once", c.name)
+	}
 }

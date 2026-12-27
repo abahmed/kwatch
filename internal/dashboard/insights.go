@@ -76,7 +76,7 @@ func activeIssue(p incident.Incident) bool {
 
 // insights computes the "This week" insights of items in zone.
 func (s *Server) insights(
-	items []incident.Incident, zone *time.Location,
+	items []incident.Incident, zone *time.Location, proven provenFunc,
 ) InsightsResponse {
 	if len(items) > maxInsightScan {
 		items = items[:maxInsightScan]
@@ -89,7 +89,7 @@ func (s *Server) insights(
 	if t := s.sources.trail.Load(); t != nil {
 		in.trail = *t
 	}
-	in.proven = s.proof()
+	in.proven = proven
 	out := buildInsights(in)
 	addOffline(out.Days, s.notWatching(), in.now, zone)
 	if out.Quiet != nil {
