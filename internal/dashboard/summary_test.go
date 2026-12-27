@@ -45,7 +45,8 @@ func TestSummaryWhatCountsRestartsOfACrashLoop(t *testing.T) {
 	d := toDetail(p)
 	d.Containers = []ContainerRow{{Restarts: 2}, {Restarts: 12}}
 
-	assert.Equal(t, "Deployment api in shop keeps crashing (12 restarts).",
+	assert.Equal(t, "Deployment api in shop keeps crashing "+
+		"(up to 12 restarts per container now).",
 		whatOf(&d, p))
 }
 

@@ -184,6 +184,7 @@ type Record struct {
 	// Steps are the suggested steps of the last message; older records
 	// restore without them.
 	Steps []FixStep `json:",omitempty"`
+	Said  Account   `json:",omitzero"`
 	// Reasons are the reasons of the failing members when the record
 	// was saved. Until all of them are seen again after a restart, the
 	// incident's tier is provisional (see provisional). Older records
@@ -342,7 +343,7 @@ func restored(r Record) *Incident {
 		rejectionSeen: !r.RejectionSeenAt.IsZero(), Merged: r.Merged,
 		Facts: r.Facts, Headline: r.Headline, DocsLink: r.DocsLink, Likely: r.Likely,
 		Alerts: r.Alerts, FromAlert: r.FromAlert,
-		Problem: r.Problem, ProblemFull: r.ProblemFull, Steps: r.Steps,
+		Problem: r.Problem, ProblemFull: r.ProblemFull, Steps: r.Steps, Said: r.Said,
 		Attempt: r.Attempt, attemptLate: r.AttemptLate,
 		Delivery: Delivery{
 			paged: r.Paged, rolledUp: r.RolledUp,

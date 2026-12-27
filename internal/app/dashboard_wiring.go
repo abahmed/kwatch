@@ -2,6 +2,7 @@ package app
 
 import (
 	"strings"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/dashboard"
 	"github.com/abahmed/kwatch/internal/delivery"
@@ -15,7 +16,7 @@ import (
 // dashboard detail page: the composer's title, the runbook link and the
 // captured output and evidence, all already redacted.
 func dashboardDetail(
-	d incident.Decision, m notification.Message,
+	d incident.Decision, m notification.Message, now time.Time,
 ) incident.Detail {
 	out := incident.Detail{Headline: m.Title, DocsLink: runbookLink(m),
 		Likely: likelyLine(m)}
@@ -24,6 +25,10 @@ func dashboardDetail(
 		out.Facts = append(out.Facts, f.Text)
 	}
 	out.Steps = pipeline.FixSteps(m)
+	// A resolve keeps the account of what failed.
+	if d.Action != incident.Resolve {
+		out.Said = incident.Account{At: now, Lines: pipeline.Said(m)}
+	}
 	out.Evidence, out.Correlation = d.Facts.Report, d.Facts.Correlation
 	return out
 }

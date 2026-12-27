@@ -65,6 +65,25 @@ func shortenSummary(
 	if s.Next != nil {
 		short(&s.Next.Text)
 	}
+	if s.Said != nil {
+		for i := range s.Said.Lines {
+			if !s.Said.Lines[i].Code {
+				short(&s.Said.Lines[i].Text)
+			}
+		}
+	}
 	t.Texts += n
 	return n > 0
+}
+
+// trimSaid drops the last half of the account's lines; the first say
+// what failed and why.
+func trimSaid(d *IncidentDetail, t *DetailTruncation, floor int) bool {
+	if d.Summary == nil || d.Summary.Said == nil {
+		return false
+	}
+	var cut int
+	d.Summary.Said.Lines, cut = cutBack(d.Summary.Said.Lines, floor)
+	t.SummarySaid += cut
+	return cut > 0
 }

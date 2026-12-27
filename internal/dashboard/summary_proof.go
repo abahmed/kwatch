@@ -84,7 +84,8 @@ func exitProof(d *IncidentDetail) []SummaryProof {
 		}
 		out = append(out, SummaryProof{Kind: "exit",
 			Text:   "Container " + c.Container + " stopped: " + detail,
-			Detail: detail, Count: c.Restarts, At: c.LastFinished})
+			Detail: detail, Count: c.Restarts, At: c.LastFinished,
+			Of: "container " + c.Container + " of pod " + c.Pod})
 	}
 	return out
 }

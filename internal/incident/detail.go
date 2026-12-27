@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"time"
 	"unicode/utf8"
 
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -11,6 +12,38 @@ const maxFacts = 25
 
 // maxFactLength bounds how many bytes each captured line may occupy.
 const maxFactLength = 512
+
+// maxSaidLines bounds the lines of an Account.
+const maxSaidLines = 30
+
+// Account is what the latest announcement of an incident says, kept
+// line by line so the dashboard page carries the same facts as the
+// message, in the same words. At is when it was written: counts and
+// spans in it ("two restarts") are as of then. Already redacted.
+type Account struct {
+	At    time.Time
+	Lines []SaidLine `json:",omitempty"`
+}
+
+// SaidLine is one line of an Account. Code is verbatim text (a command
+// or a long quote); Action marks what to do.
+type SaidLine struct {
+	Text   string
+	Code   bool `json:",omitempty"`
+	Action bool `json:",omitempty"`
+}
+
+// boundAccount keeps at most maxSaidLines lines, each cut to
+// maxFactLength.
+func boundAccount(a Account) Account {
+	lines := a.Lines[:min(len(a.Lines), maxSaidLines)]
+	a.Lines = make([]SaidLine, len(lines))
+	for i, l := range lines {
+		l.Text = truncateRunes(l.Text, maxFactLength)
+		a.Lines[i] = l
+	}
+	return a
+}
 
 // Detail is what the pipeline keeps on an incident for the dashboard
 // detail page: the composer's headline, the runbook link and captured
@@ -25,6 +58,8 @@ type Detail struct {
 	// Steps are what the last message told the reader to do. Empty
 	// keeps the earlier steps.
 	Steps []FixStep
+	// Said replaces the earlier account when it has lines.
+	Said Account
 	// Evidence and Correlation replace the earlier report when Evidence
 	// is not empty.
 	Evidence    []Section
@@ -64,6 +99,9 @@ func (m *Manager) StoreDetail(id string, d Detail) {
 	if len(d.Steps) > 0 {
 		p.Steps = boundSteps(d.Steps)
 		p.Pending.stepsFor = stepsKey(p)
+	}
+	if len(d.Said.Lines) > 0 {
+		p.Said = boundAccount(d.Said)
 	}
 	if len(d.Evidence) > 0 {
 		p.Evidence, p.Correlation = d.Evidence, d.Correlation

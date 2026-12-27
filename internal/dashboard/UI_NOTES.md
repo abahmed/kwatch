@@ -740,6 +740,18 @@ five lines, computed by the server from the other parts of the same
 response (before they are cut to the size limit), so the page never
 stitches it from twenty fields. Every text is redacted.
 
+**The page never says less than the alert.** `summary.said` is the latest
+announcement line by line (`pipeline.Said` over the composed message), with
+the time it was written. "Why?" shows those lines, "What should I do?" starts
+with its fix and commands; the built-in cause sentence is the fallback for an
+incident without one. Do not reword them in the page. Its redaction is the
+message's (credentials removed, private addresses kept). Counts in it are as
+of its time, so live counts say "now" and what they count ("6 restarts now").
+"What's wrong?" starts with what is broken; who is affected follows, and a
+line that only says kwatch sees no route or Service is not sent.
+`scenarios.TestScenarioIssuePageCarriesTheMessage` holds the page to this
+over every scenario.
+
 | Field | Data |
 |:--|:--|
 | `what` | one plain sentence of what is wrong, the visible symptom first: a Service of the issue with endpoints and none ready ("Deployment api in shop is not serving traffic: Service api has 0 of 3 endpoints ready."), else a failing probe, readiness first ("… is failing its readiness check, so it gets no traffic."; a liveness probe only when the kubelet killed the container for it, not after the container crashed by itself), else the failure family ("keeps crashing (12 restarts)", "is stuck pending: no node can run it (3 pods waiting)", "can't pull its image" …), else the headline. A resolved issue is in the past tense ("was stuck pending."). At most 500 characters |

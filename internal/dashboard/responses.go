@@ -214,6 +214,7 @@ type DetailTruncation struct {
 	SummaryProof int `json:"summaryProof,omitempty"`
 	SummaryTold  int `json:"summaryTold,omitempty"`
 	SummaryNext  int `json:"summaryNext,omitempty"`
+	SummarySaid  int `json:"summarySaid,omitempty"`
 }
 
 // EvidenceSection is what one check read. Status is ok, denied,

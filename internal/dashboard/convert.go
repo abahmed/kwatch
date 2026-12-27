@@ -90,8 +90,8 @@ func buildDetail(p incident.Incident, c detailContext) IncidentDetail {
 func toSteps(in []incident.FixStep) []FixStep {
 	steps := make([]FixStep, 0, len(in))
 	for _, s := range in {
-		steps = append(steps, FixStep{Text: redact.Evidence(s.Text),
-			Command: redact.Evidence(s.Command)})
+		steps = append(steps, FixStep{Text: redact.Credentials(s.Text),
+			Command: redact.Credentials(s.Command)})
 	}
 	return steps
 }

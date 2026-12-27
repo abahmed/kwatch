@@ -151,7 +151,7 @@ func TestBrowserIssuePageIsPlain(t *testing.T) {
 	// quotes the line that names the error.
 	why := text(`document.querySelector(".ds-r-why dd").textContent`)
 	for _, want := range []string{"after the release", "image 1.4 → 1.5",
-		"Unable to resolve service for type", "restarted 95 times"} {
+		"Unable to resolve service for type", "Now: 95 restarts"} {
 		if !strings.Contains(why, want) {
 			t.Errorf("Why? lacks %q: %q", want, why)
 		}

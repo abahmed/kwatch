@@ -21,8 +21,8 @@ func FixSteps(m notification.Message) []incident.FixStep {
 			continue
 		}
 		out = append(out, incident.FixStep{
-			Text:    redact.Evidence(s.Text),
-			Command: redact.Evidence(s.Command),
+			Text:    redact.Credentials(s.Text),
+			Command: redact.Credentials(s.Command),
 		})
 	}
 	return out
