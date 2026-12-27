@@ -55,6 +55,7 @@ func TestBrowserWhatsWrongShowsTheIssueShape(t *testing.T) {
 		    document.documentElement.clientWidth + 1);
 		  dd.querySelector(".sh-groups .rv-b").click();
 		  return [dd.firstElementChild.className,
+		    dd.querySelector(".sh-users").className,
 		    dd.querySelector(".sh-users").textContent,
 		    dd.querySelector(".sh-why").textContent,
 		    dd.querySelector(".sh-groups .rv-b").textContent,
@@ -67,7 +68,7 @@ func TestBrowserWhatsWrongShowsTheIssueShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"sh-users sh-hit\n",
+		"ds-what", "sh-users sh-hit\n",
 		"Users are affected: route shop.example.com → api has 0 of 3",
 		"Grouped because all 3 pods run on node",
 		"Members by group (2)",

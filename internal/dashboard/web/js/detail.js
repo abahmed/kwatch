@@ -238,7 +238,7 @@
      tab; when it only says what the title already says, the question
      says so rather than repeat it. It also carries the objects a
      removed controller left behind, and the issue's shape
-     (incshape.js): whether users are affected first, then why its
+     (incshape.js): whether users are affected, then why its
      members are one issue and what its failing replicas share. */
   function what(root, inc) {
     var short = core(KW.issueHeading(inc), inc), full = heading(inc);
@@ -253,9 +253,9 @@
     // three times.
     if (cut && !said && !addsWords(core(full, inc), core(w, inc) + " " + short)) lead.hidden = true;
     var dd = KW.summaryRow(root, "what", T.ask.what, true);
-    KW.usersLine(dd, inc);
     if (!said) KW.hideMarks(dd.appendChild(KW.el("p", "ds-what")), w);
     else if (!(inc.leftoverObjects > 0)) k8sSays(dd, inc);
+    KW.usersLine(dd, inc);
     KW.leftoverLine(dd, root, inc);
     KW.groupedLine(dd, inc);
     KW.replicaLines(dd, inc);

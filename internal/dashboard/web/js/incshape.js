@@ -1,6 +1,6 @@
 /* kwatch dashboard: the shape of an issue, in "What's wrong?" on the
-   Summary tab. Whether users are affected comes first
-   (summary.users); after the sentence, what ties the members of a
+   Summary tab. Whether users are affected follows what is broken
+   (summary.users); then what ties the members of a
    grouped issue together with the members by group (summary.grouped),
    and what the failing replicas share that the healthy ones do not
    (summary.replicas). Each is drawn only when the server sent it. */
