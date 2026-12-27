@@ -271,3 +271,25 @@ func TestBrowserWeekSaysUnprovenAsConfirmed(t *testing.T) {
 		t.Errorf("tile = %q", got)
 	}
 }
+
+// With nothing to show, the Overview and Activity stay whole at both
+// widths: no week line, no week block, no sideways scroll.
+func TestBrowserEmptyOverviewAndActivity(t *testing.T) {
+	srv := listsServer(t, map[string]any{
+		"/api/overview": map[string]any{"counts": map[string]any{},
+			"lookFirst": []any{}},
+		"/api/activity": map[string]any{"events": []any{}}})
+	for _, w := range []int64{375, 1440} {
+		for _, path := range []string{"/", "/activity"} {
+			tab := pagingTab(t, srv, w, 900, path, "h1")
+			time.Sleep(400 * time.Millisecond)
+			got := evalString(t, tab, `[document.querySelectorAll(
+			  ".ov-weekline, .ov-week:not([hidden]), .ov-rel:not([hidden])").
+			  length, document.documentElement.scrollWidth <= innerWidth,
+			  document.body.textContent.includes("undefined")].join("|")`)
+			if got != "0|true|false" {
+				t.Errorf("%s at %d: %s", path, w, got)
+			}
+		}
+	}
+}
