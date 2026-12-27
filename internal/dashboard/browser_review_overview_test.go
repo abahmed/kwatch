@@ -32,6 +32,8 @@ func TestBrowserOverviewAllClearReleasesFillTheRow(t *testing.T) {
 
 // The first-issues list never cuts a title line, leaves no hole above
 // its footer and says how many issues there are while it scrolls.
+// It holds too when the rows grow after the first fit, as they do when a
+// font arrives late.
 func TestBrowserOverviewFirstListCutsNoTitle(t *testing.T) {
 	for _, c := range []struct {
 		w    int64
@@ -41,7 +43,27 @@ func TestBrowserOverviewFirstListCutsNoTitle(t *testing.T) {
 			"/api/overview": fillAnswer(7, c.rels)})
 		tab := pagingTab(t, srv, c.w, 900, "/", ".ov-look")
 		time.Sleep(400 * time.Millisecond)
-		got := evalString(t, tab, `(() => {
+		got := evalString(t, tab, firstListState)
+		if got != "whole|true|true" {
+			t.Errorf("%d wide, %d releases: %s", c.w, c.rels, got)
+		}
+		evalString(t, tab, `(() => {
+		  document.querySelector(".ov-look").style.fontSize = "21px";
+		  document.querySelectorAll(".ov-look li").forEach((li) => {
+		    li.style.paddingTop = "19px"; });
+		  return "";
+		})()`)
+		time.Sleep(400 * time.Millisecond)
+		if got := evalString(t, tab, firstListState); got != "whole|true|true" {
+			t.Errorf("%d wide, %d releases, grown rows: %s", c.w, c.rels, got)
+		}
+	}
+}
+
+// firstListState says whether a title is cut at the lower edge of the
+// first-issues list, whether its footer follows it, and whether the
+// footer tells how many issues there are while the list scrolls.
+const firstListState = `(() => {
 		  const box = document.querySelector(".ov-look-scroll");
 		  const bottom = box.getBoundingClientRect().bottom;
 		  const cut = [...box.querySelectorAll(".ov-title")].some((t) => {
@@ -55,12 +77,7 @@ func TestBrowserOverviewFirstListCutsNoTitle(t *testing.T) {
 		    box.scrollHeight > box.clientHeight + 1 ?
 		      end.textContent.startsWith("7 issues") : !end.hidden,
 		  ].join("|");
-		})()`)
-		if got != "whole|true|true" {
-			t.Errorf("%d wide, %d releases: %s", c.w, c.rels, got)
-		}
-	}
-}
+		})()`
 
 // With no alert channel nothing says anyone was alerted or told.
 func TestBrowserNoChannelClaimsNoAlert(t *testing.T) {
