@@ -51,7 +51,8 @@ deploy/crd.yaml yourself. Set crd.install=false to silence this note.
 {{- $cfg := default dict .Values.config }}
 {{- $probes := default dict $cfg.activeProbeMonitor }}
 {{- $app := default dict $cfg.app }}
-{{- if and $np.enabled (not $np.allowProbeEgressAll) (or $probes.enabled $app.proxyURL) }}
+{{- $proxyClosed := and $app.proxyURL (or (not $np.allowDefaults) (not (include "kwatch.proxyPort" .))) }}
+{{- if and $np.enabled (not $np.allowProbeEgressAll) (or $probes.enabled $proxyClosed) }}
 
 WARNING: networkPolicy.enabled=true limits egress to DNS, the API server
 ports, the kubelet, the DNS metrics port and pods in the cluster, but your
@@ -59,8 +60,8 @@ configuration may make kwatch dial other addresses outside the cluster:
 {{- if $probes.enabled }}
   - activeProbeMonitor targets (http, tcp, dns{{ if $probes.autoServices }}, autoServices{{ end }}{{ if $probes.autoDependencies }}, autoDependencies{{ end }}) are blocked and report as down.
 {{- end }}
-{{- if $app.proxyURL }}
-  - app.proxyURL: the proxy's port is not open.
+{{- if $proxyClosed }}
+  - app.proxyURL: the chart did not open the proxy's port.
 {{- end }}
 Open them with networkPolicy.extraEgressPorts or networkPolicy.egress, or set
 networkPolicy.allowProbeEgressAll=true. Alert providers or heartbeat URLs on a

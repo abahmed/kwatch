@@ -469,3 +469,21 @@ kwatch.dev/replica-of: {{ .Release.Name }}
 app.kubernetes.io/name: {{ include "kwatch.name" . }}-standby
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{/*
+The proxy's TCP port, for the egress rule: networkPolicy.proxyPort, else the
+one in config.app.proxyURL. Empty without a proxy, and when the URL is a
+${...} reference, whose port the chart cannot read.
+*/}}
+{{- define "kwatch.proxyPort" -}}
+{{- $url := dig "app" "proxyURL" "" (default dict .Values.config) | toString | lower }}
+{{- $defaults := dict "http" "80" "https" "443" "socks5" "1080" "socks5h" "1080" }}
+{{- if .Values.networkPolicy.proxyPort }}
+{{- .Values.networkPolicy.proxyPort | int }}
+{{- else if regexMatch "^(https?|socks5h?)://[^$/?#]+" $url }}
+{{- $scheme := regexFind "^[a-z0-9]+" $url }}
+{{- $host := regexReplaceAll "^[a-z0-9]+://([^/?#]+).*$" $url "${1}" }}
+{{- $port := regexFind ":[0-9]+$" $host | trimPrefix ":" }}
+{{- $port | default (get $defaults $scheme) }}
+{{- end }}
+{{- end }}

@@ -1187,6 +1187,11 @@
           "default": [],
           "description": "NetworkPolicy peers (namespaceSelector, podSelector or ipBlock) allowed to reach the health port besides the release namespace, such as a Prometheus namespace"
         },
+        "proxyPort": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
         "extraEgressPorts": {
           "type": "array",
           "items": {

@@ -961,8 +961,9 @@ inventory, so it adds no API requests.
 
 > ⚠️ **Outbound NetworkPolicy.** The chart's default egress policy opens
 > every port to pods in the cluster, so in-cluster receivers and probe targets
-> work as is. Probes, `autoServices`, `autoDependencies`, `app.proxyURL` and
-> providers on an address outside the cluster and a port other than 443 make
+> work as is, and it opens the port in `app.proxyURL` (not of a `${file:}`
+> reference: set `networkPolicy.proxyPort` for that). Probes, `autoServices`,
+> `autoDependencies` and providers on an address outside the cluster and a port other than 443 make
 > kwatch dial addresses the default policy does not open. With
 > `networkPolicy.enabled=true` they fail until you open them
 > (`networkPolicy.extraEgressPorts`, `networkPolicy.egress`, or
