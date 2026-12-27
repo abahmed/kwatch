@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -35,9 +36,15 @@ func linkReleaseIssues(
 	for i := range sum.Wrong {
 		w := &sum.Wrong[i]
 		if p, ok := releaseIssue(*w, items); ok {
+			p = replacedBy(p, items)
 			item := toListItemWith(p, red)
 			w.Issue = &SimilarRef{ID: item.ID, Title: item.Title,
 				State: item.State}
+			// Folded into an issue kwatch no longer holds: nothing
+			// says it recovered.
+			if p.SupersededBy != "" {
+				w.Issue.State = ""
+			}
 		}
 	}
 }
@@ -67,6 +74,24 @@ func releaseIssue(
 		}
 	}
 	return best, found
+}
+
+// replacedBy follows p to the issue that took its failures over: a
+// folded issue closes without having recovered. p itself when it was
+// not folded, or the last one still held.
+func replacedBy(
+	p incident.Incident, items []incident.Incident,
+) incident.Incident {
+	for range items {
+		i := slices.IndexFunc(items, func(o incident.Incident) bool {
+			return o.ID == p.SupersededBy
+		})
+		if p.SupersededBy == "" || i < 0 {
+			break
+		}
+		p = items[i]
+	}
+	return p
 }
 
 // onWorkload reports an issue whose root is w's workload.

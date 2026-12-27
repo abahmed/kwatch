@@ -50,3 +50,31 @@ func TestLinkReleaseIssuesFindsResolvedAndUnlinkedIssues(t *testing.T) {
 			sum.MatchMinutes)
 	}
 }
+
+// An issue folded into another is not "resolved": the release names the
+// one that took its failures over, or no state when that one is gone.
+func TestLinkReleaseIssuesFollowsAFoldedIssue(t *testing.T) {
+	at := testEpoch.Add(-time.Hour)
+	root := inventory.CoreID(kube.KindDeployment, "demo", "orders")
+	folded := incident.Incident{ID: "a", Tier: incident.Notify,
+		State: incident.Resolved, Opened: at.Add(time.Minute),
+		Root: root, SupersededBy: "b"}
+	open := incident.Incident{ID: "b", Tier: incident.Notify,
+		State: incident.Open, Opened: at.Add(2 * time.Minute)}
+	wrong := WrongRelease{Kind: "deployment", Namespace: "demo",
+		Name: "orders", At: at}
+	for _, c := range []struct {
+		items []incident.Incident
+		want  string
+	}{
+		{[]incident.Incident{folded, open}, "b/open"},
+		{[]incident.Incident{folded}, "a/"},
+	} {
+		sum := &ReleaseSummary{Wrong: []WrongRelease{wrong}}
+		linkReleaseIssues(sum, c.items, nil)
+		got := sum.Wrong[0].Issue
+		if got == nil || got.ID+"/"+got.State != c.want {
+			t.Errorf("issue = %+v, want %s", got, c.want)
+		}
+	}
+}
