@@ -152,7 +152,6 @@ func (f followed) widen(area Area) Area {
 	}
 	area.Failures = f.join(area.Failures)
 	area.Unexplained = f.join(area.Unexplained)
-	area.Withheld = f.join(area.Withheld)
 	area.ChangeRefuted = f.join(area.ChangeRefuted)
 	area.Causes = f.joinCauses(area.Causes)
 	area.Held = f.joinCauses(area.Held)

@@ -192,7 +192,6 @@ func (s *Server) statusHandler(w http.ResponseWriter, r *http.Request) {
 	last := s.lastScan()
 	writeJSON(w, r, StatusResponse{
 		Version:            version.Short(),
-		Edition:            s.opts.Edition,
 		LastScan:           last,
 		LastScanLate:       !last.IsZero() && s.now.Now().Sub(last) > scanLate,
 		KwatchNamespace:    s.opts.Self.Namespace,

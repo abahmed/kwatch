@@ -61,14 +61,14 @@ func runCommand(
 	if len(args) > 0 {
 		switch args[0] {
 		case "version":
-			return runVersion(args[1:], out, errOut, now)
+			return runVersion(args[1:], out, errOut)
 		case "lint":
 			strict, check, ok := parseLintArgs(args[1:])
 			if !ok {
 				return usageError(errOut, "lint",
 					"[--strict] [--check]", args[1:])
 			}
-			return runLint(strict, check, now, out, errOut)
+			return runLint(strict, check, out, errOut)
 		case "license":
 			return runLicense(args[1:], out, errOut)
 		case "test-alert":
@@ -76,8 +76,7 @@ func runCommand(
 		case "redact":
 			return runRedact(args[1:], os.Stdin, out, errOut)
 		case "replay-export":
-			return runReplayExport(args[1:], out, errOut, now,
-				replayExportAllowed(now))
+			return runReplayExport(args[1:], out, errOut, now)
 		default:
 			// A typo must not silently start a full monitoring instance.
 			if _, err := fmt.Fprintf(
@@ -122,9 +121,7 @@ func usageError(errOut io.Writer, command, usage string, args []string) int {
 	return 2
 }
 
-func runVersion(
-	args []string, out, errOut io.Writer, now func() time.Time,
-) int {
+func runVersion(args []string, out, errOut io.Writer) int {
 	asJSON := false
 	switch {
 	case len(args) == 0:
@@ -143,8 +140,7 @@ func runVersion(
 		}
 		return 0
 	}
-	data, err := version.JSONWithEdition(string(
-		app.EffectiveEntitlements(app.StatePath(), now()).Edition()))
+	data, err := version.JSON()
 	if err != nil {
 		if _, writeErr := fmt.Fprintf(
 			errOut, "could not encode version: %v\n", err,
@@ -157,29 +153,4 @@ func runVersion(
 		return 1
 	}
 	return 0
-}
-
-// replayExportAllowed returns the check of whether the installation whose
-// state file is at statePath runs an edition that includes the flight
-// recorder. The command is a second process, so the edition comes from the
-// state the running kwatch left, not from this process. The lease grace is
-// judged at now().
-func replayExportAllowed(now func() time.Time) func(string) bool {
-	return func(statePath string) bool {
-		return app.EffectiveEntitlements(statePath, now()).
-			Has(app.FlightRecorder)
-	}
-}
-
-// currentEdition reads, once, the edition of this installation from the
-// default state file, as of now(). A command that asks edition questions
-// calls it once and passes the result down: each read copies the file.
-func currentEdition(now func() time.Time) app.CLIEdition {
-	return app.NewCLIEdition(app.StatePath(), now())
-}
-
-// proRequired is the answer of a command that needs kwatch Pro.
-func proRequired(errOut io.Writer, command string) int {
-	_, _ = fmt.Fprintf(errOut, "%s is a kwatch Pro feature\n", command)
-	return 1
 }

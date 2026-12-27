@@ -65,14 +65,14 @@ func TestStartupReportsMovedPodAsNodeDisruption(t *testing.T) {
 	t.Setenv("POD_NAME", "kwatch-5d8f-fghij")
 	t.Setenv("NODE_NAME", "worker-b")
 	store := &sessionStore{
-		testStateStore: testStateStore{version: "dev", clusterID: "c"},
+		testStateStore: testStateStore{version: "dev"},
 		session: runtimeSession{SessionID: "old",
 			PodName: "kwatch-5d8f-abcde", NodeName: "worker-a",
 			EndedAt: now.Add(-time.Minute), EndReason: "graceful_shutdown"},
 	}
 	sm := newStartupManager(store, true,
 		clock.Func(func() time.Time { return now }))
-	_, err := sm.Start(context.Background())
+	err := sm.Start(context.Background())
 	require.NoError(t, err)
 	require.NotNil(t, sm.lastStop)
 	assert.Equal(t, "node_disruption", sm.lastStop.Reason)

@@ -46,7 +46,7 @@ func TestManagerLogsSyncOutcomeChangesOnly(t *testing.T) {
 	if strings.Count(first, "license confirmed") != 1 {
 		t.Fatalf("want one confirmation line, got:\n%s", first)
 	}
-	for _, want := range []string{`lid="lic_…`, `plan="Pro"`,
+	for _, want := range []string{`lid="lic_…`,
 		"licenseExpires=", "leaseExpires="} {
 		if !strings.Contains(first, want) {
 			t.Fatalf("confirmation lacks %s:\n%s", want, first)
@@ -71,9 +71,9 @@ func TestManagerLogsSyncOutcomeChangesOnly(t *testing.T) {
 	}
 }
 
-// A key that cannot run Pro is a warning at startup and again only when
-// the reason changes; running Pro clears it. The key is never logged.
-func TestManagerWarnsOnceWhenTheKeyCannotRunPro(t *testing.T) {
+// A key that cannot be used is a warning at startup and again only when
+// the reason changes; watching again clears it. The key is never logged.
+func TestManagerWarnsOnceWhenTheKeyCannotBeUsed(t *testing.T) {
 	out := captureKlog(t)
 	h := newHarness(t)
 	bad := "KW1-" + "garbage.garbage"
@@ -85,7 +85,7 @@ func TestManagerWarnsOnceWhenTheKeyCannotRunPro(t *testing.T) {
 	}
 	klog.Flush()
 	got := out.String()
-	if n := strings.Count(got, "cannot run kwatch Pro"); n != 1 {
+	if n := strings.Count(got, "not watching this cluster"); n != 1 {
 		t.Fatalf("warnings = %d, want 1:\n%s", n, got)
 	}
 	if !strings.HasPrefix(got, "W") || !strings.Contains(got, "state=invalid") ||

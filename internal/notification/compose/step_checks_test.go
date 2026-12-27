@@ -17,7 +17,7 @@ import (
 
 // TestStepChecksCoverReadOnlySteps reads every notification.Step literal
 // compose writes and fails when one with a command and without
-// Mutating: true has no covering check: Pro would show a read-only
+// Mutating: true has no covering check: a message would show a read-only
 // command kwatch never runs for the reader.
 func TestStepChecksCoverReadOnlySteps(t *testing.T) {
 	files, err := filepath.Glob("*.go")

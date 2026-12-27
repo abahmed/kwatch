@@ -24,25 +24,23 @@ func returnedAfter(gap time.Duration, fixWhat string) incident.Decision {
 
 func TestWriteFailingAgainSaysWhetherTheRecoveryHeld(t *testing.T) {
 	tests := []struct {
-		name      string
-		gap       time.Duration
-		fixWhat   string
-		community bool
-		want      string
+		name    string
+		gap     time.Duration
+		fixWhat string
+		want    string
 	}{
 		{"back inside the window", 12 * time.Minute,
-			"deploy of commit f00d12 to api", false,
+			"deploy of commit f00d12 to api",
 			"is failing again 12 minutes after it recovered. The deploy " +
 				"of commit f00d12 to api did not hold."},
-		{"no recorded change", 12 * time.Minute, "", false,
+		{"no recorded change", 12 * time.Minute, "",
 			"is failing again 12 minutes after it recovered."},
-		{"back after the window", 45 * time.Minute, "rollback", false, ""},
-		{"community", 12 * time.Minute, "rollback", true, ""},
+		{"back after the window", 45 * time.Minute, "rollback", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := returnedAfter(tt.gap, tt.fixWhat)
-			msg := Writer{Community: tt.community}.Write(d,
+			msg := Writer{}.Write(d,
 				writerNow.Add(time.Minute))
 			if tt.want == "" {
 				assert.NotContains(t, msg.Note, "after it recovered")

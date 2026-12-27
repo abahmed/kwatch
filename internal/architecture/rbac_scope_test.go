@@ -98,22 +98,10 @@ func TestHelmWatchSecretsFalseGrantsNoSecretAccess(t *testing.T) {
 	}
 }
 
-// Without Secret watching and without a license key the only Secret
-// permission left is the digest key Secret's.
-func TestKeylessHelmWithoutSecretWatchingGrantsNoSecretAccess(t *testing.T) {
-	for name, documents := range rbacManifests(t, "watch.secrets=false") {
-		for g := range manifestGrants(t, documents, "kwatch") {
-			if g.resource == "secrets" && !digestGrant(g, "kwatch") {
-				t.Errorf("%s: unexpected Secret grant %+v", name, g)
-			}
-		}
-	}
-}
-
-// With a license key and without Secret watching, the only Secret
-// permissions left are those on kwatch's own three Secrets: the license
-// instance, the digest key and the state key. Each gets get and update on
-// its name only, and none gets create.
+// Without Secret watching the only Secret permissions left are those on
+// kwatch's own three Secrets: the license instance, the digest key and the
+// state key. Each gets get and update on its name only, and none gets
+// create.
 func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 	want := map[grant]bool{
 		{"kwatch", "", "secrets", "", "get", licenseInstanceSecret}:    true,
@@ -185,10 +173,9 @@ func hasEnv(
 	return false
 }
 
-// A Community install has no license key, so the chart renders neither the
-// license Role nor the instance Secret it reads; any way of configuring a
-// key renders both, and the Role covers what the audit checks for it.
-func TestHelmRendersTheLicenseRoleOnlyWithAKey(t *testing.T) {
+// The license Role and the instance Secret it covers are in every
+// render, and the Role grants what the audit checks for it.
+func TestHelmRendersTheLicenseRole(t *testing.T) {
 	hasRole := func(docs []unstructured.Unstructured) bool {
 		for _, doc := range docs {
 			if doc.GetKind() == "Role" &&
@@ -206,11 +193,6 @@ func TestHelmRendersTheLicenseRoleOnlyWithAKey(t *testing.T) {
 			}
 		}
 		return false
-	}
-	none := renderHelm(t, "../../deploy/chart", "--namespace", "kwatch")
-	if hasRole(none) || hasSecret(none) {
-		t.Error("a keyless install must not render the license Role " +
-			"or the instance Secret")
 	}
 	for _, set := range []string{
 		"license.key=KW1-x", "license.existingSecret=mine",

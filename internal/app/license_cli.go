@@ -89,7 +89,8 @@ func (c licenseCLI) status(out, errOut io.Writer) int {
 	key := cfg.License.Key
 	if key == "" {
 		_, _ = fmt.Fprintln(out,
-			"No license key is configured: kwatch runs the Community edition.")
+			"No license key is configured: kwatch does not watch this "+
+				"cluster.")
 		return 0
 	}
 	verifier := c.verifier
@@ -99,7 +100,7 @@ func (c licenseCLI) status(out, errOut io.Writer) int {
 	now := c.now()
 	_, _ = fmt.Fprintf(out, "Key:     %s\n", maskKey(key))
 	parsed, parseErr := license.ParseKey(key)
-	verified, verifyErr := verifier.VerifyKey(key, now)
+	_, verifyErr := verifier.VerifyKey(key, now)
 	switch {
 	case parseErr != nil:
 		_, _ = fmt.Fprintf(out, "State:   invalid (%v)\n", parseErr)
@@ -113,7 +114,6 @@ func (c licenseCLI) status(out, errOut io.Writer) int {
 		_, _ = fmt.Fprintln(out, "State:   valid key (activation is not "+
 			"checked here)")
 	}
-	_, _ = fmt.Fprintf(out, "Plan:    %s\n", planLabel(verified.Plan))
 	_, _ = fmt.Fprintf(out, "License: %s\n", license.MaskLID(parsed.LID))
 	expires := parsed.ExpiresAt()
 	days := int(expires.Sub(now) / (24 * time.Hour))

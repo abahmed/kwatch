@@ -33,7 +33,7 @@ type LeaseStore interface {
 
 // Config configures a Manager.
 type Config struct {
-	// Key is the license key; empty means community mode with no network use.
+	// Key is the license key; empty means no monitoring and no network use.
 	Key string
 	// Verifier defaults to DefaultVerifier.
 	Verifier      *Verifier
@@ -69,8 +69,18 @@ type Config struct {
 	// so a valid license is Active when Start returns. Zero keeps Start
 	// non-blocking.
 	InitialSyncTimeout time.Duration
+	// Loaded, when set, gets the status the cached state gives, before
+	// Start contacts the server.
+	Loaded func(Status)
 	// Now defaults to time.Now.
 	Now func() time.Time
+	// ClockAnchor is an earlier reading of Now, from the process start:
+	// licensing time runs on from it by the monotonic clock, so a wall
+	// clock that jumps while kwatch runs cannot end a lease. Zero uses
+	// the first reading.
+	ClockAnchor time.Time
+	// Monotonic replaces the monotonic clock; tests only.
+	Monotonic func() time.Duration
 	// Sleep waits for d or until ctx is done (returning ctx.Err()). Defaults
 	// to a timer; tests inject a fake.
 	Sleep func(ctx context.Context, d time.Duration) error
@@ -90,7 +100,7 @@ type Manager struct {
 	mu       sync.Mutex
 	lease    string
 	clock    ClockGuard
-	verdict  Verdict
+	refusal  RefusalRecord
 	priv     ed25519.PrivateKey
 	pub      string
 	lastUID  string // fallback for Status only when the live read fails
@@ -104,7 +114,7 @@ type Manager struct {
 	synced string
 	// warned is the state and reason last logged by warnUnusableLocked.
 	warned   string
-	anchor   time.Time // first local reading, for the monotonic cross-check
+	timeline timeline
 	savedMax time.Time // MaxSeen as last written to the LeaseStore
 
 	// offset is server time minus local time from the last response,
@@ -115,9 +125,9 @@ type Manager struct {
 	// when the last check was not limited.
 	rateUntil time.Time
 
-	conflictSince time.Time // start of the current conflict streak
-	moveHandled   time.Time // newest move request already answered
-	movedAt       time.Time // last move here; later releases only count
+	refusedSince time.Time // start of the current streak of refusals
+	moveHandled  time.Time // newest move request already answered
+	movedAt      time.Time // last move here; later releases only count
 
 	// reported is the kwatch version the server last accepted; known is
 	// false when the LeaseStore keeps none or it could not be read.
@@ -166,7 +176,7 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 
 // Start loads cached state synchronously and, when a key is configured,
 // launches the activation and renewal loop; it returns immediately. With an
-// empty key the state is community and no network call is ever made.
+// empty key the state is no_key and no network call is ever made.
 func (m *Manager) Start(ctx context.Context) {
 	if m.cfg.Key == "" {
 		m.refresh(ctx)
@@ -174,6 +184,9 @@ func (m *Manager) Start(ctx context.Context) {
 		return
 	}
 	m.guard("load", func() { m.init(ctx) })
+	if m.cfg.Loaded != nil {
+		m.cfg.Loaded(m.lastStatus())
+	}
 	if m.cfg.InitialSyncTimeout > 0 {
 		delay := m.guardedDelay(func() time.Duration {
 			return m.firstSync(ctx)
@@ -217,6 +230,7 @@ func (m *Manager) init(ctx context.Context) {
 				m.clock.Observe(t)
 			}
 			m.loadReportedLocked()
+			m.loadRefusalLocked()
 			m.mu.Unlock()
 		}
 	}
@@ -260,11 +274,10 @@ func (m *Manager) liveUID(ctx context.Context) (string, error) {
 // live kube-system UID read (a failed read falls back to the last good one).
 func (m *Manager) Status() Status { return m.refresh(context.Background()) }
 
-// refresh recomputes the status and notifies subscribers if State or Plan
-// changed.
+// refresh recomputes the status and notifies subscribers if State changed.
 func (m *Manager) refresh(ctx context.Context) Status {
 	if m.cfg.Key == "" {
-		st := Status{State: StateCommunity}
+		st := Evaluate(Inputs{Now: m.cfg.Now()})
 		m.publish(st)
 		return st
 	}
@@ -276,7 +289,7 @@ func (m *Manager) refresh(ctx context.Context) Status {
 	} else {
 		m.lastUID = uid
 	}
-	now := m.cfg.Now()
+	now := m.nowLocked()
 	m.observeLocalLocked(now)
 	if uid == "" {
 		// No cluster identity yet: never guess one. Pending until the
@@ -294,9 +307,12 @@ func (m *Manager) refresh(ctx context.Context) Status {
 			LID: m.lid, ClusterUUID: m.clusterUUID(uid),
 			ClusterProof: ClusterProof(uid, m.lid), InstancePub: m.pub,
 		},
-		Now: now, Clock: m.clock, ServerVerdict: m.verdict,
+		Now: now, Clock: m.clock, Refusal: m.refusalLocked(m.clusterUUID(uid)),
 	})
-	st.RateLimitedUntil = m.rateLimitedLocked(now)
+	if st.State == StatePending && m.synced != "" && m.synced != syncOK {
+		st.Reason += "; last answer: " + m.synced
+	}
+	st.RateLimitedUntil = m.rateLimitedLocked(m.cfg.Now())
 	m.publishLocked(st)
 	return st
 }
@@ -309,7 +325,7 @@ func (m *Manager) publish(st Status) {
 
 func (m *Manager) publishLocked(st Status) {
 	m.warnUnusableLocked(st)
-	if m.haveLast && m.last.State == st.State && m.last.Plan == st.Plan {
+	if m.haveLast && m.last.State == st.State {
 		m.last = st
 		return
 	}
@@ -330,7 +346,7 @@ func (m *Manager) publishLocked(st Status) {
 	}
 }
 
-// Subscribe returns a channel that receives the status whenever State or Plan
+// Subscribe returns a channel that receives the status whenever State
 // changes. It holds at most one pending value; a slow reader sees the latest.
 func (m *Manager) Subscribe() <-chan Status {
 	ch := make(chan Status, 1)
@@ -343,7 +359,7 @@ func (m *Manager) Subscribe() <-chan Status {
 func (m *Manager) effective() time.Time {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	now := m.cfg.Now()
+	now := m.nowLocked()
 	m.observeLocalLocked(now)
 	return m.clock.Effective(now)
 }

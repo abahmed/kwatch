@@ -28,8 +28,7 @@ var nodeSetupRules = []Rule{{
 	When: func(v *view, _, effect inventory.EntityID) bool {
 		return noPodAddressText.MatchString(v.failureText(effect))
 	},
-	Says:  "has no free pod address left",
-	About: "a node problem",
+	Says: "has no free pod address left",
 }, {
 	// Pods of several workloads that one node cannot set up, and no other
 	// node fails to: what they have in common is that node's own set-up,
@@ -40,9 +39,8 @@ var nodeSetupRules = []Rule{{
 		Effect: Side{Kind: kube.KindPod, Signal: SignalNodeAgent,
 			Modes: setupEffectModes},
 		Prior: 0.55, MinWorkloads: SharedMinWorkloads},
-	When:  setupFailsOnlyOn,
-	Says:  "cannot set up the pods it is given",
-	About: "a node problem",
+	When: setupFailsOnlyOn,
+	Says: "cannot set up the pods it is given",
 }}
 
 // setupFailsOnlyOn reports a pod its node failed to set up, when it is

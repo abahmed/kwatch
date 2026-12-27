@@ -25,34 +25,29 @@ func loadMounted(t *testing.T, body string) *config.Config {
 	return cfg
 }
 
-func TestOverlayCannotReenablePrivacyOptOuts(t *testing.T) {
-	cfg := loadMounted(t, "telemetry:\n  enabled: false\n"+
-		"upgrader:\n  disableUpdateCheck: true\n")
+func TestOverlayCannotReenableTheUpdateCheck(t *testing.T) {
+	cfg := loadMounted(t, "upgrader:\n  disableUpdateCheck: true\n")
 	err := ApplyOverlay(cfg, overlaySpec(map[string]interface{}{
-		"telemetry": map[string]interface{}{"enabled": true},
-		"upgrader":  map[string]interface{}{"disableUpdateCheck": false},
+		"upgrader": map[string]interface{}{"disableUpdateCheck": false},
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Telemetry.Enabled || !cfg.Upgrader.DisableUpdateCheck {
-		t.Fatalf("overlay re-enabled an opt-out: telemetry=%v "+
-			"disableUpdateCheck=%v", cfg.Telemetry.Enabled,
-			cfg.Upgrader.DisableUpdateCheck)
+	if !cfg.Upgrader.DisableUpdateCheck {
+		t.Fatal("overlay re-enabled the update check")
 	}
 }
 
-func TestOverlayCanTurnPrivacyChoicesOff(t *testing.T) {
+func TestOverlayCanTurnTheUpdateCheckOff(t *testing.T) {
 	cfg := loadMounted(t, "{}\n")
 	err := ApplyOverlay(cfg, overlaySpec(map[string]interface{}{
-		"telemetry": map[string]interface{}{"enabled": false},
-		"upgrader":  map[string]interface{}{"disableUpdateCheck": true},
+		"upgrader": map[string]interface{}{"disableUpdateCheck": true},
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Telemetry.Enabled || !cfg.Upgrader.DisableUpdateCheck {
-		t.Fatal("an overlay may tighten the privacy choices")
+	if !cfg.Upgrader.DisableUpdateCheck {
+		t.Fatal("an overlay may turn the update check off")
 	}
 }
 

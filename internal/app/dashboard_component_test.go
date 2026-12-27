@@ -149,3 +149,31 @@ func TestEmptyEnvironmentCredentialsAreNotRetried(t *testing.T) {
 	_, shown := statuses[dashboardCredentialsComponent]
 	require.False(t, shown)
 }
+
+// A kwatch without a license closes the dashboard port and keeps it
+// closed. That is no failure, so /health does not show the dashboard.
+func TestDashboardOfAnUnlicensedKwatchStaysClosed(t *testing.T) {
+	holder, err := net.Listen("tcp", ":0")
+	require.NoError(t, err)
+	port := holder.Addr().(*net.TCPAddr).Port
+	require.NoError(t, holder.Close())
+	dash := dashboard.NewServer(
+		dashboard.Options{Token: "tok", Port: port}, clock.RealClock{})
+	deps, start := dashboardDeps(t, dash)
+	open := func() bool {
+		conn, err := net.Dial("tcp",
+			net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+		if err != nil {
+			return false
+		}
+		return conn.Close() == nil
+	}
+	start()
+	require.Eventually(t, open, 15*time.Second, 10*time.Millisecond)
+
+	closeDashboard(deps)
+
+	require.Never(t, open, 1500*time.Millisecond, 20*time.Millisecond)
+	require.NotContains(t, deps.healthServer.ComponentStatuses(),
+		dashboardComponent)
+}

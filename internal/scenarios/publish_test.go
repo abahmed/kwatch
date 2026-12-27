@@ -158,11 +158,9 @@ func firstMessage0(t testing.TB, r replay.Result) notification.Message {
 
 func buildSamples(t *testing.T, meta publishMeta) sampleDoc {
 	t.Helper()
-	_, _, pro := replayScenario(t, labelledDir, sampleScenario)
-	community := replayCommunity(t, sampleScenario)
+	_, _, first := replayScenario(t, labelledDir, sampleScenario)
 	return sampleDoc{publishMeta: meta, Alerts: []sampleAlert{
-		sampleOf("community", firstMessage0(t, community)),
-		sampleOf("pro", firstMessage0(t, pro)),
+		sampleOf("pro", firstMessage0(t, first)),
 	}}
 }
 

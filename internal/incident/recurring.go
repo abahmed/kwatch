@@ -64,7 +64,7 @@ func (m *Manager) returnHold(p *Incident) time.Duration {
 // held page, an incident already at the digest tier or one whose tier
 // an override fixes is left as it is.
 func (m *Manager) markRecurring(p *Incident, now time.Time) {
-	if m.cfg.NoFlapping || p.Delivery.recurring ||
+	if p.Delivery.recurring ||
 		p.RepeatCount < m.cfg.FlapCycles || p.Tier != Notify ||
 		p.Delivery.PageHeld() || m.override.apply(p, Digest) != Digest {
 		return

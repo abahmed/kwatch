@@ -7,7 +7,7 @@ import (
 )
 
 // DashboardAuth configures who may sign in to the dashboard besides the
-// shared password and the API bearer token. Pro only; everything here
+// shared password and the API bearer token. Read-only; everything here
 // is off by default, and with none of it set the password and token
 // behave as before.
 type DashboardAuth struct {

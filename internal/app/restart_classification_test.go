@@ -113,14 +113,14 @@ func (s *sessionStore) SaveRuntimeSession(
 func TestStartupPersistsAndClosesRuntimeSession(t *testing.T) {
 	now := time.Date(2026, 9, 23, 12, 0, 0, 0, time.UTC)
 	store := &sessionStore{testStateStore: testStateStore{
-		version: "dev", clusterID: "cluster-1",
+		version: "dev",
 	}}
 	manager := newStartupManagerWithRuntime(
 		store, config.RuntimeConfigFor(&config.Config{}),
 		clock.RealClock{},
 	)
 	manager.now = func() time.Time { return now }
-	if _, err := manager.Start(context.Background()); err != nil {
+	if err := manager.Start(context.Background()); err != nil {
 		t.Fatalf("Start() error = %v", err)
 	}
 	if store.session.SessionID == "" {

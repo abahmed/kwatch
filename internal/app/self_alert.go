@@ -77,7 +77,7 @@ type selfAlerter struct {
 	store   selfAlertStore
 	now     func() time.Time
 	cluster string
-	// updates allows edits of an open message (threads, Pro); without
+	// updates allows edits of an open message (threads); without
 	// them only the opening and the close are sent.
 	updates bool
 	started time.Time

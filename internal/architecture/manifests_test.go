@@ -161,7 +161,8 @@ func renderHelm(
 	args ...string,
 ) []unstructured.Unstructured {
 	t.Helper()
-	commandArgs := []string{"template", "architecture", chart}
+	commandArgs := []string{"template", "architecture", chart,
+		"--set", "license.instanceSecret=true"}
 	commandArgs = append(commandArgs, args...)
 	output, err := exec.Command("helm", commandArgs...).CombinedOutput()
 	if err != nil {

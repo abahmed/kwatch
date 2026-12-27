@@ -2,7 +2,7 @@ package compose
 
 import "github.com/abahmed/kwatch/internal/rootcause/explain"
 
-// Wording and category of the rows that blame a node with no room for a
+// Wording of the rows that blame a node with no room for a
 // pod, a headless Service that hides peers, a release no node can take
 // and a cordoned node.
 func init() {
@@ -27,15 +27,5 @@ func init() {
 		},
 	} {
 		causeWords[rule] = w
-	}
-	for rule, c := range map[string]string{
-		"node-refuses-pods":                categoryNode,
-		"headless-hides-not-ready-peers":   categoryDependency,
-		"rollout-unschedulable":            categoryRollout,
-		"scheduler-names-spread":           categoryScheduling,
-		"scheduler-names-cordoned-node":    categoryScheduling,
-		explain.RuleSchedulerNamesDownNode: categoryNode,
-	} {
-		causeCategories[rule] = c
 	}
 }

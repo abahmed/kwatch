@@ -21,10 +21,9 @@ import (
 // startup session independent of the full storage manager and makes the
 // lifecycle state flow explicit.
 type startupStateStore interface {
-	EnsureClusterID(context.Context) (string, error)
 	IsFirstRun(context.Context) (bool, error)
 	GetStoredVersion(context.Context) (string, error)
-	MarkAsInitialized(context.Context, string, string) error
+	MarkAsInitialized(context.Context, string) error
 	GetLastSeen(context.Context) (time.Time, error)
 	SetLastSeen(context.Context, time.Time) error
 }
@@ -78,11 +77,9 @@ type startupManager struct {
 	// stateReset records that the state file was replaced at open, so
 	// the startup message can say why old problems are announced again.
 	stateReset bool
-	// gapReport is true when the edition sends the gap report after the
+	// gapReport is true when the gap report is sent after the
 	// sources sync: the startup message then leaves the gap to it.
 	gapReport bool
-	// hideProHints drops the Pro sentence from the Community message.
-	hideProHints bool
 	// gapEnd is when the gap was measured; zero without a gap.
 	gapEnd time.Time
 	// gapSent makes the gap message one-shot: a restarted pipeline
@@ -104,14 +101,6 @@ type startupManager struct {
 	// when the pipeline last stopped (noteStop), at stopSeenAt.
 	stopSeen   *stopFacts
 	stopSeenAt time.Time
-}
-
-// startupResult is what application composition needs from the startup
-// decision: the cluster identity and the running version. Whether and
-// what to announce stays with the startup manager (StartupMessage).
-type startupResult struct {
-	ClusterID      string
-	CurrentVersion string
 }
 
 // newStartupManagerWithRuntime constructs startup from the immutable runtime
@@ -187,24 +176,19 @@ func (s *startupManager) decideAnnouncement(
 // Start loads and records startup state, returning the decision needed by the
 // application lifecycle. State needed to fence a new active generation is
 // fail-closed: an API or RBAC error must not look like a first run.
-func (s *startupManager) Start(ctx context.Context) (startupResult, error) {
-	clusterID, err := s.persistenceManager.EnsureClusterID(ctx)
-	if err != nil {
-		return startupResult{}, fmt.Errorf("load cluster ID: %w", err)
-	}
-
+func (s *startupManager) Start(ctx context.Context) error {
 	if reporter, ok := s.persistenceManager.(storeResetReporter); ok {
 		s.stateReset = reporter.StoreWasReset()
 	}
 	isFirstRun, err := s.persistenceManager.IsFirstRun(ctx)
 	if err != nil {
-		return startupResult{}, fmt.Errorf("load startup state: %w", err)
+		return fmt.Errorf("load startup state: %w", err)
 	}
 
 	s.currentVersion = version.Short()
 	storedVersion, err := s.persistenceManager.GetStoredVersion(ctx)
 	if err != nil {
-		return startupResult{}, fmt.Errorf("load stored version: %w", err)
+		return fmt.Errorf("load stored version: %w", err)
 	}
 	isUpgrade := storedVersion != "" && storedVersion != s.currentVersion
 
@@ -214,27 +198,24 @@ func (s *startupManager) Start(ctx context.Context) (startupResult, error) {
 	// "no alerts because nothing was looking".
 	s.downtime, err = s.measureDowntime(ctx)
 	if err != nil {
-		return startupResult{}, fmt.Errorf("load monitoring gap: %w", err)
+		return fmt.Errorf("load monitoring gap: %w", err)
 	}
 	if err := s.loadRuntimeSession(ctx); err != nil {
-		return startupResult{}, fmt.Errorf("load runtime session: %w", err)
+		return fmt.Errorf("load runtime session: %w", err)
 	}
 
 	if err := s.decideAnnouncement(ctx, isFirstRun, isUpgrade); err != nil {
-		return startupResult{}, err
+		return err
 	}
 
 	if err := s.persistenceManager.MarkAsInitialized(
 		ctx,
-		clusterID,
 		s.currentVersion,
 	); err != nil {
-		return startupResult{}, fmt.Errorf("persist startup state: %w", err)
+		return fmt.Errorf("persist startup state: %w", err)
 	}
 
-	return startupResult{
-		ClusterID: clusterID, CurrentVersion: s.currentVersion,
-	}, nil
+	return nil
 }
 
 func (s *startupManager) loadRuntimeSession(ctx context.Context) error {

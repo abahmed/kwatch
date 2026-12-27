@@ -32,6 +32,7 @@ const (
 	stateLicenseLease    = "license.lease"
 	stateLicenseClock    = "license.clock"
 	stateLicenseNotified = "license.notified"
+	stateLicenseRefusal  = "license.refusal"
 	// stateLicenseVersion is the kwatch version last reported to the
 	// license server, so an upgrade renews at once.
 	stateLicenseVersion = "license.reported_version"

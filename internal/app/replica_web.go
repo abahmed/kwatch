@@ -28,6 +28,9 @@ func (r *replicas) web(deps *serverDeps) replica.Session {
 	return replica.WebSession(func(service string) http.Handler {
 		switch service {
 		case webDashboard:
+			if deps.dashboardOff.Load() {
+				return nil
+			}
 			return dashboard
 		case webAlertmanager:
 			if h := r.alerts.Load(); h != nil {

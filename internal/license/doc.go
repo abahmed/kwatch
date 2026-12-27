@@ -1,4 +1,4 @@
-// Package license verifies kwatch Pro license keys and activation leases
+// Package license verifies kwatch license keys and activation leases
 // offline.
 //
 // A license key (KW1-...) and a lease (KWL1-...) are both Ed25519-signed JSON
@@ -8,5 +8,5 @@
 //
 // Evaluate is a pure function that combines a key, a lease, the cluster
 // binding, a monotonic clock guard and an optional server verdict into a
-// single State that callers use to gate Pro features.
+// single State that callers use to decide whether kwatch watches the cluster.
 package license

@@ -11,6 +11,11 @@ import (
 
 const catalogHeader = "# kwatch feature catalog v2"
 
+// everyFeature fills the fifth column. It named the tier of a feature;
+// kwatch is one product now, and the documentation generators still read
+// five columns.
+const everyFeature = "pro"
+
 func main() {
 	output := flag.String("output", "", "path to the feature catalog file to write")
 	flag.Parse()
@@ -42,7 +47,7 @@ func render() string {
 			string(definition.Lifecycle),
 			definition.Description,
 			strings.Join(dependencies, ","),
-			string(feature.TierOf(definition.ID)),
+			everyFeature,
 		}, "|"))
 	}
 	return strings.Join(lines, "\n") + "\n"

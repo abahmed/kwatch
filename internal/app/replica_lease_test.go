@@ -54,9 +54,9 @@ func TestWhoMayTakeAFreeLease(t *testing.T) {
 			held: copyPartial, wait: partialWait},
 		"has nothing": {lease: leaseHeld("old", "3", died),
 			wait: emptyWait},
-		"a standby the edition does not run": {lease: noStandby,
+		"a standby the primary does not run": {lease: noStandby,
 			held: copyPartial, standby: true, wait: never},
-		"the first pod in that edition": {lease: noStandby,
+		"the first pod without standbys": {lease: noStandby,
 			held: copyWhole},
 	}
 	for name, tc := range cases {

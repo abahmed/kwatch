@@ -14,10 +14,11 @@ const syncOK = "ok"
 // the first success after a failure, is logged at the default level with
 // the masked license id, plan and expiry; a routine renewal only at
 // -v=2. A failure is a warning once per distinct reason. The key is
-// never logged. A conflict has its own lines (manager_conflict.go).
+// never logged. A signed refusal
+// has its own line (manager_refused.go).
 func (m *Manager) logSync(b Binding, err error) {
-	var conflict ErrConflict
-	if errors.As(err, &conflict) {
+	var refused RefusedError
+	if errors.As(err, &refused) {
 		return
 	}
 	var limited ErrRateLimited
@@ -45,7 +46,7 @@ func (m *Manager) logSync(b Binding, err error) {
 	fields := []any{"component", "license", "operation", "sync",
 		"lid", MaskLID(b.LID)}
 	if l, verr := m.v.VerifyLease(lease, b, m.effective()); verr == nil {
-		fields = append(fields, "plan", planName(l.Plan),
+		fields = append(fields,
 			"licenseExpires", l.LicenseEnd(),
 			"leaseExpires", l.ExpiresAt())
 	}
@@ -64,37 +65,18 @@ func (m *Manager) redact(text string) string {
 	return strings.ReplaceAll(text, m.cfg.Key, "[redacted]")
 }
 
-// planName is how a plan is logged: every plan a key carries, the
-// legacy "trial" value included, is Pro to the operator.
-func planName(plan string) string {
-	if plan == "" {
-		return ""
-	}
-	return "Pro"
-}
-
-// unusable is a state that leaves a configured key without Pro for a reason
-// the operator can act on. Pending (no answer yet) is not one of them.
-func unusable(s State) bool {
-	switch s {
-	case StateInvalid, StateExpired, StateRevoked, StateConflict:
-		return true
-	}
-	return false
-}
-
 // warnUnusableLocked logs a warning once per distinct reason when the
-// status is a key that cannot run Pro, the first status at startup
-// included: a mistyped, expired or revoked key must never fall back to
-// Community without a word. It forgets the reason when Pro runs again, so
-// a later lapse warns again. The key is never logged. The caller holds
-// m.mu.
+// status says that kwatch does not watch the cluster because of its key,
+// the first status at startup included. Pending (no answer yet) is not
+// one of them; logSync says why. It forgets the reason when kwatch
+// watches again, so a later stop warns again. The key is never logged.
+// The caller holds m.mu.
 func (m *Manager) warnUnusableLocked(st Status) {
-	if st.State.ProEnabled() {
+	if st.State.Watching() {
 		m.warned = ""
 		return
 	}
-	if !unusable(st.State) {
+	if st.State == StatePending || st.State == StateNoKey {
 		return
 	}
 	reason := m.redact(st.Reason)
@@ -103,7 +85,7 @@ func (m *Manager) warnUnusableLocked(st Status) {
 		return
 	}
 	m.warned = marker
-	klog.Warningf("the license key cannot run kwatch Pro, so kwatch "+
-		"runs the Community edition: component=license state=%s "+
-		"lid=%s reason=%q", st.State, st.LID, reason)
+	klog.Warningf("kwatch is not watching this cluster because of its "+
+		"license: component=license state=%s lid=%s reason=%q",
+		st.State, st.LID, reason)
 }

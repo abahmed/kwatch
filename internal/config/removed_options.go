@@ -27,12 +27,38 @@ const removedCheckinsNotice = "clusterCheckins and " +
 	"KWATCH_CLUSTER_CHECKINS are deprecated and ignored: kwatch no " +
 	"longer sends cluster check-ins. Remove them."
 
+// unusedSettings lists the settings of earlier releases that kwatch still
+// accepts and no longer uses, with whether cfg or the environment sets
+// each one.
+func unusedSettings(cfg *Config) []string {
+	settings := []struct {
+		name string
+		set  bool
+	}{
+		{"telemetry.enabled", cfg.Telemetry.Enabled != nil},
+		{telemetryEnv, os.Getenv(telemetryEnv) != ""},
+		{"app.communityProvider", cfg.App.CommunityProvider != nil},
+		{"app.hideProHints", cfg.App.HideProHints != nil},
+	}
+	var names []string
+	for _, setting := range settings {
+		if setting.set {
+			names = append(names, setting.name)
+		}
+	}
+	return names
+}
+
 // removedOptionWarnings reports each removed option that is still set, in a
 // stable order. Warnings runs once at startup, so each is logged once.
 func removedOptionWarnings(cfg *Config) []string {
 	var warnings []string
 	if cfg.ClusterCheckins != nil || os.Getenv(clusterCheckinsEnv) != "" {
 		warnings = append(warnings, removedCheckinsNotice)
+	}
+	for _, name := range unusedSettings(cfg) {
+		warnings = append(warnings,
+			name+" is no longer used and is ignored")
 	}
 	for _, name := range sortedProviderNames(cfg) {
 		settings := cfg.Alert[name]

@@ -103,7 +103,7 @@ func (m *Manager) sendOneTest(
 		}
 		result.Elapsed = m.nowTime().Sub(start)
 	}()
-	if err := provider.SendMessage(sendCtx, text); err != nil {
+	if err := provider.SendMessage(sendCtx, withBuildNotice(text)); err != nil {
 		result.Outcome, result.Err = TestFailed, err
 		return result
 	}

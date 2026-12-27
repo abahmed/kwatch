@@ -9,7 +9,7 @@ import (
 // card is one Adaptive Card element.
 type card = map[string]interface{}
 
-// evidenceCardAttachments lays out a Pro message the way the evidence
+// evidenceCardAttachments lays out a message the way the evidence
 // spec does: the cause, what kwatch found, the log quote in monospace
 // and the fix, each command in its own monospace block. There is no
 // action: the card links nowhere.

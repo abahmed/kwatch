@@ -15,7 +15,6 @@ import (
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/dashboard"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/storage"
 )
@@ -47,7 +46,7 @@ func newReplicaPod(
 	require.NotNil(t, r)
 	r.leases(client.CoordinationV1(), name)
 	return &replicaPod{replicas: r, name: name, deps: &serverDeps{
-		clients: clients, entitlements: feature.ProEntitlements()}}
+		clients: clients}}
 }
 
 // readLease reads the Lease as this pod's election does.
@@ -170,21 +169,6 @@ func TestReplacedPodWaitsForTheFileOfTheOneBefore(t *testing.T) {
 		return after.watch.mayTake() == nil
 	}, 30*time.Second, 10*time.Millisecond)
 	after.stopFollowing()
-}
-
-func TestCommunityServesNoStandby(t *testing.T) {
-	client := fake.NewClientset()
-	pod := newReplicaPod(t, client, "one")
-	pod.deps.entitlements = feature.CommunityEntitlements()
-	hold(t, client, "one")
-	pod.readLease(t, client)
-
-	closeStore(pod.claim(t))
-
-	assert.False(t, pod.Needed())
-	assert.Empty(t, pod.watch.current().address,
-		"standbys must see that there is nothing to follow")
-	assert.EqualValues(t, 1, pod.watch.current().term)
 }
 
 func TestNoStandbysMeansNoReplicaWork(t *testing.T) {

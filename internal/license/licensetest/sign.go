@@ -26,3 +26,9 @@ func SignLease(l license.Lease, priv ed25519.PrivateKey) string {
 	payload, _ := json.Marshal(l)
 	return sign("KWL1-", payload, priv)
 }
+
+// SignRefusal encodes and signs a refusal.
+func SignRefusal(r license.Refusal, priv ed25519.PrivateKey) string {
+	payload, _ := json.Marshal(r)
+	return sign("KWR1-", payload, priv)
+}

@@ -249,7 +249,7 @@ func NewProblems(decisions []incident.Decision) int {
 }
 
 // digestTitles lists up to maxSummaryNamed incidents by their title,
-// as the edition's message leads with it (listWriter).
+// as its own message leads with it (listWriter).
 func (w Writer) digestTitles(
 	decisions []incident.Decision, now time.Time, prefix string,
 ) []sentence {

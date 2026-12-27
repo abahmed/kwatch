@@ -15,8 +15,6 @@ func init() {
 		words: "connects slowly from kwatch's pod"}
 	causeWords[explain.RuleExternalEndpointTLS] = causeWording{
 		words: "does not complete a TLS handshake with kwatch"}
-	causeCategories[explain.RuleExternalEndpointSlow] = categoryExternal
-	causeCategories[explain.RuleExternalEndpointTLS] = categoryExternal
 }
 
 // probeEndpointWords are the words of an endpoint blamed through what

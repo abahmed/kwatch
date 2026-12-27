@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/notification"
@@ -138,20 +137,6 @@ func TestEngineConfirmationSurvivesARestart(t *testing.T) {
 	early := restarted(beforeConfirm)
 	early.run(early.now.Add(time.Hour), time.Minute)
 	assert.Len(t, confirmations(early), 1, "the told mark was saved")
-}
-
-// Community says nothing about the fix: who fixed it is Pro detail.
-func TestCommunityDoesNotConfirmARecovery(t *testing.T) {
-	start := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
-	h := newHarnessWith(t, start, func(d *Dependencies) {
-		d.Entitlements = feature.CommunityEntitlements()
-		d.Writer = d.Writer.ForEdition(d.Entitlements, false)
-	})
-	story := tellRecovery(t, h)
-	story.h.run(h.now.Add(incident.ConfirmWindow+5*time.Minute),
-		30*time.Second)
-
-	assert.Empty(t, confirmations(h))
 }
 
 // A silence or maintenance window that now holds the incident back keeps

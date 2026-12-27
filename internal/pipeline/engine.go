@@ -7,7 +7,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/audit"
 	"github.com/abahmed/kwatch/internal/detection"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/metrics"
@@ -80,20 +79,8 @@ type Dependencies struct {
 	// batching and shutdown deadlines. It is separate from Clock, which
 	// only the decision loop waits on. Optional; defaults to time.After.
 	Timer func(time.Duration) <-chan time.Time
-	// Entitlements says which Pro behaviour runs. Nil is the Community
-	// edition, so a missed wiring never grants Pro. Without
-	// incidents.state the engine starts from a baseline: it restores and
-	// saves no incidents, and the failures that exist at start are not
-	// announced.
-	Entitlements feature.Entitlements
-	// InactivePro names the Pro features the configuration sets but the
-	// edition does not run, for /status.
-	InactivePro []string
-	// ProDetectorsOff names the Pro detector families the edition does
-	// not run, and CommunitySends the provider a capped edition keeps
-	// (with the inactive ones), for /status.
-	ProDetectorsOff          []string
-	CommunitySends, Alerting string
+	// Alerting is how the problems are told, for /status.
+	Alerting string
 	// Observability words the metrics and log backends read, or why
 	// none is, for /status. Optional.
 	Observability func() string
@@ -101,9 +88,6 @@ type Dependencies struct {
 	// value is none. Notify sends the plain gap report. Both optional.
 	Gap    Gap
 	Notify func(string)
-	// Withheld counts the Pro findings a Community edition found and
-	// does not show, for /status and the Pro checks message. Optional.
-	Withheld *feature.Withheld
 	// Restart is how this start followed the previous session, for the
 	// note that replaces a repeated restored listing. Optional.
 	Restart announce.Restart
@@ -187,7 +171,6 @@ func NewEngine(deps Dependencies) (*Engine, error) {
 	e.announcer = newAnnouncer(deps, e.storage, &e.stats)
 	e.announcer.collect.SetAdvisories(e.activeAdvisories)
 	e.announcer.collect.SetReadiness(e.Readiness)
-	e.announcer.collect.Startup.Baseline = !deps.summarisesStartup()
 	return e, nil
 }
 
@@ -365,7 +348,6 @@ func (e *Engine) tick(
 		return time.Time{}, false
 	}
 	e.storage.history.decided(now, decisions)
-	e.countWithheld(now, decisions)
 	var announced bool
 	contain("announce", "announce", func() {
 		announced = e.announcer.announce(ctx, now, decisions)

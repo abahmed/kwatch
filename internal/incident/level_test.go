@@ -61,21 +61,17 @@ func TestLevelForNamesWhatMovedTheTier(t *testing.T) {
 		name             string
 		tier, overridden Tier
 		base             Tier
-		noPage           bool
 		want             string
 	}{
-		{"policy", Notify, Notify, Notify, false, levelNotify},
-		{"ratchet", Page, Notify, Notify, false, levelKept},
-		{"lowered", Digest, Notify, Notify, false, levelLowered},
-		{"lowered to notify", Notify, Page, Page, false, levelLoweredTo},
-		{"lowered to silent", Silent, Notify, Notify, false,
-			levelSilenced},
-		{"override", Page, Page, Notify, false, levelOverride},
-		{"paging off", Notify, Notify, Page, true, levelNoPaging},
+		{"policy", Notify, Notify, Notify, levelNotify},
+		{"ratchet", Page, Notify, Notify, levelKept},
+		{"lowered", Digest, Notify, Notify, levelLowered},
+		{"lowered to notify", Notify, Page, Page, levelLoweredTo},
+		{"lowered to silent", Silent, Notify, Notify, levelSilenced},
+		{"override", Page, Page, Notify, levelOverride},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m.override.noPage = tt.noPage
 			p := &Incident{Tier: tt.tier}
 			assert.Equal(t, tt.want,
 				m.levelFor(p, tt.base, levelNotify, tt.overridden))

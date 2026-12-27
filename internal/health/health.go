@@ -37,7 +37,8 @@ type HealthServer struct {
 	coverage        *CoverageSummary
 	statusHolder    statusHolder
 	liveness        atomic.Pointer[livenessCheck]
-	metricsGate     metricsGate
+	// license is the license line of /health (SetLicenseLine).
+	license atomic.Pointer[string]
 	// links is the state of the dashboard links in messages; nil
 	// while no dashboard reports one (SetDashboardLinks).
 	links atomic.Pointer[LinkStatus]
@@ -60,6 +61,9 @@ type HealthResponse struct {
 	// Heartbeat says whether anyone is told when kwatch stops, and how
 	// the last ping went. Informational unless pings fail.
 	Heartbeat *HeartbeatStatus `json:"heartbeat,omitempty"`
+	// License says why kwatch does not watch the cluster, or that it
+	// will stop; empty while the license is in order.
+	License string `json:"license,omitempty"`
 }
 
 // LeadershipStatus is the safe, bounded election state exposed by health.

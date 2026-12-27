@@ -77,16 +77,6 @@ func TestSelfLeadStartErrorIsRedactedAndBounded(t *testing.T) {
 	assert.True(t, strings.HasSuffix(title, `word…".`), title)
 }
 
-// The Community title stays minimal: the application's own words are
-// proof, which only Pro tells.
-func TestSelfLeadStartErrorIsProDetail(t *testing.T) {
-	msg := Writer{Community: true}.Write(
-		announce(selfStart(tankStartError)), writerNow)
-
-	assert.Equal(t, "api in staging is down.", msg.Title)
-	assert.NotContains(t, msg.Note, "MainDb")
-}
-
 // Without a line that stops a program at start, the lead is the state.
 func TestSelfLeadWithoutAStartErrorIsTheState(t *testing.T) {
 	p := selfStart("")

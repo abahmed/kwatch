@@ -37,7 +37,7 @@ type InsightsResponse struct {
 	Quiet       *InsightQuiet     `json:"quiet,omitempty"`
 	// Days are the last week, day by day (insights_days.go).
 	Days []InsightDay `json:"days"`
-	// NoisyWeek is the "Noisiest this week" card (Pro, at most five
+	// NoisyWeek is the "Noisiest this week" card (at most five
 	// items, worst first; insights_noisy.go); absent when empty.
 	NoisyWeek []InsightNoisy `json:"noisyWeek,omitempty"`
 }
@@ -82,7 +82,7 @@ func (s *Server) insights(
 		items = items[:maxInsightScan]
 	}
 	in := insightInput{items: items, now: s.now.Now(), zone: zone,
-		red: s.texts.redact, pro: s.pro()}
+		red: s.texts.redact}
 	if m := s.sources.model.Load(); m != nil {
 		in.model = *m
 	}
@@ -105,8 +105,6 @@ type insightInput struct {
 	red   func(string) string
 	model inventory.Reader
 	trail deliveryTrailSource
-	// pro is set on the Pro edition, the only one with the noisy card.
-	pro bool
 }
 
 // buildInsights computes every card; the quiet line is only set up
@@ -136,10 +134,8 @@ func buildInsights(in insightInput) InsightsResponse {
 		Days:        insightDays(in.items, in.now, in.zone),
 	}
 	addWeekOpenings(&out.Namespaces, in.items, in.now, in.zone)
-	if in.pro {
-		out.NoisyWeek = noisiest(in.items, in.now, in.red,
-			incident.Incident.ServiceAtRisk)
-	}
+	out.NoisyWeek = noisiest(in.items, in.now, in.red,
+		incident.Incident.ServiceAtRisk)
 	if len(live) == 0 {
 		out.Quiet = &InsightQuiet{}
 	}

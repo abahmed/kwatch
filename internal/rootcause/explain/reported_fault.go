@@ -40,9 +40,8 @@ var reportedFaultRules = []Rule{
 		Row: Row{Name: RuleVolumeReportedFaulty,
 			Cause: Side{Kind: kube.KindPVC}, Link: LinkMounts,
 			Effect: podSide(podFailures...), Prior: 0.8},
-		When:  diskFailsAsReported,
-		Says:  "is reported as not accessible by its storage driver",
-		About: "a storage problem",
+		When: diskFailsAsReported,
+		Says: "is reported as not accessible by its storage driver",
 	},
 	{
 		Row: Row{Name: RuleNodeNetworkFault,
@@ -53,9 +52,8 @@ var reportedFaultRules = []Rule{
 			// stops this very call (a policy, a Service with no
 			// endpoint) wins.
 			Prior: 0.5},
-		When:  nodeDropsCallsAsReported,
-		Says:  "reports a kernel network fault",
-		About: "a node problem",
+		When: nodeDropsCallsAsReported,
+		Says: "reports a kernel network fault",
 	},
 }
 

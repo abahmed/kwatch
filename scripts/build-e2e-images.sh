@@ -5,7 +5,7 @@
 # source commit, so a build in one CI job can be loaded in another.
 #
 # The Kwatch image is built with -tags licensetest so the scenarios can run
-# it as Pro with KWATCH_EDITION_OVERRIDE=pro. Release images never are.
+# it without a license key with KWATCH_EDITION_OVERRIDE=pro. Release images never are.
 #
 # Usage: build-e2e-images.sh [SAVE_FILE]
 #   SAVE_FILE  also write the images to this gzip tar (docker save).

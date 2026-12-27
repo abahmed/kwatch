@@ -164,8 +164,7 @@ another that closed), and then nobody would be told.
   "Scheduled scale-down at 18:02 UTC (seen at this time on 3 of the last
   3 days): 27 workloads, 4 nodes.", counting back further when the
   oldest run compared is older. The dashboard shows a held incident
-  as held while the cluster scales (`Timers.ScalingHeld`). Community
-  keeps the history only while kwatch runs.
+  as held while the cluster scales (`Timers.ScalingHeld`).
 - **Restart.** Incidents are saved and restored. Until its model is
   rebuilt (the sync, a 2m settle, its kinds synced; at most `restoreGrace`,
   10m) a restored incident without members does not recover, because
@@ -200,8 +199,7 @@ another that closed), and then nobody would be told.
   audit entry names the news first, then the counted ones. On a
   cold start the first `StartupWindow` (2m) collects existing incidents into
   one startup summary, and an active page still reaches the pagers at once
-  (Pro; Community announces each still-failing one after the startup
-  window).
+  .
   What a restart keeps: the incident records (with the worst stage reached,
   `stagePeak`, so a crash loop told once is not told again, and the
   announced route), the startup marker with its open roll-ups (also those

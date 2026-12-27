@@ -1,6 +1,6 @@
 package config
 
-// InvestigationConfig tunes the evidence Pro gathers for an incident.
+// InvestigationConfig tunes the evidence kwatch gathers for an incident.
 type InvestigationConfig struct {
 	// Logs reads container logs for evidence (redacted, bounded). When
 	// false no log is read at all and the dashboard shows the log

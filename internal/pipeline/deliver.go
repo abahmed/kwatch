@@ -214,7 +214,7 @@ func (a *announcer) send(
 	ctx context.Context, d incident.Decision, at time.Time,
 ) {
 	d = a.withWake(a.withKindNames(a.withChanges(d, at)), at)
-	d = a.withShape(a.withReach(a.withCauseState(d)))
+	d = a.withTestPod(a.withShape(a.withReach(a.withCauseState(d))))
 	d = a.withHeldBack(d)
 	spoke := a.collect.SpokeOnItsOwn(d.Incident.ID)
 	written := a.collect.Follow(d)

@@ -30,7 +30,7 @@ func TestEvaluate(t *testing.T) {
 		state State
 		pro   bool
 	}{
-		{"no key", with(func(i *Inputs) { i.KeyString = "" }), StateCommunity, false},
+		{"no key", with(func(i *Inputs) { i.KeyString = "" }), StateNoKey, false},
 		{"garbage key", with(func(i *Inputs) {
 			i.KeyString = "nope"
 		}), StateInvalid, false},
@@ -38,15 +38,13 @@ func TestEvaluate(t *testing.T) {
 			_, o := testPair("attacker")
 			i.KeyString = SignKey(testKey(keyExp), o)
 		}), StateInvalid, false},
-		{"expired key", with(func(i *Inputs) {
-			i.KeyString, i.Lease = expiredKey, ""
-		}), StateExpired, false},
-		{"expired key, lease without extension", with(func(i *Inputs) {
+		{"expired key without a lease asks the server",
+			with(func(i *Inputs) {
+				i.KeyString, i.Lease = expiredKey, ""
+			}), StatePending, false},
+		{"the license end alone stops nothing", with(func(i *Inputs) {
 			i.KeyString, i.Lease = expiredKey, SignLease(noExt, priv)
-		}), StateExpired, false},
-		{"expired key beats revoked", with(func(i *Inputs) {
-			i.KeyString, i.ServerVerdict, i.Lease = expiredKey, VerdictRevoked, ""
-		}), StateExpired, false},
+		}), StateActive, true},
 		{"expired key extended by lease", with(func(i *Inputs) {
 			i.KeyString = expiredKey
 		}), StateActive, true},
@@ -56,45 +54,46 @@ func TestEvaluate(t *testing.T) {
 		{"expired key, lease past grace", with(func(i *Inputs) {
 			i.KeyString, i.Now = expiredKey, leaseExp.Add(Grace)
 		}), StateExpired, false},
-		{"expired key, extension ended", with(func(i *Inputs) {
-			i.KeyString, i.Now = expiredKey, testNow.Add(366*24*time.Hour)
-		}), StateExpired, false},
-		{"expired key, extension on foreign lease", with(func(i *Inputs) {
-			i.KeyString, i.Binding = expiredKey, wrongBind
-		}), StateExpired, false},
-		{"expired key, forged lease", with(func(i *Inputs) {
+		{"forged lease", with(func(i *Inputs) {
 			_, o := testPair("attacker")
-			i.KeyString, i.Lease = expiredKey, SignLease(testLease(b, leaseExp), o)
-		}), StateExpired, false},
-		{"forged key not extended", with(func(i *Inputs) {
-			_, o := testPair("attacker")
-			i.KeyString = SignKey(testKey(testNow.Add(-time.Hour)), o)
-		}), StateInvalid, false},
-		{"key expiry via clock guard", with(func(i *Inputs) {
-			i.Now = testNow.Add(-48 * time.Hour)
-			i.Clock = ClockGuard{MaxSeen: keyExp.Add(time.Hour)}
-		}), StateExpired, false},
-		{"revoked", with(func(i *Inputs) {
-			i.ServerVerdict = VerdictRevoked
-		}), StateRevoked, false},
-		{"conflict", with(func(i *Inputs) {
-			i.ServerVerdict = VerdictConflict
-		}), StateConflict, false},
+			i.Lease = SignLease(testLease(b, leaseExp), o)
+		}), StatePending, false},
+		{"refused inside the notice", with(func(i *Inputs) {
+			i.Refusal = RefusalRecord{Verdict: VerdictRevoked,
+				Until: testNow.Add(time.Minute)}
+		}), StateEnding, true},
+		{"refused, lease over, inside the notice", with(func(i *Inputs) {
+			i.Now = leaseExp.Add(Grace)
+			i.Refusal = RefusalRecord{Verdict: VerdictExpired,
+				Until: leaseExp.Add(Grace + time.Minute)}
+		}), StateEnding, true},
+		{"refused, notice over", with(func(i *Inputs) {
+			i.Refusal = RefusalRecord{Verdict: VerdictRevoked,
+				Until: testNow}
+		}), StateRefused, false},
+		{"refused, clock set back into the notice", with(func(i *Inputs) {
+			i.Clock = ClockGuard{MaxSeen: testNow.Add(time.Hour)}
+			i.Refusal = RefusalRecord{Verdict: VerdictRevoked,
+				Until: testNow.Add(time.Minute)}
+		}), StateRefused, false},
+		{"another instance key of this cluster", with(func(i *Inputs) {
+			i.Binding.InstancePub = "bmV3"
+		}), StateActive, true},
 		{"no lease", with(func(i *Inputs) { i.Lease = "" }), StatePending, false},
 		{"lease not yet valid", with(func(i *Inputs) {
 			i.Lease = SignLease(future, priv)
 		}), StatePending, false},
 		{"lease wrong cluster", with(func(i *Inputs) {
 			i.Binding = wrongBind
-		}), StateInvalid, false},
+		}), StatePending, false},
 		{"lease garbage", with(func(i *Inputs) {
 			i.Lease = "KWL1-x.y"
-		}), StateInvalid, false},
+		}), StatePending, false},
 		{"lease for other license", with(func(i *Inputs) {
 			ob := b
 			ob.LID = "lic_other"
 			i.Lease = SignLease(testLease(ob, leaseExp), priv)
-		}), StateInvalid, false},
+		}), StatePending, false},
 		{"active", base, StateActive, true},
 		{"active with clock ahead guard", with(func(i *Inputs) {
 			i.Clock = ClockGuard{MaxSeen: testNow.Add(-time.Hour)}
@@ -122,10 +121,10 @@ func TestEvaluate(t *testing.T) {
 			if st.State != tt.state {
 				t.Fatalf("state = %s (%s), want %s", st.State, st.Reason, tt.state)
 			}
-			if st.State.ProEnabled() != tt.pro {
+			if st.State.Watching() != tt.pro {
 				t.Fatalf("ProEnabled = %v", !tt.pro)
 			}
-			if st.State != StateCommunity && st.State != StateInvalid &&
+			if st.State != StateNoKey && st.State != StateInvalid &&
 				st.Plan != PlanPro {
 				t.Fatalf("plan = %q", st.Plan)
 			}

@@ -34,7 +34,7 @@ var linkLeads = []string{CauseLabel, EarlierLabel, IncidentLabel,
 	"kwatch.example/issues/p-cause", "kwatch.example/issues/p-link"}
 
 // Linked is an announcement whose blocks end with the three dashboard
-// links, one per line, as a message reads when the Pro dashboard is
+// links, one per line, as a message reads when the dashboard is
 // exposed.
 func Linked() notification.Message {
 	m := withKey(Announce(), "p-link")

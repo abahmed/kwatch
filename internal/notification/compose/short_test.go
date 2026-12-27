@@ -9,7 +9,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -107,17 +106,6 @@ func TestShortStaysShortAndRedacted(t *testing.T) {
 	assert.NotContains(t, msg.Short, "\n")
 	assert.LessOrEqual(t, utf8.RuneCountInString(msg.Short), maxShort)
 	assert.True(t, strings.HasSuffix(msg.Short, `".`), msg.Short)
-}
-
-func TestCommunityShortTellsNoMoreThanItsNote(t *testing.T) {
-	p := ownMemoryCause(createdWorkload(kube.KindDeployment,
-		reasons.CrashLoopBackOff, 0))
-	community := Writer{}.ForEdition(feature.CommunityEntitlements(), true)
-
-	msg := community.Write(announce(p), writerNow)
-
-	assert.NotContains(t, msg.Short, "too low")
-	assert.NotContains(t, msg.Note, "too low")
 }
 
 func TestShortPrefersTheQuoteToACategory(t *testing.T) {

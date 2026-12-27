@@ -192,8 +192,8 @@ spec:
         # and RBAC this chart installs.
         - name: KWATCH_CRD_ENABLED
           value: {{ dig "crd" "enabled" true (default dict .Values.config) | toString | quote }}
-        # The license key. optional: true lets the pod start, as the
-        # Community edition, when the Secret does not exist.
+        # The license key. optional: true lets the pod start and say
+        # what is missing when the Secret does not exist.
         - name: KWATCH_LICENSE_KEY
           valueFrom:
             secretKeyRef:
@@ -209,8 +209,7 @@ spec:
               key: {{ .Values.metrics.tokenSecret.key | default "token" }}
         {{- end }}
         # The dashboard settings and its Secret. optional: true lets
-        # the pod start without the dashboard (Community, or the
-        # dashboard disabled).
+        # the pod start without the dashboard.
         {{- $dashEnv := default dict .Values.dashboard }}
         # ENABLED and TRUSTED_PROXIES are always set, on or off: the
         # environment wins over the config file, so the chart values

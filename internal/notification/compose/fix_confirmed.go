@@ -10,14 +10,12 @@ import (
 // WriteFixConfirmed composes the follow-up of a told recovery that stayed
 // healthy for incident.ConfirmWindow: "Fix confirmed: healthy for 30
 // minutes. Rollback to revision 13 held." It is nothing
-// but a line for the thread of the resolve (Message.Confirmation). Who
-// fixed it is a fix fact: like "The rollback did not hold", it is Pro
-// detail, and Community says nothing, so ok is false there and for an
-// incident that was not confirmed.
+// but a line for the thread of the resolve (Message.Confirmation). ok is
+// false for an incident that was not confirmed.
 func (w Writer) WriteFixConfirmed(
 	p incident.Incident, now time.Time,
 ) (msg notification.Message, ok bool) {
-	if w.Community || !p.Recovery.Confirmed() {
+	if !p.Recovery.Confirmed() {
 		return notification.Message{}, false
 	}
 	d := incident.Decision{Incident: p, Action: incident.Update,

@@ -56,7 +56,7 @@ func stepCheck(command string) string {
 // gatheredSteps drops the read-only commands whose check came back ok:
 // kwatch already read what they show, and the report has it. Fix steps,
 // steps without a command and uncovered commands stay. Without a report
-// (Community, or no investigation) every step stays.
+// every step stays.
 func gatheredSteps(
 	steps []notification.Step, gathered map[string]bool,
 ) []notification.Step {
@@ -73,7 +73,7 @@ func gatheredSteps(
 	return out
 }
 
-// pinFix marks the trailing fix of a Pro message, a command that
+// pinFix marks the trailing fix of a message, a command that
 // changes the cluster and the sentence before it, so a provider's
 // length limit cuts the proof above it and never the fix.
 func pinFix(doc []notification.Block, steps []notification.Step) {

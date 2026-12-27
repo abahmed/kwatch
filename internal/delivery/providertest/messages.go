@@ -121,7 +121,7 @@ func Rich() notification.Message {
 const FixCommand = "kubectl set resources deployment/service-b -n shop " +
 	"-c app --limits=memory=384Mi"
 
-// ProFix is a Pro announcement whose proof is longer than any chat
+// ProFix is an announcement whose proof is longer than any chat
 // limit and that ends with a pinned fix: every provider with a length
 // limit must keep the cause and the fix whole and cut the proof.
 func ProFix() notification.Message {
@@ -146,7 +146,7 @@ func ProFix() notification.Message {
 	return m
 }
 
-// ProEvidence is a Pro announcement with the evidence summary that
+// ProEvidence is an announcement with the evidence summary that
 // Teams, email and the webhook lay out themselves.
 func ProEvidence() notification.Message {
 	m := ProFix()

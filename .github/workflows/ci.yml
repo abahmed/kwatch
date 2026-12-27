@@ -1,7 +1,7 @@
 name: CI
 
 # The required pull-request checks. `make ci` is the whole source gate
-# (including the test-only edition override tests), so what runs here is
+# (including the test-only license override tests), so what runs here is
 # exactly what a contributor can run locally.
 on:
   push:
@@ -106,7 +106,7 @@ jobs:
   # Wall-clock and memory budgets: alone on their machine, so that nothing
   # else slows what they measure.
   budgets:
-    name: Budgets and editions
+    name: Budgets
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -122,7 +122,7 @@ jobs:
       with:
         go-version-file: go.mod
 
-    - name: Check budgets and editions
+    - name: Check budgets
       run: make ci-budgets
 
   # The dashboard in the runner's Google Chrome (headless): console

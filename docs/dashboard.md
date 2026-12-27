@@ -1,8 +1,7 @@
 # Dashboard
 
-The dashboard is a read-only web UI and JSON API for incidents. It is a Pro
-feature, off by default, and runs on its own port, never on the health
-port. Community refuses it: the port is never opened. How the pages are
+The dashboard is a read-only web UI and JSON API for incidents. It is off by
+default, and runs on its own port, never on the health port. How the pages are
 built is documented next to the code, in
 `internal/dashboard/UI_NOTES.md`.
 
@@ -85,7 +84,7 @@ be typed exactly as set.
 
 ## Single sign-on
 
-Single sign-on is Pro and off by default. With none of it configured,
+Single sign-on is off by default. With none of it configured,
 the shared password and the API token work exactly as described above.
 It lets people sign in with the account they already have, shows who is
 signed in, and names them in kwatch's log. You can use one of the first
@@ -548,7 +547,7 @@ saying what it counts ("105 issues this week"). **Nodes with the most
 issues** shows only when it shows a pattern: three issues or more on the
 nodes listed, and a node with two or more.
 
-**Noisiest this week** (Pro) lists up to five failures that sent the most
+**Noisiest this week** lists up to five failures that sent the most
 messages in the last 7 days, worst first, only those with three messages or
 more, and shows only when there is one. Each says why in plain words and
 what to change, and always says to fix the workload first. Three kinds:
@@ -567,7 +566,7 @@ on its own get no setting. Whether someone acknowledged it is shown only as
 extra evidence, never as the reason to lower anything. It is read only:
 kwatch changes no setting itself. The same list is `insights.noisyWeek` in
 `GET /api/overview` (`id`, `title`, `kind`, `messages`, `evidence`, `advice`
-and `setting`; absent when empty and on Community).
+and `setting`; absent when empty).
 
 **Issues** (`/issues`): every issue in one table, with search, filters
   and saved views. Active, Resolved and All are tabs on it; with no
@@ -635,7 +634,7 @@ saying what it counts ("105 issues this week"). **Nodes with the most
 issues** shows only when it shows a pattern: three issues or more on the
 nodes listed, and a node with two or more.
 
-**Noisiest this week** (Pro) lists up to five failures that sent the most
+**Noisiest this week** lists up to five failures that sent the most
 messages in the last 7 days, worst first, only those with three messages or
 more, and shows only when there is one. Each says why in plain words and
 gives the setting to change as YAML you can copy: a failure paged at least
@@ -646,8 +645,7 @@ own in under 3 minutes (`severityByReason` set to `normal`, so it goes to the
 `normal`). The setting applies to every workload with that reason. It is
 read only: kwatch changes no setting itself. The same list is
 `insights.noisyWeek` in `GET /api/overview` (`id`, `title`, `kind`,
-`messages`, `evidence`, `advice` and `setting`; absent when empty and on
-Community).
+`messages`, `evidence`, `advice` and `setting`; absent when empty).
 
 **Issues** (`/issues`) shows one toolbar row: the Active, Resolved and
 All tabs, the search box, **Filters (N)**, which opens the other
@@ -850,8 +848,8 @@ stream (`/api/events`) never is.
 | `GET /api/session` | `204` when signed in; `{"signedIn":false}` (with `"reason":"restarted"` after a restart) otherwise. |
 | `GET /api/incidents` | Paged, filtered and sorted issue list (`state` is `active` (default), `resolved` or `all`, and `status` is the same filter; `state=open` or `flapping` with a `status` picks one state; `severity`, `namespace`, `q`, `sort`, `page`, `pageSize`, ...; `bucket` is `attention`, `ongoing` or `cleanup`, one part of the active list, counted in `facets.bucket`; `presetCounts=true` adds `presetCounts`, the number of issues each quick view would show, with `todayStart` the reader's start of day). |
 | `GET /api/incidents/{id}` | One issue with its timeline, evidence, delivery trail and similar issues. |
-| `GET /api/overview` | Counts, what to look at first, releases, and the week's insights (including `noisyWeek`, Pro) and trends (`tz`, `tzName`). |
-| `GET /api/status` | Version, edition, last scan, scope, per-channel delivery health (including failing channels), kwatch's own state, and the `kwatch` part: coverage totals, sends per channel, state file and resources. |
+| `GET /api/overview` | Counts, what to look at first, releases, and the week's insights (including `noisyWeek`) and trends (`tz`, `tzName`). |
+| `GET /api/status` | Version, last scan, scope, per-channel delivery health (including failing channels), kwatch's own state, and the `kwatch` part: coverage totals, sends per channel, state file and resources. |
 | `GET /api/activity` | Recent changes (`since` 1h, 24h or 7d, `untold`, `limit` 1 to 200), with totals by kind for the whole window. |
 | `GET /api/push`; `POST /api/push`, `/api/push/status`, `/api/push/remove`, `/api/push/test` | Browser notifications: the push key; subscribe this browser, read its state, unsubscribe, send a test. |
 | `GET /api/coverage` | What kwatch watches and the gaps. |

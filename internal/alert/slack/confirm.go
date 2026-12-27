@@ -20,9 +20,9 @@ import (
 // summary carried or whose reopen window ended, it is dropped.
 
 // TakesConfirmations implements delivery's ConfirmationReceiver: only a
-// bot with threads on has a thread to add to.
+// bot has a thread to add to.
 func (s *Slack) TakesConfirmations() bool {
-	return !s.compact && !s.threadsOff() &&
+	return !s.compact &&
 		(s.apiClient != nil || s.postBlocksFn != nil)
 }
 

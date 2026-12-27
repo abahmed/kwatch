@@ -52,7 +52,6 @@ func TestLicenseStatusCLIPrintsTheLocalEvaluation(t *testing.T) {
 	require.Empty(t, errOut.String())
 	text := out.String()
 	require.Contains(t, text, "State:   valid")
-	require.Contains(t, text, "Plan:    Pro")
 	require.Contains(t, text, "License: lic_…1234")
 	require.Contains(t, text, "30 days left")
 	require.NotContains(t, text, key, "the key is masked")
@@ -65,7 +64,7 @@ func TestLicenseStatusCLIReportsInvalidExpiredAndMissingKeys(t *testing.T) {
 	var out, errOut bytes.Buffer
 
 	require.Zero(t, testCLI(w, "", nil).status(&out, &errOut))
-	require.Contains(t, out.String(), "Community")
+	require.Contains(t, out.String(), "does not watch")
 
 	out.Reset()
 	cli := testCLI(w, "garbage", nil)
