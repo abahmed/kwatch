@@ -255,7 +255,9 @@
     var total = (sum(inc).proof || []).length + KW.cutCount(inc, "summaryProof");
     if (p) {
       var cap = dd.appendChild(KW.el("p", "ds-cap"));
-      cap.appendChild(KW.el("b", "", T.proof + ": "));
+      // With no cause, a log line is the last error, not proof of one.
+      var last = p.kind === "log" && !(sum(inc).why || {}).causeKnown;
+      cap.appendChild(KW.el("b", "", (last ? "Last error" : T.proof) + ": "));
       KW.hideMarks(cap.appendChild(KW.el("span")), p.text);
       if (p.detail) dd.appendChild(raw(p.detail));
       var src = !inc.release && KW.sourceLinks && KW.sourceLinks(p.links, "ds-src");

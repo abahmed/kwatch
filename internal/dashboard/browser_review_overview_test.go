@@ -243,3 +243,18 @@ func TestBrowserActivityNamesWhatHappened(t *testing.T) {
 		t.Errorf("activity = %q", got)
 	}
 }
+
+// With no cause the log line is the last error, not proof of a cause.
+func TestBrowserIssuePageCallsALogLineTheLastError(t *testing.T) {
+	d := saidDetail()
+	sum := d["summary"].(map[string]any)
+	sum["said"] = nil
+	sum["proof"] = []any{map[string]any{"kind": "log",
+		"text": "Last log line", "detail": "dial smtp:25: refused"}}
+	why, _ := summaryTexts(t, d)
+	if !strings.Contains(why, "Cause not found yet.") ||
+		!strings.Contains(why, "Last error: ") ||
+		!strings.Contains(why, "dial smtp:25: refused") {
+		t.Errorf("Why? = %q", why)
+	}
+}
