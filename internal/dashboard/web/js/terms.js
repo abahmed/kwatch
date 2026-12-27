@@ -14,8 +14,8 @@
       // level and title follow the channels (KW.setPager).
       page: { label: "Urgent", level: "Sent as urgent",
         title: "Urgent: kwatch sent it as urgent. Look now." },
-      notify: { label: "Needs attention", level: "Alerted your chat channels",
-        title: "Needs attention: kwatch alerted your chat channels. Look soon." },
+      notify: { label: "Needs attention", level: "Something failed",
+        title: "Needs attention: something failed. Look soon." },
       digest: { label: "Low", level: "Listed in the daily summary only",
         title: "Low: listed in the daily summary only. No rush." },
       silent: { label: "Quiet", level: "Not alerted",
@@ -177,14 +177,15 @@
     noPagerHint: "",
     medianResolve: "Median time to resolve",
     /* The week's numbers count the issues someone was alerted about. */
-    alerted: "Alerted",
-    alertedSub: "issues people were told about",
+    /* Neutral until the status says (KW.setChannels). */
+    alerted: "Confirmed",
+    alertedSub: "",
     /* Resolved counts resolves in the week, so it can be more than
        Alerted: some of them opened the week before. */
-    resolvedAlerted: "Resolved this week",
-    resolvedAlertedSub: "alerted issues, incl. ones opened earlier",
-    medianResolveAlertedSub: "over the alerted issues resolved this week",
-    medianResolveAlerted: "Median time to resolve an alerted issue",
+    resolvedAlerted: "Resolved, confirmed issues",
+    resolvedAlertedSub: "incl. ones opened earlier",
+    medianResolveAlertedSub: "over the confirmed issues resolved this week",
+    medianResolveAlerted: "Median time to resolve a confirmed issue",
     /* changes: the title of the Overview's releases block, short
        enough for one line; its subtitle gives the window. */
     changes: "Bad releases and recent changes"
@@ -230,6 +231,50 @@
     return list.some(function (c) { return c && c.kind === "pager"; });
   };
 
+  /* "Alerted" is only said once a channel is known to exist. With none,
+     or until the status is read, the words claim no alert. */
+  var NONE = { page: "Urgent: users or the cluster are affected. Look now.",
+    notify: "Needs attention: something failed. Look soon." };
+  var CHANNEL_WORDS = {
+    sent: { alerted: "Alerted", alertedSub: "issues people were told about",
+      resolvedAlerted: "Resolved, alerted issues",
+      resolvedAlertedSub: "alerted issues, incl. ones opened earlier",
+      medianResolveAlerted: "Median time to resolve an alerted issue",
+      medianResolveAlertedSub: "over the alerted issues resolved this week" },
+    none: { alerted: "Confirmed", alertedSub: "",
+      resolvedAlerted: "Resolved, confirmed issues",
+      resolvedAlertedSub: "incl. ones opened earlier",
+      medianResolveAlerted: "Median time to resolve a confirmed issue",
+      medianResolveAlertedSub: "over the confirmed issues resolved this week" }
+  };
+
+  /* KW.channels: true or false once the status says, else undefined. */
+  KW.setChannels = function (has) {
+    KW.channels = has;
+    var T = KW.TERMS, words = CHANNEL_WORDS[has ? "sent" : "none"];
+    Object.keys(words).forEach(function (k) { T.lists[k] = words[k]; });
+    var level = has === false ? "Something failed" : "Alerted your chat channels";
+    var title = has ? "Needs attention: kwatch alerted your chat channels. Look soon." : NONE.notify;
+    T.severity.notify.level = level;
+    T.severity.notify.title = title;
+    if (KW.SEVERITY) {
+      KW.SEVERITY.notify.level = level;
+      KW.SEVERITY.notify.title = title;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-legend-notify]"),
+      function (e) { e.textContent = title.replace(/^Needs attention: /, ""); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-legend-level]"),
+      function (e) {
+        e.textContent = has ? "how kwatch told your team" : "how urgent it is";
+      });
+  };
+
+  /* KW.hasChannel: whether kwatch sends to any alert channel. */
+  KW.hasChannel = function (status, kw) {
+    var k = kw || (status && status.kwatch) || {};
+    return ((status && status.perChannelHealth) || []).concat(k.delivery || []).length > 0;
+  };
+
   /* KW.setPager sets the urgent words for whether a pager is
      connected, in the terms, the severity table and the help legend. */
   KW.setPager = function (has) {
@@ -238,6 +283,10 @@
     T.severity.page.level = T.lists.alertedOnCall = u.level;
     T.severity.page.title = u.title;
     T.lists.noPagerHint = u.hint;
+    if (KW.channels === false) {
+      T.severity.page.level = "Urgent";
+      T.severity.page.title = NONE.page;
+    }
     if (KW.SEVERITY) {
       KW.SEVERITY.page.level = u.level;
       KW.SEVERITY.page.title = u.title;

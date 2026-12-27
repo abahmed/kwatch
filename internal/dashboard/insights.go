@@ -89,6 +89,7 @@ func (s *Server) insights(
 	if t := s.sources.trail.Load(); t != nil {
 		in.trail = *t
 	}
+	in.counted = s.deliveredOnly(items)
 	out := buildInsights(in)
 	addOffline(out.Days, s.notWatching(), in.now, zone)
 	if out.Quiet != nil {
@@ -100,6 +101,8 @@ func (s *Server) insights(
 // insightInput is what the insights are computed from.
 type insightInput struct {
 	items []incident.Incident
+	// counted is items as the "alerted" counts read them; nil is items.
+	counted []incident.Incident
 	now   time.Time
 	zone  *time.Location
 	red   func(string) string
@@ -116,6 +119,9 @@ func buildInsights(in insightInput) InsightsResponse {
 	if in.red == nil {
 		in.red = func(s string) string { return s }
 	}
+	if in.counted == nil {
+		in.counted = in.items
+	}
 	var live []incident.Incident
 	for _, p := range in.items {
 		if activeIssue(p) {
@@ -124,17 +130,17 @@ func buildInsights(in insightInput) InsightsResponse {
 	}
 	slices.SortFunc(live, olderFirst)
 	out := InsightsResponse{
-		Today:       today(in.items, live, in.now, in.zone),
+		Today:       today(in.counted, live, in.now, in.zone),
 		Unacked:     unackedUrgent(live, in.red),
 		Nodes:       busyNodes(in.model, live),
 		AfterChange: afterChange(live, in.red),
 		Undelivered: undelivered(in.items, in.trail, in.now, in.red),
 		Causes:      topCauses(in.items),
 		Namespaces:  namespaceMap(live),
-		Days:        insightDays(in.items, in.now, in.zone),
+		Days:        insightDays(in.counted, in.now, in.zone),
 	}
 	addWeekOpenings(&out.Namespaces, in.items, in.now, in.zone)
-	out.NoisyWeek = noisiest(in.items, in.now, in.red,
+	out.NoisyWeek = noisiest(in.counted, in.now, in.red,
 		incident.Incident.ServiceAtRisk)
 	if len(live) == 0 {
 		out.Quiet = &InsightQuiet{}

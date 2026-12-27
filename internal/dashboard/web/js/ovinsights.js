@@ -77,7 +77,11 @@
       var d = dl.appendChild(KW.el("div", "ov-stat"));
       d.appendChild(KW.el("dt", "", it[0]));
       d.appendChild(KW.el("dd", "ov-stat-n", it[1]));
-      if (it[2] && it[2].nodeType) d.appendChild(KW.el("dd", "ov-stat-sub")).appendChild(it[2]);
+      if (it[0] === L.alerted && KW.channels === false) {
+        var no = d.appendChild(KW.el("dd", "ov-stat-sub",
+          "no alert channel is set up, so nothing was sent. "));
+        no.appendChild(KW.el("a", "ov-stat-where", "Where alerts go")).href = "/kwatch";
+      } else if (it[2] && it[2].nodeType) d.appendChild(KW.el("dd", "ov-stat-sub")).appendChild(it[2]);
       else if (it[2]) d.appendChild(KW.el("dd", "ov-stat-sub", it[2]));
       // Without a pager, say where urgent issues go.
       if (it[3]) d.appendChild(KW.el("dd", "ov-stat-sub ov-stat-hint", it[3]));
@@ -93,7 +97,8 @@
     var p = KW.el("p", "ov-settled");
     p.appendChild(KW.el("b", "", KW.num(w.untold)));
     p.appendChild(document.createTextNode(" of " + KW.num(w.opened) +
-      " issues settled on their own before anyone was alerted."));
+      " issues settled on their own before " + (KW.channels === false ?
+        "kwatch confirmed them." : "anyone was alerted.")));
     return p;
   }
 

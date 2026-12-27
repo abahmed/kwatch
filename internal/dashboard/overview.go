@@ -100,7 +100,8 @@ func (s *Server) overviewHandler(w http.ResponseWriter, r *http.Request) {
 	out := buildOverview(items, s.texts.redact)
 	s.addLookWhys(v, out.LookFirst)
 	insights := s.insights(items, zone)
-	trends := buildTrends(all, s.now.Now(), zone, incident.DefaultRemember)
+	trends := buildTrends(s.deliveredOnly(all), s.now.Now(), zone,
+		incident.DefaultRemember)
 	out.Insights, out.Trends = &insights, &trends
 	out.FailedSendsLastHour = s.failedLastHour()
 	out.ScalingHold = s.scalingHold(s.now.Now())

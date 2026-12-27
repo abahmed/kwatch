@@ -3,6 +3,7 @@
 package dashboard
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -56,6 +57,29 @@ func TestBrowserOverviewFirstListCutsNoTitle(t *testing.T) {
 		})()`)
 		if got != "whole|true|true" {
 			t.Errorf("%d wide, %d releases: %s", c.w, c.rels, got)
+		}
+	}
+}
+
+// With no alert channel nothing says anyone was alerted or told.
+func TestBrowserNoChannelClaimsNoAlert(t *testing.T) {
+	ov := overviewAnswer(1, 2, 0, false)
+	srv := listsServer(t, map[string]any{"/api/overview": ov,
+		"/api/status": map[string]any{"perChannelHealth": []any{},
+			"kwatch": map[string]any{"delivery": []any{}}}})
+	tab := pagingTab(t, srv, 1440, 900, "/", ".ov-stats")
+	got := evalString(t, tab, `document.body.textContent.replace(/\s+/g, " ")`)
+	for _, bad := range []string{"told", "alerted it", "kwatch alerted"} {
+		if strings.Contains(got, bad) {
+			i := strings.Index(got, bad)
+			t.Errorf("says %q: ...%s...", bad, got[max(0, i-90):i+40])
+		}
+	}
+	for _, want := range []string{"Confirmed",
+		"no alert channel is set up, so nothing was sent.",
+		"Resolved, confirmed issues", "before kwatch confirmed them."} {
+		if !strings.Contains(got, want) {
+			t.Errorf("lacks %q", want)
 		}
 	}
 }

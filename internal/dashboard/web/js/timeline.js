@@ -69,11 +69,11 @@
         return [causeWords(after(after(t, "cause revised"), ": ")), ""];
       case "same_outage":
         return ["Part of the same outage as " + after(t, "same outage as ").replace(/, already paged$/, "") +
-          ", which kwatch already alerted about", ""];
+          (KW.channels ? ", which kwatch already alerted about" : ""), ""];
       case "flapping":
         return ["Keeps failing and recovering: " + after(t, "flapping: "), "k-warn"];
       case "paged_again":
-        return ["Still happening, so kwatch alerted again", "k-warn"];
+        return [KW.channels ? "Still happening, so kwatch alerted again" : "Still happening", "k-warn"];
       case "paged_together":
         return ["Sent with the urgent alert for the same moment", ""];
       case "resolved":
