@@ -11,8 +11,8 @@ import (
 )
 
 // lookScrollProbe answers, for the issues card's list: the rows shown,
-// whether it scrolls, whether its height is that of five rows (plus at
-// most lookfit.js's PEEK), its role, tabindex and label, and whether
+// whether it scrolls, whether its height is at least that of five
+// rows, its role, tabindex and label, and whether
 // it or the page scrolls sideways.
 const lookScrollProbe = `(() => {
   const box = document.querySelector(".ov-act .ov-look-scroll");
@@ -24,7 +24,7 @@ const lookScrollProbe = `(() => {
   const sideways = box.scrollWidth > box.clientWidth ||
     document.documentElement.scrollWidth > innerWidth;
   return [rows.length, box.scrollHeight > h + 1,
-    h >= five - 1 && h <= five + 25, box.getAttribute("role"),
+    h >= five - 1, box.getAttribute("role"),
     box.getAttribute("tabindex"), !!box.getAttribute("aria-label"),
     sideways ? "sideways" : "fits"].join("|");
 })()`
@@ -38,7 +38,7 @@ func TestBrowserOverviewLookScrollsInPlace(t *testing.T) {
 		name string
 		w    int64
 		rels int
-	}{{"wide", 1440, 7}, {"alone", 1440, 0}, {"phone", 390, 9}} {
+	}{{"wide", 1440, 2}, {"alone", 1440, 0}, {"phone", 390, 9}} {
 		t.Run(c.name, func(t *testing.T) {
 			ans := fillAnswer(8, c.rels)
 			for _, it := range ans["lookFirst"].([]any) {

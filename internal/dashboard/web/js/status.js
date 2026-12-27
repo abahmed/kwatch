@@ -205,6 +205,7 @@
     list.forEach(function (i) { ul.appendChild(row(i)); });
     // Every active issue is here when the server sent fewer than its cap.
     ul.dataset.all = list.length < KW.LOOK_LIMIT ? "1" : "";
+    ul.dataset.total = String(Math.max(total, list.length));
     box.appendChild(KW.el("p", "ov-end", "That's everything happening now."));
   }
 
@@ -317,11 +318,12 @@
     // Only when kwatch left old problems out.
     var old = lookCard.appendChild(KW.el("section", "ov-olds"));
     old.hidden = true;
-    var calm = main1.appendChild(KW.el("p", "ov-calm"));
-    calm.appendChild(link("/activity", "What changed recently"));
     // Only when a release or change caused an issue.
     var rel = pair.appendChild(KW.el("section", "pcard ov-act ov-rel"));
     rel.hidden = true;
+    // After the pair, so it reads and focuses after the releases card.
+    var calm = pg.body.appendChild(KW.el("p", "ov-calm"));
+    calm.appendChild(link("/activity", "What changed recently"));
     pg.body.appendChild(weekBox);
     pg.body.hidden = true;
     // Bounds the issues list to about five rows; the rest scroll.
@@ -337,7 +339,7 @@
       var top = fitter.top();
       look(lookBox, data);
       KW.oldProblems(old, data.oldProblems);
-      lookCard.hidden = lookBox.hidden && old.hidden;
+      lookCard.hidden = main1.hidden = lookBox.hidden && old.hidden;
       changes(rel, data);
       fitter.fit(top);
       calm.hidden = totalOf(c) > 0;

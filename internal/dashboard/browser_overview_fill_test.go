@@ -66,8 +66,8 @@ const fillProbe = `(() => {
 })()`
 
 // The issues card shows every row the server sent at every width,
-// each with its why line; the end line only when those are every
-// issue.
+// each with its why line, and a line under them: how many there are
+// while the list scrolls, else that it is all of them.
 func TestBrowserOverviewLookShowsEveryRow(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -77,9 +77,9 @@ func TestBrowserOverviewLookShowsEveryRow(t *testing.T) {
 	}{
 		{"one-issue", 1440, 1, 9, 1, 1},
 		{"many", 1440, 8, 7, 8, 0},
-		{"many-wide", 2000, 8, 7, 8, 0},
-		{"none-bad", 1440, 8, 0, 8, 0},
-		{"phone", 390, 8, 9, 8, 0},
+		{"many-wide", 2000, 8, 7, 8, 1},
+		{"none-bad", 1440, 8, 0, 8, 1},
+		{"phone", 390, 8, 9, 8, 1},
 		{"six", 1440, 6, 7, 6, 1},
 		{"phone-one", 390, 1, 9, 1, 1},
 	}

@@ -59,7 +59,7 @@
 .ov-main { min-width: 0; display: flex; flex-direction: column; }
 .ov-main > .ov-act { flex: 1 0 auto; }
 @media (min-width: 1100px) {
-  .ov-pair:has(> .ov-rel:not([hidden])) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .ov-pair:has(.ov-main > .ov-act:not([hidden])):has(> .ov-rel:not([hidden])) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 /* What to act on is in cards like the rest of the page: the title is
    the card header (V.head), the rows run edge to edge under it. */
@@ -73,11 +73,12 @@
 .pcard .ov-rel-list > li { padding: 12px 20px; }
 .pcard .ov-row { padding: 12px 20px; }
 .pcard > .ov-olds { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--line); }
-.ov-calm { margin-top: 0; }
-/* The short line that ends a card whose list is all there is: it sits
-   at the card's bottom, like a card footer. */
-.ov-first { flex: 1 0 auto; display: flex; flex-direction: column; }
-.ov-end { margin: auto 0 0; padding-top: 12px; text-align: center; font-size: var(--t-small); color: var(--text-muted); }
+.ov-calm { margin: 16px 0 0; }
+.ov-calm a { display: inline-flex; align-items: center; min-height: var(--hit); }
+/* The short line under the list: it follows the list, which takes the
+   room a taller card beside it leaves (lookfit.js). */
+.ov-first { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; }
+.ov-end { margin: 0; padding-top: 12px; text-align: center; font-size: var(--t-small); color: var(--text-muted); }
 /* A trend against last week: the arrow and the words, then the colour
    (more alerts is worse). */
 .ov-trend.up { color: var(--failing); }
