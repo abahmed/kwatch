@@ -84,8 +84,12 @@
     }
     // The parts that do not work have their own notice above: counted
     // here, not said twice (they end the list, KW.selfIssues).
-    var own = issues.length - KW.blindList(k).length;
-    issues.forEach(function (t, i) { out.push({ cls: "warn", text: i < own ? KW.cap(t) + "." : "" }); });
+    var blind = KW.blindList(k), own = issues.length - blind.length;
+    issues.forEach(function (t, i) {
+      var b = i < own ? null : blind[i - own];
+      out.push({ cls: "warn", text: b ? KW.blindWords(b).head : KW.cap(t) + ".",
+        href: b ? "#blind-" + b.part : "" });
+    });
     if (mem === "warn") {
       out.push({ cls: "warn", head: "kwatch is using most of its memory",
         text: memWords(m) + ". Give it more memory if this lasts." });
@@ -98,7 +102,7 @@
      loading it says so, neither "working" nor "broken". */
   function summary(box, s, k, issues, loading) {
     box.textContent = "";
-    var list = problems(s, k, issues), cls = "ok", text = H.ok, why = [];
+    var list = problems(s, k, issues), cls = "ok", text = H.ok, why = [], items = [];
     var self = (s && s.self) || {};
     if (KW.down()) {
       cls = "bad"; text = "Can't reach kwatch right now";
@@ -108,7 +112,7 @@
       cls = list[0].cls;
       text = list[0].head || "kwatch is running, but " +
         KW.plural(list.length, "thing needs", "things need") + " a look";
-      why = list.map(function (x) { return x.text; }).filter(Boolean);
+      items = list.filter(function (x) { return x.text; });
     } else {
       var sent = ((k && k.delivery) || []).reduce(function (n, d) { return n + (d.sent || 0); }, 0);
       if (sent) why.push(KW.plural(sent, "alert", "alerts") + " sent in the last 24 hours.");
@@ -122,6 +126,14 @@
     if (cls === "bad") mark.appendChild(KW.icon("x"));
     box.appendChild(KW.el("h2", "ov-say", text));
     if (why.length) box.appendChild(KW.el("p", "kp-why", why.join(" ")));
+    if (items.length) {
+      var ul = box.appendChild(KW.el("ul", "kp-why kp-problems"));
+      items.forEach(function (x) {
+        var li = ul.appendChild(KW.el("li"));
+        if (!x.href) { li.textContent = x.text; return; }
+        li.appendChild(KW.el("a", "ulink", x.text)).href = x.href;
+      });
+    }
     if (cls === "wait") KW.startupLine(box, s);
     var np = KW.nonProdLine(k);
     if (np) box.appendChild(np);
@@ -170,20 +182,18 @@
       var w = KW.blindWords(b);
       var n = notes.appendChild(KW.el("div", "notice ov-note n-degraded"));
       n.dataset.blind = b.part;
+      n.id = "blind-" + b.part;
       n.appendChild(KW.el("b", "", w.head));
       n.appendChild(KW.el("p", "", w.text));
       notes.hidden = false;
     });
   }
 
-  /* clusterLine: "Cluster name: prod-eu-1 (configured)" with where the
-     name came from, or null without a name. */
-  function clusterLine(k) {
+  /* clusterFact: the About card's "Cluster name", with where the name
+     came from under it; null without a name. */
+  function clusterFact(k) {
     var c = k && k.clusterName;
-    if (!c || !c.name) return null;
-    var p = KW.el("p", "kp-why", "Cluster name: " + c.name + (c.source ? " (" + c.source + ")" : ""));
-    p.dataset.clusterSource = c.source || "";
-    return p;
+    return c && c.name ? ["Cluster name", c.name, "mono", c.source || "", true] : null;
   }
 
   /* standbyRow: how many standby replicas have everything on disk (the
@@ -288,11 +298,11 @@
   /* resPart: one resource: a gauge against its limit, or the use alone
      when no limit is set. Amber from 70% of the limit, red from 90%,
      and the words say so too. */
-  function resPart(box, name, used, limit, words, extra, level) {
+  function resPart(box, name, used, limit, words, extra, level, label) {
     var part = box.appendChild(KW.el("div", "kp-res-part"));
     var lvl = typeof level === "string" ? level : usage(used, limit);
     if (limit > 0) part.appendChild(KW.viz.gauge(used, limit, name + ": " + words, WARN, lvl));
-    var h = part.appendChild(KW.el("h3", "kp-res-h", name));
+    var h = part.appendChild(KW.el("h3", "kp-res-h", label || name));
     if (lvl) h.appendChild(KW.chip(lvl === "bad" ? "c-page" : "c-notify", LEVEL[lvl]));
     part.appendChild(KW.el("p", "kp-res-t", words));
     if (extra) part.appendChild(KW.el("p", "kp-res-x", extra));
@@ -334,9 +344,9 @@
         cores(cpu.limitCores) + " cores" : cores(cpu.cores) + " cores · no limit set");
     }
     if (d && d.total > 0) {
-      var cap = f && f.capKnown && f.capBytes > 0 ? "; kwatch trims it at " + KW.size(f.capBytes) : "";
-      resPart(box, "Disk", d.used, d.total, pctOf(d.used, d.total, "the volume") + ": " +
-        KW.size(d.used) + " of " + KW.size(d.total), f ? "Saved history " + KW.size(f.bytes) + cap : "");
+      resPart(box, "Disk", d.used, d.total, Math.round(d.used / d.total * 100) + "% full, counting everything on that disk." +
+        (f ? " kwatch's history uses " + KW.size(f.bytes) + "." : ""), "",
+        undefined, "Disk under kwatch's volume");
     }
     return box.firstChild ? c : null;
   }
@@ -456,7 +466,7 @@
 
   /* about: version and what it watches: a slim card across the
      top of the page. */
-  function about(s, syncedAt) {
+  function about(s, syncedAt, k) {
     var c = KW.viz.card("About this kwatch");
     c.classList.add("pwide", "kp-about");
     // The first full read of the cluster is a check too: never "Not
@@ -466,11 +476,14 @@
     var dl = KW.el("dl", "kp-facts-row");
     [["Version", s.version || "unknown", "mono"],
       // scopeLine starts "Watching …": the label says it once.
-      ["Last cluster check", last], ["Watching", KW.scopeLine(s).replace(/^Watching /, "")]].forEach(function (r) {
+      ["Last cluster check", last], ["Watching", KW.scopeLine(s).replace(/^Watching /, "")],
+      clusterFact(k)].filter(Boolean).forEach(function (r) {
       var item = dl.appendChild(KW.el("div"));
       item.appendChild(KW.el("dt", "", r[0]));
       var dd = item.appendChild(KW.el("dd", r[2] || ""));
       if (r[1].nodeType) dd.appendChild(r[1]); else dd.textContent = r[1];
+      if (r[4]) item.dataset.clusterSource = r[3];
+      if (r[3]) item.appendChild(KW.el("dd", "muted small", r[3]));
     });
     c.appendChild(dl);
     return c;
@@ -480,11 +493,11 @@
     var tags = { c: "" }, k = null, cov = null, s = null, opened = false, covErr = false;
     var pg = KW.pageView(main, { title: "kwatch health", tab: "kwatch health · kwatch",
       sub: "Is kwatch itself working, can it see your cluster, and do alerts get out.", read: read, conn: draw });
-    // About comes first: which kwatch this is (version, last
-    // check, what it watches); then what needs a look and the verdict.
-    var aboutBox = pg.body.appendChild(KW.el("div", "kp-top"));
-    var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
+    // The answer first: the verdict, what needs a look, then which
+    // kwatch this is (version, last check, what it watches).
     var sum = pg.body.appendChild(KW.el("section"));
+    var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
+    var aboutBox = pg.body.appendChild(KW.el("div", "kp-top"));
     var grid = pg.body.appendChild(KW.el("div", "pgrid"));
     pg.body.hidden = true;
 
@@ -502,9 +515,7 @@
       blindNotices(notes, k);
       spotNotice(notes, k);
       aboutBox.textContent = "";
-      if (s) aboutBox.appendChild(about(s, (cov && cov.syncedAt) || (k && k.coverage && k.coverage.syncedAt)));
-      var cl = clusterLine(k);
-      if (cl) aboutBox.appendChild(cl);
+      if (s) aboutBox.appendChild(about(s, (cov && cov.syncedAt) || (k && k.coverage && k.coverage.syncedAt), k));
       summary(sum, s, k, KW.selfIssues(s, k), loading);
       grid.textContent = "";
       // Half-width cards in pairs of about the same height: kwatch
