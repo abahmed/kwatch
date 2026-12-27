@@ -62,7 +62,8 @@ func TestLicenseNoticesSayOnceThatNothingIsWatched(t *testing.T) {
 		want string
 	}{
 		"no key": {license.Status{State: license.StateNoKey},
-			"it has no license key. Run the installer to register it."},
+			"from 2.0 it needs a license key, free during early access. " +
+				"Run the installer or get one at app.kwatch.dev."},
 		"refused": {license.Status{State: license.StateRefused,
 			Verdict: license.VerdictOtherAccount},
 			"this cluster is registered to another account. Ask them " +

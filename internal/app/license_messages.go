@@ -38,7 +38,8 @@ var refusalTexts = map[license.Verdict]refusalText{
 
 var (
 	noKeyText = refusalText{
-		"it has no license key", "Run the installer to register it."}
+		"from 2.0 it needs a license key, free during early access",
+		"Run the installer or get one at app.kwatch.dev."}
 	invalidKeyText = refusalText{
 		"its license key is not valid",
 		"Run the installer and paste the key again."}
