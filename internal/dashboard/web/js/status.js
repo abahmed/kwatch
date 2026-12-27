@@ -282,8 +282,10 @@
       list.push(e);
     });
     after.forEach(function (i) {
+      // A change is listed only with its old and new value; one with
+      // none ("created") is told on its issue.
       if (by[i.id]) by[i.id].i = i;
-      else list.push({ i: i });
+      else if (i.values) list.push({ i: i });
     });
     box.hidden = !list.length;
     if (box.hidden) return;
@@ -318,9 +320,7 @@
     var etag = "", zoneNow = "", data = null, status = null, kw = null;
     // Made before pageView, which reads (read() below) right away.
     // The week: its numbers, Day by day and its patterns.
-    var weekBox = KW.el("section", "ov-week ov-weekbox");
-    weekBox.id = "week";
-    var week = KW.insightsPart(weekBox);
+    var weekBox = KW.el("div", "ov-weekbox");
     var pg = KW.pageView(main, { title: "Overview", read: read, conn: draw });
     var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
     var tileBox = pg.body.appendChild(KW.el("section"));
@@ -363,6 +363,9 @@
       KW.oldProblems(old, data.oldProblems);
       lookCard.hidden = main1.hidden = lookBox.hidden && old.hidden;
       changes(rel, data);
+      weekBox.textContent = "";
+      var line = KW.weekLine(data.insights, data.trends);
+      if (line) weekBox.appendChild(line);
       fitter.fit(top);
       calm.hidden = totalOf(c) > 0;
     }
@@ -384,7 +387,6 @@
         if (r.status === 200 && r.data) {
           etag = r.etag;
           data = r.data;
-          week.set(data.insights, data.trends);
           var c = data.counts || {};
           KW.updateBadge({ page: c.urgent || 0, notify: c.attention || 0,
             digest: c.low || 0, silent: c.quiet || 0 });

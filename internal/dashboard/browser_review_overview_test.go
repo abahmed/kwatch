@@ -68,7 +68,7 @@ func TestBrowserNoChannelClaimsNoAlert(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": ov,
 		"/api/status": map[string]any{"perChannelHealth": []any{},
 			"kwatch": map[string]any{"delivery": []any{}}}})
-	tab := pagingTab(t, srv, 1440, 900, "/", ".ov-stats")
+	tab := pagingTab(t, srv, 1440, 900, "/activity", ".ov-stats")
 	got := evalString(t, tab, `document.body.textContent.replace(/\s+/g, " ")`)
 	for _, bad := range []string{"told", "alerted it", "kwatch alerted"} {
 		if strings.Contains(got, bad) {
@@ -256,5 +256,18 @@ func TestBrowserIssuePageCallsALogLineTheLastError(t *testing.T) {
 		!strings.Contains(why, "Last error: ") ||
 		!strings.Contains(why, "dial smtp:25: refused") {
 		t.Errorf("Why? = %q", why)
+	}
+}
+
+// Issues with no send on record are counted apart as confirmed.
+func TestBrowserWeekSaysUnprovenAsConfirmed(t *testing.T) {
+	ov := overviewAnswer(1, 0, 0, false)
+	ov["insights"].(map[string]any)["days"].([]map[string]any)[6]["unproven"] = 3
+	srv := listsServer(t, map[string]any{"/api/overview": ov})
+	tab := pagingTab(t, srv, 1280, 900, "/activity", ".ov-stat")
+	got := evalString(t, tab, `document.querySelector(".ov-stat").textContent`)
+	if !strings.Contains(got, "Alerted18") ||
+		!strings.Contains(got, "3 more confirmed") {
+		t.Errorf("tile = %q", got)
 	}
 }

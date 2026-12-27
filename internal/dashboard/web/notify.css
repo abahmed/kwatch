@@ -46,3 +46,4 @@
   .ntf-ask:has(.ntf-ask-n:not([hidden])) { flex-wrap: wrap; }
 }
 @media (min-width: 701px) { .ntf-short { display: none; } }
+.ntf-ask[hidden] { display: none; }

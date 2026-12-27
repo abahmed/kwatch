@@ -131,8 +131,8 @@ func TestBrowserAlertsOnByDefaultWhenAllowed(t *testing.T) {
 	}
 }
 
-// overlapScript is "ok" when the prompt is above the issues table and
-// intersects neither the table nor any row, "" when there is no
+// overlapScript is "ok" when the prompt is above the page content
+// and does not intersect it, "" when there is no
 // prompt, else what overlaps.
 const overlapScript = `(() => {
   const a = document.querySelector("[data-ntf-ask]");
@@ -140,15 +140,14 @@ const overlapScript = `(() => {
   const r = a.getBoundingClientRect();
   const hit = (b) => r.left < b.right && b.left < r.right &&
     r.top < b.bottom && b.top < r.bottom;
-  const bad = [document.querySelector("#issues-table"),
-    ...document.querySelectorAll("#issues-table tr")].
-    filter((e) => e && hit(e.getBoundingClientRect()));
+  const bad = [document.querySelector("#main")].filter((e) =>
+    e && hit(e.getBoundingClientRect()));
   return bad.length ? "overlaps " + bad.length : r.height > 0 ? "ok" :
     "empty";
 })()`
 
-// The prompt is a bar in the page flow, above the issues table: its box
-// never meets the table or a row, on a wide screen and on a phone, and
+// The prompt is a bar in the page flow, on the Overview: its box
+// never meets the content, on a wide screen and on a phone, and
 // it keeps its actions.
 func TestBrowserAlertsPromptDoesNotCoverRows(t *testing.T) {
 	srv := listsServer(t, nil)
@@ -160,9 +159,9 @@ func TestBrowserAlertsPromptDoesNotCoverRows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		permit(t, tab, srv.URL, "/issues", browser.PermissionSettingPrompt)
+		permit(t, tab, srv.URL, "/", browser.PermissionSettingPrompt)
 		got := evalString(t, tab, overlapScript+` + "|" + (
-		  document.querySelectorAll("#issues-table tbody tr").length > 0) +
+		  document.querySelector("[data-ntf-ask]").offsetHeight > 0) +
 		  "|" + getComputedStyle(document.querySelector(
 		  "[data-ntf-ask]")).position + "|" + document.documentElement.
 		  scrollWidth + "|" + innerWidth`)
@@ -170,6 +169,23 @@ func TestBrowserAlertsPromptDoesNotCoverRows(t *testing.T) {
 		if len(parts) != 5 || parts[0] != "ok" || parts[1] != "true" ||
 			parts[2] != "static" || parts[3] != parts[4] {
 			t.Errorf("width %d: %q", w, got)
+		}
+	}
+}
+
+// The prompt is offered on the Overview and Settings only.
+func TestBrowserAlertsPromptNotOnIssues(t *testing.T) {
+	srv := listsServer(t, nil)
+	actx, _ := browserSetup(t)
+	tab, _ := browserTab(t, actx)
+	signInBrowser(t, tab, srv.URL)
+	for path, want := range map[string]string{"/": "true",
+		"/settings": "true", "/issues": "false", "/activity": "false"} {
+		permit(t, tab, srv.URL, path, browser.PermissionSettingPrompt)
+		got := evalString(t, tab, `String([...document.querySelectorAll(
+		  "[data-ntf-ask]")].some((b) => b.offsetHeight > 0))`)
+		if got != want {
+			t.Errorf("%s: prompt shown = %s, want %s", path, got, want)
 		}
 	}
 }

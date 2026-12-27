@@ -81,7 +81,7 @@ func overviewAnswer(urgent, attention, low int, bad bool) map[string]any {
 				"namespace": "shop", "workload": "api",
 				"kind": "deployment", "since": listAgo(110 * time.Minute),
 				"object": "deployment/api", "change": "image a → b",
-				"changedAt": listAgo(2 * time.Hour)}}}
+				"changedAt": listAgo(2 * time.Hour), "values": true}}}
 	}
 	look := []any{}
 	if urgent+attention+low > 0 {
@@ -231,7 +231,7 @@ func TestBrowserOverviewWeekSaysTheNoise(t *testing.T) {
 	tab, _ := browserTab(t, actx)
 	signInBrowser(t, tab, srv.URL)
 	err := chromedp.Do(tab, chromedp.EmulateViewport(1280, 800),
-		chromedp.Navigate(srv.URL+"/"),
+		chromedp.Navigate(srv.URL+"/activity"),
 		chromedp.WaitVisible(chromedp.CSS(".ov-settled")))
 	if err != nil {
 		t.Fatal(err)

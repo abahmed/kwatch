@@ -76,6 +76,13 @@
     var at = KW.$("[data-incnav]", shell) || KW.$("#main", shell);
     if (at && at.parentNode) at.parentNode.insertBefore(box, at);
     else shell.appendChild(box);
+    route(location.pathname);
+  }
+
+  /* route shows the prompt on the Overview and Settings only, so it
+     never pushes down an issue opened from an alert. */
+  function route(path) {
+    if (box) box.hidden = path !== "/" && path !== "/settings";
   }
 
   /* say shows why alerts did not turn on, in the open prompt. */
@@ -91,6 +98,6 @@
     box = null;
   }
 
-  KW.notifyAsk = { blocked: blocked, ask: ask, offer: offer, say: say,
+  KW.notifyAsk = { blocked: blocked, ask: ask, offer: offer, say: say, route: route,
     close: close };
 })();

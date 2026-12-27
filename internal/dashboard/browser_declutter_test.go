@@ -10,37 +10,27 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
-// The Overview shows the whole week (its numbers, Day by day and the
-// patterns) under the issues and changes; Activity is the change feed
-// alone.
+// The week is one line on the Overview and the whole of it on Activity.
 func TestBrowserOverviewShowsTheWeek(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": overviewFull()})
-	for _, w := range []int64{1440, 390} {
-		tab := pagingTab(t, srv, w, 900, "/", ".ov-week .ov-stats")
+	for _, w := range []int64{1440, 375} {
+		tab := pagingTab(t, srv, w, 900, "/", ".ov-weekline")
+		got := evalString(t, tab, `[document.querySelector(".ov-weekline").
+		  textContent, document.querySelectorAll(".ov-week").length,
+		  document.querySelector(".ov-weekline a").getAttribute("href")].
+		  join("|")`)
+		if !strings.HasPrefix(got, "This week: ") ||
+			!strings.HasSuffix(got, "|0|/activity#week") {
+			t.Errorf("%dpx: overview %q", w, got)
+		}
+		tab = pagingTab(t, srv, w, 900, "/activity", ".ov-week .ov-stats")
 		week := evalString(t, tab, `document.querySelector(".ov-week")
 		  .textContent`)
 		for _, want := range []string{"This week (last 7 days)",
 			"Day by day"} {
 			if !strings.Contains(week, want) {
-				t.Errorf("%dpx: the Overview's week lacks %q", w, want)
+				t.Errorf("%dpx: Activity's week lacks %q", w, want)
 			}
-		}
-		err := chromedp.Do(tab, jsDo(`KW.go("/activity")`))
-		if err == nil {
-			_, err = chromedp.Run(tab, chromedp.Poll[bool](
-				`location.pathname === "/activity" &&
-				  document.querySelector("h1") !== null`,
-				chromedp.WithPollingTimeout(10*time.Second)))
-		}
-		if err == nil {
-			err = chromedp.Do(tab, chromedp.Sleep(500*time.Millisecond))
-		}
-		if err != nil {
-			t.Fatalf("%dpx: Activity: %v", w, err)
-		}
-		if n := evalString(t, tab, `String(document.querySelectorAll(
-		  ".ov-week, .ov-stats").length)`); n != "0" {
-			t.Errorf("%dpx: Activity still shows the week (%s)", w, n)
 		}
 	}
 }

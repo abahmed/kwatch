@@ -45,26 +45,33 @@
      the plain ones. */
   function totals(ins, tr) {
     var w = KW.weekTotals(ins.days || [], tr);
-    var out = { alerted: w.opened - w.untold, resolved: 0, paged: 0 };
+    // With a channel, only what is known to have been accepted is
+    // "alerted"; the rest is said apart as confirmed.
+    var sent = KW.channels !== false;
+    var out = { alerted: w.opened - w.untold, more: 0, resolved: 0, paged: 0 };
     (ins.days || []).forEach(function (d) {
-      out.resolved += typeof d.resolvedAlerted === "number" ?
-        d.resolvedAlerted : d.resolved || 0;
+      if (sent) out.more += d.unproven || 0;
+      var n = sent ? d.resolvedAlerted : d.resolvedConfirmed;
+      out.resolved += typeof n === "number" ? n : d.resolved || 0;
       out.paged += d.paged || 0;
     });
+    out.alerted -= out.more;
     return out;
   }
 
   function stats(ins, tr) {
     var L = KW.TERMS.lists, n = totals(ins, tr);
     var alerted = n.alerted, resolved = n.resolved, paged = n.paged;
-    var vs = "", prev = tr && (typeof tr.previousWeekAlerted === "number" ?
-      tr.previousWeekAlerted : tr.previousWeek);
+    var sent = KW.channels !== false;
+    var before = tr && (sent ? tr.previousWeekAlerted : tr.previousWeekConfirmed);
+    var vs = "", prev = tr && (typeof before === "number" ? before : tr.previousWeek);
     if (typeof prev === "number") {
       var diff = alerted - prev;
       vs = trend(diff);
     }
-    var r = tr && (tr.resolveAlerted || tr.resolve);
-    var items = [[L.alerted, KW.num(alerted), vs || L.alertedSub],
+    var r = tr && ((sent ? tr.resolveAlerted : tr.resolveConfirmed) || tr.resolve);
+    var items = [[L.alerted, KW.num(alerted), vs || L.alertedSub,
+      n.more ? KW.num(n.more) + " more confirmed" : ""],
       [L.resolvedAlerted, KW.num(resolved), L.resolvedAlertedSub],
       [L.alertedOnCall, KW.num(paged), L.alertedOnCallSub, L.noPagerHint],
       // The median names no count of its own: it is over the issues
@@ -212,6 +219,22 @@
     cards.forEach(function (c) { if (c) grid.appendChild(c); });
     return grid.childElementCount;
   }
+
+  /* KW.weekLine: the week in one line for the Overview, with the way
+     to the whole of it on Activity; null before the week is read. */
+  KW.weekLine = function (ins, tr) {
+    if (!ins) return null;
+    var n = totals(ins, tr), w = KW.weekTotals(ins.days || [], tr), d = watchedDays(ins);
+    var said = [KW.num(n.alerted) + " " + KW.TERMS.lists.alerted.toLowerCase(),
+      KW.num(n.resolved) + " resolved", KW.num(n.paged) + " sent as urgent",
+      w.untold ? KW.num(w.untold) + " settled on their own" : "",
+      d ? "Based on " + d.n + " of " + d.w.days + " days" : ""].filter(Boolean);
+    var p = KW.el("p", "ov-weekline", "This week: " + said.join(" · ") + " · ");
+    var a = p.appendChild(KW.el("a", "ulink", "The week in detail →"));
+    a.href = "/activity#week";
+    a.dataset.link = "";
+    return p;
+  };
 
   /* KW.insightsPart draws the part into box; set() redraws it from an /api/overview answer. */
   KW.insightsPart = function (box) {

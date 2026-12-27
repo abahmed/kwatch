@@ -232,7 +232,22 @@
     var quietB = quiet.appendChild(KW.el("button", "link"));
     quietB.type = "button";
     quietB.dataset.actUntold = "";
+    // The week: its numbers, Day by day and its patterns.
+    var weekBox = pg.body.appendChild(KW.el("section", "ov-week ov-weekbox"));
+    weekBox.id = "week";
+    var week = KW.insightsPart(weekBox);
+    var weekTag = "", shown = location.hash !== "#week";
     pg.body.hidden = true;
+
+    function readWeek() {
+      return KW.api("/api/overview?" + KW.viz.zone(), { etag: weekTag }).then(function (res) {
+        if (res.status !== 200 || !res.data) return;
+        weekTag = res.etag;
+        week.set(res.data.insights, res.data.trends);
+        if (!shown) weekBox.scrollIntoView();
+        shown = true;
+      });
+    }
 
     function mark() {
       buttons.forEach(function (b) {
@@ -275,6 +290,9 @@
 
     function load() {
       var mine = ++seq;
+      readWeek().then(null, function (err) {
+        console.error("kwatch: week not read", err);
+      });
       return KW.api("/api/activity?since=" + since + (untold ? "&untold=1" : "") +
         (limit !== STEP ? "&limit=" + limit : ""),
         { etag: etag }).then(function (res) {

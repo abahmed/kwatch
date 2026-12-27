@@ -2203,8 +2203,14 @@ restores `<details>`). No page has a `<details>` left in these files
 
 ## Rules from the 2026-12 review
 
-- "Alerted" and "told" only for a send a channel accepted; with no
+- "Alerted" and "told" only for a send a channel accepted, proved by
+  the send trail or a saved thread reference (proven.go); an announced
+  issue with neither is "confirmed", never "not alerted". With no
   channel the words are "Confirmed" (KW.setChannels).
+- The releases card lists releases that went wrong and changes with a
+  known old and new value; other rows are told on their issue.
+- A tab has a number badge only on Timeline.
+- The browser alerts prompt shows on the Overview and Settings only.
 - Every active row says what is wrong in the server's words.
 - kwatch health answers first: verdict, notices, About, the rest.
 - On a phone the first answer of an issue is on the first screen.

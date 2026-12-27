@@ -41,7 +41,7 @@ func changingServer(
 // are based on.
 func TestBrowserWeekKeepsItsCaveats(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": offOverview()})
-	tab := pagingTab(t, srv, 1280, 900, "/", ".ov-week .ov-stats")
+	tab := pagingTab(t, srv, 1280, 900, "/activity", ".ov-week .ov-stats")
 	got := evalString(t, tab,
 		`document.querySelector(".ov-week").textContent`)
 	for _, want := range []string{"settled on their own",
@@ -68,7 +68,7 @@ func TestBrowserOverviewWeekRefreshes(t *testing.T) {
 		days[0]["opened"] = opened
 		return ov
 	})
-	tab := pagingTab(t, srv, 1280, 900, "/", ".ov-week .ov-stats")
+	tab := pagingTab(t, srv, 1280, 900, "/activity", ".ov-week .ov-stats")
 	read := `document.querySelector(".ov-week .ov-stat-n").textContent`
 	before := evalString(t, tab, read)
 	mu.Lock()
