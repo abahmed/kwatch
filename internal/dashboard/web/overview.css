@@ -103,9 +103,11 @@
 .ov-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 /* One muted line of why under the title, as on the Issues rows. */
 .ov-gist {
-  font-size: var(--t-small); color: var(--text-muted); display: block;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--t-small); color: var(--text-soft); overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; line-clamp: 2;
 }
+.row-log { font-size: var(--t-micro); }
 .ov-chips .chip + .chip { margin-left: 0; }
 .ov-what { display: flex; flex-direction: column; min-width: 0; }
 .ov-title { font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

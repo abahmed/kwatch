@@ -43,6 +43,11 @@ type IncidentListItem struct {
 	// (maxListWhy), for a list row's muted second line; lists only, and
 	// absent while kwatch knows no cause.
 	Why string `json:"why,omitempty"`
+	// Line says what is wrong under an active row's title (the why,
+	// else the issue page's "What's wrong?"), and LogLine the log line
+	// that proves it; lists only.
+	Line    string `json:"line,omitempty"`
+	LogLine string `json:"logLine,omitempty"`
 	// LeftoverObjects is how many objects a removed or stopped
 	// controller left behind, for an issue that groups them (see
 	// leftovers.go); absent for any other issue.

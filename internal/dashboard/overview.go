@@ -74,6 +74,9 @@ type OverviewIssue struct {
 	Acked     bool      `json:"acked,omitempty"`
 	// Why is the short why a list row shows (IncidentListItem.Why).
 	Why string `json:"why,omitempty"`
+	// Line and LogLine are the row's second line, as in the list.
+	Line    string `json:"line,omitempty"`
+	LogLine string `json:"logLine,omitempty"`
 }
 
 // overviewHandler serves GET /api/overview.

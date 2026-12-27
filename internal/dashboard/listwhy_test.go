@@ -165,7 +165,7 @@ func BenchmarkListPageWithWhy(b *testing.B) {
 			buildList(req, items, testEpoch, s.texts.redact)
 		}
 	})
-	req.why = func(id, rev string) string { return s.whyFor(v, id, rev) }
+	req.why = func(item *IncidentListItem) { s.rowWords(v, item) }
 	b.Run("with why", func(b *testing.B) {
 		for range b.N {
 			buildList(req, items, testEpoch, s.texts.redact)

@@ -92,15 +92,15 @@ func buildList(req listRequest, incidents []incident.Incident,
 	return out
 }
 
-// pageOf is page (1-based) of items, each with its short why (when why
+// pageOf is page (1-based) of items, each with its row words (when why
 // is set) and fitted to maxListItemBytes; empty past the last page.
 func pageOf(items []IncidentListItem, page, size int,
-	why func(id, rev string) string) []IncidentListItem {
+	why func(item *IncidentListItem)) []IncidentListItem {
 	out := make([]IncidentListItem, 0)
 	for i := (page - 1) * size; i < len(items) && len(out) < size; i++ {
 		item := items[i]
 		if why != nil {
-			item.Why = why(item.ID, item.Rev)
+			why(&item)
 			item.Rev = itemRev(item)
 		}
 		out = append(out, fitItem(item))
@@ -114,7 +114,8 @@ func fitItem(item IncidentListItem) IncidentListItem {
 	for limit := maxListTitle / 2; limit >= 8 &&
 		itemBytes(item) > maxListItemBytes; limit /= 2 {
 		for _, s := range []*string{&item.RootCause, &item.Why,
-			&item.Title, &item.Workload, &item.AckedBy} {
+			&item.Title, &item.Workload, &item.AckedBy, &item.Line,
+			&item.LogLine} {
 			*s, _ = shortText(*s, limit)
 		}
 	}

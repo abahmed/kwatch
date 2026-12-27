@@ -116,7 +116,7 @@ func (s *Server) incidentsHandler(w http.ResponseWriter, r *http.Request) {
 	if req.filter.wrongReleases {
 		req.filter.onWrong = s.wrongReleaseIssues(now)
 	}
-	req.why = func(id, rev string) string { return s.whyFor(v, id, rev) }
+	req.why = func(item *IncidentListItem) { s.rowWords(v, item) }
 	list := buildList(req, items, now, s.texts.redact)
 	list.Facets.Source = facet
 	writeTagged(w, r, list)

@@ -76,7 +76,7 @@ func TestBrowserOverviewWeekCountsAlerted(t *testing.T) {
 	got := evalString(t, tab, `[...document.querySelectorAll(".ov-stat")].
   map((d) => d.textContent).join("|")`)
 	// The test server's only channel is Slack: no pager, no on-call.
-	want := "Alerted21▲ 1 more than last week|Resolved this week21" +
+	want := "Alerted21▲ 1 more than last week|Resolved, alerted issues21" +
 		"alerted issues, incl. ones opened earlier|Sent as urgent7" +
 		"urgent issues openedNo pager is connected, so urgent issues " +
 		"go to chat only.|Median time to resolve " +

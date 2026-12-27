@@ -27,7 +27,7 @@ type listRequest struct {
 	pageSize int
 	// why is the short why of an issue at a list fingerprint, for the
 	// rows of the page only; nil leaves it out.
-	why func(id, rev string) string
+	why func(item *IncidentListItem)
 	// presets are the quick views to count (?presetCounts=true);
 	// nil counts none.
 	presets []presetFilter

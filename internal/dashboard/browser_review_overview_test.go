@@ -83,3 +83,23 @@ func TestBrowserNoChannelClaimsNoAlert(t *testing.T) {
 		}
 	}
 }
+
+// Every active row says what is wrong in the server's words, with the
+// log line in mono; a resolved row says nothing.
+func TestBrowserRowsSayWhatIsWrong(t *testing.T) {
+	ans := fillAnswer(2, 0)
+	rows := ans["lookFirst"].([]any)
+	rows[0].(map[string]any)["line"] = "Its image cannot be pulled."
+	rows[1].(map[string]any)["line"] = "Its container keeps crashing."
+	rows[1].(map[string]any)["logLine"] = "error: connect smtp:25"
+	srv := listsServer(t, map[string]any{"/api/overview": ans})
+	tab := pagingTab(t, srv, 375, 812, "/", ".ov-look")
+	got := evalString(t, tab, `[...document.querySelectorAll(".ov-gist")]
+	  .map((g) => g.textContent + "/" + (g.querySelector(".mono.row-log") ?
+	    "mono" : "") + "/" + !!g.title).join("|")`)
+	want := "Its image cannot be pulled.//true|Its container keeps " +
+		"crashing. error: connect smtp:25/mono/true"
+	if got != want {
+		t.Errorf("rows = %q, want %q", got, want)
+	}
+}

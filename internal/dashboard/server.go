@@ -155,6 +155,7 @@ type Server struct {
 	sources       sources
 	texts         textCache
 	whys          whyCache
+	lines         whyCache
 	schemes       schemeLog
 	live          *liveHub
 	forward       func() http.Handler // forward.go

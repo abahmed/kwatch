@@ -148,6 +148,21 @@
     }
     return rest;
   }
+  /* KW.rowLine: the line under a row's title: the server's sentence of
+     what is wrong (else the part of the title the short one leaves
+     out), then the log line that proves it. Returns the line, or
+     undefined when there is nothing to say. */
+  KW.rowLine = function (into, cls, i, text) {
+    var said = i.line || i.why || causeGist(i.title, i), log = i.logLine || "";
+    if (!said && !log) return;
+    var span = into.appendChild(KW.el("span", cls));
+    var words = span.appendChild(document.createTextNode(said || ""));
+    if (log) span.appendChild(KW.el("span", "row-log mono", (said ? " " : "") + log));
+    span.title = [said, log].filter(Boolean).join("\n");
+    if (text) text(span, words);
+    return span;
+  };
+
   /* KW.causeGist: the same gist for the Issues table's second line. */
   KW.causeGist = causeGist;
 
@@ -162,8 +177,7 @@
     title.title = i.title || i.id;
     // Why, as the Issues row says it: the page's Why? cut short, else
     // the part of the title the short one leaves out.
-    var gist = i.why || causeGist(i.title, i);
-    if (gist) mid.appendChild(KW.el("span", "ov-gist", gist)).title = gist;
+    KW.rowLine(mid, "ov-gist", i);
     // The object only when the title does not name it already.
     var named = KW.listNotes.namesObject({ title: i.title,
       workload: i.name, kind: i.kind, namespace: i.namespace });

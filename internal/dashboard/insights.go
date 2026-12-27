@@ -103,11 +103,11 @@ type insightInput struct {
 	items []incident.Incident
 	// counted is items as the "alerted" counts read them; nil is items.
 	counted []incident.Incident
-	now   time.Time
-	zone  *time.Location
-	red   func(string) string
-	model inventory.Reader
-	trail deliveryTrailSource
+	now     time.Time
+	zone    *time.Location
+	red     func(string) string
+	model   inventory.Reader
+	trail   deliveryTrailSource
 }
 
 // buildInsights computes every card; the quiet line is only set up
