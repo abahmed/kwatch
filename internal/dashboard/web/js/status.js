@@ -89,7 +89,7 @@
      low", each part a link to that level's issues. Red only while
      something is urgent, amber while something needs attention, calm
      otherwise. */
-  function tile(box, c, s, lastOk, hold) {
+  function tile(box, c, s, lastOk, hold, span) {
     box.textContent = "";
     var total = totalOf(c), cls, text = null, sub = "";
     var starting = s && ((s.self && s.self.startup && !s.self.startup.done) || !KW.valid(s.lastScan));
@@ -104,7 +104,9 @@
       text = "All clear · nothing is failing";
     } else {
       cls = c.urgent ? "bad" : c.attention ? "warn" : "ok";
-      sub = KW.plural(total, "issue", "issues") + " happening now";
+      // The headline has the counts: this says where.
+      if (span.namespaces) sub = "In " + (span.namespace ||
+        KW.num(span.namespaces) + " namespaces") + ".";
     }
     box.className = "ov-tile ov-status " + cls;
     var mark = box.appendChild(KW.el("span", "ov-mark"));
@@ -124,6 +126,12 @@
       });
     }
     if (sub) say.appendChild(KW.el("p", "ov-sub", sub));
+    // With no channel the reader must not think the team was told.
+    if (total && KW.channels === false) {
+      var p = say.appendChild(KW.el("p", "ov-sub ov-unsent",
+        "No alert channel is set up, so nobody was sent these. "));
+      p.appendChild(link("/kwatch", "Set one up"));
+    }
     if (cls === "wait") KW.startupLine(say, s);
     var held = KW.holdLine(hold);
     if (held) say.appendChild(held);
@@ -349,7 +357,7 @@
       var failed = typeof data.failedSendsLastHour === "number" ? data.failedSendsLastHour :
         (status && status.failedLastHour) || 0;
       KW.selfNotices(notes, status, failed, false, false, totalOf(c) > 0);
-      tile(tileBox, c, status, pg.lastOk(), data.scalingHold);
+      tile(tileBox, c, status, pg.lastOk(), data.scalingHold, data);
       var top = fitter.top();
       look(lookBox, data);
       KW.oldProblems(old, data.oldProblems);

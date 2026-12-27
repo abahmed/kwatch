@@ -103,3 +103,33 @@ func TestBrowserRowsSayWhatIsWrong(t *testing.T) {
 		t.Errorf("rows = %q, want %q", got, want)
 	}
 }
+
+// The verdict tile says where the issues are, and with no channel that
+// nobody was sent them.
+func TestBrowserOverviewTileSaysWhereAndUnsent(t *testing.T) {
+	for _, c := range []struct {
+		channels []any
+		span     map[string]any
+		want     string
+	}{
+		{[]any{}, map[string]any{"namespaces": 1, "namespace": "demo"},
+			"In demo.|No alert channel is set up, so nobody was sent " +
+				"these. Set one up"},
+		{[]any{map[string]any{"channel": "slack", "kind": "chat"}},
+			map[string]any{"namespaces": 3}, "In 3 namespaces."},
+	} {
+		ov := overviewAnswer(0, 6, 0, false)
+		for k, v := range c.span {
+			ov[k] = v
+		}
+		srv := listsServer(t, map[string]any{"/api/overview": ov,
+			"/api/status": map[string]any{"perChannelHealth": c.channels}})
+		tab := pagingTab(t, srv, 375, 812, "/", "#ov-say")
+		time.Sleep(400 * time.Millisecond)
+		got := evalString(t, tab, `[...document.querySelectorAll(
+		  ".ov-status .ov-sub")].map((e) => e.textContent).join("|")`)
+		if got != c.want {
+			t.Errorf("tile = %q, want %q", got, c.want)
+		}
+	}
+}

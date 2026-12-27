@@ -28,6 +28,10 @@ type OverviewResponse struct {
 	// computed for the time zone of the request (tz).
 	Insights *InsightsResponse `json:"insights,omitempty"`
 	Trends   *TrendsResponse   `json:"trends,omitempty"`
+	// Namespaces is how many namespaces the counted issues are in, and
+	// Namespace the one when it is one; 0 when any is cluster-wide.
+	Namespaces int    `json:"namespaces,omitempty"`
+	Namespace  string `json:"namespace,omitempty"`
 	// ScalingHold is set while pages are held because the cluster is
 	// scaling.
 	ScalingHold *ScalingHold `json:"scalingHold,omitempty"`
@@ -136,11 +140,34 @@ func buildOverview(
 			live = append(live, p)
 		}
 	}
+	out.Namespaces, out.Namespace = spanOf(items)
 	slices.SortFunc(live, lookFirst)
 	for _, p := range live[:min(len(live), overviewTop)] {
 		out.LookFirst = append(out.LookFirst, overviewIssue(p, red))
 	}
 	return out
+}
+
+// spanOf is where the unresolved issues above Quiet are: how many
+// namespaces, and its name when there is one. Zero when one of them
+// belongs to no namespace.
+func spanOf(items []incident.Incident) (int, string) {
+	seen := map[string]bool{}
+	for _, p := range items {
+		if p.State == incident.Resolved || p.Tier == incident.Silent {
+			continue
+		}
+		if p.Root.Namespace == "" {
+			return 0, ""
+		}
+		seen[p.Root.Namespace] = true
+	}
+	for name := range seen {
+		if len(seen) == 1 {
+			return 1, name
+		}
+	}
+	return len(seen), ""
 }
 
 // lookFirst orders the most urgent issues first (an urgent one nobody
