@@ -28,6 +28,9 @@ func TestVerifyRefusalAcceptsOnlyThisRequest(t *testing.T) {
 		{"released", edit(func(r *Refusal) {
 			r.Verdict = VerdictReleased
 		}), VerdictReleased},
+		{"another account's cluster", edit(func(r *Refusal) {
+			r.Verdict = VerdictOtherAccount
+		}), VerdictOtherAccount},
 		{"absent", "", VerdictNone},
 		{"not a token", "revoked", VerdictNone},
 		{"another signer", SignRefusal(testRefusal(), other), VerdictNone},

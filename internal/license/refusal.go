@@ -16,6 +16,7 @@ const refusalPrefix = "KWR1-"
 var refusalVerdicts = []Verdict{
 	VerdictReleased, VerdictRevoked, VerdictOtherCluster,
 	VerdictKeyReplaced, VerdictExpired, VerdictUnknownLicense,
+	VerdictOtherAccount,
 }
 
 // errRefusalMismatch is a correctly signed refusal for another license,
