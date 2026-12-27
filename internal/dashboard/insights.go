@@ -76,7 +76,7 @@ func activeIssue(p incident.Incident) bool {
 
 // insights computes the "This week" insights of items in zone.
 func (s *Server) insights(
-	items []incident.Incident, zone *time.Location,
+	items []incident.Incident, zone *time.Location, proven provenFunc,
 ) InsightsResponse {
 	if len(items) > maxInsightScan {
 		items = items[:maxInsightScan]
@@ -89,6 +89,7 @@ func (s *Server) insights(
 	if t := s.sources.trail.Load(); t != nil {
 		in.trail = *t
 	}
+	in.proven = proven
 	out := buildInsights(in)
 	addOffline(out.Days, s.notWatching(), in.now, zone)
 	if out.Quiet != nil {
@@ -100,11 +101,13 @@ func (s *Server) insights(
 // insightInput is what the insights are computed from.
 type insightInput struct {
 	items []incident.Incident
-	now   time.Time
-	zone  *time.Location
-	red   func(string) string
-	model inventory.Reader
-	trail deliveryTrailSource
+	// proven backs every "alerted" count (proven.go); nil proves all.
+	proven provenFunc
+	now    time.Time
+	zone   *time.Location
+	red    func(string) string
+	model  inventory.Reader
+	trail  deliveryTrailSource
 }
 
 // buildInsights computes every card; the quiet line is only set up
@@ -131,11 +134,11 @@ func buildInsights(in insightInput) InsightsResponse {
 		Undelivered: undelivered(in.items, in.trail, in.now, in.red),
 		Causes:      topCauses(in.items),
 		Namespaces:  namespaceMap(live),
-		Days:        insightDays(in.items, in.now, in.zone),
+		Days:        insightDays(in.items, in.now, in.zone, in.proven),
 	}
 	addWeekOpenings(&out.Namespaces, in.items, in.now, in.zone)
 	out.NoisyWeek = noisiest(in.items, in.now, in.red,
-		incident.Incident.ServiceAtRisk)
+		incident.Incident.ServiceAtRisk, in.proven)
 	if len(live) == 0 {
 		out.Quiet = &InsightQuiet{}
 	}

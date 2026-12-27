@@ -118,9 +118,16 @@
       // One muted line of why: the issue page's Why? cut short
       // (item.why), else the part of the title the short one leaves
       // out. Never kwatch's internal cause text.
-      var gist = item.why ||
-        (KW.causeGist ? KW.causeGist(item.title, item) : "");
-      if (gist) KW.highlight(td.appendChild(KW.el("span", "it-gist")), gist, ctx.terms);
+      // Highlighted as the search matched it.
+      if (item.state !== "resolved") {
+        KW.rowLine(td, "it-gist", item, function (span) {
+          var log = span.querySelector(".row-log");
+          span.textContent = "";
+          KW.highlight(span, item.line || item.why ||
+            KW.causeGist(item.title, item), ctx.terms);
+          if (log) span.appendChild(log);
+        });
+      }
       // Where is hidden at 900-1100px; the namespace stays under the title.
       var ns = td.appendChild(KW.el("span", "it-ns mono", item.namespace || "whole cluster"));
       ns.title = KW.whereText(item);

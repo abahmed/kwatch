@@ -233,7 +233,7 @@ input:hover, select:hover { border-color: var(--text); }
 
 .clear { margin-top: 28px; padding: 40px 0 8px; max-width: 640px; }
 .clear.compact { padding-top: 20px; }
-.clear h2 { font-size: var(--t-h1); }
+.clear h2 { font-size: 1.5rem; }
 .clear .l1 { margin-top: 22px; font-size: 1.125rem; }
 .clear.compact .l1 { margin-top: 0; font-weight: 600; }
 .clear .l2 { margin-top: 6px; color: var(--text-muted); }

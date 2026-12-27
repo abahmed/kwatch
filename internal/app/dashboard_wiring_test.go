@@ -21,7 +21,7 @@ func TestDashboardDetailKeepsStepsWithoutTheRunbook(t *testing.T) {
 			{Text: "Rotate it", Command: "curl -H " +
 				"'Authorization: Bearer abcdefghijklmnop1234'"},
 		}}
-	d := dashboardDetail(incident.Decision{}, m)
+	d := dashboardDetail(incident.Decision{}, m, time.Time{})
 	if d.Headline != m.Title || d.DocsLink != runbook {
 		t.Fatalf("detail = %+v", d)
 	}

@@ -138,6 +138,8 @@ type Incident struct {
 	// Steps are what the last message told the reader to do, already
 	// redacted. Persisted.
 	Steps []FixStep
+	// Said is the latest announcement's account. Persisted.
+	Said Account
 	// Evidence is the full report of the last investigation, for the
 	// dashboard, and Correlation what kwatch concluded from it. Both are
 	// redacted and bounded by investigate's report caps. They are kept

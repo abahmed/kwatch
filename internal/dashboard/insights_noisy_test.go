@@ -238,7 +238,7 @@ func TestNoisyAPIShape(t *testing.T) {
 		noisyOcc(10*time.Hour, 90*time.Second, false))
 	p.Root = inventory.EntityID{Kind: "Deployment",
 		Namespace: "prod", Name: "api"}
-	rec := get(t, newTestServer(p), "/api/overview")
+	rec := get(t, sentTrail(newTestServer(p), p), "/api/overview")
 	var raw struct {
 		Insights struct {
 			NoisyWeek []map[string]any `json:"noisyWeek"`

@@ -28,14 +28,31 @@ func openingTold(p incident.Incident, opened time.Time) bool {
 }
 
 // addOpening counts the opening of p at opened on d: at p's tier when
-// it was told, else as untold.
-func (d *TrendDay) addOpening(p incident.Incident, opened time.Time) {
-	if !openingTold(p, opened) {
+// it is known to have been told, else as untold or unproven.
+func (d *TrendDay) addOpening(
+	p incident.Incident, opened time.Time, proven provenFunc,
+) {
+	switch {
+	case !openingTold(p, opened):
 		d.Untold++
-		d.Total++
+	case !proven.of(p, opened, closedOf(p, opened)):
+		d.Unproven++
+	default:
+		d.add(p.Tier)
 		return
 	}
-	d.add(p.Tier)
+	d.Total++
+}
+
+// closedOf is when the occurrence of p that opened then closed, zero
+// while it goes on.
+func closedOf(p incident.Incident, opened time.Time) time.Time {
+	for _, o := range p.History {
+		if o.Opened.Equal(opened) {
+			return o.Resolved
+		}
+	}
+	return p.Resolved
 }
 
 // toldOnly is the durations of the occurrences someone was alerted
@@ -50,18 +67,33 @@ func toldOnly(ds []trendDuration) []trendDuration {
 	return out
 }
 
-// resolvesTold are the times p resolved after someone was alerted: its
-// heard earlier occurrences and p itself when it was told.
-func resolvesTold(p incident.Incident) []time.Time {
-	var out []time.Time
+// toldResolve is one resolve after someone was to be alerted.
+type toldResolve struct{ opened, resolved time.Time }
+
+// resolvesTold are the resolves of p's told occurrences: its heard
+// earlier ones and p itself when it was told.
+func resolvesTold(p incident.Incident) []toldResolve {
+	var out []toldResolve
 	for _, o := range p.History {
 		if !o.Resolved.IsZero() && o.Heard {
-			out = append(out, o.Resolved)
+			out = append(out, toldResolve{o.Opened, o.Resolved})
 		}
 	}
 	if p.State == incident.Resolved && p.SupersededBy == "" &&
 		!p.Resolved.IsZero() && !p.Untold() {
-		out = append(out, p.Resolved)
+		out = append(out, toldResolve{p.Opened, p.Resolved})
+	}
+	return out
+}
+
+// provenOnly is the durations of the occurrences a channel is known to
+// have accepted a message of.
+func provenOnly(ds []trendDuration) []trendDuration {
+	var out []trendDuration
+	for _, d := range ds {
+		if d.proven {
+			out = append(out, d)
+		}
 	}
 	return out
 }

@@ -61,6 +61,31 @@ func TestSendTrailRecordsCarriedMessages(t *testing.T) {
 	}
 }
 
+// Only an accepted send of a message that carries others is kept, under
+// its carrier's key.
+func TestSendTrailRecordsAcceptedCarriers(t *testing.T) {
+	provider := &errorRecorderProvider{name: "slack"}
+	am := newTestManager()
+	setManagerEntries(am, []providerEntry{{provider: provider,
+		retry: retryConfig{maxAttempts: 1, delay: time.Millisecond}}})
+	entry := managerEntries(am)[0]
+	ctx := context.Background()
+	key := notification.CarrierTrailKey("roll-up")
+	rollup := trailJob(notification.RollupKeyPrefix + "1")
+
+	provider.err = errors.New("timeout")
+	_ = am.dispatch(ctx, &entry, rollup, deliverOpts{})
+	if got := am.SendTrail(key); got != nil {
+		t.Fatalf("a refused carrier is kept: %+v", got)
+	}
+	provider.err = nil
+	_ = am.dispatch(ctx, &entry, rollup, deliverOpts{})
+	got := am.SendTrail(key)
+	if len(got) != 1 || got[0].Result != "ok" || got[0].Provider != "slack" {
+		t.Errorf("trail = %+v", got)
+	}
+}
+
 func TestSendTrailIsBounded(t *testing.T) {
 	var trail sendTrail
 	for i := range maxTrailAttempts + 3 {

@@ -259,10 +259,17 @@ func scaleOnly(change inventory.Change) bool {
 // again (SystemChange). A pod that is created or deleted is the
 // failure going on or the pod being replaced, such as a crashing pod
 // someone deleted to restart it: the new pod runs, but nothing changed.
+// The mark a deletion leaves on a pod before it goes is the same.
 func notAFix(change inventory.Change) bool {
 	return scaleOnly(change) || SystemChange(change) ||
 		(change.Entity.Kind == kube.KindPod &&
-			(change.Created || change.Deleted))
+			(change.Created || change.Deleted || deletionMark(change)))
+}
+
+// deletionMark reports an edit that only marks a pod for deletion.
+func deletionMark(change inventory.Change) bool {
+	return len(change.Fields) == 1 &&
+		change.Fields[0].Path == "metadata.deletionTimestamp"
 }
 
 // fixByChanges names the fix from changes made after the incident

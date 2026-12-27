@@ -31,6 +31,7 @@ func (m *Manager) awaitingEvidence(p *Incident, now time.Time) bool {
 		return false
 	}
 	p.heldForData = true
+	m.keepCleared(p, now)
 	p.noteHeld(now)
 	return true
 }

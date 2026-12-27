@@ -37,3 +37,33 @@ func TestRegistryWatchingFollowsOngoingBadStates(t *testing.T) {
 		t.Fatal("an object never evaluated is not watched")
 	}
 }
+
+// riskDetector reports a standing configuration risk.
+type riskDetector struct{}
+
+func (riskDetector) Name() string { return "standing-risk" }
+
+func (riskDetector) Kinds() []inventory.Kind {
+	return []inventory.Kind{"Pod"}
+}
+
+func (riskDetector) Detect(c Context, _ inventory.Entity) []Finding {
+	return []Finding{{Reason: "r", Advisory: true,
+		Since: c.Onset("r", c.Now)}}
+}
+
+// A risk stands on a healthy object for good: it is not a bad state
+// anything waits out.
+func TestRegistryDoesNotWatchAStandingRisk(t *testing.T) {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	model := inventory.NewModel(inventory.Options{})
+	id := inventory.EntityID{Kind: "Pod", Namespace: "ns", Name: "p"}
+	_, _ = model.Apply(inventory.Observation{Kind: inventory.Observed,
+		Source: "test", At: start, Entity: id})
+	r := NewRegistry(nil, riskDetector{})
+
+	r.Evaluate(model, start, id)
+	if r.Watching(id) {
+		t.Fatal("a standing risk is not waited out")
+	}
+}

@@ -124,7 +124,10 @@
     var line = body.appendChild(KW.el("span", "act-line"));
     line.appendChild(KW.el("b", "act-who", who(e)));
     line.appendChild(KW.el("span", "act-verb", ": " + verb(e)));
-    if (e.title) a.title = e.title;
+    if (e.title) {
+      a.title = e.title;
+      body.appendChild(KW.el("span", "act-title", KW.shortTitle(e.title, e)));
+    }
     var chips = a.appendChild(KW.el("span", "act-chips"));
     // "Was Urgent" only for a resolved issue people were alerted about;
     // one that settled on its own shows its level greyed (the verb
@@ -142,8 +145,13 @@
     var key = KW.hm(e.at).textContent + " " + e.kind;
     var ul = KW.el("ul", "act-sub");
     rows.forEach(function (x) { ul.appendChild(row(x)); });
+    var names = rows.map(function (x) {
+      return x.workload || KW.shortTitle(x.title, x);
+    });
+    var named = names.slice(0, 3).join(", ") +
+      (names.length > 3 ? " and " + KW.num(names.length - 3) + " more" : "");
     var d = li.appendChild(KW.reveal("act-fold", KW.num(rows.length) +
-      " more " + T[e.kind] + " at " + at, [ul], { open: !!open[key],
+      " more " + T[e.kind] + " at " + at + ": " + named, [ul], { open: !!open[key],
       onToggle: function (on) { open[key] = on; } }));
     d.dataset.burst = key;
     return li;
@@ -224,7 +232,22 @@
     var quietB = quiet.appendChild(KW.el("button", "link"));
     quietB.type = "button";
     quietB.dataset.actUntold = "";
+    // The week: its numbers, Day by day and its patterns.
+    var weekBox = pg.body.appendChild(KW.el("section", "ov-week ov-weekbox"));
+    weekBox.id = "week";
+    var week = KW.insightsPart(weekBox);
+    var weekTag = "", shown = location.hash !== "#week";
     pg.body.hidden = true;
+
+    function readWeek() {
+      return KW.api("/api/overview?" + KW.viz.zone(), { etag: weekTag }).then(function (res) {
+        if (res.status !== 200 || !res.data) return;
+        weekTag = res.etag;
+        week.set(res.data.insights, res.data.trends);
+        if (!shown) weekBox.scrollIntoView();
+        shown = true;
+      });
+    }
 
     function mark() {
       buttons.forEach(function (b) {
@@ -267,6 +290,9 @@
 
     function load() {
       var mine = ++seq;
+      readWeek().then(null, function (err) {
+        console.error("kwatch: week not read", err);
+      });
       return KW.api("/api/activity?since=" + since + (untold ? "&untold=1" : "") +
         (limit !== STEP ? "&limit=" + limit : ""),
         { etag: etag }).then(function (res) {

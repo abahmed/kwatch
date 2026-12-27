@@ -144,7 +144,7 @@ bottom:
 4. **Look at these first** (left) beside **Bad releases and recent
    changes** (right, 3:2, from 1100 px wide; its subtitle gives the
    window, "Releases of the last 24 hours that went wrong, …", the
-   hours being `releases.windowHours`; one under the
+   hours being 24, a fixed window; one under the
    other below, and the issues take the whole row when there is no bad
    release): every issue sent (`lookFirst`, up to eight: urgent and
    not acknowledged first, then the newest) in a list that scrolls
@@ -739,6 +739,18 @@ short.
 five lines, computed by the server from the other parts of the same
 response (before they are cut to the size limit), so the page never
 stitches it from twenty fields. Every text is redacted.
+
+**The page never says less than the alert.** `summary.said` is the latest
+announcement line by line (`pipeline.Said` over the composed message), with
+the time it was written. "Why?" shows those lines, "What should I do?" starts
+with its fix and commands; the built-in cause sentence is the fallback for an
+incident without one. Do not reword them in the page. Its redaction is the
+message's (credentials removed, private addresses kept). Counts in it are as
+of its time, so live counts say "now" and what they count ("6 restarts now").
+"What's wrong?" starts with what is broken; who is affected follows, and a
+line that only says kwatch sees no route or Service is not sent.
+`scenarios.TestScenarioIssuePageCarriesTheMessage` holds the page to this
+over every scenario.
 
 | Field | Data |
 |:--|:--|
@@ -2188,3 +2200,17 @@ focus. Only Activity bursts remember their state across redraws; the
 others start closed after a redraw (`keepPlace` in `incupdate.js` only
 restores `<details>`). No page has a `<details>` left in these files
 (`TestBrowserNoFoldsAnywhere`).
+
+## Rules from the 2026-12 review
+
+- "Alerted" and "told" only for a send a channel accepted, proved by
+  the send trail or a saved thread reference (proven.go); an announced
+  issue with neither is "confirmed", never "not alerted". With no
+  channel the words are "Confirmed" (KW.setChannels).
+- The releases card lists releases that went wrong and changes with a
+  known old and new value; other rows are told on their issue.
+- A tab has a number badge only on Timeline.
+- The browser alerts prompt shows on the Overview and Settings only.
+- Every active row says what is wrong in the server's words.
+- kwatch health answers first: verdict, notices, About, the rest.
+- On a phone the first answer of an issue is on the first screen.

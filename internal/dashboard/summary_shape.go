@@ -80,12 +80,24 @@ func (s *summaryShape) apply(out *IncidentSummary) {
 			out.Replicas = append(out.Replicas, text)
 		}
 	}
-	if u := s.users; u != nil {
+	if u := s.users; u != nil && tellsOfUsers(u) {
 		text, _ := shortText(redact.Evidence(u.Text), maxSummaryText)
 		out.Users = &SummaryUsers{Text: text, State: u.State,
 			Route: redact.Evidence(u.Route), Service: u.Service,
 			Ready: u.Ready, Total: u.Total, Callers: u.Callers}
 	}
+}
+
+// tellsOfUsers reports whether u helps the reader decide something: a
+// line that only says kwatch sees no Service or route does not.
+func tellsOfUsers(u *incident.Users) bool {
+	switch u.State {
+	case incident.UsersNoService:
+		return false
+	case incident.UsersNoRoute:
+		return u.Total > 0 || len(u.Callers) > 0
+	}
+	return true
 }
 
 // groupedOf is the grouping as the summary carries it.

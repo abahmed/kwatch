@@ -89,7 +89,7 @@
      low", each part a link to that level's issues. Red only while
      something is urgent, amber while something needs attention, calm
      otherwise. */
-  function tile(box, c, s, lastOk, hold) {
+  function tile(box, c, s, lastOk, hold, span) {
     box.textContent = "";
     var total = totalOf(c), cls, text = null, sub = "";
     var starting = s && ((s.self && s.self.startup && !s.self.startup.done) || !KW.valid(s.lastScan));
@@ -104,7 +104,9 @@
       text = "All clear · nothing is failing";
     } else {
       cls = c.urgent ? "bad" : c.attention ? "warn" : "ok";
-      sub = KW.plural(total, "issue", "issues") + " happening now";
+      // The headline has the counts: this says where.
+      if (span.namespaces) sub = "In " + (span.namespace ||
+        KW.num(span.namespaces) + " namespaces") + ".";
     }
     box.className = "ov-tile ov-status " + cls;
     var mark = box.appendChild(KW.el("span", "ov-mark"));
@@ -124,6 +126,12 @@
       });
     }
     if (sub) say.appendChild(KW.el("p", "ov-sub", sub));
+    // With no channel the reader must not think the team was told.
+    if (total && KW.channels === false) {
+      var p = say.appendChild(KW.el("p", "ov-sub ov-unsent",
+        "No alert channel is set up, so nobody was sent these. "));
+      p.appendChild(link("/kwatch", "Set one up"));
+    }
     if (cls === "wait") KW.startupLine(say, s);
     var held = KW.holdLine(hold);
     if (held) say.appendChild(held);
@@ -148,6 +156,21 @@
     }
     return rest;
   }
+  /* KW.rowLine: the line under a row's title: the server's sentence of
+     what is wrong (else the part of the title the short one leaves
+     out), then the log line that proves it. Returns the line, or
+     undefined when there is nothing to say. */
+  KW.rowLine = function (into, cls, i, text) {
+    var said = i.line || i.why || causeGist(i.title, i), log = i.logLine || "";
+    if (!said && !log) return;
+    var span = into.appendChild(KW.el("span", cls));
+    var words = span.appendChild(document.createTextNode(said || ""));
+    if (log) span.appendChild(KW.el("span", "row-log mono", (said ? " " : "") + log));
+    span.title = [said, log].filter(Boolean).join("\n");
+    if (text) text(span, words);
+    return span;
+  };
+
   /* KW.causeGist: the same gist for the Issues table's second line. */
   KW.causeGist = causeGist;
 
@@ -162,8 +185,7 @@
     title.title = i.title || i.id;
     // Why, as the Issues row says it: the page's Why? cut short, else
     // the part of the title the short one leaves out.
-    var gist = i.why || causeGist(i.title, i);
-    if (gist) mid.appendChild(KW.el("span", "ov-gist", gist)).title = gist;
+    KW.rowLine(mid, "ov-gist", i);
     // The object only when the title does not name it already.
     var named = KW.listNotes.namesObject({ title: i.title,
       workload: i.name, kind: i.kind, namespace: i.namespace });
@@ -205,6 +227,7 @@
     list.forEach(function (i) { ul.appendChild(row(i)); });
     // Every active issue is here when the server sent fewer than its cap.
     ul.dataset.all = list.length < KW.LOOK_LIMIT ? "1" : "";
+    ul.dataset.total = String(Math.max(total, list.length));
     box.appendChild(KW.el("p", "ov-end", "That's everything happening now."));
   }
 
@@ -259,8 +282,10 @@
       list.push(e);
     });
     after.forEach(function (i) {
+      // A change is listed only with its old and new value; one with
+      // none ("created") is told on its issue.
       if (by[i.id]) by[i.id].i = i;
-      else list.push({ i: i });
+      else if (i.values) list.push({ i: i });
     });
     box.hidden = !list.length;
     if (box.hidden) return;
@@ -295,9 +320,7 @@
     var etag = "", zoneNow = "", data = null, status = null, kw = null;
     // Made before pageView, which reads (read() below) right away.
     // The week: its numbers, Day by day and its patterns.
-    var weekBox = KW.el("section", "ov-week ov-weekbox");
-    weekBox.id = "week";
-    var week = KW.insightsPart(weekBox);
+    var weekBox = KW.el("div", "ov-weekbox");
     var pg = KW.pageView(main, { title: "Overview", read: read, conn: draw });
     var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
     var tileBox = pg.body.appendChild(KW.el("section"));
@@ -317,11 +340,12 @@
     // Only when kwatch left old problems out.
     var old = lookCard.appendChild(KW.el("section", "ov-olds"));
     old.hidden = true;
-    var calm = main1.appendChild(KW.el("p", "ov-calm"));
-    calm.appendChild(link("/activity", "What changed recently"));
     // Only when a release or change caused an issue.
     var rel = pair.appendChild(KW.el("section", "pcard ov-act ov-rel"));
     rel.hidden = true;
+    // After the pair, so it reads and focuses after the releases card.
+    var calm = pg.body.appendChild(KW.el("p", "ov-calm"));
+    calm.appendChild(link("/activity", "What changed recently"));
     pg.body.appendChild(weekBox);
     pg.body.hidden = true;
     // Bounds the issues list to about five rows; the rest scroll.
@@ -333,12 +357,15 @@
       var failed = typeof data.failedSendsLastHour === "number" ? data.failedSendsLastHour :
         (status && status.failedLastHour) || 0;
       KW.selfNotices(notes, status, failed, false, false, totalOf(c) > 0);
-      tile(tileBox, c, status, pg.lastOk(), data.scalingHold);
+      tile(tileBox, c, status, pg.lastOk(), data.scalingHold, data);
       var top = fitter.top();
       look(lookBox, data);
       KW.oldProblems(old, data.oldProblems);
-      lookCard.hidden = lookBox.hidden && old.hidden;
+      lookCard.hidden = main1.hidden = lookBox.hidden && old.hidden;
       changes(rel, data);
+      weekBox.textContent = "";
+      var line = KW.weekLine(data.insights, data.trends);
+      if (line) weekBox.appendChild(line);
       fitter.fit(top);
       calm.hidden = totalOf(c) > 0;
     }
@@ -360,7 +387,6 @@
         if (r.status === 200 && r.data) {
           etag = r.etag;
           data = r.data;
-          week.set(data.insights, data.trends);
           var c = data.counts || {};
           KW.updateBadge({ page: c.urgent || 0, notify: c.attention || 0,
             digest: c.low || 0, silent: c.quiet || 0 });

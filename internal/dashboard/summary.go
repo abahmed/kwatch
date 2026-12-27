@@ -20,6 +20,8 @@ type IncidentSummary struct {
 	Next  *SummaryNext   `json:"next,omitempty"`
 	Told  []SummaryTold  `json:"told"`
 	Stage SummaryStage   `json:"stage"`
+	// Said is the message's own account (summary_said.go).
+	Said *SummarySaid `json:"said,omitempty"`
 	// Grouped, Replicas and Users say how the issue is shaped
 	// (summary_shape.go); each is absent when kwatch cannot say.
 	Grouped  *SummaryGrouped `json:"grouped,omitempty"`
@@ -47,11 +49,13 @@ type SummaryWhy struct {
 // words and Detail is the raw value (the log line, the probe message),
 // at most maxProofDetail runes. Count and At are absent when unknown.
 type SummaryProof struct {
-	Kind   string    `json:"kind"`
-	Text   string    `json:"text"`
-	Detail string    `json:"detail,omitempty"`
-	Count  int       `json:"count,omitempty"`
-	At     time.Time `json:"at,omitzero"`
+	Kind   string `json:"kind"`
+	Text   string `json:"text"`
+	Detail string `json:"detail,omitempty"`
+	Count  int    `json:"count,omitempty"`
+	// Of names what an exit proof counts restarts of, now.
+	Of string    `json:"of,omitempty"`
+	At time.Time `json:"at,omitzero"`
 	// Links lead to where a blamed change came from (source_links.go).
 	Links []format.SourceLink `json:"links,omitempty"`
 }
@@ -116,6 +120,7 @@ func summaryOf(d *IncidentDetail, p incident.Incident) *IncidentSummary {
 		Next:  nextOf(d.FixSteps),
 		Told:  toldOf(d),
 		Stage: stageOf(d, p),
+		Said:  saidOf(p),
 	}
 	d.shape.apply(out)
 	return out

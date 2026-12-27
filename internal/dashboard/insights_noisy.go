@@ -151,7 +151,9 @@ func noisyKey(p incident.Incident) string {
 // message people (the digest and quiet tiers are not what is noisy).
 func noisyGroups(
 	items []incident.Incident, now time.Time, atRisk riskFunc,
+	proof ...provenFunc,
 ) map[string]*noisyGroup {
+	proven := pickProof(proof)
 	from := now.Add(-trendDays * 24 * time.Hour)
 	out := map[string]*noisyGroup{}
 	for _, p := range items {
@@ -165,6 +167,7 @@ func noisyGroups(
 		}
 		for _, o := range occurrencesOf(p) {
 			if !o.opened.Before(from) {
+				o.told = o.told && proven.of(p, o.opened, o.resolved)
 				g.add(o)
 			}
 		}
@@ -205,9 +208,9 @@ func widely(groups map[string]*noisyGroup) map[string]int {
 // messages, then most pages.
 func noisiest(
 	items []incident.Incident, now time.Time, red func(string) string,
-	atRisk riskFunc,
+	atRisk riskFunc, proof ...provenFunc,
 ) []InsightNoisy {
-	groups := noisyGroups(items, now, atRisk)
+	groups := noisyGroups(items, now, atRisk, proof...)
 	wide := widely(groups)
 	var list []*noisyGroup
 	for _, g := range groups {

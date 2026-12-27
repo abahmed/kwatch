@@ -99,6 +99,7 @@
     var to = moved(location.pathname, location.search);
     if (to) history.replaceState(null, "", to);
     KW.rendered = here();
+    if (KW.notifyAsk) KW.notifyAsk.route(location.pathname);
     stopView();
     var r = route(location.pathname);
     if (r.name === "detail") {

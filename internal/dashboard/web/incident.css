@@ -258,3 +258,13 @@
 .in-body .rd-line { margin-top: 2px; color: var(--text-soft); }
 .facts dd .btn { margin-left: 10px; }
 .mono { overflow-wrap: break-word; }
+/* On a phone the first answer is on the first screen. */
+@media (max-width: 700px) {
+  .d-nav { margin-top: var(--space-3); margin-bottom: -8px; }
+  .ntf-ask + * { margin-top: 0; padding-top: 0; }
+  .ds { padding: var(--space-4); }
+  .ds h1 { font-size: 1.375rem; }
+  .ds-head > .d-acts { display: flex; gap: 8px; }
+  .ds-head .ds-restated { display: none; }
+  .ds-head > .d-acts .btn { min-height: 44px; }
+}

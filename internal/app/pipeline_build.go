@@ -248,7 +248,8 @@ func (p *pipelineBuild) newWriter() compose.Writer {
 func (p *pipelineBuild) recordDecision(
 	_ context.Context, d incident.Decision, m notification.Message,
 ) {
-	p.incidents.StoreDetail(d.Incident.ID, dashboardDetail(d, m))
+	p.incidents.StoreDetail(d.Incident.ID, dashboardDetail(d, m,
+		p.clock.Now()))
 	klog.V(1).InfoS("pipeline decision", "component", "pipeline",
 		"incident", d.Incident.ID, "reason", d.Reason)
 	counted := countDecision(metrics.DefaultRegistry(), d)

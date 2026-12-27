@@ -260,6 +260,9 @@ type Step struct {
 	Text     string
 	Command  string
 	Mutating bool
+	// Note marks a step that only helps with the one before it, for the
+	// dashboard; channels read every step alike.
+	Note bool `json:"-"`
 }
 
 // String names the status for machine consumers.

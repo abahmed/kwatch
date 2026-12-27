@@ -126,7 +126,8 @@
   /* keyNumber: "It has restarted 95 times", from the exit proof. */
   function keyNumber(inc) {
     var ex = (sum(inc).proof || []).filter(function (p) { return p.kind === "exit" && p.count > 1; })[0];
-    if (ex) return "It has restarted " + KW.plural(ex.count, "time", "times") + (ex.detail ? ". Last exit: " + ex.detail + "." : ".");
+    if (ex) return "Now: " + KW.plural(ex.count, "restart", "restarts") + (ex.of ? " of " + ex.of : "") +
+      (ex.detail ? ". Last exit: " + ex.detail + "." : ".");
     var pr = (sum(inc).proof || []).filter(function (p) { return p.kind === "probe" && p.count > 1; })[0];
     return pr ? pr.text + ": failed " + KW.plural(pr.count, "time", "times") + "." : "";
   }
@@ -177,7 +178,13 @@
     var known = w.causeKnown === undefined ? !!text : !!w.causeKnown && !!text;
     var dd = KW.summaryRow(root, "why", T.ask.why, true);
     var verdict = checkVerdict(inc);
-    if (w.hint && !w.causeKnown) {
+    var said = KW.saidWhy(dd, inc);
+    if (said) {
+      if (verdict) dd.appendChild(KW.el("p", "ds-why-check", verdict));
+      if (CONF[w.confidence]) dd.appendChild(KW.el("p", "ds-sub", CONF[w.confidence]));
+      var more = checkedBlock(w.checked);
+      if (more) dd.appendChild(more);
+    } else if (w.hint && !w.causeKnown) {
       dd.appendChild(KW.el("p", "ds-why-t", text));
       var hint = dd.appendChild(KW.el("p", "ds-sub", w.hint + " "));
       if (/^https:\/\/docs\.kwatch\.dev\//.test(w.hintLink || "")) {
@@ -248,7 +255,9 @@
     var total = (sum(inc).proof || []).length + KW.cutCount(inc, "summaryProof");
     if (p) {
       var cap = dd.appendChild(KW.el("p", "ds-cap"));
-      cap.appendChild(KW.el("b", "", T.proof + ": "));
+      // With no cause, a log line is the last error, not proof of one.
+      var last = p.kind === "log" && !(sum(inc).why || {}).causeKnown;
+      cap.appendChild(KW.el("b", "", (last ? "Last error" : T.proof) + ": "));
       KW.hideMarks(cap.appendChild(KW.el("span")), p.text);
       if (p.detail) dd.appendChild(raw(p.detail));
       var src = !inc.release && KW.sourceLinks && KW.sourceLinks(p.links, "ds-src");
@@ -268,19 +277,31 @@
   /* actions: the release's undo first, then the steps, up to
      SHOWN_ACTIONS; a command is listed once. used counts the steps
      read, so the rest are the ones left for the Details tab. */
+  /* A rollback the alert or a step already names (with its revision)
+     stands for the release's own undo: one way back, not two. */
+  var ROLLBACK = /^(kubectl rollout undo|helm rollback)\b/;
+  function saysRollback(inc) {
+    return KW.saidActions(inc).concat(inc.fixSteps || []).some(function (x) {
+      return ROLLBACK.test(x.command || "");
+    });
+  }
+
   function actions(inc) {
     var out = [], seen = {}, r = inc.release, used = 0;
-    function add(text, command) {
+    function add(text, command, note) {
       if (command) { if (seen[command]) return; seen[command] = true; }
-      out.push({ text: text, command: command });
+      out.push({ text: text, command: command, note: note });
     }
-    if (r && r.undo && (r.undo.text || r.undo.command) && BAD[r.verdict]) {
+    if (r && r.undo && (r.undo.text || r.undo.command) && BAD[r.verdict] &&
+        !(ROLLBACK.test(r.undo.command || "") && saysRollback(inc))) {
       add(/[.!?]$/.test(r.undo.text || "") ? r.undo.text : (r.undo.text || "Undo the release") + ".", r.undo.command);
     }
+    KW.saidActions(inc).forEach(function (x) { add(x.text, x.command); });
     (inc.fixSteps || []).forEach(function (s) {
       if (out.length >= SHOWN_ACTIONS) return;
+      if (!s.command && KW.saidHas(inc, s.text)) { used += 1; return; }
       used += 1;
-      add(s.text, s.command);
+      add(s.text, s.command, s.note);
     });
     return { list: out, used: used };
   }
@@ -322,10 +343,16 @@
     if (!a.list.length) firstLook(dd, root, inc);
     if (a.list.length) {
       var ol = dd.appendChild(KW.el("ol", "ds-todo"));
+      var li = null;
       a.list.forEach(function (x) {
-        var li = ol.appendChild(KW.el("li"));
-        if (x.text) KW.hideMarks(li.appendChild(KW.el("p", "ds-next-t")), x.text);
+        // A note sits under the step it helps with, not as a step.
+        var note = x.note && li;
+        if (!note) li = ol.appendChild(KW.el("li"));
+        if (x.text) KW.hideMarks(li.appendChild(KW.el("p", note ? "muted small ds-note" : "ds-next-t")), x.text);
         if (x.command) li.appendChild(KW.cmd(x.command));
+        var all = /^kubectl describe pods? (\S+-)(\s|$)/.exec(x.command || "");
+        if (all) li.appendChild(KW.el("p", "muted small",
+          "Matches every pod whose name starts with " + all[1] + "."));
       });
     }
     var rest = steps.length - a.used + KW.cutCount(inc, "summaryNext");

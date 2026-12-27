@@ -55,16 +55,20 @@
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", "Browser alerts");
     box.dataset.ntfAsk = "";
-    box.appendChild(KW.el("p", "ntf-ask-t",
+    var t = box.appendChild(KW.el("p", "ntf-ask-t"));
+    t.appendChild(KW.el("span", "ntf-long",
       "Turn on alerts for Urgent and Needs attention issues"));
+    t.appendChild(KW.el("span", "ntf-short", "Alerts for new issues"));
     box.appendChild(KW.el("p", "ntf-ask-s",
       "You can change this any time in Settings."));
     var note = box.appendChild(KW.el("p", "ntf-ask-n"));
     note.setAttribute("role", "status");
     note.hidden = true;
     var row = box.appendChild(KW.el("div", "ntf-ask-b"));
-    row.appendChild(button("btn btn-sm btn-primary", "Turn on alerts",
-      onYes)).dataset.ntfAskYes = "";
+    var yes = row.appendChild(button("btn btn-sm btn-primary", "Turn on",
+      onYes));
+    yes.appendChild(KW.el("span", "ntf-long", " alerts"));
+    yes.dataset.ntfAskYes = "";
     row.appendChild(button("link", "No thanks", function () {
       close();
       onNo();
@@ -72,6 +76,13 @@
     var at = KW.$("[data-incnav]", shell) || KW.$("#main", shell);
     if (at && at.parentNode) at.parentNode.insertBefore(box, at);
     else shell.appendChild(box);
+    route(location.pathname);
+  }
+
+  /* route shows the prompt on the Overview and Settings only, so it
+     never pushes down an issue opened from an alert. */
+  function route(path) {
+    if (box) box.hidden = path !== "/" && path !== "/settings";
   }
 
   /* say shows why alerts did not turn on, in the open prompt. */
@@ -87,6 +98,6 @@
     box = null;
   }
 
-  KW.notifyAsk = { blocked: blocked, ask: ask, offer: offer, say: say,
+  KW.notifyAsk = { blocked: blocked, ask: ask, offer: offer, say: say, route: route,
     close: close };
 })();

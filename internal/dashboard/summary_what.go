@@ -243,7 +243,11 @@ func extentOf(d *IncidentDetail, p incident.Incident, past bool) string {
 	switch modeFamily(p) {
 	case "CrashLoop", "Restarting", "OOMKilled", "Error":
 		if n := mostRestarts(d); n > 1 {
-			return fmt.Sprintf(" (%d restarts)", n)
+			if len(containerRowsOf(d)) > 1 {
+				return fmt.Sprintf(" (up to %d restarts per container "+
+					"now)", n)
+			}
+			return fmt.Sprintf(" (%d restarts now)", n)
 		}
 	case "Unschedulable", "Pending", "NotScheduling":
 		if d.Waiting != nil && d.Waiting.Pods > 1 {
