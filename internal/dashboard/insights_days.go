@@ -17,9 +17,14 @@ type InsightDay struct {
 	Resolved int    `json:"resolved"`
 	Paged    int    `json:"paged"`
 	Untold   int    `json:"untold"`
-	// ResolvedAlerted counts the resolves of issues someone was
-	// alerted about: Resolved without those that settled on their own.
-	ResolvedAlerted int `json:"resolvedAlerted"`
+	// Unproven counts the openings decided to be told that no kept
+	// record shows a channel accepted (proven.go).
+	Unproven int `json:"unproven,omitempty"`
+	// ResolvedAlerted counts the resolves of issues someone is known to
+	// have been alerted about; ResolvedConfirmed those that did not
+	// settle on their own.
+	ResolvedAlerted   int `json:"resolvedAlerted"`
+	ResolvedConfirmed int `json:"resolvedConfirmed"`
 	// Seconds is how much of the day has passed (the whole day before
 	// today), and OffSeconds how much of it kwatch was not running
 	// (insights_offline.go): a day it was off all along is not a quiet
@@ -36,7 +41,9 @@ type InsightDay struct {
 // when the issue is urgent now.
 func insightDays(
 	items []incident.Incident, now time.Time, zone *time.Location,
+	proof ...provenFunc,
 ) []InsightDay {
+	proven := pickProof(proof)
 	w := newTrendWeek(now, zone)
 	out := make([]InsightDay, trendDays)
 	for i := range out {
@@ -57,7 +64,7 @@ func insightDays(
 		}
 		for _, opened := range openings(p) {
 			if day := at(opened); day != nil {
-				day.addOpening(p, opened)
+				day.addOpening(p, opened, proven)
 			}
 		}
 		for _, resolved := range resolves(p) {
@@ -65,9 +72,12 @@ func insightDays(
 				day.Resolved++
 			}
 		}
-		for _, resolved := range resolvesTold(p) {
-			if day := at(resolved); day != nil {
-				day.ResolvedAlerted++
+		for _, r := range resolvesTold(p) {
+			if day := at(r.resolved); day != nil {
+				day.ResolvedConfirmed++
+				if proven.of(p, r.opened, r.resolved) {
+					day.ResolvedAlerted++
+				}
 			}
 		}
 	}
@@ -75,14 +85,22 @@ func insightDays(
 }
 
 // addOpening counts the opening of p at opened on d: as opened, and
-// as paged or untold when it was.
-func (d *InsightDay) addOpening(p incident.Incident, opened time.Time) {
+// as untold, unproven or (when urgent) paged.
+func (d *InsightDay) addOpening(
+	p incident.Incident, opened time.Time, proven provenFunc,
+) {
 	d.Opened++
-	if paged(p, opened) {
-		d.Paged++
-	}
-	if !openingTold(p, opened) {
+	told := openingTold(p, opened)
+	if !told {
 		d.Untold++
+	}
+	switch {
+	case !proven.of(p, opened, closedOf(p, opened)):
+		if told {
+			d.Unproven++
+		}
+	case paged(p, opened):
+		d.Paged++
 	}
 }
 

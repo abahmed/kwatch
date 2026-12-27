@@ -129,6 +129,7 @@ func (p *pipelineBuild) wireDashboard(engine *pipeline.Engine) func() {
 	d.SetModel(p.model)
 	d.SetDeliveryTrail(dashboardTrail(m))
 	d.SetDeliveryDetail(dashboardDeliveryDetail(m))
+	d.SetDeliveryThreads(dashboardThreads(m))
 	d.SetGitOpsLinks(p.deps.runtime.Policy().GitOpsLinks())
 	if p.alerts != nil {
 		d.SetAlerts(p.alerts)
@@ -136,6 +137,7 @@ func (p *pipelineBuild) wireDashboard(engine *pipeline.Engine) func() {
 	return func() {
 		d.SetAlerts(nil)
 		d.SetDeliveryDetail(nil)
+		d.SetDeliveryThreads(nil)
 		d.SetDeliveryTrail(nil)
 		d.SetModel(nil)
 		d.SetDeliveryHealth(nil)

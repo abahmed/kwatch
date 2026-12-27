@@ -210,8 +210,8 @@
      person; with chat alone an urgent issue is only sent as urgent.
      Until /api/status says (KW.setPager), the words claim no pager. */
   var URGENT = {
-    pager: { level: "Alerted the on-call person",
-      title: "Urgent: kwatch alerted the on-call person. Look now.",
+    pager: { level: "Alerts the on-call person",
+      title: "Urgent: alerts the on-call person. Look now.",
       chart: "alerted the on-call person", column: "Alerted on-call",
       legend: "Of those, alerted the on-call person", hint: "" },
     none: { level: "Sent as urgent",
@@ -253,8 +253,8 @@
     KW.channels = has;
     var T = KW.TERMS, words = CHANNEL_WORDS[has ? "sent" : "none"];
     Object.keys(words).forEach(function (k) { T.lists[k] = words[k]; });
-    var level = has === false ? "Something failed" : "Alerted your chat channels";
-    var title = has ? "Needs attention: kwatch alerted your chat channels. Look soon." : NONE.notify;
+    var level = has === false ? "Something failed" : "Alerts your chat channels";
+    var title = has ? "Needs attention: alerts your chat channels. Look soon." : NONE.notify;
     T.severity.notify.level = level;
     T.severity.notify.title = title;
     if (KW.SEVERITY) {
@@ -280,7 +280,9 @@
   KW.setPager = function (has) {
     var u = URGENT[has ? "pager" : "none"], T = KW.TERMS;
     T.urgent = u;
-    T.severity.page.level = T.lists.alertedOnCall = u.level;
+    T.severity.page.level = u.level;
+    // The week tile counts sends on record, so it may say "Alerted".
+    T.lists.alertedOnCall = has ? "Alerted the on-call person" : u.level;
     T.severity.page.title = u.title;
     T.lists.noPagerHint = u.hint;
     if (KW.channels === false) {

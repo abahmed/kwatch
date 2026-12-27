@@ -117,6 +117,8 @@ type sources struct {
 	// usage and changes from; trail is the delivery trail.
 	model atomic.Pointer[inventory.HistoryReader]
 	trail atomic.Pointer[deliveryTrailSource]
+	// threads names the incidents with a saved thread (proven.go).
+	threads atomic.Pointer[func() map[string]bool]
 	// coverage is what kwatch watches (coverage.go).
 	coverage atomic.Pointer[coverageSource]
 	// usage is the kubelet usage history (detail_usage.go).
@@ -242,17 +244,6 @@ func (s *Server) SetModel(m inventory.HistoryReader) {
 		return
 	}
 	s.sources.model.Store(&m)
-}
-
-// SetDeliveryTrail sets the delivery trail source; nil leaves "who was
-// told" out of the incident page.
-func (s *Server) SetDeliveryTrail(src func(id string) []DeliveryAttempt) {
-	if src == nil {
-		s.sources.trail.Store(nil)
-		return
-	}
-	v := deliveryTrailSource(src)
-	s.sources.trail.Store(&v)
 }
 
 // Open creates the HTTP listener within ctx without starting a goroutine.

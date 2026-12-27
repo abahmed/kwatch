@@ -59,6 +59,8 @@
 
   /* words: what a timeline event says, by its kind. Unknown text is
      shown unchanged, never dropped. Acknowledgements are not shown. */
+  // Set by timeline(): a send of this issue is on record.
+  var accepted = false;
   function words(ev) {
     var t = ev.text || "";
     switch (ev.kind) {
@@ -69,11 +71,11 @@
         return [causeWords(after(after(t, "cause revised"), ": ")), ""];
       case "same_outage":
         return ["Part of the same outage as " + after(t, "same outage as ").replace(/, already paged$/, "") +
-          (KW.channels ? ", which kwatch already alerted about" : ""), ""];
+          (accepted ? ", which kwatch already alerted about" : ""), ""];
       case "flapping":
         return ["Keeps failing and recovering: " + after(t, "flapping: "), "k-warn"];
       case "paged_again":
-        return [KW.channels ? "Still happening, so kwatch alerted again" : "Still happening", "k-warn"];
+        return [accepted ? "Still happening, so kwatch alerted again" : "Still happening", "k-warn"];
       case "paged_together":
         return ["Sent with the urgent alert for the same moment", ""];
       case "resolved":
@@ -203,6 +205,7 @@
      TIMELINE_SHOWN rows show; "Show N older events" opens the rest and
      stays open across refreshes (ol.dataset.open). */
   function timeline(ol, more, inc) {
+    accepted = !!(KW.firstAlert && KW.firstAlert(inc));
     ol.textContent = "";
     var events = [{ at: inc.firstSeen, kind: "opened", text: "kwatch noticed this" }];
     var raw = (inc.timeline || []).concat(KW.transitionEvents(inc));

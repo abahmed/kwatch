@@ -93,6 +93,20 @@ func dashboardTrail(
 	}
 }
 
+// dashboardThreads names the incidents some channel keeps a thread of:
+// a message of theirs was accepted.
+func dashboardThreads(m *delivery.Manager) func() map[string]bool {
+	return func() map[string]bool {
+		out := map[string]bool{}
+		for _, threads := range m.SnapshotThreads() {
+			for key := range threads {
+				out[key] = true
+			}
+		}
+		return out
+	}
+}
+
 // dashboardDeliveryDetail reports each incident's pager states and the
 // texts its channels accepted to the dashboard's incident page.
 func dashboardDeliveryDetail(
