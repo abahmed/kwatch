@@ -144,7 +144,7 @@ bottom:
 4. **Look at these first** (left) beside **Bad releases and recent
    changes** (right, 3:2, from 1100 px wide; its subtitle gives the
    window, "Releases of the last 24 hours that went wrong, …", the
-   hours being `releases.windowHours`; one under the
+   hours being 24, a fixed window; one under the
    other below, and the issues take the whole row when there is no bad
    release): every issue sent (`lookFirst`, up to eight: urgent and
    not acknowledged first, then the newest) in a list that scrolls

@@ -57,6 +57,10 @@ func actionWords(e Entry) string {
 	}
 	switch e.Action {
 	case ActionCreate:
+		if Carried(e.Delivery) {
+			// The message that carries it may still be waiting to go out.
+			return "goes out in the " + e.Delivery
+		}
 		return "alert sent"
 	case ActionUpdate:
 		return "alert updated"
