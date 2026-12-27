@@ -250,6 +250,7 @@ func (m *Manager) resolve(p *Incident, now time.Time, why Reason) Decision {
 	// Only a change made before the failure ended can have fixed it: the
 	// resolve waits out a hold after the recovery, and a deploy landing
 	// during that hold must not be credited with the fix.
+	m.endAtCleared(p)
 	recovered := p.RecoveredAt()
 	p.Fix = fixOf(m.model, p, recovered)
 	if why != ReasonSuperseded {

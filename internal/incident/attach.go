@@ -302,7 +302,6 @@ func (m *Manager) detach(
 	if stillFailing {
 		m.noteReworded(now, p, s)
 	}
-	m.noteGraceLeft(p, now, stillFailing)
 	if !(stillFailing && m.tierUnsettled(p, now)) {
 		about := s.Entity
 		p.noteAbout(now,
@@ -313,6 +312,8 @@ func (m *Manager) detach(
 	if !s.Advisory && !hasFailingMember(p) {
 		m.dropAdvisories(p)
 	}
+	// Judged with the risks gone: they are no part of the wait.
+	m.noteGraceLeft(p, now, stillFailing)
 }
 
 // noteJoining notes s joining p on the timeline, unless it is a member

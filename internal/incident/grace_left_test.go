@@ -6,6 +6,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // A restored incident whose finding comes back inside the restore grace
@@ -43,4 +46,38 @@ func TestRestoredReturnInGraceForgetsTheRecovery(t *testing.T) {
 	got := r.only()
 	assert.Equal(t, Recovering, got.State)
 	assert.Equal(t, at(5*time.Minute), got.RecoveringSince)
+}
+
+// A wait for missing data restarts the hold, not the failure: the
+// incident was failing until its last failure was seen to leave, also
+// when it left while the object could not be observed.
+func TestMissingDataHoldDoesNotLengthenTheFailure(t *testing.T) {
+	for name, lostFirst := range map[string]bool{
+		"sight lost while recovering": false,
+		"left while unobserved":       true,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sight := &kindSight{}
+			r := newRig(t, Config{Verifiable: sight.verifiable})
+			announced(t, r, podSig("service-a"))
+			lose := func() {
+				sight.hidden = map[inventory.Kind]bool{kube.KindPod: true}
+			}
+			if lostFirst {
+				lose()
+			}
+			r.clear(at(2*time.Minute), podSig("service-a"))
+			r.tick(at(2 * time.Minute))
+			lose()
+			r.tick(at(3 * time.Minute))
+			r.tick(at(20 * time.Minute))
+			sight.hidden = nil
+			r.tick(at(21 * time.Minute))
+			r.tick(at(30 * time.Minute))
+
+			got := r.only()
+			require.Equal(t, Resolved, got.State)
+			assert.Equal(t, at(2*time.Minute), got.RecoveredAt())
+		})
+	}
 }

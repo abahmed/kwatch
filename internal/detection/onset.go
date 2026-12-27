@@ -31,6 +31,8 @@ type onsetEntry struct {
 	owner string
 	// tracked marks a value kept by Track: a reading, not a bad state.
 	tracked bool
+	// settled marks the state of a standing risk (settle).
+	settled bool
 }
 
 func newOnsets() *onsets {
@@ -100,11 +102,33 @@ func (o *onsets) watching(id inventory.EntityID) bool {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	for _, entry := range o.byEntity[id] {
-		if !entry.tracked {
+		if !entry.tracked && !entry.settled {
 			return true
 		}
 	}
 	return false
+}
+
+// settle marks what detector asked for as no wait when all it found is
+// Advisory and it asked for no later look: a configuration risk stands
+// on a healthy object for good, so it says nothing is on its way.
+func (s *onsetScope) settle(
+	detector string, found []Finding, waits bool,
+) {
+	if s == nil || waits || len(found) == 0 {
+		return
+	}
+	for _, f := range found {
+		if !f.Advisory {
+			return
+		}
+	}
+	for key, entry := range s.kept {
+		if entry.owner == detector {
+			entry.settled = true
+			s.kept[key] = entry
+		}
+	}
 }
 
 // Onset returns when the bad state named key of the evaluated entity
