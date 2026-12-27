@@ -239,10 +239,27 @@
   document.addEventListener("visibilitychange", seen);
   window.addEventListener("focus", seen);
 
+  /* about: what Settings says under "Browser alerts", by state. */
+  var LEVEL_WORDS = { page: "Urgent", notify: "Urgent and Needs attention", digest: "all" };
+  function about() {
+    var p = window.Notification && window.Notification.permission;
+    if (p === "denied") {
+      return "Blocked by your browser. Allow notifications for this site, then turn them on.";
+    }
+    if (blocked()) return blocked();
+    if (chosen && !prefs.enabled) return "Off. You turned them off in this browser.";
+    if (p !== "granted") {
+      return "Off until your browser allows them. Turn them on for Urgent and Needs attention issues.";
+    }
+    return "On for " + LEVEL_WORDS[prefs.min] + " issues. Turn them off here at any time.";
+  }
+
   /* ---- the sidebar switch ---- */
   function paint() {
     if (!ui) return;
     var on = prefs.enabled && allowed();
+    var words = document.querySelector(".ntf-about");
+    if (words) words.textContent = about();
     KW.$("[data-ntf-toggle]", ui).setAttribute("aria-pressed", on ? "true" : "false");
     KW.$("[data-ntf-state]", ui).textContent = on ? "On" : "Off";
     var ind = document.querySelector("[data-ntf-ind]");

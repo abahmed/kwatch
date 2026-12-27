@@ -160,3 +160,64 @@ func TestBrowserPhoneIssueShowsTheFirstAnswer(t *testing.T) {
 		t.Errorf("top|parent|last|prompt = %s", got)
 	}
 }
+
+// kwatch health answers first: the verdict tile, listing every item it
+// counts, then About with the cluster name among its facts.
+func TestBrowserHealthVerdictFirst(t *testing.T) {
+	st := healthStatus(healthOpts{memory: 0.4})
+	kw := st["kwatch"].(map[string]any)
+	kw["clusterName"] = map[string]any{"name": "prod-eu-1",
+		"source": "configured"}
+	kw["blindSpots"] = []any{map[string]any{"part": "events"},
+		map[string]any{"part": "metrics"}}
+	srv := stubAPIServer(t, map[string]any{"/api/status": st,
+		"/api/coverage": map[string]any{}})
+	got := healthText(t, srv, 1440, `(() => {
+	  const items = [...document.querySelectorAll(".kp-problems li")];
+	  const say = document.querySelector(".ov-say").textContent;
+	  const tile = document.querySelector(".ov-tile");
+	  const about = document.querySelector(".kp-about");
+	  return [items.length, say.includes(items.length + " things"),
+	    !!document.querySelector(items[items.length - 1].
+	      querySelector("a").getAttribute("href")),
+	    !!(tile.compareDocumentPosition(about) & 4),
+	    about.textContent.includes("Cluster nameprod-eu-1configured"),
+	  ].join("|");
+	})()`)
+	if got != "2|true|true|true|true" {
+		t.Errorf("health = %q", got)
+	}
+}
+
+// A note sits under its step, a describe command for a name prefix says
+// what it matches, and an empty search keeps the tab counts.
+func TestBrowserNotesAndEmptySearch(t *testing.T) {
+	d := saidDetail()
+	d["summary"].(map[string]any)["said"] = nil
+	d["fixSteps"] = []any{
+		map[string]any{"text": "Read the logs:",
+			"command": "kubectl logs deploy/mailer -n demo"},
+		map[string]any{"text": "kubectl reads only one pod.",
+			"command": "kubectl get pods -n demo", "note": true},
+		map[string]any{"text": "Describe them:",
+			"command": "kubectl describe pods mailer- -n demo"},
+	}
+	tab := pagingTab(t, stubIssueServer(t, d), 1440, 900,
+		"/issues/stub-1", ".ds-todo")
+	got := evalString(t, tab, `(() => {
+	  const ol = document.querySelector(".ds-todo");
+	  return [ol.children.length, !!ol.querySelector("li .ds-note"),
+	    ol.textContent.includes("starts with mailer-.")].join("|");
+	})()`)
+	if got != "2|true|true" {
+		t.Errorf("steps = %q", got)
+	}
+	srv := listsServer(t, map[string]any{"/api/incidents": listAnswer(false)})
+	tab = pagingTab(t, srv, 1440, 900, "/issues?q=zzzz", ".stsw-b")
+	time.Sleep(400 * time.Millisecond)
+	got = evalString(t, tab, `String([...document.querySelectorAll(
+	  ".stsw-b .fc-n")].every((n) => !n.hidden && n.textContent !== ""))`)
+	if got != "true" {
+		t.Errorf("tab counts hidden or empty")
+	}
+}

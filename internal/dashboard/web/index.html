@@ -202,11 +202,9 @@
             </div>
             <div class="set-g">
               <h2>Browser alerts</h2>
-              <p class="muted small ntf-about">On by default for Urgent and
-                Needs attention issues, once your browser allows them.
-                Turn them off here at any time.</p>
+              <p class="muted small ntf-about" id="ntf-about"></p>
             <div class="ntf" data-ntf>
-              <button class="ntf-b" type="button" data-ntf-toggle aria-pressed="false" aria-describedby="ntf-hint"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Browser alerts</span><span class="ntf-state" data-ntf-state>Off</span></button>
+              <button class="ntf-b" type="button" data-ntf-toggle aria-pressed="false" aria-describedby="ntf-about ntf-hint"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Browser alerts</span><span class="ntf-state" data-ntf-state>Off</span></button>
               <p class="ntf-hint" id="ntf-hint" data-ntf-hint hidden></p>
               <div class="ntf-opts" data-ntf-opts hidden>
                 <label class="ntf-l">Tell me about<select name="ntf-min" data-ntf-min><option value="page">Urgent only</option><option value="notify">Urgent and needs attention</option><option value="digest">Everything</option></select></label>

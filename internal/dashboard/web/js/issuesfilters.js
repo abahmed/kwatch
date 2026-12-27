@@ -219,15 +219,12 @@
         (byStatus.flapping || 0) + (byStatus.recovering || 0);
       var counts = { active: active, resolved: byStatus.resolved || 0,
         all: active + (byStatus.resolved || 0) };
-      // The counts follow the search and filters, so while any is on they
-      // would read 0 for issues that exist: they are left out then.
-      var narrowed = LQ().used(f);
+      // The counts follow the search and filters: 0 is shown, so the
+      // tabs never move.
       statusBtns.forEach(function (b) {
         var k = b.dataset.status;
-        KW.$("[data-n]", b).hidden = narrowed;
         KW.$("[data-n]", b).textContent = n(counts[k]);
-        if (narrowed) b.setAttribute("aria-label", STATUS_WORDS[k]);
-        else b.setAttribute("aria-label", STATUS_WORDS[k] + ", " + KW.plural(counts[k], "issue", "issues"));
+        b.setAttribute("aria-label", STATUS_WORDS[k] + ", " + KW.plural(counts[k], "issue", "issues"));
       });
       chips.forEach(function (b) {
         var c = (facets.severity || {})[b.dataset.sev] || 0;

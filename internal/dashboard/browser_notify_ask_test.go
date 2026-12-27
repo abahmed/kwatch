@@ -50,7 +50,8 @@ func TestBrowserAlertsPromptOnceUntilChosen(t *testing.T) {
 	got := evalString(t, tab, askState+` + "|" + document.querySelector(
 	  "[data-ntf-ask]").textContent`)
 	want := "true|false||Turn on alerts for Urgent and Needs attention " +
-		"issuesAlerts for new issuesYou can change this any time in Settings.Turn on alerts" +
+		"issuesAlerts for new issuesYou can change this any time in " +
+		"Settings.Turn on alerts" +
 		"No thanks"
 	if got != want {
 		t.Errorf("never chosen: %q, want %q", got, want)

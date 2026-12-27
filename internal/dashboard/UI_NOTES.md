@@ -2200,3 +2200,11 @@ focus. Only Activity bursts remember their state across redraws; the
 others start closed after a redraw (`keepPlace` in `incupdate.js` only
 restores `<details>`). No page has a `<details>` left in these files
 (`TestBrowserNoFoldsAnywhere`).
+
+## Rules from the 2026-12 review
+
+- "Alerted" and "told" only for a send a channel accepted; with no
+  channel the words are "Confirmed" (KW.setChannels).
+- Every active row says what is wrong in the server's words.
+- kwatch health answers first: verdict, notices, About, the rest.
+- On a phone the first answer of an issue is on the first screen.

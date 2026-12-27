@@ -157,7 +157,7 @@ func TestBrowserHealthSetupChecklist(t *testing.T) {
 	for _, want := range []string{"Cluster name:is-todo",
 		"Heartbeat:is-todo", "At least one alert channel:is-done",
 		"Secrets watched:", "Permissions complete:",
-		"Set app.clusterName in the chart's values"} {
+		"Set app.clusterName, so alerts"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("checklist lacks %q: %q", want, got)
 		}
