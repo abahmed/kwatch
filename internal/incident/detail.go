@@ -71,6 +71,8 @@ type Detail struct {
 type FixStep struct {
 	Text    string `json:",omitempty"`
 	Command string `json:",omitempty"`
+	// Note is set when the step only helps with the one before it.
+	Note bool `json:",omitempty"`
 }
 
 // maxSteps bounds the steps an incident keeps.

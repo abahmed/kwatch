@@ -91,7 +91,7 @@ func toSteps(in []incident.FixStep) []FixStep {
 	steps := make([]FixStep, 0, len(in))
 	for _, s := range in {
 		steps = append(steps, FixStep{Text: redact.Credentials(s.Text),
-			Command: redact.Credentials(s.Command)})
+			Command: redact.Credentials(s.Command), Note: s.Note})
 	}
 	return steps
 }

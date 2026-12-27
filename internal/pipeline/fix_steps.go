@@ -23,6 +23,7 @@ func FixSteps(m notification.Message) []incident.FixStep {
 		out = append(out, incident.FixStep{
 			Text:    redact.Credentials(s.Text),
 			Command: redact.Credentials(s.Command),
+			Note:    s.Note,
 		})
 	}
 	return out

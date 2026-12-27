@@ -255,6 +255,7 @@ type Correlation struct {
 type FixStep struct {
 	Text    string `json:"text,omitempty"`
 	Command string `json:"command,omitempty"`
+	Note    bool   `json:"note,omitempty"`
 }
 
 // Event is one timeline entry. Kind is a stable code for what happened

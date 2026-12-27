@@ -286,9 +286,9 @@
 
   function actions(inc) {
     var out = [], seen = {}, r = inc.release, used = 0;
-    function add(text, command) {
+    function add(text, command, note) {
       if (command) { if (seen[command]) return; seen[command] = true; }
-      out.push({ text: text, command: command });
+      out.push({ text: text, command: command, note: note });
     }
     if (r && r.undo && (r.undo.text || r.undo.command) && BAD[r.verdict] &&
         !(ROLLBACK.test(r.undo.command || "") && saysRollback(inc))) {
@@ -299,7 +299,7 @@
       if (out.length >= SHOWN_ACTIONS) return;
       if (!s.command && KW.saidHas(inc, s.text)) { used += 1; return; }
       used += 1;
-      add(s.text, s.command);
+      add(s.text, s.command, s.note);
     });
     return { list: out, used: used };
   }
@@ -341,10 +341,16 @@
     if (!a.list.length) firstLook(dd, root, inc);
     if (a.list.length) {
       var ol = dd.appendChild(KW.el("ol", "ds-todo"));
+      var li = null;
       a.list.forEach(function (x) {
-        var li = ol.appendChild(KW.el("li"));
-        if (x.text) KW.hideMarks(li.appendChild(KW.el("p", "ds-next-t")), x.text);
+        // A note sits under the step it helps with, not as a step.
+        var note = x.note && li;
+        if (!note) li = ol.appendChild(KW.el("li"));
+        if (x.text) KW.hideMarks(li.appendChild(KW.el("p", note ? "muted small ds-note" : "ds-next-t")), x.text);
         if (x.command) li.appendChild(KW.cmd(x.command));
+        var all = /^kubectl describe pods? (\S+-)(\s|$)/.exec(x.command || "");
+        if (all) li.appendChild(KW.el("p", "muted small",
+          "Matches every pod whose name starts with " + all[1] + "."));
       });
     }
     var rest = steps.length - a.used + KW.cutCount(inc, "summaryNext");
