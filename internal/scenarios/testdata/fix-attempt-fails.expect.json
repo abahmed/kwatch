@@ -1,9 +1,9 @@
 {
   "name": "fix-attempt-fails",
-  "description": "A second rollout, made to fix a crash-looping one, crash-loops as well; the thread says it still fails ten minutes after the rollout.",
+  "description": "A second rollout, made to fix a crash-looping one, crash-loops with the same error; nothing changed, so the thread hears nothing new.",
   "root": "deployment/shop/service-b",
   "tier": "notify",
-  "maxMessages": 5,
+  "maxMessages": 1,
   "mustNotBlame": [
     "node//n1",
     "node//n2"

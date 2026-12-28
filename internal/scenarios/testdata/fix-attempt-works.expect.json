@@ -1,6 +1,6 @@
 {
   "name": "fix-attempt-works",
-  "description": "A second rollout, made to fix a crash-looping one, brings the pods back; the thread says the rollout started and the resolve credits it.",
+  "description": "A second rollout, made to fix a crash-looping one, brings the pods back; the resolve names the rollout it came after.",
   "root": "deployment/shop/service-b",
   "tier": "notify",
   "maxMessages": 4,

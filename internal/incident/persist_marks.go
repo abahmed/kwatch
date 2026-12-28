@@ -48,6 +48,10 @@ type Marks struct {
 	Returns      int       `json:",omitempty"`
 	ReturnsSince time.Time `json:",omitzero"`
 	ReturnsSaid  time.Time `json:",omitzero"`
+	// Failures are how the containers failed before the latest fix
+	// attempt (fix_outcome.go): modes, and hashes of errors. Empty in
+	// older records, which tell no new failure.
+	Failures []string `json:",omitempty"`
 }
 
 // savedMarks are p's marks as its record keeps them.

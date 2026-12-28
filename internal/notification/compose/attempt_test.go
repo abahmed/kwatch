@@ -29,26 +29,26 @@ func TestAttemptSentencesSayWhatStartedAndWhatFailed(t *testing.T) {
 		"service-b in shop is still failing 10 minutes after rollout 15." {
 		t.Errorf("late: %q", got)
 	}
-	want := "Fixed by rollout 15 (alice) after 18 minutes"
-	if got := fixedByPhrase(f); got != want {
+	want := "Recovered 18 minutes after rollout 15 (alice)"
+	if got := recoveredAfterPhrase(f); got != want {
 		t.Errorf("resolve: %q, want %q", got, want)
 	}
 	f.p.Attempt = nil
-	if fixedByPhrase(f) != "" {
+	if recoveredAfterPhrase(f) != "" {
 		t.Error("without an attempt the usual wording stays")
 	}
 }
 
 // The resolve measures a fix against the moment the failures cleared, not
 // against the end of the resolve hold that followed.
-func TestFixedByPhraseMeasuresToTheRecovery(t *testing.T) {
+func TestRecoveredAfterMeasuresToTheRecovery(t *testing.T) {
 	f := attemptFacts()
 	f.p.RecoveringSince = at(40, 0)
 	f.p.Opened = at(0, 0)
 	f.p.Resolved = at(48, 0)
-	want := "Fixed by rollout 15 (alice) after 10 minutes"
-	if got := fixedByPhrase(f); got != want {
-		t.Errorf("fixed by = %q, want %q", got, want)
+	want := "Recovered 10 minutes after rollout 15 (alice)"
+	if got := recoveredAfterPhrase(f); got != want {
+		t.Errorf("recovered = %q, want %q", got, want)
 	}
 }
 

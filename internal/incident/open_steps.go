@@ -164,7 +164,11 @@ func (m *Manager) reminderStep(p *Incident, now time.Time) (Decision, bool) {
 
 func (m *Manager) materialStep(p *Incident, now time.Time) (Decision, bool) {
 	if watchingAttempt(p, now) && m.attemptNewsOnly(p) {
-		// The fix attempt's own progress: told once, at FixWatch.
+		// The fix attempt's own progress: FixWatch judges it.
+		return Decision{}, true
+	}
+	if m.attemptSettling(p, now) {
+		p.Digest = fingerprint(p)
 		return Decision{}, true
 	}
 	if materialHeld(p, now) || m.provisional(p, now) {

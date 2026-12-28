@@ -18,7 +18,8 @@ func reminderSentences(f caseFacts) []sentence {
 	lead := leadSentences(f)
 	text := strings.TrimSuffix(withoutSpan(lead[0].text), ".")
 	lead[0].text = text + "; " + stillWords(f) + ", for " + age + " now."
-	return append(lead, strongestProof(f)...)
+	lead = append(lead, strongestProof(f)...)
+	return append(lead, attemptFailedSentences(f)...)
 }
 
 // failingAgainSentences tell that a page that had resolved is back,

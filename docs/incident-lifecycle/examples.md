@@ -9,9 +9,11 @@ Part of [The life of an incident](../incident-lifecycle.md).
 2. 10:01:15 the settle is over: `Announce`, notify tier, one message.
 3. 10:03 a second pod fails and the crash-loop stage is reached: the
    fingerprint changed, so `Update` (`material change`).
-4. 10:08 someone edits the Deployment: `Update` (`fix attempt`).
+4. 10:08 someone edits the Deployment: the attempt is recorded, no
+   message.
 5. 10:12 the pods are ready. The incident is `Recovering`; the hold is 3m.
-6. 10:15 still healthy: `Resolve` (`healthy for 3m0s`), crediting the fix.
+6. 10:15 still healthy: `Resolve` (`healthy for 3m0s`), naming the
+   edit it came after.
 
 ## Example: a flapping webhook
 

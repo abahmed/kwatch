@@ -1,6 +1,6 @@
 {
   "name": "fix-rollout-also-fails",
-  "description": "A fix rollout of a long crash-looping Deployment crashes the same way; the thread hears of the rollout and once that it still fails.",
+  "description": "A fix rollout of a long crash-looping Deployment crashes the same way; nothing changed, so the thread hears nothing more.",
   "root": "deployment/shop/orders",
   "tier": "notify",
   "maxMessages": 3,

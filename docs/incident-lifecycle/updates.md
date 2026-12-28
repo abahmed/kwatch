@@ -25,15 +25,23 @@ step that decides ends the tick, so one tick sends at most one update:
 2. **revised**: the cause changed. The update `cause revised` waits
    `ReviseSettle` (30s) so what joins the new cause is in the same message.
 3. **attempt** (`fix_attempt.go`): someone changed the workload or its
-   config: `fix attempt`, and `fix attempt still failing` once `FixWatch`
-   (10m) later. Only for the `Notify` tier or higher, only while the incident
-   has sent at most `attemptMessageBudget` (3) messages, and only when
-   nothing else is pending: if the fingerprint differs from the last digest,
-   the attempt steps aside for the material change. The attempt is recorded
-   when it is seen (`observeAttempts`, in `Apply`), so a step that ends the
-   tick earlier (a held material change, a pending revision, a reopen
-   update) delays the update but never loses it: it goes out on the first
-   later tick no earlier step ends.
+   config. The attempt is recorded when it is seen (`observeAttempts`, in
+   `Apply`) and sends nothing itself. `FixWatch` (10m) later the incident
+   either fails as it did before, which is no news and only noted in the
+   timeline, or in a way it did not (`newFailure` in `fix_outcome.go`): an
+   error never seen before the attempt, or a crash or failed image pull
+   where there was none. Then one update, `fix attempt still failing`,
+   names the attempt ("the rollback" when it put back the values from
+   before an earlier change, `rolled_back.go`), the new error, and the
+   next step for it. What failed before is kept as hashes in
+   `Marks.Failures`, so a restart still tells old from new. Only for the
+   `Notify` tier or higher, only while the incident has sent at most
+   `attemptMessageBudget` (3) messages, and only when nothing else is
+   pending: if the fingerprint differs from the last digest, the attempt
+   steps aside for the material change. For another `FixWatch` what a
+   failed attempt still does on its own (its rollout misses its deadline,
+   the cause moves to it) sends nothing either (`attemptSettling`). The next reminder says that the
+   attempt did not end the incident.
 4. **reminder**: nothing changed and a reminder is due: `still open`.
 5. **material**: the fingerprint changed (a tier rise, a worse stage, a
    bigger impact, more failing pods). `MaterialGap` (10m) spaces two

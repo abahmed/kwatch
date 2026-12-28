@@ -10,7 +10,7 @@ import (
 )
 
 // A fix rollout of an incident announced long ago posts nothing while
-// it runs: the thread hears the resolve, which credits it.
+// it runs: the thread hears the resolve, which names it.
 func TestFixRolloutOfAnnouncedIncidentPostsOnlyTheResolve(t *testing.T) {
 	result := replayNamed(t, "fix-rollout-works-late")
 

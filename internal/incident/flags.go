@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -183,7 +184,17 @@ type Pending struct {
 	subjectChecked  bool
 	subjectDeferred bool
 	savedBack       map[inventory.EntityID]bool
+	// newFailure is what fails since a fix attempt and did not before;
+	// set only on the update that says so.
+	newFailure *detection.Finding
 }
+
+// MarkNewFailure sets the failure the update after a fix attempt tells.
+func (p *Pending) MarkNewFailure(f *detection.Finding) { p.newFailure = f }
+
+// NewFailure is the failure that began after a fix attempt, on the update
+// that tells it, else nil.
+func (p *Pending) NewFailure() *detection.Finding { return p.newFailure }
 
 // ScheduleReopenUpdate owes a "failing again" update, due after the
 // members settle.

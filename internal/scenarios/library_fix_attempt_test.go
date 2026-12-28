@@ -8,29 +8,30 @@ import (
 )
 
 // fixAttemptScenarios are incidents someone tries to fix while they are
-// open: the thread says a rollout started, and later whether it worked.
+// open: the thread says whether it worked, or what fails now instead.
 func fixAttemptScenarios() []scenario {
-	return []scenario{fixAttempt(true), fixAttempt(false)}
+	return []scenario{fixAttempt(true), fixAttempt(false),
+		fixAttemptNewError(), rollbackRecovers(), rollbackNewError()}
 }
 
 // fixAttempt: a bad rollout crash-loops service-b. Alice rolls out
 // revision 15 after the announcement. In the working variant its pods
 // are healthy and the incident resolves; in the failing variant they
-// crash too and the thread says so after ten minutes.
+// crash the same way, which is no news.
 func fixAttempt(works bool) scenario {
 	expect := expectation{
 		Name: "fix-attempt-fails",
 		Description: "A second rollout, made to fix a crash-looping " +
-			"one, crash-loops as well; the thread says it still fails " +
-			"ten minutes after the rollout.",
+			"one, crash-loops with the same error; nothing changed, so " +
+			"the thread hears nothing new.",
 		Root: "deployment/shop/service-b", Tier: "notify",
-		MaxMessages: 5, MustNotBlame: []string{"node//n1", "node//n2"},
+		MaxMessages: 1, MustNotBlame: []string{"node//n1", "node//n2"},
 	}
 	if works {
 		expect.Name = "fix-attempt-works"
 		expect.Description = "A second rollout, made to fix a " +
-			"crash-looping one, brings the pods back; the thread says " +
-			"the rollout started and the resolve credits it."
+			"crash-looping one, brings the pods back; the resolve " +
+			"names the rollout it came after."
 		expect.MaxMessages = 4
 	}
 	return scenario{expect: expect, build: func(c *cluster) {
@@ -89,12 +90,19 @@ func buildFixAttempt(c *cluster, works bool) {
 // crashing puts both pods of the workload's current revision into a
 // crash loop; with first it creates them.
 func crashing(c *cluster, w *workload, restarts int32, first bool) {
+	crashingWith(c, w, missingKeyCrash, restarts, first)
+}
+
+// crashingWith is crashing with the error the pods leave.
+func crashingWith(
+	c *cluster, w *workload, said string, restarts int32, first bool,
+) {
 	update := c.update
 	if first {
 		update = c.create
 	}
 	for i, node := range []string{"n1", "n2"} {
 		update(w.pod(i, node, startedNow, crashLoop(1, "Error",
-			"panic: missing key DB_PASSWORD_V2", restarts)))
+			said, restarts)))
 	}
 }

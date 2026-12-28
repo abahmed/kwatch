@@ -369,6 +369,7 @@ fit-taint-mismatch found-high
 fit-volume-zone-no-nodes found-high
 fit-volume-zone-node-full found-high
 fix-attempt-fails found-high
+fix-attempt-new-error found-high
 fix-attempt-works found-high
 fix-rollout-also-fails found-likely
 fix-rollout-works-late found-likely
@@ -967,6 +968,8 @@ restart-rule-exit-code quiet
 restart-rule-other-code self
 resync-replays-resolved-warnings quiet
 role-created-before-forbidden-crash self
+rollback-new-error found-high
+rollback-recovers found-likely
 rolling-update-terminating-probes-quiet quiet
 rollout-callers-see-refused-connections unknown
 rollout-clean-stops quiet

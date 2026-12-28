@@ -28,11 +28,10 @@ func crashingWorkload(t *testing.T) (*rig, inventory.EntityID) {
 }
 
 // A fix rollout whose new pod crashes as the old one does sends no
-// update while it runs: the thread hears once, FixWatch after the
-// rollout, that it still fails. The new pod failing, the rollout
-// stalling and the cause moving to the rollout are the attempt's own
-// progress.
-func TestFixRolloutThatAlsoFailsIsToldOnce(t *testing.T) {
+// update, neither while it runs nor after FixWatch. The new pod failing,
+// the rollout stalling and the cause moving to the rollout are the
+// attempt's own progress.
+func TestFixRolloutThatAlsoFailsTheSameWaySaysNothing(t *testing.T) {
 	r, deploy := crashingWorkload(t)
 	fresh := entity(kube.KindPod, "api-2")
 	r.relate(fresh, inventory.OwnedBy, deploy)
@@ -53,7 +52,7 @@ func TestFixRolloutThatAlsoFailsIsToldOnce(t *testing.T) {
 			told = append(told, d.Reason)
 		}
 	}
-	assert.Equal(t, []Reason{ReasonFixStillFailing}, told)
+	assert.Empty(t, told)
 }
 
 // A failure outside the workload is news even while an attempt is

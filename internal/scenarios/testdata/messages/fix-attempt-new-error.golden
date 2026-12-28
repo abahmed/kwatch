@@ -1,0 +1,22 @@
+10:02:25 settled
+🟠 service-b is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/service-b:2.3. alice released it; the previous image was registry.example.com/service-b:2.2. It fails with "panic: missing key DB_PASSWORD_V2". Fix: change the image of container app in deployment/service-b. Rolling back to revision 1, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/service-b -n shop --to-revision=1
+Proof: both replicas fail, on 2 nodes.
+🟠 service-b is failing in shop (prod-eu-1) after the 10:01 UTC release of registry.example.com/service-b:2.3.
+| 🟠 **service-b** is failing in **shop** (**prod-eu-1**) after the 10:01 UTC release of registry.example.com/service-b:2.3.
+| alice released it; the previous image was registry.example.com/service-b:2.2.
+| It fails with `panic: missing key DB_PASSWORD_V2`.
+| Fix: change the image of container app in deployment/service-b.
+| Rolling back to revision 1, the one before this release, undoes it (changes the cluster):
+| ```
+| kubectl rollout undo deployment/service-b -n shop --to-revision=1
+| ```
+| *Proof: both replicas fail, on 2 nodes.*
+10:16:10 fix attempt still failing
+🟠 service-b in shop (prod-eu-1) is still failing 10 minutes after rollout 15, with a new error. It fails with an invalid setting: "panic: cannot parse tax table version 9". To read the output of the last crash, run kubectl logs deploy/service-b -c app -n shop --previous
+🟠 service-b in shop (prod-eu-1) is still failing 10 minutes after rollout 15, with a new error.
+| 🟠 **service-b** in **shop** (**prod-eu-1**) is still failing 10 minutes after rollout 15, with a new error.
+| It fails with an invalid setting: `panic: cannot parse tax table version 9`.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/service-b -c app -n shop --previous
+| ```
