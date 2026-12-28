@@ -41,7 +41,7 @@ reason/ControllerManagerUnavailable 1 0 0 0 | controller-manager-down | -
 reason/CoreDNSServfail 0 2 0 0 | - | -
 reason/CoreDNSSlow 0 1 0 0 | - | -
 reason/CoreDNSUnavailable 14 1 0 1 | coredns-cluster-role-edited | daemonset-rollout-overloads-api-then-dns
-reason/CrashLoopBackOff 326 126 5 126 | ack-annotation | apiserver-throttle-blip-clients-recover
+reason/CrashLoopBackOff 327 126 5 126 | ack-annotation | apiserver-throttle-blip-clients-recover
 reason/CreateContainerConfigError 13 5 1 5 | clock-skew-node-events-predate-the-edit | adv-configmap-recreated-blip
 reason/CreateContainerError 4 1 0 1 | daemonset-host-root-mount-not-shared | create-container-deadline-names-no-cause
 reason/CronJobBlocked 0 1 0 0 | - | -
@@ -60,7 +60,7 @@ reason/DaemonSetUnavailable 7 13 1 1 | cni-agent-crash-quoted | daemonset-failed
 reason/DeadlineExceeded 0 0 0 0 | - | -
 reason/DeploymentPausedEdit 0 1 0 0 | - | -
 reason/DeploymentReplicaFailure 11 0 0 0 | admission-policy-expression-error-denies-all | -
-reason/DeploymentUnavailable 481 183 31 54 | admission-policy-denies-pods | adv-two-causes-six-hours
+reason/DeploymentUnavailable 482 183 31 54 | admission-policy-denies-pods | adv-two-causes-six-hours
 reason/DeprecatedAPIInUse 0 2 2 2 | - | deprecated-api-still-called
 reason/DiskPressure 6 0 0 0 | crash-looping-pods-exhaust-node-inodes | -
 reason/ErrImageNeverPull 0 1 0 1 | - | image-never-pulled-and-absent
@@ -142,7 +142,7 @@ reason/NodeRuntimeErrors 0 1 0 0 | - | -
 reason/NodeStuckTerminating 0 1 0 0 | - | -
 reason/NotReady 0 0 0 0 | - | -
 reason/OOMKILLED 0 0 0 0 | - | -
-reason/OOMKilled 31 14 0 14 | adv-oom-two-victims | adv-oom-two-victims
+reason/OOMKilled 32 14 0 14 | adv-oom-two-victims | adv-oom-two-victims
 reason/PIDPressure 1 1 1 1 | node-pid-pressure | release-exec-probe-hangs-pid-pressure
 reason/PdbBlocksDrain 2 1 1 1 | adv-bad-config-and-stuck-drain | crash-looping-statefulset-blocks-drain
 reason/PdbOverlap 0 1 0 0 | - | -
@@ -160,7 +160,7 @@ reason/PodFailed 4 9 1 8 | cron-run-failed-then-recovered | job-retry-succeeds
 reason/PodInitializing 0 0 0 0 | - | -
 reason/PodKilledAtGrace 1 1 1 1 | rollout-hard-kills | rollout-hard-kills-healthy
 reason/PodNameTaken 0 1 0 0 | - | -
-reason/PodPending 75 20 1 20 | adv-rollout-in-flight-node-lost | scale-down-moved-pod-held
+reason/PodPending 76 20 1 20 | adv-rollout-in-flight-node-lost | scale-down-moved-pod-held
 reason/PodPreempted 2 1 1 1 | preempted-by-higher-priority | preempted-and-rescheduled
 reason/PodPreemptedRepeatedly 0 0 0 0 | - | -
 reason/PodResizeDeferred 1 0 0 0 | pod-resize-deferred-no-room | -
@@ -186,11 +186,11 @@ reason/ResourceClaimFailure 0 0 0 0 | - | -
 reason/ResourceClaimUnallocated 1 0 0 0 | resourceclaim-unallocated-pod-pending | -
 reason/ResourceQuotaExhausted 9 8 4 4 | adv-quota-after-hpa-scale-up | adv-quota-full-no-refusal-quiet
 reason/RestrictiveNetworkPolicy 5 2 2 2 | networkpolicy-blocks-backend-slow-an-hour-ago | networkpolicy-selector-flips-back
-reason/Risk. 625 621 320 504 | ack-annotation | acme-rate-limited-certificates
+reason/Risk. 626 621 320 504 | ack-annotation | acme-rate-limited-certificates
 reason/Risk.MutableImageTag 2 1 1 1 | registry-host-does-not-exist | same-tag-mixed-digests-healthy
-reason/Risk.NoMemoryLimit 605 606 318 500 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.NoReadinessProbe 616 608 317 501 | ack-annotation | acme-rate-limited-certificates
-reason/Risk.SingleReplica 209 260 126 203 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
+reason/Risk.NoMemoryLimit 606 606 318 500 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.NoReadinessProbe 617 608 317 501 | ack-annotation | acme-rate-limited-certificates
+reason/Risk.SingleReplica 210 260 126 203 | adv-oom-two-victims | adv-bad-config-and-stuck-drain
 reason/RuntimeClassMissing 0 0 0 0 | - | -
 reason/ScaledToZeroRouted 2 7 0 1 | gateway-503s-at-zero-beside-ingress-edit | parked-routes-one-line
 reason/ScalingDisabled 0 0 0 0 | - | -
@@ -297,7 +297,7 @@ rule/gateway-config-edit-fails-requests 1 1 0 1 | gateway-404s-after-ingress-edi
 rule/headless-hides-not-ready-peers 1 0 0 0 | headless-service-hides-not-ready-peers | -
 rule/helm-release-failed 2 1 0 0 | flux-helmrelease-follows-workload | -
 rule/helm-release-waited-for-pods 1 1 0 1 | helm-install-gives-up-on-slow-pull | helm-gives-up-on-slow-pull
-rule/helper-container-blocks-pod 3 6 0 6 | ambiguous-init-no-change | ambiguous-init-secret-edited
+rule/helper-container-blocks-pod 3 7 0 7 | ambiguous-init-no-change | ambiguous-init-secret-edited
 rule/image-drift 1 0 0 0 | same-tag-new-digest | -
 rule/init-waits-on-service 0 4 4 4 | - | init-crash-calls-down-service
 rule/lease-holder-failing 1 0 0 0 | lease-holder-crash-loops | -
@@ -306,7 +306,7 @@ rule/liveness-kills-before-ready 3 2 2 2 | liveness-cascade-healthy-dependency |
 rule/liveness-shorter-than-start 2 0 0 0 | liveness-scale-out-too-tight | -
 rule/log-names-dependency 1 9 5 9 | cache-unreachable-at-start | called-backend-saturated-throttled
 rule/log-names-own-setup 39 11 2 9 | adv-netpol-unrelated-crash | hook-job-missing-secret
-rule/memory-limit-too-low 15 2 1 2 | backends-memory-limit-cause-not-its-pods | restart-loads-leaking-code
+rule/memory-limit-too-low 16 2 1 2 | backends-memory-limit-cause-not-its-pods | restart-loads-leaking-code
 rule/memory-over-request 1 1 1 1 | page-cache-memory-pressure-evicts-reader | two-independent-problems
 rule/mesh-policy-denies-call 3 0 0 0 | cilium-policy-drops-caller | -
 rule/metrics-api-down 2 2 2 2 | metrics-apiservice-down | metrics-api-hpas
@@ -373,7 +373,7 @@ rule/scheduler-names-priority-class 1 0 0 0 | pod-priority-class-preemption-neve
 rule/scheduler-names-scarce-node 1 1 1 1 | node-hugepages-allocatable-lost | device-plugin-down-gpu-unavailable
 rule/scheduler-names-spread 1 0 0 0 | upgrade-changes-topology-spread-counting | -
 rule/scheduler-unavailable 3 1 0 1 | scheduler-config-names-removed-plugin | scheduler-leader-lost-after-etcd-slow
-rule/self 17 924 436 654 | ambiguous-cron-no-change | admission-policy-denies-pods
+rule/self 17 925 436 654 | ambiguous-cron-no-change | admission-policy-denies-pods
 rule/service-family-mismatch 1 0 0 0 | service-ipv6-family-pods-ipv4-only | -
 rule/service-name-is-address 1 0 0 0 | service-external-name-is-an-ip-address | -
 rule/service-no-endpoints 3 7 1 7 | removed-engine-two-services | backends-self-cause-not-its-service-or-pods

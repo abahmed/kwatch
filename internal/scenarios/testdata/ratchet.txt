@@ -459,6 +459,7 @@ init-crash-loop-pages-for-hours found-high
 init-fetch-backend-pull-flaps found-high
 init-fetch-from-unpullable-backend found-high
 init-finishes-slowly quiet
+init-memory-kill-unrecorded found-high
 init-waits-on-broken-service found-likely
 init-waits-on-healthy-service self
 injected-host-volume-refused-by-pod-security found-high

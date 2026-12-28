@@ -261,7 +261,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | NotReady.Never | varies | `WorkloadNeverReady` | `workload_never_ready` |
 | NotReconciling | degraded | `CustomResourceFailure`, `GenerationLagging` | `custom`, `generic` |
 | NotScheduling | degraded | `CronJobNotScheduled` | `schedule` |
-| OOMKilled | failing | `OOMKILLED`, `OOMKilled` | `container`, `container_crashloop_run`, `container_memory_repeat` |
+| OOMKilled | failing | `OOMKILLED`, `OOMKilled` | `container`, `container_crashloop_run`, `container_memory_repeat`, `container_memory_unrecorded` |
 | PIDPressure | varies | `PIDPressure` | `condition_rules` |
 | PLEGSlow | degraded | `NodePLEGSlow` | `kubelet_health` |
 | PausedEdit | degraded | `DeploymentPausedEdit` | `workload_paused` |

@@ -9,6 +9,9 @@ const (
 	// EvidenceOOMKind says which limit was reached: "its own memory
 	// limit" or "the node's memory".
 	EvidenceOOMKind = "killed by limit of"
+	// EvidencePodMemoryPeak is the most memory the pod held at once, by
+	// the kernel's own count, on a kill the runtime did not record.
+	EvidencePodMemoryPeak = "pod memory peak"
 	// EvidenceMemoryHistory is "none before the kill" when kwatch has no
 	// memory reading of the container at all.
 	EvidenceMemoryHistory = "memory history"
