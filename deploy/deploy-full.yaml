@@ -6,10 +6,10 @@ metadata:
   name: kwatch
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 spec:
   podSelector:
@@ -85,10 +85,10 @@ metadata:
   name: kwatch
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 automountServiceAccountToken: true
 ---
@@ -99,10 +99,10 @@ metadata:
   name: kwatch-digest-key
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
   annotations:
     helm.sh/resource-policy: keep
@@ -115,10 +115,10 @@ metadata:
   name: kwatch-license-instance
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
   annotations:
     helm.sh/resource-policy: keep
@@ -131,10 +131,10 @@ metadata:
   name: kwatch-state-key
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
   annotations:
     helm.sh/resource-policy: keep
@@ -163,10 +163,10 @@ metadata:
   name: kwatch-data
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
   annotations:
     # Keep state across uninstall/reinstall unless deleted deliberately.
@@ -515,10 +515,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 metadata:
   name: kwatch-kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 # rbac.mode=full: list and watch on every resource so the dynamic source
@@ -553,10 +553,10 @@ kind: ClusterRoleBinding
 metadata:
   name: kwatch-kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -574,10 +574,10 @@ metadata:
   name: kwatch-leader-election
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 # Create cannot be limited by name in RBAC (the name is not known until
@@ -604,10 +604,10 @@ metadata:
   name: kwatch-digest-key
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups: [""]
@@ -627,10 +627,10 @@ metadata:
   name: kwatch-state-key
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups: [""]
@@ -651,10 +651,10 @@ metadata:
   name: kwatch-license
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups:
@@ -676,10 +676,10 @@ metadata:
   name: kwatch-restart-evidence
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups: [""]
@@ -699,10 +699,10 @@ metadata:
   name: kwatch-kwatch-control-plane-leases
   namespace: kube-system
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups: ["coordination.k8s.io"]
@@ -719,10 +719,10 @@ metadata:
   name: kwatch-config-overlay
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups: ["kwatch.abahmed.dev"]
@@ -736,10 +736,10 @@ metadata:
   name: kwatch-leader-election
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -757,10 +757,10 @@ metadata:
   name: kwatch-digest-key
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -778,10 +778,10 @@ metadata:
   name: kwatch-state-key
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -799,10 +799,10 @@ metadata:
   name: kwatch-license
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -820,10 +820,10 @@ metadata:
   name: kwatch-restart-evidence
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -841,10 +841,10 @@ metadata:
   name: kwatch-kwatch-control-plane-leases
   namespace: kube-system
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -862,10 +862,10 @@ metadata:
   name: kwatch-config-overlay
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -883,10 +883,10 @@ metadata:
   name: kwatch
   namespace: kwatch
   labels:
-    helm.sh/chart: kwatch-1.5.0
+    helm.sh/chart: kwatch-2.0.0
     app.kubernetes.io/name: kwatch
     app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v1.5.0"
+    app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 spec:
   # One writer: the Lease is a lock and Recreate keeps two pods from
@@ -930,7 +930,7 @@ spec:
             runAsUser: 1000
             seccompProfile:
               type: RuntimeDefault
-          image: "ghcr.io/abahmed/kwatch:v1.5.0"
+          image: "ghcr.io/abahmed/kwatch:v2.0.0"
           imagePullPolicy: IfNotPresent
           ports:
             - name: health

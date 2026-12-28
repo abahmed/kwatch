@@ -1,7 +1,7 @@
 apiVersion: v2
 name: kwatch
-version: "1.5.0"
-appVersion: "v1.5.0"
+version: "2.0.0"
+appVersion: "v2.0.0"
 description: >-
   kwatch finds the root cause of a Kubernetes failure and sends your team
   one incident with the evidence and the command to fix it, instead of fifty
@@ -43,32 +43,48 @@ annotations:
   artifacthub.io/category: monitoring-logging
   artifacthub.io/images: |
     - name: kwatch
-      image: ghcr.io/abahmed/kwatch:v1.5.0
+      image: ghcr.io/abahmed/kwatch:v2.0.0
   artifacthub.io/screenshots: |
     - title: The Overview of a cluster, with the issue that needs you first
       url: https://raw.githubusercontent.com/abahmed/kwatch/main/assets/screenshots/dashboard-overview-light.png
   artifacthub.io/changes: |
+    - kind: changed
+      description: "Publish standby manifests for installs without Helm"
+    - kind: changed
+      description: "Update to the Kubernetes 1.38 libraries and name a blocked Job"
+    - kind: changed
+      description: "Tell what became of a fix only when something changed"
     - kind: fixed
-      description: "Fix alert, summary, log-line and env-var review findings"
+      description: "Name an init container's memory limit when only exit code 137 is recorded"
+    - kind: fixed
+      description: "Claim a liveness restart only when one is known"
     - kind: changed
-      description: "Capture goroutine dumps and engine progress in e2e artifacts"
+      description: "Make the dashboard agree with the alerts and answer first"
     - kind: changed
-      description: "Add silent NetworkPolicy and ACME rate-limit scenarios"
+      description: "Make kwatch one product that watches with a registered license"
+    - kind: fixed
+      description: "Quote the whole error and keep an init container's memory kill"
+    - kind: fixed
+      description: "Say a pod waits for its volume, and say it once"
     - kind: added
-      description: "Name a likely cause from the last error line when no marker names one"
+      description: "Name more causes, tell each failure once, and speed up the scenario checks"
+    - kind: changed
+      description: "Split the slowest scenario check and measure the pod storm by ratio"
     - kind: fixed
-      description: "fix alert noise, wrong causes"
-    - kind: changed
-      description: "Send an opt-in weekly summary to one channel"
-    - kind: fixed
-      description: "Keep a webhook alert open when its backend's EndpointSlices vanish"
-    - kind: fixed
-      description: "Judge a webhook's rule reach only once its backend is dead"
-    - kind: changed
-      description: "Tell people when a rollout fails and why"
-    - kind: changed
-      description: "Send incidents to Rootly and polish the chart, README and release notes"
-    - kind: changed
-      description: "Cover an autoscaler aimed at a missing workload in e2e"
+      description: "Keep analysis fast in large failures and name more causes"
     - kind: added
-      description: "Report failed rollouts, keep evidence, widen detectors, explain Alertmanager alerts and add MCP and recurrence"
+      description: "Follow failures to their cause across more of the cluster"
+    - kind: fixed
+      description: "Stop reading unedited config as changed after a restart"
+    - kind: changed
+      description: "Name more specific causes and match the README terms"
+    - kind: security
+      description: "Stop optional watches when the heap nears the memory limit"
+    - kind: fixed
+      description: "Wait for the last informer run before checking the count"
+    - kind: changed
+      description: "Make first install safe on any cluster size"
+    - kind: changed
+      description: "Cover one node failing pods across namespaces"
+    - kind: added
+      description: "Widen root cause, incidents and dashboard sign-in"
