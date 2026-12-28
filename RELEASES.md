@@ -4,6 +4,8 @@
 
 ### Highlights
 
+- **Kubernetes 1.38.** kwatch is built on the 1.38 libraries and knows its new Warning events and pod rejections. A Job whose controller creates no pods because its scheduling objects are missing or invalid is listed in the digest.
+
 - **One kwatch, registered with an email address.** There is one product with everything in it: every detector, the dashboard, every alert channel and root causes with the command to run. It is free during early access, with no credit card required. The installer registers the cluster; kwatch watches a cluster only with a valid license, and a pod without one is not ready and says why on `/health`. A license server that is down or slow never stops kwatch before its signed lease ends, and your alert channels hear days ahead when something needs attention.
 
 - **A license check before anything changes.** `helm install` and `helm upgrade` check the license with a small Job first, so a wrong key stops the upgrade and the running kwatch stays. Turn it off with `license.check.enabled: false` where hooks do not fit, for example in GitOps.

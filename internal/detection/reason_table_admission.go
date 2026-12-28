@@ -1,6 +1,9 @@
 package detection
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // admissionRejections are the status reasons of a pod the kubelet
 // rejected at admission. The kubelet records each as a Warning event and
@@ -19,6 +22,14 @@ var admissionRejections = []string{
 	"SupplementalGroupsPolicyNotSupported", "AppArmor",
 	"PodFeatureUnsupported", "PodLevelResourcesNotSupported",
 	"VolumeAttachmentLimitExceeded",
+	"SecurityProfileRejected", "SecurityProfileOCIUnsupported",
+	"PerPodPIDLimitNotSupported",
+}
+
+// trialAdmissions are the rejections new in the unreleased version.
+var trialAdmissions = []string{
+	"SecurityProfileRejected", "SecurityProfileOCIUnsupported",
+	"PerPodPIDLimitNotSupported",
 }
 
 // admissionLifecycleReason is the status reason the kubelet gives pods
@@ -40,7 +51,11 @@ var admissionReasons = admissionTable()
 func admissionTable() []ReasonInfo {
 	out := make([]ReasonInfo, 0, len(admissionRejections)+1)
 	for _, name := range admissionRejections {
-		out = append(out, stateReason(name))
+		info := stateReason(name)
+		if slices.Contains(trialAdmissions, name) {
+			info = info.trial()
+		}
+		out = append(out, info)
 	}
 	return append(out, stateReason(admissionLifecycleReason))
 }

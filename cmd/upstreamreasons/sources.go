@@ -18,6 +18,7 @@ var constDirs = []string{
 	"staging/src/k8s.io/api/batch/v1",
 	"staging/src/k8s.io/api/certificates/v1",
 	"staging/src/k8s.io/cri-api/pkg/errors",
+	"staging/src/k8s.io/cloud-provider/events",
 }
 
 // sparsePaths are checked out when the tag is cloned.
@@ -102,6 +103,9 @@ var admission = group{refs: []string{
 	life + ":AppArmorNotAdmittedReason",
 	life + ":PodLevelResourcesNotAdmittedReason",
 	life + ":PodFeatureUnsupported",
+	life + ":PerPodPIDLimitNotAdmittedReason",
+	life + ":SecurityProfileOCIUnsupportedReason",
+	kubelet + ":securityProfileRejectedReason",
 	plugins + ":NodeAffinity", plugins + ":NodeName",
 	plugins + ":NodePorts", plugins + ":TaintToleration",
 }}
@@ -168,6 +172,23 @@ var dynamicEvents = map[string][]dynamic{
 			apiJob + ":JobReasonPodFailurePolicy",
 			apiJob + ":JobReasonMaxFailedIndexesExceeded",
 			apiJob + ":JobReasonFailedIndexes"},
+		warn: true,
+	}},
+	"pkg/controller/job/job_scheduling_manager.go": {{
+		why: "schedulingBlockedError.reason, also the reason of the " +
+			"Job's SchedulingBlocked condition",
+		refs: []string{
+			"pkg/controller/job:ReasonSchedulingDependencyNotFound",
+			"pkg/controller/job:ReasonInvalidSchedulingObjects"},
+		warn: true,
+	}},
+	"pkg/controller/certificates/podcertssigner/podcertssigner.go": {{
+		why: "SigningErrorEvent.Reason, one of two constants",
+		refs: []string{
+			"pkg/controller/certificates/podcertssigner:" +
+				"refServiceNotFoundReason",
+			"pkg/controller/certificates/podcertssigner:" +
+				"serviceLabelsNotMatchedReason"},
 		warn: true,
 	}},
 	"pkg/controller/statefulset/stateful_pod_control.go": {{

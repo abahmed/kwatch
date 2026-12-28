@@ -49,6 +49,7 @@ var workloadReasons = []ReasonInfo{
 	reason(reasons.JobDeadlineExceeded, ModeJobFailedDeadline),
 	reason(reasons.JobBackoffLimitExceeded, ModeJobFailedBackoffLimit),
 	reason(reasons.JobSuspended, ModeSuspended),
+	reason(reasons.JobSchedulingBlocked, ModeJobSchedulingBlocked).trial(),
 	reason(reasons.CronJobSuspended, ModeSuspended),
 	reason(reasons.CronJobNotScheduled, ModeNotScheduling),
 	reason(reasons.CronJobInvalidSchedule, ModeInvalidSchedule),

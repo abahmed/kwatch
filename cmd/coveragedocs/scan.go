@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -230,30 +231,38 @@ func severityName(expr ast.Expr) string {
 
 // reasonNames maps reason constant names to their values.
 func reasonNames(root string) (map[string]string, error) {
-	path := filepath.Join(root, "internal", "detection", "reasons",
-		"reasons.go")
-	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+	paths, err := filepath.Glob(filepath.Join(root, "internal",
+		"detection", "reasons", "*.go"))
 	if err != nil {
 		return nil, err
 	}
+	if len(paths) == 0 {
+		return nil, errors.New("no reason files under " + root)
+	}
 	out := make(map[string]string)
-	ast.Inspect(file, func(node ast.Node) bool {
-		spec, ok := node.(*ast.ValueSpec)
-		if !ok {
-			return true
+	for _, path := range paths {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			return nil, err
 		}
-		for i, name := range spec.Names {
-			if i >= len(spec.Values) {
-				continue
+		ast.Inspect(file, func(node ast.Node) bool {
+			spec, ok := node.(*ast.ValueSpec)
+			if !ok {
+				return true
 			}
-			if lit, ok := spec.Values[i].(*ast.BasicLit); ok {
-				if v, err := strconv.Unquote(lit.Value); err == nil {
-					out[name.Name] = v
+			for i, name := range spec.Names {
+				if i >= len(spec.Values) {
+					continue
+				}
+				if lit, ok := spec.Values[i].(*ast.BasicLit); ok {
+					if v, err := strconv.Unquote(lit.Value); err == nil {
+						out[name.Name] = v
+					}
 				}
 			}
-		}
-		return true
-	})
+			return true
+		})
+	}
 	return out, nil
 }
 

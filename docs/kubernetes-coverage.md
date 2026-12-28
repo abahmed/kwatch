@@ -167,7 +167,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Cluster.VersionSkew | degraded | `ClusterVersionSkew` | `version_skew` |
 | Completed | varies | `Completed`, `PodCompleted` | - |
 | Condition | varies | `ConditionFailure` | - |
-| Config.ServiceAddress | varies | `ServiceAddressWrong` | - |
+| Config.ServiceAddress | degraded | `ServiceAddressWrong` | `service_address` |
 | CrashLoop | failing | `CrashLoopBackOff` | `container`, `container_crashloop_run`, `container_memory_repeat` |
 | CrashLoop.Liveness | failing | `LivenessKilled` | `container_liveness` |
 | CreateError | failing | `CreateContainerError` | `container` |
@@ -213,7 +213,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | ImagePull.NeverPull | failing | `ErrImageNeverPull` | `container` |
 | ImagePull.Registry | failing | `RegistryUnavailable` | `container` |
 | Ingress.ClassMissing | degraded | `IngressClassMissing` | `ingress` |
-| Ingress.TLSNameMismatch | varies | `IngressTLSNameMismatch` | - |
+| Ingress.TLSNameMismatch | degraded | `IngressTLSNameMismatch` | `ingress_tls_names` |
 | Ingress.TLSSecretMissing | degraded | `IngressTLSSecretMissing` | `ingress` |
 | InitError | varies | `InitContainerError` | `container`, `container_memory_repeat` |
 | InitWaiting | degraded | `InitContainerWaiting` | `init_wait` |
@@ -229,6 +229,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | JobFailed.BackoffLimit | varies | `JobBackoffLimitExceeded` | `workload` |
 | JobFailed.Deadline | varies | `JobDeadlineExceeded` | `workload` |
 | JobRunningLong | degraded | `JobRunningLong` | `job_runtime` |
+| JobSchedulingBlocked | degraded | `JobSchedulingBlocked` | `condition_rules` |
 | Killed.GracePeriod | degraded | `PodKilledAtGrace` | `pod_grace_kill` |
 | KubeProxy | degraded | `KubeProxyFailing` | `node_proxy` |
 | Kubelet.Unreachable | degraded | `KubeletUnreachable` | `kubelet_health` |
@@ -281,8 +282,8 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | Reference.RuntimeClassMissing | varies | `RuntimeClassMissing` | `config`, `references` |
 | ReleaseRegression | degraded | `ReleaseRegression` | `release_watch` |
 | ReplicaFailure | varies | `DeploymentReplicaFailure`, `ReplicaSetFailure` | `condition_rules` |
-| RequestsFailing | varies | `GatewayRequestsFailing` | - |
-| RequestsSlow | varies | `ServiceSlow`, `ServiceSlowUnexplained` | - |
+| RequestsFailing | degraded | `GatewayRequestsFailing` | `gateway_requests` |
+| RequestsSlow | degraded | `ServiceSlow`, `ServiceSlowUnexplained` | `slow_requests` |
 | Resize.Deferred | degraded | `PodResizeDeferred` | `condition_rules` |
 | Resize.Error | degraded | `PodResizeError` | `condition_rules` |
 | Resize.Infeasible | degraded | `PodResizeInfeasible` | `condition_rules` |
@@ -314,8 +315,8 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | SchedulingGated | degraded | `SchedulingGated` | `pod` |
 | SharedBackendErrors | degraded | `SharedServiceErrors` | `log_shared_service` |
 | SnapshotFailed | varies | `VolumeSnapshotFailure` | `custom` |
-| Stalled.Disk | varies | `ContainerDiskStalled` | - |
-| Stalled.Memory | varies | `ContainerMemoryStalled` | - |
+| Stalled.Disk | degraded | `ContainerDiskStalled` | `container_stalled` |
+| Stalled.Memory | degraded | `ContainerMemoryStalled` | `container_stalled` |
 | StatusUnknown | degraded | `PodStatusUnknown` | `pod` |
 | Storage.ObjectsHigh | degraded | `StorageObjectsHigh` | `control_plane_storage` |
 | StuckDeleting | degraded | `NamespaceStuckTerminating`, `NodeStuckTerminating`, `PodStuckTerminating`, `StuckDeleting` | `generic`, `namespace_stuck`, `node`, `pod` |
