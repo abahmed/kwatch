@@ -123,7 +123,7 @@ func (m *Manager) reclaim(
 	p.Reminders = 0
 	p.Fix, p.FixedBy, p.Recovery = "", nil, Recovery{}
 	p.Attempt, p.attemptSeen, p.attemptLate = nil, nil, false
-	p.marks.Failures = nil
+	p.marks.Failures, p.marks.Errors, p.marks.Reached = nil, nil, nil
 	if p.Tier != Digest {
 		m.setTier(p, Notify, now, "reopened")
 	}

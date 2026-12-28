@@ -65,8 +65,8 @@ func TestRecurrenceLastFixNeedsAnObservedChange(t *testing.T) {
 	plain.Fix = FixNone
 	withFix := recIncident(toldAgo(5, detection.ModeCrashLoop), fixed)
 
-	assert.Equal(t, "Seen 2 times in the last 30 days. Last fixed by "+
-		"alice, rollback to revision 13 (2d ago).",
+	assert.Equal(t, "Seen 2 times in the last 30 days. Last recovered "+
+		"after a rollback to revision 13 by alice (2d ago).",
 		withFix.RecurrenceAt(recNow).Sentence(recNow))
 	// The latest occurrence has no observed fix: no claim, even though
 	// an earlier one had.

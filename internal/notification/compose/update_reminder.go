@@ -19,6 +19,7 @@ func reminderSentences(f caseFacts) []sentence {
 	text := strings.TrimSuffix(withoutSpan(lead[0].text), ".")
 	lead[0].text = text + "; " + stillWords(f) + ", for " + age + " now."
 	lead = append(lead, strongestProof(f)...)
+	lead = append(lead, partsSentences(f)...)
 	return append(lead, attemptFailedSentences(f)...)
 }
 

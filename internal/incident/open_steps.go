@@ -157,7 +157,10 @@ func (m *Manager) reminderStep(p *Incident, now time.Time) (Decision, bool) {
 	}
 	if m.reminderDue(p, now) {
 		p.noteReminded(now)
-		return m.decide(p, Update, ReasonReminder), true
+		p.Pending.parts = m.partsOf(p)
+		d := m.decide(p, Update, ReasonReminder)
+		p.Pending.parts = nil
+		return d, true
 	}
 	return Decision{}, true
 }

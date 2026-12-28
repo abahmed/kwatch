@@ -1,8 +1,7 @@
 package compose
 
 // historySentences say how often the failure was seen in the last 30
-// days, and what closed it last time: "Seen 3 times in the last
-// 30 days. Last fixed by alice, rollback to revision 13 (2d ago)." An
+// days, and what it recovered after last time (Recurrence.Sentence). An
 // update does not repeat it (noteSentences never asks for it).
 func historySentences(f caseFacts) []sentence {
 	r := f.p.RecurrenceAt(f.now)

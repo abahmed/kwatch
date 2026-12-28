@@ -1,0 +1,81 @@
+package incident
+
+import (
+	"slices"
+	"time"
+
+	"github.com/abahmed/kwatch/internal/inventory"
+)
+
+// EndedBy is the change an occurrence recovered after, kept so that a
+// later change that puts the old values back is recognised. The values
+// are hashed.
+type EndedBy struct {
+	On inventory.EntityID
+	At time.Time
+	// Before is each field's value from before the change, hashed.
+	Before map[string]string
+}
+
+// endedBy is the change to a workload that p recovered after, or nil.
+// Without every old value a later change cannot be judged, so such a
+// change is not kept.
+func endedBy(p *Incident) *EndedBy {
+	c := p.FixedBy
+	if c == nil || !IsWorkload(c.Entity.Kind) ||
+		len(c.Fields) > maxChangeFields {
+		return nil
+	}
+	before := map[string]string{}
+	for _, f := range releaseFields(SafeChange(*c)) {
+		if f.Before == "" {
+			return nil
+		}
+		before[f.Path] = causeHash(f.Before)
+	}
+	if len(before) == 0 {
+		return nil
+	}
+	return &EndedBy{On: c.Entity, At: c.At, Before: before}
+}
+
+// undoneBy is the change that put back, before p began to fail, every
+// value the change o recovered after had replaced; nil when none did.
+func (p Incident) undoneBy(o Occurrence) *inventory.Change {
+	if o.Ended == nil {
+		return nil
+	}
+	until := p.Onset()
+	if until.IsZero() {
+		until = p.Opened
+	}
+	// The change that broke it and the first failure may be seen in the
+	// same second.
+	asked := inventory.Change{Entity: o.Ended.On, At: until.Add(time.Second)}
+	for _, c := range p.releasesBefore(asked) {
+		if c.At.After(o.Ended.At) && undoes(c, o.Ended.Before) {
+			return &c
+		}
+	}
+	return nil
+}
+
+// undoes reports that c sets exactly the fields of before, each to the
+// value before holds the hash of.
+func undoes(c inventory.Change, before map[string]string) bool {
+	fields := releaseFields(c)
+	return len(fields) == len(before) && !slices.ContainsFunc(fields,
+		func(f inventory.FieldChange) bool {
+			return before[f.Path] != causeHash(f.After)
+		})
+}
+
+// LastFixUndone is the change that undid the one the previous occurrence
+// recovered after, or nil.
+func (p Incident) LastFixUndone() *inventory.Change {
+	o, ok := p.LastOccurrence()
+	if !ok {
+		return nil
+	}
+	return p.undoneBy(o)
+}

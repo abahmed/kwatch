@@ -67,6 +67,10 @@ type Occurrence struct {
 	FixBy       string `json:",omitempty"`
 	// Cure is the Recovery's; older records have none.
 	Cure *Cure `json:",omitempty"`
+	// Errors are hashes of the errors it left (past_error.go), Ended the
+	// change it recovered after (fix_undone.go); older records have none.
+	Errors []string `json:",omitempty"`
+	Ended  *EndedBy `json:",omitempty"`
 }
 
 // Triggers are the kinds of cause a recurrence can share.
@@ -138,6 +142,7 @@ func occurrenceOf(p *Incident) Occurrence {
 		Heard: p.sent.told, Trigger: TriggerOf(p.Cause),
 		Page:     pagedOccurrence(p),
 		Digested: p.DigestedAt,
+		Errors:   p.marks.Errors, Ended: endedBy(p),
 	}
 }
 

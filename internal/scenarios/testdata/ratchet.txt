@@ -373,6 +373,7 @@ fix-attempt-new-error found-high
 fix-attempt-works found-high
 fix-rollout-also-fails found-likely
 fix-rollout-works-late found-likely
+fix-undone-next-day found-high
 flapping-workload self
 floating-point-exit self
 flowschema-dangling-priority-level self

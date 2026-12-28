@@ -187,7 +187,14 @@ type Pending struct {
 	// newFailure is what fails since a fix attempt and did not before;
 	// set only on the update that says so.
 	newFailure *detection.Finding
+	// parts are what recovered and what still fails; set only on a
+	// reminder.
+	parts *Parts
 }
+
+// Parts are the workloads that recovered and those that still fail, on a
+// reminder of an incident that has both, else nil.
+func (p *Pending) Parts() *Parts { return p.parts }
 
 // MarkNewFailure sets the failure the update after a fix attempt tells.
 func (p *Pending) MarkNewFailure(f *detection.Finding) { p.newFailure = f }

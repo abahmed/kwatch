@@ -11,7 +11,8 @@ import (
 // open: the thread says whether it worked, or what fails now instead.
 func fixAttemptScenarios() []scenario {
 	return []scenario{fixAttempt(true), fixAttempt(false),
-		fixAttemptNewError(), rollbackRecovers(), rollbackNewError()}
+		fixAttemptNewError(), rollbackRecovers(), rollbackNewError(),
+		fixUndoneNextDay()}
 }
 
 // fixAttempt: a bad rollout crash-loops service-b. Alice rolls out

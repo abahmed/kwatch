@@ -19,7 +19,7 @@ const maxAfterWhat = 120
 
 // RecoveredAfter is the change that came just before an incident
 // recovered, in words. It fills what the existing fix record
-// (fixedWhat, the Occurrence's FixWhat and the "Last fixed by" line)
+// (fixedWhat, the Occurrence's FixWhat and the "Last recovered after" line)
 // lacks: a GitOps deploy with its commit, and a change to an object the
 // failure depends on rather than the root itself.
 type RecoveredAfter struct {

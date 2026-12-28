@@ -42,6 +42,12 @@ func fixDidNotHoldSentences(f caseFacts) []sentence {
 	if !ok || o.FixWhat == "" {
 		return nil
 	}
+	if c := f.p.LastFixUndone(); c != nil {
+		// The change did not fail: someone put the old values back.
+		return []sentence{{part: partRecurrence, text: "The " +
+			o.FixWhat + " was undone at " + clock(c.At) + byWho(c.Actor) +
+			"."}}
+	}
 	return []sentence{{part: partRecurrence,
 		text: "The " + o.FixWhat + " did not hold."}}
 }

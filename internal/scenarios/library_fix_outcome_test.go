@@ -51,7 +51,7 @@ func rollbackNewError() scenario {
 		"2.2", databaseCrash)
 }
 
-func buildFixOutcome(c *cluster, image, said string) {
+func buildFixOutcome(c *cluster, image, said string) *workload {
 	c.list(c.node("n1", "zone-a"), c.node("n2", "zone-a"))
 	w := c.deployment("shop", "service-b",
 		"registry.example.com/service-b:2.2", 2)
@@ -74,7 +74,7 @@ func buildFixOutcome(c *cluster, image, said string) {
 		c.remove(broken...)
 		c.update(w.pod(0, "n1"), w.pod(1, "n2"))
 		c.after(8 * time.Minute)
-		return
+		return w
 	}
 	crashingWith(c, w, said, 1, true)
 	c.after(time.Minute)
@@ -83,16 +83,43 @@ func buildFixOutcome(c *cluster, image, said string) {
 		crashingWith(c, w, said, restarts, false)
 		c.after(2 * time.Minute)
 	}
+	return w
+}
+
+// fixUndoneNextDay: image 2.4 ends the crash loop of 2.3. A day later bob
+// releases 2.3 again and the same crash is back.
+func fixUndoneNextDay() scenario {
+	s := fixOutcome("fix-undone-next-day",
+		"A day after a new version ended a crash loop someone releases "+
+			"the broken one again; the alert says the error is the same "+
+			"and who undid the change it recovered after.", "2.4", "")
+	s.expect.MaxMessages = 5
+	s.build = func(c *cluster) {
+		w := buildFixOutcome(c, "2.4", "")
+		c.after(24 * time.Hour)
+		served := []runtime.Object{w.pod(0, "n1"), w.pod(1, "n2")}
+		releaseServiceBBy(c, w, "2.3", "16", "bob")
+		c.remove(served...)
+		crashingWith(c, w, missingKeyCrash, 3, true)
+		c.after(5 * time.Minute)
+	}
+	return s
 }
 
 // releaseServiceB has alice roll out the image tag as revision.
 func releaseServiceB(c *cluster, w *workload, tag, revision string) {
+	releaseServiceBBy(c, w, tag, revision, "alice")
+}
+
+func releaseServiceBBy(
+	c *cluster, w *workload, tag, revision, actor string,
+) {
 	rs := w.rollout(func(spec *corev1.PodSpec) {
 		spec.Containers[0].Image = "registry.example.com/service-b:" + tag
 	})
 	w.deployment.Annotations = map[string]string{
 		revisionAnnotation: revision}
-	editedBy(c, w.deployment, "alice")
+	editedBy(c, w.deployment, actor)
 	c.update(w.deployment)
 	c.create(rs)
 }
