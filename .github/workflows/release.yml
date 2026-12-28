@@ -481,6 +481,9 @@ jobs:
           fi
           # The full-access manifest is the chart as bumped above.
           ./scripts/render-deploy-full.sh deploy/deploy-full.yaml
+          # What adds standby replicas to these manifests, from the same
+          # chart.
+          go run ./scripts/standbymanifests
 
           if [ "$COMMAND" = "stable" ]; then
             perl -ni -e 'print unless /^>\s*\*\*[^*]*Unreleased\*\*/' README.md docs/*.md
@@ -490,7 +493,10 @@ jobs:
           git add README.md deploy/chart/Chart.yaml deploy/chart/README.md \
             deploy/deploy.yaml deploy/deploy-no-secrets.yaml \
             deploy/config-catalog.tsv deploy/access.tsv \
-            deploy/deploy-full.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv docs/
+            deploy/deploy-full.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv docs/ \
+            deploy/standby.yaml deploy/standby-no-secrets.yaml \
+            deploy/standby-full.yaml deploy/standby-patch.yaml \
+            deploy/standby-off-patch.yaml
           if git diff --cached --quiet; then
             echo "nothing to bump for main"
             echo "bumped=false" >> "$GITHUB_OUTPUT"
@@ -513,9 +519,10 @@ jobs:
           # install a preview build. The tag therefore sits one commit ahead of
           # main, which is why the stable guard compares by reachability.
           if [ "$COMMAND" = "rc" ]; then
-            perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml deploy/deploy-no-secrets.yaml
+            perl -pi -e 's#image: ghcr\.io/abahmed/kwatch:[^\n]*#image: ghcr.io/abahmed/kwatch:$ENV{VERSION}#' deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/standby.yaml deploy/standby-no-secrets.yaml deploy/standby-full.yaml
             perl -pi -e 's#image: "ghcr\.io/abahmed/kwatch:[^"]*"#image: "ghcr.io/abahmed/kwatch:$ENV{VERSION}"#' deploy/deploy-full.yaml
-            git add deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/deploy-full.yaml
+            git add deploy/deploy.yaml deploy/deploy-no-secrets.yaml deploy/deploy-full.yaml \
+              deploy/standby.yaml deploy/standby-no-secrets.yaml deploy/standby-full.yaml
             if git diff --cached --quiet; then
               echo "::warning::deploy/deploy.yaml already pins $VERSION; nothing to add to the tag"
             else

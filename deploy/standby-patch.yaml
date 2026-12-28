@@ -1,0 +1,45 @@
+# Adds the standby settings to the kwatch Deployment of a release
+# manifest. Apply it again after every apply of that manifest:
+#   kubectl patch deployment kwatch -n kwatch \
+#     --patch-file standby-patch.yaml
+# Generated from the chart by scripts/standbymanifests.
+spec:
+  template:
+    metadata:
+      labels:
+        kwatch.dev/replica-of: kwatch
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  kwatch.dev/replica-of: kwatch
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  kwatch.dev/replica-of: kwatch
+              topologyKey: topology.kubernetes.io/zone
+            weight: 50
+      containers:
+      - env:
+        - name: KWATCH_STANDBYS
+          value: "1"
+        - name: KWATCH_STANDBY
+          value: "false"
+        - name: KWATCH_REPLICA_PORT
+          value: "8063"
+        - name: KWATCH_STOP_WAIT_SECONDS
+          value: "90"
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        name: kwatch
+        ports:
+        - containerPort: 8063
+          name: replica
+      terminationGracePeriodSeconds: 150
