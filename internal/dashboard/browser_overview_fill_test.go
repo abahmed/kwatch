@@ -111,3 +111,29 @@ func TestBrowserOverviewLookShowsEveryRow(t *testing.T) {
 		})
 	}
 }
+
+// The first list follows the card beside it when that card gets
+// shorter or taller by itself, as it does when a font arrives late.
+// The first step fits it to a tall card through a window resize.
+func TestBrowserOverviewLookFollowsTheCardBesideIt(t *testing.T) {
+	srv := listsServer(t, map[string]any{"/api/overview": fillAnswer(8, 7)})
+	tab := pagingTab(t, srv, 2000, 900, "/", ".ov-look")
+	const resize = `window.dispatchEvent(new Event("resize"));`
+	for _, step := range []struct{ name, pad, then, want string }{
+		{"tall", "60px", resize, "8|0"},
+		{"shorter", "", "", "8|1"},
+		{"taller", "60px", "", "8|0"},
+	} {
+		evalString(t, tab, `(() => {
+		  document.querySelectorAll(".ov-rel-list > li").forEach((li) => {
+		    li.style.paddingBottom = "`+step.pad+`"; });
+		  `+step.then+`
+		  return "";
+		})()`)
+		time.Sleep(400 * time.Millisecond)
+		got := strings.Split(evalString(t, tab, fillProbe), "|")
+		if got[0]+"|"+got[1] != step.want {
+			t.Errorf("%s: rows|end %v, want %s", step.name, got, step.want)
+		}
+	}
+}
