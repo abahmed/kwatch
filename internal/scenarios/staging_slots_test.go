@@ -3,6 +3,8 @@ package scenarios
 import (
 	"slices"
 	"testing"
+
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // TestStagingDayHasRoomForTheLibrary fails before the library fills the
@@ -72,4 +74,28 @@ func sharesPart(a, b stagingPlace) bool {
 		}
 	}
 	return false
+}
+
+// A scenario that breaks cluster DNS shares it even when it probes
+// nothing, or two DNS outages would follow each other as one.
+func TestStagingDayKnowsWhoFailsClusterDNS(t *testing.T) {
+	const unprobed = "corefile-forwarder-edit-external-lookups-fail"
+	dns := kube.ClusterDNS.String()
+	for _, p := range stagingPlaces(stagingScenarios()) {
+		if p.name == unprobed && !slices.Contains(p.shared, dns) {
+			t.Errorf("%s shares %v, want %s", p.name, p.shared, dns)
+		}
+	}
+	for root, want := range map[string]bool{
+		dns:                                    true,
+		"deployment/kube-system/coredns":       true,
+		"service/kube-system/kube-dns":         true,
+		"daemonset/kube-system/node-local-dns": true,
+		"deployment/shop/coredns":              false,
+		"deployment/kube-system/coredns-proxy": false,
+	} {
+		if failsClusterDNS(root) != want {
+			t.Errorf("failsClusterDNS(%s) is not %v", root, want)
+		}
+	}
 }
