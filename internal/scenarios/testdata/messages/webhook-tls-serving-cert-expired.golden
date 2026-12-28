@@ -11,9 +11,9 @@
 🟠 Secret policy-tls in policy-system (prod-eu-1) now has a TLS certificate that expired less than a minute ago.
 | 🟠 Secret **policy-tls** in **policy-system** (**prod-eu-1**) now has a TLS certificate that expired less than a minute ago.
 10:02:15 settled
-🔴 Replica set api-e138c77b in search (prod-eu-1) cannot create pods because validating webhook image-policy rejects calls: "x509: certificate has expired or is not yet valid: current time is after the certificate's end date". Its serving certificate in Secret policy-system/policy-tls expired at 2026-09-29 10:01 UTC. Both failing apps use it. Affected: api in search; gateway in service-b. To check the webhook's backend and timeout, run kubectl get validatingwebhookconfiguration image-policy -o yaml
-🔴 Replica set api-e138c77b in search (prod-eu-1) cannot create pods because validating webhook image-policy rejects calls: "x509: certificate has expired or is not yet valid: current time is after the certificate's end date".
-| 🔴 Replica set **api-e138c77b** in **search** (**prod-eu-1**) cannot create pods because validating webhook **image-policy** rejects calls: `x509: certificate has expired or is not yet valid: current time is after the certificate's end date`.
+🔴 Replica set api-887cf4a4 in search (prod-eu-1) cannot create pods because validating webhook image-policy rejects calls: "x509: certificate has expired or is not yet valid: current time is after the certificate's end date". Its serving certificate in Secret policy-system/policy-tls expired at 2026-09-29 10:01 UTC. Both failing apps use it. Affected: api in search; gateway in service-b. To check the webhook's backend and timeout, run kubectl get validatingwebhookconfiguration image-policy -o yaml
+🔴 Replica set api-887cf4a4 in search (prod-eu-1) cannot create pods because validating webhook image-policy rejects calls: "x509: certificate has expired or is not yet valid: current time is after the certificate's end date".
+| 🔴 Replica set **api-887cf4a4** in **search** (**prod-eu-1**) cannot create pods because validating webhook **image-policy** rejects calls: `x509: certificate has expired or is not yet valid: current time is after the certificate's end date`.
 | Its serving certificate in Secret policy-system/policy-tls expired at 2026-09-29 10:01 UTC.
 | Both failing apps use it.
 | Affected: **api** in **search**; **gateway** in **service-b**.
