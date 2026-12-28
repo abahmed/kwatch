@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -17,28 +18,34 @@ type Parts struct {
 
 // failingWorkloads are the workloads p's members fail in, sorted.
 func (p *Incident) failingWorkloads() []inventory.EntityID {
-	var out []inventory.EntityID
+	found := map[inventory.EntityID]struct{}{}
 	for key, f := range p.Members {
 		id := key.Entity
 		if w, ok := p.Belongs[id]; ok {
 			id = w
 		}
-		if !f.Advisory && IsWorkload(id.Kind) && !slices.Contains(out, id) {
-			out = append(out, id)
+		if !f.Advisory && IsWorkload(id.Kind) {
+			found[id] = struct{}{}
 		}
 	}
-	slices.SortFunc(out, compareIDs)
-	return out
+	return slices.SortedFunc(maps.Keys(found), compareIDs)
 }
 
-// noteReached remembers the workloads that fail in p.
+// noteReached remembers the workloads that fail in p, up to maxReached.
 func (p *Incident) noteReached() {
+	if len(p.marks.Reached) >= maxReached {
+		return
+	}
+	reached := slices.Clone(p.marks.Reached)
 	for _, id := range p.failingWorkloads() {
-		if len(p.marks.Reached) < maxReached &&
-			!slices.Contains(p.marks.Reached, id) {
-			p.marks.Reached = append(slices.Clone(p.marks.Reached), id)
+		if len(reached) == maxReached {
+			break
+		}
+		if !slices.Contains(reached, id) {
+			reached = append(reached, id)
 		}
 	}
+	p.marks.Reached = reached
 }
 
 // partsOf splits the workloads that failed in p, or is nil unless some

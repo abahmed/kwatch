@@ -115,7 +115,7 @@ func (r Recurrence) Sentence(now time.Time) string {
 		if f.Actor != "" {
 			out += " by " + f.Actor
 		}
-		out += " (" + ageText(now, f.At) + ")" + undoneWords(f.Undone) + "."
+		out += " (" + ageText(now, f.At) + ")" + undoneWords(now, f.Undone) + "."
 	}
 	return out
 }
@@ -135,15 +135,26 @@ func withArticle(what string) string {
 
 // undoneWords follow the words of a change that c undid: "; bob undid it
 // at 14:05 UTC". Empty without one.
-func undoneWords(c *inventory.Change) string {
+func undoneWords(now time.Time, c *inventory.Change) string {
 	if c == nil {
 		return ""
 	}
-	at := " at " + c.At.UTC().Format("15:04") + " UTC"
+	at := " " + MomentWords(now, c.At)
 	if c.Actor == "" {
 		return "; it was undone" + at
 	}
 	return "; " + c.Actor + " undid it" + at
+}
+
+// MomentWords says when at was to a reader at now: "at 14:05 UTC", or "on
+// 12 Dec at 14:05 UTC" when that was another day.
+func MomentWords(now, at time.Time) string {
+	now, at = now.UTC(), at.UTC()
+	words := "at " + at.Format("15:04") + " UTC"
+	if now.Format(time.DateOnly) != at.Format(time.DateOnly) {
+		words = "on " + at.Format("2 Jan") + " " + words
+	}
+	return words
 }
 
 // ageText words how long ago at was: "5h ago", "2d ago".

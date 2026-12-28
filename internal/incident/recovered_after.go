@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
@@ -103,8 +104,29 @@ func changeWords(c inventory.Change) string {
 	return ""
 }
 
-// upperKind is the entity's kind with a capital: "Secret".
+// joinedKinds are the kinds Kubernetes writes as joined words.
+var joinedKinds = map[inventory.Kind]string{
+	kube.KindConfigMap:     "ConfigMap",
+	kube.KindReplicaSet:    "ReplicaSet",
+	kube.KindStatefulSet:   "StatefulSet",
+	kube.KindDaemonSet:     "DaemonSet",
+	kube.KindCronJob:       "CronJob",
+	kube.KindHPA:           "HorizontalPodAutoscaler",
+	kube.KindEndpointSlice: "EndpointSlice",
+	kube.KindAccount:       "ServiceAccount",
+	kube.KindPVC:           "PersistentVolumeClaim",
+	kube.KindPV:            "PersistentVolume",
+	kube.KindStorageClass:  "StorageClass",
+	kube.KindPriorityClass: "PriorityClass",
+	kube.KindRuntimeClass:  "RuntimeClass",
+}
+
+// upperKind is the entity's kind as Kubernetes writes it: "Secret",
+// "ConfigMap".
 func upperKind(id inventory.EntityID) string {
+	if name, ok := joinedKinds[id.Kind]; ok {
+		return name
+	}
 	kind := strings.TrimSpace(string(id.Kind))
 	if kind == "" {
 		return "Object"

@@ -98,7 +98,7 @@
 
 - **MCP for your editor.** The dashboard serves a read-only MCP endpoint at `/mcp` on its own port, with the same TLS and the same bearer token. Three tools, `list_incidents`, `get_incident` and `cluster_status`, give a coding assistant read access to incidents and their cause. Nothing can be changed through it. `/api/incidents` also takes `workload` (with `namespace`) to narrow a list.
 
-- **Seen before, in the message.** An alert or resolve for a failure kwatch has told you about before ends with `Seen 3 times in the last 30 days.` It adds who closed it last time and how: `Last fixed by alice, rollback to revision 13 (2d ago).` It is said only when kwatch saw the change that closed the earlier occurrence. The incident JSON carries the same facts as `recurrence`. State keeps 30 days of earlier occurrences, at most 500 across all incidents.
+- **Seen before, in the message.** An alert or resolve for a failure kwatch has told you about before ends with `Seen 3 times in the last 30 days.` It adds what it recovered after last time: `Last recovered after a rollback to revision 13 by alice (2d ago).` It is said only when kwatch saw the change that closed the earlier occurrence. The incident JSON carries the same facts as `recurrence`. State keeps 30 days of earlier occurrences, at most 500 across all incidents.
 
 ### Editions
 

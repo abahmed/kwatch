@@ -40,7 +40,9 @@ func endedBy(p *Incident) *EndedBy {
 }
 
 // undoneBy is the change that put back, before p began to fail, every
-// value the change o recovered after had replaced; nil when none did.
+// value the change o recovered after had replaced; nil when none did. Only
+// the newest change of those fields counts: an undo that was itself put
+// right again is not why p fails.
 func (p Incident) undoneBy(o Occurrence) *inventory.Change {
 	if o.Ended == nil {
 		return nil
@@ -53,11 +55,28 @@ func (p Incident) undoneBy(o Occurrence) *inventory.Change {
 	// same second.
 	asked := inventory.Change{Entity: o.Ended.On, At: until.Add(time.Second)}
 	for _, c := range p.releasesBefore(asked) {
-		if c.At.After(o.Ended.At) && undoes(c, o.Ended.Before) {
+		switch {
+		case !c.At.After(o.Ended.At), c.Created,
+			len(c.Fields) >= maxChangeFields:
+			// Older than the fix, or its fields may be cut: what it
+			// changed is not known.
+			return nil
+		case undoes(c, o.Ended.Before):
 			return &c
+		case touches(c, o.Ended.Before):
+			return nil
 		}
 	}
 	return nil
+}
+
+// touches reports that c sets any of the fields of before.
+func touches(c inventory.Change, before map[string]string) bool {
+	return slices.ContainsFunc(c.Fields,
+		func(f inventory.FieldChange) bool {
+			_, ok := before[f.Path]
+			return ok
+		})
 }
 
 // undoes reports that c sets exactly the fields of before, each to the

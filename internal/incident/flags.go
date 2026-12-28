@@ -190,6 +190,9 @@ type Pending struct {
 	// parts are what recovered and what still fails; set only on a
 	// reminder.
 	parts *Parts
+	// errorsRead are the error texts already normalised (past_error.go),
+	// so each look at a large incident does not read them all again.
+	errorsRead map[string]struct{}
 }
 
 // Parts are the workloads that recovered and those that still fail, on a

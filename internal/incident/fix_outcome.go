@@ -26,21 +26,35 @@ const (
 // maxFailureMarks bounds the marks an incident keeps.
 const maxFailureMarks = 24
 
-// failureError is the error a container left, normalised so that the
-// same error of another pod reads the same. Empty when it left none that
-// tells one failure from another.
+// failureError is the mark of the error a container left. Empty when it
+// left none that tells one failure from another.
 func failureError(f detection.Finding) string {
+	return errorMarkOf(errorText(f))
+}
+
+// errorText is the error a container left, as its log or its termination
+// message has it. Empty without one.
+func errorText(f detection.Finding) string {
 	for _, e := range f.Evidence {
-		if e.Label != detection.EvidenceError ||
-			kube.IsRuntimeLogFailure(e.Value) {
-			continue
-		}
-		signature := format.Signature(e.Value)
-		if !format.IsGenericSignature(signature) {
-			return errorMark + causeHash(signature)
+		if e.Label == detection.EvidenceError {
+			return e.Value
 		}
 	}
 	return ""
+}
+
+// errorMarkOf normalises an error, so that the same error of another pod
+// reads the same, and hashes it. Empty for one that says nothing of its
+// own.
+func errorMarkOf(text string) string {
+	if text == "" || kube.IsRuntimeLogFailure(text) {
+		return ""
+	}
+	signature := format.Signature(text)
+	if format.IsGenericSignature(signature) {
+		return ""
+	}
+	return errorMark + causeHash(signature)
 }
 
 // noteFailures remembers how p's containers failed before the fix attempt

@@ -1,6 +1,9 @@
 package incident
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -111,4 +114,60 @@ func TestPartsNameWhatRecoveredAndWhatStillFails(t *testing.T) {
 
 	clear(p.Members)
 	assert.Nil(t, r.m.partsOf(p), "the resolve says it all")
+}
+
+// Only the newest change of the fields counts: bob undid alice's fix, but
+// carol put it back before the failure returned.
+func TestFixPutBackAgainIsNotUndone(t *testing.T) {
+	fix := imageAt(-120, "v3", "v4")
+	o := Occurrence{Heard: true, Resolved: at(-time.Hour),
+		Ended: endedBy(&Incident{FixedBy: &fix})}
+	bob, carol := imageAt(-30, "v4", "v3"), imageAt(-10, "v3", "v4")
+	p := Incident{Opened: at(0), History: []Occurrence{o}}
+	p.Journal.Changes = []inventory.Change{bob, carol}
+	assert.Nil(t, p.LastFixUndone(), "the fix is in place")
+
+	p.Journal.Changes = []inventory.Change{bob}
+	assert.NotNil(t, p.LastFixUndone())
+
+	other := imageAt(-10, "a", "b")
+	other.Fields[0].Path = "spec.template.env.MODE"
+	p.Journal.Changes = []inventory.Change{bob, other}
+	assert.NotNil(t, p.LastFixUndone(), "another field was edited since")
+
+	for len(other.Fields) < maxChangeFields {
+		other.Fields = append(other.Fields, other.Fields[0])
+	}
+	p.Journal.Changes = []inventory.Change{bob, other}
+	assert.Nil(t, p.LastFixUndone(), "its other fields may be cut")
+}
+
+// More errors than are kept must not rotate the marks: they are saved with
+// the record, which would then change on every look.
+func TestNoteErrorsStopsAtTheLimit(t *testing.T) {
+	p := &Incident{Members: map[detection.Key]detection.Finding{}}
+	for i := range maxErrorMarks + 3 {
+		f := containerCrash(entity(kube.KindContainer,
+			fmt.Sprintf("api-%d.app", i)), 0,
+			"panic: unknown plugin "+strings.Repeat("x", i+1))
+		p.Members[f.Key()] = f
+	}
+	p.noteErrors()
+	first := slices.Clone(p.marks.Errors)
+	require.Len(t, first, maxErrorMarks)
+	for range 3 {
+		p.noteErrors()
+		assert.Equal(t, first, p.marks.Errors)
+	}
+}
+
+// A text is normalised once, however often the incident is looked at.
+func TestNoteErrorsReadsATextOnce(t *testing.T) {
+	f := containerCrash(entity(kube.KindContainer, "api-1.app"), 0, oldError)
+	p := &Incident{Members: map[detection.Key]detection.Finding{f.Key(): f}}
+	require.Len(t, p.unreadErrors(), 1)
+	p.noteErrors()
+	assert.Empty(t, p.unreadErrors())
+	p.forgetFailures()
+	assert.Len(t, p.unreadErrors(), 1, "a new occurrence reads its own")
 }

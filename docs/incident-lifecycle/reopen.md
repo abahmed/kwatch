@@ -278,8 +278,6 @@ row explains at least as well, is a re-rank, not news: the finding stays
 
 ---
 
-Previous: [Recovering and the resolve hold](./resolve.md) | Next: [The timings](./timings.md)
-
 ## What the next first message remembers
 
 A failure people were told of in the last 30 days says so in one line of its
@@ -294,3 +292,5 @@ change by alice (2d ago); bob undid it at 14:05 UTC."
   kwatch keeps no values of a ConfigMap or a Secret, so an edit of one is
   never called undone.
 - It names what the recovery came after, not what cured it.
+
+Previous: [Recovering and the resolve hold](./resolve.md) | Next: [The timings](./timings.md)
