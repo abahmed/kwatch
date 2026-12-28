@@ -12,8 +12,8 @@ Proof: both replicas fail, on 2 nodes.
 | ```
 | *Proof: both replicas fail, on 2 nodes.*
 10:11:10 healthy for 3m0s
-✅ service-b in shop (prod-eu-1) is healthy again. Fixed by rollout 15 (alice) after 2 minutes; it was failing for seven minutes. Two pods were affected.
+✅ service-b in shop (prod-eu-1) is healthy again. Recovered 2 minutes after rollout 15 (alice); it was failing for seven minutes. Two pods were affected.
 ✅ service-b in shop (prod-eu-1) is healthy again.
 | ✅ **service-b** in **shop** (**prod-eu-1**) is healthy again.
-| Fixed by rollout 15 (alice) after 2 minutes; it was failing for seven minutes.
+| Recovered 2 minutes after rollout 15 (alice); it was failing for seven minutes.
 | Two pods were affected.

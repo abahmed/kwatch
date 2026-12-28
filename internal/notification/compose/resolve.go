@@ -125,7 +125,7 @@ func resolveFixer(f caseFacts, subject inventory.EntityID) string {
 	if removed(f, subject) {
 		return ""
 	}
-	if fix := fixedByPhrase(f); fix != "" {
+	if fix := recoveredAfterPhrase(f); fix != "" {
 		return fix
 	}
 	return fixPhrase(f)

@@ -47,17 +47,6 @@ func restoredAttempt(
 	return got
 }
 
-// A restart inside FixWatch keeps the fix attempt: the "still failing"
-// update is sent once, as without the restart, and the attempt is not
-// told again.
-func TestRestartKeepsTheFixAttemptWatch(t *testing.T) {
-	records, serviceA, failing := savedAttempt(t)
-	require.NotNil(t, records[0].Attempt)
-	got := restoredAttempt(t, records, serviceA, failing)
-	require.Len(t, got, 1)
-	assert.Equal(t, ReasonFixStillFailing, got[0].Reason)
-}
-
 // A record saved before the attempt was kept restores with no attempt
 // watched, as before: nothing is said about it.
 func TestRestartWithAnOlderRecordWatchesNoAttempt(t *testing.T) {

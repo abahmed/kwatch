@@ -241,7 +241,7 @@ func TestOnlyAWatchedRecoveryIsConfirmable(t *testing.T) {
 }
 
 // What the existing fix record lacked is worded into FixWhat, which the
-// "Last fixed by" recurrence line reads: a deploy with its commit, and
+// "Last recovered after" recurrence line reads: a deploy with its commit, and
 // a change to an object the failure depends on. A root that never
 // changed and has no such change says nothing.
 func TestOccurrenceWordsWhatTheFixRecordLacked(t *testing.T) {

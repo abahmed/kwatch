@@ -1,0 +1,11 @@
+{
+  "name": "rollback-recovers",
+  "description": "A rollback to the version before the crash loop brings the pods back; the resolve says it recovered after the rollback.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

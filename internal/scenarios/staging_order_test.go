@@ -6,13 +6,15 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
 // stagingSlots is how many slots of stagingSpacing the staging day has.
 // It is fixed, so the day and every scenario's place in it stay the same
 // when the library grows; TestStagingDayHasRoomForTheLibrary fails
 // before the library outgrows it.
-const stagingSlots = 1280
+const stagingSlots = 1344
 
 // stagingRoom is how many slots the library may fill. The rest keeps
 // the runs of taken slots short, so a new scenario rarely lands in the
@@ -28,7 +30,7 @@ const stagingRoom = stagingSlots * 95 / 100
 const stagingApart = 20
 
 // stagingPlace is what decides a scenario's slot: its name, and the
-// shared parts of the cluster it probes.
+// shared parts of the cluster it probes or fails.
 type stagingPlace struct {
 	name   string
 	shared []string
@@ -44,12 +46,31 @@ func stagingPlaces(scenarios []scenario) []stagingPlace {
 		for _, id := range c.probed {
 			shared = append(shared, id.String())
 		}
+		if failsClusterDNS(s.expect.Root) {
+			shared = append(shared, kube.ClusterDNS.String())
+		}
 		slices.Sort(shared)
 		out = append(out, stagingPlace{
 			name: s.expect.Name, shared: slices.Compact(shared),
 		})
 	}
 	return out
+}
+
+// failsClusterDNS reports a scenario whose root is cluster DNS or a part
+// of it: it fails the DNS every workload shares, whether or not it also
+// probes it.
+func failsClusterDNS(root string) bool {
+	if root == kube.ClusterDNS.String() {
+		return true
+	}
+	for _, part := range []string{"/coredns", "/kube-dns",
+		"/node-local-dns"} {
+		if strings.HasSuffix(root, "/kube-system"+part) {
+			return true
+		}
+	}
+	return false
 }
 
 // stagingSlotsOf places the scenarios of the staging day. In name order,

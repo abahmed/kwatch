@@ -1,0 +1,11 @@
+{
+  "name": "fix-attempt-new-error",
+  "description": "A new version made to fix a crash loop crashes with another error; the thread hears once what fails now and what to look at.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

@@ -65,8 +65,8 @@ func TestRecurrenceLastFixNeedsAnObservedChange(t *testing.T) {
 	plain.Fix = FixNone
 	withFix := recIncident(toldAgo(5, detection.ModeCrashLoop), fixed)
 
-	assert.Equal(t, "Seen 2 times in the last 30 days. Last fixed by "+
-		"alice, rollback to revision 13 (2d ago).",
+	assert.Equal(t, "Seen 2 times in the last 30 days. Last recovered "+
+		"after a rollback to revision 13 by alice (2d ago).",
 		withFix.RecurrenceAt(recNow).Sentence(recNow))
 	// The latest occurrence has no observed fix: no claim, even though
 	// an earlier one had.
@@ -159,4 +159,43 @@ func TestOlderRecordsWithoutNewFieldsStillCount(t *testing.T) {
 	got := recIncident(o).RecurrenceAt(recNow)
 	assert.Equal(t, 1, got.Count)
 	assert.Nil(t, got.LastFix)
+}
+
+// Every form fixedWhat can store reads right after "Last recovered after".
+func TestRecurrenceWordsEveryKindOfFix(t *testing.T) {
+	deploy := entity(kube.KindDeployment, "api")
+	secret := entity(kube.KindSecret, "db-creds")
+	config := entity(kube.KindConfigMap, "flags")
+	after := func(c inventory.Change) *Incident {
+		return &Incident{Fix: FixChange, FixedBy: &c, Recovery: Recovery{
+			After: &RecoveredAfter{What: changeWords(c)}}}
+	}
+	for want, p := range map[string]*Incident{
+		"the deploy of commit 952c55b to api": after(inventory.Change{
+			Entity: deploy, Commit: "952c55b"}),
+		"the creation of Secret db-creds": after(inventory.Change{
+			Entity: secret, Created: true}),
+		"the deletion of ConfigMap flags": after(inventory.Change{
+			Entity: config, Deleted: true}),
+		"a config fix": {Fix: FixConfig,
+			FixedBy: &inventory.Change{Entity: config}},
+		"a change": {Fix: FixChange,
+			FixedBy: &inventory.Change{Entity: deploy}},
+		"a rollback": {Fix: FixRollback,
+			FixedBy: &inventory.Change{Entity: deploy}},
+		"a rollback to revision 13": {Fix: FixRollback,
+			FixedBy: &inventory.Change{Entity: deploy, Revision: "13"}},
+		"its node was replaced": {Fix: FixNodeReplaced,
+			FixedBy: &inventory.Change{Entity: deploy}},
+	} {
+		what, _ := fixedWhat(p)
+		assert.Equal(t, want, withArticle(what))
+	}
+}
+
+func TestMomentWordsNameAnotherDay(t *testing.T) {
+	now := time.Date(2026, 12, 13, 0, 10, 0, 0, time.UTC)
+	assert.Equal(t, "at 00:05 UTC", MomentWords(now, now.Add(-5*time.Minute)))
+	assert.Equal(t, "on 12 Dec at 23:55 UTC",
+		MomentWords(now, now.Add(-15*time.Minute)))
 }

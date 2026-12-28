@@ -242,6 +242,8 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 			p.noteRadius(model)
 			p.rememberRootReasons()
 			p.noteStage()
+			p.noteErrors()
+			p.noteReached()
 			p.noteModes()
 			p.notePodPeak()
 			p.causeChain = m.inChain(p)

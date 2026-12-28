@@ -63,6 +63,7 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 	p.Fix, p.FixedBy, p.Recovery = "", nil, Recovery{}
 	// A fix attempt of the earlier occurrence says nothing about this one.
 	p.Attempt, p.attemptSeen, p.attemptLate = nil, nil, false
+	p.forgetFailures()
 	if p.Tier != Digest {
 		// A digest incident stays one: its return is a line in the next
 		// digest, not an interruption.

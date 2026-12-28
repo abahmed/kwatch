@@ -42,6 +42,22 @@ func fixDidNotHoldSentences(f caseFacts) []sentence {
 	if !ok || o.FixWhat == "" {
 		return nil
 	}
-	return []sentence{{part: partRecurrence,
-		text: "The " + o.FixWhat + " did not hold."}}
+	return []sentence{{part: partRecurrence, text: didNotHoldText(f, o)}}
+}
+
+// didNotHoldText words what became of the change o recovered after. A
+// change someone undid did not fail.
+func didNotHoldText(f caseFacts, o incident.Occurrence) string {
+	if o.FixWhat == string(incident.FixNodeReplaced) {
+		return "The failure came back after its node was replaced."
+	}
+	c := f.p.LastFixUndone()
+	if c == nil {
+		return "The " + o.FixWhat + " did not hold."
+	}
+	when := incident.MomentWords(f.now, c.At) + "."
+	if who := person(c.Actor); who != "" {
+		return who + " undid the " + o.FixWhat + " " + when
+	}
+	return "The " + o.FixWhat + " was undone " + when
 }

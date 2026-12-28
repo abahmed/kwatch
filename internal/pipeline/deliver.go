@@ -50,13 +50,14 @@ func (a *announcer) deliver(
 }
 
 // investigable reports a decision worth fresh evidence: the first
-// message, or an update because the incident changed materially. A
-// cause revision carries the new cause already, and a resolve needs no
-// logs.
+// message, or an update because the incident changed materially or fails
+// in a new way after a fix attempt. A cause revision carries the new
+// cause already, and a resolve needs no logs.
 func investigable(d incident.Decision) bool {
 	return d.Action == incident.Announce ||
 		(d.Action == incident.Update &&
-			d.Reason == incident.ReasonMaterialChange)
+			(d.Reason == incident.ReasonMaterialChange ||
+				d.Reason == incident.ReasonFixStillFailing))
 }
 
 // hold holds announcement d until its investigation's result arrives or

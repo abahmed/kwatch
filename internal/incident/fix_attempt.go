@@ -15,7 +15,8 @@ const (
 	// not sent (attemptUpdate).
 	ReasonFixAttempt Reason = "fix attempt"
 	// ReasonFixStillFailing is the one update that says the incident
-	// still fails FixWatch after its fix attempt.
+	// still fails FixWatch after its fix attempt, in a way it did not
+	// before (fix_outcome.go).
 	ReasonFixStillFailing Reason = "fix attempt still failing"
 )
 
@@ -101,7 +102,7 @@ func isAttempt(change inventory.Change, since, now time.Time) bool {
 // attemptMessageBudget is how many messages (Incident.Revision counts
 // them) an incident may already have sent and still get a fix-attempt
 // update: the announcement, a few updates, the resolve. Past it the
-// attempt is remembered, so the resolve can credit it, but not announced.
+// attempt is remembered, so the resolve can name it, but not announced.
 const attemptMessageBudget = 3
 
 // observeAttempts records, for every open incident, a fix attempt that
@@ -120,14 +121,16 @@ func (m *Manager) observeAttempts(dirty []inventory.EntityID, now time.Time) {
 		}
 		if change := findAttempt(m.model, p, now); change != nil {
 			p.attemptSeen = change
+			p.noteFailures(*change)
 		}
 	}
 }
 
 // attemptUpdate records a fix attempt when the change was seen, and
-// decides the one update about it when the incident still fails FixWatch
-// later. A pending material change goes first, so the
-// attempt never swallows news; the attempt stays recorded until then.
+// decides the one update about it when the incident fails in a new way
+// FixWatch later; failing as before is noted without a message. A pending
+// material change goes first, so the attempt never swallows news; the
+// attempt stays recorded until then.
 // The one exception is news of the attempt itself (attemptNewsOnly),
 // which the "still failing" update carries.
 func (m *Manager) attemptUpdate(p *Incident, now time.Time) (Decision, bool) {
@@ -148,15 +151,28 @@ func (m *Manager) attemptUpdate(p *Incident, now time.Time) (Decision, bool) {
 		return Decision{}, false
 	case why == ReasonFixAttempt:
 		// Whoever made the change knows of it. The result is the news:
-		// the resolve credits it, or one update says it did not help.
-		p.Digest = fingerprint(p)
-		return Decision{}, false
-	case p.Revision > attemptMessageBudget:
-		// Out of budget: remember it without a message.
+		// the resolve names it, or one update says what fails now.
 		p.Digest = fingerprint(p)
 		return Decision{}, false
 	}
-	return m.decide(p, Update, why), true
+	fails := p.newFailure()
+	if fails == nil || p.Revision > attemptMessageBudget {
+		// It fails as it did, or is out of budget: remember it without
+		// a message.
+		p.note(now, "still failing after the fix attempt")
+		p.Digest = fingerprint(p)
+		return Decision{}, false
+	}
+	p.Pending.MarkNewFailure(fails)
+	d := m.decide(p, Update, why)
+	p.Pending.MarkNewFailure(nil)
+	return d, true
+}
+
+// AttemptFailed reports that the incident still failed FixWatch after its
+// latest fix attempt.
+func (p Incident) AttemptFailed() bool {
+	return p.Attempt != nil && p.attemptLate
 }
 
 // noteAttempt moves a recorded fix attempt to Attempt, or notes that

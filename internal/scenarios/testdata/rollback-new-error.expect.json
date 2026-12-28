@@ -1,0 +1,11 @@
+{
+  "name": "rollback-new-error",
+  "description": "After a rollback the old version crashes with another error; the thread names the rollback and the new error.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

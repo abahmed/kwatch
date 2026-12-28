@@ -1,6 +1,10 @@
 package incident
 
-import "time"
+import (
+	"time"
+
+	"github.com/abahmed/kwatch/internal/inventory"
+)
 
 // Marks are small facts about an incident that must survive a restart.
 // They are saved with its record (Record embeds them, so each is a
@@ -48,6 +52,15 @@ type Marks struct {
 	Returns      int       `json:",omitempty"`
 	ReturnsSince time.Time `json:",omitzero"`
 	ReturnsSaid  time.Time `json:",omitzero"`
+	// Failures are how the containers failed before the latest fix
+	// attempt (fix_outcome.go): modes, and hashes of errors. Empty in
+	// older records, which tell no new failure.
+	Failures []string `json:",omitempty"`
+	// Errors are hashes of the errors the containers left
+	// (past_error.go), Reached the workloads that failed during the
+	// incident (recovered_parts.go). Empty in older records.
+	Errors  []string             `json:",omitempty"`
+	Reached []inventory.EntityID `json:",omitempty"`
 }
 
 // savedMarks are p's marks as its record keeps them.

@@ -111,6 +111,7 @@ func (w Writer) write(
 	}
 	msg.Status = status(p)
 	msg.Output = d.Facts.Output
+	f = aboutNewFailure(f)
 	msg.Steps = append(caseSteps(f), w.runbookSteps(f.members)...)
 	msg.Confidence = confidenceOf(f)
 	fill(&msg, marker(p), respell(

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -183,7 +184,27 @@ type Pending struct {
 	subjectChecked  bool
 	subjectDeferred bool
 	savedBack       map[inventory.EntityID]bool
+	// newFailure is what fails since a fix attempt and did not before;
+	// set only on the update that says so.
+	newFailure *detection.Finding
+	// parts are what recovered and what still fails; set only on a
+	// reminder.
+	parts *Parts
+	// errorsRead are the error texts already normalised (past_error.go),
+	// so each look at a large incident does not read them all again.
+	errorsRead map[string]struct{}
 }
+
+// Parts are the workloads that recovered and those that still fail, on a
+// reminder of an incident that has both, else nil.
+func (p *Pending) Parts() *Parts { return p.parts }
+
+// MarkNewFailure sets the failure the update after a fix attempt tells.
+func (p *Pending) MarkNewFailure(f *detection.Finding) { p.newFailure = f }
+
+// NewFailure is the failure that began after a fix attempt, on the update
+// that tells it, else nil.
+func (p *Pending) NewFailure() *detection.Finding { return p.newFailure }
 
 // ScheduleReopenUpdate owes a "failing again" update, due after the
 // members settle.

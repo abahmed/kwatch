@@ -76,7 +76,7 @@ func TestRestoredIncidentRepairedInGraceResolvesPromptly(t *testing.T) {
 	assert.WithinDuration(t, repaired.Add(incident.DefaultHold),
 		got.resolved, 15*time.Second)
 	assert.Contains(t, got.resolve, "for about three minutes")
-	assert.Contains(t, got.resolve, "Fixed by rollout generation 2")
+	assert.Contains(t, got.resolve, "after rollout generation 2")
 }
 
 // A kind still unsynced holds the grace past the repair: the resolve
@@ -85,7 +85,7 @@ func TestLateResolveCountsTheFailureToTheRepair(t *testing.T) {
 	got, repaired := repairAfterRestart(t, 9*time.Minute)
 	assert.True(t, got.resolved.After(repaired.Add(6*time.Minute)))
 	assert.Contains(t, got.resolve, "for about three minutes")
-	assert.Contains(t, got.resolve, "Fixed by rollout generation 2")
+	assert.Contains(t, got.resolve, "after rollout generation 2")
 }
 
 type repairResult struct {

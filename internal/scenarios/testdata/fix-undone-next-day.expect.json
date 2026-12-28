@@ -1,0 +1,11 @@
+{
+  "name": "fix-undone-next-day",
+  "description": "A day after a new version ended a crash loop someone releases the broken one again; the alert says the error is the same and who undid the change it recovered after.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 5,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

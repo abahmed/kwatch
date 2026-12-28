@@ -207,9 +207,8 @@ another that closed), and then nobody would be told.
   pending digest that no record holds (`DigestState`: reminder and `failing
   again` lines, resolves of listed incidents, and the listed incidents
   whose own first message must introduce them). Not kept: `sentTier`,
-  `sentGrowth` and `lastMaterial` of `Delivery`, a fix attempt and its late
-  flag, and the evidence investigation found (the next update may quote it
-  again).
+  `sentGrowth` and `lastMaterial` of `Delivery`, and the evidence
+  investigation found (the next update may quote it again).
 - **A node removed while kwatch was down** counts as a displacement only
   for incidents rooted at that node: the saved record keeps no members and
   no list of the nodes an incident's pods ran on, so the replaced pods of a
