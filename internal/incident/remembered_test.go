@@ -21,8 +21,8 @@ func TestRecurrenceSaysTheSameErrorOnlyWhenItIs(t *testing.T) {
 	past := toldAgo(2, detection.ModeCrashLoop)
 	past.Errors = []string{"error:a"}
 	for said, want := range map[string]string{
-		"error:a": "Seen once in the last 30 days, last on " +
-			past.Opened.UTC().Format("2 Jan") + " with the same error.",
+		"error:a": "Seen once in the last 30 days, on " +
+			past.Opened.UTC().Format("2 Jan") + ", with the same error.",
 		"error:b": "Seen once in the last 30 days.",
 		"":        "Seen once in the last 30 days.",
 	} {
@@ -170,4 +170,33 @@ func TestNoteErrorsReadsATextOnce(t *testing.T) {
 	assert.Empty(t, p.unreadErrors())
 	p.forgetFailures()
 	assert.Len(t, p.unreadErrors(), 1, "a new occurrence reads its own")
+}
+
+// The words, the name and the undo of the last recovery describe one
+// change, even when the root changed too.
+func TestLastFixNamesWhoMadeTheChangeItWords(t *testing.T) {
+	alice := imageAt(-120, "v3", "v4")
+	alice.Actor = "alice"
+	carol := inventory.Change{Entity: entity(kube.KindSecret, "db-creds"),
+		At: alice.At.Add(time.Minute), Created: true, Actor: "carol"}
+	ended := func(changes ...inventory.Change) Occurrence {
+		p := &Incident{Fix: FixChange, FixedBy: &alice,
+			Opened: alice.At.Add(-time.Minute)}
+		p.Journal.Changes = changes
+		p.Recovery.After = recoveredAfter(nil, p, carol.At.Add(time.Minute))
+		return occurrenceOf(p)
+	}
+	o := ended(carol)
+	assert.Equal(t, "creation of Secret db-creds", o.FixWhat)
+	assert.Equal(t, "carol", o.FixBy)
+	assert.Nil(t, o.Ended, "an undo of alice's rollout is not one of it")
+
+	carol.Actor = ""
+	assert.Empty(t, ended(carol).FixBy, "nobody is named by guess")
+
+	alice.Commit = "952c55b"
+	same := ended()
+	assert.Equal(t, "deploy of commit 952c55b to api", same.FixWhat)
+	assert.Equal(t, "alice", same.FixBy)
+	assert.NotNil(t, same.Ended, "both are the same change")
 }

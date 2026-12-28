@@ -22,13 +22,13 @@ Proof: both replicas fail, on 2 nodes.
 ✅ Fix confirmed: healthy for 30 minutes.
 | ✅ Fix confirmed: healthy for 30 minutes.
 10:16:25 settled
-🟠 service-b is failing in shop (prod-eu-1) after the 10:15 UTC release of registry.example.com/service-b:2.3. bob released it; the previous image was registry.example.com/service-b:2.4. It fails with "panic: missing key DB_PASSWORD_V2". Seen once in the last 30 days, last on 29 Sep with the same error. Last recovered after a change by alice (1d ago); bob undid it at 10:15 UTC. Fix: change the image of container app in deployment/service-b. Rolling back to revision 3, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/service-b -n shop --to-revision=3
+🟠 service-b is failing in shop (prod-eu-1) after the 10:15 UTC release of registry.example.com/service-b:2.3. bob released it; the previous image was registry.example.com/service-b:2.4. It fails with "panic: missing key DB_PASSWORD_V2". Seen once in the last 30 days, on 29 Sep, with the same error. Last recovered after a change by alice (1d ago); bob undid it at 10:15 UTC. Fix: change the image of container app in deployment/service-b. Rolling back to revision 3, the one before this release, undoes it (changes the cluster): kubectl rollout undo deployment/service-b -n shop --to-revision=3
 Proof: both replicas fail, on 2 nodes.
 🟠 service-b is failing in shop (prod-eu-1) after the 10:15 UTC release of registry.example.com/service-b:2.3.
 | 🟠 **service-b** is failing in **shop** (**prod-eu-1**) after the 10:15 UTC release of registry.example.com/service-b:2.3.
 | bob released it; the previous image was registry.example.com/service-b:2.4.
 | It fails with `panic: missing key DB_PASSWORD_V2`.
-| Seen once in the last 30 days, last on 29 Sep with the same error. Last recovered after a change by alice (1d ago); bob undid it at 10:15 UTC.
+| Seen once in the last 30 days, on 29 Sep, with the same error. Last recovered after a change by alice (1d ago); bob undid it at 10:15 UTC.
 | Fix: change the image of container app in deployment/service-b.
 | Rolling back to revision 3, the one before this release, undoes it (changes the cluster):
 | ```

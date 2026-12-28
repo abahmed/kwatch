@@ -282,7 +282,7 @@ row explains at least as well, is a re-rank, not news: the finding stays
 
 A failure people were told of in the last 30 days says so in one line of its
 next first message (`Recurrence.Sentence` in `recurrence.go`): "Seen once in
-the last 30 days, last on 12 Dec with the same error. Last recovered after a
+the last 30 days, on 12 Dec, with the same error. Last recovered after a
 change by alice (2d ago); bob undid it at 14:05 UTC."
 
 - **The same error** (`past_error.go`) is said only when a container left the

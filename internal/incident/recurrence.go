@@ -105,9 +105,13 @@ func (r Recurrence) Sentence(now time.Time) string {
 		seen = fmt.Sprintf("Seen %d times", r.Count)
 	}
 	out := seen + " in the last 30 days"
-	if !r.SameErrorAt.IsZero() {
-		out += ", last on " + r.SameErrorAt.UTC().Format("2 Jan") +
-			" with the same error"
+	day := r.SameErrorAt.UTC().Format("2 Jan")
+	switch {
+	case r.SameErrorAt.IsZero():
+	case r.Count == 1:
+		out += ", on " + day + ", with the same error"
+	default:
+		out += ", last on " + day + " with the same error"
 	}
 	out += "."
 	if f := r.LastFix; f != nil {
@@ -174,19 +178,15 @@ func ageText(now, at time.Time) string {
 // fixedWhat words how an observed change closed p, or "" when kwatch
 // saw no change close it: a fix is never claimed without one.
 func fixedWhat(p *Incident) (what, actor string) {
-	c := p.FixedBy
-	if after := p.Recovery.After; after != nil &&
-		(c == nil || p.Fix == FixChange || p.Fix == FixNone) {
-		// A deploy, or a change to what the failing object depends on,
-		// is told in its own words; the generic "change" and the
-		// silence of a root that did not change are not.
-		return clip(after.What, maxFixWhat), actorOf(c)
+	if after := p.wordedAfter(); after != nil {
+		return clip(after.What, maxFixWhat), clip(after.Actor, maxFixWhat)
 	}
 	switch p.Fix {
 	case FixRollback, FixConfig, FixNodeReplaced, FixChange:
 	default:
 		return "", ""
 	}
+	c := p.FixedBy
 	if c == nil {
 		return "", ""
 	}
@@ -195,14 +195,6 @@ func fixedWhat(p *Incident) (what, actor string) {
 		what += " to revision " + c.Revision
 	}
 	return clip(what, maxFixWhat), clip(c.Actor, maxFixWhat)
-}
-
-// actorOf is who made c, or "" without one.
-func actorOf(c *inventory.Change) string {
-	if c == nil {
-		return ""
-	}
-	return clip(c.Actor, maxFixWhat)
 }
 
 func clip(s string, n int) string {

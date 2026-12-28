@@ -22,14 +22,14 @@ Proof: both replicas fail, on 2 nodes.
 ✅ Fix confirmed: healthy for 30 minutes. Config fix held.
 | ✅ Fix confirmed: healthy for 30 minutes. Config fix held.
 10:13:55 settled
-🟠 checkout is failing in shop (prod-eu-1) after the 10:11 UTC change to config map checkout-flags. Key FLAG_NEW_TAX changed. Over the last week of this workload: restarts 2×/h, usually none. 2 of 2 failing pods read it. Seen once in the last 30 days, last on 29 Sep with the same error. Last recovered after a config fix (1d ago). To check the object the pods depend on, run kubectl get configmap checkout-flags -n shop -o yaml
+🟠 checkout is failing in shop (prod-eu-1) after the 10:11 UTC change to config map checkout-flags. Key FLAG_NEW_TAX changed. Over the last week of this workload: restarts 2×/h, usually none. 2 of 2 failing pods read it. Seen once in the last 30 days, on 29 Sep, with the same error. Last recovered after a config fix (1d ago). To check the object the pods depend on, run kubectl get configmap checkout-flags -n shop -o yaml
 Proof: both replicas fail, on 2 nodes.
 🟠 checkout is failing in shop (prod-eu-1) after the 10:11 UTC change to config map checkout-flags.
 | 🟠 **checkout** is failing in **shop** (**prod-eu-1**) after the 10:11 UTC change to config map **checkout-flags**.
 | Key FLAG\_NEW\_TAX changed.
 | Over the last week of this workload: restarts 2×/h, usually none.
 | 2 of 2 failing pods read it.
-| Seen once in the last 30 days, last on 29 Sep with the same error. Last recovered after a config fix (1d ago).
+| Seen once in the last 30 days, on 29 Sep, with the same error. Last recovered after a config fix (1d ago).
 | To check the object the pods depend on, run
 | ```
 | kubectl get configmap checkout-flags -n shop -o yaml

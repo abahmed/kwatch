@@ -26,6 +26,27 @@ const maxAfterWhat = 120
 type RecoveredAfter struct {
 	What string
 	At   time.Time
+	// On is what was changed and Actor who changed it. Older records
+	// have neither, and then name nobody.
+	On    inventory.EntityID `json:",omitzero"`
+	Actor string             `json:",omitempty"`
+}
+
+// is reports that a words the change c.
+func (a RecoveredAfter) is(c inventory.Change) bool {
+	return a.On == c.Entity && a.At.Equal(c.At)
+}
+
+// wordedAfter is the change p's last fix is worded by when that is not
+// the fix record: a deploy, or a change to what the failing object
+// depends on, is told in its own words; the generic "change" and the
+// silence of a root that did not change are not. Nil when the fix record
+// words it.
+func (p *Incident) wordedAfter() *RecoveredAfter {
+	if p.FixedBy == nil || p.Fix == FixChange || p.Fix == FixNone {
+		return p.Recovery.After
+	}
+	return nil
 }
 
 // recoveredAfter finds the change made in the RecoveryLead before
@@ -48,7 +69,8 @@ func recoveredAfter(
 	if what == "" {
 		return nil
 	}
-	return &RecoveredAfter{What: clip(what, maxAfterWhat), At: latest.At}
+	return &RecoveredAfter{What: clip(what, maxAfterWhat), At: latest.At,
+		On: latest.Entity, Actor: latest.Actor}
 }
 
 // changeBefore is the latest change in the RecoveryLead before recovered

@@ -22,12 +22,23 @@ type EndedBy struct {
 // change is not kept.
 func endedBy(p *Incident) *EndedBy {
 	c := p.FixedBy
-	if c == nil || !IsWorkload(c.Entity.Kind) ||
+	if c == nil || p.Fix == FixNodeReplaced || !IsWorkload(c.Entity.Kind) ||
 		len(c.Fields) > maxChangeFields {
 		return nil
 	}
+	if after := p.wordedAfter(); after != nil && !after.is(*c) {
+		// The occurrence names another change: an undo of this one would
+		// be told as an undo of that.
+		return nil
+	}
+	return EndedByChange(*c)
+}
+
+// EndedByChange keeps what c replaced, or is nil when an old value is not
+// known.
+func EndedByChange(c inventory.Change) *EndedBy {
 	before := map[string]string{}
-	for _, f := range releaseFields(SafeChange(*c)) {
+	for _, f := range releaseFields(SafeChange(c)) {
 		if f.Before == "" {
 			return nil
 		}
