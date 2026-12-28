@@ -153,7 +153,7 @@ func TestLicenseNoticesFollowTheFreePeriodsEnd(t *testing.T) {
 	})
 	require.Equal(t, []int{0, 46, 57}, sent)
 	require.Equal(t, "🟡 kwatch is free on this cluster until 7 May. To "+
-		"keep it after that: $9 per month at app.kwatch.dev.", log.msgs[0])
+		"keep it after that, see app.kwatch.dev.", log.msgs[0])
 
 	sent, log = tellDays(t, 60, func(now time.Time) license.Status {
 		st := activeAt(now)

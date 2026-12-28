@@ -332,7 +332,7 @@ Delivery is at least once: queued notifications are kept in a persisted outbox
 (at most 2048 jobs, none older than 24 hours), so a restart does not lose them,
 and a send interrupted mid-request may repeat.
 
-kwatch is free during early access, then $9 per cluster per month. Registering
+kwatch is free during early access, no credit card required. Registering
 with an email address through the installer registers the cluster. kwatch
 renews the license about once a day with a hashed cluster ID, the license ID,
 the version and the node count, and sends nothing else to kwatch.dev. To know
