@@ -85,8 +85,8 @@ func stopsMessage(st license.Status, at time.Time) string {
 
 func freeEndsMessage(at time.Time) string {
 	return notification.MarkerLow + " kwatch is free on this cluster " +
-		"until " + dayText(at) + ". To keep it after that: $9 per month " +
-		"at app.kwatch.dev."
+		"until " + dayText(at) + ". To keep it after that, see " +
+		"app.kwatch.dev."
 }
 
 // licenseLine is the license's line on /health and in the log, "" while
