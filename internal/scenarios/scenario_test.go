@@ -264,7 +264,7 @@ func library() []scenario {
 		provisionerOrderScenarios(), dependencyProbeScenarios(),
 		deadRuleScenarios(),
 		webAScenarios(), webBScenarios(), liveScenarios(),
-		liveCallScenarios(),
+		liveCallScenarios(), initMemoryScenarios(),
 	} {
 		out = append(out, group...)
 	}

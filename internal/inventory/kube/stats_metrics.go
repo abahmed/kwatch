@@ -10,15 +10,16 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
-// kubeletMetrics reads CPU throttling from cAdvisor and runtime errors
-// from the kubelet's own metrics. Both are optional: failures only mean
-// fewer attributes.
+// kubeletMetrics reads CPU throttling and pod memory peaks from cAdvisor
+// and runtime errors from the kubelet's own metrics. Both are optional:
+// failures only mean fewer attributes.
 func (p *StatsPoller) kubeletMetrics(
 	ctx context.Context, node inventory.EntityID, now time.Time,
 ) []inventory.Observation {
 	var observations []inventory.Observation
 	if body, err := p.read(ctx, node, "metrics/cadvisor",
 		maxMetricsBytes); err == nil {
+		observations = podPeakObservations(body, now)
 		for key, pct := range p.counters.throttleRatios(body, now) {
 			parts := strings.SplitN(key, "/", 3)
 			if len(parts) != 3 || parts[2] == "" {
