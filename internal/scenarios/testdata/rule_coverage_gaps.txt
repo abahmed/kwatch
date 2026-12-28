@@ -113,6 +113,7 @@ no-negative reason/JobDeadlineExceeded
 no-win reason/JobFailed
 no-negative reason/JobFailed
 no-win reason/JobRunningLong
+no-win reason/JobSchedulingBlocked
 no-win reason/JobSuspended
 no-win reason/KubeProxyFailing
 no-negative reason/KubeProxyFailing

@@ -1,0 +1,10 @@
+{
+  "name": "job-blocked-beside-bad-rollout",
+  "description": "A blocked Job in another namespace while a Deployment rolls out an image whose pods crash-loop.",
+  "root": "deployment/shop/service-b",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "job/batch/render"
+  ]
+}
