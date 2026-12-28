@@ -9,8 +9,7 @@ import (
 // memoryScenarios are failures a workload had before: what ended them then
 // is evidence now.
 func memoryScenarios() []scenario {
-	return []scenario{curedBefore(), curedBeforeByWhatDidNotMove(),
-		initMemoryKillUnrecorded()}
+	return []scenario{curedBefore(), curedBeforeByWhatDidNotMove()}
 }
 
 // flagsAndKey is a Deployment that reads a ConfigMap and a Secret.

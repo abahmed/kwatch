@@ -10,6 +10,11 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
+// initMemoryScenarios are init containers ended by their memory limit.
+func initMemoryScenarios() []scenario {
+	return []scenario{initMemoryKillUnrecorded()}
+}
+
 // initMemoryKillUnrecorded: the init container needs more than its 16Mi
 // limit and is killed within a second, and the runtime records each kill
 // as a bare exit code 137. The pod's own memory peak names the limit in
