@@ -3,6 +3,7 @@ package detectors
 import (
 	"regexp"
 	"strconv"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/judge"
@@ -134,4 +135,45 @@ func probeCheckEvidence(
 			Value: strconv.Itoa(int(timeout))})
 	}
 	return out
+}
+
+// restartedForProbe reports a restart that belongs to the failures of
+// note: the kubelet said it stopped the container for them, or they
+// began before a recent run of it ended with a kill.
+func restartedForProbe(
+	ctx detection.Context, e inventory.Entity, note inventory.Note,
+) bool {
+	restarts, _ := number(e, kube.AttrRestarts)
+	if restarts < 1 {
+		return false
+	}
+	if livenessKillAtExit(ctx, e) {
+		return true
+	}
+	code, known := number(e, kube.AttrLastExitCode)
+	finished := timestamp(e, kube.AttrLastFinished)
+	return known && killExit(e, code) && !finished.IsZero() &&
+		ctx.Now.Sub(finished) <= restartRecency &&
+		!note.FirstSeen.After(finished)
+}
+
+// scatteredLiveness reports liveness failures of a container that is
+// ready and never restarted, spread over more time than that many
+// probes in a row can take: the kubelet counts only failures in a row,
+// so it will not act on these and nothing is wrong to tell.
+func scatteredLiveness(e inventory.Entity, note inventory.Note) bool {
+	restarts, known := number(e, kube.AttrRestarts)
+	if !known || restarts > 0 || !flag(e, kube.AttrReady) {
+		return false
+	}
+	period, ok := number(e, kube.ProbeAttr("liveness", "period"))
+	if !ok {
+		return false
+	}
+	timeout, _ := number(e, kube.ProbeAttr("liveness", "timeout"))
+	// A probe starts no sooner than a period, or its own timeout,
+	// after the one before it.
+	run := time.Duration(float64(note.Count)*max(period, timeout)) *
+		time.Second
+	return note.At.Sub(note.FirstSeen) > run
 }

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 )
 
@@ -60,6 +61,7 @@ func pagingTab(t *testing.T, srv *httptest.Server, w, h int64,
 	actx, _ := browserSetup(t)
 	tab, _ := browserTab(t, actx)
 	signInBrowser(t, tab, srv.URL)
+	atMidday(t, tab)
 	err := chromedp.Do(tab, chromedp.EmulateViewport(w, h),
 		chromedp.Navigate(srv.URL+path),
 		chromedp.WaitVisible(chromedp.CSS(ready)),
@@ -68,6 +70,20 @@ func pagingTab(t *testing.T, srv *httptest.Server, w, h int64,
 		t.Fatal(err)
 	}
 	return tab
+}
+
+// atMidday gives the tab the time zone where it is midday now. Shortly
+// after midnight a time of some hours ago reads "yesterday 22:14", which
+// can take another line and move the layout a test measures.
+func atMidday(t *testing.T, tab context.Context) {
+	t.Helper()
+	// Etc zones count the other way: Etc/GMT-3 is three hours ahead.
+	zone := fmt.Sprintf("Etc/GMT%+d", time.Now().UTC().Hour()-12)
+	_, err := chromedp.Call(tab, emulation.SetTimezoneOverride,
+		emulation.SetTimezoneOverrideParams{TimezoneID: zone})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 func evalString(t *testing.T, tab context.Context, script string) string {

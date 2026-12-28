@@ -14,6 +14,7 @@ import (
 // probeLeadKinds are the probes probeLead words, in the order it looks
 // for them, with what a failing one does to the workload. A liveness
 // kill comes first: being restarted is worse than being out of traffic.
+// Its effect is claimed only when a restart for it is known.
 var probeLeadKinds = []struct{ reason, effect string }{
 	{reasons.LivenessProbeFailed, "keeps being restarted"},
 	{reasons.StartupProbeFailed, "can't finish starting"},
@@ -36,10 +37,21 @@ func probeLead(f caseFacts) (string, bool) {
 	if !ok || f.p.State == incident.Flapping {
 		return "", false
 	}
-	return f.leadName(affectedWorkload(f)) + " " + kind.effect +
-		": its " + probeCheckWords[kind.reason] +
-		probeTarget(evidence(m, detection.EvidenceProbeCheck)) +
-		" " + probeAnswer(m) + startErrorClause(f, m), true
+	name := f.leadName(affectedWorkload(f))
+	target := probeTarget(evidence(m, detection.EvidenceProbeCheck))
+	check := "its " + probeCheckWords[kind.reason] + target
+	effect := kind.effect
+	if kind.reason == reasons.LivenessProbeFailed &&
+		evidence(m, detection.EvidenceLivenessRestarted) == "" {
+		// No restart is known, so none is claimed.
+		effect = "is failing its liveness check"
+		check = strings.Trim(target, " ()")
+		if check == "" {
+			check = "the check"
+		}
+	}
+	return name + " " + effect + ": " + check + " " + probeAnswer(m) +
+		startErrorClause(f, m), true
 }
 
 // probeLeadMember is the probe failure probeLead words, and its kind:

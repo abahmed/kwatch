@@ -8,9 +8,9 @@
    that takes the focus (tabindex 0) while it scrolls, so the keyboard
    scrolls it too; it never scrolls sideways. "That's everything
    happening now." (.ov-end) shows when the server sent every active
-   issue (fewer than LIMIT). Refits on resize, when the rows change
-   size by themselves, such as a font that arrives late (both
-   rAF-debounced), and after each live update
+   issue (fewer than LIMIT). Refits on resize, when the rows here or
+   in the card beside it change size by themselves, such as a font
+   that arrives late (both rAF-debounced), and after each live update
    (KW.lookFit(card).fit(top)), keeping where the reader scrolled
    to. */
 (function () {
@@ -80,7 +80,7 @@
   }
 
   KW.lookFit = function (card) {
-    var frame = 0, seen = null;
+    var frame = 0, seen = [];
     var sizes = window.ResizeObserver ? new ResizeObserver(later) : null;
     function later() {
       if (frame) return;
@@ -89,15 +89,17 @@
         refit();
       });
     }
-    /* refit also follows the size of the list, which a redraw may
-       have replaced. */
+    /* refit also follows the size of the list and of the one beside
+       it, which a redraw may have replaced. */
     function refit(top) {
       fit(card, top);
-      var ul = card.querySelector(".ov-look");
-      if (!sizes || ul === seen) return;
+      var pair = card.closest(".ov-pair");
+      var now = [card.querySelector(".ov-look"),
+        pair && pair.querySelector(".ov-rel-list")];
+      if (!sizes || (now[0] === seen[0] && now[1] === seen[1])) return;
       sizes.disconnect();
-      if (ul) sizes.observe(ul);
-      seen = ul;
+      now.forEach(function (ul) { if (ul) sizes.observe(ul); });
+      seen = now;
     }
     window.addEventListener("resize", later);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
