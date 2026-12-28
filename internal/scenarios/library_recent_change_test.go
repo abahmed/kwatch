@@ -27,9 +27,7 @@ func editedBy(c *cluster, obj metav1.Object, manager string) {
 	switch obj.(type) {
 	case *corev1.Secret, *corev1.ConfigMap:
 		entry.FieldsType = "FieldsV1"
-		entry.FieldsV1 = &metav1.FieldsV1{
-			Raw: []byte(`{"f:data":{".":{},"f:key":{}}}`),
-		}
+		entry.FieldsV1 = metav1.NewFieldsV1(`{"f:data":{".":{},"f:key":{}}}`)
 	}
 	obj.SetManagedFields([]metav1.ManagedFieldsEntry{entry})
 }

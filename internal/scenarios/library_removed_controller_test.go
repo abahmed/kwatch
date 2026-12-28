@@ -232,7 +232,7 @@ func writtenAgo(c *cluster, age time.Duration) []metav1.ManagedFieldsEntry {
 	return []metav1.ManagedFieldsEntry{{Manager: "kubectl",
 		Operation: metav1.ManagedFieldsOperationUpdate, Time: &at,
 		FieldsType: "FieldsV1",
-		FieldsV1:   &metav1.FieldsV1{Raw: []byte(`{"f:spec":{}}`)}}}
+		FieldsV1:   metav1.NewFieldsV1(`{"f:spec":{}}`)}}
 }
 
 // emptyBudget is a disruption budget of namespace selecting app=value

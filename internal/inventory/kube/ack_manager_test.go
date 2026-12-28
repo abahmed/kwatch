@@ -14,8 +14,8 @@ import (
 
 // ackFields is the field set of a manager that wrote the ack annotation.
 func ackFields() *metav1.FieldsV1 {
-	return &metav1.FieldsV1{Raw: []byte(`{"f:metadata":{"f:annotations":` +
-		`{".":{},"f:` + kube.AckAnnotation + `":{}}}}`)}
+	return metav1.NewFieldsV1(`{"f:metadata":{"f:annotations":` +
+		`{".":{},"f:` + kube.AckAnnotation + `":{}}}}`)
 }
 
 func ackedPod(entries ...metav1.ManagedFieldsEntry) *corev1.Pod {

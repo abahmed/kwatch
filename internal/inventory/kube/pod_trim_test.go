@@ -138,7 +138,7 @@ func trimPodSet() []*corev1.Pod {
 	for _, p := range set {
 		p.ManagedFields = []metav1.ManagedFieldsEntry{{
 			Manager: "kubectl", Time: &trimTime,
-			FieldsV1: &metav1.FieldsV1{Raw: []byte(`{"f:spec":{}}`)}}}
+			FieldsV1: metav1.NewFieldsV1(`{"f:spec":{}}`)}}
 	}
 	return set
 }

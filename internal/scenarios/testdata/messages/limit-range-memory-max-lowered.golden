@@ -1,5 +1,5 @@
 10:05:15 settled
-🟠 Limit range limits is failing in shop (prod-eu-1) after the 10:03 UTC change to its limits. LimitRange limits: max memory 1Gi per container; a container asks 2Gi (limit). The limits changed from Container max memory=4Gi to Container max memory=1Gi. Affected: app. To see the object's state and events, run kubectl describe replicaset app-77700b0d -n shop
+🟠 Limit range limits is failing in shop (prod-eu-1) after the 10:03 UTC change to its limits. LimitRange limits: max memory 1Gi per container; a container asks 2Gi (limit). The limits changed from Container max memory=4Gi to Container max memory=1Gi. Affected: app. To see the object's state and events, run kubectl describe replicaset app-498c9bcc -n shop
 🟠 Limit range limits is failing in shop (prod-eu-1) after the 10:03 UTC change to its limits.
 | 🟠 Limit range **limits** is failing in **shop** (**prod-eu-1**) after the 10:03 UTC change to its **limits**.
 | LimitRange limits: max memory 1Gi per container; a container asks 2Gi (limit).
@@ -7,5 +7,5 @@
 | Affected: **app**.
 | To see the object's state and events, run
 | ```
-| kubectl describe replicaset app-77700b0d -n shop
+| kubectl describe replicaset app-498c9bcc -n shop
 | ```

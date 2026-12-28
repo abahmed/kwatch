@@ -45,6 +45,7 @@ var Conditions = []Condition{
 	{"Job", "Suspended", "", ""},
 	{"Job", "FailureTarget", "True", ""},
 	{"Job", "SuccessCriteriaMet", "", ""},
+	{"Job", "SchedulingBlocked", "True", ""},
 	{"HorizontalPodAutoscaler", "AbleToScale", "False", ""},
 	{"HorizontalPodAutoscaler", "ScalingActive", "False", ""},
 	{"HorizontalPodAutoscaler", "ScalingLimited", "True", ""},

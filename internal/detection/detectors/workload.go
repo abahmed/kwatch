@@ -217,7 +217,7 @@ func (Job) Kinds() []inventory.Kind { return []inventory.Kind{kube.KindJob} }
 func (Job) Detect(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
-	out := classReferences(ctx, e)
+	out := append(classReferences(ctx, e), conditionFindings(ctx, e)...)
 	if f, ok := runningLong(ctx, e); ok {
 		out = append(out, f)
 	}

@@ -119,6 +119,7 @@ var upstreamReasons = []ReasonInfo{
 	eventReason("FailedResourceClaimCreation", Warning),
 	eventReason("FailedToListEndpointSlices", Warning),
 	eventReason("FailedToListPods", Warning),
+	// kube-scheduler before 1.38; older clusters still send it.
 	eventReason("FailedWorkloadCompilation", Warning),
 	eventReason("FailedWorkloadCreate", Warning),
 	eventReason("InvalidIPAddress", Warning),
@@ -134,4 +135,20 @@ var upstreamReasons = []ReasonInfo{
 	eventReason("UnknownStrategy", Warning),
 	eventReason("UnknownTimeZone", Warning),
 	eventReason("VolumeUnknownReclaimPolicy", Warning),
+	// Added in Kubernetes 1.38. A Job or ReplicaSet whose PodGroup the
+	// API refuses creates no pods.
+	eventReason("FailedPodGroupCreate", Warning).trial(),
+	// The Job's SchedulingBlocked condition carries these two.
+	stateReason("InvalidSchedulingObjects", kube.KindJob).trial(),
+	stateReason("SchedulingDependencyNotFound", kube.KindJob).trial(),
+	// The pods are still created or keep running: notices only.
+	eventReason("MixedSchedulingGroup", Info).trial(),
+	eventReason("PIDLimitCapped", Info).trial(),
+	eventReason("SwapLimitNotEnforced", Info).trial(),
+	// The container cannot be created without its seccomp profile.
+	eventReason("SecurityProfilePullFailed", Critical).trial(),
+	// The pod's certificate request names a Service that is missing or
+	// does not select the pod, so no certificate is issued.
+	eventReason("ServiceNotFound", Warning).trial(),
+	eventReason("ServiceNotMatched", Warning).trial(),
 }

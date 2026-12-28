@@ -470,6 +470,7 @@ issuer-failing-many-certificates-one-incident found-high
 issuer-ref-without-group-issuer-failing found-high
 istio-authorization-policy-admits-caller self
 istio-authorization-policy-denies-caller found-high
+job-blocked-beside-bad-rollout found-high
 job-completed-then-ttl-deleted-quiet quiet
 job-create-refused-once quiet
 job-created-suspended quiet

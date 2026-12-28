@@ -1,10 +1,10 @@
 10:11:15 settled
-🟠 Replica set app-77700b0d in media (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-owner.example.com denies the pods being created. All three failing apps use it. Affected: app in media; app in service-c; app in shop. To see the object's state and events, run kubectl describe replicaset app-77700b0d -n media
-🟠 Replica set app-77700b0d in media (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-owner.example.com denies the pods being created.
-| 🟠 Replica set **app-77700b0d** in **media** (**prod-eu-1**) cannot create pods because ValidatingAdmissionPolicy **require-owner.example.com** denies the pods being created.
+🟠 Replica set app-498c9bcc in media (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-owner.example.com denies the pods being created. All three failing apps use it. Affected: app in media; app in service-c; app in shop. To see the object's state and events, run kubectl describe replicaset app-498c9bcc -n media
+🟠 Replica set app-498c9bcc in media (prod-eu-1) cannot create pods because ValidatingAdmissionPolicy require-owner.example.com denies the pods being created.
+| 🟠 Replica set **app-498c9bcc** in **media** (**prod-eu-1**) cannot create pods because ValidatingAdmissionPolicy **require-owner.example.com** denies the pods being created.
 | All three failing apps use it.
 | Affected: **app** in **media**; **app** in **service-c**; **app** in **shop**.
 | To see the object's state and events, run
 | ```
-| kubectl describe replicaset app-77700b0d -n media
+| kubectl describe replicaset app-498c9bcc -n media
 | ```

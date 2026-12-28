@@ -22,8 +22,8 @@ func finalizerFields(names ...string) *metav1.FieldsV1 {
 	for _, name := range names {
 		set += `,"v:\"` + name + `\"":{}`
 	}
-	return &metav1.FieldsV1{Raw: []byte(
-		`{"f:metadata":{"f:finalizers":{` + set + `}}}`)}
+	return metav1.NewFieldsV1(
+		`{"f:metadata":{"f:finalizers":{` + set + `}}}`)
 }
 
 func deletingWidget(

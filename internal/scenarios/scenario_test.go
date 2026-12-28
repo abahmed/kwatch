@@ -171,7 +171,7 @@ func library() []scenario {
 		recentChangeScenarios(), fixAttemptScenarios(),
 		flipScenarios(), unschedulableQuantifiedScenarios(),
 		articleScenarios(),
-		schedulingFitScenarios(),
+		schedulingFitScenarios(), jobBlockedScenarios(),
 		readyNeverScenarios(), readyZeroScenarios(), probeLogScenarios(),
 		readinessOutageScenarios(),
 		kindOnlyScenarios(), youngNodeScenarios(),

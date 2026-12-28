@@ -82,6 +82,7 @@ const (
 	ModeJobFailed              Mode = "JobFailed"
 	ModeJobFailedDeadline      Mode = "JobFailed.Deadline"
 	ModeJobFailedBackoffLimit  Mode = "JobFailed.BackoffLimit"
+	ModeJobSchedulingBlocked   Mode = "JobSchedulingBlocked"
 	ModeSuspended              Mode = "Suspended"
 	ModeNotScheduling          Mode = "NotScheduling"
 	ModeInvalidSchedule        Mode = "InvalidSchedule"

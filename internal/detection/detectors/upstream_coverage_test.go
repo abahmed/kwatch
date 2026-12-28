@@ -24,7 +24,12 @@ var coverageNow = time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
 // ignoredEvents are the Warning events that are deliberately not a
 // finding of their own, with why. Every other Warning event reason in
 // the snapshot has a registry entry.
-var ignoredEvents = map[string]string{}
+var ignoredEvents = map[string]string{
+	"CalculationFailed": "about a ResourcePoolStatusRequest, a one-off " +
+		"query of free devices; no workload depends on it",
+	"PoolIncomplete": "the same query answered with partial data; no " +
+		"workload depends on it",
+}
 
 // ignoredConditions are conditions whose bad status raises no finding
 // by itself, with why. Every other condition of the snapshot raises one.

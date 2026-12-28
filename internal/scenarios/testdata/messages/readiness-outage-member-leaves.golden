@@ -1,10 +1,10 @@
 10:06:15 settled
-🟠 reports in shop (prod-eu-1) keeps crashing because external endpoint 10.0.9.40:5432 cannot be reached. The readiness check of container app in pod app-h-865d1caf-a in shop answers HTTP 503 (from its log: "Npgsql.NpgsqlException (0x80004005): Failed to connect to 10.0.9.40:5432"). All seven failing apps use it. Affected: app-h, frontend, queue and three others.
+🟠 reports in shop (prod-eu-1) keeps crashing because external endpoint 10.0.9.40:5432 cannot be reached. The readiness check of container app in pod app-h-355f52d2-a in shop answers HTTP 503 (from its log: "Npgsql.NpgsqlException (0x80004005): Failed to connect to 10.0.9.40:5432"). All seven failing apps use it. Affected: app-h, frontend, queue and three others.
 Related alerts: 5 probe failures
 To read the output of the last crash, run kubectl logs deploy/reports -c app -n shop --previous
 🟠 reports in shop (prod-eu-1) keeps crashing because external endpoint 10.0.9.40:5432 cannot be reached.
 | 🟠 **reports** in **shop** (**prod-eu-1**) keeps crashing because external endpoint **10.0.9.40:5432** cannot be reached.
-| The readiness check of container app in pod app-h-865d1caf-a in **shop** answers HTTP 503 (from its log: `Npgsql.NpgsqlException (0x80004005): Failed to connect to 10.0.9.40:5432`).
+| The readiness check of container app in pod app-h-355f52d2-a in **shop** answers HTTP 503 (from its log: `Npgsql.NpgsqlException (0x80004005): Failed to connect to 10.0.9.40:5432`).
 | All seven failing apps use it.
 | Affected: **app-h**, **frontend**, **queue** and three others.
 | Related alerts: 5 probe failures

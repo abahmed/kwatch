@@ -50,7 +50,8 @@ func TestSnapshotHoldsTheModuleConstants(t *testing.T) {
 			corev1.PersistentVolumeClaimVolumeModifyingVolume),
 		"Job": names(batchv1.JobComplete, batchv1.JobFailed,
 			batchv1.JobSuspended, batchv1.JobFailureTarget,
-			batchv1.JobSuccessCriteriaMet),
+			batchv1.JobSuccessCriteriaMet,
+			batchv1.JobSchedulingBlocked),
 		"HorizontalPodAutoscaler": names(autoscalingv2.AbleToScale,
 			autoscalingv2.ScalingActive, autoscalingv2.ScalingLimited),
 	}

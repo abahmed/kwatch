@@ -12,6 +12,6 @@ To check the webhook's backend and timeout, run kubectl get validatingwebhookcon
 | kubectl get validatingwebhookconfiguration policy-validator -o yaml
 | ```
 10:04:30 material change
-🔴 Validating webhook policy-validator (prod-eu-1) is now also affecting replica set indexer-6f987960 in search: it cannot create pods.
-🔴 Validating webhook policy-validator (prod-eu-1) is now also affecting replica set indexer-6f987960 in search: it cannot create pods.
-| 🔴 Validating webhook **policy-validator** (**prod-eu-1**) is now also affecting replica set **indexer-6f987960** in search: it cannot create pods.
+🔴 Validating webhook policy-validator (prod-eu-1) is now also affecting replica set indexer-4566cfaf in search: it cannot create pods.
+🔴 Validating webhook policy-validator (prod-eu-1) is now also affecting replica set indexer-4566cfaf in search: it cannot create pods.
+| 🔴 Validating webhook **policy-validator** (**prod-eu-1**) is now also affecting replica set **indexer-4566cfaf** in search: it cannot create pods.

@@ -50,6 +50,16 @@ func registerNodeAndWorkload() {
 		rolloutStuckCheck(reasons.ReplicaSetFailure),
 		replicaFailureCheck(reasons.ReplicaSetFailure),
 	)
+	// The scheduling objects may be applied after the Job, so the
+	// condition has to last.
+	addConditions([]inventory.Kind{kube.KindJob},
+		conditionCheck{cond: "SchedulingBlocked", status: "True",
+			grace: DefaultCustomFailing, key: "job-scheduling-blocked",
+			finding:  reasons.JobSchedulingBlocked,
+			severity: detection.Warning, health: detection.Failing,
+			summary: "Job controller reports scheduling blocked ({reason})",
+			message: quoteMessage},
+	)
 }
 
 func registerClusterObjects() {

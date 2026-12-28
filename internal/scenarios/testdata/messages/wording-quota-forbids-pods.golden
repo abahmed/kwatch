@@ -1,7 +1,7 @@
 10:05:00 settled
 🟠 Quota compute in shop (prod-eu-1) is used up (requests.cpu). ResourceQuota compute: requests.cpu 8 of 8 used; this pod asks 500m. Affected: api. Fix: raise the requests.cpu limit in resourcequota/compute or lower the requests of workloads in namespace shop.
 Related alerts: 1 failed pod creation
-To see the object's state and events, run kubectl describe replicaset api-1f740359 -n shop
+To see the object's state and events, run kubectl describe replicaset api-061ae46b -n shop
 🟠 Quota compute in shop (prod-eu-1) is used up (requests.cpu). ResourceQuota compute: requests.cpu 8 of 8 used; this pod asks 500m.
 | 🟠 Quota **compute** in **shop** (**prod-eu-1**) is used up (requests.cpu).
 | ResourceQuota compute: requests.cpu 8 of 8 used; this pod asks 500m.
@@ -10,5 +10,5 @@ To see the object's state and events, run kubectl describe replicaset api-1f7403
 | Related alerts: 1 failed pod creation
 | To see the object's state and events, run
 | ```
-| kubectl describe replicaset api-1f740359 -n shop
+| kubectl describe replicaset api-061ae46b -n shop
 | ```
