@@ -32,8 +32,11 @@ func withEarlierMemoryKill(
 		ctx.Onset(memoryKillKey, time.Time{})
 		return found
 	}
-	if !ctx.Ongoing(memoryKillKey) || !killedAgain(ctx, e) {
+	if !killedAgain(ctx, e) {
 		return found
+	}
+	if !ctx.Ongoing(memoryKillKey) {
+		return withUnrecordedMemoryKill(ctx, e, found)
 	}
 	ctx.Onset(memoryKillKey, time.Time{})
 	for i := range found {

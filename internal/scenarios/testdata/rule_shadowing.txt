@@ -185,6 +185,7 @@ limit-range-rejects > own-change  1 1 0 0.23
 log-names-dependency > backends-failing  1 0 1 0.29
 log-names-dependency > self  1 1 0 0.19
 log-names-own-setup > policy-blocks-call  1 1 0 0.20
+memory-limit-too-low > helper-container-blocks-pod  1 0 1 -0.20 RISKY
 memory-limit-too-low > shared-node  1 0 1 0.41
 memory-over-request > node-memory-pressure  1 1 0 0.30
 node-agent-named-by-error > shared-node  1 1 0 0.26

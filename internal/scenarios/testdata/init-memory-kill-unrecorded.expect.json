@@ -1,0 +1,10 @@
+{
+  "name": "init-memory-kill-unrecorded",
+  "description": "An init container is killed at its memory limit, recorded only as exit code 137; the pod's memory peak reached the limit.",
+  "root": "deployment/shop/importer",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}
