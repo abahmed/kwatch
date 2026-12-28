@@ -32,9 +32,9 @@ func aboutNewFailure(f caseFacts) caseFacts {
 
 // stillFailingSentences say, once, that the incident fails in a new way
 // since the fix attempt: "service-b in shop is still failing 10 minutes
-// after the rollback (rollout 15), with a new error." Then the error, its
-// likely cause and the next step for it. The subject comes first, so the
-// Short names it.
+// after the rollback (rollout 15, alice), with a new error." Then the
+// error, its likely cause and the next step for it. The subject comes
+// first, so the Short names it.
 func stillFailingSentences(f caseFacts) []sentence {
 	change := f.p.Attempt
 	if change == nil {
@@ -46,7 +46,7 @@ func stillFailingSentences(f caseFacts) []sentence {
 	}
 	lead := f.leadName(subject) + " is still failing " +
 		minutesWords(f.now.Sub(change.At)) + " after " +
-		attemptWords(f, *change, "")
+		attemptWords(f, *change, change.Actor)
 	fails := f.p.Pending.NewFailure()
 	if fails == nil {
 		return []sentence{{part: partLead,
@@ -54,9 +54,9 @@ func stillFailingSentences(f caseFacts) []sentence {
 	}
 	how, proof := ", with a new error.", errorSentences(f)
 	if evidence(*fails, detection.EvidenceError) == "" {
-		how = ", in a new way."
+		how = ", with a different failure."
 		proof = append([]sentence{{part: partProof,
-			text: endSentence("Its container now " +
+			text: endSentence("Now it " +
 				predicate(fails.Entity, fails.Summary))}}, proof...)
 	}
 	out := append([]sentence{{part: partLead,

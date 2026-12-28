@@ -26,5 +26,6 @@ func TestReminderSaysTheFixAttemptDidNotEndIt(t *testing.T) {
 	require.Len(t, updates, 1, "only the reminder")
 	assert.Equal(t, incident.ReasonReminder, updates[0].Reason)
 	last := result.Messages[len(result.Messages)-1]
-	assert.Contains(t, last.Note, "Rollout 15 (alice) on 1 Jan did not end it.")
+	assert.Contains(t, last.Note,
+		"It did not recover after rollout 15 (alice) on 1 Jan.")
 }

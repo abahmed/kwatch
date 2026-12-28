@@ -3,7 +3,9 @@ package compose
 import (
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -26,7 +28,8 @@ func TestAttemptSentencesSayWhatStartedAndWhatFailed(t *testing.T) {
 		t.Errorf("started: %q", got)
 	}
 	if got := stillFailingSentences(f)[0].text; got !=
-		"service-b in shop is still failing 10 minutes after rollout 15." {
+		"service-b in shop is still failing 10 minutes after "+
+			"rollout 15 (alice)." {
 		t.Errorf("late: %q", got)
 	}
 	want := "Recovered 18 minutes after rollout 15 (alice)"
@@ -49,6 +52,34 @@ func TestRecoveredAfterMeasuresToTheRecovery(t *testing.T) {
 	want := "Recovered 10 minutes after rollout 15 (alice)"
 	if got := recoveredAfterPhrase(f); got != want {
 		t.Errorf("recovered = %q, want %q", got, want)
+	}
+}
+
+// A recovery long after the attempt is told as a person would say it.
+func TestRecoveredAfterWritesLongSpansInWords(t *testing.T) {
+	f := attemptFacts()
+	f.p.Resolved = f.fix.At.Add(72 * time.Hour)
+	want := "Recovered three days after rollout 15 (alice)"
+	if got := recoveredAfterPhrase(f); got != want {
+		t.Errorf("recovered = %q, want %q", got, want)
+	}
+}
+
+// A new failure without an error text is told by what fails now.
+func TestNewFailureWithoutAnErrorSaysWhatFails(t *testing.T) {
+	f := attemptFacts()
+	f.reason = incident.ReasonFixStillFailing
+	f.p.Pending.MarkNewFailure(&detection.Finding{
+		Entity: inventory.CoreID(kube.KindContainer, "shop",
+			"service-b-1/app"),
+		Mode: detection.ModeCrashLoop, Summary: "Container keeps crashing"})
+	got := stillFailingSentences(aboutNewFailure(f))
+	if want := "service-b in shop is still failing 10 minutes after " +
+		"rollout 15 (alice), with a different failure."; got[0].text != want {
+		t.Errorf("lead = %q, want %q", got[0].text, want)
+	}
+	if want := "Now it keeps crashing."; got[1].text != want {
+		t.Errorf("proof = %q, want %q", got[1].text, want)
 	}
 }
 

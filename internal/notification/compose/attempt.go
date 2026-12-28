@@ -58,15 +58,16 @@ func attemptWords(
 }
 
 // attemptFailedSentences say, in a reminder, that the latest fix attempt
-// did not end the incident: "Rollout 15 (alice) on 2 Jan did not end it."
+// did not end the incident: "It did not recover after rollout 15 (alice) on
+// 2 Jan."
 func attemptFailedSentences(f caseFacts) []sentence {
 	change := f.p.Attempt
 	if change == nil || !f.p.AttemptFailed() {
 		return nil
 	}
-	return []sentence{{part: partHistory, text: upperFirst(
-		attemptWords(f, *change, change.Actor)) + " on " +
-		change.At.UTC().Format("2 Jan") + " did not end it."}}
+	return []sentence{{part: partHistory, text: "It did not recover after " +
+		attemptWords(f, *change, change.Actor) + " on " +
+		change.At.UTC().Format("2 Jan") + "."}}
 }
 
 // attemptStarted is the news of a change: "Rollout 15 of service-b
@@ -114,7 +115,11 @@ func recoveredAfterPhrase(f caseFacts) string {
 	text := "Recovered "
 	after := f.p.RecoveredAt().Sub(f.fix.At)
 	if after >= time.Minute {
-		text += minutesWords(after) + " "
+		span := minutesWords(after)
+		if after >= time.Hour {
+			span = humanDuration(after)
+		}
+		text += span + " "
 	}
 	return text + "after " + attemptWords(f, *f.fix, f.fix.Actor)
 }
