@@ -222,9 +222,9 @@ func arcLeftovers(c *cluster, manager string) []runtime.Object {
 			u.SetManagedFields([]metav1.ManagedFieldsEntry{{
 				Manager: manager, Time: timeAt(c, -arcAge),
 				Operation: metav1.ManagedFieldsOperationUpdate,
-				FieldsV1: &metav1.FieldsV1{Raw: []byte(
+				FieldsV1: metav1.NewFieldsV1(
 					`{"f:metadata":{"f:finalizers":{"v:\"` +
-						arcCleanup + `\"":{}}}}`)}}})
+						arcCleanup + `\"":{}}}}`)}})
 		}
 		out = append(out, u)
 	}

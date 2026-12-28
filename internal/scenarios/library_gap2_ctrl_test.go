@@ -181,11 +181,11 @@ func gap2ReplicasFight() scenario {
 				{Manager: "argocd-application-controller",
 					Operation:  metav1.ManagedFieldsOperationUpdate,
 					FieldsType: "FieldsV1", Time: &at,
-					FieldsV1: &metav1.FieldsV1{Raw: field}},
+					FieldsV1: metav1.NewFieldsV1(string(field))},
 				{Manager: "kube-controller-manager",
 					Operation:   metav1.ManagedFieldsOperationUpdate,
 					Subresource: "scale", FieldsType: "FieldsV1", Time: &at,
-					FieldsV1: &metav1.FieldsV1{Raw: field}},
+					FieldsV1: metav1.NewFieldsV1(string(field))},
 			}
 			c.list(w.objects())
 			c.list(w.pod(0, "n1"), w.pod(1, "n1"), w.pod(2, "n1"))

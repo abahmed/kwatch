@@ -131,8 +131,8 @@ func scaleEvent(i int) *corev1.Event {
 			CreationTimestamp: at,
 			ManagedFields: []metav1.ManagedFieldsEntry{{
 				Manager: "kubelet", Operation: "Update", APIVersion: "v1",
-				Time: &at, FieldsV1: &metav1.FieldsV1{Raw: []byte(
-					strings.Repeat(`"f:count":{},`, 40))},
+				Time: &at, FieldsV1: metav1.NewFieldsV1(
+					strings.Repeat(`"f:count":{},`, 40)),
 			}},
 		},
 		InvolvedObject: corev1.ObjectReference{

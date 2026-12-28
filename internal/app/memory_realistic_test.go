@@ -47,9 +47,9 @@ func realisticPod(i int, now time.Time) *corev1.Pod {
 		meta.ManagedFields = append(meta.ManagedFields, metav1.ManagedFieldsEntry{
 			Manager: fmt.Sprintf("manager-%d", m), Operation: "Update",
 			APIVersion: "v1", Time: &at,
-			FieldsV1: &metav1.FieldsV1{Raw: []byte(
+			FieldsV1: metav1.NewFieldsV1(
 				`{"f:metadata":{"f:labels":{".":{},"f:app":{}}},` +
-					strings.Repeat(managedEntry, 12) + `"f:x":{}}`)},
+					strings.Repeat(managedEntry, 12) + `"f:x":{}}`),
 		})
 	}
 	return &corev1.Pod{

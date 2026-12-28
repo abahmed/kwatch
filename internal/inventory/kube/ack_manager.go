@@ -90,11 +90,11 @@ func writtenAfter(a, b metav1.ManagedFieldsEntry) bool {
 // ownsAck reports a field set that holds the ack annotation:
 // metadata.annotations is a map, keyed "f:<annotation>".
 func ownsAck(entry metav1.ManagedFieldsEntry) bool {
-	if entry.FieldsV1 == nil || len(entry.FieldsV1.Raw) == 0 {
+	if entry.FieldsV1 == nil || entry.FieldsV1.GetRawString() == "" {
 		return false
 	}
 	var fields map[string]json.RawMessage
-	if json.Unmarshal(entry.FieldsV1.Raw, &fields) != nil {
+	if json.Unmarshal(entry.FieldsV1.GetRawBytes(), &fields) != nil {
 		return false
 	}
 	var meta map[string]json.RawMessage

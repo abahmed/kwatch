@@ -99,7 +99,7 @@ func writesOne(entry metav1.ManagedFieldsEntry, fields []string) bool {
 		return false
 	}
 	var top map[string]json.RawMessage
-	if json.Unmarshal(entry.FieldsV1.Raw, &top) != nil {
+	if json.Unmarshal(entry.FieldsV1.GetRawBytes(), &top) != nil {
 		return false
 	}
 	for _, field := range fields {

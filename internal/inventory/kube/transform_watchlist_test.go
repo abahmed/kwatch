@@ -66,7 +66,7 @@ func watchListConfigMap(name string) *corev1.ConfigMap {
 				Manager: "kubectl", Time: &edited,
 				Operation:  metav1.ManagedFieldsOperationUpdate,
 				FieldsType: "FieldsV1",
-				FieldsV1:   &metav1.FieldsV1{Raw: []byte(`{"f:data":{}}`)},
+				FieldsV1:   metav1.NewFieldsV1(`{"f:data":{}}`),
 			}},
 		},
 		Data: map[string]string{"url": "http://db.example.com:5432"},

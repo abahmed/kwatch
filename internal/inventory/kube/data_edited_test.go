@@ -15,7 +15,7 @@ func dataWrite(op metav1.ManagedFieldsOperationType, raw string,
 	t := metav1.NewTime(at)
 	return metav1.ManagedFieldsEntry{
 		Manager: "bob", Operation: op, Time: &t,
-		FieldsType: "FieldsV1", FieldsV1: &metav1.FieldsV1{Raw: []byte(raw)},
+		FieldsType: "FieldsV1", FieldsV1: metav1.NewFieldsV1(raw),
 	}
 }
 

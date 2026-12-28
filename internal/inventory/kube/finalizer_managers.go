@@ -133,11 +133,11 @@ func clipManager(manager string) string {
 // metadata.finalizers is a set, and each member is the key
 // `v:"<finalizer>"` in the entry's field set.
 func ownedFinalizers(entry metav1.ManagedFieldsEntry) []string {
-	if entry.FieldsV1 == nil || len(entry.FieldsV1.Raw) == 0 {
+	if entry.FieldsV1 == nil || entry.FieldsV1.GetRawString() == "" {
 		return nil
 	}
 	var fields map[string]json.RawMessage
-	if json.Unmarshal(entry.FieldsV1.Raw, &fields) != nil {
+	if json.Unmarshal(entry.FieldsV1.GetRawBytes(), &fields) != nil {
 		return nil
 	}
 	var meta map[string]json.RawMessage
