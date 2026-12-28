@@ -102,7 +102,7 @@ func isAttempt(change inventory.Change, since, now time.Time) bool {
 // attemptMessageBudget is how many messages (Incident.Revision counts
 // them) an incident may already have sent and still get a fix-attempt
 // update: the announcement, a few updates, the resolve. Past it the
-// attempt is remembered, so the resolve can credit it, but not announced.
+// attempt is remembered, so the resolve can name it, but not announced.
 const attemptMessageBudget = 3
 
 // observeAttempts records, for every open incident, a fix attempt that

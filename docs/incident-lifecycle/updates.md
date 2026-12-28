@@ -40,8 +40,8 @@ step that decides ends the tick, so one tick sends at most one update:
    pending: if the fingerprint differs from the last digest, the attempt
    steps aside for the material change. For another `FixWatch` what a
    failed attempt still does on its own (its rollout misses its deadline,
-   the cause moves to it) sends nothing either (`attemptSettling`). The next reminder says that the
-   attempt did not end the incident.
+   the cause moves to it) sends nothing either (`attemptSettling`). The
+   next reminder says that the incident did not recover after the attempt.
 4. **reminder**: nothing changed and a reminder is due: `still open`.
 5. **material**: the fingerprint changed (a tier rise, a worse stage, a
    bigger impact, more failing pods). `MaterialGap` (10m) spaces two
