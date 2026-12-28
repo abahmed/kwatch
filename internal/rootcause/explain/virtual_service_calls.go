@@ -366,6 +366,9 @@ func (v *view) calledBackendModes(
 	if mode := v.answersBadlySince(id, effect, call); mode != "" {
 		return pseudoFailing(mode + named)
 	}
+	if v.joinedAndRefuses(id, effect, call) {
+		return pseudoFailing(ModeBackendJoined + named)
+	}
 	if modes := v.backendConfigModes(id, effect, call); len(modes) > 0 {
 		return modes
 	}

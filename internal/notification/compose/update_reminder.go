@@ -5,6 +5,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
+	"github.com/abahmed/kwatch/internal/inventory"
 )
 
 // reminderSentences restate an incident that has stayed open: what
@@ -17,7 +18,9 @@ func reminderSentences(f caseFacts) []sentence {
 	lead := leadSentences(f)
 	text := strings.TrimSuffix(withoutSpan(lead[0].text), ".")
 	lead[0].text = text + "; " + stillWords(f) + ", for " + age + " now."
-	return append(lead, strongestProof(f)...)
+	lead = append(lead, strongestProof(f)...)
+	lead = append(lead, partsSentences(f)...)
+	return append(lead, attemptFailedSentences(f)...)
 }
 
 // failingAgainSentences tell that a page that had resolved is back,
@@ -37,6 +40,9 @@ func failingAgainSentences(f caseFacts) []sentence {
 		return recurringReturnSentences(f)
 	}
 	subject := leadSubject(f)
+	if anotherSubject(f, subject) {
+		return append(leadSentences(f), strongestProof(f)...)
+	}
 	text := f.leadName(subject) + " is failing again" + returnWords(f)
 	if f.p.RepeatCount > 0 {
 		window := incident.LatestRepeatWindow(f.p)
@@ -55,6 +61,17 @@ func failingAgainSentences(f caseFacts) []sentence {
 			text: "It " + endSentence(leadState(f))})
 	}
 	return out
+}
+
+// anotherSubject reports a cause that came back with an object the
+// thread never named: a second claim that asks for the same missing
+// storage class fails for the first time, so it is told as such.
+func anotherSubject(f caseFacts, subject inventory.EntityID) bool {
+	before := f.p.Subject
+	return before != (inventory.EntityID{}) && before != subject &&
+		subject != f.p.Root && before != f.p.Root &&
+		f.p.Belongs[before] != f.p.Root &&
+		f.p.Belongs[subject] != f.p.Root
 }
 
 // stillWords say what is still so: "still failing", "still down", or,

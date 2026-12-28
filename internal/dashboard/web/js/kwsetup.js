@@ -16,7 +16,7 @@
   var DONE = true, TODO = false, PENDING = null;
 
   /* heartbeatState: ok is done; waiting (set up, first ping not out
-     yet) is in progress; not set, failing or not in this edition need
+     yet) is in progress; not set or failing need
      your action; absent (not reported yet) is in progress. */
   function heartbeatState(hb) {
     if (!hb.state) return PENDING;
@@ -57,11 +57,11 @@
       ["Cluster name", named, named === DONE ?
         name.name + (name.source ? " (" + name.source + ")" : "") :
         (named === TODO ? "This cluster has no name. " : "") +
-        "Set app.clusterName in the chart's values, so alerts and this dashboard say which cluster they are about."],
+        "Set app.clusterName, so alerts and this dashboard say which cluster they are about."],
       ["Heartbeat", heartbeatState(hb), heartbeatLine(hb)],
       ["At least one alert channel", s || k ? channels > 0 : null, channels > 0 ?
         KW.plural(channels, "channel", "channels") + " set up." :
-        "Add Slack, a pager or another channel under notifications in the chart's values."],
+        "Add one in the installer: choose \"Edit notification providers\"."],
       ["Secrets watched", secrets, secrets ? "kwatch sees Secrets (only a hash of their data)." :
         "Let kwatch list and watch Secrets, so a missing or changed Secret can be named as a cause."],
       ["Permissions complete", t.total || s ? !blocked : null, !blocked ? "kwatch can read every kind its checks need." :

@@ -127,7 +127,7 @@ func TestStatusReportsScopeAndChannelHealth(t *testing.T) {
 	if strings.Join(some.WatchedNamespaces, ",") != "shop" {
 		t.Errorf("scoped = %q", some.WatchedNamespaces)
 	}
-	if all.Edition != "Pro" || len(all.PerChannelHealth) != 1 ||
+	if len(all.PerChannelHealth) != 1 ||
 		all.PerChannelHealth[0].Name != "Slack" ||
 		all.KwatchNamespace != "kwatch" || !all.LastScan.IsZero() {
 		t.Errorf("status = %+v", all)

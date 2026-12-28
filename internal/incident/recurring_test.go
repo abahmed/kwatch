@@ -170,19 +170,6 @@ func TestSeverityOverrideKeepsARecurringIncidentLoud(t *testing.T) {
 	assert.Equal(t, Notify, third[0].Incident.Tier)
 }
 
-// With flapping switched off nothing is recognised as recurring.
-func TestNoFlappingNeverMakesAnIncidentRecurring(t *testing.T) {
-	c := startRecurrence(t, Config{NoFlapping: true})
-	c.back()
-	c.resolve(c.resolved)
-
-	third := c.back()
-
-	wantAction(t, third, Update, ReasonFailingAgain)
-	assert.False(t, third[0].KeepsComingBack)
-	assert.Equal(t, Notify, third[0].Incident.Tier)
-}
-
 // A held page that comes back three times is not made recurring: it is
 // already held at notify and pages once more as a flapper.
 func TestHeldPageIsNotMadeRecurring(t *testing.T) {

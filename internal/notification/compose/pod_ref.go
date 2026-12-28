@@ -103,6 +103,7 @@ func (r podRef) pickPodStep() []notification.Step {
 			r.owner.Name,
 		Command: "kubectl get pods" + r.ns + " -o wide | grep -E " +
 			r.podPattern("NAME"),
+		Note: true,
 	}}
 }
 

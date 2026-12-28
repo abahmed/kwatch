@@ -74,10 +74,6 @@ func (s sessionSource) edit(
 	return err
 }
 
-// DisableThreads implements api.ThreadSwitch: every update is a message
-// of its own.
-func (d *Discord) DisableThreads() { d.live.Disable() }
-
 // SnapshotThreads implements delivery.ThreadStateProvider.
 func (d *Discord) SnapshotThreads() map[string]string {
 	return d.live.Snapshot()

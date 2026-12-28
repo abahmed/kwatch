@@ -28,6 +28,9 @@ type LastFix struct {
 	What  string
 	Actor string
 	At    time.Time
+	// Undone is the change that put back what this one replaced, before
+	// the failure came back. Nil when none is known.
+	Undone *inventory.Change
 }
 
 // Recurrence is what kwatch remembers of earlier occurrences of an
@@ -36,6 +39,9 @@ type Recurrence struct {
 	// Count excludes the incident itself.
 	Count   int
 	LastFix *LastFix
+	// SameErrorAt is when the latest of them began, when it left the
+	// same error; zero when it did not or an error is unknown.
+	SameErrorAt time.Time
 }
 
 // FingerprintOf is the short stored identity of a failure: the root,
@@ -74,17 +80,23 @@ func (p Incident) RecurrenceAt(now time.Time) Recurrence {
 			last = o
 		}
 	}
-	if last != nil && last.FixWhat != "" {
-		out.LastFix = &LastFix{What: last.FixWhat,
-			Actor: last.FixBy, At: last.Resolved}
+	if last == nil {
+		return out
+	}
+	out.SameErrorAt = p.sameErrorAt(*last)
+	if last.FixWhat != "" {
+		out.LastFix = &LastFix{What: last.FixWhat, Actor: last.FixBy,
+			At: last.Resolved, Undone: p.undoneBy(*last)}
 	}
 	return out
 }
 
-// Sentence words the recurrence: "Seen 3 times in the last 30 days.
-// Last fixed by alice, rollback to revision 13 (2d ago)." Empty for a
-// first occurrence. The fix is told only when withFix is set.
-func (r Recurrence) Sentence(now time.Time, withFix bool) string {
+// Sentence words the recurrence: "Seen 3 times in the last 30 days, last
+// on 12 Dec with the same error. Last recovered after a rollback to
+// revision 13 by alice (2d ago); bob undid it at 14:05 UTC." It says what
+// came before the recovery, not that it was the cure. Empty for a first
+// occurrence.
+func (r Recurrence) Sentence(now time.Time) string {
 	if r.Count < 1 {
 		return ""
 	}
@@ -92,15 +104,61 @@ func (r Recurrence) Sentence(now time.Time, withFix bool) string {
 	if r.Count > 1 {
 		seen = fmt.Sprintf("Seen %d times", r.Count)
 	}
-	out := seen + " in the last 30 days."
-	if f := r.LastFix; withFix && f != nil {
-		by := f.What
+	out := seen + " in the last 30 days"
+	day := r.SameErrorAt.UTC().Format("2 Jan")
+	switch {
+	case r.SameErrorAt.IsZero():
+	case r.Count == 1:
+		out += ", on " + day + ", with the same error"
+	default:
+		out += ", last on " + day + " with the same error"
+	}
+	out += "."
+	if f := r.LastFix; f != nil {
+		out += " Last recovered after " + withArticle(f.What)
 		if f.Actor != "" {
-			by = f.Actor + ", " + by
+			out += " by " + f.Actor
 		}
-		out += " Last fixed by " + by + " (" + ageText(now, f.At) + ")."
+		out += " (" + ageText(now, f.At) + ")" + undoneWords(now, f.Undone) + "."
 	}
 	return out
+}
+
+// withArticle words a FixWhat to read after "after".
+func withArticle(what string) string {
+	switch {
+	case what == string(FixNodeReplaced):
+		return "its node was replaced"
+	case strings.HasPrefix(what, "deploy "),
+		strings.HasPrefix(what, "creation "),
+		strings.HasPrefix(what, "deletion "):
+		return "the " + what
+	}
+	return "a " + what
+}
+
+// undoneWords follow the words of a change that c undid: "; bob undid it
+// at 14:05 UTC". Empty without one.
+func undoneWords(now time.Time, c *inventory.Change) string {
+	if c == nil {
+		return ""
+	}
+	at := " " + MomentWords(now, c.At)
+	if c.Actor == "" {
+		return "; it was undone" + at
+	}
+	return "; " + c.Actor + " undid it" + at
+}
+
+// MomentWords says when at was to a reader at now: "at 14:05 UTC", or "on
+// 12 Dec at 14:05 UTC" when that was another day.
+func MomentWords(now, at time.Time) string {
+	now, at = now.UTC(), at.UTC()
+	words := "at " + at.Format("15:04") + " UTC"
+	if now.Format(time.DateOnly) != at.Format(time.DateOnly) {
+		words = "on " + at.Format("2 Jan") + " " + words
+	}
+	return words
 }
 
 // ageText words how long ago at was: "5h ago", "2d ago".
@@ -120,19 +178,15 @@ func ageText(now, at time.Time) string {
 // fixedWhat words how an observed change closed p, or "" when kwatch
 // saw no change close it: a fix is never claimed without one.
 func fixedWhat(p *Incident) (what, actor string) {
-	c := p.FixedBy
-	if after := p.Recovery.After; after != nil &&
-		(c == nil || p.Fix == FixChange || p.Fix == FixNone) {
-		// A deploy, or a change to what the failing object depends on,
-		// is told in its own words; the generic "change" and the
-		// silence of a root that did not change are not.
-		return clip(after.What, maxFixWhat), actorOf(c)
+	if after := p.wordedAfter(); after != nil {
+		return clip(after.What, maxFixWhat), clip(after.Actor, maxFixWhat)
 	}
 	switch p.Fix {
 	case FixRollback, FixConfig, FixNodeReplaced, FixChange:
 	default:
 		return "", ""
 	}
+	c := p.FixedBy
 	if c == nil {
 		return "", ""
 	}
@@ -141,14 +195,6 @@ func fixedWhat(p *Incident) (what, actor string) {
 		what += " to revision " + c.Revision
 	}
 	return clip(what, maxFixWhat), clip(c.Actor, maxFixWhat)
-}
-
-// actorOf is who made c, or "" without one.
-func actorOf(c *inventory.Change) string {
-	if c == nil {
-		return ""
-	}
-	return clip(c.Actor, maxFixWhat)
 }
 
 func clip(s string, n int) string {

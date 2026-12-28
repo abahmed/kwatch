@@ -84,21 +84,6 @@ func TestDigestLineOfAnOrdinaryIncidentIsUnchanged(t *testing.T) {
 	assert.NotContains(t, title, "keeps coming back")
 }
 
-// The Community edition words a recurring return the same way: it is a
-// lead only, so there is no detail Pro adds to leave out.
-func TestWriteRecurringReturnInTheCommunityEdition(t *testing.T) {
-	p := podCrash(incident.Digest)
-	p.RepeatCount = 5
-	d := incident.Decision{Action: incident.Update, Incident: p,
-		Reason: incident.ReasonFailingAgain, Recurring: true,
-		Thread: true}
-
-	msg := Writer{Community: true}.Write(d, writerNow.Add(time.Minute))
-
-	assert.Contains(t, msg.Note, "is failing again: 5th time in two hours.")
-	assert.NotContains(t, msg.Note, "Pro")
-}
-
 // A return long after the run began is told in the window it spans.
 func TestWriteRecurringReturnNamesTheWindowTheRunSpans(t *testing.T) {
 	p := podCrash(incident.Digest)

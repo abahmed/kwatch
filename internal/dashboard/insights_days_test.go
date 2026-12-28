@@ -71,7 +71,7 @@ func TestInsightsDaysFollowTheZoneNameAcrossADaylightSavingChange(
 		opened("a", "shop", incident.Page, early),
 		opened("b", "shop", incident.Notify, late),
 	}
-	s := newTestServer(items...)
+	s := sentTrail(newTestServer(items...), items...)
 	s.now = clock.Func(func() time.Time { return trendNow })
 
 	w := getPart(t, s,

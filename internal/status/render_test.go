@@ -93,8 +93,8 @@ func TestLongLinesAreCut(t *testing.T) {
 	}
 }
 
-func TestRenderShowsObservabilityNextToTheEdition(t *testing.T) {
-	r := Report{Edition: "Pro", Observability: "off (disabled)"}
+func TestRenderShowsObservability(t *testing.T) {
+	r := Report{Observability: "off (disabled)"}
 	if !strings.Contains(r.Text(), "Observability: off (disabled)") {
 		t.Fatalf("line missing:\n%s", r.Text())
 	}

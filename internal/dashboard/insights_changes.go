@@ -3,6 +3,7 @@ package dashboard
 import (
 	"cmp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/incident"
@@ -26,6 +27,8 @@ type InsightChangeIssue struct {
 	Object    string    `json:"object"`
 	Change    string    `json:"change"`
 	ChangedAt time.Time `json:"changedAt"`
+	// Values is set when Change names the old and the new value.
+	Values bool `json:"values,omitempty"`
 }
 
 // changeBefore is the latest change p stored that happened within
@@ -43,6 +46,19 @@ func changeBefore(p incident.Incident) (inventory.Change, bool) {
 		}
 	}
 	return best, found
+}
+
+// hasValues reports a change whose summary names its old and new value
+// (changeSummary's image and replicas forms).
+func hasValues(c inventory.Change) bool {
+	if c.Created || c.Deleted || len(c.Fields) == 0 {
+		return false
+	}
+	f := c.Fields[0]
+	_, _, ended := incident.EndedLink(c)
+	return !ended && f.Before != "" && f.After != "" &&
+		(strings.HasSuffix(f.Path, ".image") ||
+			strings.HasSuffix(f.Path, "replicas"))
 }
 
 // afterChange lists the active issues with a change just before they
@@ -63,7 +79,7 @@ func afterChange(
 			maxInsightText)
 		hits = append(hits, InsightChangeIssue{
 			InsightIssue: insightIssue(p, red), Object: object,
-			Change: summary, ChangedAt: c.At})
+			Change: summary, ChangedAt: c.At, Values: hasValues(c)})
 	}
 	slices.SortFunc(hits, func(a, b InsightChangeIssue) int {
 		return cmp.Or(b.Since.Compare(a.Since), cmp.Compare(a.ID, b.ID))

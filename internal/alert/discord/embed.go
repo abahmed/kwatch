@@ -47,7 +47,7 @@ func discordDialect() notification.Dialect {
 }
 
 // incidentEmbed lays the incident out as one embed: the headline as the
-// title, the cause, proof, log quote and fix in the description (a Pro
+// title, the cause, proof, log quote and fix in the description (a
 // fix is pinned, so the proof is cut first and the fix never), and the
 // cluster and time in the footer, all within total bytes.
 func incidentEmbed(

@@ -84,9 +84,11 @@ var shrinkStages = []shrinkStage{
 	{trimSummaryTold, 3},
 	{shortenSummary, 100},
 	{trimSummaryProof, 1},
+	{trimSaid, 4},
 	{trimSummaryTold, 0},
 	{trimSummaryNext, 0},
 	{trimSummaryProof, 0},
+	{trimSaid, 0},
 	{shortenTexts, 40},
 	{shortenSummary, 40},
 }

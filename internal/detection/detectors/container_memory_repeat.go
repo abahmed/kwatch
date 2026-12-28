@@ -1,6 +1,7 @@
 package detectors
 
 import (
+	"slices"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -12,6 +13,11 @@ import (
 // memoryKillKey is the state a container keeps from a memory kill on,
 // for as long as its later runs are killed too.
 const memoryKillKey = "memory-kill"
+
+// killedReasons are the reasons a container whose run ended with a bare
+// 137 is reported with: an init container is named by its role.
+var killedReasons = []string{reasons.ExitKilled,
+	reasons.CrashLoopBackOff, reasons.InitContainerError}
 
 // withEarlierMemoryKill keeps a container that is killed again and again
 // named by its memory kill. The runtime records "OOMKilled" only when it
@@ -26,13 +32,15 @@ func withEarlierMemoryKill(
 		ctx.Onset(memoryKillKey, time.Time{})
 		return found
 	}
-	if !ctx.Ongoing(memoryKillKey) || !killedAgain(ctx, e) {
+	if !killedAgain(ctx, e) {
 		return found
+	}
+	if !ctx.Ongoing(memoryKillKey) {
+		return withUnrecordedMemoryKill(ctx, e, found)
 	}
 	ctx.Onset(memoryKillKey, time.Time{})
 	for i := range found {
-		if r := found[i].Reason; r != reasons.ExitKilled &&
-			r != reasons.CrashLoopBackOff {
+		if !slices.Contains(killedReasons, found[i].Reason) {
 			continue
 		}
 		found[i].Reason = reasons.OOMKilled

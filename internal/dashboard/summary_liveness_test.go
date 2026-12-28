@@ -23,7 +23,7 @@ func TestSummaryWhatLeadsWithTheCrashNotItsLivenessSymptom(t *testing.T) {
 	d.Containers = []ContainerRow{{Container: "api", Restarts: 5,
 		LastReason: "Error", LastExitCode: &code, LastFinished: at}}
 
-	assert.Equal(t, "Deployment api in shop keeps crashing (5 restarts).",
+	assert.Equal(t, "Deployment api in shop keeps crashing (5 restarts now).",
 		whatOf(&d, p))
 
 	killed := 137
@@ -31,7 +31,7 @@ func TestSummaryWhatLeadsWithTheCrashNotItsLivenessSymptom(t *testing.T) {
 	d.Warnings = []RecentWarning{{Reason: "Killing", Object: "Pod/api-1",
 		Message: "Container api failed liveness probe, will be restarted"}}
 	assert.Equal(t, "Deployment api in shop is failing its liveness "+
-		"check and being restarted (5 restarts).", whatOf(&d, p))
+		"check and being restarted (5 restarts now).", whatOf(&d, p))
 }
 
 // crashOnLivenessContainer puts the first container row of d on the pod
@@ -122,4 +122,17 @@ func TestSummaryProofLeadsWithAFatalStartBeforeTheKill(t *testing.T) {
 	require.NotEmpty(t, got)
 	assert.Equal(t, "log", got[0].Kind)
 	assert.Contains(t, got[0].Detail, "is required")
+}
+
+// With no restart known for the probe, none is claimed.
+func TestSummaryWhatClaimsNoRestartItDoesNotKnow(t *testing.T) {
+	p := summaryIncident()
+	d := toDetail(p)
+	d.Probes = []ProbeRow{{Container: "api", Probe: "liveness",
+		LastMessage: "Liveness probe failed: statuscode: 500"}}
+
+	what := whatOf(&d, p)
+
+	assert.Contains(t, what, "is failing its liveness check")
+	assert.NotContains(t, what, "being restarted")
 }

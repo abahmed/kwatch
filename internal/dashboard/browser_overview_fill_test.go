@@ -66,8 +66,8 @@ const fillProbe = `(() => {
 })()`
 
 // The issues card shows every row the server sent at every width,
-// each with its why line; the end line only when those are every
-// issue.
+// each with its why line, and a line under them: how many there are
+// while the list scrolls, else that it is all of them.
 func TestBrowserOverviewLookShowsEveryRow(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -77,9 +77,9 @@ func TestBrowserOverviewLookShowsEveryRow(t *testing.T) {
 	}{
 		{"one-issue", 1440, 1, 9, 1, 1},
 		{"many", 1440, 8, 7, 8, 0},
-		{"many-wide", 2000, 8, 7, 8, 0},
-		{"none-bad", 1440, 8, 0, 8, 0},
-		{"phone", 390, 8, 9, 8, 0},
+		{"many-wide", 2000, 8, 7, 8, 1},
+		{"none-bad", 1440, 8, 0, 8, 1},
+		{"phone", 390, 8, 9, 8, 1},
 		{"six", 1440, 6, 7, 6, 1},
 		{"phone-one", 390, 1, 9, 1, 1},
 	}
@@ -109,5 +109,31 @@ func TestBrowserOverviewLookShowsEveryRow(t *testing.T) {
 					"look-%s-%d.png", c.name, c.w)), true)
 			}
 		})
+	}
+}
+
+// The first list follows the card beside it when that card gets
+// shorter or taller by itself, as it does when a font arrives late.
+// The first step fits it to a tall card through a window resize.
+func TestBrowserOverviewLookFollowsTheCardBesideIt(t *testing.T) {
+	srv := listsServer(t, map[string]any{"/api/overview": fillAnswer(8, 7)})
+	tab := pagingTab(t, srv, 2000, 900, "/", ".ov-look")
+	const resize = `window.dispatchEvent(new Event("resize"));`
+	for _, step := range []struct{ name, pad, then, want string }{
+		{"tall", "60px", resize, "8|0"},
+		{"shorter", "", "", "8|1"},
+		{"taller", "60px", "", "8|0"},
+	} {
+		evalString(t, tab, `(() => {
+		  document.querySelectorAll(".ov-rel-list > li").forEach((li) => {
+		    li.style.paddingBottom = "`+step.pad+`"; });
+		  `+step.then+`
+		  return "";
+		})()`)
+		time.Sleep(400 * time.Millisecond)
+		got := strings.Split(evalString(t, tab, fillProbe), "|")
+		if got[0]+"|"+got[1] != step.want {
+			t.Errorf("%s: rows|end %v, want %s", step.name, got, step.want)
+		}
 	}
 }

@@ -31,29 +31,15 @@ func TestCatalogLookupAndValidation(t *testing.T) {
 	}
 }
 
-func TestValidateTiers(t *testing.T) {
-	defs := []Definition{
-		{ID: "a", Lifecycle: Runtime},
-		{ID: "b", Lifecycle: Runtime, Dependencies: []ID{"a"}},
-	}
-	tests := []struct {
-		name    string
-		tiers   map[ID]Tier
-		wantErr bool
-	}{
-		{"community on community",
-			map[ID]Tier{"a": Community, "b": Community}, false},
-		{"pro depends on community", map[ID]Tier{"a": Community}, false},
-		{"community depends on pro", map[ID]Tier{"b": Community}, true},
-		{"unknown id", map[ID]Tier{"zzz": Community}, true},
-		{"invalid tier", map[ID]Tier{"a": Tier("gold")}, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := validate(defs, tt.tiers)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("validate() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
+func TestValidateRejectsBrokenDependencies(t *testing.T) {
+	for name, defs := range map[string][]Definition{
+		"unknown": {{ID: "a", Dependencies: []ID{"b"}}},
+		"cycle": {{ID: "a", Dependencies: []ID{"b"}},
+			{ID: "b", Dependencies: []ID{"a"}}},
+		"duplicate": {{ID: "a"}, {ID: "a"}},
+	} {
+		if validate(defs) == nil {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }

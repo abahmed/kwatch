@@ -233,7 +233,7 @@ input:hover, select:hover { border-color: var(--text); }
 
 .clear { margin-top: 28px; padding: 40px 0 8px; max-width: 640px; }
 .clear.compact { padding-top: 20px; }
-.clear h2 { font-size: var(--t-h1); }
+.clear h2 { font-size: 1.5rem; }
 .clear .l1 { margin-top: 22px; font-size: 1.125rem; }
 .clear.compact .l1 { margin-top: 0; font-weight: 600; }
 .clear .l2 { margin-top: 6px; color: var(--text-muted); }
@@ -388,7 +388,7 @@ li:has(> .cmd-wrap) ~ li > .cmd-wrap > .cmd-ctx, .cmd-wrap + .cmd-wrap > .cmd-ct
 .links-404 { margin-top: 14px; }
 .ch-detail + .link, .ch-msg + .link { margin-top: 4px; min-height: 28px; }
 
-/* Evidence (Pro), under "Why kwatch thinks this". Mono blocks stay on --ink in both modes; color
+/* Evidence, under "Why kwatch thinks this". Mono blocks stay on --ink in both modes; color
    only inside badges and the chain's break chip. */
 .ev-summary { color: var(--text-muted); margin: 16px 0 12px; }
 .ev-card { margin-bottom: 12px; }

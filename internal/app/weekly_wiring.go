@@ -4,17 +4,16 @@ import (
 	"context"
 	"time"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification/compose"
 )
 
 // weeklyRunner is the runner of the weekly summary, or nil while it is
-// off or the edition does not include it. It runs inside the pipeline,
+// off. It runs inside the pipeline,
 // so only the leader sends.
 func (p *pipelineBuild) weeklyRunner() func(context.Context) {
 	cfg := p.deps.runtime.Lifecycle().WeeklySummary()
-	if !cfg.Enabled || !p.deps.has(feature.WeeklySummary) {
+	if !cfg.Enabled {
 		return nil
 	}
 	w := &weeklySummary{

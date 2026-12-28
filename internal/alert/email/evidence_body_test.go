@@ -7,7 +7,7 @@ import (
 	"github.com/abahmed/kwatch/internal/delivery/providertest"
 )
 
-// TestEvidenceMailLayout pins the Pro mail: the plain text and the HTML
+// TestEvidenceMailLayout pins the mail: the plain text and the HTML
 // alternative carry the same parts in the same order, and log text is
 // escaped. Update with KWATCH_UPDATE_ALL=1 go test
 // -run TestEvidenceMailLayout -update.

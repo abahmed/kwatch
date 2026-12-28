@@ -1,0 +1,12 @@
+10:06:15 settled
+🟠 Volume claim shared in shop (prod-eu-1) is failing: volume cannot be provisioned. Kubernetes says "failed to provision volume with StorageClass "standard": NodePath only supports ReadWriteOnce access modes". To see why the volume claim is not usable, run kubectl describe pvc shared -n shop
+🟠 Volume claim shared in shop (prod-eu-1) is failing: volume cannot be provisioned. Kubernetes says "failed to provision volume with StorageClass "standard": NodePath only supports ReadWriteOnce…".
+| 🟠 Volume claim **shared** in **shop** (**prod-eu-1**) is failing: volume cannot be provisioned.
+| Kubernetes says
+| ```
+| failed to provision volume with StorageClass "standard": NodePath only supports ReadWriteOnce access modes
+| ```
+| To see why the volume claim is not usable, run
+| ```
+| kubectl describe pvc shared -n shop
+| ```

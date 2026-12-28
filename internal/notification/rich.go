@@ -57,6 +57,9 @@ type Block struct {
 	// Apart sets the block off from the one before it by a blank line.
 	// It is a rendering hint and is not part of any payload.
 	Apart bool `json:"-"`
+	// Action marks a sentence that says what to do (a fix, a command
+	// and the words before it). A rendering hint, in no payload.
+	Action bool `json:"-"`
 }
 
 // Text is the block's text without any markup. A link is its label
@@ -272,6 +275,13 @@ func (m *Message) AppendNote(sep, text string) {
 	m.Note = m.NoteParagraph() + sep + text
 	m.Doc = append(append([]Block(nil), m.Doc...),
 		Block{Kind: Para, Spans: []Span{{Text: text}}})
+}
+
+// AppendNotice ends every text of m with a sentence about the message
+// itself, such as that it is a test.
+func (m *Message) AppendNotice(text string) {
+	m.Short = m.ShortText() + " " + text
+	m.AppendNote("\n", text)
 }
 
 // AppendMessage adds the narrative of other after the narrative of m.

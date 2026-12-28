@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/judge"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/redact"
@@ -49,6 +50,22 @@ var familySymptoms = map[string]symptom{
 	"PIDPressure":    {"is low on process IDs", "was low on process IDs"},
 	"Draining":       {"is being drained", "was drained"},
 	"StuckDeleting":  {"is stuck deleting", "was stuck deleting"},
+}
+
+// livenessOnly words a failing liveness probe with no known restart.
+var livenessOnly = symptom{"is failing its liveness check",
+	"was failing its liveness check"}
+
+// restartedForLiveness reports a restart known to follow from the
+// failing liveness probe.
+func restartedForLiveness(d *IncidentDetail, p incident.Incident) bool {
+	for _, f := range p.Members {
+		if f.Reason == reasons.LivenessKilled ||
+			evidenceOf(f, detection.EvidenceLivenessRestarted) != "" {
+			return true
+		}
+	}
+	return livenessKilled(d)
 }
 
 // probeSymptoms word a failing probe.
@@ -166,6 +183,9 @@ func symptomOf(d *IncidentDetail, p incident.Incident) string {
 		// A liveness probe that fails after the container crashed by
 		// itself is a symptom: the crash leads.
 		s, ok, family = probeSymptoms[probe], true, probeFamily
+		if probe == "liveness" && !restartedForLiveness(d, p) {
+			s = livenessOnly
+		}
 	}
 	if subject != "" {
 		holder, names := holderOf(p, family)
@@ -243,7 +263,11 @@ func extentOf(d *IncidentDetail, p incident.Incident, past bool) string {
 	switch modeFamily(p) {
 	case "CrashLoop", "Restarting", "OOMKilled", "Error":
 		if n := mostRestarts(d); n > 1 {
-			return fmt.Sprintf(" (%d restarts)", n)
+			if len(containerRowsOf(d)) > 1 {
+				return fmt.Sprintf(" (up to %d restarts per container "+
+					"now)", n)
+			}
+			return fmt.Sprintf(" (%d restarts now)", n)
 		}
 	case "Unschedulable", "Pending", "NotScheduling":
 		if d.Waiting != nil && d.Waiting.Pods > 1 {

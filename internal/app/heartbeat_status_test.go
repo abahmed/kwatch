@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/heartbeat"
 )
@@ -33,24 +32,6 @@ func TestHeartbeatNotConfiguredIsShownAsOffNotDegraded(t *testing.T) {
 	require.True(t, component.Available)
 	require.Empty(t, deps.healthServer.ComponentErrors(),
 		"an unconfigured heartbeat must not turn /health red")
-}
-
-func TestHeartbeatCommunitySaysItIsAProSetting(t *testing.T) {
-	deps := componentDeps()
-	deps.entitlements = feature.CommunityEntitlements()
-
-	publishHeartbeatEdition(deps)
-
-	hb, _ := deps.healthServer.Heartbeat()
-	require.Equal(t, health.HeartbeatProOnly, hb.State)
-	require.Equal(t, "heartbeat_pro_only",
-		deps.healthServer.ComponentStatuses()["heartbeat"].Reason)
-	require.Empty(t, deps.healthServer.ComponentErrors())
-
-	pro := componentDeps()
-	publishHeartbeatEdition(pro)
-	_, published := pro.healthServer.Heartbeat()
-	require.False(t, published, "Pro publishes from the heartbeat itself")
 }
 
 func TestNextHeartbeatKeepsTheLastPingAndWhyItFailed(t *testing.T) {

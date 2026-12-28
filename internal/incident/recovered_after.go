@@ -7,6 +7,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/format"
 	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
@@ -19,12 +20,33 @@ const maxAfterWhat = 120
 
 // RecoveredAfter is the change that came just before an incident
 // recovered, in words. It fills what the existing fix record
-// (fixedWhat, the Occurrence's FixWhat and the "Last fixed by" line)
+// (fixedWhat, the Occurrence's FixWhat and the "Last recovered after" line)
 // lacks: a GitOps deploy with its commit, and a change to an object the
 // failure depends on rather than the root itself.
 type RecoveredAfter struct {
 	What string
 	At   time.Time
+	// On is what was changed and Actor who changed it. Older records
+	// have neither, and then name nobody.
+	On    inventory.EntityID `json:",omitzero"`
+	Actor string             `json:",omitempty"`
+}
+
+// is reports that a words the change c.
+func (a RecoveredAfter) is(c inventory.Change) bool {
+	return a.On == c.Entity && a.At.Equal(c.At)
+}
+
+// wordedAfter is the change p's last fix is worded by when that is not
+// the fix record: a deploy, or a change to what the failing object
+// depends on, is told in its own words; the generic "change" and the
+// silence of a root that did not change are not. Nil when the fix record
+// words it.
+func (p *Incident) wordedAfter() *RecoveredAfter {
+	if p.FixedBy == nil || p.Fix == FixChange || p.Fix == FixNone {
+		return p.Recovery.After
+	}
+	return nil
 }
 
 // recoveredAfter finds the change made in the RecoveryLead before
@@ -47,7 +69,8 @@ func recoveredAfter(
 	if what == "" {
 		return nil
 	}
-	return &RecoveredAfter{What: clip(what, maxAfterWhat), At: latest.At}
+	return &RecoveredAfter{What: clip(what, maxAfterWhat), At: latest.At,
+		On: latest.Entity, Actor: latest.Actor}
 }
 
 // changeBefore is the latest change in the RecoveryLead before recovered
@@ -103,8 +126,29 @@ func changeWords(c inventory.Change) string {
 	return ""
 }
 
-// upperKind is the entity's kind with a capital: "Secret".
+// joinedKinds are the kinds Kubernetes writes as joined words.
+var joinedKinds = map[inventory.Kind]string{
+	kube.KindConfigMap:     "ConfigMap",
+	kube.KindReplicaSet:    "ReplicaSet",
+	kube.KindStatefulSet:   "StatefulSet",
+	kube.KindDaemonSet:     "DaemonSet",
+	kube.KindCronJob:       "CronJob",
+	kube.KindHPA:           "HorizontalPodAutoscaler",
+	kube.KindEndpointSlice: "EndpointSlice",
+	kube.KindAccount:       "ServiceAccount",
+	kube.KindPVC:           "PersistentVolumeClaim",
+	kube.KindPV:            "PersistentVolume",
+	kube.KindStorageClass:  "StorageClass",
+	kube.KindPriorityClass: "PriorityClass",
+	kube.KindRuntimeClass:  "RuntimeClass",
+}
+
+// upperKind is the entity's kind as Kubernetes writes it: "Secret",
+// "ConfigMap".
 func upperKind(id inventory.EntityID) string {
+	if name, ok := joinedKinds[id.Kind]; ok {
+		return name
+	}
 	kind := strings.TrimSpace(string(id.Kind))
 	if kind == "" {
 		return "Object"

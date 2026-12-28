@@ -34,7 +34,7 @@ var readinessClasses = []struct {
 // restartModes are member modes that mean the workload restarts.
 var restartModes = []detection.Mode{detection.ModeCrashLoop,
 	detection.ModeRestarting, detection.ModeExit,
-	detection.ModeProbeLiveness, detection.ModeOOMKilled,
+	detection.ModeOOMKilled,
 	detection.ModeError}
 
 // notServingState is the flapping state of a workload that is out of

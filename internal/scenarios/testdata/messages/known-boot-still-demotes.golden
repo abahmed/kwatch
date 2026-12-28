@@ -20,24 +20,24 @@
 ✅ Fix confirmed: healthy for 30 minutes.
 | ✅ Fix confirmed: healthy for 30 minutes.
 09:14:15 settled
-🟠 sync in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. That is unusual for this workload: restarts 6×/h, usually none. It fails with "panic: sync: cursor table is locked". It runs a single replica. Seen once in the last 30 days. To read the output of the last crash, run kubectl logs deploy/sync -c app -n shop --previous
+🟠 sync in shop (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. That is unusual for this workload: restarts 6×/h, usually none. It fails with "panic: sync: cursor table is locked". It runs a single replica. Seen once in the last 30 days, on 29 Sep, with the same error. To read the output of the last crash, run kubectl logs deploy/sync -c app -n shop --previous
 🟠 sync in shop (prod-eu-1) keeps crashing. It fails with "panic: sync: cursor table is locked".
 | 🟠 **sync** in **shop** (**prod-eu-1**) keeps crashing.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | That is unusual for this workload: restarts 6×/h, usually none.
 | It fails with `panic: sync: cursor table is locked`.
 | It runs a single replica.
-| Seen once in the last 30 days.
+| Seen once in the last 30 days, on 29 Sep, with the same error.
 | To read the output of the last crash, run
 | ```
 | kubectl logs deploy/sync -c app -n shop --previous
 | ```
 09:28:00 healthy for 3m0s
-✅ sync in shop (prod-eu-1) is healthy again. It was failing for 12 minutes and recovered on its own. Seen once in the last 30 days.
+✅ sync in shop (prod-eu-1) is healthy again. It was failing for 12 minutes and recovered on its own. Seen once in the last 30 days, on 29 Sep, with the same error.
 ✅ sync in shop (prod-eu-1) is healthy again.
 | ✅ **sync** in **shop** (**prod-eu-1**) is healthy again.
 | It was failing for 12 minutes and recovered on its own.
-| Seen once in the last 30 days.
+| Seen once in the last 30 days, on 29 Sep, with the same error.
 09:58:00 fix confirmed
 ✅ Fix confirmed: healthy for 30 minutes.
 ✅ Fix confirmed: healthy for 30 minutes.

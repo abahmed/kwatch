@@ -33,6 +33,18 @@ type workerVectors struct {
 			InstancePub   string `json:"instance_pub"`
 		} `json:"binding"`
 	} `json:"lease"`
+	LeaseFreeEnds struct {
+		Token    string `json:"token"`
+		Exp      int64  `json:"exp"`
+		FreeEnds int64  `json:"free_ends"`
+	} `json:"lease_free_ends"`
+	Refusal struct {
+		Token       string  `json:"token"`
+		LID         string  `json:"lid"`
+		ClusterUUID string  `json:"cluster_uuid"`
+		Nonce       string  `json:"nonce"`
+		Verdict     Verdict `json:"verdict"`
+	} `json:"refusal"`
 }
 
 // interopFixture is the verifier, clock and binding the subtests share.
@@ -77,6 +89,34 @@ func TestWorkerInterop(t *testing.T) {
 	t.Run("grace and expiry", f.checkGraceAndExpiry)
 	t.Run("wrong binding", f.checkWrongBinding)
 	t.Run("evaluate", f.checkEvaluate)
+	t.Run("free ends", f.checkFreeEnds)
+	t.Run("refusal", f.checkRefusal)
+}
+
+func (f interopFixture) checkFreeEnds(t *testing.T) {
+	vec := f.vec.LeaseFreeEnds
+	lease, err := f.v.VerifyLease(vec.Token, f.want, f.now)
+	if err != nil || lease.Exp != vec.Exp ||
+		lease.FreeEnds != vec.FreeEnds {
+		t.Fatalf("lease = %+v, err = %v", lease, err)
+	}
+	lease, err = f.v.VerifyLease(f.vec.Lease.Token, f.want, f.now)
+	if err != nil || lease.FreeEnds != 0 {
+		t.Fatalf("no claim must read as no date: %+v, %v", lease, err)
+	}
+}
+
+func (f interopFixture) checkRefusal(t *testing.T) {
+	vec := f.vec.Refusal
+	got, err := f.v.VerifyRefusal(
+		vec.Token, vec.LID, vec.ClusterUUID, vec.Nonce)
+	if err != nil || got != vec.Verdict {
+		t.Fatalf("verdict = %q, err = %v", got, err)
+	}
+	if _, err := f.v.VerifyRefusal(
+		vec.Token, vec.LID, vec.ClusterUUID, "another"); err == nil {
+		t.Fatal("a refusal for another request was accepted")
+	}
 }
 
 func (f interopFixture) checkKey(t *testing.T) {
@@ -112,11 +152,11 @@ func (f interopFixture) checkLease(t *testing.T) {
 		lease.SrvTime != vec.Now || lease.Plan != PlanPro {
 		t.Errorf("lease fields mismatch: %+v", lease)
 	}
-	// The Worker issues 3 day leases (7 before); either must fit the
-	// client's grace so a cluster is never offline beyond ttl+Grace.
+	// While kwatch is free a lease runs to the end of the license, at
+	// most 90 days.
 	ttl := time.Duration(lease.Exp-lease.Iat) * time.Second
-	if ttl < 24*time.Hour || ttl > 7*24*time.Hour {
-		t.Errorf("lease ttl %v is outside 1d..7d", ttl)
+	if ttl < 24*time.Hour || ttl > 90*24*time.Hour {
+		t.Errorf("lease ttl %v is outside 1d..90d", ttl)
 	}
 	if lease.LicExp != vec.Key.Exp {
 		t.Errorf("lic_exp mismatch")

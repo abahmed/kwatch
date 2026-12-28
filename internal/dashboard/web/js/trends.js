@@ -166,7 +166,7 @@
   /* KW.weekCard: the week's chart, its key and its table; the totals
      are in the numbers above it (ovinsights.js). */
   KW.weekCard = function (days, t) {
-    var c = V.card("Day by day", "Issues opened and resolved each day.", true);
+    var c = V.card("Day by day", "All issues opened and resolved each day, including ones that settled before alerting.", true);
     // Untold openings (settled on their own) are in opened, never in
     // paged; a day without its own count takes the trends' for that date.
     var opened = 0, resolved = 0, untold = 0, byDate = {};

@@ -18,6 +18,10 @@ func TestReleaseTrustedKeys(t *testing.T) {
 		t.Fatal("trustedKeys is empty: a release would verify no " +
 			"license; add the production key to internal/license/keys.go")
 	}
+	if n := len(backupKey); n != 0 && n != ed25519.PublicKeySize {
+		t.Fatalf("the backup key has %d bytes; leave it empty or set %d",
+			n, ed25519.PublicKeySize)
+	}
 	for kid, key := range trustedKeys {
 		if kid == "" || len(key) != ed25519.PublicKeySize {
 			t.Fatalf("trusted key %q is not a %d byte ed25519 key",

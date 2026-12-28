@@ -2,7 +2,7 @@
 🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes. Kubernetes says "…rpc error: code = ResourceExhausted desc = maximum number of volumes (250) in the account is reached".
 Related alerts: 1 volume alert
 To see why the volume claim is not usable, run kubectl describe pvc orders-db -n data
-🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes. Kubernetes says "…rpc error: code = ResourceExhausted desc = maximum number of volumes (250) in the…".
+🟠 Volume claim orders-db in data (prod-eu-1) has been waiting for a volume for two minutes. It reports "maximum number of volumes (250) in the account is reached".
 | 🟠 Volume claim **orders-db** in **data** (**prod-eu-1**) has been waiting for a volume for two minutes.
 | Kubernetes says
 | ```

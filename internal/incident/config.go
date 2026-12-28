@@ -59,25 +59,10 @@ type Config struct {
 	// incident, so two unnamed clusters paging one account never share
 	// a key. Empty keeps the key of the root and mode alone.
 	AlertIdentity string
-	// NoFlapping turns flapping off: an incident that fails and recovers
-	// again and again stays an ordinary open incident.
-	NoFlapping bool
-	// NoPaging turns paging rules off: no incident reaches the page
-	// tier, so the loudest message is a notification.
-	NoPaging bool
 	// NonProduction marks a cluster that is not production: nothing in
 	// it pages, so the loudest message is a notification, and the
 	// reason says so (levelNonProd).
 	NonProduction bool
-	// NoReminders turns off the reminders an open incident repeats.
-	NoReminders bool
-	// NoHandover turns off the hand-over of a restored incident whose
-	// failures another incident took over.
-	NoHandover bool
-	// NoJournalDetail keeps the journal to what every edition reads:
-	// no break snapshots and no linked changes, which only Pro change
-	// correlation and the dashboard show.
-	NoJournalDetail bool
 	// IDNonce is the nonce new incident IDs carry, 4 hex characters.
 	// Empty draws a random one. Restore adopts the nonce of the newest
 	// restored ID, so the nonce lives as long as the store's incidents:
@@ -196,5 +181,5 @@ func returnedSoon(p *Incident, now time.Time) bool {
 
 // flaps reports whether cycles recoveries make an incident flapping.
 func (m *Manager) flaps(cycles int) bool {
-	return !m.cfg.NoFlapping && cycles >= m.cfg.FlapCycles
+	return cycles >= m.cfg.FlapCycles
 }

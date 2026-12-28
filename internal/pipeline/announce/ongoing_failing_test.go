@@ -171,14 +171,6 @@ func TestStillFailingLeavesOutQuietIncidents(t *testing.T) {
 	}
 	assert.Equal(t, []string{"due"}, ids)
 
-	off := incident.NewManager(incident.Config{NoReminders: true}, nil)
-	off.Restore([]incident.Record{failingRecord("due", 3)}, foldNow)
-	c.env.Incidents = off
-	assert.Empty(t, c.failingProblems(foldNow.Add(time.Hour)),
-		"reminders off")
-	c.noteFailing(foldNow.Add(time.Hour))
-	assert.True(t, c.NextFailing().IsZero(), "nothing to wait for")
-
 	c.env.Incidents = incident.NewManager(incident.Config{}, nil)
 	c.env.Incidents.Restore([]incident.Record{failingRecord("due", 3)},
 		foldNow)

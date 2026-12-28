@@ -95,6 +95,11 @@ func (d *diskIncidents) LoadIncidents() ([]incident.Record, error) {
 // only new or changed records and deletes dropped ones. A resolved
 // record expires resolvedHistory after it resolved.
 func (d *diskIncidents) SaveIncidents(records []incident.Record) error {
+	limit := maxSaidBytes
+	if d.store.Stats().OverCap {
+		limit = 0
+	}
+	records = boundSaid(records, limit)
 	items := make(map[string]storage.Item[incident.Record], len(records))
 	for _, record := range records {
 		items[record.ID] = storage.Item[incident.Record]{

@@ -1,0 +1,12 @@
+10:02:50 settled
+🟠 api in shop (prod-eu-1) can't reach service db: deployment db-admin (created 10:01 UTC) gets part of its calls. The pods of db-admin match the selector of service db: give them other labels, or narrow the selector. It fails with "wget: can't connect to remote host (10.96.0.9): Connection refused". Service api can't serve traffic. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 api in shop (prod-eu-1) can't reach service db: deployment db-admin (created 10:01 UTC) gets part of its calls.
+| 🟠 **api** in **shop** (**prod-eu-1**) can't reach service db: deployment **db-admin** (created 10:01 UTC) gets part of its calls.
+| The pods of **db-admin** match the selector of service db: give them other labels, or narrow the selector.
+| It fails with `wget: can't connect to remote host (10.96.0.9): Connection refused`.
+| Service **api** can't serve traffic.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

@@ -38,7 +38,7 @@ func (r *moveRig) conflict() {
 func TestManagerMoveTakesTheLicenseAndAdoptsTheLease(t *testing.T) {
 	r := newMoveRig(t)
 	r.conflict()
-	if st := r.m.Status(); st.State != StateConflict {
+	if st := r.m.Status(); st.State != StateRefused {
 		t.Fatalf("before: %+v", st)
 	}
 	ctx := context.Background()
@@ -114,7 +114,7 @@ func TestManagerMoveReportsServerRefusals(t *testing.T) {
 			if len(r.outs) != 1 || r.outs[0] != tt.want {
 				t.Fatalf("outcomes = %+v, want %+v", r.outs, tt.want)
 			}
-			if st := r.m.Status(); st.State != StateConflict {
+			if st := r.m.Status(); st.State != StateRefused {
 				t.Fatalf("a refused move changed the state: %+v", st)
 			}
 		})

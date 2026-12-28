@@ -9,7 +9,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
-	"github.com/abahmed/kwatch/internal/rootcause"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
@@ -30,21 +29,6 @@ func TestProblemTitleIsTheLeadOfTheAnnouncement(t *testing.T) {
 	}
 	p.Members = nil
 	assert.Empty(t, w.ProblemTitle(p, nil, revisionNow))
-}
-
-// The Community title says what fails and never names the cause's
-// object; that, as a category, is for the message.
-func TestProblemTitleOfCommunityNamesNoCause(t *testing.T) {
-	p := crashIncident()
-	p.Cause = &rootcause.CauseRecord{Summary: "ConfigMap settings changed",
-		Root: inventory.CoreID("configmap", "shop", "settings"),
-		Rule: "configmap-missing-or-changed"}
-	w := Writer{Community: true}
-
-	got := w.ProblemTitle(p, nil, revisionNow)
-
-	assert.NotEmpty(t, got)
-	assert.NotContains(t, got, "settings")
 }
 
 // A long lead is clipped on a word, within the bound.

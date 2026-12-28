@@ -57,7 +57,7 @@ func (s *startupManager) sentence() string {
 	return startupSentence(startupFacts{
 		version: s.currentVersion, restartReason: s.restartReason,
 		now: s.now(), downtime: s.downtime, stateReset: s.stateReset,
-		gapReport: s.gapReport, hideProHints: s.hideProHints,
+		gapReport: s.gapReport,
 	})
 }
 
@@ -75,8 +75,6 @@ type startupFacts struct {
 	stateReset bool
 	// gapReport leaves the gap to the gap report sent after the sync.
 	gapReport bool
-	// hideProHints drops the Pro sentence after the gap.
-	hideProHints bool
 }
 
 // startupSentence writes the startup message.
@@ -109,23 +107,14 @@ func startupSentence(f startupFacts) string {
 	return marker + " " + text + "."
 }
 
-// proGapHint follows the gap sentence in Community.
-const proGapHint = " Pro adds a gap report: what changed and what " +
-	"crashed meanwhile. Free during early access"
-
-// gapClause says the gap went unreported and, unless hints are hidden,
-// what Pro adds.
+// gapClause says the gap went unreported.
 func gapClause(f startupFacts) string {
 	start, end := pipeline.Gap{
 		Start: f.now.Add(-f.downtime), End: f.now,
 	}.Times()
-	clause := fmt.Sprintf("; nothing was monitored from %s to %s UTC "+
+	return fmt.Sprintf("; nothing was monitored from %s to %s UTC "+
 		"(%s), so anything that broke then went unreported",
 		start, end, format.Duration(f.downtime.Round(time.Minute)))
-	if !f.hideProHints {
-		clause += "." + proGapHint
-	}
-	return clause
 }
 
 func humanRestartReason(reason string) string {

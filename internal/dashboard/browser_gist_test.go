@@ -17,7 +17,7 @@ func browserGistCause() *rootcause.CauseRecord {
 		"connection fails and the pods restart again and again"}
 }
 
-// A row shows one muted line of why under the title, cut to one line
+// A row shows what is wrong under the title, cut to two lines
 // with "…" at every width: the list's why (the issue page's Why?
 // answer), never the internal cause text the cause record carries
 // (inc-003 has one, browserGistCause, and no plain why).
@@ -41,10 +41,9 @@ func TestBrowserIssuesCauseSecondLine(t *testing.T) {
 		  const lines = Math.round(g.clientHeight /
 		    parseFloat(cs.lineHeight));
 		  return g.textContent.slice(0, 25) + "|" + lines + "|" +
-		    (g.scrollWidth > g.clientWidth) + "|" +
 		    rows[1].textContent.includes("cannot reach");
 		})()`)
-		if want := "The api pods cannot reach|1|true|false"; got != want {
+		if want := "The api pods cannot reach|2|false"; got != want {
 			t.Errorf("%dpx: %q, want %q", px, got, want)
 		}
 		done()

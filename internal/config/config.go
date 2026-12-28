@@ -9,13 +9,14 @@ type Config struct {
 	// App general configuration
 	App App `yaml:"app"`
 
-	// Telemetry configures the minimal adoption heartbeat.
+	// Telemetry is no longer used: kwatch sends no usage stats. It stays
+	// so existing configuration files load.
 	Telemetry Telemetry `yaml:"telemetry"`
 
 	// RootCause tunes how causes are named.
 	RootCause RootCause `yaml:"rootcause"`
 
-	// License holds the kwatch Pro license key.
+	// License holds the kwatch license key.
 	License License `yaml:"license"`
 
 	// ClusterCheckins is deprecated and ignored: kwatch no longer sends
@@ -39,15 +40,15 @@ type Config struct {
 	// State tunes retention and the size cap of the state file.
 	State StateConfig `yaml:"state"`
 
-	// Dashboard configures the read-only incident dashboard API. Pro only,
-	// off by default.
+	// Dashboard configures the read-only incident dashboard API, off by
+	// default.
 	Dashboard Dashboard `yaml:"dashboard"`
 
-	// Alertmanager configures the Alertmanager receiver. Pro only, off
-	// by default.
+	// Alertmanager configures the Alertmanager receiver, off by
+	// default.
 	Alertmanager Alertmanager `yaml:"alertmanager"`
 
-	// Observability: metrics and log backends for evidence. Pro only.
+	// Observability: metrics and log backends for evidence.
 	Observability Observability `yaml:"observability"`
 	// Maintenance names the annotations that mark deliberate maintenance.
 	// Incidents whose objects are under maintenance are not delivered.
@@ -147,9 +148,9 @@ type Config struct {
 
 	// Watch turns optional watched resources on or off.
 	Watch WatchConfig `yaml:"watch"`
-	// Redact tunes secret redaction; it is on in every edition.
+	// Redact tunes secret redaction; it is on always.
 	Redact RedactConfig `yaml:"redact"`
-	// Investigation tunes what Pro reads to gather evidence.
+	// Investigation tunes what kwatch reads to gather evidence.
 	Investigation InvestigationConfig `yaml:"investigation"`
 
 	// Runtime is the defensive snapshot of derived configuration used by
@@ -169,13 +170,9 @@ type Config struct {
 	fileWarnings []string
 }
 
-// Telemetry configures the minimal adoption heartbeat. It is enabled
-// for official builds by default and can be disabled by the operator.
-// Telemetry is the weekly adoption heartbeat: a per-cluster UUID and the
-// kwatch version, nothing else. On by default, and announced at startup with
-// the endpoint and effective setting without exposing the payload.
+// Telemetry is accepted and ignored (removedOptionWarnings).
 type Telemetry struct {
-	Enabled bool `yaml:"enabled"`
+	Enabled *bool `yaml:"enabled,omitempty"`
 }
 
 // RootCause tunes how kwatch names a cause.
@@ -185,11 +182,11 @@ type RootCause struct {
 	LogLines bool `yaml:"logLines"`
 }
 
-// License configures the kwatch Pro license. The key is a credential:
+// License configures the kwatch license. The key is a credential:
 // reference it with ${ENV} or ${file:/path}, or set KWATCH_LICENSE_KEY,
 // which wins over this file. It is never logged.
 type License struct {
-	// Key is the license key. Empty runs the Community edition.
+	// Key is the license key. Without one kwatch does not watch the cluster.
 	Key string `yaml:"key"`
 	// Endpoint is the license server. It exists for testing only.
 	Endpoint string `yaml:"endpoint"`
@@ -224,21 +221,18 @@ type App struct {
 	// certificates used in outbound HTTP calls.
 	CABundlePath string `yaml:"caBundlePath"`
 
-	// HideProHints removes the one-line Pro note or teaser from
-	// Community messages and the startup count of Pro findings. /status
-	// still counts them. Default false.
-	HideProHints bool `yaml:"hideProHints"`
+	// HideProHints is no longer used. It stays so existing configuration
+	// files load.
+	HideProHints *bool `yaml:"hideProHints,omitempty"`
 
 	// DisableSelfAlerts stops the messages kwatch sends about itself
 	// when one of its own parts stays degraded (kubelet reads, pod
 	// logs, alert delivery, ...). Default false: they are sent.
 	DisableSelfAlerts bool `yaml:"disableSelfAlerts"`
 
-	// CommunityProvider names the alert provider the Community edition
-	// keeps when more than one is configured (it runs one). Empty keeps
-	// the first by name; a name that is not configured is warned about
-	// and falls back the same way. Pro runs every provider.
-	CommunityProvider string `yaml:"communityProvider"`
+	// CommunityProvider is no longer used: every configured provider gets
+	// the alerts. It stays so existing configuration files load.
+	CommunityProvider *string `yaml:"communityProvider,omitempty"`
 
 	// Environment says what the cluster is for: "production" (the
 	// default, also when empty) or "non-production", which caps every
@@ -303,8 +297,8 @@ type HealthCheck struct {
 	MetricsToken string `yaml:"metricsToken"`
 }
 
-// Dashboard configures the read-only incident dashboard API. It is Pro
-// only and off by default. The dashboard runs on its own listener, never
+// Dashboard configures the read-only incident dashboard API. It is
+// off by default. The dashboard runs on its own listener, never
 // on the health port.
 type Dashboard struct {
 	// Enabled serves the read-only dashboard API on a separate listener.
@@ -338,7 +332,7 @@ type Dashboard struct {
 	// "How to get the password": where people of this cluster find the
 	// password. Shown as text, never HTML. At most 500 characters.
 	SignInHelp string `yaml:"signInHelp"`
-	// Auth is single sign-on beside the password (Pro, off by default).
+	// Auth is single sign-on beside the password (off by default).
 	Auth DashboardAuth `yaml:"auth"`
 }
 

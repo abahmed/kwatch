@@ -12,11 +12,11 @@ func gapStartup(gapReport bool) *startupManager {
 	return &startupManager{
 		shouldNotify: true, currentVersion: "v1.2.0",
 		downtime: time.Hour, gapEnd: now, gapReport: gapReport,
-		hideProHints: true, now: func() time.Time { return now },
+		now: func() time.Time { return now },
 	}
 }
 
-func TestStartupManagerCommunityGapKeepsTodaysMessage(t *testing.T) {
+func TestStartupManagerGapWithoutAReportIsInTheMessage(t *testing.T) {
 	s := gapStartup(false)
 
 	msg, ok := s.StartupMessage()
@@ -26,10 +26,10 @@ func TestStartupManagerCommunityGapKeepsTodaysMessage(t *testing.T) {
 	assert.Equal(t, "🟠 kwatch v1.2.0 started; nothing was monitored "+
 		"from 11:00 to 12:00 UTC (1h), so anything that broke then went "+
 		"unreported.", msg)
-	assert.False(t, gapOK, "Community sends no gap report")
+	assert.False(t, gapOK, "no gap report")
 }
 
-func TestStartupManagerProGapWaitsForTheReport(t *testing.T) {
+func TestStartupManagerGapWaitsForTheReport(t *testing.T) {
 	s := gapStartup(true)
 
 	_, ok := s.StartupMessage()

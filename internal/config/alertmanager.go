@@ -9,7 +9,7 @@ import (
 
 // Alertmanager configures the Alertmanager receiver: a listener of its
 // own that takes the standard Alertmanager webhook and adds each alert
-// as evidence to the incident of the workload it names. Pro only and off
+// as evidence to the incident of the workload it names. Off
 // by default.
 type Alertmanager struct {
 	// Enabled starts the receiver on its own listener. By default, this

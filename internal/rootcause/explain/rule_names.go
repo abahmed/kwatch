@@ -29,6 +29,9 @@ const (
 	// workload loaded, since which it turns its callers away.
 	RuleCalledServiceSilent        = "called-service-silent"
 	RuleCalledServiceConfigRejects = "called-service-config-rejects"
+	// RuleCalledServiceJoined blames a new workload that a Service it was
+	// not made for selects too, since when calls to it are refused.
+	RuleCalledServiceJoined = "called-service-joined"
 	// RuleDisruptedOnPurpose blames a tool that breaks pods on purpose.
 	RuleDisruptedOnPurpose = "disrupted-on-purpose"
 	// RuleExternalEndpointStopped blames an endpoint that one workload had

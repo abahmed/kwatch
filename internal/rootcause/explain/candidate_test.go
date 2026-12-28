@@ -40,7 +40,7 @@ func TestCandidateSummariesFollowPrunedEffects(t *testing.T) {
 	f.fail(kube.Scheduler, "Unavailable.Scheduler", failingH, 1, "")
 	pod := f.workload("shop", "api", 1)[0]
 	f.observe(pod, map[string]inventory.Value{
-		kube.AttrScheduled: inventory.Text("False")})
+		kube.ConditionKey("PodScheduled"): inventory.Text("False")})
 	f.fail(pod, "Pending", degradedH, 2, "")
 	deployment := inventory.CoreID(kube.KindDeployment, "shop", "api")
 	f.fail(deployment, detection.ModeUnavailable, degradedH, 2, "")

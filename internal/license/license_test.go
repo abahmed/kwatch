@@ -253,15 +253,17 @@ func TestMaskLID(t *testing.T) {
 	}
 }
 
-func TestProEnabled(t *testing.T) {
-	for _, s := range []State{StateCommunity, StateInvalid, StatePending,
-		StateExpired, StateRevoked, StateConflict} {
-		if s.ProEnabled() {
-			t.Errorf("%s must not enable Pro", s)
+func TestWatching(t *testing.T) {
+	for _, s := range []State{StateNoKey, StateInvalid, StatePending,
+		StateExpired, StateRefused} {
+		if s.Watching() {
+			t.Errorf("%s must not watch", s)
 		}
 	}
-	if !StateActive.ProEnabled() || !StateGrace.ProEnabled() {
-		t.Error("active and grace must enable Pro")
+	for _, s := range []State{StateActive, StateGrace, StateEnding} {
+		if !s.Watching() {
+			t.Errorf("%s must watch", s)
+		}
 	}
 }
 

@@ -16,6 +16,10 @@ const (
 	// AttrRunsSinceSuccess counts the scheduled runs from the last
 	// successful run (or creation) up to the last scheduled run.
 	AttrRunsSinceSuccess = "runs.since.success"
+	// AttrFirstUnsuccessfulRun is the first scheduled time after the
+	// last success (or creation), once it has passed: until then
+	// nothing had failed.
+	AttrFirstUnsuccessfulRun = "runs.first.unsuccessful"
 )
 
 // maxCountedRuns bounds the schedule walk; a count this high already
@@ -29,21 +33,26 @@ func cronJobRuns(cron *batchv1.CronJob, attrs map[string]inventory.Value) {
 	}
 	attrs[AttrConcurrencyPolicy] = inventory.Text(string(policy))
 	scheduleText(cron, attrs)
-	if runs, ok := runsSinceSuccess(cron); ok {
+	runs, first, ok := runsSinceSuccess(cron)
+	if ok {
 		attrs[AttrRunsSinceSuccess] = inventory.Number(float64(runs))
+	}
+	if runs > 0 {
+		attrs[AttrFirstUnsuccessfulRun] = inventory.Time(first)
 	}
 }
 
 // runsSinceSuccess counts the schedule times after the last success (or
-// creation) up to and including the last scheduled run.
-func runsSinceSuccess(cron *batchv1.CronJob) (int, bool) {
+// creation) up to and including the last scheduled run, and returns the
+// first of them.
+func runsSinceSuccess(cron *batchv1.CronJob) (int, time.Time, bool) {
 	last := cron.Status.LastScheduleTime
 	if last == nil {
-		return 0, false
+		return 0, time.Time{}, false
 	}
 	schedule, err := robfig.ParseStandard(cron.Spec.Schedule)
 	if err != nil {
-		return 0, false
+		return 0, time.Time{}, false
 	}
 	from := cron.CreationTimestamp.Time
 	if success := cron.Status.LastSuccessfulTime; success != nil {
@@ -54,10 +63,10 @@ func runsSinceSuccess(cron *batchv1.CronJob) (int, bool) {
 			from = from.In(location)
 		}
 	}
-	runs := 0
-	for at := schedule.Next(from); !at.After(last.Time) &&
+	runs, first := 0, schedule.Next(from)
+	for at := first; !at.After(last.Time) &&
 		runs < maxCountedRuns; at = schedule.Next(at) {
 		runs++
 	}
-	return runs, true
+	return runs, first, true
 }

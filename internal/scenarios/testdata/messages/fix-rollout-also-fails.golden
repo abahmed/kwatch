@@ -14,7 +14,3 @@
 | ```
 | kubectl logs deploy/orders -c app -n shop --previous
 | ```
-10:34:00 fix attempt still failing
-🟠 orders in shop (prod-eu-1) is still failing 10 minutes after rollout 5.
-🟠 orders in shop (prod-eu-1) is still failing 10 minutes after rollout 5.
-| 🟠 **orders** in **shop** (**prod-eu-1**) is still failing 10 minutes after rollout 5.

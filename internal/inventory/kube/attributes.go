@@ -18,8 +18,6 @@ const (
 	AttrDeletionTime     = "deletion.timestamp"
 	AttrTerminationGrace = "termination.grace.seconds"
 	AttrQoS              = "qos"
-	AttrScheduled        = "scheduled"
-	AttrScheduledReason  = "scheduled.reason"
 	AttrStartTime        = "start.time"
 	// AttrCompletionTime is when a Job finished all its pods, and
 	// AttrActiveDeadline is its spec.activeDeadlineSeconds.

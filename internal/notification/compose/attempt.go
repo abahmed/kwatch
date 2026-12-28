@@ -35,22 +35,39 @@ func watchedWorkload(f caseFacts, change inventory.Change) string {
 	return " " + placedName(subject)
 }
 
-// stillFailingSentences say, once, that the fix attempt did not end the
-// incident: "service-b in shop is still failing 10 minutes after rollout
-// 15." The subject comes first, so the Short names it.
-func stillFailingSentences(f caseFacts) []sentence {
+// attemptWords name the change with who made it: "rollout 15 (alice)",
+// or, when it put back an earlier version, "the rollback (rollout 15,
+// alice)".
+func attemptWords(
+	f caseFacts, change inventory.Change, actor string,
+) string {
+	if !f.p.RolledBack(change) {
+		return attemptName(change) + byWho(actor)
+	}
+	var parts []string
+	if change.Revision != "" {
+		parts = append(parts, "rollout "+change.Revision)
+	}
+	if who := person(actor); who != "" {
+		parts = append(parts, who)
+	}
+	if len(parts) == 0 {
+		return "the rollback"
+	}
+	return "the rollback (" + strings.Join(parts, ", ") + ")"
+}
+
+// attemptFailedSentences say, in a reminder, that the latest fix attempt
+// did not end the incident: "It did not recover after rollout 15 (alice) on
+// 2 Jan."
+func attemptFailedSentences(f caseFacts) []sentence {
 	change := f.p.Attempt
-	if change == nil {
+	if change == nil || !f.p.AttemptFailed() {
 		return nil
 	}
-	subject := leadSubject(f)
-	if zeroID(subject) {
-		subject = change.Entity
-	}
-	return []sentence{{part: partLead, text: capitalName(subject,
-		f.leadName(subject)+" is still failing "+
-			minutesWords(f.now.Sub(change.At))+" after "+
-			attemptName(*change)+".")}}
+	return []sentence{{part: partHistory, text: "It did not recover after " +
+		attemptWords(f, *change, change.Actor) + " on " +
+		change.At.UTC().Format("2 Jan") + "."}}
 }
 
 // attemptStarted is the news of a change: "Rollout 15 of service-b
@@ -87,19 +104,24 @@ func byWho(actor string) string {
 	return ""
 }
 
-// fixedByPhrase is how a resolve credits the change that came before
-// the recovery, when the thread already reported it as an attempt:
-// "Fixed by rollout 15 (alice) after 18 minutes".
-func fixedByPhrase(f caseFacts) string {
+// recoveredAfterPhrase is how a resolve names the change that came before
+// the recovery, when the incident recorded it as an attempt: "Recovered
+// 18 minutes after rollout 15 (alice)". It states the order of the two,
+// not that one caused the other.
+func recoveredAfterPhrase(f caseFacts) string {
 	if f.fix == nil || f.p.Attempt == nil {
 		return ""
 	}
+	text := "Recovered "
 	after := f.p.RecoveredAt().Sub(f.fix.At)
-	text := "Fixed by " + attemptName(*f.fix) + byWho(f.fix.Actor)
 	if after >= time.Minute {
-		text += " after " + minutesWords(after)
+		span := minutesWords(after)
+		if after >= time.Hour {
+			span = humanDuration(after)
+		}
+		text += span + " "
 	}
-	return strings.TrimSpace(text)
+	return text + "after " + attemptWords(f, *f.fix, f.fix.Actor)
 }
 
 // minutesWords writes a span in digits, as the thread's times are

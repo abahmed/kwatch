@@ -74,6 +74,7 @@ func TestPickPodStepNamesTheControllerRef(t *testing.T) {
 		Text: "kubectl reads only one of service-a's pods; to read another, " +
 			"find it in this list and use its name in place of deploy/service-a",
 		Command: pickServiceA,
+		Note:    true,
 	}}, steps)
 }
 

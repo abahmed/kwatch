@@ -18,7 +18,7 @@ import (
 
 func mcpServer(on bool, items ...incident.Incident) *Server {
 	s := NewServer(Options{Token: testToken, Password: testPassword,
-		Edition: "Pro", MCP: on},
+		MCP: on},
 		clock.Func(func() time.Time { return testEpoch }))
 	s.SetIncidents(&fakeIncidents{items: items})
 	s.SetStatus(func() status.Report { return status.Report{At: testEpoch} })
@@ -93,6 +93,6 @@ func TestDetailCarriesTheRecurrence(t *testing.T) {
 
 	assert.Contains(t, body, `"count30d":1`)
 	assert.Contains(t, body, `rollback to revision 13`)
-	assert.Contains(t, body, "Seen once in the last 30 days. Last fixed "+
-		"by alice, rollback to revision 13 (2d ago).")
+	assert.Contains(t, body, "Seen once in the last 30 days. Last "+
+		"recovered after a rollback to revision 13 by alice (2d ago).")
 }

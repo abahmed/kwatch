@@ -151,7 +151,7 @@ var addressKeyMarkers = []string{"host", "url", "uri", "addr", "port",
 // scoreErrorClass reads what the failures' errors say they are and asks
 // whether the candidate is the kind of object that causes that.
 func scoreErrorClass(v *view, c *candidate) outcome {
-	if dnsConfigCause(c) || ownSettingCause(c) {
+	if dnsConfigCause(c) || ownSettingCause(c) || joinedCause(c) {
 		return outcome{}
 	}
 	// A workload blamed for itself is read only when it is new: its

@@ -14,33 +14,44 @@ import (
 // probeLeadKinds are the probes probeLead words, in the order it looks
 // for them, with what a failing one does to the workload. A liveness
 // kill comes first: being restarted is worse than being out of traffic.
+// Its effect is claimed only when a restart for it is known.
 var probeLeadKinds = []struct{ reason, effect string }{
 	{reasons.LivenessProbeFailed, "keeps being restarted"},
 	{reasons.StartupProbeFailed, "can't finish starting"},
 	{reasons.ReadinessProbeFailed, "is not ready"},
 }
 
-// probeLead words a workload whose own health check fails when nothing
-// else explains it, plainly, as a junior reads it: "catalog in shop is
-// not ready: its readiness check (/readyz on port 8081) answers HTTP
-// 503" (it is taken out of traffic), "… keeps being restarted: its
-// liveness check fails (connection refused)" (Kubernetes restarts it),
-// or "… does not answer within 1s" for a check that timed out. When the
-// container's last run logged an error, it is added: "… after it failed
-// at start-up: ConnectException: Connection refused". The application's
-// own words on an error status are proof (probeLogSentences), which a
-// Community message leaves out. A probe of a port nothing listens on is
-// a cause of its own and keeps its own lead.
+// probeLead words a workload whose own health check fails when nothing else
+// explains it, plainly, as a junior reads it: "catalog in shop is not ready:
+// its readiness check (/readyz on port 8081) answers HTTP 503" (it is taken
+// out of traffic), "… keeps being restarted: its liveness check fails
+// (connection refused)" (Kubernetes restarts it), or "… does not answer
+// within 1s" for a check that timed out. When the container's last run logged
+// an error, it is added: "… after it failed at start-up: ConnectException:
+// Connection refused". The application's own words on an error status are
+// proof (probeLogSentences). A probe of a port nothing listens on is a cause
+// of its own and keeps its own lead.
 func probeLead(f caseFacts) (string, bool) {
 	m, kind, ok := probeLeadMember(f)
 	// A flapping incident keeps its own words (flappingState).
 	if !ok || f.p.State == incident.Flapping {
 		return "", false
 	}
-	return f.leadName(affectedWorkload(f)) + " " + kind.effect +
-		": its " + probeCheckWords[kind.reason] +
-		probeTarget(evidence(m, detection.EvidenceProbeCheck)) +
-		" " + probeAnswer(m) + startErrorClause(f, m), true
+	name := f.leadName(affectedWorkload(f))
+	target := probeTarget(evidence(m, detection.EvidenceProbeCheck))
+	check := "its " + probeCheckWords[kind.reason] + target
+	effect := kind.effect
+	if kind.reason == reasons.LivenessProbeFailed &&
+		evidence(m, detection.EvidenceLivenessRestarted) == "" {
+		// No restart is known, so none is claimed.
+		effect = "is failing its liveness check"
+		check = strings.Trim(target, " ()")
+		if check == "" {
+			check = "the check"
+		}
+	}
+	return name + " " + effect + ": " + check + " " + probeAnswer(m) +
+		startErrorClause(f, m), true
 }
 
 // probeLeadMember is the probe failure probeLead words, and its kind:

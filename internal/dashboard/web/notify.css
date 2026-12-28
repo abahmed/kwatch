@@ -38,6 +38,12 @@
 /* "Turn on alerts" and "No thanks" each stay on one line. */
 .ntf-ask-b > * { white-space: nowrap; }
 @media (max-width: 700px) {
-  .ntf-ask { margin: var(--space-3) var(--space-4) 0; }
-  .ntf-ask-b { margin-left: 0; }
+  .ntf-ask { margin: var(--space-3) var(--space-4) 0; flex-wrap: nowrap;
+    min-height: 56px; padding: 6px 12px; gap: 8px; }
+  .ntf-ask-t { flex: 1; min-width: 0; }
+  .ntf-ask-s, .ntf-long { display: none; }
+  .ntf-ask-b > * { min-height: 44px; }
+  .ntf-ask:has(.ntf-ask-n:not([hidden])) { flex-wrap: wrap; }
 }
+@media (min-width: 701px) { .ntf-short { display: none; } }
+.ntf-ask[hidden] { display: none; }

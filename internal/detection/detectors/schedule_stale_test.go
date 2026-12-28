@@ -49,6 +49,24 @@ func TestScheduleReportsAMonthlyCronJobThatStoppedSucceeding(t *testing.T) {
 	assert.True(t, f.Since.Equal(success))
 }
 
+// The job was well until the run after its last success: the finding
+// begins there, so an edit made in between comes before it.
+func TestScheduleStaleBeginsAtTheFirstUnsuccessfulRun(t *testing.T) {
+	m := newTestModel()
+	success, first := t0.Add(-4*time.Hour), t0.Add(-3*time.Hour)
+	cron := newID(kube.KindCronJob, "ns", "report")
+	put(m, cron, t0, map[string]inventory.Value{
+		kube.AttrRunsSinceSuccess:     inventory.Number(3),
+		kube.AttrLastSuccess:          inventory.Time(success),
+		kube.AttrFirstUnsuccessfulRun: inventory.Time(first),
+	})
+
+	eval := evaluate(Schedule{}, m, t0, cron, nil)
+
+	require.Len(t, eval.Findings, 1)
+	assert.True(t, eval.Findings[0].Since.Equal(first))
+}
+
 func TestScheduleIgnoresAFewSkippedRuns(t *testing.T) {
 	m := newTestModel()
 	cron := staleCron(m, t0.Add(-60*24*time.Hour), 2)

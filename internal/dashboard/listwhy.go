@@ -90,6 +90,14 @@ func mapTexts(lines []string, red func(string) string) []string {
 	return out
 }
 
+// rowWords fills the words of the list row item.
+func (s *Server) rowWords(v *incident.View, item *IncidentListItem) {
+	rev := item.Rev
+	item.Why = s.whyFor(v, item.ID, rev)
+	line := s.lineFor(v, item.ID, item.Why, rev)
+	item.Line, item.LogLine = line.text, line.log
+}
+
 // whyFor is the short why of the issue id whose list row has the
 // fingerprint rev: the cached one while nothing listWhy reads changed
 // (whyKey), else worked out again from the view's incident.
@@ -107,7 +115,7 @@ func (s *Server) whyFor(v *incident.View, id, rev string) string {
 	return text
 }
 
-// addLookWhys gives each Overview row the why its list row shows.
+// addLookWhys gives each Overview row the words its list row shows.
 func (s *Server) addLookWhys(v *incident.View, list []OverviewIssue) {
 	for i := range list {
 		p := v.Incident(list[i].ID)
@@ -116,5 +124,7 @@ func (s *Server) addLookWhys(v *incident.View, list []OverviewIssue) {
 		}
 		rev := listItem(*p, s.texts.redact).Rev
 		list[i].Why = s.whyFor(v, list[i].ID, rev)
+		line := s.lineFor(v, list[i].ID, list[i].Why, rev)
+		list[i].Line, list[i].LogLine = line.text, line.log
 	}
 }

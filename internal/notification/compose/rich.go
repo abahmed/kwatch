@@ -30,7 +30,11 @@ func docOf(
 			podSpans(sentences[0].text)...)}
 	doc := []notification.Block{headline}
 	for _, s := range sentences[1:] {
-		doc = append(doc, sentenceBlocks(s, msg.Steps)...)
+		blocks := sentenceBlocks(s, msg.Steps)
+		for i := range blocks {
+			blocks[i].Action = s.part == partAction || s.part == partPlace
+		}
+		doc = append(doc, blocks...)
 	}
 	return doc
 }
@@ -40,7 +44,7 @@ func docOf(
 func sentenceBlocks(
 	s sentence, steps []notification.Step,
 ) []notification.Block {
-	if s.part == partChecked || s.part == partHint {
+	if s.part == partChecked {
 		return []notification.Block{{Kind: notification.Small,
 			Spans: podSpans(s.text)}}
 	}

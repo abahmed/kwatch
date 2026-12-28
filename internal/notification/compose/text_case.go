@@ -38,5 +38,3 @@ func isAcronym(text string) bool {
 	second, _ := utf8.DecodeRuneInString(text[size:])
 	return size > 0 && unicode.IsUpper(first) && unicode.IsUpper(second)
 }
-
-// shape applies the edition to arranged sentences.

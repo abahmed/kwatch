@@ -81,7 +81,7 @@ func TestBrowserHealthShowsClusterNameAndNoNameNotice(t *testing.T) {
 	st["kwatch"].(map[string]any)["clusterName"] = map[string]any{
 		"name": "prod-eu-1", "source": "configured"}
 	page := seeSpot(t, st)
-	if !strings.Contains(page, "Cluster name: prod-eu-1 (configured)") {
+	if !strings.Contains(page, "Cluster nameprod-eu-1configured") {
 		t.Errorf("page lacks the cluster name line: %q", page)
 	}
 	if strings.Contains(page, "has no name") {
@@ -94,7 +94,7 @@ func TestBrowserHealthShowsClusterNameAndNoNameNotice(t *testing.T) {
 			"alerts and the dashboard say which cluster they are about."}
 	page = seeSpot(t, st)
 	for _, want := range []string{"This cluster has no name",
-		"Set app.clusterName in the chart's values, so alerts and " +
+		"Set app.clusterName, so alerts and " +
 			"this dashboard say which cluster they are about."} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
@@ -103,20 +103,20 @@ func TestBrowserHealthShowsClusterNameAndNoNameNotice(t *testing.T) {
 	if n := strings.Count(page, "This cluster has no name"); n != 1 {
 		t.Errorf("the page says the cluster has no name %d times", n)
 	}
-	if strings.Contains(page, "Cluster name:") {
+	if strings.Contains(page, "Cluster nameprod") {
 		t.Error("an unnamed cluster shows a name line")
 	}
 }
 
 // Every setup item follows one rule: "!" (is-todo) needs your action,
 // "…" (is-unknown) only while something is in progress. The heartbeat
-// set but not pinged yet is in progress; not set, failing or not in
-// this edition needs action; pinging is done.
+// set but not pinged yet is in progress; not set or failing
+// needs action; pinging is done.
 func TestBrowserSetupStatesFollowOneRule(t *testing.T) {
 	for _, c := range []struct{ state, want string }{
 		{"ok", "is-done"}, {"waiting", "is-unknown"},
 		{"not_configured", "is-todo"}, {"failing", "is-todo"},
-		{"pro_only", "is-todo"}, {"", "is-unknown"},
+		{"", "is-unknown"},
 	} {
 		st := spotStatus("", 0, 0)
 		if c.state != "" {

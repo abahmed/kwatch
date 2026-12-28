@@ -7,7 +7,7 @@ import (
 )
 
 // A staging cluster scaled to zero for more than a week starts with an
-// expired cached lease; the first sync gets a new one and Pro is back
+// expired cached lease; the first sync gets a new one and kwatch watches
 // before Start returns, with no operator action.
 func TestManagerReturnsToProAfterALongStop(t *testing.T) {
 	h := newHarness(t)

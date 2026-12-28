@@ -80,6 +80,9 @@ type Facts struct {
 	// ClaimQuota is the storage quota over the missing claim that caused
 	// the incident; nil otherwise.
 	ClaimQuota *ClaimQuota
+	// TestPod marks an incident whose root is a Pod labelled as a test
+	// (kube.TestPodLabel): the installer runs one to check the channel.
+	TestPod bool
 	// HeldBack is what held the incident back after people were told
 	// about it (a silence, maintenance, an acknowledgement), set on a
 	// resolve only; nil when nothing did.

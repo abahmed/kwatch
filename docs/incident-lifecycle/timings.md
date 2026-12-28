@@ -25,7 +25,7 @@ read the header there for how they relate.
 | `PageUnchangedFor` | 7d | a page with no news this long is lowered to Needs attention at its next reminder; a new or worse failure pages again |
 | `MaterialGap` | 10m | at most one material update per 10 minutes |
 | `CauseHold` | 30s | a cause new to the incident is news once it holds this long |
-| `FixWatch` | 10m | when to say a fix attempt did not work |
+| `FixWatch` | 10m | when to compare how it fails now with before a fix attempt |
 | `RecentWindow` | 30m | how far back "what changed" looks |
 | `DigestReportEvery` | 24h | at least one digest a day lists a periodic recurrence |
 | `DefaultRemember` | 7d | resolved incidents are kept this long ("3rd time this week") |

@@ -37,7 +37,7 @@ type InsightsResponse struct {
 	Quiet       *InsightQuiet     `json:"quiet,omitempty"`
 	// Days are the last week, day by day (insights_days.go).
 	Days []InsightDay `json:"days"`
-	// NoisyWeek is the "Noisiest this week" card (Pro, at most five
+	// NoisyWeek is the "Noisiest this week" card (at most five
 	// items, worst first; insights_noisy.go); absent when empty.
 	NoisyWeek []InsightNoisy `json:"noisyWeek,omitempty"`
 }
@@ -76,19 +76,20 @@ func activeIssue(p incident.Incident) bool {
 
 // insights computes the "This week" insights of items in zone.
 func (s *Server) insights(
-	items []incident.Incident, zone *time.Location,
+	items []incident.Incident, zone *time.Location, proven provenFunc,
 ) InsightsResponse {
 	if len(items) > maxInsightScan {
 		items = items[:maxInsightScan]
 	}
 	in := insightInput{items: items, now: s.now.Now(), zone: zone,
-		red: s.texts.redact, pro: s.pro()}
+		red: s.texts.redact}
 	if m := s.sources.model.Load(); m != nil {
 		in.model = *m
 	}
 	if t := s.sources.trail.Load(); t != nil {
 		in.trail = *t
 	}
+	in.proven = proven
 	out := buildInsights(in)
 	addOffline(out.Days, s.notWatching(), in.now, zone)
 	if out.Quiet != nil {
@@ -100,13 +101,13 @@ func (s *Server) insights(
 // insightInput is what the insights are computed from.
 type insightInput struct {
 	items []incident.Incident
-	now   time.Time
-	zone  *time.Location
-	red   func(string) string
-	model inventory.Reader
-	trail deliveryTrailSource
-	// pro is set on the Pro edition, the only one with the noisy card.
-	pro bool
+	// proven backs every "alerted" count (proven.go); nil proves all.
+	proven provenFunc
+	now    time.Time
+	zone   *time.Location
+	red    func(string) string
+	model  inventory.Reader
+	trail  deliveryTrailSource
 }
 
 // buildInsights computes every card; the quiet line is only set up
@@ -133,13 +134,11 @@ func buildInsights(in insightInput) InsightsResponse {
 		Undelivered: undelivered(in.items, in.trail, in.now, in.red),
 		Causes:      topCauses(in.items),
 		Namespaces:  namespaceMap(live),
-		Days:        insightDays(in.items, in.now, in.zone),
+		Days:        insightDays(in.items, in.now, in.zone, in.proven),
 	}
 	addWeekOpenings(&out.Namespaces, in.items, in.now, in.zone)
-	if in.pro {
-		out.NoisyWeek = noisiest(in.items, in.now, in.red,
-			incident.Incident.ServiceAtRisk)
-	}
+	out.NoisyWeek = noisiest(in.items, in.now, in.red,
+		incident.Incident.ServiceAtRisk, in.proven)
 	if len(live) == 0 {
 		out.Quiet = &InsightQuiet{}
 	}

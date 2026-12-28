@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -256,11 +257,33 @@ func (r LogReader) read(
 	fetchCtx, cancel := context.WithTimeout(ctx, logFetchBudget)
 	defer cancel()
 	tail, limit := lines, int64(logFetchBytes)
-	return r.Client.CoreV1().Pods(container.Namespace).GetLogs(
+	body, err := r.Client.CoreV1().Pods(container.Namespace).GetLogs(
 		pod, &corev1.PodLogOptions{
 			Container: name, Previous: previous,
 			TailLines: &tail, LimitBytes: &limit,
 		}).DoRaw(fetchCtx)
+	if err == nil && previous && logGone(body) {
+		return nil, apierrors.NewNotFound(
+			corev1.Resource("pods/log"), container.Name)
+	}
+	return body, err
+}
+
+// logGone reports a body that is only the kubelet saying it has no log:
+// it removes the log of every run but the last ended one, and then
+// answers a read of the removed one with a sentence, not an error.
+func logGone(body []byte) bool {
+	said := false
+	for _, line := range strings.Split(string(body), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if !IsRuntimeLogFailure(line) {
+			return false
+		}
+		said = true
+	}
+	return said
 }
 
 // lastBytes keeps at most the last n bytes of body, from the first

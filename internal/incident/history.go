@@ -67,6 +67,10 @@ type Occurrence struct {
 	FixBy       string `json:",omitempty"`
 	// Cure is the Recovery's; older records have none.
 	Cure *Cure `json:",omitempty"`
+	// Errors are hashes of the errors it left (past_error.go), Ended the
+	// change it recovered after (fix_undone.go); older records have none.
+	Errors []string `json:",omitempty"`
+	Ended  *EndedBy `json:",omitempty"`
 }
 
 // Triggers are the kinds of cause a recurrence can share.
@@ -138,6 +142,7 @@ func occurrenceOf(p *Incident) Occurrence {
 		Heard: p.sent.told, Trigger: TriggerOf(p.Cause),
 		Page:     pagedOccurrence(p),
 		Digested: p.DigestedAt,
+		Errors:   p.marks.Errors, Ended: endedBy(p),
 	}
 }
 
@@ -259,10 +264,17 @@ func scaleOnly(change inventory.Change) bool {
 // again (SystemChange). A pod that is created or deleted is the
 // failure going on or the pod being replaced, such as a crashing pod
 // someone deleted to restart it: the new pod runs, but nothing changed.
+// The mark a deletion leaves on a pod before it goes is the same.
 func notAFix(change inventory.Change) bool {
 	return scaleOnly(change) || SystemChange(change) ||
 		(change.Entity.Kind == kube.KindPod &&
-			(change.Created || change.Deleted))
+			(change.Created || change.Deleted || deletionMark(change)))
+}
+
+// deletionMark reports an edit that only marks a pod for deletion.
+func deletionMark(change inventory.Change) bool {
+	return len(change.Fields) == 1 &&
+		change.Fields[0].Path == "metadata.deletionTimestamp"
 }
 
 // fixByChanges names the fix from changes made after the incident

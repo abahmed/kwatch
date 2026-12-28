@@ -36,7 +36,8 @@ func changeSentences(f caseFacts) []sentence {
 		systemChange(*f.p.Cause.Change) || hasRevisionEdits(f) ||
 		causeRuleIs(f, heldVolumeRules...) ||
 		causeRuleIs(f, explain.RuleServiceTargetPortUnlistened) ||
-		causeRuleIs(f, explain.RuleNodeAgentAbsent,
+		causeRuleIs(f, explain.RuleCalledServiceJoined,
+			explain.RuleNodeAgentAbsent,
 			explain.RuleClaimSelectedNodeGone) ||
 		hasConfigVersion(f) ||
 		policyBlocksCall(f.p.Cause) {
@@ -287,6 +288,7 @@ func skipProof(f caseFacts, item rootcause.Proof, text string) bool {
 	// The change sentence already says what changed.
 	return (cause.Change != nil &&
 		strings.HasSuffix(text, "changed shortly before")) ||
-		(policyBlocksCall(cause) &&
+		((policyBlocksCall(cause) ||
+			cause.Rule == explain.RuleCalledServiceJoined) &&
 			strings.HasSuffix(text, "shortly before"))
 }

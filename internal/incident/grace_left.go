@@ -2,11 +2,11 @@ package incident
 
 import "time"
 
-// A restored incident whose findings came back inside the restore grace
-// and then all left recovered while kwatch watched: the grace holds
-// its state until the model is rebuilt, but the recovery is counted
-// from when it was seen, as it is without a restart, not from the end
-// of the grace.
+// An incident whose last failure left while its recovery could not be
+// decided yet, inside the restore grace or while kwatch cannot observe
+// the object, recovered while kwatch watched: the wait holds its state,
+// but the failure is counted to when it was last seen, as it is without
+// a wait, not to the end of the wait.
 
 // noteGraceLeft records now as when the last failing member left p,
 // when that happens inside the restore grace and is no rewording of a
@@ -33,4 +33,29 @@ func (m *Manager) takeGraceLeft(p *Incident) time.Time {
 	at := m.graceLeft[p.ID]
 	delete(m.graceLeft, p.ID)
 	return at
+}
+
+// keepCleared remembers when the failure of p, now held for missing
+// data, was last seen: when it began recovering, else now, the first
+// tick after its last failure left.
+func (m *Manager) keepCleared(p *Incident, now time.Time) {
+	if _, kept := m.graceLeft[p.ID]; kept {
+		return
+	}
+	if p.State == Recovering && !p.RecoveringSince.IsZero() {
+		now = p.RecoveringSince
+	}
+	if m.graceLeft == nil {
+		m.graceLeft = map[string]time.Time{}
+	}
+	m.graceLeft[p.ID] = now
+}
+
+// endAtCleared ends the failure of p, which is resolving, when it was
+// last seen: the hold is over, so its start may say so.
+func (m *Manager) endAtCleared(p *Incident) {
+	at := m.takeGraceLeft(p)
+	if at.After(p.Opened) && at.Before(p.RecoveringSince) {
+		p.RecoveringSince = at
+	}
 }

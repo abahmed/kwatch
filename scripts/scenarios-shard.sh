@@ -7,9 +7,15 @@
 #                                  measure over many replays: without -race
 #                                  for the same reason
 #   robustness-1 to robustness-4   a quarter of the scenarios each
-#   long                           the slowest of the other tests
+#   rules                          the tests that read which rules fired:
+#                                  they share one replay of the library
+#   staging                        long clusters: the staging day, repeated
+#                                  restarts, and the generated scenarios
+#   long                           hours of a failure that goes on
 #   rest                           all tests no other shard runs, so a new
-#                                  test always runs somewhere
+#                                  test always runs somewhere. They share
+#                                  the replays of the committed scenarios,
+#                                  so splitting them would replay twice
 set -eu
 
 gates='TestScorecardGates'
@@ -17,8 +23,13 @@ weights='TestShakenWeightsRarelyChangeTheCause'
 robustness='TestDegradedInputsStayHonest|TestMetamorphic'
 robustness="$robustness|TestMissingEvidenceNeverStatesAWrongRoot"
 robustness="$robustness|TestScenarioRestoreParity"
-long='TestStillFailingStaysQuiet|TestRuleCoverageGaps'
-long="$long|TestMessageInvariants"
+rules='TestRuleCoverageGaps|TestRuleMetadata|TestRuleShadowingTable'
+rules="$rules|TestRuleSignatures"
+staging='TestStagingDay.*|TestStagingSlotsDependOnTheNameOnly'
+staging="$staging|TestStuckDeletionStaysQuietAcrossRestarts"
+staging="$staging|TestCompoundFailuresKeepTheirOwnCauses"
+staging="$staging|TestScenarioFixtures"
+long='TestStillFailingStaysQuiet'
 
 shard=${1:-}
 race=-race
@@ -37,15 +48,21 @@ robustness-[1-4])
 	export KWATCH_SCENARIO_SHARD
 	tests=$robustness
 	;;
+rules)
+	tests=$rules
+	;;
+staging)
+	tests=$staging
+	;;
 long)
 	tests=$long
 	;;
 rest)
 	option=-skip
-	tests="$gates|$weights|$robustness|$long"
+	tests="$gates|$weights|$robustness|$rules|$staging|$long"
 	;;
 *)
-	echo "usage: $0 gates|weights|robustness-1..4|long|rest" >&2
+	echo "usage: $0 gates|weights|robustness-1..4|rules|staging|long|rest" >&2
 	exit 2
 	;;
 esac

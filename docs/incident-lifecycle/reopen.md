@@ -278,4 +278,19 @@ row explains at least as well, is a re-rank, not news: the finding stays
 
 ---
 
+## What the next first message remembers
+
+A failure people were told of in the last 30 days says so in one line of its
+next first message (`Recurrence.Sentence` in `recurrence.go`): "Seen once in
+the last 30 days, on 12 Dec, with the same error. Last recovered after a
+change by alice (2d ago); bob undid it at 14:05 UTC."
+
+- **The same error** (`past_error.go`) is said only when a container left the
+  same normalised error both times. Errors are kept as hashes.
+- **Undone** (`fix_undone.go`) is said only when a later rollout of the same
+  workload set every field back to the value the earlier change replaced.
+  kwatch keeps no values of a ConfigMap or a Secret, so an edit of one is
+  never called undone.
+- It names what the recovery came after, not what cured it.
+
 Previous: [Recovering and the resolve hold](./resolve.md) | Next: [The timings](./timings.md)

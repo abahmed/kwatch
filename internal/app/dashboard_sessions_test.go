@@ -17,7 +17,7 @@ func sessionDashboard(t *testing.T, disk diskState) (
 ) {
 	t.Helper()
 	dash := dashboard.NewServer(dashboard.Options{Token: "t0k3n",
-		Password: "pass-word-1234", Edition: "Pro"}, clock.RealClock{})
+		Password: "pass-word-1234"}, clock.RealClock{})
 	deps := &serverDeps{dashboardServer: dash}
 	return dash, attachDashboardSessions(deps, disk)
 }

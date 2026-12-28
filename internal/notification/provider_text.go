@@ -97,6 +97,25 @@ func (m Message) IsSummary() bool {
 		m.IsWeeklySummary()
 }
 
+// CarrierTrailKey is the delivery trail's key for the accepted sends of a
+// message that carries others to people: "roll-up", "startup summary" or
+// "digest". No incident ID starts with "carrier/".
+func CarrierTrailKey(carrier string) string { return "carrier/" + carrier }
+
+// CarrierName is the carrier this message is, empty when it carries no
+// other message.
+func (m Message) CarrierName() string {
+	switch {
+	case strings.HasPrefix(m.Key, SummaryKeyPrefix):
+		return "startup summary"
+	case strings.HasPrefix(m.Key, RollupKeyPrefix):
+		return "roll-up"
+	case strings.HasPrefix(m.Key, DigestKeyPrefix):
+		return "digest"
+	}
+	return ""
+}
+
 // IsWeeklySummary reports the weekly summary: one message a week to one
 // channel. Like every summary it is informational, so paging providers
 // and issue trackers skip it, and it never has a thread or a reminder.

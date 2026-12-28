@@ -42,7 +42,7 @@ func TestBrowserWeekChartMarksDaysKwatchWasOff(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/overview": offOverview()})
 	for _, w := range []int64{390, 1440} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			tab := pagingTab(t, srv, w, 900, "/", ".ip-chart svg")
+			tab := pagingTab(t, srv, w, 900, "/activity", ".ip-chart svg")
 			got := strings.Split(evalString(t, tab, offChartProbe), "|")
 			if got[0] != "1" || got[1] != "1" {
 				t.Errorf("marked days: all %s, part %s", got[0], got[1])
@@ -124,12 +124,6 @@ func TestBrowserHealthShowsTheHeartbeat(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
 		}
-	}
-	kw["heartbeat"] = map[string]any{"state": "pro_only"}
-	page = seeSpot(t, st)
-	if !strings.Contains(page, "watch its pod from outside") ||
-		strings.Contains(page, "heartbeatMonitor") {
-		t.Errorf("community words: %q", page)
 	}
 }
 

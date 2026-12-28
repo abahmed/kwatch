@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/delivery/transport"
+	"github.com/abahmed/kwatch/internal/notification"
 )
 
 // SendAttempt is what became of one message of an incident at one
@@ -144,6 +145,7 @@ func (m *Manager) SendTrail(key string) []SendAttempt {
 // noteSent remembers one provider send of an incident message.
 func (m *Manager) noteSent(r sendRecord, job deliverJob) {
 	if !trailed(job) {
+		m.noteCarrier(r, job)
 		return
 	}
 	a := SendAttempt{At: m.nowTime(), Provider: r.provider,
@@ -157,6 +159,19 @@ func (m *Manager) noteSent(r sendRecord, job deliverJob) {
 			newSentText(a.At, r.kind, r.text))
 	}
 	m.trail.add(job.key(), a)
+}
+
+// noteCarrier remembers an accepted send of a message that carries others,
+// under its carrier's key: proof that people got what it listed.
+func (m *Manager) noteCarrier(r sendRecord, job deliverJob) {
+	if r.err != nil || job.kind != jobIncident || job.incident == nil {
+		return
+	}
+	if name := job.incident.CarrierName(); name != "" {
+		m.trail.add(notification.CarrierTrailKey(name), SendAttempt{
+			At: m.nowTime(), Provider: r.provider, Kind: r.kind,
+			Result: resultOK})
+	}
 }
 
 // resultOK is the result of an attempt a provider accepted.
@@ -192,8 +207,8 @@ func (m *Manager) trailUnsent(job deliverJob, result, carrier string) {
 }
 
 // trailed reports a job the trail remembers: a message of one incident.
-// Summaries, roll-ups and digests are not incidents: the dashboard never
-// asks for their keys, so they would only take an incident's place.
+// Summaries, roll-ups and digests are not incidents: only their accepted
+// sends are kept, under one key per carrier (noteCarrier).
 func trailed(job deliverJob) bool {
 	return job.kind == jobIncident && job.incident != nil &&
 		!job.incident.IsSummary()

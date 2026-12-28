@@ -65,7 +65,7 @@ func testIncident(
 // newTestServer is a server with every source set.
 func newTestServer(items ...incident.Incident) *Server {
 	s := NewServer(Options{Token: testToken, Password: testPassword,
-		Edition: "Pro", Self: Self{Namespace: "kwatch",
+		Self: Self{Namespace: "kwatch",
 			Deployment: "kwatch"}},
 		clock.Func(func() time.Time { return testEpoch }))
 	s.SetIncidents(&fakeIncidents{items: items})

@@ -21,16 +21,16 @@ const startupCrash = "Unhandled exception. System.InvalidOperationException:" +
 // fixRolloutAlsoFails: a single-replica Deployment behind a Service has
 // crash-looped for a long time. Someone rolls out a new version to fix
 // it; the new pod crashes the same way, so the rollout never finishes
-// and the old ReplicaSet keeps its pod. The thread hears of the rollout
-// and, ten minutes later, once that it did not help. The cause stays
+// and the old ReplicaSet keeps its pod. Nothing changed for the reader,
+// so the thread hears nothing more. The cause stays
 // the Deployment: neither a pod of it, nor its new revision.
 func fixRolloutAlsoFails() scenario {
 	return scenario{
 		expect: expectation{
 			Name: "fix-rollout-also-fails",
 			Description: "A fix rollout of a long crash-looping " +
-				"Deployment crashes the same way; the thread hears of " +
-				"the rollout and once that it still fails.",
+				"Deployment crashes the same way; nothing changed, so " +
+				"the thread hears nothing more.",
 			Root: "deployment/shop/orders", Tier: "notify",
 			MaxMessages: 3,
 			MustNotBlame: []string{"node//n1", "node//n2",

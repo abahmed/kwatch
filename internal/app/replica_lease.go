@@ -37,7 +37,7 @@ var (
 	errIncompleteReplica = errors.New("this replica does not have the " +
 		"whole state yet; leaving the Lease to one that has")
 	errStandbyOff = errors.New(
-		"the primary's edition runs no standby; not taking the Lease")
+		"the primary runs no standby; not taking the Lease")
 )
 
 // copyState is how much of the primary's state this replica holds.

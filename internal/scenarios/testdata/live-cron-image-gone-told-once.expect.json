@@ -1,0 +1,11 @@
+{
+  "name": "live-cron-image-gone-told-once",
+  "description": "A CronJob is changed to an image that does not exist; its next runs all wait for it.",
+  "root": "cronjob/ops/report",
+  "tier": "notify",
+  "maxMessages": 1,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "3m0s"
+}

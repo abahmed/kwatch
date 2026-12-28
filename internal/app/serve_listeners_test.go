@@ -14,7 +14,6 @@ import (
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/dashboard"
 	"github.com/abahmed/kwatch/internal/delivery"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 )
 
@@ -46,7 +45,6 @@ func TestShutdownStopsBothListenersTogether(t *testing.T) {
 	require.NoError(t, dash.Open(t.Context()))
 	go func() { _ = dash.Serve(context.Background()) }()
 	deps := newServerDeps(t.Context(), func() {}, &bootstrap{
-		entitlements: feature.ProEntitlements(),
 		healthServer: healthServer, dashboardServer: dash,
 		deliveryManager: &delivery.Manager{}, clock: now,
 	})

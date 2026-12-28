@@ -10,17 +10,15 @@ import (
 
 	"github.com/abahmed/kwatch/internal/config"
 	"github.com/abahmed/kwatch/internal/config/crd"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/version"
 )
 
-// generationResult is how one generation of the application ended. next,
-// again and reason are set when kwatch rebuilds: the license changed the
-// edition, or the Lease was lost and the next generation rejoins.
+// generationResult is how one generation of the application ended. again
+// and reason are set when kwatch rebuilds: the license changed whether
+// kwatch watches, or the Lease was lost and the next generation rejoins.
 type generationResult struct {
 	code   int
-	next   feature.Entitlements
 	again  bool
 	reason rebuildReason
 	// stopHealth frees the health port the generation kept serving while
@@ -64,7 +62,7 @@ type generationEnv struct {
 	load  func() (*config.Config, error)
 	boot  func(
 		context.Context, *config.Config, func() time.Time, time.Time,
-		feature.Entitlements, *crd.StartupRetry,
+		*crd.StartupRetry,
 	) (*bootstrap, error)
 	// apiSleep paces the startup API retries; nil uses a timer.
 	apiSleep sleepFunc
@@ -93,7 +91,7 @@ func newGenerationEnv(now func() time.Time) generationEnv {
 // runAll builds and serves generations one at a time: the next starts only
 // after the previous one returned and released what it held, so two
 // rebuilds are never in flight.
-func (g generationEnv) runAll(first feature.Entitlements) int {
+func (g generationEnv) runAll() int {
 	if g.stop == nil {
 		signal, release := notifyStop()
 		defer release()
@@ -102,10 +100,9 @@ func (g generationEnv) runAll(first feature.Entitlements) int {
 		g.gate = newStopGate(signal, quit)
 		g.stop = g.gate.stop
 	}
-	entitlements := first
 	var prev previousGeneration
 	for {
-		res := g.run(entitlements, prev)
+		res := g.run(prev)
 		if !res.again {
 			return res.code
 		}
@@ -116,18 +113,14 @@ func (g generationEnv) runAll(first feature.Entitlements) int {
 			res.abandon()
 			return res.code
 		}
-		entitlements = res.next
 		prev = nextPrevious(res, prev.failedStarts)
 	}
 }
 
-// run builds and serves one generation of the application. It reports the
-// entitlements to rebuild with when a rebuild was asked for. prev holds
+// run builds and serves one generation of the application. prev holds
 // the previous generation's health listener, which stayed open; it is
 // closed just before this generation binds the port.
-func (g generationEnv) run(
-	entitlements feature.Entitlements, prev previousGeneration,
-) generationResult {
+func (g generationEnv) run(prev previousGeneration) generationResult {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go cancelOnStop(ctx, g.stop, cancel)
@@ -138,11 +131,11 @@ func (g generationEnv) run(
 	err := errStoppedBeforeRejoin
 	var deps *serverDeps
 	if g.waitBeforeRejoin(ctx, prev) {
-		deps, err = g.prepare(ctx, cancel, retry, entitlements, prev)
+		deps, err = g.prepare(ctx, cancel, retry, prev)
 	}
 	if err != nil {
 		// The previous generation still holds the port, and after an
-		// edition rebuild the Lease: nothing takes them over now.
+		// license rebuild the Lease: nothing takes them over now.
 		prev.release()
 		if stopRequested(g.stop) {
 			klog.InfoS("stopped while starting")
@@ -163,7 +156,7 @@ func (g generationEnv) run(
 // configuration, fails the same way a first start does.
 func (g generationEnv) prepare(
 	ctx context.Context, cancel context.CancelFunc, retry *rebuildRetry,
-	entitlements feature.Entitlements, prev previousGeneration,
+	prev previousGeneration,
 ) (*serverDeps, error) {
 	cfg, err := g.load()
 	if err != nil {
@@ -176,7 +169,7 @@ func (g generationEnv) prepare(
 	var boot *bootstrap
 	err = retry.do(ctx, "bootstrap", func() (err error) {
 		boot, err = g.boot(ctx, cfg, g.now, g.processStart,
-			entitlements, g.apiRetry(retry != nil, prev.report))
+			g.apiRetry(retry != nil, prev.report))
 		return err
 	})
 	if err != nil {
@@ -185,13 +178,10 @@ func (g generationEnv) prepare(
 	}
 	// The KwatchConfig overlay may change app.logFormatter.
 	g.logs.apply(boot.runtime.Application().LogFormatter)
-	logSecretsAccess(boot.runtime, entitlements)
+	logSecretsAccess(boot.runtime)
 	logNoProviders(boot.runtime)
 	go announceNoDestination(ctx, boot)
 	deps := newServerDeps(ctx, cancel, boot)
-	if !deps.licenseKeyConfigured() {
-		deps.logEdition()
-	}
 	deps.rebuild = retry
 	if err := g.joinReplicas(ctx, retry, deps); err != nil {
 		return nil, err
@@ -247,10 +237,10 @@ func (g generationEnv) finish(
 	if deps.stopped.Load() || reason == rebuildNone {
 		return generationResult{code: code}
 	}
-	logRebuild(deps, reason)
+	logRebuild(reason)
 	closeIdleConnections(deps.clients)
 	// A lost Lease fences delivery whatever the reason reported: an
-	// edition change can win over a loss in rebuildReason.
+	// license change can win over a loss in rebuildReason.
 	err := awaitRelease(deps, g.after,
 		deps.leaseLost.Load() || reason == rebuildLeadershipLost)
 	if err != nil {
@@ -259,7 +249,7 @@ func (g generationEnv) finish(
 		return generationResult{code: 1}
 	}
 	return generationResult{
-		code: code, next: deps.edition.Load(), again: true,
+		code: code, again: true,
 		reason:     reason,
 		stopHealth: func() { stopHealthServer(deps) },
 		abandon: func() {
@@ -288,7 +278,7 @@ var (
 // on the file lock, so a rebuild that cannot free it fails now and the pod
 // restarts cleanly. The health port is freed by Stop (stopHealthServer).
 // A delivery manager that is still draining is cut off by its own
-// deadline, so for an edition rebuild, which keeps the Lease, it only
+// deadline, so for an license rebuild, which keeps the Lease, it only
 // warns. After a lost Lease (fenceDelivery) it fails: the store fences
 // late writes, but nothing fences an HTTP send still in flight while
 // another replica may already lead, so only an exit proves it stopped.

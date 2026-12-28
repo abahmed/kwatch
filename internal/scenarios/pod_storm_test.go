@@ -13,11 +13,15 @@ import (
 // 12,500 of them.
 const podStormSize = 2000
 
-// podStormBudget bounds the CPU of a whole storm replay, which lasts a
-// few seconds. Work that grows with the square of the pods takes
-// minutes, and in a cluster it stops the pipeline for so long that
-// kwatch restarts itself.
-const podStormBudget = 60 * time.Second
+// podStormBudget bounds the CPU of a storm as a number of restarts, each
+// of which reads all its pods once. Both run on the same machine, so the
+// ratio is the same on a fast and a slow one, about 26; it was 110 when
+// every pod was solved on its own. podStormLimit is far above both on a
+// CI runner, and catches a restart that became slow itself.
+const (
+	podStormBudget = 60
+	podStormLimit  = 4 * time.Minute
+)
 
 // podStorm lists or creates the rejected pods, a few each second.
 func podStorm(c *cluster, listed bool) {
@@ -55,8 +59,8 @@ func TestPodStormStaysCheap(t *testing.T) {
 	began := processCPU()
 	first := restartReplay(t, c.log(), store, replay.Options{
 		SyncAt: scenarioStart, Tail: 5 * time.Minute})
-	t.Logf("storm: %v CPU, %d messages", processCPU()-began,
-		len(first.Messages))
+	storm := processCPU() - began
+	t.Logf("storm: %v CPU, %d messages", storm, len(first.Messages))
 	if n := len(first.Incidents); n != 1 {
 		t.Errorf("incidents = %d, want 1", n)
 	}
@@ -67,13 +71,16 @@ func TestPodStormStaysCheap(t *testing.T) {
 	podStorm(again, true)
 	log := again.log()
 	log.Start = start.UTC()
-	restarted := processCPU()
+	began = processCPU()
 	restartReplay(t, log, store, replay.Options{
 		SyncAt: start.Add(time.Second), Tail: 10 * time.Minute})
-	t.Logf("restart: %v CPU", processCPU()-restarted)
+	restart := processCPU() - began
+	ratio := storm.Seconds() / restart.Seconds()
+	t.Logf("restart: %v CPU, the storm used %.0f times that", restart, ratio)
 
-	if used := processCPU() - began; used > podStormBudget {
-		t.Errorf("a storm of %d pods used %v CPU, want under %v",
-			podStormSize, used, podStormBudget)
+	if ratio > podStormBudget || storm+restart > podStormLimit {
+		t.Errorf("a storm of %d pods used %v CPU, %.0f times its restart; "+
+			"want at most %d times, and %v in all", podStormSize, storm,
+			ratio, podStormBudget, podStormLimit)
 	}
 }

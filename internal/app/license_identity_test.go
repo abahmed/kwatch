@@ -10,15 +10,13 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/license"
 )
 
 func TestLicenseClusterIDIsDerivedFromTheKubeSystemUID(t *testing.T) {
 	w := newLicenseWorld(t)
-	deps := licensedDeps(t, w, w.key(license.PlanPro, time.Hour),
-		feature.CommunityEntitlements())
+	deps := licensedDeps(t, w, w.key(license.PlanPro, time.Hour))
 	l := &licenseSession{
 		deps: deps, now: w.clock.Now, tracker: &renewTracker{now: w.clock.Now},
 	}
@@ -34,19 +32,20 @@ func TestLicenseClusterIDIsDerivedFromTheKubeSystemUID(t *testing.T) {
 func TestLicenseStaysPendingWithoutTheKubeSystemUID(t *testing.T) {
 	w := newLicenseWorld(t)
 	key := w.key(license.PlanPro, 300*24*time.Hour)
-	deps := licensedDeps(t, w, key, feature.CommunityEntitlements())
+	deps := licensedDeps(t, w, key)
 	require.NoError(t, deps.clients.Kubernetes.CoreV1().Namespaces().Delete(
 		context.Background(), "kube-system", metav1.DeleteOptions{}))
 	deps.license.initialSync = 200 * time.Millisecond
 
 	done, stop := runSession(t, deps)
-	require.Eventually(t, deps.healthServer.Ready, 15*time.Second,
-		5*time.Millisecond)
+	require.Eventually(t, func() bool {
+		return licenseReason(deps) == "license_pending"
+	}, 15*time.Second, 5*time.Millisecond)
 	stop()
 	require.NoError(t, awaitSession(t, done))
 
 	require.Zero(t, w.total(), "no id may be guessed and activated")
-	require.False(t, deps.editionRestart.Load())
+	require.False(t, deps.licenseRestart.Load())
 	require.Contains(t, scrapeMetrics(t),
 		`kwatch_license_state{state="pending"} 1`)
 }
@@ -66,8 +65,7 @@ func TestLicenseDeactivationMarkerDropsTheRunningLease(t *testing.T) {
 	require.NoError(t, store.MarkDeactivated(
 		context.Background(), w.clock.Now().Add(time.Second)))
 
-	require.ErrorIs(t, awaitSession(t, done), errEditionChanged)
-	require.Equal(t, feature.CommunityEdition, deps.edition.Load().Edition())
+	require.ErrorIs(t, awaitSession(t, done), errLicenseChanged)
 }
 
 func TestDeactivationMarkerRoundTripAndSavePreservesIt(t *testing.T) {

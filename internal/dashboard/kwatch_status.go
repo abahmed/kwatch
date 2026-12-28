@@ -26,7 +26,7 @@ type KwatchResponse struct {
 	Resources           *ResourcesStatus  `json:"resources,omitempty"`
 	// LikelyMisses are the incidents of the last seven days whose
 	// recovery followed a change to something other than the cause they
-	// named (the cause self-check), newest first; Pro only.
+	// named (the cause self-check), newest first;
 	LikelyMisses []status.LikelyMiss `json:"likelyMisses,omitempty"`
 	Restarts24h  *int                `json:"restarts24h,omitempty"`
 	// NotWatchingSeconds is the time in the last 24 hours between a

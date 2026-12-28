@@ -9,7 +9,6 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/config"
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -20,12 +19,10 @@ import (
 const observeRefreshTimeout = 6 * time.Second
 
 // observeEnabled reports whether kwatch reads the cluster's metrics and
-// log backends: Pro, with investigation on, unless
+// log backends, unless
 // observability.disabled turns it off.
 func observeEnabled(deps *serverDeps) bool {
-	return deps.has(feature.Investigation) &&
-		deps.has(feature.Observability) &&
-		!deps.runtime.Lifecycle().Observability().Disabled
+	return !deps.runtime.Lifecycle().Observability().Disabled
 }
 
 // observer returns the backend detector, built once; nil when the
@@ -102,12 +99,7 @@ func (p *pipelineBuild) refreshObserve() {
 
 // observeOff is why kwatch reads no backends, or "" when it does.
 func (p *pipelineBuild) observeOff() string {
-	switch {
-	case !p.deps.has(feature.Observability):
-		return "not Pro"
-	case !p.deps.has(feature.Investigation):
-		return "investigation is off"
-	case p.deps.runtime.Lifecycle().Observability().Disabled:
+	if p.deps.runtime.Lifecycle().Observability().Disabled {
 		return "disabled"
 	}
 	return ""

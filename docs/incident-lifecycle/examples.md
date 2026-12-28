@@ -9,9 +9,11 @@ Part of [The life of an incident](../incident-lifecycle.md).
 2. 10:01:15 the settle is over: `Announce`, notify tier, one message.
 3. 10:03 a second pod fails and the crash-loop stage is reached: the
    fingerprint changed, so `Update` (`material change`).
-4. 10:08 someone edits the Deployment: `Update` (`fix attempt`).
+4. 10:08 someone edits the Deployment: the attempt is recorded, no
+   message.
 5. 10:12 the pods are ready. The incident is `Recovering`; the hold is 3m.
-6. 10:15 still healthy: `Resolve` (`healthy for 3m0s`), crediting the fix.
+6. 10:15 still healthy: `Resolve` (`healthy for 3m0s`), naming the
+   edit it came after.
 
 ## Example: a flapping webhook
 
@@ -44,12 +46,12 @@ Ten workloads crash with the same line, `license key rejected for tenant
    application answered with an HTTP error status (not one that got no
    answer, such as "connection refused": nothing listens to log why), at
    most once every 5 minutes, and stores the last line that names a
-   failure as `AttrProbeLogLine` (`LastFailureLine`). A Pro message quotes
-   it next to the probe result; a Community message never does. When
+   failure as `AttrProbeLogLine` (`LastFailureLine`). A message quotes
+   it next to the probe result. When
    nothing else explains the incident, that answer is the lead
    (`compose/probe_lead.go`), with what the probe asks from its spec
    (`probe check` evidence): "service-a in shop is not ready: its readiness
-   check (/readyz on port 8081) answers HTTP 503", and the Pro proof
+   check (/readyz on port 8081) answers HTTP 503", and the proof
    then adds only "From its log: ..."; a liveness check reads "is restarted: ...", a startup check "can't
    finish starting: ...", a check that timed out "does not answer
    within 1s". A check that could not connect is not worded so: nothing

@@ -200,10 +200,12 @@
       empty.hidden = !none;
       empty.textContent = t[0] === "alerts" ? KW.nobodyText(inc) : EMPTY[t[0]];
       // A count says something only above 1: "Proof 1" is noise.
-      var words = t[1] + (n > 1 ? " (" + KW.num(n) + ")" : "");
+      // Only the timeline counts things; the others count page sections.
+      var counted = t[0] === "timeline" && n > 1;
+      var words = t[1] + (counted ? " (" + KW.num(n) + ")" : "");
       if (full) {
         var b = KW.$('[data-tab="' + t[0] + '"] .d-badge', root);
-        b.hidden = n < 2;
+        b.hidden = !counted;
         b.textContent = KW.num(n);
       } else if (more && (n || t[0] === "evidence")) {
         // Evidence is always one click away from the drawer, even before

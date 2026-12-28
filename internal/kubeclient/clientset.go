@@ -49,7 +49,7 @@ type ClientSet struct {
 	// only one app.insecureSkipTLSVerify applies to.
 	HTTP *http.Client
 	// PlatformHTTP is the client for kwatch's own services (license,
-	// telemetry, update check): same proxy and CA bundle, TLS always
+	// update check): same proxy and CA bundle, TLS always
 	// verified.
 	PlatformHTTP *http.Client
 	// ProbeHTTP is the active probes' client: no outbound proxy, system

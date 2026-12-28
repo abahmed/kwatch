@@ -57,14 +57,13 @@ func restoredPage(t *testing.T, cfg Config) *rig {
 	return r
 }
 
-// A page from before the cluster was set as not production (or paging
-// was turned off) does not stay a page after the restart. It falls to
+// A page from before the cluster was set as not production
+// does not stay a page after the restart. It falls to
 // Needs attention without a message, and its six-hour page reminder is
 // not sent.
 func TestRestoredPageFallsSilentlyWhereNothingPages(t *testing.T) {
 	for name, cfg := range map[string]Config{
 		"non-production": {NonProduction: true},
-		"paging off":     {NoPaging: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := restoredPage(t, cfg)
@@ -87,7 +86,6 @@ func TestRestoredPageStillClosesAtThePagersWhereNothingPages(
 ) {
 	for name, cfg := range map[string]Config{
 		"non-production": {NonProduction: true},
-		"paging off":     {NoPaging: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := restoredPage(t, cfg)

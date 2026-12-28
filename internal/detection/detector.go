@@ -251,7 +251,8 @@ func runDetectors(
 		for _, detector := range group {
 			ctx.onsets.running(detector.Name())
 			missed := ctx.missCount()
-			found, ok := detectContained(ctx, detector, entity)
+			found, ok, waits := detectWaiting(ctx, detector, entity)
+			ctx.onsets.settle(detector.Name(), found, waits)
 			if !ok {
 				run.panicked = append(run.panicked, detector.Name())
 			}
@@ -266,6 +267,21 @@ func runDetectors(
 		}
 	}
 	return out, fallback, run
+}
+
+// detectWaiting is detectContained that also reports whether the
+// detector asked for a later look (RecheckAfter).
+func detectWaiting(
+	ctx Context, detector Detector, entity inventory.Entity,
+) ([]Finding, bool, bool) {
+	var asked time.Duration
+	all := ctx.recheck
+	ctx.recheck = &asked
+	found, ok := detectContained(ctx, detector, entity)
+	if all != nil && asked > 0 && (*all == 0 || asked < *all) {
+		*all = asked
+	}
+	return found, ok, asked > 0
 }
 
 func (c Context) missCount() int {

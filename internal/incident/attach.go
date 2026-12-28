@@ -49,9 +49,6 @@ type placement struct {
 	// outscored lists the roots of the alternatives that explain the
 	// failures through the same row as cause and score at least as high.
 	outscored []inventory.EntityID
-	// proCause is set when a Pro analysis the edition withholds (a
-	// shared factor) would have explained the failure.
-	proCause bool
 	// toldGone is set when the root of the cause told was seen failing
 	// and no longer does (cause_sticky.go).
 	toldGone bool
@@ -205,7 +202,7 @@ func (m *Manager) ratchetTier(
 	p *Incident, computed Tier, now time.Time,
 ) Tier {
 	tier := m.keptTier(p, computed, now)
-	if tier > Notify && (m.override.noPage || m.override.nonProd) {
+	if tier > Notify && m.override.nonProd {
 		return Notify
 	}
 	return tier
@@ -245,6 +242,8 @@ func (m *Manager) refresh(model inventory.Reader, now time.Time) {
 			p.noteRadius(model)
 			p.rememberRootReasons()
 			p.noteStage()
+			p.noteErrors()
+			p.noteReached()
 			p.noteModes()
 			p.notePodPeak()
 			p.causeChain = m.inChain(p)
@@ -305,7 +304,6 @@ func (m *Manager) detach(
 	if stillFailing {
 		m.noteReworded(now, p, s)
 	}
-	m.noteGraceLeft(p, now, stillFailing)
 	if !(stillFailing && m.tierUnsettled(p, now)) {
 		about := s.Entity
 		p.noteAbout(now,
@@ -316,6 +314,8 @@ func (m *Manager) detach(
 	if !s.Advisory && !hasFailingMember(p) {
 		m.dropAdvisories(p)
 	}
+	// Judged with the risks gone: they are no part of the wait.
+	m.noteGraceLeft(p, now, stillFailing)
 }
 
 // noteJoining notes s joining p on the timeline, unless it is a member

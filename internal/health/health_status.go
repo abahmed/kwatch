@@ -34,6 +34,7 @@ func (h *HealthServer) healthHandler(w http.ResponseWriter, _ *http.Request) {
 		Leadership: publicLeadership(h.LeadershipStatus()),
 		Coverage:   h.Coverage(),
 		Heartbeat:  h.heartbeatOrNil(),
+		License:    h.licenseLine(),
 	}
 	if degraded := h.ComponentErrors(); len(degraded) > 0 {
 		response.Status = "degraded"
@@ -55,6 +56,30 @@ func publicLeadership(s *LeadershipStatus) *LeadershipStatus {
 	out.Identity = ""
 	out.LossReason = normalizeReason(out.LossReason)
 	return &out
+}
+
+// SetLicenseLine sets what /health says about the license, "" when there
+// is nothing to say. /readyz answers with it while it says why kwatch is
+// not ready, and so does /availabilityz.
+func (h *HealthServer) SetLicenseLine(line string) {
+	h.license.Store(&line)
+}
+
+func (h *HealthServer) licenseLine() string {
+	if line := h.license.Load(); line != nil {
+		return *line
+	}
+	return ""
+}
+
+const plainNotReady = "not ready"
+
+// notReadyText is the body of a failing /readyz.
+func (h *HealthServer) notReadyText() string {
+	if line := h.licenseLine(); strings.HasPrefix(line, plainNotReady) {
+		return line
+	}
+	return plainNotReady
 }
 
 // SetReady sets whether /readyz reports ready.
@@ -247,12 +272,13 @@ func normalizeReason(reason string) string {
 		"api_unavailable", "api_unreachable", "permission_denied",
 		"optional_permission_denied", "storage_reset", "storage_over_cap",
 		"heartbeat_failed", "heartbeat_not_configured",
-		"heartbeat_pro_only", "config_overlay_invalid",
+		"config_overlay_invalid",
 		"kubelet_unreachable", "kubelet_partially_unreachable",
 		"kubelet_certificate_unverified", "kubelet_metrics_api_only",
 		"provider_unavailable", "provider_rejected", "provider_rate_limited",
-		"license_invalid", "license_expired", "license_revoked",
-		"license_conflict", "license_pending", "handler_panics",
+		"license_no_key", "license_invalid", "license_pending",
+		"license_refused", "license_ending", "license_expired",
+		"license_not_renewed", "license_loop_failing", "handler_panics",
 		"heap_pressure":
 		return reason
 	default:
@@ -292,7 +318,7 @@ func (h *HealthServer) readyzHandler(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain")
 	if !h.ready.Load() {
 		w.WriteHeader(http.StatusServiceUnavailable)
-		if _, err := w.Write([]byte("not ready")); err != nil {
+		if _, err := w.Write([]byte(h.notReadyText())); err != nil {
 			klog.ErrorS(err, "health: write not-ready response")
 		}
 		return
@@ -306,16 +332,22 @@ func (h *HealthServer) readyzHandler(w http.ResponseWriter, _ *http.Request) {
 // availabilityzHandler reports whether this Pod is participating in the
 // application lifecycle. It differs from /readyz: a Pod still
 // waiting for the Lease is available for a rolling update but is not ready
-// to run monitoring work.
+// to run monitoring work. A Pod whose license does not let it watch is not
+// available either: it runs, and Kubernetes shows it as not ready.
 func (h *HealthServer) availabilityzHandler(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) {
-	status := h.LeadershipStatus()
-	if status == nil || (status.Role != "leader" && status.Role != "starting") {
+	status, text := h.LeadershipStatus(), "not available"
+	taking := status != nil &&
+		(status.Role == "leader" || status.Role == "starting")
+	if line := h.notReadyText(); line != plainNotReady {
+		taking, text = false, line
+	}
+	if !taking {
 		w.Header().Set("Content-Type", "text/plain")
 		w.WriteHeader(http.StatusServiceUnavailable)
-		if _, err := w.Write([]byte("not available")); err != nil {
+		if _, err := w.Write([]byte(text)); err != nil {
 			klog.ErrorS(err, "health: write unavailable response")
 		}
 		return

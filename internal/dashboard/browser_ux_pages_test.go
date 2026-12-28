@@ -37,7 +37,7 @@ const todayRows = `(() => { let today = false, n = 0;
 
 // Activity opens on the last 24 hours, offers 7 days, keeps the last
 // choice in this browser, shows how long ago under the time of today's
-// rows (older days' headings say the day) and no longer repeats the
+// rows (older days' headings say the day), with the issue's short
 // title under the sentence.
 func TestBrowserActivityWindowsAndTimes(t *testing.T) {
 	srv := listsServer(t, map[string]any{"/api/activity": uxActivity()})
@@ -50,7 +50,7 @@ func TestBrowserActivityWindowsAndTimes(t *testing.T) {
 	  document.querySelectorAll(".act-ago").length`)
 	// Only today's rows say how long ago: just after midnight the row
 	// of twenty minutes ago is yesterday's.
-	want := "24h|Last hour,Last 24 hours,Last 7 days|0|" +
+	want := "24h|Last hour,Last 24 hours,Last 7 days|2|" +
 		evalString(t, tab, todayRows)
 	if got != want {
 		t.Errorf("activity: %q, want %q", got, want)
@@ -157,7 +157,7 @@ func TestBrowserHealthSetupChecklist(t *testing.T) {
 	for _, want := range []string{"Cluster name:is-todo",
 		"Heartbeat:is-todo", "At least one alert channel:is-done",
 		"Secrets watched:", "Permissions complete:",
-		"Set app.clusterName in the chart's values"} {
+		"Set app.clusterName, so alerts"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("checklist lacks %q: %q", want, got)
 		}

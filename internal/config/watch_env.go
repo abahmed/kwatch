@@ -27,8 +27,8 @@ const crdEnabledEnv = "KWATCH_CRD_ENABLED"
 // write it. It wins over redact.entropy in the file.
 const redactEntropyEnv = "KWATCH_REDACT_ENTROPY"
 
-// telemetryEnv turns adoption telemetry off; internal/app also reads it
-// when it decides whether to send the heartbeat.
+// telemetryEnv used to turn the removed usage stats off. It is ignored;
+// setting it only logs a notice.
 const telemetryEnv = "KWATCH_TELEMETRY"
 
 // licenseKeyEnv carries the license key, typically from a Secret. It wins
@@ -58,7 +58,7 @@ func ParseEnvBool(name, raw string) (value, set bool, err error) {
 	return parsed, true, nil
 }
 
-// clusterCheckinsEnv used to turn the removed Pro cluster check-ins off.
+// clusterCheckinsEnv used to turn the removed cluster check-ins off.
 // It is ignored; setting it only logs a deprecation notice.
 const clusterCheckinsEnv = "KWATCH_CLUSTER_CHECKINS"
 
@@ -72,9 +72,8 @@ const metricsTokenEnv = "KWATCH_METRICS_TOKEN"
 //
 // A boolean that does not parse is a warning, never a startup failure: a
 // typo in an environment variable must not stop monitoring. The value is
-// ignored, and it is never read as "on": KWATCH_TELEMETRY switches
-// off, KWATCH_WATCH_SECRETS stops the Secret
-// watch, and KWATCH_CRD_ENABLED keeps the file's setting.
+// ignored, and it is never read as "on": KWATCH_WATCH_SECRETS stops the
+// Secret watch, and KWATCH_CRD_ENABLED keeps the file's setting.
 func applyEnvironmentOverrides(c *Config) {
 	c.envWarnings = nil
 	for _, rule := range envRules {
@@ -160,15 +159,5 @@ var envRules = []envRule{
 			c.Redact.Entropy = value
 		},
 		onInvalid: "the file's redact.entropy setting stays",
-	},
-	{
-		name: telemetryEnv,
-		apply: func(c *Config, value bool) {
-			if !value {
-				c.Telemetry.Enabled = false
-			}
-		},
-		invalid:   func(c *Config) { c.Telemetry.Enabled = false },
-		onInvalid: "adoption telemetry is off",
 	},
 }

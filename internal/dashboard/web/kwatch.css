@@ -40,3 +40,6 @@
 .kp-check .is-unknown .kp-check-m { color: var(--text-muted); }
 .kp-check-b { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kp-check-t { font-size: var(--t-small); color: var(--text-soft); overflow-wrap: anywhere; }
+@media (max-width: 700px) { .kp-facts-row { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 500px) { .kp-facts-row { grid-template-columns: 1fr; } }
+.kp-problems { margin: 4px 0 0; padding-left: 1.1em; }

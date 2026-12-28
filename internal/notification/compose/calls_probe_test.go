@@ -37,10 +37,9 @@ func TestEndpointWordsKeepTheCallClassesOfTheFailingRow(t *testing.T) {
 		explain.ModeEndpointFailing+".Refused"))
 }
 
-func TestProbeRowsAreWordedAndCategorised(t *testing.T) {
+func TestProbeRowsAreWorded(t *testing.T) {
 	for _, rule := range []string{explain.RuleExternalEndpointSlow,
 		explain.RuleExternalEndpointTLS} {
 		assert.Contains(t, causeWords, rule)
-		assert.Equal(t, categoryExternal, causeCategories[rule])
 	}
 }

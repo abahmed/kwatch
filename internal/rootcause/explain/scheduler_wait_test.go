@@ -20,7 +20,9 @@ func TestOneWaitingPodNeedsNoTraceOfAScheduler(t *testing.T) {
 	}{
 		"nobody looked": {want: true},
 		"looked at": {attrs: map[string]inventory.Value{
-			kube.AttrScheduled: inventory.Text("False")}},
+			kube.ConditionKey("PodScheduled"): inventory.Text("False")}},
+		"node chosen": {attrs: map[string]inventory.Value{
+			kube.AttrNodeChosen: inventory.Text("n1")}},
 		"another scheduler": {attrs: map[string]inventory.Value{
 			kube.AttrOtherScheduler: inventory.Text("batch")}},
 	} {

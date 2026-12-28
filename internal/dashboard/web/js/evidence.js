@@ -1,4 +1,4 @@
-/* kwatch dashboard: the evidence of an issue (Pro), under "Why kwatch
+/* kwatch dashboard: the evidence of an issue, under "Why kwatch
    thinks this" (Details tab), its Ingress-to-pods chain under "Affected objects", and
    "Logs": the lines kept when it started and the logs the checks read.
    Every string from the API is set with textContent; log text is never
@@ -258,7 +258,7 @@
   }
 
   /* logSources: what "Logs" can show. The lines kept when the issue
-     started, then each container run a check read (Pro). */
+     started, then each container run a check read. */
   function logSources(inc) {
     var out = [], kept = inc.capturedLogLines || [];
     if (kept.length) {
@@ -368,7 +368,7 @@
   };
 
   /* KW.evidence fills the evidence under "Why kwatch thinks this" and
-     the chain in "Affected objects". Without evidence (Community) both
+     the chain in "Affected objects". Without evidence both
      stay out; KW.objects shows the section for its own table. The old
      link ?tab=evidence opens the Details tab (incpanel.js). */
   KW.evidence = function (root, inc) {

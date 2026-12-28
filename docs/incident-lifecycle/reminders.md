@@ -17,6 +17,10 @@ Reminders say `still open` when nothing else changed (`reminderEvery` in
   restart keeps it lowered; a new reason, a wider impact, a new cause or a
   new release raises it back to a page as any rise does. A held page is
   already Needs attention and is left alone.
+- When some workloads of the incident recovered and others did not, the
+  reminder names both: "Healthy again: api. Still failing: cart."
+  (`recovered_parts.go`). A workload counts as recovered when all its
+  replicas are ready and no other incident is about it.
 - An incident that has no message of its own (digest tier, or one a
   roll-up or summary only named and that never spoke since:
   `hasOwnMessage`) is said again after `ChronicRemindEvery` (a day), then

@@ -36,8 +36,8 @@ func rollout(revision string) inventory.Change {
 }
 
 // A rollout started while the incident is open is recorded without a
-// message; if the incident still fails 10 minutes later the thread says
-// so once.
+// message; when the incident fails as before 10 minutes later nothing
+// changed, so nothing is said either.
 func TestFixAttemptIsRecordedAndWatched(t *testing.T) {
 	r, serviceA, _ := openedRollout(t)
 
@@ -58,8 +58,8 @@ func TestFixAttemptIsRecordedAndWatched(t *testing.T) {
 	r.touch(at(5*time.Minute), serviceA)
 	wantNone(t, r.tick(at(5*time.Minute)))
 
-	wantAction(t, r.tick(at(13*time.Minute)), Update,
-		ReasonFixStillFailing)
+	wantNone(t, r.tick(at(13*time.Minute)))
+	assert.True(t, r.only().AttemptFailed(), "noted without a message")
 	wantNone(t, r.tick(at(20*time.Minute)))
 }
 
@@ -145,34 +145,4 @@ func TestFixAttemptSeenWhileRevisionSettlesIsRecordedLater(t *testing.T) {
 	wantAction(t, r.tick(at(2*time.Minute+DefaultReviseSettle)), Update,
 		ReasonCauseRevised)
 	wantNone(t, r.tick(at(3*time.Minute)))
-}
-
-// restartedAfterAttempt records a fix attempt at 3m, restarts kwatch at
-// restart with the incident still failing, and returns the reasons of
-// the updates from then until an hour later.
-func restartedAfterAttempt(t *testing.T, restart time.Duration) []Reason {
-	r, serviceA, failing := openedRollout(t)
-	r.change(serviceA, 3*time.Minute, rollout("15"))
-	r.touch(at(3*time.Minute), serviceA)
-	wantNone(t, r.tick(at(3*time.Minute)))
-
-	fresh := newRig(t, Config{})
-	fresh.observe(serviceA)
-	fresh.m.Restore(r.m.Export(), at(restart+10*time.Minute))
-	fresh.raise(at(restart), failing)
-	var got []Reason
-	for now := restart; now <= restart+time.Hour; now += time.Minute {
-		for _, d := range fresh.tick(at(now)) {
-			got = append(got, d.Reason)
-		}
-	}
-	return got
-}
-
-// A restart inside the watch still says the attempt did not work; one
-// long after it was due drops the watch without any update.
-func TestRestoredFixAttemptStillFailingOnlyWhileRecent(t *testing.T) {
-	assert.Contains(t, restartedAfterAttempt(t, 8*time.Minute),
-		ReasonFixStillFailing)
-	assert.Empty(t, restartedAfterAttempt(t, 3*time.Hour))
 }

@@ -30,7 +30,7 @@ if [[ "$variant_version" != "$manifest_version" ]]; then
   exit 1
 fi
 
-# The licensetest tag turns on a test-only edition override. Release and
+# The licensetest tag turns on a test-only license override. Release and
 # publish images must never get it: the Dockerfile default stays empty and no
 # release workflow passes GO_BUILD_TAGS.
 if ! grep -q '^ARG GO_BUILD_TAGS=""$' Dockerfile; then

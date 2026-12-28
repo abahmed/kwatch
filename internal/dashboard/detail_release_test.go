@@ -73,7 +73,7 @@ func TestIncidentDetailCarriesItsRelease(t *testing.T) {
 
 // Only a workload's newest release offers an undo command: on an older
 // one it would bring back what came after it. Without change history
-// (not Pro) no release serves its detail, even one a Pro run kept.
+// no release serves its detail, even one an earlier run kept.
 func TestReleaseUndoOnNewestAndDetailOnlyWithHistory(t *testing.T) {
 	now := testEpoch
 	restarts := 9.0

@@ -28,6 +28,7 @@ var backendRejectsRows = []Row{
 	badAnswerRow(RuleCalledServiceRejects, ModeBackendRejects),
 	badAnswerRow(RuleCalledServiceSilent, ModeBackendSilent),
 	badAnswerRow(RuleCalledServiceConfigRejects, ModeBackendConfigRejects),
+	backendJoinedRow,
 }
 
 func badAnswerRow(name string, mode detection.Mode) Row {

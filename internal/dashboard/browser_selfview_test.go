@@ -29,7 +29,8 @@ func TestBrowserHealthShowsBlindSpots(t *testing.T) {
 	want := "kwatch is running, but 2 things need a look|" +
 		"kwatch can't read node stats from the kubeletsNo kubelet " +
 		"answers. Memory and CPU use may be missing on issue pages. / " +
-		"The Pro license has expiredPro features are off.|false|2"
+		"The license was not renewed in timekwatch is not watching this " +
+		"cluster until it is renewed.|false|2"
 	if got != want {
 		t.Errorf("health page says\n%q, want\n%q", got, want)
 	}
@@ -71,11 +72,11 @@ func TestBrowserOverviewWeekCountsAlerted(t *testing.T) {
 	tr["resolveAlerted"] = map[string]any{"count": 4, "medianSeconds": 600}
 	tr["previousWeek"], tr["previousWeekAlerted"] = 60, 20
 	srv := listsServer(t, map[string]any{"/api/overview": ov})
-	tab := pagingTab(t, srv, 1280, 800, "/", ".ov-stat")
+	tab := pagingTab(t, srv, 1280, 800, "/activity", ".ov-stat")
 	got := evalString(t, tab, `[...document.querySelectorAll(".ov-stat")].
   map((d) => d.textContent).join("|")`)
 	// The test server's only channel is Slack: no pager, no on-call.
-	want := "Alerted21▲ 1 more than last week|Resolved this week21" +
+	want := "Alerted21▲ 1 more than last week|Resolved, alerted issues21" +
 		"alerted issues, incl. ones opened earlier|Sent as urgent7" +
 		"urgent issues openedNo pager is connected, so urgent issues " +
 		"go to chat only.|Median time to resolve " +
@@ -102,14 +103,14 @@ func TestBrowserOverviewSaysOnCallWithAPager(t *testing.T) {
 		"lastSuccess": isoAgo(time.Minute)}}
 	srv := listsServer(t, map[string]any{"/api/overview": ov,
 		"/api/status": st})
-	tab := pagingTab(t, srv, 1280, 800, "/", ".ov-stat")
+	tab := pagingTab(t, srv, 1280, 800, "/activity", ".ov-stat")
 	got := evalString(t, tab, `[...document.querySelectorAll(".ov-stat")].
   map((d) => d.textContent).join("|") + "#" +
   document.querySelector("[data-legend-urgent]").textContent`)
 	if !strings.Contains(got, "Alerted the on-call person") ||
 		strings.Contains(got, "No pager is connected") ||
 		!strings.HasSuffix(got,
-			"#kwatch alerted the on-call person. Look now.") {
+			"#alerts the on-call person. Look now.") {
 		t.Errorf("with a pager the week says %q", got)
 	}
 }

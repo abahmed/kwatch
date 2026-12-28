@@ -231,34 +231,6 @@ func TestNoisyReasonFallsBackToTheFamilyReason(t *testing.T) {
 	assert.Empty(t, noisyOf(p)[0].Setting)
 }
 
-func TestNoisyIsProOnly(t *testing.T) {
-	p := noisyIssue("a", incident.Notify,
-		noisyOcc(30*time.Hour, 10*time.Minute, false),
-		noisyOcc(20*time.Hour, 10*time.Minute, false))
-	pro := newTestServer(p)
-	community := newTestServer(p)
-	community.opts.Edition = "community"
-
-	assert.Len(t, overviewNoisy(t, pro), 1)
-	assert.Empty(t, overviewNoisy(t, community))
-	body := get(t, community, "/api/overview").Body.String()
-	assert.NotContains(t, body, "noisyWeek")
-}
-
-// overviewNoisy reads insights.noisyWeek of /api/overview.
-func overviewNoisy(t *testing.T, s *Server) []InsightNoisy {
-	t.Helper()
-	rec := get(t, s, "/api/overview")
-	require.Equal(t, 200, rec.Code, rec.Body.String())
-	var got struct {
-		Insights struct {
-			NoisyWeek []InsightNoisy `json:"noisyWeek"`
-		} `json:"insights"`
-	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
-	return got.Insights.NoisyWeek
-}
-
 func TestNoisyAPIShape(t *testing.T) {
 	p := noisyIssue("a", incident.Notify,
 		noisyOcc(30*time.Hour, 2*time.Minute, false),
@@ -266,7 +238,7 @@ func TestNoisyAPIShape(t *testing.T) {
 		noisyOcc(10*time.Hour, 90*time.Second, false))
 	p.Root = inventory.EntityID{Kind: "Deployment",
 		Namespace: "prod", Name: "api"}
-	rec := get(t, newTestServer(p), "/api/overview")
+	rec := get(t, sentTrail(newTestServer(p), p), "/api/overview")
 	var raw struct {
 		Insights struct {
 			NoisyWeek []map[string]any `json:"noisyWeek"`

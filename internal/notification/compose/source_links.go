@@ -15,11 +15,10 @@ const sourceLabel = "Source: "
 // (when app.gitOpsLinks gives its web page) and the commit or
 // repository recorded on the object. Only a line
 // with at least one link is added; the note itself never carries one.
-// A Community message names no change, so it gets none.
 func (w Writer) withSourceLinks(
 	d incident.Decision, msg notification.Message,
 ) notification.Message {
-	if w.Community || len(msg.Doc) == 0 {
+	if len(msg.Doc) == 0 {
 		return msg
 	}
 	change, ok := shownChange(d)

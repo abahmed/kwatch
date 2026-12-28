@@ -48,21 +48,6 @@ type Startup struct {
 	// CheckSummary asks the next tick whether every incident a listing
 	// named has resolved.
 	CheckSummary bool
-	// Baseline is the Community start: the failures that exist when
-	// kwatch syncs are held as the baseline while the startup window is
-	// open. There is no summary: one that recovers inside the window is
-	// never heard of, and one still failing when the window closes is
-	// announced on its own, as a new failure is. A baselined incident
-	// that gets worse inside the window (a higher severity or more
-	// failing members than at start) is announced at once, and is a
-	// normal incident from then on.
-	Baseline bool
-	// baselined holds the incidents that existed at start, with what
-	// they looked like then.
-	baselined map[string]baselineEntry
-	// baselineOver is set when the startup window closed and the
-	// baseline was released.
-	baselineOver bool
 	// pagedNS are the namespaces whose first page-tier member paged
 	// during the window; deferred are the incidents whose page waits
 	// for the outage verdict (see pageStartupMember).
@@ -100,12 +85,6 @@ func (s *Startup) OpenWindow(now time.Time) {
 func (c *Collector) CollectStartup(
 	ctx context.Context, now time.Time, decisions []incident.Decision,
 ) ([]incident.Decision, bool) {
-	if c.Startup.Baseline {
-		decisions = c.absorbBaselined(ctx, now, decisions)
-		if c.Startup.baselineOver {
-			decisions = append(decisions, c.sweepBaselined()...)
-		}
-	}
 	if c.Startup.Until.IsZero() && !c.Startup.AwaitSync {
 		return c.holdWarm(ctx, now, decisions), false
 	}
@@ -119,9 +98,6 @@ func (c *Collector) CollectStartup(
 		return rest, false
 	}
 	c.finishStartup(ctx, now)
-	if c.Startup.Baseline {
-		rest = append(rest, c.releaseBaselined()...)
-	}
 	return rest, true
 }
 
@@ -136,11 +112,6 @@ func (c *Collector) holdStartup(
 	id := d.Incident.ID
 	held := s.indexOf(id)
 	switch {
-	case s.Baseline && d.Action == incident.Announce &&
-		s.predatesSync(d.Incident):
-		s.baseline(d)
-		c.recordCarried(ctx, now, d, "baseline")
-		return true
 	case d.Action == incident.Announce && s.predatesSync(d.Incident):
 		if held >= 0 {
 			s.Collected[held] = d
@@ -222,7 +193,6 @@ func (c *Collector) finishStartup(ctx context.Context, now time.Time) {
 	s.Summary = state
 	c.env.SaveStartup(state)
 	s.Collected, s.Until = nil, time.Time{}
-	c.sendProChecks(ctx, now)
 }
 
 // listed builds the listing of the message with key that named the

@@ -1,0 +1,11 @@
+10:03:15 settled
+🟠 Cron job report is failing in ops (prod-eu-1) after the 10:01 UTC change to its image. The previous image was registry.example.com/report:3. Its image cannot be pulled: registry.example.com answers "not found". Fix: change the image of container report in cronjob/report (now registry.example.com/report:nope). To see why the container cannot start, run kubectl describe pod report-292510-a -n ops
+🟠 Cron job report is failing in ops (prod-eu-1) after the 10:01 UTC change to its image.
+| 🟠 Cron job **report** is failing in **ops** (**prod-eu-1**) after the 10:01 UTC change to its image.
+| The previous image was registry.example.com/report:3.
+| Its image cannot be pulled: registry.example.com answers `not found`.
+| Fix: change the image of container **report** in cronjob/report (now registry.example.com/report:nope).
+| To see why the container cannot start, run
+| ```
+| kubectl describe pod report-292510-a -n ops
+| ```

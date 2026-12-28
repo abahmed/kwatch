@@ -43,6 +43,11 @@ type IncidentListItem struct {
 	// (maxListWhy), for a list row's muted second line; lists only, and
 	// absent while kwatch knows no cause.
 	Why string `json:"why,omitempty"`
+	// Line says what is wrong under an active row's title (the why,
+	// else the issue page's "What's wrong?"), and LogLine the log line
+	// that proves it; lists only.
+	Line    string `json:"line,omitempty"`
+	LogLine string `json:"logLine,omitempty"`
 	// LeftoverObjects is how many objects a removed or stopped
 	// controller left behind, for an issue that groups them (see
 	// leftovers.go); absent for any other issue.
@@ -78,8 +83,8 @@ type IncidentDetail struct {
 	Timeline         []Event   `json:"timeline"`
 	CapturedLogLines []string  `json:"capturedLogLines"`
 	DocsLink         string    `json:"docsLink,omitempty"`
-	// Evidence is one section per check the last investigation ran (Pro
-	// only; absent otherwise), and Correlation what kwatch concluded
+	// Evidence is one section per check the last investigation ran
+	// (absent otherwise), and Correlation what kwatch concluded
 	// across them.
 	Evidence    []EvidenceSection `json:"evidence,omitempty"`
 	Correlation *Correlation      `json:"correlation,omitempty"`
@@ -214,6 +219,7 @@ type DetailTruncation struct {
 	SummaryProof int `json:"summaryProof,omitempty"`
 	SummaryTold  int `json:"summaryTold,omitempty"`
 	SummaryNext  int `json:"summaryNext,omitempty"`
+	SummarySaid  int `json:"summarySaid,omitempty"`
 }
 
 // EvidenceSection is what one check read. Status is ok, denied,
@@ -249,6 +255,7 @@ type Correlation struct {
 type FixStep struct {
 	Text    string `json:"text,omitempty"`
 	Command string `json:"command,omitempty"`
+	Note    bool   `json:"note,omitempty"`
 }
 
 // Event is one timeline entry. Kind is a stable code for what happened
@@ -276,7 +283,6 @@ type Event struct {
 // without delivery (responses_self.go).
 type StatusResponse struct {
 	Version            string          `json:"version"`
-	Edition            string          `json:"edition"`
 	LastScan           time.Time       `json:"lastScan,omitzero"`
 	LastScanLate       bool            `json:"lastScanLate"`
 	KwatchNamespace    string          `json:"kwatchNamespace"`

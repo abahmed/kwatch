@@ -84,3 +84,8 @@ html[data-text="xl"] { font-size: 125%; --text-scale: 1.25; }
 @media (pointer: coarse) and (min-width: 701px) {
   html .itable td.c-title .it-link { min-height: 44px; }
 }
+/* Touch: the view chips, the tile's level links and a notice's link. */
+@media (pointer: coarse) {
+  .qv, .ov-lvl, .notice a { min-height: var(--hit); }
+  .ov-lvl, .notice a { display: inline-flex; align-items: center; }
+}

@@ -72,6 +72,7 @@
 <script defer src="{{asset:js/incwhy.js}}"></script>
 <script defer src="{{asset:js/inclinks.js}}"></script>
 <script defer src="{{asset:js/usagechart.js}}"></script>
+<script defer src="{{asset:js/incsaid.js}}"></script>
 <script defer src="{{asset:js/incsum.js}}"></script>
 <script defer src="{{asset:js/incshape.js}}"></script>
 <script defer src="{{asset:js/incdetails.js}}"></script>
@@ -143,11 +144,11 @@
             <p class="legend-h">Colors and words</p>
             <ul>
               <li><span class="dot page"></span><b>Urgent</b>: <span data-legend-urgent>kwatch sent it as urgent. Look now.</span></li>
-              <li><span class="dot notify"></span><b>Needs attention</b>: kwatch alerted your chat channels. Look soon.</li>
+              <li><span class="dot notify"></span><b>Needs attention</b>: <span data-legend-notify>something failed. Look soon.</span></li>
               <li><span class="dot low"></span><b>Low</b>: listed in the daily summary only. No rush.</li>
               <li><span class="dot quiet"></span><b>Quiet</b>: nobody was alerted. kwatch only keeps track of it.</li>
             </ul>
-            <p>The alert level is how kwatch told your team. Open an issue and start with "What should I do?".</p>
+            <p>The alert level is <span data-legend-level>how urgent it is</span>. Open an issue and start with "What should I do?".</p>
             <p class="legend-sub">States</p>
             <ul data-legend-states></ul>
             <ul><li><b>Settled on its own</b>: it recovered while kwatch was still checking it, so nobody was alerted.</li></ul>
@@ -201,11 +202,9 @@
             </div>
             <div class="set-g">
               <h2>Browser alerts</h2>
-              <p class="muted small ntf-about">On by default for Urgent and
-                Needs attention issues, once your browser allows them.
-                Turn them off here at any time.</p>
+              <p class="muted small ntf-about" id="ntf-about"></p>
             <div class="ntf" data-ntf>
-              <button class="ntf-b" type="button" data-ntf-toggle aria-pressed="false" aria-describedby="ntf-hint"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Browser alerts</span><span class="ntf-state" data-ntf-state>Off</span></button>
+              <button class="ntf-b" type="button" data-ntf-toggle aria-pressed="false" aria-describedby="ntf-about ntf-hint"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Browser alerts</span><span class="ntf-state" data-ntf-state>Off</span></button>
               <p class="ntf-hint" id="ntf-hint" data-ntf-hint hidden></p>
               <div class="ntf-opts" data-ntf-opts hidden>
                 <label class="ntf-l">Tell me about<select name="ntf-min" data-ntf-min><option value="page">Urgent only</option><option value="notify">Urgent and needs attention</option><option value="digest">Everything</option></select></label>

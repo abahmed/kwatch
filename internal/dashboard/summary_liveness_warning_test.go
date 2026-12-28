@@ -38,7 +38,7 @@ func TestSummaryWhatTakesLivenessWarningsBeforeExitAsAKill(t *testing.T) {
 
 	assert.True(t, livenessKilled(&d))
 	assert.Equal(t, "Deployment api in shop is failing its liveness "+
-		"check and being restarted (5 restarts).", what(&d))
+		"check and being restarted (5 restarts now).", what(&d))
 }
 
 // An error exit without a liveness failure is a crash of its own, and so
@@ -60,7 +60,7 @@ func TestSummaryWhatLeavesTheCrashWithoutRecentLivenessFailure(
 
 			assert.False(t, livenessKilled(&d))
 			assert.Equal(t, "Deployment api in shop keeps crashing "+
-				"(5 restarts).", what(&d))
+				"(5 restarts now).", what(&d))
 		})
 	}
 }

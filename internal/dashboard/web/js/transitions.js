@@ -39,12 +39,18 @@
     return s ? s.label : name;
   }
 
+  /* announced: "alerted" only with a send on record. */
+  function announced(inc) {
+    if (inc && KW.firstAlert && KW.firstAlert(inc)) return "Confirmed: kwatch alerted about it";
+    return KW.channels === false ? "Confirmed. No alert was sent." : "Confirmed";
+  }
+
   /* text: a transition in plain words and its timeline class; null for
      the opening, which the timeline already starts with. */
-  function text(t) {
+  function text(t, inc) {
     switch (t.kind) {
       case "opened": return null;
-      case "announced": return ["Confirmed: kwatch alerted about it", "k-warn"];
+      case "announced": return [announced(inc), "k-warn"];
       case "recovering": return ["Looked better: kwatch waits to be sure it stays healthy", ""];
       case "failing again": return ["Failed again before it could close", "k-warn"];
       case "flapping": return ["Keeps failing and recovering", "k-warn"];
@@ -59,7 +65,7 @@
   /* KW.transitionShown: whether a transition is its own timeline
      entry, not already told by a timeline note within a minute. */
   KW.transitionShown = function (t, inc) {
-    if (!text(t) || !KW.valid(t.at)) return false;
+    if (!text(t, inc) || !KW.valid(t.at)) return false;
     var kind = COVERED[t.kind];
     if (!kind) return true;
     var at = Date.parse(t.at);
@@ -73,7 +79,7 @@
     return (inc.transitions || []).filter(function (t) {
       return KW.transitionShown(t, inc);
     }).map(function (t) {
-      var w = text(t);
+      var w = text(t, inc);
       return { at: t.at, kind: "transition", text: w[0], cls: w[1] };
     });
   };

@@ -31,7 +31,7 @@ func stopWait() time.Duration {
 // mayStop reports whether this replica, asked to stop waited ago, is no
 // longer needed.
 func (r *replicas) mayStop(waited time.Duration) bool {
-	if r == nil || r.watch == nil || r.alone.Load() ||
+	if r == nil || r.watch == nil ||
 		waited >= stopWait() {
 		return true
 	}

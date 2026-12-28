@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/abahmed/kwatch/internal/feature"
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/notification"
 )
@@ -53,31 +52,25 @@ func TestStoppedTrackingWorkloadIsShortOfReplicas(t *testing.T) {
 	}
 }
 
-// Both editions warn that a resolve at the cap is still not healthy,
-// under the neutral stopped marker, not the resolved one, so neither
-// reads as fixed. The status stays resolved: alerts still close.
-func TestStoppedTrackingWarnsOnBothEditions(t *testing.T) {
-	want := "kwatch stopped watching this after 2h; it is still not " +
-		"healthy, so check it yourself."
-	for name, e := range map[string]feature.Entitlements{
-		"community": feature.CommunityEntitlements(),
-		"pro":       feature.ProEntitlements(),
-	} {
-		m := Writer{}.ForEdition(e, false).Write(
-			stoppedAtCap(incident.StillCrashingNote), writerNow)
+// A resolve at the cap warns that it is still not healthy, under the
+// neutral stopped marker, not the resolved one, so it never reads as
+// fixed. The status stays resolved: alerts still close.
+func TestStoppedTrackingWarnsThatItIsNotFixed(t *testing.T) {
+	m := Writer{}.Write(stoppedAtCap(incident.StillCrashingNote),
+		writerNow)
+	for _, want := range []string{
+		"kwatch stopped watching this after 2h; it is still not " +
+			"healthy, so check it yourself.",
+		"still has a container that keeps crashing."} {
 		if !strings.Contains(m.Note, want) {
-			t.Errorf("%s: note = %q", name, m.Note)
+			t.Errorf("no %q in %q", want, m.Note)
 		}
-		if !strings.Contains(m.Note, "still has a container that "+
-			"keeps crashing.") {
-			t.Errorf("%s: lead missing: %q", name, m.Note)
-		}
-		if m.Marker != notification.MarkerStopped {
-			t.Errorf("%s: marker = %q", name, m.Marker)
-		}
-		if m.Status != notification.StatusResolved {
-			t.Errorf("%s: status = %v", name, m.Status)
-		}
+	}
+	if m.Marker != notification.MarkerStopped {
+		t.Errorf("marker = %q", m.Marker)
+	}
+	if m.Status != notification.StatusResolved {
+		t.Errorf("status = %v", m.Status)
 	}
 }
 

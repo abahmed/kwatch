@@ -37,12 +37,12 @@ func TestManagerRolledBackClockCannotRevive(t *testing.T) {
 		t.Fatalf("expired: %+v", st)
 	}
 	h.clock.Advance(-7 * 24 * time.Hour) // clock set back into the lease
-	if st := h.m.Status(); st.State.ProEnabled() {
+	if st := h.m.Status(); st.State.Watching() {
 		t.Fatalf("rolled back clock revived the lease: %+v", st)
 	}
 	m := h.newManager(h.key) // restart: the guard comes from the store
 	m.init(context.Background())
-	if st := m.Status(); st.State.ProEnabled() {
+	if st := m.Status(); st.State.Watching() {
 		t.Fatalf("restart revived the lease: %+v", st)
 	}
 }
@@ -84,7 +84,7 @@ func TestManagerSignedLeaseSrvTimeMovesGuard(t *testing.T) {
 	if got := h.m.clock.MaxSeen; got.Before(testNow.Add(3 * time.Hour)) {
 		t.Fatalf("lease srv_time not observed: %v", got)
 	}
-	if st := h.m.Status(); !st.State.ProEnabled() {
+	if st := h.m.Status(); !st.State.Watching() {
 		t.Fatalf("status = %+v", st)
 	}
 }
@@ -125,7 +125,7 @@ func TestManagerExpiredKeyActivatesAnExtendedLicense(t *testing.T) {
 	}
 }
 
-func TestManagerExpiredKeyStaysExpiredWhenRefused(t *testing.T) {
+func TestManagerExpiredKeyDoesNotStartWhenRefused(t *testing.T) {
 	h := newHarness(t)
 	_, priv := testEnv()
 	h.worker.set(func(string) (int, map[string]any, map[string]string) {
@@ -133,10 +133,11 @@ func TestManagerExpiredKeyStaysExpiredWhenRefused(t *testing.T) {
 	})
 	h.m = h.newManager(SignKey(testKey(testNow.Add(-time.Hour)), priv))
 	h.run()
-	if st := h.m.Status(); st.State != StateExpired {
+	if st := h.m.Status(); st.State != StateRefused ||
+		st.Verdict != VerdictExpired {
 		t.Fatalf("status = %+v", st)
 	}
-	if d := h.m.cycle(context.Background()); d < time.Hour {
+	if d := h.m.cycle(context.Background()); d < 5*time.Minute {
 		t.Fatalf("asked again after %v", d)
 	}
 }
@@ -169,7 +170,7 @@ func TestManagerClusterIDFromLiveUIDAndPendingWithoutIt(t *testing.T) {
 	})
 	ctx := context.Background()
 	m.init(ctx)
-	if st := m.Status(); st.State != StatePending || st.State.ProEnabled() {
+	if st := m.Status(); st.State != StatePending || st.State.Watching() {
 		t.Fatalf("status = %+v, want pending", st)
 	}
 	for _, want := range []time.Duration{time.Minute, 5 * time.Minute} {
@@ -213,7 +214,7 @@ func TestManagerDeactivationMarker(t *testing.T) {
 	// Marker written while this process runs: lease dropped, no contact.
 	at = h.clock.Now().Add(time.Second)
 	m.CheckDeactivated(ctx)
-	if st := m.Status(); st.State.ProEnabled() || st.State != StatePending {
+	if st := m.Status(); st.State.Watching() || st.State != StatePending {
 		t.Fatalf("after marker: %+v", st)
 	}
 	before := h.worker.total()

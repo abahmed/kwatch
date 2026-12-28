@@ -1,6 +1,6 @@
 10:01:15 settled
 🟠 Volume pv-restored (prod-eu-1) is failing: Kubernetes reported FailedMountOnFilesystemMismatch. Kubernetes says "Volume pv-restored contains an ext4 filesystem; the class asks for xfs: wrong fs type". To see the object's state and events, run kubectl describe persistentvolume pv-restored
-🟠 Volume pv-restored (prod-eu-1) is failing: Kubernetes reported FailedMountOnFilesystemMismatch. Kubernetes says "Volume pv-restored contains an ext4 filesystem; the class asks for xfs: wrong fs…".
+🟠 Volume pv-restored (prod-eu-1) is failing: Kubernetes reported FailedMountOnFilesystemMismatch. It reports "Volume pv-restored contains an ext4 filesystem; the class asks for xfs: wrong fs type".
 | 🟠 Volume **pv-restored** (**prod-eu-1**) is failing: Kubernetes reported FailedMountOnFilesystemMismatch.
 | Kubernetes says
 | ```

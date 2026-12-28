@@ -31,14 +31,18 @@ type TrendsResponse struct {
 	PreviousWeek *int       `json:"previousWeek,omitempty"`
 	// PreviousWeekAlerted is how many of those reached someone (no
 	// settled-on-their-own openings), nil with PreviousWeek.
-	PreviousWeekAlerted *int             `json:"previousWeekAlerted,omitempty"`
-	Namespaces          []TrendNamespace `json:"namespaces"`
-	Noisiest            []TrendIssue     `json:"noisiest"`
-	Resolve             TrendResolve     `json:"resolve"`
+	PreviousWeekAlerted   *int             `json:"previousWeekAlerted,omitempty"`
+	PreviousWeekConfirmed *int             `json:"previousWeekConfirmed,omitempty"`
+	Namespaces            []TrendNamespace `json:"namespaces"`
+	Noisiest              []TrendIssue     `json:"noisiest"`
+	Resolve               TrendResolve     `json:"resolve"`
 	// ResolveAlerted is Resolve over the issues someone was alerted
 	// about only: those that settled on their own are left out.
 	ResolveAlerted TrendResolve `json:"resolveAlerted"`
-	Enough         bool         `json:"enough"`
+	// ResolveConfirmed is Resolve over all that did not settle on
+	// their own.
+	ResolveConfirmed TrendResolve `json:"resolveConfirmed"`
+	Enough           bool         `json:"enough"`
 }
 
 // TrendDay is how many issues opened on one calendar day (YYYY-MM-DD
@@ -51,7 +55,9 @@ type TrendDay struct {
 	Notify int    `json:"notify"`
 	Digest int    `json:"digest"`
 	Untold int    `json:"untold,omitempty"`
-	Total  int    `json:"total"`
+	// Unproven counts the openings not known to have reached anyone.
+	Unproven int `json:"unproven,omitempty"`
+	Total    int `json:"total"`
 }
 
 // TrendNamespace is how many times issues opened in a namespace this
@@ -139,8 +145,9 @@ func openings(p incident.Incident) []time.Time {
 // incidents are left out, as on the active list.
 func buildTrends(
 	items []incident.Incident, now time.Time, zone *time.Location,
-	remember time.Duration,
+	remember time.Duration, proof ...provenFunc,
 ) TrendsResponse {
+	proven := pickProof(proof)
 	w := newTrendWeek(now, zone)
 	out := TrendsResponse{Days: make([]TrendDay, trendDays),
 		Namespaces: make([]TrendNamespace, 0),
@@ -150,7 +157,7 @@ func buildTrends(
 	}
 	spaces := map[string]*TrendNamespace{}
 	var durations []trendDuration
-	previous, alerted, covered := 0, 0, false
+	previous, alerted, told, covered := 0, 0, 0, false
 	for _, p := range items {
 		if p.Tier == incident.Silent {
 			continue
@@ -163,11 +170,14 @@ func buildTrends(
 			if !at.Before(w.prevStart) && at.Before(w.start) {
 				previous++
 				if openingTold(p, at) {
-					alerted++
+					told++
+					if proven.of(p, at, closedOf(p, at)) {
+						alerted++
+					}
 				}
 			}
 			if i := w.day(at); i >= 0 {
-				out.Days[i].addOpening(p, at)
+				out.Days[i].addOpening(p, at, proven)
 				n++
 			}
 		}
@@ -176,16 +186,18 @@ func buildTrends(
 		if n >= 2 || p.State == incident.Flapping {
 			out.Noisiest = append(out.Noisiest, noisy(p, n))
 		}
-		durations = append(durations, resolvedIn(p, w)...)
+		durations = append(durations, resolvedIn(p, w, proven)...)
 	}
 	if covered && remember >= 2*trendDays*24*time.Hour {
 		out.PreviousWeek, out.PreviousWeekAlerted = &previous, &alerted
+		out.PreviousWeekConfirmed = &told
 	}
 	out.Namespaces = topSpaces(spaces)
 	slices.SortFunc(out.Noisiest, noisier)
 	out.Noisiest = out.Noisiest[:min(len(out.Noisiest), trendTop)]
 	out.Resolve = summarize(durations)
-	out.ResolveAlerted = summarize(toldOnly(durations))
+	out.ResolveConfirmed = summarize(toldOnly(durations))
+	out.ResolveAlerted = summarize(provenOnly(durations))
 	out.Enough = out.Opened >= trendEnough ||
 		out.Resolve.Count >= trendEnough
 	return out
@@ -258,16 +270,19 @@ func noisier(a, b TrendIssue) int {
 // trendDuration is how long one resolved occurrence of an issue took;
 // told is set when someone was alerted about it.
 type trendDuration struct {
-	id   string
-	took time.Duration
-	told bool
+	id     string
+	took   time.Duration
+	told   bool
+	proven bool
 }
 
 // resolvedIn lists the occurrences of p resolved within the week: its
 // earlier occurrences from History and p itself when it is resolved
 // and was not superseded, as resolves and resolvesTold count them, so
 // the median is over the same issues as the week's resolved count.
-func resolvedIn(p incident.Incident, w trendWeek) []trendDuration {
+func resolvedIn(
+	p incident.Incident, w trendWeek, proven provenFunc,
+) []trendDuration {
 	var out []trendDuration
 	add := func(opened, resolved time.Time, told bool) {
 		if opened.IsZero() || resolved.Before(opened) ||
@@ -275,7 +290,8 @@ func resolvedIn(p incident.Incident, w trendWeek) []trendDuration {
 			return
 		}
 		out = append(out, trendDuration{id: p.ID,
-			took: resolved.Sub(opened), told: told})
+			took: resolved.Sub(opened), told: told,
+			proven: told && proven.of(p, opened, resolved)})
 	}
 	for _, o := range p.History {
 		add(o.Opened, o.Resolved, o.Heard)

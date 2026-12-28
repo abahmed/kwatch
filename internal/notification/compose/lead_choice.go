@@ -23,7 +23,7 @@ var specificLeads = []specificLead{
 	{createdLead, false}, {volumeHeldLead, true}, {provisionerLead, true},
 	{finalizerLead, true}, {attachmentLead, true},
 	{removedDependencyLead, true}, {removalLead, true},
-	{targetPortLead, true},
+	{targetPortLead, true}, {joinedLead, true},
 }
 
 func leadText(f caseFacts) string {
@@ -33,9 +33,6 @@ func leadText(f caseFacts) string {
 
 // chosenLead is the lead sentence and whether it states why.
 func chosenLead(f caseFacts) (string, bool) {
-	if len(causeTeaser(f)) > 0 {
-		return communityLead(f), false
-	}
 	for _, s := range specificLeads {
 		if text, ok := s.lead(f); ok {
 			return text, s.why
