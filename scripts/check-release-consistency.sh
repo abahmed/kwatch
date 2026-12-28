@@ -30,6 +30,16 @@ if [[ "$variant_version" != "$manifest_version" ]]; then
   exit 1
 fi
 
+for file in deploy/standby.yaml deploy/standby-no-secrets.yaml \
+  deploy/standby-full.yaml; do
+  standby_version=$(sed -n \
+    's#^[[:space:]]*image: ghcr.io/abahmed/kwatch:\(.*\)$#\1#p' "$file")
+  if [[ "$standby_version" != "$manifest_version" ]]; then
+    echo "$file and deploy/deploy.yaml images disagree" >&2
+    exit 1
+  fi
+done
+
 # The licensetest tag turns on a test-only license override. Release and
 # publish images must never get it: the Dockerfile default stays empty and no
 # release workflow passes GO_BUILD_TAGS.

@@ -1,0 +1,28 @@
+# Removes what standby-patch.yaml added:
+#   kubectl patch deployment kwatch -n kwatch \
+#     --patch-file standby-off-patch.yaml
+# Generated from the chart by scripts/standbymanifests.
+spec:
+  template:
+    metadata:
+      labels:
+        kwatch.dev/replica-of: null
+    spec:
+      affinity: null
+      containers:
+      - env:
+        - $patch: delete
+          name: KWATCH_REPLICA_PORT
+        - $patch: delete
+          name: KWATCH_STANDBY
+        - $patch: delete
+          name: KWATCH_STANDBYS
+        - $patch: delete
+          name: KWATCH_STOP_WAIT_SECONDS
+        - $patch: delete
+          name: POD_IP
+        name: kwatch
+        ports:
+        - $patch: delete
+          containerPort: 8063
+      terminationGracePeriodSeconds: 60

@@ -66,6 +66,8 @@
 
 - **A recovery is still told after the incident was held back.** An incident people were told about that a silence, maintenance annotation or acknowledgement then held back still posts its recovery to the same thread and says what held it back, for example `(it was silenced at 14:10 UTC)`. An incident nobody was told about stays quiet. See [configuration](docs/configuration.md#-acknowledging-an-incident).
 
+- **Standbys without Helm.** `deploy/standby.yaml` (with `-no-secrets` and `-full` variants), `deploy/standby-patch.yaml` and `deploy/standby-off-patch.yaml` add and remove standby replicas on an install made from the release manifests, with `kubectl` only. They are generated from the chart.
+
 - **Secure by default.** A fresh install now asks for only what kwatch needs:
   - **Least-privilege installer manifests.** `deploy/deploy.yaml` grants the chart's explicit list instead of `list` and `watch` on everything. `deploy/deploy-no-secrets.yaml` is the same install with no Secret access at all.
   - **NetworkPolicy on by default** in the chart and the manifest. Traffic inside the cluster works on any port (`networkPolicy.allowClusterEgress`); outside the cluster kwatch reaches DNS, the API server, kubelets and HTTPS (443). Add anything else with `networkPolicy.extraEgress` or `extraEgressPorts`, or opt out with `networkPolicy.enabled: false`.

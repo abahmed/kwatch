@@ -736,7 +736,10 @@ jobs:
           # path and hashed from the tagged blobs (the bytes raw serves).
           files=(deploy/access.tsv deploy/config-catalog.tsv deploy/crd.yaml
             deploy/deploy-full.yaml deploy/deploy-no-secrets.yaml
-            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv)
+            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv
+            deploy/standby.yaml deploy/standby-no-secrets.yaml
+            deploy/standby-full.yaml deploy/standby-patch.yaml
+            deploy/standby-off-patch.yaml)
           for f in "${files[@]}"; do
             sum=$(git show "$TAG:$f" | sha256sum | awk '{print $1}')
             printf '%s  %s\n' "$sum" "$f"
@@ -965,7 +968,10 @@ jobs:
             "$dir/SHA256SUMS"
           files=(deploy/access.tsv deploy/config-catalog.tsv deploy/crd.yaml
             deploy/deploy-full.yaml deploy/deploy-no-secrets.yaml
-            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv)
+            deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv
+            deploy/standby.yaml deploy/standby-no-secrets.yaml
+            deploy/standby-full.yaml deploy/standby-patch.yaml
+            deploy/standby-off-patch.yaml)
           expected="$(printf '%s\n' "${files[@]}" | sort | tr '\n' ' ')"
           test "$(awk '{print $2}' "$dir/SHA256SUMS" | sort | tr '\n' ' ')" = "$expected"
           base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG"

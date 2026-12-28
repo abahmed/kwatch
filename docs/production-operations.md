@@ -58,6 +58,44 @@ second node to be useful. What it does is in
 - **NetworkPolicy:** the chart's policy opens port 8063 between kwatch's own
   pods. With a policy of your own, allow the same.
 
+#### Without Helm
+
+An install from the release manifests gets the same standbys from files
+generated from the chart, published with each release. Pick the standby file
+that matches your manifest: `standby.yaml` (`deploy.yaml`),
+`standby-no-secrets.yaml` (`deploy-no-secrets.yaml`) or `standby-full.yaml`
+(`deploy-full.yaml`). They expect the release and namespace `kwatch`.
+
+Add one standby:
+
+```sh
+kubectl apply -f standby.yaml
+kubectl patch deployment kwatch -n kwatch --patch-file standby-patch.yaml
+```
+
+- **After every apply of the release manifest** (an upgrade or a change),
+  apply the standby file and the patch again: the manifest sets
+  `terminationGracePeriodSeconds` back to 60.
+- **Two standbys:**
+  `kubectl scale statefulset kwatch-standby -n kwatch --replicas=2`, and
+  `--replicas=1` to go back. Applying the standby file sets it to 1 again.
+- **Volumes:** each standby claims 2Gi of the default StorageClass. Edit
+  `volumeClaimTemplates` in the standby file to change either.
+- **NetworkPolicy:** `kwatch-standby` opens port 8063 and gives every kwatch
+  pod the default rules. Add your own egress rules to it too.
+
+Remove the standbys in this order. Do not scale to 0 instead: the first pod
+would still expect a standby and report itself degraded.
+
+```sh
+kubectl delete statefulset kwatch-standby -n kwatch --cascade=foreground
+kubectl patch deployment kwatch -n kwatch \
+  --patch-file standby-off-patch.yaml
+kubectl delete -f standby.yaml --ignore-not-found
+# Kubernetes before 1.27 keeps the standby volumes.
+kubectl delete pvc -n kwatch -l app.kubernetes.io/name=kwatch-standby
+```
+
 The rest of this section describes kwatch without standbys.
 
 ### Planned restart: on the same node or another
