@@ -77,7 +77,7 @@ func probeFindings(
 				probeEvidence(note), probeLogEvidence(e, note)...),
 				restartEvidence(e)...), throttleEvidence(e)...),
 				probeCheckEvidence(e, kind.kind)...),
-				killEvidence(ctx, e, kind.reason)...),
+				killEvidence(ctx, e, note, kind.reason)...),
 		})
 	}
 	return out
@@ -90,7 +90,8 @@ func probeFindings(
 // as is), and for liveness, the exit code of a run that ended on its
 // own (detection.EvidenceExitedOnOwn).
 func killEvidence(
-	ctx detection.Context, e inventory.Entity, reason string,
+	ctx detection.Context, e inventory.Entity, note inventory.Note,
+	reason string,
 ) []detection.Evidence {
 	if reason != reasons.LivenessProbeFailed &&
 		reason != reasons.StartupProbeFailed {
@@ -106,6 +107,12 @@ func killEvidence(
 		out = append(out, detection.Evidence{
 			Label: detection.EvidenceExitedOnOwn,
 			Value: strconv.Itoa(int(code))})
+	}
+	if reason == reasons.LivenessProbeFailed && restartedForProbe(ctx, e, note) {
+		restarts, _ := number(e, kube.AttrRestarts)
+		out = append(out, detection.Evidence{
+			Label: detection.EvidenceLivenessRestarted,
+			Value: strconv.Itoa(int(restarts))})
 	}
 	return out
 }
@@ -158,7 +165,8 @@ func probeVisible(
 		(!liveness && (withinStartupBudget(ctx, e) ||
 			podBooting(ctx, e) || podRollingOut(ctx, e))) ||
 		!probeSustained(ctx, e, note) || shuttingDown(ctx, e) ||
-		(liveness && oneOffKill(e)) || startingOnFreshNode(ctx, e) {
+		(liveness && (oneOffKill(e) || scatteredLiveness(e, note))) ||
+		startingOnFreshNode(ctx, e) {
 		return 0, false
 	}
 	return keep, true

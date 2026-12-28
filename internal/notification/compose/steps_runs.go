@@ -9,11 +9,10 @@ import (
 // restartingReasons are container findings that only exist after the
 // container was restarted, so a previous run is there to read.
 var restartingReasons = map[string]bool{
-	reasons.CrashLoopBackOff:    true,
-	reasons.HighRestartCount:    true,
-	reasons.LivenessKilled:      true,
-	reasons.LivenessProbeFailed: true,
-	reasons.StartupProbeFailed:  true,
+	reasons.CrashLoopBackOff:   true,
+	reasons.HighRestartCount:   true,
+	reasons.LivenessKilled:     true,
+	reasons.StartupProbeFailed: true,
 }
 
 // ranBefore reports a container with a previous run to read: its

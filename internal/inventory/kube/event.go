@@ -45,7 +45,8 @@ func EventNote(obj any, now time.Time) (inventory.Observation, bool) {
 	return inventory.Observation{
 		Kind: inventory.Noted, Source: ObservationSource, At: now, Entity: id,
 		Note: inventory.Note{
-			At: eventTime(ev), Source: eventSource(ev), Reason: ev.Reason,
+			At: eventTime(ev), FirstSeen: firstFailure(ev),
+			Source: eventSource(ev), Reason: ev.Reason,
 			Topic:   eventTopic(ev),
 			Message: eventText(ev.Message), Count: count,
 			Warning: ev.Type == corev1.EventTypeWarning,
@@ -78,6 +79,17 @@ func eventTopic(ev *corev1.Event) string {
 		}
 	}
 	return ""
+}
+
+// firstFailure is when a liveness event's failures began, so a reader
+// can tell failures in a row from ones scattered over a long time.
+// Zero for other events: their note starts when it is first seen.
+func firstFailure(ev *corev1.Event) time.Time {
+	if eventTopic(ev) != "liveness" ||
+		!ev.FirstTimestamp.Time.Before(eventTime(ev)) {
+		return time.Time{}
+	}
+	return ev.FirstTimestamp.Time
 }
 
 func eventTime(ev *corev1.Event) time.Time {

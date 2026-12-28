@@ -134,6 +134,11 @@ const (
 // lead of the message.
 const EvidenceExitedOnOwn = "exited on its own"
 
+// EvidenceLivenessRestarted is the restart count of a container whose
+// last run the kubelet is known to have ended for its liveness probe.
+// Without it, no text says a failing liveness probe restarts anything.
+const EvidenceLivenessRestarted = "restarted for liveness"
+
 // EvidenceProbeResult is how a kubelet probe failed, in a few words
 // read from its message: "HTTP 500", "timed out", "connection refused".
 // An HTTP status means the application answered: its own check failed.

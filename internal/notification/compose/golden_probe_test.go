@@ -41,6 +41,7 @@ func writeLivenessStartError() notification.Message {
 			{Label: detection.EvidenceProbeResult,
 				Value: "connection refused"},
 			{Label: "restarts", Value: "1"},
+			{Label: detection.EvidenceLivenessRestarted, Value: "1"},
 			{Label: detection.EvidenceProbeCheck, Value: "http /live :8080"},
 			{Label: detection.EvidenceError, Value: "StackExchange.Redis." +
 				"RedisConnectionException: It was not possible to connect " +

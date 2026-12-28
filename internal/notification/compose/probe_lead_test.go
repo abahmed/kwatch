@@ -35,6 +35,8 @@ func probeIncident(
 func TestProbeLeadSaysWhatTheCheckAnswers(t *testing.T) {
 	check := detection.Evidence{Label: detection.EvidenceProbeCheck,
 		Value: "http /readyz :8081"}
+	restarted := detection.Evidence{
+		Label: detection.EvidenceLivenessRestarted, Value: "1"}
 	cases := []struct {
 		name, reason string
 		ev           []detection.Evidence
@@ -53,14 +55,14 @@ func TestProbeLeadSaysWhatTheCheckAnswers(t *testing.T) {
 			"is not ready: its readiness check (/readyz on port 8081) " +
 				"answers HTTP 503"},
 		{"liveness times out", reasons.LivenessProbeFailed,
-			[]detection.Evidence{check,
+			[]detection.Evidence{check, restarted,
 				{Label: detection.EvidenceProbeResult, Value: "timed out"},
 				{Label: detection.EvidenceProbeTimeout, Value: "2"}},
 			"service-a in shop keeps being restarted: its liveness check " +
 				"(/readyz on port 8081) does not answer within 2s"},
 		{"liveness refused after a start-up error",
 			reasons.LivenessProbeFailed,
-			[]detection.Evidence{check,
+			[]detection.Evidence{check, restarted,
 				{Label: detection.EvidenceProbeResult,
 					Value: "connection refused"},
 				{Label: detection.EvidenceError, Value: "java.net." +
@@ -98,7 +100,9 @@ func TestProbeLeadPrefersTheLivenessKill(t *testing.T) {
 		Namespace: "shop", Name: "service-a-1-x/app"}
 	live := detection.Finding{Entity: container,
 		Reason: reasons.LivenessProbeFailed, Severity: detection.Warning,
-		Since: writerNow.Add(-9 * time.Minute)}
+		Since: writerNow.Add(-9 * time.Minute),
+		Evidence: []detection.Evidence{{
+			Label: detection.EvidenceLivenessRestarted, Value: "1"}}}
 	p.Members[live.Key()] = live
 	msg := Writer{}.Write(announce(p), writerNow)
 	assert.Contains(t, msg.Title, "service-a in shop keeps being restarted: "+
@@ -152,4 +156,17 @@ func TestProbeLeadNeverTitlesANode(t *testing.T) {
 		assert.NotContains(t, text, "readiness check")
 		assert.NotContains(t, text, "/readyz")
 	}
+}
+
+func TestProbeLeadClaimsNoRestartItDoesNotKnow(t *testing.T) {
+	msg := Writer{}.Write(announce(probeIncident(reasons.LivenessProbeFailed,
+		detection.Evidence{Label: detection.EvidenceProbeCheck,
+			Value: "http /livez :6443"},
+		detection.Evidence{Label: detection.EvidenceProbeResult,
+			Value: "HTTP 500"})), writerNow)
+
+	assert.Contains(t, msg.Title, "service-a in shop is failing its "+
+		"liveness check: /livez on port 6443 answers HTTP 500")
+	assert.NotContains(t, msg.Plain(), "restarted")
+	assert.NotContains(t, msg.Plain(), "--previous")
 }

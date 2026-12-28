@@ -123,3 +123,16 @@ func TestSummaryProofLeadsWithAFatalStartBeforeTheKill(t *testing.T) {
 	assert.Equal(t, "log", got[0].Kind)
 	assert.Contains(t, got[0].Detail, "is required")
 }
+
+// With no restart known for the probe, none is claimed.
+func TestSummaryWhatClaimsNoRestartItDoesNotKnow(t *testing.T) {
+	p := summaryIncident()
+	d := toDetail(p)
+	d.Probes = []ProbeRow{{Container: "api", Probe: "liveness",
+		LastMessage: "Liveness probe failed: statuscode: 500"}}
+
+	what := whatOf(&d, p)
+
+	assert.Contains(t, what, "is failing its liveness check")
+	assert.NotContains(t, what, "being restarted")
+}
