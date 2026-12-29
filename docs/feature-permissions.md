@@ -53,8 +53,9 @@ the least-privilege role. An architecture test keeps the chart's
 least-privilege role equal to what the source code reads. The list of every
 kind and its watch mode is in [Kubernetes coverage](./kubernetes-coverage.md).
 The chart's default `rbac.mode` is `least-privilege`: it grants `list` and
-`watch` on the per-kind rows above only, so custom resources are not watched
-and show as `permission_denied` in the `/health` coverage, marked
+`watch` on the per-kind rows above and, with `rbac.tools: true` (the default),
+on the custom resources of the [tools](./kubernetes-coverage.md#tools) kwatch
+reads. Other custom resources are not watched and show as `permission_denied` in the `/health` coverage, marked
 optional (kwatch logs one INFO line about them after its first discovery,
 and the install notes say so; health is not degraded for them).
 The raw `deploy/deploy.yaml` carries the same least-privilege list, and

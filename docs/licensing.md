@@ -80,8 +80,9 @@ connection's TLS certificate: `app.insecureSkipTLSVerify` never applies to it.
   own namespace. The chart renders that Secret and the Role that reads it. Keep the key out of ConfigMaps: use the
   `KWATCH_LICENSE_KEY` variable, which the chart fills from a Secret.
 - Verification is offline, but activation and renewal are not: a key needs
-  the license server for its first activation and at least once every 7
-  days after that. There is no offline license mode, by design: the server
+  the license server for its first activation, and a renewal before its
+  signed lease ends (about 60 to 90 days after the last contact while kwatch
+  is free). There is no offline license mode, by design: the server
   binds each license to one cluster, and the regular check keeps one key
   from running on several clusters at once. See
   [restricted networks and offline clusters](./air-gapped.md).

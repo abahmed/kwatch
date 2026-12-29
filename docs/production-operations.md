@@ -1372,7 +1372,7 @@ The chart value `rbac.mode` selects the cluster read access:
 
 - `least-privilege` is the chart default and the list in the raw
   `deploy/deploy.yaml`; see below. Set
-  `rbac.mode=full` to watch custom resources and kinds added later.
+  `rbac.mode=full` to watch every custom resource and kinds added later.
 - `full` (the chart with `rbac.mode: full`) grants
   `list` and `watch` on every resource in every API group, so the dynamic
   source can watch any built-in or custom kind, including CRDs installed
@@ -1390,7 +1390,9 @@ The chart value `rbac.mode` selects the cluster read access:
   Leases, ControllerRevisions and RBAC objects) plus the optional Gateway
   API and volume snapshot groups. Kinds outside that set are not watched:
   they appear as permission-denied in `/health` coverage, and detectors that
-  need them stay silent. Custom resources are not covered. Those kinds are
+  need them stay silent. With `rbac.tools: true` (the default) the role also
+  reads the custom resources of the [tools](./kubernetes-coverage.md#tools)
+  kwatch knows; other custom resources are not covered. Those kinds are
   optional: the role leaves them out on purpose. After the first complete
   discovery kwatch logs one INFO line ("optional kinds not watched: ...;
   set rbac.mode=full to watch them", with the count and the first names)
