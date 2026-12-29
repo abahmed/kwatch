@@ -47,12 +47,8 @@
 bash <(curl -fsSL https://kwatch.dev/kwatch.sh)
 ```
 
-The image is multi-arch: `linux/amd64`, `linux/arm64`, `linux/arm/v7` and
-`linux/arm/v6`, so it runs on x86 and ARM clusters, including Raspberry Pi.
-
-One command, and it walks you through the rest: which cluster, where alerts
-should should go. Run it again any time to upgrade, change settings or manage your
-license.
+One command, and it walks you through the rest: which cluster, your email,
+where alerts should go. Free during early access. No credit card required.
 
 <p align="center">
   <a href="https://kwatch.dev"><img src="./assets/kwatch-demo.gif" width="900" alt="kwatch demo: one-command install, Discord alerts set up, then a crashing app triggers a kwatch alert in Discord with its root cause"></a>
@@ -75,201 +71,68 @@ license.
 
 ## 🎯 One incident instead of fifty alerts
 
-It is 03:07. A release went out, pods (the running copies of your apps) are
-crash looping (starting, failing and restarting over and over), a Service has no
-endpoints, and two other apps fail their health checks. Every alert is true.
-None of them says why.
+A release brings back a failure that was fixed yesterday. This is what kwatch
+sends, copied from
+[its test output](./internal/scenarios/testdata/messages/fix-undone-next-day.golden):
 
-kwatch sends this instead (an illustrative message):
-
-```text
-kwatch · 1 incident                                    ROOT CAUSE FOUND
-
-checkout-api is crash-looping because a ConfigMap changed 4 minutes ago.
-
-Why     DB_HOST points to a host that doesn't resolve
-Who     deploy-bot, via Argo CD
-Impact  service-b, cart
-Next    Roll back checkout-config
-```
-
-When it is fixed, you hear about it once, and then it stays quiet.
-
-Messages look like this in your channel. This one is real kwatch output
-(from the release-regression scenario, as a chat shows it):
-
-```text
-🟠 **checkout** in **shop** (**prod-eu-1**): rollout 14 restarted 4 times in its first 2 minutes; rollout 13 did not restart.
-Only change in revision 14: image registry.example.com/checkout:5.1 → registry.example.com/checkout:5.2; pods restarting more than before since.
-The apps that use it failed soon after it changed.
-Fix: change the image of container app in deployment/checkout (now registry.example.com/checkout:5.2).
-Rolling back to revision 13, the one before this release, undoes it (changes the cluster):
-    kubectl rollout undo deployment/checkout -n shop --to-revision=13
-```
-
-## 🧭 New to Kubernetes?
-
-You do not need to be an expert. kwatch in 30 seconds:
-
-```text
-1. Install    Run one command. It asks a few questions.
-2. It watches kwatch runs as one small pod in your cluster and keeps a
-              live map of what depends on what.
-3. You hear   When something breaks you get one clear message:
-              what broke, why, and what to do.
-```
+> 🟠 **service-b** is failing in **shop** (**prod-eu-1**) after the 10:15 UTC release of registry.example.com/service-b:2.3.<br>
+> bob released it; the previous image was registry.example.com/service-b:2.4.<br>
+> It fails with `panic: missing key DB_PASSWORD_V2`.<br>
+> Seen once in the last 30 days, on 29 Sep, with the same error. Last recovered after a change by alice (1d ago); bob undid it at 10:15 UTC.<br>
+> Fix: change the image of container app in deployment/service-b.<br>
+> Rolling back to revision 3, the one before this release, undoes it (changes the cluster):
+> ```
+> kubectl rollout undo deployment/service-b -n shop --to-revision=3
+> ```
+> *Proof: both replicas fail, on 2 nodes.*
 
 <details>
-<summary><b>Words you may meet</b></summary>
+<summary><b>📨 Another one: six apps, one database down</b></summary>
 
-- **Cluster:** the group of machines that runs your apps.
-- **Node:** one machine in the cluster.
-- **Pod:** a running copy of an app.
-- **Namespace:** a named area of the cluster, often one per team or app.
-- **CrashLoopBackOff:** a pod keeps starting, failing and restarting.
-- **OOMKilled:** a pod used more memory than allowed and was stopped.
-- **RBAC:** Kubernetes permissions. It decides what kwatch may read.
-- **Helm:** a package manager for Kubernetes, an alternative way to install.
-- **CRD:** a custom resource definition, an extra kind of object that a tool
-  adds to the cluster.
+> 🟠 **api** in **orders** (**prod-eu-1**) keeps crashing because external endpoint **db.example.com:5432** refuses connections.<br>
+> It fails with `dial tcp db.example.com:5432: connect: connection refused`. Every error mentions it.<br>
+> All six failing apps use it.<br>
+> Affected: **notifier** and **worker** in **orders**; **exporter** in **service-c**; and two others.<br>
+> To read the output of the last crash, run
+> ```
+> kubectl logs deploy/api -c app -n orders --previous
+> ```
+> *Proof: both replicas fail, on 2 nodes (api); both replicas fail, on 2 nodes (notifier); both replicas fail, on 2 nodes (worker).*
 
-More in the [glossary](https://docs.kwatch.dev/glossary) and the
-[docs](https://docs.kwatch.dev).
+The emoji is the urgency: 🔴 page · 🟠 notify · 🟡 low · ✅ resolved.
 </details>
 
 ## ✨ Why kwatch
 
-- 🔍 **Root cause first.** kwatch follows a failure upstream through
-  everything it depends on and names the one cause: a bad release, a full
-  node, an expired certificate, a database outside the cluster. Symptoms
-  join one incident.
-- 🔒 **Your data stays in your cluster.** kwatch analyzes events and logs
-  where they live. One pod and a small volume for state.
-- 🔕 **Quiet by default.** No repeats every five minutes and no flapping
-  storms. kwatch waits for failures to settle, merges what belongs together
-  and speaks when there is news. Successful rollouts, scaling and node
-  drains never wake anyone.
-- 🕵️ **What changed.** Rollouts, config edits and image updates sit on a
-  timeline with the tool or GitOps app that made them, so a message can say
-  "after the 14:02 release by argocd-controller".
-- 👉 **The next step.** An alert says what to do, with the command when there is one: read the crash
-  log, describe the node, or roll back.
-- 📣 **50+ channels.** Slack, Microsoft Teams, Discord, PagerDuty, Opsgenie,
-  email, Jira, webhooks and more. Paging tools get a stable key, so the same
-  problem updates the same page and closes it when it is fixed.
-  [All channels](https://kwatch.dev/docs/channels).
-
-<details>
-<summary><b>📨 More example messages</b></summary>
-
-One node runs low on memory and starts evicting pods. Instead of one alert
-per pod, you get one message with the cause, then one when it is over.
-
-Messages are written as short lines, with the resource names in bold, text
-from your pods in code and the command in a code block. Slack, Discord,
-Telegram, Jira and the other chat and ticket providers show it as below;
-SMS, push and pager providers get the same lines as plain text.
-
-```text
-🟠 **Node n1** (**prod-eu-1**) is low on memory. All of its dependents are failing.
-Replicas that do not depend on it are healthy.
-Affected: **cart**, **orders** and **api** in **shop**.
-To check the node's conditions and recent events, run
-    kubectl describe node n1
-```
-
-```text
-✅ **Node n1** (**prod-eu-1**) is ready again. It was failing for ten minutes.
-```
-
-The same goes for the other incidents you care about:
-
-```text
-🟠 **api** is failing in **shop** (**prod-eu-1**) after the 10:01 release of registry.example.com/api:2.3.
-The previous image was registry.example.com/api:2.2.
-It fails with `panic: missing key DB_PASSWORD_V2`.
-To see the rollout state, run
-    kubectl rollout status deployment/api -n shop
-```
-
-Messages that list several problems are short lists, the ones that need
-attention first and what resolved on one line. kwatch reports what is
-happening, not what could happen: advice such as a single replica or a missing
-probe is never listed:
-
-```text
-🟡 **kwatch summary** · prod-eu-1 — 1 problem
-
-**Problems**
-- Service **service-a** (**shop**) — failed to deploy its load balancer: FailedDeployModel ×5 in 15 min
-```
-
-```text
-🔴 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
-
-**Problems**
-- **api** in **service-c** keeps crashing
-- **api** in **shop** keeps crashing
-
-*Each gets its own message when it changes or resolves.*
-```
-
-One message per problem, with its cause and what to do next.
-Known and low-priority problems stay quiet, and the resolve message tells you
-what happened.
-
-When five apps fail because a database outside the cluster is down, kwatch
-blames the database, not the apps:
-
-```text
-🟠 api in shop (prod-eu-1) keeps crashing because external endpoint
-db.example.com:5432 refuses connections. It fails with "dial tcp
-db.example.com:5432: connect: connection refused". Every error mentions it.
-Affected: cart, search, auth and one other. To read the output
-of the last crash, run
-kubectl logs api-6d4f-0 -c app -n shop --previous
-```
-
-When a node disappears:
-
-```text
-🔴 Node n1 (prod-eu-1) has not reported for about two minutes. It reports
-"Kubelet stopped posting node status". To check the node's conditions and
-recent events, run kubectl describe node n1
-```
-
-When kwatch is not sure, it says so instead of guessing. One emoji tells you
-how urgent a message is: 🔴 page · 🟠 notify · 🟡 low · ✅ resolved.
-</details>
+- **Remembers the last fix.** When a failure comes back within 30 days, the
+  alert says if it's the same error, what it recovered after last time and
+  who undid that.
+- **Confirms the fix.** After 30 healthy minutes, the same thread gets
+  "✅ Fix confirmed: healthy for 30 minutes." Works in Slack (with a bot
+  token), email, Jira, GitHub and other ticket tools.
+- **Uses your metrics and logs as evidence.** Memory before an OOM kill, CPU
+  throttling, logs of pods that are already gone, from
+  [Prometheus-compatible backends and Loki](./docs/configuration.md#metrics-and-log-backends).
+- **Leaves normal work alone.** Healthy rollouts, scaling and node drains
+  don't wake anyone. Paging tools update one page and close it when the
+  problem is fixed. [All channels](./docs/providers.md).
+- **Dashboard with your own sign-in.** OpenID Connect (Google, Entra ID, Okta,
+  Keycloak), GitHub, or [the proxy you already run](./docs/dashboard.md#single-sign-on).
+- **Read-only MCP endpoint.** Ask Cursor or another MCP client about an incident and
+  its evidence. [Connect a client](https://docs.kwatch.dev/mcp).
 
 ## ⚙️ How it works
 
-1. **Watch.** kwatch keeps a live map of your cluster: pods, workloads,
-   nodes, volumes, configs, services and certificates, how they connect,
-   and every change made to them, with the tool or GitOps app that made it.
+1. **Watch.** kwatch runs as one small pod and keeps a live map of your
+   cluster: what depends on what, and every change, with the person, tool or
+   GitOps app that made it.
 2. **Trace.** When something fails, it follows the links upstream and keeps
-   only suspects that are broken or changed just before. It prefers the
-   cause with stronger evidence over the one that covers more failures.
-3. **Tell.** One message per cause, written for people. It is updated only
-   when something new is true, and closed once when it is resolved.
+   only suspects that are broken or changed just before. If the evidence
+   doesn't settle it, the message says so.
+3. **Tell.** You get one message per cause, an update only when something new
+   is true, and one more when it's resolved.
 
-An example trace, from symptom to cause:
-
-```text
-Pod checkout-api-7f9c          CrashLoopBackOff
-  Deployment checkout-api      healthy before 03:03
-    Node worker-3              healthy
-      ConfigMap checkout-config  changed 03:03   <- cause
-```
-
-An incident over time:
-
-```text
-03:07  Opened: checkout-api crash-looping, cause found
-03:11  Update: cart-svc now affected too
-03:16  Fix detected: checkout-config rolled back
-03:21  Resolved after 14 minutes
-```
+New to Kubernetes? Start with the [glossary](https://docs.kwatch.dev/glossary).
 
 ## 🔎 What it catches
 
@@ -282,89 +145,67 @@ An incident over time:
 | **Network** | Services with no endpoints, Ingress, policies |
 | **Certificates** | Expired, expiring and invalid TLS |
 | **Control plane** | API server, etcd, DNS, webhooks |
-| **Custom resources** | Failing conditions on CRDs |
+| **Tools** | Argo CD, Flux, cert-manager, External Secrets, KEDA, Karpenter and more |
 
-Built in, no rules to write. The full list is in the
-[coverage guide](./docs/kubernetes-coverage.md).
+Built in, no rules to write. The [coverage guide](./docs/kubernetes-coverage.md)
+has the full list.
 
-<sub>The chart's default `rbac.mode: least-privilege` grants read access to
-the built-in kinds only, so **custom resources are not watched** unless
-`rbac.mode` is `full`. kwatch warns once in its log and `/health` lists what
-it cannot watch.</sub>
-
-<sub>Secure by default: the NetworkPolicy is on, so outside the cluster kwatch
-reaches only DNS, the API server, the kubelets and HTTPS 443
-(`networkPolicy.*`, `allowClusterEgress`, `extraEgress`). The state file can
-be encrypted at rest (`state.encryption.enabled`), `/metrics` can require a
-bearer token (`healthCheck.metricsToken` or `metrics.tokenSecret`), and the
-installer can install without Secret access. Settings are in the
-[chart README](./deploy/chart/README.md) and
-[configuration](./docs/configuration.md).</sub>
+<sub>The default role reads the custom resources of
+[these tools](./docs/kubernetes-coverage.md#tools), read-only. To watch every
+custom resource, set `rbac.mode: full`.</sub>
 
 ## 🚀 Install
 
-**Installer (recommended).** One command, and it walks you through it. It
-checks your cluster before it changes anything, registers it with your email,
-asks where alerts should go, stores credentials in a Kubernetes Secret,
-installs kwatch and checks that it is running.
+**Installer (recommended).** It checks your cluster before it changes
+anything, stores credentials in a Kubernetes Secret, installs kwatch and
+checks that it is running. Run it again to upgrade, change settings or manage
+your license.
 
 ```bash
 bash <(curl -fsSL https://kwatch.dev/kwatch.sh)
 ```
 
-Prefer Helm? See the [chart guide](./deploy/chart/README.md).
+**Helm.** Get a key at [app.kwatch.dev](https://app.kwatch.dev), then follow
+the [chart guide](./deploy/chart/README.md). It also covers network policy,
+state encryption and permissions.
 
-**Requirements:** Kubernetes 1.23 or newer; on older clusters HPA, PodDisruptionBudget, CronJob and EndpointSlice checks may be unavailable.
+**Requirements:** Kubernetes 1.23 or newer, on x86 or ARM (Raspberry Pi too).
+On older clusters HPA, PodDisruptionBudget, CronJob and EndpointSlice checks
+may be unavailable.
 
 ## 🔑 Your license
 
-One product with everything in it. **[Free during early
-access](https://kwatch.dev/pricing).** No credit card required.
+kwatch is one product with everything in it, and it needs a license to watch a
+cluster. The installer sends a code to your email, you type it, and the
+cluster is registered. One license runs one cluster.
 
-Your email registers the cluster: the installer sends you a code, you type it,
-and kwatch starts watching. kwatch needs that license to watch a cluster.
+It's [free during early access](https://kwatch.dev/pricing). We tell you in
+your channel and by email before a cluster's free period ends, and you are
+never charged unless you say yes.
 
-- One license runs one cluster. Manage, move or release your clusters at
-  [app.kwatch.dev](https://app.kwatch.dev) or in the installer's **License**
-  menu.
-- For a non-interactive install, set `KWATCH_LICENSE_KEY` in the environment
-  of the same command. With Helm, set `license.existingSecret` or
-  `license.key`.
-- kwatch renews its license about once a day (see
-  [what leaves my cluster](#-what-leaves-my-cluster)). If it can't reach
-  api.kwatch.dev it keeps watching until its signed lease ends (about 60 to 90
-  days after the last contact while kwatch is free), tells your channel before
-  that ends, and starts again by itself once the license is renewed.
-- The license state is in `/health`, in `/status`, in the log and in the
-  installer's **License** menu.
-
-Need a hand? [**Get help**](https://app.kwatch.dev/help). Details:
-[licensing](./docs/licensing.md).
+Move or release clusters at [app.kwatch.dev](https://app.kwatch.dev) or in the
+installer's **License** menu. For an install without questions, set
+`KWATCH_LICENSE_KEY`. More in
+[license settings](./docs/configuration.md#-license), or
+[get help](https://app.kwatch.dev/help).
 
 ## 🔒 What leaves my cluster
 
 **Root cause, without your data leaving the cluster.**
 kwatch analyzes events and logs where they live.
 
-Only the license check reaches kwatch.dev.
-Never cluster names, pod names, logs or events. Alerts go only to the
-channels you set up.
+| Goes to | When | Contains |
+| --- | --- | --- |
+| kwatch.dev | Once, to register | Your email and a hashed cluster ID |
+| kwatch.dev | Once a day, to renew the license | License ID, hashed cluster ID, kwatch version, node count |
+| Your channels | When there is news | The alert, with secrets and tokens redacted |
+| The GitHub API | At startup, then daily | A check for a newer release (`upgrader.disableUpdateCheck: true` turns it off) |
 
-- **Your alerts**, to the channels you configure. Secrets and tokens are
-  redacted before anything is stored or sent.
-- **License renewal, daily**: a hashed cluster ID, the license ID, the kwatch
-  version and the node count.
-- **Nothing else goes to kwatch.dev.** To know when kwatch itself stops,
-  kwatch can ping your own monitoring (`heartbeatMonitor.url`).
-- The license and the update check always verify TLS, even if
-  `app.insecureSkipTLSVerify` is set for your alert providers.
+kwatch.dev never gets cluster names, namespaces, pod names, logs or events.
 
-Nothing from your workloads. Separately, kwatch asks the GitHub API at
-startup and then daily whether a newer release exists, and posts one notice
-per release to your channels; turn that off with
-`upgrader.disableUpdateCheck: true` under `config:` in the chart values.
-
-kwatch needs to reach `api.kwatch.dev` on port 443, directly or through a proxy. See
+kwatch needs `api.kwatch.dev` on port 443, directly or through a proxy. If it
+can't reach it, it keeps watching for about 60 to 90 days while kwatch is
+free, and warns your channel before it stops. Every connection is listed in
 [restricted networks](./docs/air-gapped.md).
 
 ## ❓ FAQ
@@ -372,34 +213,31 @@ kwatch needs to reach `api.kwatch.dev` on port 443, directly or through a proxy.
 <details>
 <summary><b>Does it replace Prometheus or Grafana?</b></summary>
 
-No. Keep your metrics. kwatch answers a different question: when something
-breaks, what caused it and what to do. It needs no rules and works next to
-them.
+No. Keep your metrics. When something breaks, kwatch says what caused it and
+what to do, and it can use those metrics as evidence.
 </details>
 
 <details>
 <summary><b>What access does it need?</b></summary>
 
-Read access to the resources it watches (this is set with RBAC, Kubernetes permissions). It writes only its own state lock
-Lease, its state file, and permission self-checks that are not persisted. In
-its own namespace it also gets and updates, by name and without create, the
-Secrets `kwatch-license-instance` (its license identity),
-`kwatch-digest-key`, and `kwatch-state-key` (used when state encryption is
-on). It never gets `pods/exec` or `nodes/proxy`.
+Read access to what it watches, never `pods/exec` or `nodes/proxy`. It writes
+only its own Lease, its state file and its own named Secrets, plus permission
+self-checks that are not persisted.
 
 By default kwatch can read Secrets, to catch missing references and expiring
-certificates; it keeps only hashes, never values. Set `watch.secrets: false`
-to remove Secret access, except those named Secrets.
+certificates. It keeps only hashes, never values. Set `watch.secrets: false`,
+or say no when the installer asks, and it keeps access only to its own. Every
+permission is in the [permission matrix](./docs/feature-permissions.md).
 </details>
 
 <details>
 <summary><b>What happens when kwatch restarts?</b></summary>
 
-It picks up where it left off: open incidents are not announced again and
-changes made while it was down still explain failures. After a gap of 5
-minutes or more it sends a gap report: what changed and what crashed while it
-was down, compared with before. See
-[production operations](./docs/production-operations.md).
+It picks up where it left off. Open incidents aren't announced again, and
+after a gap of 5 minutes or more it reports what changed and what crashed
+meanwhile. See [production operations](./docs/production-operations.md). To
+know when kwatch itself stops, let it ping your own monitoring
+([`heartbeatMonitor.url`](./docs/configuration.md#-heartbeat-monitor-dead-mans-switch)).
 </details>
 
 <details>
@@ -410,29 +248,18 @@ overrides, runbook links and a message budget per channel. See the
 [configuration guide](./docs/configuration.md).
 </details>
 
-<details>
-<summary><b>What does it cost?</b></summary>
-
-[Free during early access](https://kwatch.dev/pricing). You are told in your
-channel and by email before the free period of a cluster ends, and you are
-never charged unless you say yes.
-</details>
-
 ## 📏 Tested like a product
 
 Every change is replayed against a library of real failure scenarios, plus a
-hidden set nobody tunes for, and the build fails if it gets worse. CI checks
-that kwatch names the right cause, never alerts on normal operations, and
-stays small. See the
-[latest scorecard](./internal/scenarios/SCORECARD.md).
+hidden set nobody tunes for, and the build fails if the results get worse. See
+the [latest scorecard](./internal/scenarios/SCORECARD.md).
 
 ## 🤝 Contributing
 
 Report a bug, suggest an idea or send a pull request. Start with
 [CONTRIBUTING.md](./CONTRIBUTING.md) and the
 [plain-English architecture guide](./docs/contributor-architecture.md), then
-follow a step-by-step guide to add a
-[detector](./docs/contributing-detector.md), a
+add a [detector](./docs/contributing-detector.md), a
 [propagation rule](./docs/contributing-propagation-rule.md) or a
 [scenario](./docs/contributing-scenario.md).
 
@@ -449,8 +276,7 @@ Report vulnerabilities privately, as described in
 
 ## ⭐ Star us
 
-If kwatch saves you a night, star the repo so others can find it, and come
-say hello on [Discord](https://discord.gg/kzJszdKmJ7).
+If kwatch saves you a night, star the repo so others can find it.
 
 ## 📄 License
 

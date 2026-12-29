@@ -10,12 +10,21 @@ alone narrows other kinds but still lists Secrets.
 {{- $rbacMode := .Values.rbac.mode | default "least-privilege" }}
 {{- $secretsOn := eq (include "kwatch.watchSecrets" .) "true" }}
 {{- if or (ne $rbacMode "full") (not $secretsOn) }}
+{{- if ne .Values.rbac.tools false }}
+
+NOTE: kwatch has read access to the built-in kinds it understands and to the
+custom resources of the tools it knows (cert-manager, Argo CD, Flux and others).
+Custom resources of anything else are not watched, and /health lists them under
+coverage as permission_denied. To watch them and kinds added later, set
+rbac.mode=full.
+{{- else }}
 
 NOTE: kwatch has read access to the built-in kinds it understands only. Custom
 resources (cert-manager, Argo CD, operators and any other CRD) are not watched,
 so failures in them are not reported, and /health lists them under coverage as
 permission_denied. To watch custom resources and kinds added later, set
 rbac.mode=full.
+{{- end }}
 {{- if and (eq $rbacMode "full") (not $secretsOn) }}
 rbac.mode=full is not in effect here: watch.secrets=false renders the same
 explicit list as rbac.mode=least-privilege, because RBAC cannot remove Secrets
