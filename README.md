@@ -118,7 +118,7 @@ The emoji is the urgency: 🔴 page · 🟠 notify · 🟡 low · ✅ resolved.
   problem is fixed. [All channels](./docs/providers.md).
 - **Dashboard with your own sign-in.** OpenID Connect (Google, Entra ID, Okta,
   Keycloak), GitHub, or [the proxy you already run](./docs/dashboard.md#single-sign-on).
-- **Read-only MCP endpoint.** Ask Claude Code or Cursor about an incident and
+- **Read-only MCP endpoint.** Ask Cursor or another MCP client about an incident and
   its evidence. [Connect a client](https://docs.kwatch.dev/mcp).
 
 ## ⚙️ How it works
