@@ -44,6 +44,36 @@ func schedulerNumbers(f caseFacts) []sentence {
 	return nil
 }
 
+// oversizedSentence is the cause of a pod that asks for more than the
+// largest node has: "Cause: it asks for 64 CPU, more than any node it can
+// use has (the largest has 6 CPU)." Nothing when a node could hold the pod.
+func oversizedSentence(f caseFacts) []sentence {
+	if f.p.Cause != nil && !onlyScheduling(f.p.Cause) {
+		return nil
+	}
+	largest := fitValues(f, detection.EvidenceLargestNode)
+	if len(largest) == 0 {
+		return nil
+	}
+	for _, s := range f.members {
+		if evidence(s, detection.EvidenceLargestNode) != largest[0] {
+			continue
+		}
+		return []sentence{{part: partCause, weight: 1,
+			reason: reasonCause, text: "Cause: it asks for " +
+				evidence(s, detection.EvidenceExceedsNodes) +
+				", more than any node it can use has (the largest has " +
+				"" + largest[0] + ")."}}
+	}
+	return nil
+}
+
+// onlyScheduling reports a cause that says no more than the scheduler
+// does: no node has room. What the pod itself asks for says why.
+func onlyScheduling(cause *rootcause.CauseRecord) bool {
+	return cause.Root.Kind == rootcause.KindScheduling && cause.Place == nil
+}
+
 // needsText reads the finding's "needs" and "most free" evidence pairs,
 // CPU first and memory second, in the order they were recorded.
 func needsText(s detection.Finding) string {

@@ -183,6 +183,8 @@ func (d Pod) pending(
 			Summary: "Pod cannot be scheduled (" + reason + ") for " +
 				format.Duration(ctx.Now.Sub(since)),
 			Evidence: unschedulableEvidence(ctx, e),
+			Place: oversizedPlace(ctx, e.ID,
+				conditionMessage(e, "PodScheduled")),
 		}}
 	}
 	if status == "" {

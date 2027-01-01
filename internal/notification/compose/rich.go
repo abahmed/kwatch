@@ -33,6 +33,7 @@ func docOf(
 		blocks := sentenceBlocks(s, msg.Steps)
 		for i := range blocks {
 			blocks[i].Action = s.part == partAction || s.part == partPlace
+			blocks[i].Why = s.part == partCause || s.part == partProof
 		}
 		doc = append(doc, blocks...)
 	}

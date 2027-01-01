@@ -205,6 +205,7 @@ type sentenceWriter func(caseFacts) []sentence
 // noteWriters are the fact writers of a first message, one per fact
 // type. Adding a fact means adding a writer here.
 var noteWriters = []sentenceWriter{
+	oversizedSentence,
 	unclearSentences,
 	checkedSentences,
 	explains(gateSentences),

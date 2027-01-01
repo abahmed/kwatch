@@ -32,3 +32,4 @@ config.yaml
 __debug_bin*
 /kwatch
 /cmd/kwatch/kwatch
+/question-file/

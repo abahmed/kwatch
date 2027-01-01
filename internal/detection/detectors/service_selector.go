@@ -84,6 +84,8 @@ func selectorMatchesNothing(
 			" has those labels",
 		Evidence: []detection.Evidence{{Label: "selector",
 			Value: selector}},
+		Place: &detection.Place{Object: e.ID, Path: "spec.selector",
+			Value: selector},
 	}, true
 }
 

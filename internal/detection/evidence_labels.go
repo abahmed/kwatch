@@ -35,6 +35,14 @@ const (
 // and the incident must then be grouped again by what it says.
 const EvidenceError = "error"
 
+// EvidenceExceedsNodes marks a pod whose request is larger than any
+// schedulable node's whole capacity: no amount of room would fit it.
+const EvidenceExceedsNodes = "exceeds every node"
+
+// EvidenceLargestNode is the whole size of the largest node a pod may
+// use, said when the pod asks for more than that.
+const EvidenceLargestNode = "largest node"
+
 // EvidencePullError is the kubelet's "Failed to pull image" event of a
 // container whose pull keeps failing: it carries the registry's answer.
 const EvidencePullError = "pull error"

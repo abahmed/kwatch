@@ -36,6 +36,9 @@ func (f caseFacts) fixPlace() (detection.Place, bool) {
 	if onlyPulling(f.members) {
 		return detection.Place{}, false
 	}
+	if f.p.Cause != nil && onlyScheduling(f.p.Cause) {
+		return oversizedPlace(f)
+	}
 	if f.p.Cause != nil {
 		if f.p.Cause.Rival != nil {
 			return detection.Place{}, false
@@ -77,4 +80,21 @@ func isWorkloadKind(kind inventory.Kind) bool {
 		}
 	}
 	return false
+}
+
+// oversizedPlace is the request to lower under a cause that only says
+// no node has room, when every member that names one names the same.
+func oversizedPlace(f caseFacts) (detection.Place, bool) {
+	var place detection.Place
+	for _, m := range failing(f.members) {
+		if m.Place == nil ||
+			evidence(m, detection.EvidenceLargestNode) == "" {
+			continue
+		}
+		if place.Valid() && *m.Place != place {
+			return detection.Place{}, false
+		}
+		place = *m.Place
+	}
+	return place, place.Valid() && place.Object.Name != ""
 }

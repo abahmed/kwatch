@@ -49,6 +49,12 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       -ldflags "-X github.com/abahmed/kwatch/internal/version.version=${RELEASE_VERSION} -X github.com/abahmed/kwatch/internal/version.gitCommitID=${GIT_COMMIT} -X github.com/abahmed/kwatch/internal/version.buildDate=${BUILD_DATE}" \
       -o kwatch ./cmd/kwatch
 
+# The file the question box reads. A release build passes a directory with the
+# checked file in place of this stage (--build-context questions=...). Any
+# other build has no file, and the dashboard then shows no question box.
+FROM scratch AS questions
+COPY internal/question/MODEL_LICENSE /LICENSE
+
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 LABEL maintainer="Abdelrahman Ahmed <a.ahmed1026@gmail.com>"
 
@@ -70,7 +76,9 @@ LABEL org.opencontainers.image.source="https://github.com/abahmed/kwatch" \
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates && \
     adduser -D -u 1000 kwatch
+COPY --from=questions / /usr/share/kwatch/
 COPY --from=builder /build/kwatch /bin/kwatch
+ENV KWATCH_QUESTION_MODEL=/usr/share/kwatch/question.bin
 # Numeric, so runAsNonRoot can be verified without runAsUser; it matches the
 # chart's runAsUser and runAsGroup.
 USER 1000:1000

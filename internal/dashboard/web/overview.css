@@ -271,3 +271,30 @@ a.viz-key:hover span:not(.viz-sw) { text-decoration: underline; }
 .ov-unsent a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .ov-weekline { margin: 16px 0 0; color: var(--text-soft); }
 .ov-weekline a { display: inline-flex; align-items: center; min-height: var(--hit); }
+
+/* The question box (ask.js). */
+.ask { margin-top: 20px; }
+.ask-form { display: flex; gap: 8px; }
+.ask-input { flex: 1; min-width: 0; min-height: var(--hit); padding: 0 14px;
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input); }
+.ask-go { min-height: var(--hit); padding: 0 18px; font: inherit;
+  font-weight: 600; cursor: pointer; color: var(--text);
+  background: var(--surface); border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill); }
+.ask-beta { align-self: center; border-color: var(--control-border); color: var(--text-muted); }
+.ask-go:disabled { opacity: .6; cursor: wait; }
+.ask-out:not(:empty) { margin-top: 10px; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: var(--radius-card); }
+.ask-answer, .ask-wait { margin: 0; overflow-wrap: anywhere; }
+.ask-wait { color: var(--text-muted); }
+.ask-more { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.ask-lines { margin: 8px 0 0; padding: 8px 10px; max-height: 260px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: var(--radius-chip); }
+.ask-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ask-else { margin: 12px 0 0; color: var(--text-muted); font-size: 13px; }
+.ask-choice { min-height: var(--hit); padding: 0 16px; font: inherit;
+  cursor: pointer; color: var(--text); background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill); }
+.ask-link { display: block; margin-top: 8px; }

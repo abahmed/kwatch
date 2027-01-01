@@ -111,6 +111,34 @@ jobs:
           echo "build_date=$(git show -s --format=%cI HEAD)" >> "$GITHUB_OUTPUT"
           echo "source_date_epoch=$(git show -s --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The question file seldom changes: take it from the newest images when
+      # it is still the one this tag names, else from its private repository.
+      - name: Get the question file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUESTION_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          IMAGE: ghcr.io/abahmed/kwatch
+        run: |
+          set -euo pipefail
+          mkdir -p question-file
+          # A manual rebuild of an older tag has no question box.
+          if [ ! -f scripts/question-file.sh ]; then
+            echo "::notice::this tag has no question box"
+            exit 0
+          fi
+          images=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 4 \
+            --exclude-drafts --json tagName --jq '.[].tagName' |
+            sed "s#^#$IMAGE:#")
+          # shellcheck disable=SC2086 # one image per word
+          ./scripts/question-file.sh question-file $images
+
       # Release order: build, load, scan, push, tag latest, sign. Nothing
       # reaches the registry until the image has passed the scan.
       - name: Set up QEMU
@@ -124,6 +152,7 @@ jobs:
         with:
           platforms: linux/amd64
           context: .
+          build-contexts: questions=question-file
           load: true
           push: false
           tags: kwatch:scan
@@ -142,16 +171,14 @@ jobs:
           set -euo pipefail
           docker run --rm kwatch:scan version --json > /tmp/version.json
           test "$(jq -r .version /tmp/version.json)" = "$TAG"
+          if [ -f scripts/question-file.sh ]; then
+            docker run --rm --entrypoint cat kwatch:scan \
+              /usr/share/kwatch/question.bin |
+              sha256sum --check internal/question/question.sha256
+          fi
 
       - name: Scan the image before pushing
         run: ./scripts/scan-image.sh kwatch:scan
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Only the version tag is pushed with the build; latest is added after
       # the push succeeds, by digest.
@@ -172,6 +199,7 @@ jobs:
         with:
           platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6
           context: .
+          build-contexts: questions=question-file
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
@@ -367,14 +395,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$RELEASE_TOKEN" ]; then
-            echo "::error::RELEASE_TOKEN is required to publish the chart to abahmed/kwatch.dev"
+            echo "::error::RELEASE_TOKEN is required to publish the chart to kwatch-dev/web"
             exit 1
           fi
 
       - name: Check out kwatch.dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: abahmed/kwatch.dev
+          repository: kwatch-dev/web
           path: kwatch.dev
           ref: main
           fetch-depth: 0
@@ -473,7 +501,7 @@ jobs:
       - name: Check out kwatch.dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: abahmed/kwatch.dev
+          repository: kwatch-dev/web
           path: kwatch.dev
           ref: main
           fetch-depth: 0
@@ -583,11 +611,11 @@ jobs:
             sleep 20
           done
           since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run deploy.yml --repo abahmed/kwatch.dev \
+          gh workflow run deploy.yml --repo kwatch-dev/web \
             --ref main -f target=web
           run_id=""
           for _ in $(seq 1 30); do
-            run_id=$(gh run list --repo abahmed/kwatch.dev \
+            run_id=$(gh run list --repo kwatch-dev/web \
               --workflow deploy.yml --event workflow_dispatch \
               --created ">=$since" --limit 1 --json databaseId \
               --jq '.[0].databaseId // empty')
@@ -599,7 +627,7 @@ jobs:
             exit 1
           }
           echo "Following kwatch.dev deploy run $run_id"
-          gh run watch "$run_id" --repo abahmed/kwatch.dev --exit-status
+          gh run watch "$run_id" --repo kwatch-dev/web --exit-status
 
       - name: Summary
         env:
@@ -608,7 +636,7 @@ jobs:
           {
             echo "## kwatch.dev updated for $TAG"
             echo
-            echo "- Release metadata committed to abahmed/kwatch.dev"
+            echo "- Release metadata committed to kwatch-dev/web"
             echo "- Deploy runs from the kwatch.dev Deploy website workflow"
           } >> "$GITHUB_STEP_SUMMARY"
 

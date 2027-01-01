@@ -312,6 +312,8 @@ type StatusResponse struct {
 	Cluster string `json:"cluster"`
 	// Alertmanager is the receiver's state (alerts.go).
 	Alertmanager alertmanager.Status `json:"alertmanager"`
+	// Questions is set when the question box is on (ask.go).
+	Questions bool `json:"questions,omitempty"`
 }
 
 // ChannelHealth is one alert channel's delivery health. LastErrorMessage

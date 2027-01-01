@@ -323,6 +323,8 @@
     var weekBox = KW.el("div", "ov-weekbox");
     var pg = KW.pageView(main, { title: "Overview", read: read, conn: draw });
     var notes = pg.body.appendChild(KW.el("div", "ov-notes"));
+    // The question box (ask.js), shown only when the server has it.
+    var ask = pg.body.appendChild(KW.askBox());
     var tileBox = pg.body.appendChild(KW.el("section"));
     tileBox.setAttribute("aria-labelledby", "ov-say");
     // What changed since this browser's last visit (ovsince.js).
@@ -382,6 +384,7 @@
         if (out[1].status === 200 && out[1].data) {
           status = out[1].data;
           kw = status.kwatch || kw;
+          ask.hidden = !status.questions;
         }
         KW.selfDot(status, kw);
         if (r.status === 200 && r.data) {

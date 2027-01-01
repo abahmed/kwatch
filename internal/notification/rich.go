@@ -60,6 +60,9 @@ type Block struct {
 	// Action marks a sentence that says what to do (a fix, a command
 	// and the words before it). A rendering hint, in no payload.
 	Action bool `json:"-"`
+	// Why marks a sentence that states the cause or proves it. It is in
+	// no payload.
+	Why bool `json:"-"`
 }
 
 // Text is the block's text without any markup. A link is its label

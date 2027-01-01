@@ -26,11 +26,12 @@ type Account struct {
 }
 
 // SaidLine is one line of an Account. Code is verbatim text (a command
-// or a long quote); Action marks what to do.
+// or a long quote); Action marks what to do, Why the cause and its proof.
 type SaidLine struct {
 	Text   string
 	Code   bool `json:",omitempty"`
 	Action bool `json:",omitempty"`
+	Why    bool `json:",omitempty"`
 }
 
 // boundAccount keeps at most maxSaidLines lines, each cut to

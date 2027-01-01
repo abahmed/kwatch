@@ -125,6 +125,8 @@ type sources struct {
 	coverage atomic.Pointer[coverageSource]
 	// usage is the kubelet usage history (detail_usage.go).
 	usage atomic.Pointer[usageSource]
+	// logs reads a container's log for the question box (ask_logs.go).
+	logs atomic.Pointer[LiveLogs]
 	// resources is kwatch's own use (kwatch_resources.go).
 	resources atomic.Pointer[resourceSource]
 	// releases is the release book (releases_run.go).
@@ -164,6 +166,7 @@ type Server struct {
 	live          *liveHub
 	forward       func() http.Handler // forward.go
 	standbySource func() Standbys     // forward.go
+	ask           questionBox         // ask.go
 	started       bool
 	stopped       bool
 	stopErr       error
@@ -349,6 +352,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("/api/incidents", s.incidentsHandler)
 	api.HandleFunc("/api/incidents/", s.incidentDetailHandler)
 	api.HandleFunc("/api/me", s.auth.meHandler)
+	api.HandleFunc("/api/ask", s.askHandler)
 	api.HandleFunc("/api/status", s.statusHandler)
 	api.HandleFunc("/api/activity", s.activityHandler)
 	api.HandleFunc("/api/coverage", s.coverageHandler)

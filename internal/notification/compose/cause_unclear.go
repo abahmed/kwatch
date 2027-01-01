@@ -24,6 +24,7 @@ func unclearSentences(f caseFacts) []sentence {
 	own := rootFinding(p, f.members)
 	if p.Cause != nil || f.possible != nil || !p.CauseUnclear ||
 		toldCause(f) || readCause(f) || own == nil ||
+		oversizedSentence(f) != nil ||
 		namesOwnReason(*own) {
 		return nil
 	}
@@ -71,6 +72,9 @@ func checkedSentences(f caseFacts) []sentence {
 		onlyAdvisory(f.members) || p.LeftoverObjects() >= 2 {
 		return nil
 	}
+	if oversizedSentence(f) != nil {
+		return nil
+	}
 	recent := append(exitSentences(f), recentChangeSentence(f)...)
 	if !checkedSaysMore(f) {
 		return recent
@@ -89,14 +93,8 @@ func checkedSentences(f caseFacts) []sentence {
 		}
 		next = ", so look at " + subject + " itself."
 	}
-	lead, none := "Cause not found yet: ", "nothing outside it points to one"
-	if readCause(f) {
-		// A likely cause is told before: this line only rules out the
-		// outside.
-		lead, none = "", "Nothing outside it points elsewhere"
-	}
 	var out []sentence
-	if text := checkedClause(p, lead, none, next); text != "" {
+	if text := outsideClear(f, next); text != "" {
 		out = append(out, sentence{part: partCause, text: text})
 	}
 	if exit, ok := podsExit(f); ok {
@@ -104,6 +102,19 @@ func checkedSentences(f caseFacts) []sentence {
 			text: "Its pods " + exit + "."})
 	}
 	return append(out, recent...)
+}
+
+// outsideClear says that nothing outside the failing object explains it,
+// with what was checked; next ends the sentence. It is "" when nothing is
+// left to say.
+func outsideClear(f caseFacts, next string) string {
+	lead, none := "Cause not found yet: ", "nothing outside it points to one"
+	if readCause(f) {
+		// A likely cause is told before: this line only rules out the
+		// outside.
+		lead, none = "", "Nothing outside it points elsewhere"
+	}
+	return checkedClause(f.p, lead, none, next)
 }
 
 // checkedClause says what was checked and found healthy and unchanged,
