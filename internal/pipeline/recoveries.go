@@ -45,9 +45,9 @@ type jointGroup struct {
 // named ended, or alone for any other resolve. Such an incident never
 // spoke on its own, so no thread of its own is left to close, and the
 // chat gets it as a reply under the roll-up. A page, a resolve for the
-// pagers, a handover and the resolve of a superseded incident close
-// something and stay on their own. So does a resolve at the still-broken
-// cap: it did not recover, and it was not deleted either.
+// pagers, a handover and the resolve of a superseded or split incident
+// close something and stay on their own. So does a resolve at the
+// still-broken cap: it did not recover, and it was not deleted either.
 //
 // A member whose page was held beside the one page that stood for its
 // listing (PageHeld) never opened an alert, so its resolve joins too,
@@ -56,7 +56,8 @@ func (a *announcer) jointKind(d incident.Decision) jointEnd {
 	p := d.Incident
 	if d.Action != incident.Resolve || !p.Delivery.RolledUp() ||
 		p.Tier >= incident.Page || p.Delivery.OpenAtPagers() ||
-		p.SupersededBy != "" || d.Unannounced || d.Handover ||
+		p.SupersededBy != "" || d.Reason == incident.ReasonApart ||
+		d.Unannounced || d.Handover ||
 		d.Thread || d.PagedAlready || a.collect.SpokeOnItsOwn(p.ID) {
 		return alone
 	}

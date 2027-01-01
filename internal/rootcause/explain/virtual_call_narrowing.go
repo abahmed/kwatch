@@ -23,7 +23,7 @@ func (v *view) applyMinWorkloads(cs *candidateSet) {
 				// says.
 				counted = c.direct()
 			}
-			if v.workloadsOf(counted) >= group.need ||
+			if v.workloadsOf(counted) >= v.need(c, group) ||
 				c.split {
 				continue
 			}
@@ -33,6 +33,18 @@ func (v *view) applyMinWorkloads(cs *candidateSet) {
 			delete(cs.byID, c.id)
 		}
 	}
+}
+
+// need is how many workloads the effects of group must span for c to
+// cover them. A failure signature an open incident already names needs
+// only SignatureKeepWorkloads: the failures that still share its error
+// stay together while another one says something else, and only a
+// change of their own words, or their recovery, takes them out.
+func (v *view) need(c *candidate, group workloadGroup) int {
+	if c.id.Kind == KindFailureSignature && v.s.Named[c.id] {
+		return min(group.need, SignatureKeepWorkloads)
+	}
+	return group.need
 }
 
 // dropLonely drops the effects of a group that spans too few workloads,

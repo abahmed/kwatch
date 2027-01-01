@@ -53,3 +53,27 @@ func TestProbeLogRoundWaitsUnderAPIPressure(t *testing.T) {
 
 	assert.Empty(t, r.current.reads)
 }
+
+// The kubelet lets about one probe event through per five minutes, so a
+// container that stays not ready can show no new event for longer than
+// that. Its line stays as long as its readiness finding does
+// (kube.ProbeNotReadyRecency), and goes once that window is over.
+func TestProbeLogRoundKeepsTheLineWhileTheFindingLives(t *testing.T) {
+	r := newProbeRig(t)
+	id := r.failing(t, "p1", "running", refusedProbe)
+	r.apply(t, id, map[string]inventory.Value{
+		kube.AttrState: inventory.Text("running"),
+		kube.AttrReady: inventory.Bool(false)})
+	r.current.lines["p1/app"] = []string{npgsqlLine}
+	r.round.Round(context.Background())
+	require.Len(t, r.submitted, 1)
+
+	r.now = r.now.Add(kube.ProbeNotReadyRecency - time.Minute)
+	r.round.Round(context.Background())
+	assert.Len(t, r.submitted, 1, "the line is kept")
+
+	r.now = r.now.Add(2 * time.Minute)
+	r.round.Round(context.Background())
+	require.Len(t, r.submitted, 2)
+	assert.Empty(t, r.submitted[1].Attributes, "the line is removed")
+}

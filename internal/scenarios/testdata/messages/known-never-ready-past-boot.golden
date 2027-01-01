@@ -1,11 +1,11 @@
 10:02:50 settled
-🟠 cert-controller in external-secrets (prod-eu-1) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. To see the pod's state and events, run kubectl describe pods cert-controller- -n external-secrets
+🟠 cert-controller in external-secrets (prod-eu-1) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. To see the pod's state and events, run kubectl describe pod cert-controller-9b74bff1-a -n external-secrets
 🟠 cert-controller in external-secrets (prod-eu-1) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500.
 | 🟠 **cert-controller** in **external-secrets** (**prod-eu-1**) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | To see the pod's state and events, run
 | ```
-| kubectl describe pods cert-controller- -n external-secrets
+| kubectl describe pod cert-controller-9b74bff1-a -n external-secrets
 | ```
 10:16:00 healthy for 3m0s
 ✅ cert-controller in external-secrets (prod-eu-1) is healthy again. It was failing for 11 minutes and recovered on its own.
@@ -17,14 +17,14 @@
 ✅ Fix confirmed: healthy for 30 minutes.
 | ✅ Fix confirmed: healthy for 30 minutes.
 09:14:50 settled
-🟠 cert-controller in external-secrets (prod-eu-1) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Seen once in the last 30 days. To see the pod's state and events, run kubectl describe pods cert-controller- -n external-secrets
+🟠 cert-controller in external-secrets (prod-eu-1) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Seen once in the last 30 days. To see the pod's state and events, run kubectl describe pod cert-controller-9b74bff1-a -n external-secrets
 🟠 cert-controller in external-secrets (prod-eu-1) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500.
 | 🟠 **cert-controller** in **external-secrets** (**prod-eu-1**) is not ready: its readiness check (/readyz on port 8081) answers HTTP 500.
 | Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
 | Seen once in the last 30 days.
 | To see the pod's state and events, run
 | ```
-| kubectl describe pods cert-controller- -n external-secrets
+| kubectl describe pod cert-controller-9b74bff1-a -n external-secrets
 | ```
 09:28:00 healthy for 3m0s
 ✅ cert-controller in external-secrets (prod-eu-1) is healthy again. It was failing for 11 minutes and recovered on its own. Seen once in the last 30 days.

@@ -32,7 +32,7 @@ func TestAuditStepsKindRedactionAndBounds(t *testing.T) {
 		steps = append(steps, notification.Step{Command: "kubectl get ns"})
 	}
 
-	got, more := auditSteps(steps)
+	got, more := auditSteps(steps, nil)
 
 	require.Len(t, got, audit.MaxSteps)
 	assert.Equal(t, 3, more)

@@ -22,15 +22,18 @@ type SaidLine struct {
 	Action bool   `json:"action,omitempty"`
 }
 
-// saidOf is p's account, redacted again; nil without one.
+// saidOf is p's account, redacted again but for the names of its
+// objects; nil without one.
 func saidOf(p incident.Incident) *SummarySaid {
 	if len(p.Said.Lines) == 0 {
 		return nil
 	}
+	names := objectNames(p)
 	out := &SummarySaid{At: p.Said.At}
 	for _, l := range p.Said.Lines {
 		out.Lines = append(out.Lines, SaidLine{
-			Text: redact.Credentials(l.Text), Code: l.Code, Action: l.Action})
+			Text: redact.CredentialsKeepingNames(l.Text, names),
+			Code: l.Code, Action: l.Action})
 	}
 	return out
 }

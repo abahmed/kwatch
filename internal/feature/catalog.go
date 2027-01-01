@@ -236,8 +236,8 @@ var definitions = []Definition{
 		Runtime, nil,
 	},
 	{
-		Standby, "Keep copies of the state on standby replicas that " +
-			"take over",
+		Standby, "Run more replicas of one StatefulSet: one leads and " +
+			"the standbys keep copies of the state and take over",
 		StartupOnly, []ID{DiskState},
 	},
 }

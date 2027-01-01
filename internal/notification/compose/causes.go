@@ -379,7 +379,7 @@ func readableSummary(cause *rootcause.CauseRecord) bool {
 
 // schedulingWords name a cluster-wide scheduling blocker, whose entity
 // name is the scheduler's reason: "Insufficient cpu" becomes "no node
-// has enough cpu".
+// has enough cpu". casePhrase words it with the other blockers.
 func schedulingWords(id inventory.EntityID) string {
-	return rootcause.SchedulingWords(id.Name)
+	return rootcause.SchedulingWords(id.Name, false)
 }

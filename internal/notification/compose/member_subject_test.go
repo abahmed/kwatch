@@ -123,3 +123,34 @@ func TestMissingRootIsNotFailing(t *testing.T) {
 	assert.True(t, strings.HasPrefix(title, "Secret creds in shop does "+
 		"not exist; pod web-7d9f-a needs it"), title)
 }
+
+// Two crashing pods of one StatefulSet that a custom resource owns are
+// one workload, the resource's own: folded by the cluster's relations
+// when the impact lists no workload they are named after.
+func TestAffectedCountsEachWorkloadOnce(t *testing.T) {
+	cr := inventory.EntityID{Kind: "kafkacluster.kafka.example.com",
+		Namespace: "data", Name: "events"}
+	other := inventory.EntityID{Kind: cr.Kind, Namespace: "data",
+		Name: "logs"}
+	secret := inventory.CoreID(kube.KindSecret, "data", "tls")
+	ids := []inventory.EntityID{
+		{Kind: kube.KindContainer, Namespace: "data",
+			Name: "events-kafka-0/app"},
+		{Kind: kube.KindContainer, Namespace: "data",
+			Name: "events-kafka-1/app"},
+		inventory.CoreID(kube.KindPod, "data", "events-kafka-1"),
+		inventory.CoreID(kube.KindPod, "data", "logs-kafka-0"),
+	}
+	var found []detection.Finding
+	for _, id := range ids {
+		found = append(found, detection.Finding{Entity: id,
+			Reason: "CrashLoopBackOff"})
+	}
+	f := caseFacts{members: found[:3], p: incident.Incident{
+		Impact: []inventory.EntityID{cr}, Belongs: incident.Belongs{
+			ids[0]: cr, ids[1]: cr, ids[2]: cr, ids[3]: other}}}
+	assert.Equal(t, 0, f.affected(cr), "all run under the subject")
+	assert.Equal(t, 1, f.affected(secret))
+	f.members = found
+	assert.Equal(t, 2, f.affected(secret))
+}

@@ -243,25 +243,64 @@ func drainTier(p *Incident) Tier {
 // same time of day on at least routineDays of the recorded days, and
 // went away on its own those days: a day someone fixed it (a rollback,
 // a config change, History) is no routine, it is a repeated outage.
+// The days before a daylight saving change count an hour off
+// (clock_move.go).
 func routine(p *Incident) bool {
 	if len(p.Occurrences) < routineDays {
 		return false
 	}
+	fixed := fixedDays(p)
+	latest := p.Occurrences[len(p.Occurrences)-1]
+	days := byDay(p.Occurrences)
+	count, _ := movedDays(len(days), len(days),
+		func(i int, move time.Duration) bool {
+			return !fixed[days[i].day] && days[i].near(latest, move)
+		})
+	return count >= routineDays
+}
+
+// fixedDays are the days of the occurrences of p someone fixed.
+func fixedDays(p *Incident) map[string]bool {
 	fixed := map[string]bool{}
 	for _, o := range p.History {
 		if o.Fix != "" && o.Fix != FixNone {
 			fixed[dayOf(o.Opened)] = true
 		}
 	}
-	latest := p.Occurrences[len(p.Occurrences)-1]
-	days := map[string]bool{}
-	for _, at := range p.Occurrences {
-		if timeOfDayDistance(at, latest) <= routineWindow &&
-			!fixed[dayOf(at)] {
-			days[dayOf(at)] = true
+	return fixed
+}
+
+// dayTimes are the times of one day (dayOf).
+type dayTimes struct {
+	day   string
+	times []time.Time
+}
+
+// near reports a time of d within routineWindow of the time of day of
+// at, once taken move later.
+func (d dayTimes) near(at time.Time, move time.Duration) bool {
+	for _, t := range d.times {
+		if timeOfDayDistance(t.Add(move), at) <= routineWindow {
+			return true
 		}
 	}
-	return len(days) >= routineDays
+	return false
+}
+
+// byDay groups times, oldest first, into their days, newest first.
+func byDay(times []time.Time) []dayTimes {
+	var out []dayTimes
+	index := map[string]int{}
+	for i := len(times) - 1; i >= 0; i-- {
+		d := dayOf(times[i])
+		if j, ok := index[d]; ok {
+			out[j].times = append(out[j].times, times[i])
+			continue
+		}
+		index[d] = len(out)
+		out = append(out, dayTimes{day: d, times: []time.Time{times[i]}})
+	}
+	return out
 }
 
 func dayOf(at time.Time) string { return at.UTC().Format("2006-01-02") }

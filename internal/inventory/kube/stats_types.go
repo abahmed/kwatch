@@ -15,6 +15,8 @@ type statsSummary struct {
 		PodRef struct {
 			Name      string `json:"name"`
 			Namespace string `json:"namespace"`
+			// UID tells a pod from one created again under its name.
+			UID string `json:"uid"`
 		} `json:"podRef"`
 		Containers       []statsContainer `json:"containers"`
 		Network          networkStats     `json:"network"`

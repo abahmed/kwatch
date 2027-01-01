@@ -221,3 +221,46 @@ func TestCRDWatchUsesTheCRDTransform(t *testing.T) {
 	_, _, cols := crdColumns(got.(*unstructured.Unstructured))
 	assert.Len(t, cols, 1, "the cache keeps the CRD's readable columns")
 }
+
+// A run that ended keeps its final state for ever: a Spark application
+// that FAILED a month ago records its end in terminationTime, and other
+// kinds in endTime or only in a Finish column. None is a live failure.
+func TestFinishedRunColumnIsNotALiveFailure(t *testing.T) {
+	ended := "2026-08-30T10:00:00Z"
+	failed := map[string]any{"state": "FAILED",
+		"errorMessage": "driver container failed with ExitCode: 1"}
+	tests := []struct {
+		name   string
+		finish string
+		status map[string]any
+	}{
+		{"terminationTime", ".status.terminationTime", map[string]any{
+			"applicationState": failed, "terminationTime": ended}},
+		{"endTime", ".status.endTime", map[string]any{
+			"applicationState": failed, "endTime": ended}},
+		{"finish column", ".status.run.finishedOn", map[string]any{
+			"applicationState": failed,
+			"run":              map[string]any{"finishedOn": ended}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			crd := crdWith(
+				column("Status", ".status.applicationState.state"),
+				column("Finish", tt.finish))
+
+			status, _, _ := describeWithColumns(t, crd,
+				columnWidget(tt.status))
+
+			assert.NotEqual(t, "False", status)
+		})
+	}
+	t.Run("still running", func(t *testing.T) {
+		crd := crdWith(column("Status", ".status.applicationState.state"),
+			column("Finish", ".status.terminationTime"))
+
+		status, _, _ := describeWithColumns(t, crd, columnWidget(
+			map[string]any{"applicationState": failed}))
+
+		assert.Equal(t, "False", status)
+	})
+}

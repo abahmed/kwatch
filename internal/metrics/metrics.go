@@ -68,6 +68,8 @@ type Registry struct {
 	APIPressureSignals       [len(apiPressureSignals)]atomic.Int64
 	// Delivery holds the per-provider and outbox delivery metrics.
 	Delivery DeliveryMetrics
+	// ReplicaRepairs counts the leader's repairs of stuck standbys.
+	ReplicaRepairs [len(replicaRepairActions)]atomic.Int64
 
 	registryOnce sync.Once
 	registry     *prometheus.Registry
@@ -311,6 +313,7 @@ func (r *Registry) Describe(ch chan<- *prometheus.Desc) {
 	ch <- panicsDesc
 	ch <- decisionLagDesc
 	r.describeDelivery(ch)
+	r.describeReplica(ch)
 	for _, m := range scalarMetrics {
 		ch <- m.desc
 	}
@@ -349,6 +352,7 @@ func (r *Registry) Collect(ch chan<- prometheus.Metric) {
 	r.collectPanics(ch)
 	ch <- r.DecisionLag.metric()
 	r.collectDelivery(ch)
+	r.collectReplica(ch)
 	for _, m := range scalarMetrics {
 		kind := prometheus.CounterValue
 		if m.gauge {

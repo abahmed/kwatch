@@ -10,17 +10,17 @@
 | kubectl logs deploy/service-a -c app -n shop --previous
 | ```
 10:21:30 cause revised
-🟡 Cause now known: service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for targeted…".
-🟡 Cause now known: service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive…".
-| 🟡 Cause now known: **service-a** in **shop** (**prod-eu-1**) cannot read the metrics it scales on.
+🟡 service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for targeted…".
+🟡 service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for…".
+| 🟡 **service-a** in **shop** (**prod-eu-1**) cannot read the metrics it scales on.
 | It reports
 | ```
 | the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for targeted…
 | ```
 10:26:30 cause revised
-🟡 Cause now known: Autoscaler service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for targeted…".
-🟡 Cause now known: Autoscaler service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did…".
-| 🟡 Cause now known: Autoscaler **service-a** in **shop** (**prod-eu-1**) cannot read the metrics it scales on.
+🟡 Autoscaler service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for targeted…".
+🟡 Autoscaler service-a in shop (prod-eu-1) cannot read the metrics it scales on. It reports "the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics…".
+| 🟡 Autoscaler **service-a** in **shop** (**prod-eu-1**) cannot read the metrics it scales on.
 | It reports
 | ```
 | the HPA was unable to compute the replica count: failed to get cpu utilization: did not receive metrics for targeted…

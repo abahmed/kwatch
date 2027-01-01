@@ -65,6 +65,24 @@ func (c *Collector) kindNames(
 	return c.env.KindNames(p)
 }
 
+// current gives each digest entry the findings its incident holds when
+// the digest is written. A finding reworded or recounted after the entry
+// was queued (detection.Refreshed or Restated) sends no decision, and
+// the digest quotes what holds now, not the words of then: a node stall
+// that moved from memory to CPU is listed as a CPU stall. An entry whose
+// incident is gone, resolved or holds no finding keeps its own.
+func (c *Collector) current(ds []incident.Decision) []incident.Decision {
+	out := slices.Clone(ds)
+	for i, d := range out {
+		p := c.env.Incidents.Incident(d.Incident.ID)
+		if p == nil || p.State == incident.Resolved || len(p.Members) == 0 {
+			continue
+		}
+		out[i].Incident.Members = p.Members
+	}
+	return out
+}
+
 // named gives copies of the decisions the API's spelling of their
 // custom kinds (see Env.KindNames), so a digest line says
 // "AutoscalingListener", as the incident's own message does.
@@ -93,11 +111,20 @@ func (c *Collector) openListed() []incident.Incident {
 	for _, p := range c.env.Incidents.Incidents() {
 		if stillFailing(p) && p.Ack == nil && p.Tier == incident.Digest &&
 			(!p.DigestedAt.IsZero() || p.Delivery.Demoted()) &&
-			(c.env.Scope == nil || c.env.Scope(p)) {
+			c.wanted(p) {
 			out = append(out, p)
 		}
 	}
 	return out
+}
+
+// wanted reports an incident people still want the daily lines of: one
+// the scope let in (Scope) that nothing holds back now (Quiet). A silence
+// or a maintenance window that began after people were told quiets the
+// lines; the verdict on the announcement alone would keep them.
+func (c *Collector) wanted(p incident.Incident) bool {
+	return (c.env.Scope == nil || c.env.Scope(p)) &&
+		(c.env.Quiet == nil || !c.env.Quiet(p))
 }
 
 // stillFailing reports an incident a digest may list as still failing.

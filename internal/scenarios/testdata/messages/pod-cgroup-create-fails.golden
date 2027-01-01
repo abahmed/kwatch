@@ -1,5 +1,5 @@
 10:02:15 settled
-🟠 search in shop (prod-eu-1) cannot create the pod's cgroup. Cause not found yet: its node and registry are healthy and unchanged. Kubernetes says "…failed to create container for [kubepods burstable]: mkdir /sys/fs/cgroup/kubepods: no space left on device". To see the pods' state and events, run kubectl describe pods search- -n shop
+🟠 search in shop (prod-eu-1) cannot create the pod's cgroup. Cause not found yet: its node and registry are healthy and unchanged. Kubernetes says "…failed to create container for [kubepods burstable]: mkdir /sys/fs/cgroup/kubepods: no space left on device". To see the pod's state and events, run kubectl describe pod search-ef262824-a -n shop
 🟠 search in shop (prod-eu-1) cannot create the pod's cgroup. Kubernetes says "…failed to create container for [kubepods burstable]: mkdir /sys/fs/cgroup/kubepods: no space left on device".
 | 🟠 **search** in **shop** (**prod-eu-1**) cannot create the pod's cgroup.
 | Cause not found yet: its node and registry are healthy and unchanged.
@@ -7,7 +7,7 @@
 | ```
 | …failed to create container for [kubepods burstable]: mkdir /sys/fs/cgroup/kubepods: no space left on device
 | ```
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods search- -n shop
+| kubectl describe pod search-ef262824-a -n shop
 | ```

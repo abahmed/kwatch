@@ -8,8 +8,12 @@
         "tokenSecret": {
           "type": "object",
           "properties": {
-            "name": {"type": "string"},
-            "key": {"type": "string"}
+            "name": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            }
           }
         }
       }
@@ -35,7 +39,8 @@
             "least-privilege"
           ],
           "default": "least-privilege",
-          "description": "least-privilege (default) grants an explicit list/watch set; full grants read-only list/watch on every resource"        },
+          "description": "least-privilege (default) grants an explicit list/watch set; full grants read-only list/watch on every resource"
+        },
         "tools": {
           "type": "boolean",
           "default": true,
@@ -105,7 +110,9 @@
               "type": "array",
               "default": [],
               "description": "Extra environment variables of the check",
-              "items": {"type": "object"}
+              "items": {
+                "type": "object"
+              }
             }
           },
           "additionalProperties": false
@@ -142,7 +149,9 @@
           "default": {},
           "additionalProperties": {
             "type": "array",
-            "items": {"type": "string"}
+            "items": {
+              "type": "string"
+            }
           },
           "description": "Label overrides: a field mapped to the label names it is read from"
         },
@@ -153,6 +162,11 @@
               "type": "boolean",
               "default": true,
               "description": "ClusterIP Service so Alertmanager can reach the receiver"
+            },
+            "leaderOnly": {
+              "type": "boolean",
+              "default": false,
+              "description": "Select only the leading pod (kwatch.dev/role=leader)"
             }
           }
         },
@@ -162,7 +176,9 @@
             "from": {
               "type": "array",
               "default": [],
-              "items": {"type": "object"},
+              "items": {
+                "type": "object"
+              },
               "description": "Extra NetworkPolicy peers allowed to reach the receiver port"
             }
           }
@@ -174,27 +190,51 @@
       "default": {},
       "description": "Metrics and logs backends for incidents: rendered into the observability settings of the kwatch config. existingSecret and secretKey name the Secret holding a bearer token, mounted as a file",
       "properties": {
-        "disabled": {"type": "boolean"},
+        "disabled": {
+          "type": "boolean"
+        },
         "metrics": {
           "type": "object",
           "properties": {
-            "url": {"type": "string"},
-            "pathPrefix": {"type": "string"},
-            "tenant": {"type": "string"},
-            "existingSecret": {"type": "string"},
-            "secretKey": {"type": "string"}
+            "url": {
+              "type": "string"
+            },
+            "pathPrefix": {
+              "type": "string"
+            },
+            "tenant": {
+              "type": "string"
+            },
+            "existingSecret": {
+              "type": "string"
+            },
+            "secretKey": {
+              "type": "string"
+            }
           },
           "additionalProperties": false
         },
         "logs": {
           "type": "object",
           "properties": {
-            "url": {"type": "string"},
-            "pathPrefix": {"type": "string"},
-            "tenant": {"type": "string"},
-            "existingSecret": {"type": "string"},
-            "secretKey": {"type": "string"},
-            "labels": {"type": "object"}
+            "url": {
+              "type": "string"
+            },
+            "pathPrefix": {
+              "type": "string"
+            },
+            "tenant": {
+              "type": "string"
+            },
+            "existingSecret": {
+              "type": "string"
+            },
+            "secretKey": {
+              "type": "string"
+            },
+            "labels": {
+              "type": "object"
+            }
           },
           "additionalProperties": false
         }
@@ -237,12 +277,25 @@
           "default": {},
           "description": "Single sign-on: rendered into dashboard.auth of the kwatch config (including sessionLifetime, oidc.hostedDomain, proxy.secretHeader and proxy.secret). oidc.existingSecret and oidc.secretKey (github.existingSecret and github.secretKey) name the Secret holding the client secret",
           "properties": {
-            "password": {"type": "object"},
-            "allow": {"type": "object"},
-            "oidc": {"type": "object"},
-            "github": {"type": "object"},
-            "proxy": {"type": "object"},
-            "sessionLifetime": {"type": "string"}
+            "password": {
+              "type": "object"
+            },
+            "allow": {
+              "type": "object"
+            },
+            "oidc": {
+              "type": "object"
+            },
+            "github": {
+              "type": "object"
+            },
+            "proxy": {
+              "type": "object"
+            },
+            "sessionLifetime": {
+              "type": "string",
+              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+            }
           },
           "additionalProperties": false
         },
@@ -273,31 +326,146 @@
             "type": "string"
           },
           "description": "CIDRs or addresses of the proxies that terminate TLS in front of kwatch; X-Forwarded-For and X-Forwarded-Proto count only from them. Any entry (or tls.secretName) makes the dashboard https only"
+        },
+        "service": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "leaderOnly": {
+              "type": "boolean",
+              "default": false,
+              "description": "Select only the leading pod (kwatch.dev/role=leader)"
+            }
+          }
         }
       },
       "additionalProperties": false
     },
+    "replicas": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 10,
+      "default": 1,
+      "description": "kwatch pods in the StatefulSet, the leader included"
+    },
+    "replica": {
+      "type": "object",
+      "description": "Replica settings of the kwatch StatefulSet",
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Port the pods copy the state over; unset uses standby.port, else 8063"
+        },
+        "handoverSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How long a stopping leader may stay until a standby has its state; unset uses standby.handoverSeconds, else 90"
+        },
+        "minReadySeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10
+        },
+        "topologySpread": {
+          "type": "boolean",
+          "default": true
+        },
+        "roleLabel": {
+          "type": "boolean",
+          "default": true
+        },
+        "replaceStuckDisks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "after": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "default": "10m"
+            }
+          }
+        },
+        "forceDeleteStuck": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "after": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "default": "5m"
+            }
+          }
+        },
+        "pvcRetention": {
+          "type": "string",
+          "enum": [
+            "Delete",
+            "Retain"
+          ],
+          "default": "Delete"
+        },
+        "pvcRetentionScaled": {
+          "type": "string",
+          "enum": [
+            "Delete",
+            "Retain"
+          ],
+          "default": "Retain"
+        }
+      }
+    },
     "standby": {
       "type": "object",
-      "description": "Standby replicas",
+      "description": "DEPRECATED: use replicas and replica.*; standby.replicas raises replicas to standby.replicas + 1",
       "additionalProperties": false,
       "properties": {
         "replicas": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 5,
-          "default": 0
+          "maximum": 5
         },
         "port": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 65535,
-          "default": 8063
+          "maximum": 65535
         },
         "handoverSeconds": {
           "type": "integer",
-          "minimum": 0,
-          "default": 90
+          "minimum": 0
+        }
+      },
+      "deprecated": true
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "legacyDeployment": {
+          "type": [
+            "string",
+            "boolean"
+          ],
+          "enum": [
+            "auto",
+            true,
+            false
+          ],
+          "default": "auto",
+          "description": "Keep the v2.0 Deployment, in replica mode on its claim, while the StatefulSet copies its state: auto while a lookup finds it and no StatefulSet pod is ready, true always (helm template, GitOps), false never"
         }
       }
     },
@@ -326,8 +494,15 @@
           "default": ""
         },
         "emptyDir": {
-          "type": ["boolean", "string"],
-          "enum": [true, false, "auto"],
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "enum": [
+            true,
+            false,
+            "auto"
+          ],
           "default": false
         },
         "emptyDirSizeLimit": {
@@ -487,7 +662,7 @@
                 "object",
                 "array"
               ],
-              "default": "512Mi"
+              "default": "768Mi"
             },
             "cpu": {
               "type": [
@@ -497,7 +672,7 @@
                 "object",
                 "array"
               ],
-              "default": "500m"
+              "default": "1"
             }
           }
         },
@@ -615,8 +790,15 @@
             },
             "interval": {
               "type": "integer",
-              "minimum": 0,
-              "description": "Seconds between pings; 0 uses the default (300)"
+              "description": "Seconds between pings: 0 (the default, 300) or at least 30",
+              "anyOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "minimum": 30
+                }
+              ]
             },
             "url": {
               "type": "string"
@@ -633,8 +815,13 @@
             "day": {
               "type": "string",
               "enum": [
-                "monday", "tuesday", "wednesday", "thursday", "friday",
-                "saturday", "sunday"
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
               ],
               "description": "Day of the week to send, in timezone."
             },
@@ -676,22 +863,40 @@
             "retention": {
               "type": "object",
               "properties": {
-                "incidents": {"type": "string"},
-                "changes": {"type": "string"},
-                "evidence": {"type": "string"},
-                "recording": {"type": "string"}
+                "incidents": {
+                  "type": "string"
+                },
+                "changes": {
+                  "type": "string"
+                },
+                "evidence": {
+                  "type": "string"
+                },
+                "recording": {
+                  "type": "string"
+                }
               }
             },
             "encryption": {
               "type": "object",
               "properties": {
-                "enabled": {"type": "boolean"}
+                "enabled": {
+                  "type": "boolean"
+                }
               }
             },
             "maxSizeMiB": {
               "type": "integer",
-              "minimum": 0,
-              "maximum": 16384
+              "description": "Logical size cap of the state file in MiB: 0 (default 512) or 256 to 16384",
+              "maximum": 16384,
+              "anyOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "minimum": 256
+                }
+              ]
             }
           }
         },
@@ -1086,7 +1291,10 @@
             },
             "allow": {
               "type": "array",
-              "items": {"type": "string", "maxLength": 200},
+              "items": {
+                "type": "string",
+                "maxLength": 200
+              },
               "maxItems": 50,
               "description": "Patterns (whole-token match) whose tokens the entropy rule keeps"
             },
@@ -1096,10 +1304,17 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "name": {"type": "string"},
-                  "pattern": {"type": "string", "maxLength": 200}
+                  "name": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
                 },
-                "required": ["pattern"],
+                "required": [
+                  "pattern"
+                ],
                 "additionalProperties": false
               },
               "description": "Your own redaction patterns; every match is redacted, group 1 stays visible"
@@ -1245,23 +1460,55 @@
     },
     "profile": {
       "type": "string",
-      "enum": ["", "small", "standard", "large"],
+      "enum": [
+        "",
+        "small",
+        "standard",
+        "large"
+      ],
       "default": "",
-      "description": "Sizing preset for the kwatch container (small, standard, large); overrides resources when set"
+      "description": "Sizing preset for the kwatch container; overrides resources when set. small: 256Mi limit, 128Mi request. standard: 768Mi limit, 512Mi request. large: 1280Mi limit, 768Mi request"
     },
     "deployment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "podLabels": {"type": "object", "additionalProperties": {"type": "string"}},
-        "podAnnotations": {"type": "object", "additionalProperties": {"type": "string"}},
-        "sacAnnotations": {"type": "object", "additionalProperties": {"type": "string"}},
-        "extraVolumes": {"type": "array"},
-        "extraVolumeMounts": {"type": "array"},
-        "affinity": {"type": "object"},
-        "tolerations": {"type": "array"},
-        "nodeSelector": {"type": "object"},
-        "priorityClassName": {"type": "string"}
+        "podLabels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "podAnnotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "sacAnnotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "extraVolumes": {
+          "type": "array"
+        },
+        "extraVolumeMounts": {
+          "type": "array"
+        },
+        "affinity": {
+          "type": "object"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "priorityClassName": {
+          "type": "string"
+        }
       },
       "default": {},
       "description": "Pod plumbing; the same keys at the top level still work but are deprecated"
@@ -1322,7 +1569,10 @@
         },
         "preemptionPolicy": {
           "type": "string",
-          "enum": ["PreemptLowerPriority", "Never"],
+          "enum": [
+            "PreemptLowerPriority",
+            "Never"
+          ],
           "default": "PreemptLowerPriority",
           "description": "Whether kwatch may preempt lower-priority pods"
         },

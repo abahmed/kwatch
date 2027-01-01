@@ -80,7 +80,7 @@ func nodeSignalFindings(
 		ctx.RecheckAfter(note.At.Add(EventWindow).Sub(ctx.Now) +
 			1)
 		byReason[note.Reason] = true
-		out = append(out, nodeSignalFinding(note))
+		out = append(out, keptSince(ctx, nodeSignalFinding(note)))
 		if len(out) == maxNodeSignals {
 			break
 		}

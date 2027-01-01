@@ -200,3 +200,20 @@ func TestFitDetailCutsSameTimeAndUsageHours(t *testing.T) {
 			len(d.UsageHours), tr)
 	}
 }
+
+// A reopened issue is noticed at its first opening, so "noticed" never
+// reads later than the first send, and the newer failure gives no start.
+func TestDetailTimingOfAReopenedIssue(t *testing.T) {
+	first := testEpoch.Add(-20 * time.Minute)
+	p := testIncident("a", "shop", 0)
+	p.Occurrences = []time.Time{first, p.Opened}
+	f := detection.Finding{Entity: p.Root, Since: testEpoch.Add(-time.Second)}
+	p.Members = map[detection.Key]detection.Finding{f.Key(): f}
+	got := timingOf(p, []DeliveryAttempt{{At: first.Add(time.Minute),
+		Channel: "slack", Result: "ok"}})
+
+	if got == nil || !got.NoticedAt.Equal(first) ||
+		!got.StartedAt.IsZero() || got.ToldAt.Before(got.NoticedAt) {
+		t.Errorf("timing = %+v", got)
+	}
+}

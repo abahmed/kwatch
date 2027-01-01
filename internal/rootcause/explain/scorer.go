@@ -40,6 +40,10 @@ type outcome struct {
 	// capped marks a cause read from one log line by the log reader:
 	// it is worded as likely, never as certain (scorer_logline.go).
 	capped bool
+	// unseen marks a veto that says what lies behind the candidate
+	// happened before kwatch began watching, not that the candidate is
+	// wrong: its failures still count as explained from upstream.
+	unseen bool
 }
 
 // said reports whether the scorer found anything.
@@ -85,6 +89,8 @@ type scored struct {
 	confidence    float64
 	contributions []Contribution
 	veto          string
+	// unseen is the veto's outcome.unseen.
+	unseen bool
 }
 
 // score runs every scorer on a candidate. The prior is the mean of the
@@ -103,7 +109,7 @@ func (v *view) score(c *candidate) scored {
 		}
 		o.weight = v.s.Ablation.shaken(s.name, o.weight)
 		if o.veto != "" && out.veto == "" {
-			out.veto = o.veto
+			out.veto, out.unseen = o.veto, o.unseen
 		}
 		total += o.weight
 		lift += liftOf(o)

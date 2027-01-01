@@ -13,10 +13,12 @@ import (
 // short, bounded history of the mass scale-downs and scale-ups it saw.
 // A run of an operation is an earlier one of the same kind (both
 // scale-downs or both scale-ups) begun within PlannedTolerance of its
-// time of day, on an earlier day. One with at least PlannedMinDays runs
-// among its previous PlannedRuns, no older than PlannedDays days, is a
-// scheduled operation: what it explains is held without a message
-// (planned_hold.go), and the digest carries one line for it. Days
+// time of day, on an earlier day; on the days before a daylight saving
+// change, of that time an hour off (clock_move.go). One with at least
+// PlannedMinDays runs among its previous PlannedRuns, no older than
+// PlannedDays days, is a scheduled operation: what it explains is held
+// without a message (planned_hold.go), and the digest carries one line
+// for it. Days
 // without a run are skipped, so a schedule that leaves some days out
 // (a cluster kept off on some days of the week) is still learnt from
 // the runs before them. Nothing is predicted: only operations seen are
@@ -153,22 +155,24 @@ func (h plannedHistory) prune(now time.Time) plannedHistory {
 
 // recurs finds the previous runs of op: the earlier days, nearest
 // first and at most PlannedDays back, on which an operation of the same
-// kind began within PlannedTolerance of op's time of day. It stops at
-// PlannedRuns of them, and returns how many it found and how many days
-// back the oldest was.
+// kind began within PlannedTolerance of op's time of day, or of that
+// time an hour off past a daylight saving change (clock_move.go). It
+// stops at PlannedRuns of them, and returns how many it found and how
+// many days back the oldest was.
 func (h plannedHistory) recurs(op PlannedOp) (runs, days int) {
-	for day := 1; day <= PlannedDays && runs < PlannedRuns; day++ {
-		if h.ranOn(op, day) {
-			runs, days = runs+1, day
-		}
-	}
-	return runs, days
+	runs, oldest := movedDays(PlannedDays, PlannedRuns,
+		func(i int, move time.Duration) bool {
+			return h.ranOn(op, i+1, move)
+		})
+	return runs, oldest + 1
 }
 
 // ranOn reports an operation of op's kind begun within PlannedTolerance
-// of op's time of day, day days before it.
-func (h plannedHistory) ranOn(op PlannedOp, day int) bool {
-	want := op.At.Add(-time.Duration(day) * 24 * time.Hour)
+// of op's time of day, taken move later, day days before it.
+func (h plannedHistory) ranOn(
+	op PlannedOp, day int, move time.Duration,
+) bool {
+	want := op.At.Add(move - time.Duration(day)*24*time.Hour)
 	for _, past := range h {
 		gap := past.At.Sub(want)
 		if past.Down == op.Down && gap <= PlannedTolerance &&

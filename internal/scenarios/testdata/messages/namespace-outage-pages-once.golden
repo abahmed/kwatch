@@ -33,11 +33,11 @@
 | - Service **app6** in **shop** has been waiting 5 min for a load balancer: no controller has acted on it
 | - Service **app7** in **shop** has been waiting 5 min for a load balancer: no controller has acted on it
 16:03:15 still open
-🔴 app0 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: tracker lost its own dependency". Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app0 can't serve traffic. It runs a single replica.
+🔴 app0 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: tracker lost its own dependency"; still down, for six hours now. Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app0 can't serve traffic. It runs a single replica.
 Related alerts: 1 load balancer pending alert, 1 not-ready pod, 1 service without endpoints, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/app0 -c app -n shop --previous
-🔴 app0 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: tracker lost its own dependency".
-| 🔴 **app0** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: tracker lost its own dependency`.
+🔴 app0 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: tracker lost its own dependency"; still down, for six hours now.
+| 🔴 **app0** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: tracker lost its own dependency`; still down, for six hours now.
 | Nothing it depends on is failing.
 | Its last run lasted ten seconds; five restarts since its pod was created one hour ago.
 | Service **app0** can't serve traffic.
@@ -48,11 +48,11 @@ To read the output of the last crash, run kubectl logs deploy/app0 -c app -n sho
 | kubectl logs deploy/app0 -c app -n shop --previous
 | ```
 16:03:25 still open
-🟠 app1 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: mapper lost its own dependency". Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app1 can't serve traffic. It runs a single replica.
+🟠 app1 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: mapper lost its own dependency"; still failing, for six hours now. Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app1 can't serve traffic. It runs a single replica.
 Related alerts: 1 load balancer pending alert, 1 not-ready pod, 1 service without endpoints, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/app1 -c app -n shop --previous
-🟠 app1 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: mapper lost its own dependency".
-| 🟠 **app1** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: mapper lost its own dependency`.
+🟠 app1 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: mapper lost its own dependency"; still failing, for six hours now.
+| 🟠 **app1** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: mapper lost its own dependency`; still failing, for six hours now.
 | Nothing it depends on is failing.
 | Its last run lasted ten seconds; five restarts since its pod was created one hour ago.
 | Service **app1** can't serve traffic.
@@ -63,11 +63,11 @@ To read the output of the last crash, run kubectl logs deploy/app1 -c app -n sho
 | kubectl logs deploy/app1 -c app -n shop --previous
 | ```
 16:03:25 still open
-🟠 app2 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: archiver lost its own dependency". Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app2 can't serve traffic. It runs a single replica.
+🟠 app2 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: archiver lost its own dependency"; still failing, for six hours now. Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app2 can't serve traffic. It runs a single replica.
 Related alerts: 1 load balancer pending alert, 1 not-ready pod, 1 service without endpoints, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/app2 -c app -n shop --previous
-🟠 app2 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: archiver lost its own dependency".
-| 🟠 **app2** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: archiver lost its own dependency`.
+🟠 app2 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: archiver lost its own dependency"; still failing, for six hours now.
+| 🟠 **app2** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: archiver lost its own dependency`; still failing, for six hours now.
 | Nothing it depends on is failing.
 | Its last run lasted ten seconds; five restarts since its pod was created one hour ago.
 | Service **app2** can't serve traffic.
@@ -78,11 +78,11 @@ To read the output of the last crash, run kubectl logs deploy/app2 -c app -n sho
 | kubectl logs deploy/app2 -c app -n shop --previous
 | ```
 16:03:25 still open
-🟠 app3 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: broker lost its own dependency". Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app3 can't serve traffic. It runs a single replica.
+🟠 app3 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: broker lost its own dependency"; still failing, for six hours now. Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app3 can't serve traffic. It runs a single replica.
 Related alerts: 1 load balancer pending alert, 1 not-ready pod, 1 service without endpoints, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/app3 -c app -n shop --previous
-🟠 app3 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: broker lost its own dependency".
-| 🟠 **app3** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: broker lost its own dependency`.
+🟠 app3 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: broker lost its own dependency"; still failing, for six hours now.
+| 🟠 **app3** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: broker lost its own dependency`; still failing, for six hours now.
 | Nothing it depends on is failing.
 | Its last run lasted ten seconds; five restarts since its pod was created one hour ago.
 | Service **app3** can't serve traffic.
@@ -93,11 +93,11 @@ To read the output of the last crash, run kubectl logs deploy/app3 -c app -n sho
 | kubectl logs deploy/app3 -c app -n shop --previous
 | ```
 16:03:25 still open
-🟠 app4 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: sampler lost its own dependency". Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app4 can't serve traffic. It runs a single replica.
+🟠 app4 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: sampler lost its own dependency"; still failing, for six hours now. Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app4 can't serve traffic. It runs a single replica.
 Related alerts: 1 load balancer pending alert, 1 not-ready pod, 1 service without endpoints, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/app4 -c app -n shop --previous
-🟠 app4 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: sampler lost its own dependency".
-| 🟠 **app4** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: sampler lost its own dependency`.
+🟠 app4 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: sampler lost its own dependency"; still failing, for six hours now.
+| 🟠 **app4** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: sampler lost its own dependency`; still failing, for six hours now.
 | Nothing it depends on is failing.
 | Its last run lasted ten seconds; five restarts since its pod was created one hour ago.
 | Service **app4** can't serve traffic.
@@ -108,11 +108,11 @@ To read the output of the last crash, run kubectl logs deploy/app4 -c app -n sho
 | kubectl logs deploy/app4 -c app -n shop --previous
 | ```
 16:03:25 still open
-🟠 app5 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: balancer lost its own dependency". Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app5 can't serve traffic. It runs a single replica.
+🟠 app5 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: balancer lost its own dependency"; still failing, for six hours now. Nothing it depends on is failing. Its last run lasted ten seconds; five restarts since its pod was created one hour ago. Service app5 can't serve traffic. It runs a single replica.
 Related alerts: 1 load balancer pending alert, 1 not-ready pod, 1 service without endpoints, 1 unavailable workload
 To read the output of the last crash, run kubectl logs deploy/app5 -c app -n shop --previous
-🟠 app5 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: balancer lost its own dependency".
-| 🟠 **app5** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: balancer lost its own dependency`.
+🟠 app5 in shop (prod-eu-1) keeps crashing: it stops at start with "fatal: balancer lost its own dependency"; still failing, for six hours now.
+| 🟠 **app5** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `fatal: balancer lost its own dependency`; still failing, for six hours now.
 | Nothing it depends on is failing.
 | Its last run lasted ten seconds; five restarts since its pod was created one hour ago.
 | Service **app5** can't serve traffic.

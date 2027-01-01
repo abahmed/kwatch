@@ -1,0 +1,10 @@
+{
+  "name": "inotify-limit-file-watchers-beside-claim",
+  "description": "A broker that mounts one claim exits because the node's file watch limit is reached, which Linux reports as no space left on device.",
+  "root": "deployment/messaging/broker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "persistentvolumeclaim/messaging/broker-log"
+  ]
+}

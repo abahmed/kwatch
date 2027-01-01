@@ -107,12 +107,15 @@ func (c conditionCheck) evaluate(
 	return f, true
 }
 
-// words fills the placeholders of the summary.
+// words fills the placeholders of the summary. Without a reason, a
+// " ({reason})" goes with its parentheses.
 func (c conditionCheck) words(reason string) string {
-	note := ""
+	note, summary := "", c.summary
 	if reason != "" {
 		note = " (" + reason + ")"
+	} else {
+		summary = strings.ReplaceAll(summary, " ({reason})", "")
 	}
 	return strings.NewReplacer("{type}", c.cond, "{reason}", reason,
-		"{reasonNote}", note).Replace(c.summary)
+		"{reasonNote}", note).Replace(summary)
 }

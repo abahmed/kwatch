@@ -17,14 +17,22 @@ import (
 // remembers every root it left, and a failure at one of them finds it:
 // within ReopenWindow of the resolve the incident reopens, after it the
 // new incident is linked to it as its previous one.
+//
+// A recurrence also carries the roots of the incident it replaces, so
+// the history is still found from them. Those roots are inherited: the
+// recurrence never failed there. A failure at one of them soon after it
+// resolved is not it failing again, as a cluster DNS outage is not the
+// external database that its predecessor first blamed coming back. It is
+// a new incident, linked to it as its previous one.
 
 // maxPastRoots bounds the roots an incident remembers; the latest win.
 const maxPastRoots = 4
 
 // notePastRoot remembers that p left root.
 func (m *Manager) notePastRoot(p *Incident, root inventory.EntityID) {
-	p.pastRoots = slices.DeleteFunc(p.pastRoots,
-		func(id inventory.EntityID) bool { return id == root })
+	same := func(id inventory.EntityID) bool { return id == root }
+	p.pastRoots = slices.DeleteFunc(p.pastRoots, same)
+	p.inheritedRoots = slices.DeleteFunc(p.inheritedRoots, same)
 	p.pastRoots = append(p.pastRoots, root)
 	if over := len(p.pastRoots) - maxPastRoots; over > 0 {
 		p.pastRoots = slices.Clone(p.pastRoots[over:])
@@ -52,12 +60,14 @@ func (m *Manager) restorePastRoots(p *Incident) {
 }
 
 // carryRoots gives a recurrence the roots of the incident it replaces:
-// its past roots and its root, except the recurrence's own root.
+// its past roots and its root, except the recurrence's own root. All of
+// them are inherited.
 func carryRoots(p, previous *Incident) {
 	roots := append(slices.Clone(previous.pastRoots), previous.Root)
 	roots = slices.DeleteFunc(roots,
 		func(id inventory.EntityID) bool { return id == p.Root })
 	p.pastRoots = roots[max(len(roots)-maxPastRoots, 0):]
+	p.inheritedRoots = slices.Clone(p.pastRoots)
 }
 
 // pastRootIncident is the resolved incident that left root, or nil.
@@ -74,11 +84,13 @@ func (m *Manager) pastRootIncident(root inventory.EntityID) *Incident {
 // failure at root less than ReopenWindow after it resolved: the outage
 // is back, whatever root it was revised to. It moves back to root, where
 // the reasoning places the failure now, and reports whether it reopened.
+// A root previous only inherited never reopens it.
 func (m *Manager) returnsHere(
 	now time.Time, previous *Incident, s detection.Finding,
 	root inventory.EntityID,
 ) bool {
-	if previous == nil || !reopenable(previous, now, s.Mode) ||
+	if previous == nil || slices.Contains(previous.inheritedRoots, root) ||
+		!reopenable(previous, now, s.Mode) ||
 		m.reopenRefused(now, previous, s, root) {
 		return false
 	}

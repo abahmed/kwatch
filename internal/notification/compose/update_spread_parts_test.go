@@ -46,7 +46,7 @@ func TestSpreadSentencesSkipPartsOfTheRoot(t *testing.T) {
 				Reason: "CrashLooping", Summary: "keeps crashing"}
 
 			got := spreadSentences(caseFacts{p: incident.Incident(p)},
-				[]detection.Finding{finding})
+				[]detection.Finding{finding}, toldState{})
 
 			if len(got) != tt.want {
 				t.Fatalf("got %d sentences %+v, want %d", len(got), got,

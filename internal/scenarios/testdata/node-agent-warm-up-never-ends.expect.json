@@ -1,0 +1,13 @@
+{
+  "name": "node-agent-warm-up-never-ends",
+  "description": "Pods of three workloads on a new node keep failing sandbox setup for twenty minutes while other nodes are fine.",
+  "root": "node//n3",
+  "tier": "notify",
+  "bootHeld": true,
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "5m0s"
+}

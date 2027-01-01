@@ -56,13 +56,17 @@ func EventNote(obj any, now time.Time) (inventory.Observation, bool) {
 	}, true
 }
 
+// ReadinessTopic is the topic of the kubelet's readiness probe
+// failures among its Unhealthy events.
+const ReadinessTopic = "readiness"
+
 // probeTopics are the topics of the kubelet's Unhealthy events, by the
 // probe their message names ("Readiness probe failed: ...",
 // pkg/kubelet/prober). One container's readiness and liveness failures
 // are different news: a liveness event must not replace the count and
 // message of the readiness ones.
 var probeTopics = []struct{ prefix, topic string }{
-	{"Readiness probe", "readiness"},
+	{"Readiness probe", ReadinessTopic},
 	{"Liveness probe", "liveness"},
 	{"Startup probe", "startup"},
 }

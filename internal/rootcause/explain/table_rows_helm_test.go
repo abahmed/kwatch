@@ -29,8 +29,8 @@ var helmRowCases = []rowCase{
 }
 
 // helmCase deploys release service-b in shop with Deployment service-b,
-// whose revision began minutes after t0 and is in mode; both pods of
-// the Deployment crash from failMinutes after t0.
+// whose revision began minutes after t0 and is in mode, and made both
+// pods of the Deployment then; they crash from failMinutes after t0.
 func helmCase(
 	f *fixture, mode detection.Mode, minutes, failMinutes int,
 ) []inventory.EntityID {
@@ -45,6 +45,7 @@ func helmCase(
 	f.relate(inventory.CoreID(kube.KindDeployment, "shop", "service-b"),
 		inventory.DeployedBy, release)
 	for _, pod := range pods {
+		f.setAttrs(pod, attrs{kube.AttrCreated: inventory.Time(began)})
 		f.fail(containerOf(pod), detection.ModeCrashLoop, failingH,
 			failMinutes, "panic: missing key DB_URL")
 	}
@@ -77,6 +78,21 @@ func TestHelmReleaseIsPossibleUnlessTheChangeNamesIt(t *testing.T) {
 	if rootcause.LevelOf(c.Confidence) == rootcause.LevelPossible {
 		t.Fatalf("claimed release scored %.2f, want at least likely",
 			c.Confidence)
+	}
+}
+
+// TestHelmReleaseThatChangedNothingIsNotBlamed: a revision that failed
+// on a hook without changing the Deployment or making its pods did not
+// break them.
+func TestHelmReleaseThatChangedNothingIsNotBlamed(t *testing.T) {
+	f := newFixture(t)
+	pods := helmCase(f, detection.ModeHelmReleaseFailed, 2, 3)
+	for _, pod := range pods {
+		f.setAttrs(pod, attrs{kube.AttrCreated: inventory.Time(t0)})
+	}
+	if c, ok := f.explain().CauseOf(containerOf(pods[0])); ok &&
+		c.Root.Kind == kube.KindHelmRelease {
+		t.Fatalf("release that changed nothing blamed: %+v", c)
 	}
 }
 

@@ -1,0 +1,18 @@
+# A node drain evicts one kwatch pod at a time. With one replica it still
+# lets the drain evict that pod.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kwatch.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  {{- if include "kwatch.kube127" . }}
+  # A pod that is not ready (a standby catching up) never blocks a drain.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kwatch.selectorLabels" . | nindent 6 }}

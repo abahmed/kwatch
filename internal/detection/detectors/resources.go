@@ -91,24 +91,68 @@ func cpuFindings(
 			})
 		}
 	}
-	if pct, ok := number(e, kube.AttrThrottledPct); ok &&
-		pct >= throttleWarning {
-		since := ctx.Onset("cpu-throttled",
-			valueSince(e, kube.AttrThrottledPct))
-		if sustained(ctx, "cpu-throttled", since, cpuSustained) {
-			s := levelFinding(pct, reasons.ContainerCPUThrottled, since,
-				"CPU is throttled "+percentText(pct)+" of the time; "+
-					"requests slow down")
-			// Throttling slows requests down; it never fails them, so
-			// even heavy throttling is only a warning.
-			s.Severity = detection.Warning
-			out = append(out, s)
-		}
+	if s, ok := throttleFinding(ctx, e); ok {
+		out = append(out, s)
 	}
 	if s, ok := cpuCappedFinding(ctx, e); ok {
 		out = append(out, s)
 	}
 	return out
+}
+
+// Keys of the throttle finding: throttleKey is the onset of heavy
+// throttling, throttleTold marks a throttle that was reported.
+const (
+	throttleKey  = "cpu-throttled"
+	throttleTold = "throttled:told"
+)
+
+// throttleFinding reports a container the kernel has throttled heavily
+// for cpuSustained. Throttling slows requests down; it never fails
+// them, so even heavy throttling is only a warning. A reported throttle
+// whose reading is gone only because the kubelet cannot be read is
+// held (holdReading).
+func throttleFinding(
+	ctx detection.Context, e inventory.Entity,
+) (detection.Finding, bool) {
+	pct, ok := number(e, kube.AttrThrottledPct)
+	if !ok {
+		return heldThrottle(ctx, e)
+	}
+	if pct < throttleWarning {
+		return detection.Finding{}, false
+	}
+	since := ctx.Onset(throttleKey, valueSince(e, kube.AttrThrottledPct))
+	if !sustained(ctx, throttleKey, since, cpuSustained) {
+		return detection.Finding{}, false
+	}
+	ctx.Onset(throttleTold, time.Time{})
+	return detection.Finding{
+		Reason: reasons.ContainerCPUThrottled, Severity: detection.Warning,
+		Since: since,
+		Summary: "CPU is throttled " + percentText(pct) + " of the time; " +
+			"requests slow down",
+	}, true
+}
+
+// heldThrottle keeps a reported throttle through a kubelet that cannot
+// be read: the limit did not change meanwhile.
+func heldThrottle(
+	ctx detection.Context, e inventory.Entity,
+) (detection.Finding, bool) {
+	staleSince, ok := holdReading(ctx, e, throttleTold, "held:throttle")
+	if !ok {
+		return detection.Finding{}, false
+	}
+	ctx.Onset(throttleTold, time.Time{})
+	return detection.Finding{
+		Reason: reasons.ContainerCPUThrottled, Severity: detection.Warning,
+		Since: ctx.Onset(throttleKey, time.Time{}),
+		Summary: "CPU was throttled over " + percentText(throttleWarning) +
+			" of the time and the kubelet cannot be read, so it is " +
+			"assumed to be still throttled",
+		Evidence: []detection.Evidence{staleEvidence(staleSince)},
+	}, true
 }
 
 // memoryReading picks the memory figure to compare with the limit: the

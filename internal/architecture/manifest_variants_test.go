@@ -21,7 +21,7 @@ func withoutSecretAccess(
 		switch doc.GetKind() {
 		case "ClusterRole":
 			dropSecretsRule(t, &doc)
-		case "Deployment":
+		case "StatefulSet":
 			addSecretsOffEnv(t, &doc)
 		}
 		out = append(out, doc)
@@ -100,14 +100,15 @@ func TestNoSecretsManifestGrantsNoClusterSecretAccess(t *testing.T) {
 			t.Errorf("cluster-wide Secret grant %+v", g)
 		}
 		if g.resource == "secrets" && !licenseGrant(g, "kwatch") &&
-			!digestGrant(g, "kwatch") {
+			!keySecretGrant(g, "kwatch") {
 			t.Errorf("unexpected Secret grant %+v", g)
 		}
 	}
 }
 
 // The raw manifests and the chart isolate the pod by default: ingress to
-// the health port from the release namespace only.
+// the health port from the release namespace only, and to the replica
+// port from kwatch's own pods only.
 func TestNetworkPolicyIsOnByDefault(t *testing.T) {
 	sources := map[string][]unstructured.Unstructured{
 		"deploy.yaml": readManifestFile(t, "../../deploy/deploy.yaml"),
@@ -120,15 +121,22 @@ func TestNetworkPolicyIsOnByDefault(t *testing.T) {
 		policy := findManifestKind(t, documents, "NetworkPolicy")
 		ingress, _, _ := unstructured.NestedSlice(policy.Object,
 			"spec", "ingress")
-		if len(ingress) != 1 {
-			t.Errorf("%s: ingress rules = %d, want 1", name, len(ingress))
+		if len(ingress) != 2 {
+			t.Errorf("%s: ingress rules = %d, want health and replica",
+				name, len(ingress))
 			continue
 		}
-		from := ingress[0].(map[string]interface{})["from"].([]interface{})
-		if len(from) != 1 {
-			t.Errorf("%s: ingress peers = %d, want only the namespace",
-				name, len(from))
-			continue
+		for i, rule := range ingress {
+			from, _ := rule.(map[string]interface{})["from"].([]interface{})
+			if len(from) != 1 {
+				t.Errorf("%s: rule %d peers = %d, want one", name, i,
+					len(from))
+			}
+		}
+		peer := ingress[1].(map[string]interface{})["from"].([]interface{})
+		if _, ok := peer[0].(map[string]interface{})["podSelector"]; !ok {
+			t.Errorf("%s: the replica port is open beyond kwatch's pods",
+				name)
 		}
 		if policy.GetNamespace() != "kwatch" {
 			t.Errorf("%s: policy is not in the release namespace", name)
@@ -149,7 +157,8 @@ func TestNetworkPolicyCanBeTurnedOff(t *testing.T) {
 func TestNetworkPolicyAppendsExtraEgress(t *testing.T) {
 	documents := renderHelm(t, "../../deploy/chart", "--namespace",
 		"kwatch", "--set-json",
-		`networkPolicy.extraEgress=[{"ports":[{"protocol":"TCP","port":8443}]}]`)
+		`networkPolicy.extraEgress=[{"ports":`+
+			`[{"protocol":"TCP","port":8443}]}]`)
 	policy := findManifestKind(t, documents, "NetworkPolicy")
 	egress, _, _ := unstructured.NestedSlice(policy.Object, "spec", "egress")
 	last := egress[len(egress)-1].(map[string]interface{})

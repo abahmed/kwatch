@@ -14,11 +14,11 @@ To see why the volume claim is not usable, run kubectl describe pvc orders-db -n
 | kubectl describe pvc orders-db -n data
 | ```
 11:12:15 settled
-🟠 ebs-csi-controller in kube-system (prod-eu-1) has not been ready for three minutes. Cause not found yet: its node and registry are healthy and unchanged. To see the pods' state and events, run kubectl describe pods ebs-csi-controller- -n kube-system
+🟠 ebs-csi-controller in kube-system (prod-eu-1) has not been ready for three minutes. Cause not found yet: its node and registry are healthy and unchanged. To see the pod's state and events, run kubectl describe pod ebs-csi-controller-dc85ebd7-a -n kube-system
 🟠 ebs-csi-controller in kube-system (prod-eu-1) has not been ready for three minutes.
 | 🟠 **ebs-csi-controller** in **kube-system** (**prod-eu-1**) has not been ready for three minutes.
 | Cause not found yet: its node and registry are healthy and unchanged.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods ebs-csi-controller- -n kube-system
+| kubectl describe pod ebs-csi-controller-dc85ebd7-a -n kube-system
 | ```

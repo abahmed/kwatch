@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -69,12 +70,13 @@ const maxKeptShare = 4
 // path+".corrupt.<time>" copy and opens a fresh store in its place, so an
 // operator can still inspect it. Whatever the reason, the queued
 // deliveries and thread ids still readable in it are copied into the
-// fresh file, best effort, without ever failing the reset (see
-// reset_carry.go). With a volume limit the copy is kept only when it
-// fits in a quarter of that limit. The fresh open is not retried, so a
-// bad disk fails instead of looping through resets.
+// fresh file with carry, best effort, without ever failing the reset
+// (see reset_carry.go). With a volume limit the copy is kept only when
+// it fits in a quarter of that limit. The fresh open is not retried, so
+// a bad disk fails instead of looping through resets.
 func resetFile(
 	path string, bad *unusableError, volumeLimit int64, now time.Time,
+	carry carrier,
 ) (*bolt.DB, int, int, error) {
 	aside := freeCopyName(path, now)
 	if err := quarantine(path, aside); err != nil {
@@ -84,7 +86,7 @@ func resetFile(
 	if err != nil {
 		return nil, 0, 0, fmt.Errorf("store: open fresh %s: %w", path, err)
 	}
-	carried, skipped := carryRecords(aside, db)
+	carried, skipped := carryRecords(aside, db, carry)
 	pruneCopies(path, aside)
 	kept := trimQuarantine(aside, volumeLimit)
 	if kept {
@@ -142,10 +144,22 @@ func pruneCopies(path, newest string) {
 	}
 }
 
-// trimQuarantine deletes the quarantined file when a volume limit is set and
-// the file is larger than its share of it. It reports whether the file is
-// still there.
+// trimQuarantine deletes the quarantined file when it is larger than its
+// share of the volume: of the volume limit, or without one (a
+// PersistentVolumeClaim, whose file system is the volume) of the file
+// system's size. It reports whether the file is still there.
 func trimQuarantine(aside string, volumeLimit int64) bool {
+	return trimQuarantineOf(aside, volumeLimit, osVolumeSize)
+}
+
+// trimQuarantineOf is trimQuarantine with size reporting the size of
+// the file system holding a path; one it cannot tell keeps the file.
+func trimQuarantineOf(
+	aside string, volumeLimit int64, size func(string) (uint64, error),
+) bool {
+	if total, err := size(aside); volumeLimit <= 0 && err == nil {
+		volumeLimit = int64(min(total, math.MaxInt64))
+	}
 	if volumeLimit <= 0 {
 		return true
 	}
@@ -219,6 +233,21 @@ func openWritable(path string, free freeSpaceFunc) (*bolt.DB, error) {
 
 func openVerified(
 	path string, readOnly, check bool, free freeSpaceFunc,
+) (*bolt.DB, error) {
+	prepare := func(db *bolt.DB) error {
+		backupBeforeMigration(db, path, free)
+		return initialise(db)
+	}
+	if readOnly {
+		prepare = func(db *bolt.DB) error { return db.View(checkVersion) }
+	}
+	return openPrepared(path, readOnly, check, prepare)
+}
+
+// openPrepared opens path, checks its pages when check is set and runs
+// prepare, which checks or sets up the schema.
+func openPrepared(
+	path string, readOnly, check bool, prepare func(*bolt.DB) error,
 ) (db *bolt.DB, err error) {
 	db, err = bolt.Open(path, 0o600, &bolt.Options{
 		Timeout: openTimeout, ReadOnly: readOnly,
@@ -247,13 +276,7 @@ func openVerified(
 		_ = db.Close()
 		return nil, &unusableError{reason: ResetUnreadable, cause: err}
 	}
-	if readOnly {
-		err = db.View(checkVersion)
-	} else {
-		backupBeforeMigration(db, path, free)
-		err = initialise(db)
-	}
-	if err != nil {
+	if err = prepare(db); err != nil {
 		_ = db.Close()
 		return nil, err
 	}

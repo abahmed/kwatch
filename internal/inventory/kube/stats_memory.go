@@ -76,14 +76,17 @@ type hourPeak struct {
 }
 
 // memoryHistory is one container's memory and CPU peak by hour and its
-// last two runs.
+// last three runs.
 type memoryHistory struct {
-	// node is where the container was last read, seen when.
+	// node is where the container was last read, seen when; uid is
+	// the UID of its pod, when known.
 	node    string
 	seen    time.Time
+	uid     string
 	started time.Time
 	run     memoryRun
 	prev    memoryRun
+	earlier memoryRun
 	hours   [memoryWindowHours]hourPeak
 	// ends are the peaks of the last ended runs, oldest first.
 	ends []runEnd
@@ -107,7 +110,7 @@ func (h *memoryHistory) observe(
 	// A new start time is a new run: the container restarted.
 	if h.run.samples > 0 && !started.IsZero() && !started.Equal(h.started) {
 		h.endRun(h.run)
-		h.prev, h.run = h.run, memoryRun{}
+		h.earlier, h.prev, h.run = h.prev, h.run, memoryRun{}
 	}
 	h.started = started
 	h.run.add(at, bytes)
@@ -145,6 +148,7 @@ func (h *memoryHistory) attributes(
 		attrs[AttrCPUPeak24h] = inventory.Number(milli)
 	}
 	h.addShape(attrs, now, bytes)
+	h.addEarlier(attrs)
 	if h.prev.samples == 0 {
 		return attrs
 	}
@@ -190,6 +194,29 @@ func (l *memoryLog) note(
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.history(id, node, at).observe(started, at, bytes)
+}
+
+// notePod records that id runs in the pod with the given UID. A pod
+// created again under its name (a StatefulSet's web-0 replaced by a
+// rollout) is another pod: its container's history starts over rather
+// than take the old pod's peaks and runs as its own. An empty uid, or a
+// history that knows none yet (one restored from an older record),
+// keeps the history.
+func (l *memoryLog) notePod(id inventory.EntityID, uid string) {
+	if uid == "" {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	history := l.containers[id]
+	switch {
+	case history == nil:
+		l.containers[id] = &memoryHistory{uid: uid}
+	case history.uid != "" && history.uid != uid:
+		l.containers[id] = &memoryHistory{uid: uid, node: history.node}
+	default:
+		history.uid = uid
+	}
 }
 
 // noteCPU records one CPU reading of a container on node, in millicores.

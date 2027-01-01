@@ -1,0 +1,10 @@
+10:02:15 roll-up
+🟠 kwatch (prod-eu-1) found two new problems at the same time. service-b in backend keeps crashing: "token lookup failed: i/o timeout". checkout in shop keeps crashing: "session lookup failed: i/o timeout". Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: service-b in backend keeps crashing: "token lookup failed: i/o timeout". checkout in shop keeps crashing: "session lookup failed: i/o timeout".
+| 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **service-b** in **backend** keeps crashing
+| - **checkout** in **shop** keeps crashing
+|
+| *Each one alerts on its own when it changes or resolves.*

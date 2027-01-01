@@ -37,9 +37,10 @@ func readCrash(
 		if ctx.Err() != nil {
 			break
 		}
+		e, _ := s.Model.Entity(c)
 		// The termination message is in the model: no API call.
-		add(incident.FactTermination,
-			attributeText(s.Model, c, kube.AttrLastMessage))
+		add(incident.FactTermination, kube.QuotableText(e,
+			attributeText(s.Model, c, kube.AttrLastMessage)))
 		// The crash-log round read the previous run from its start
 		// when it was short (a start-up that hung until liveness
 		// killed it): its first error line is in the model, where a
@@ -50,8 +51,10 @@ func readCrash(
 			continue
 		}
 		lines := s.Usual.Unusual(c, s.Logs(ctx, c))
-		add(incident.FactError, kube.FirstErrorLine(lines))
-		r.Output = appendUnique(r.Output, kube.ErrorExcerpt(lines), seen)
+		add(incident.FactError,
+			kube.FirstErrorLine(kube.QuotableLines(e, lines)))
+		r.Output = appendUnique(r.Output,
+			kube.QuotableExcerpt(e, lines), seen)
 	}
 	return r
 }
@@ -147,7 +150,7 @@ func erroredContainers(
 		}
 	}
 	for _, pod := range incidentPods(model, p) {
-		candidates = append(candidates, containersOf(model, pod)...)
+		candidates = append(candidates, containersOf(model, p, pod)...)
 	}
 	sortIDs(candidates)
 	var out []inventory.EntityID

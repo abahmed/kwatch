@@ -25,7 +25,7 @@ func findingState(f detection.Finding) string {
 	if unresolvedProbe(f) {
 		return predicate(f.Entity, unresolvedSummary)
 	}
-	return withCustomDetail(predicate(f.Entity, f.Summary), f)
+	return withCustomDetail(onceState(f, predicate(f.Entity, f.Summary)), f)
 }
 
 // noSuchName is an error that says the name does not exist.

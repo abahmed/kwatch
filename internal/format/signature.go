@@ -132,10 +132,17 @@ func replaceNumbers(text string) string {
 	return out.String()
 }
 
+// beforeWindow is how much of the text before a number keepNumber
+// reads: a host name's last labels and the words that introduce a
+// status code fit in it, and each number costs the same however long
+// the line.
+const beforeWindow = 96
+
 // keepNumber reports whether a word with a digit in it must stay: the
 // port after an address replaceAddresses kept, a service port after a
 // named host (db.example.com:5432), or an HTTP status code.
 func keepNumber(word, before string) bool {
+	before = before[max(0, len(before)-beforeWindow):]
 	if strings.HasSuffix(before, keptPort) {
 		return true
 	}
@@ -160,10 +167,33 @@ var genericSignatures = map[string]bool{
 	"goroutine # [running]": true, "traceback (most recent call last)": true,
 }
 
+// runtimeNotice is what a runtime prints when any program runs out of
+// memory or crashes natively: Node's and the JVM's heap notices, Go's,
+// and a segmentation fault. The program's own words come in other
+// lines.
+var runtimeNotice = regexp.MustCompile(`^(?:` +
+	`fatal error: [^\n]{0,80}allocation failed - ` +
+	`javascript heap out of memory|` +
+	`(?:exception in thread "[^"]*" )?java\.lang\.outofmemoryerror: ` +
+	`(?:java heap space|gc overhead limit exceeded)|` +
+	`fatal error: runtime: out of memory|` +
+	`(?:fatal python error: )?segmentation fault(?: \(core dumped\))?` +
+	`)$`)
+
 // IsGenericSignature reports whether a signature made by Signature is
 // on the list of lines too vague to group failures by. A trailing
 // colon is ignored, so "panic:" alone is as generic as "panic".
 func IsGenericSignature(signature string) bool {
 	signature = strings.TrimSpace(strings.TrimSuffix(signature, ":"))
 	return genericSignatures[signature]
+}
+
+// IsRuntimeNotice reports whether a signature made by Signature is a
+// runtime's notice that the program ran out of memory or crashed
+// natively ("javascript heap out of memory", "segmentation fault").
+// Why: unrelated workloads print the same notice, so it never says
+// they share a cause; within one workload it still tells a heap
+// exhausted from a refused connection.
+func IsRuntimeNotice(signature string) bool {
+	return runtimeNotice.MatchString(strings.TrimSpace(signature))
 }

@@ -1,0 +1,7 @@
+{
+  "name": "own-dns-config-database-fails-later",
+  "description": "A Deployment with dnsPolicy None and an outside name server runs for half an hour, then crashes on a database link failure.",
+  "root": "deployment/shop/app-a",
+  "tier": "notify",
+  "maxMessages": 3
+}

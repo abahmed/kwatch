@@ -30,10 +30,11 @@ type StateConfig struct {
 	Retention StateRetention `yaml:"retention"`
 
 	// MaxSizeMiB is the logical size the state file is kept under, in
-	// MiB, between 256 and 16384. The file may reach a quarter more
-	// before it is rewritten, and a rewrite needs the same space again,
-	// so keep it at or under a quarter of the volume. Zero keeps the
-	// default, 512.
+	// MiB, between 256 and 16384. The timeline, change and flight
+	// recording caps follow it in proportion: 1024 keeps twice their
+	// default bytes. The file may reach a quarter more before it is
+	// rewritten, and a rewrite needs the same space again, so keep it
+	// at or under a quarter of the volume. Zero keeps the default, 512.
 	MaxSizeMiB int `yaml:"maxSizeMiB"`
 
 	// Encryption encrypts the state file's values at rest.
@@ -59,8 +60,10 @@ type StateRetention struct {
 	// Changes is how long change records are kept, between 24h and
 	// 720h. Default 168h.
 	Changes string `yaml:"changes"`
-	// Evidence is how long log excerpts and termination messages are
-	// kept, between 1h and 2160h. Default 720h.
+	// Evidence is accepted and checked (between 1h and 2160h) so older
+	// configs still load, but it changes nothing: an incident's log
+	// excerpts and termination messages are part of its record and stay
+	// as long as the incident (Incidents).
 	Evidence string `yaml:"evidence"`
 	// Recording is how long the flight recording is kept, between 1h
 	// and 336h. Default 48h.

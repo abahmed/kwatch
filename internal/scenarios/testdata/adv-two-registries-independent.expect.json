@@ -1,9 +1,9 @@
 {
   "name": "adv-two-registries-independent",
-  "description": "Pulls fail with 401 on a private registry and with 429 on a public one at the same time.",
-  "root": "registry//registry.corp.example",
+  "description": "Pulls fail with 401 on a private registry and with 429 on a public one at the same time, each for the replicas of one image.",
+  "root": "unknown",
   "otherRoots": [
-    "registry//registry-1.docker.io"
+    "unknown"
   ],
   "tier": "notify",
   "maxMessages": 4,

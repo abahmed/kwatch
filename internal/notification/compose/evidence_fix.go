@@ -11,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // Memory fix sizing: half again above what the container used, rounded
@@ -41,7 +42,9 @@ func caseSteps(f caseFacts) []notification.Step {
 // evidenceFixSteps suggest a memory limit for a workload whose container
 // was killed at its own limit, sized from the peak it used. A container
 // killed by its node is the node's problem, and a bare pod has no
-// template to change, so neither gets one.
+// template to change, so neither gets one. A size is given only when
+// the cause stated is the limit (explain.RuleMemoryLimitTooLow): a kill
+// that shows no need above the limit is no reason to raise it by half.
 func evidenceFixSteps(
 	p incident.Incident, members []detection.Finding,
 ) []notification.Step {
@@ -53,16 +56,20 @@ func evidenceFixSteps(
 	if p.Cause != nil && p.Cause.Change != nil {
 		app = p.Cause.Change.App
 	}
+	sized := p.Cause != nil && p.Cause.Rule == explain.RuleMemoryLimitTooLow
 	for _, m := range failing(members) {
-		if step, ok := memoryFix(workload, m); ok {
+		if step, ok := memoryFix(workload, m, sized); ok {
 			return []notification.Step{checkedMemoryFix(step, m, app)}
 		}
 	}
 	return nil
 }
 
+// memoryFix is the memory step for one kill: no number when the use was
+// held at the limit (usageClipped), else, when sized, half again above
+// the limit.
 func memoryFix(
-	workload inventory.EntityID, m detection.Finding,
+	workload inventory.EntityID, m detection.Finding, sized bool,
 ) (notification.Step, bool) {
 	if m.Reason != reasons.OOMKilled || m.Entity.Kind != kube.KindContainer ||
 		evidence(m, detection.EvidenceKilledByNode) != "" {
@@ -75,6 +82,9 @@ func memoryFix(
 	_, container := splitContainer(m.Entity.Name)
 	if usageClipped(m) {
 		return clippedMemoryStep(container, m), true
+	}
+	if !sized {
+		return notification.Step{}, false
 	}
 	target := int(math.Ceil(limit*memoryHeadroom/memoryStepMi)) * memoryStepMi
 	return notification.Step{

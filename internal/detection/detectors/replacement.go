@@ -43,6 +43,11 @@ func freshNodeGrace(
 		}
 		if born := timestamp(node, kube.AttrCreated); !born.IsZero() &&
 			ctx.Now.Sub(born) <= freshNode {
+			// Look again once the pod or the node is no longer young:
+			// a wait counted with the grace is shorter from then on.
+			ends := min(created.Add(youngPod).Sub(ctx.Now),
+				born.Add(freshNode).Sub(ctx.Now))
+			ctx.RecheckAfter(ends + time.Nanosecond)
 			return replacementGrace
 		}
 	}

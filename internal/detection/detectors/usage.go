@@ -61,44 +61,6 @@ func (NodeUsage) Detect(
 	return out
 }
 
-// stallFindings reports the first resource the node's tasks stall on,
-// once the stall has lasted psiSustain. A reading a little below the
-// threshold keeps a stall going, so a value near it does not restart the
-// wait with every sample.
-func stallFindings(
-	ctx detection.Context, e inventory.Entity,
-) []detection.Finding {
-	for _, p := range []struct{ attr, resource string }{
-		{kube.AttrMemoryPSI, "memory"}, {kube.AttrCPUPSI, "CPU"},
-		{kube.AttrIOPSI, "disk IO"},
-	} {
-		stall, ok := number(e, p.attr)
-		key := "stall:" + p.attr
-		if !ok || !crossed(ctx, key, stall, psiThreshold) {
-			continue
-		}
-		if p.attr == kube.AttrCPUPSI && stallFromLimits(ctx, e) {
-			// The containers held at their own limits are the stall.
-			continue
-		}
-		since := ctx.Onset(key, time.Time{})
-		if !sustained(ctx, key, since, psiSustain) {
-			return nil
-		}
-		return []detection.Finding{{
-			Reason: reasons.NodePSIHigh, Severity: detection.Warning,
-			Since: since,
-			Summary: "Node is under " + p.resource + " pressure: " +
-				"workloads stall on " + p.resource,
-			Evidence: []detection.Evidence{{
-				Label: "stalled",
-				Value: strconv.Itoa(int(stall)) + "% of the last minute",
-			}},
-		}}
-	}
-	return nil
-}
-
 // VolumeUsage detects claims that are nearly full.
 type VolumeUsage struct{}
 
@@ -164,7 +126,8 @@ func volumeInodes(
 // not flip between warning and critical with every sample.
 const usageHysteresis = 5.0
 
-// usageHoldMax is how long a usage finding is held without a reading.
+// usageHoldMax is how long a finding read from the kubelet (usage, a
+// node stall, CPU throttling) is held without a reading.
 const usageHoldMax = 30 * time.Minute
 
 // threshold reports usage above the warning level as one finding whose
@@ -209,11 +172,8 @@ func threshold(
 func heldUsage(
 	ctx detection.Context, e inventory.Entity, attr, reason, what string,
 ) (detection.Finding, bool) {
-	if !ctx.Ongoing("high:"+attr) || !kubeletBlind(ctx, e) {
-		return detection.Finding{}, false
-	}
-	staleSince := ctx.Onset("held:"+attr, ctx.Now)
-	if ctx.Now.Sub(staleSince) > usageHoldMax {
+	staleSince, ok := holdReading(ctx, e, "high:"+attr, "held:"+attr)
+	if !ok {
 		return detection.Finding{}, false
 	}
 	since := ctx.Onset("high:"+attr, ctx.Now)
@@ -227,27 +187,44 @@ func heldUsage(
 		Summary: upper(what) + " was over " + strconv.Itoa(
 			int(usageWarning)) + "% used and the kubelet cannot be " +
 			"read, so it is assumed to be still full",
-		Evidence: []detection.Evidence{{
-			Label: "reading stale since",
-			Value: staleSince.UTC().Format("2006-01-02 15:04 MST"),
-		}},
+		Evidence: []detection.Evidence{staleEvidence(staleSince)},
 	}, true
 }
 
-// kubeletBlind reports whether the kubelet that would report the usage
-// of e failed its last reads: the node itself, or the nodes of the pods
-// that mount a claim.
-func kubeletBlind(ctx detection.Context, e inventory.Entity) bool {
-	nodes := []inventory.EntityID{e.ID}
-	if e.ID.Kind == kube.KindPVC {
-		nodes = nil
-		for _, pod := range ctx.Model.Related(e.ID, inventory.Mounts,
-			inventory.Incoming) {
-			nodes = append(nodes, ctx.Model.Related(pod, inventory.RunsOn,
-				inventory.Outgoing)...)
-		}
+// holdReading reports whether a finding held at the previous evaluation
+// (told) is kept now that its reading is gone only because the kubelet
+// cannot be read, and since when the reading is stale, remembered under
+// held. The hold lasts usageHoldMax, and a look is asked for at its end
+// so the finding goes then even when nothing else changes.
+func holdReading(
+	ctx detection.Context, e inventory.Entity, told, held string,
+) (time.Time, bool) {
+	if !ctx.Ongoing(told) || !kubeletBlind(ctx, e) {
+		return time.Time{}, false
 	}
-	for _, id := range nodes {
+	staleSince := ctx.Onset(held, ctx.Now)
+	remaining := usageHoldMax - ctx.Now.Sub(staleSince)
+	if remaining < 0 {
+		return time.Time{}, false
+	}
+	// +1ns: the hold includes its last instant, so it ends just after.
+	ctx.RecheckAfter(remaining + time.Nanosecond)
+	return staleSince, true
+}
+
+// staleEvidence says since when a held finding has had no reading.
+func staleEvidence(staleSince time.Time) detection.Evidence {
+	return detection.Evidence{
+		Label: "reading stale since",
+		Value: staleSince.UTC().Format("2006-01-02 15:04 MST"),
+	}
+}
+
+// kubeletBlind reports whether the kubelet that would report the
+// readings of e failed its last reads: the node itself, the node of a
+// container's pod, or the nodes of the pods that mount a claim.
+func kubeletBlind(ctx detection.Context, e inventory.Entity) bool {
+	for _, id := range readingNodes(ctx, e.ID) {
 		node, ok := ctx.Model.Entity(id)
 		if failures, _ := number(node, kube.AttrKubeletFailures); ok &&
 			failures > 0 {
@@ -255,6 +232,27 @@ func kubeletBlind(ctx detection.Context, e inventory.Entity) bool {
 		}
 	}
 	return false
+}
+
+// readingNodes are the nodes whose kubelet reports the readings of id.
+func readingNodes(
+	ctx detection.Context, id inventory.EntityID,
+) []inventory.EntityID {
+	var pods []inventory.EntityID
+	switch id.Kind {
+	case kube.KindPVC:
+		pods = ctx.Model.Related(id, inventory.Mounts, inventory.Incoming)
+	case kube.KindContainer:
+		pods = ctx.Model.Related(id, inventory.PartOf, inventory.Outgoing)
+	default:
+		return []inventory.EntityID{id}
+	}
+	var nodes []inventory.EntityID
+	for _, pod := range pods {
+		nodes = append(nodes, ctx.Model.Related(pod, inventory.RunsOn,
+			inventory.Outgoing)...)
+	}
+	return nodes
 }
 
 // crossed reports whether pct is at or over level, or was over it at

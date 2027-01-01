@@ -45,7 +45,8 @@ func runPipeline(
 		return err
 	}
 	if deps.healthServer != nil {
-		deps.healthServer.SetStatusSource(engine.Status)
+		deps.healthServer.SetStatusSource(
+			deps.replicas.withReplicas(engine.Status))
 		defer deps.healthServer.SetStatusSource(nil)
 	}
 	p.initAlerts()

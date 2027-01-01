@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/replay"
@@ -77,6 +78,12 @@ func (r *firingRecorder) Solve(
 		r.noteArea(area)
 	}
 	return areas
+}
+
+// Due passes the solver's timer through, so the recorder sees the
+// solves a waiting rule makes in production.
+func (r *firingRecorder) Due(now time.Time) bool {
+	return r.inner.Due(now)
 }
 
 func (r *firingRecorder) noteReason(entity, reason string) {

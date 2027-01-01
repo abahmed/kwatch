@@ -1,0 +1,9 @@
+10:14:15 settled
+🟠 orders in shop (prod-eu-1) is up but failing: 60 errors in 2 min. Pods are Running and Ready; the log shows "Amazon.S3.AmazonS3Exception: Access Denied" 60 times, no earlier errors seen. To read the recent errors, run kubectl logs deploy/orders -n shop --since=2m | grep -i error
+🟠 orders in shop (prod-eu-1) is up but failing: 60 errors in 2 min.
+| 🟠 **orders** in **shop** (**prod-eu-1**) is up but failing: 60 errors in 2 min.
+| Pods are Running and Ready; the log shows `Amazon.S3.AmazonS3Exception: Access Denied` 60 times, no earlier errors seen.
+| To read the recent errors, run
+| ```
+| kubectl logs deploy/orders -n shop --since=2m | grep -i error
+| ```

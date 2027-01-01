@@ -2,6 +2,7 @@ package kube
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -77,29 +78,59 @@ var diskFailed = regexp.MustCompile(failtext.DiskFailed)
 // that timed out or was refused, or a read or write that did.
 func callFailureIn(lines []string) string {
 	for _, line := range lines {
-		lower := strings.ToLower(line)
-		if !IsSampledErrorLine(line) {
-			continue
+		if call := callFailureOf(line); call != "" {
+			return call
 		}
-		if words := diskFailed.FindString(lower); words != "" {
-			return clipCall(line, words)
-		}
-		if !callContext.MatchString(lower) &&
-			!selfTelling.MatchString(lower) {
-			continue
-		}
-		words := callFailed.FindString(lower)
-		if words == "" {
-			continue
-		}
-		// A long line may say what it called far from how that failed;
-		// the address is what leads to the cause.
-		if called := callNamed.FindString(lower); called != "" {
-			words = called
-		}
-		return clipCall(line, words)
 	}
 	return ""
+}
+
+// maxWindowCalls bounds the distinct failing calls one window keeps.
+const maxWindowCalls = 3
+
+// callFailuresIn are the distinct failing calls the error lines of a
+// window report (callFailureOf), as first seen, at most maxWindowCalls.
+func callFailuresIn(lines []string) []callRun {
+	var out []callRun
+	for _, line := range lines {
+		call := callFailureOf(line)
+		if call == "" {
+			continue
+		}
+		run := newCallRun(call)
+		if !slices.ContainsFunc(out, run.same) {
+			out = append(out, run)
+		}
+		if len(out) == maxWindowCalls {
+			break
+		}
+	}
+	return out
+}
+
+// callFailureOf is an error line that reports a call that timed out or
+// was refused, or a read or write that did, clipped; "" for any other.
+func callFailureOf(line string) string {
+	lower := strings.ToLower(line)
+	if !IsSampledErrorLine(line) {
+		return ""
+	}
+	if words := diskFailed.FindString(lower); words != "" {
+		return clipCall(line, words)
+	}
+	if !callContext.MatchString(lower) && !selfTelling.MatchString(lower) {
+		return ""
+	}
+	words := callFailed.FindString(lower)
+	if words == "" {
+		return ""
+	}
+	// A long line may say what it called far from how that failed; the
+	// address is what leads to the cause.
+	if called := callNamed.FindString(lower); called != "" {
+		words = called
+	}
+	return clipCall(line, words)
 }
 
 // callNamed is a program's own sentence that a call to an address failed.
@@ -149,71 +180,23 @@ func (w *windowCount) otherCallFailure(lines []string) {
 	if w.callFailure != "" {
 		return
 	}
-	w.callFailure = refusedWarningIn(lines)
-	w.callWarned = w.callFailure != ""
-	if w.callWarned {
-		return
+	w.callFailure = w.otherCall(lines)
+	if w.callFailure != "" {
+		w.runs = []callRun{newCallRun(w.callFailure)}
+	}
+}
+
+// otherCall is the warning or the name otherCallFailure looks for.
+func (w *windowCount) otherCall(lines []string) string {
+	if line := refusedWarningIn(lines); line != "" {
+		w.callWarned = true
+		return line
 	}
 	if len(w.unresolved) == 0 {
-		w.callFailure = unsaidLookupIn(lines)
-		return
+		return unsaidLookupIn(lines)
 	}
 	w.callMissing = sortedKeys(w.unresolved)[0]
-	w.callFailure = w.unresolved[w.callMissing]
-}
-
-// markCallRun settles whether w, the newest window after earlier,
-// continues a failing call that is news. A run that has been recognised
-// is carried from window to window, so it outlasts the history the
-// recognising needs; a clean window ends it. A run is first recognised
-// when its failing windows are long enough and spread over enough time,
-// after clean windows. A call that failed in every window read is marked:
-// it is news only of a workload that has just been deployed. One that
-// fails now and then is not news.
-func markCallRun(earlier []windowCount, w *windowCount) {
-	if w.callFailure == "" {
-		return
-	}
-	if n := len(earlier); n > 0 && !earlier[n-1].callSince.IsZero() {
-		w.callSince, w.callRun = earlier[n-1].callSince,
-			earlier[n-1].callRun+1
-		w.callFromStart = earlier[n-1].callFromStart
-		return
-	}
-	start := len(earlier)
-	for start > 0 && earlier[start-1].callFailure != "" {
-		start--
-	}
-	run := len(earlier) - start + 1
-	if run < minCallSamples ||
-		w.at.Sub(earlier[start].at) < minCallSpan {
-		return
-	}
-	if start == 0 && run >= minFromStart {
-		w.callSince, w.callRun = earlier[0].at, run
-		w.callFromStart = true
-		return
-	}
-	if cleanBefore(earlier[:start], run) {
-		w.callSince, w.callRun = earlier[start].at, run
-	}
-}
-
-// cleanBefore reports enough clean windows right before a run. A longer
-// run makes up for few of them, when the windows kwatch has read before
-// it are all clean, or all but the first: a program that started before
-// what it calls logs that once, and it says nothing of what comes later.
-func cleanBefore(before []windowCount, run int) bool {
-	clean := 0
-	for i := len(before) - 1; i >= 0 && before[i].callFailure == ""; i-- {
-		clean++
-	}
-	if clean >= minCleanBefore {
-		return true
-	}
-	failed := len(before) - clean
-	return run >= minFromStart && (failed == 0 && clean > 0 ||
-		failed == 1 && clean == minCleanBefore-1)
+	return w.unresolved[w.callMissing]
 }
 
 // addCallFailure records the failing call on attrs when the newest

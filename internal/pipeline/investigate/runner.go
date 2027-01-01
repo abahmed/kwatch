@@ -126,12 +126,7 @@ func sectionOf(c check, r Result, err error) incident.Section {
 	out := incident.Section{Check: c.name, Title: c.title,
 		Lines: r.Output}
 	for _, e := range r.Evidence {
-		label := e.Kind
-		if e.Subject != "" {
-			label += " " + e.Subject
-		}
-		out.Facts = append(out.Facts,
-			incident.SectionFact{Label: label, Value: e.Text})
+		out.Facts = append(out.Facts, sectionFact(e))
 	}
 	out.Status = statusOf(out)
 	if out.Status == incident.SectionAbsent && err != nil {
@@ -140,7 +135,28 @@ func sectionOf(c check, r Result, err error) incident.Section {
 	return out
 }
 
-// statusOf is ok for a section that read something, else absent.
+// reportWords word a summary fact for the report where its kind and
+// text alone say nothing to a reader.
+var reportWords = map[string]func(incident.Fact) incident.SectionFact{
+	incident.FactPull: pullFact,
+}
+
+// sectionFact is one summary fact as the report shows it: its kind
+// and subject as the label, unless reportWords word it.
+func sectionFact(e incident.Fact) incident.SectionFact {
+	if word, ok := reportWords[e.Kind]; ok {
+		return word(e)
+	}
+	label := e.Kind
+	if e.Subject != "" {
+		label += " " + e.Subject
+	}
+	return incident.SectionFact{Label: label, Value: e.Text}
+}
+
+// statusOf is ok for a section that read something, else absent. Ok
+// says the read worked, not that the object is healthy: what it found
+// is in the facts.
 func statusOf(s incident.Section) string {
 	if len(s.Facts) > 0 || len(s.Lines) > 0 {
 		return incident.SectionOK

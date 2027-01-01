@@ -73,10 +73,13 @@ type Config struct {
 	// pods waiting for their volume right after it starts are expected
 	// (own_start.go).
 	OwnNamespace string
-	// OwnWorkload is the name of kwatch's own Deployment, from its pod
-	// name (OwnWorkloadOf). Empty turns the own-start quiet off: other
-	// workloads of the namespace are never covered by it.
+	// OwnWorkload is the name of kwatch's own StatefulSet or
+	// Deployment, from its pod. Empty turns the own-start quiet off:
+	// other workloads of the namespace are never covered by it.
 	OwnWorkload string
+	// OwnKind is the kind of OwnWorkload (kube.KindStatefulSet or
+	// kube.KindDeployment); empty takes either.
+	OwnKind inventory.Kind
 	// OldProblem is the horizon of an old problem: a low finding whose
 	// onset is older than it when kwatch first sees it opens no
 	// incident, and a problem that needs attention but had already

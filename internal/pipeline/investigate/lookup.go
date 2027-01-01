@@ -1,6 +1,7 @@
 package investigate
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // Report reads bounds per incident.
@@ -18,16 +20,44 @@ const (
 	maxNodePods         = 40
 )
 
-// incidentPods are the pods the report reads: the member pods, else the
-// pods of the root workload, at most maxReportPods, each once.
+// incidentPods are the pods the report reads, at most maxReportPods,
+// each once: the root workload's own first, since their state is the
+// cause's, then the other member pods. A builder that cannot pull its
+// image is read before the callers it fails. When others fail too, one
+// place is kept for them.
 func incidentPods(
 	model inventory.Reader, p incident.Incident,
 ) []inventory.EntityID {
 	pods := memberPods(model, p)
-	if len(pods) == 0 {
-		pods = workloadPods(model, p.Root)
+	own := rootPods(model, p, pods)
+	var others []inventory.EntityID
+	for _, pod := range pods {
+		if !slices.Contains(own, pod) {
+			others = append(others, pod)
+		}
 	}
-	return firstUnique(pods, maxReportPods)
+	if len(others) > 0 && len(own) >= maxReportPods {
+		own = own[:maxReportPods-1]
+	}
+	return firstUnique(append(own, others...), maxReportPods)
+}
+
+// rootPods are the member pods the root workload owns, else, when none
+// of its pods is a member, the pods it runs.
+func rootPods(
+	model inventory.Reader, p incident.Incident,
+	members []inventory.EntityID,
+) []inventory.EntityID {
+	var own []inventory.EntityID
+	for _, pod := range members {
+		if rootcause.TopOwner(model, pod) == p.Root {
+			own = append(own, pod)
+		}
+	}
+	if len(own) == 0 {
+		own = workloadPods(model, p.Root)
+	}
+	return firstUnique(own, len(own))
 }
 
 // workloadPods are the pods a workload owns, directly or through its
@@ -53,13 +83,51 @@ func workloadPods(
 	return pods
 }
 
-// containersOf are the containers of pod, by name.
+// containersOf are the containers of pod the report reads, at most
+// maxReportContainers: the incident's own containers first, then those
+// whose last run exited non-zero, then the rest by name. A crashing app
+// container that sorts after four sidecars is still read.
 func containersOf(
-	model inventory.Reader, pod inventory.EntityID,
+	model inventory.Reader, p incident.Incident, pod inventory.EntityID,
 ) []inventory.EntityID {
 	out := model.Related(pod, inventory.PartOf, inventory.Incoming)
 	sortIDs(out)
+	rank := map[inventory.EntityID]int{}
+	for _, c := range out {
+		switch {
+		case ownContainer(p, c):
+			rank[c] = 0
+		case exitedNonZero(model, c):
+			rank[c] = 1
+		default:
+			rank[c] = 2
+		}
+	}
+	slices.SortStableFunc(out, func(a, b inventory.EntityID) int {
+		return rank[a] - rank[b]
+	})
 	return firstUnique(out, maxReportContainers)
+}
+
+// ownContainer reports a container the incident blames or holds a
+// failure of.
+func ownContainer(p incident.Incident, c inventory.EntityID) bool {
+	if blamed(p, c) {
+		return true
+	}
+	for _, m := range p.Members {
+		if m.Entity == c && !m.Advisory {
+			return true
+		}
+	}
+	return false
+}
+
+// exitedNonZero reports a container whose last run exited non-zero.
+func exitedNonZero(model inventory.Reader, c inventory.EntityID) bool {
+	e, _ := model.Entity(c)
+	code := exitCodeOf(e)
+	return code != "" && code != "0"
 }
 
 // workloadOf is the workload the incident is about: the root when it

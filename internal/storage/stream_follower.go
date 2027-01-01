@@ -48,6 +48,9 @@ type FollowerStatus struct {
 	// Led is true for a file its own replica led with in Term, until it
 	// follows: it holds everything of that term.
 	Led bool
+	// CaughtUpAt is the last time Synced was true, by the standby's
+	// clock; zero before. It is kept in memory only.
+	CaughtUpAt time.Time
 }
 
 // Lag is how many changes the standby is behind the primary.
@@ -64,6 +67,7 @@ func (s FollowerStatus) Lag() uint64 {
 // the highest seen.
 type Follower struct {
 	path string
+	now  func() time.Time
 
 	run sync.Mutex // held by Follow and Close; guards db
 	db  *bolt.DB
@@ -82,7 +86,7 @@ var errFileReplaced = errors.New("store: the state file was replaced " +
 func OpenFollower(path string, now func() time.Time) (*Follower, error) {
 	_ = os.Remove(path + syncSuffix)
 	before, _ := os.Stat(path)
-	db, err := openChecked(path)
+	db, err := openCopyFile(path)
 	var bad *unusableError
 	if errors.As(err, &bad) {
 		klog.ErrorS(bad.cause, "standby file set aside",
@@ -92,7 +96,7 @@ func OpenFollower(path string, now func() time.Time) (*Follower, error) {
 			return nil, fmt.Errorf("store: set aside %s: %w", path, err)
 		}
 		pruneCopies(path, aside)
-		db, err = openChecked(path)
+		db, err = openCopyFile(path)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("store: open standby file: %w", err)
@@ -102,7 +106,7 @@ func OpenFollower(path string, now func() time.Time) (*Follower, error) {
 		_ = db.Close()
 		return nil, errFileReplaced
 	}
-	f := &Follower{path: path, db: db}
+	f := &Follower{path: path, now: now, db: db}
 	term, number, valid, err := f.held()
 	if err != nil {
 		_ = db.Close()
@@ -129,6 +133,7 @@ func (f *Follower) Close() error {
 func (f *Follower) Status() FollowerStatus {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.seeSynced()
 	return f.status
 }
 
@@ -140,6 +145,15 @@ func (f *Follower) note(change func(*FollowerStatus)) {
 		f.status.Complete = f.status.Synced
 	}
 	f.status.Synced = f.status.Synced && f.status.Connected
+	f.seeSynced()
+}
+
+// seeSynced moves CaughtUpAt to now while the standby is in sync. The
+// caller holds f.mu.
+func (f *Follower) seeSynced() {
+	if f.status.Synced && f.now != nil {
+		f.status.CaughtUpAt = f.now()
+	}
 }
 
 // held reads the term seen and the position; valid is false when there

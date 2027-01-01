@@ -116,8 +116,8 @@ func pageParity(t *testing.T, dir, name string) {
 		}
 		// What the pipeline stores on the incident for this message.
 		p := d.Incident
-		p.Steps = pipeline.FixSteps(m)
-		p.Said = incident.Account{Lines: pipeline.Said(m)}
+		p.Steps = pipeline.FixSteps(m, p)
+		p.Said = incident.Account{Lines: pipeline.Said(m, p)}
 		if gone := missingFromPage(m, issuePage(t, server, p)); len(
 			gone) > 0 {
 			t.Errorf("%s: the page lacks %q", d.Reason, gone)

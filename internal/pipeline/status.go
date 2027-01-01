@@ -78,6 +78,6 @@ func (e *Engine) problem(p incident.Incident, now time.Time) status.Problem {
 		Root:       string(p.Root.Kind) + " " + status.EntityName(p.Root),
 		OpenedAt:   p.Opened,
 		AgeSeconds: int64(now.Sub(p.Opened).Seconds()),
-		Cause:      redact.Evidence(msg.Title),
+		Cause:      redact.EvidenceKeepingNames(msg.Title, objectNames(p)),
 	}
 }

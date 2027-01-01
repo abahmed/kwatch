@@ -4,8 +4,10 @@
 #                                  their long serial replays are 5-10x
 #                                  slower under the race detector
 #   weights                        the same engine with shaken weights, one
-#                                  measure over many replays: without -race
-#                                  for the same reason
+#                                  measure over many replays, and every
+#                                  cached solve against a full one
+#                                  (KWATCH_INCREMENTAL_CHECK): without
+#                                  -race for the same reason
 #   robustness-1 to robustness-4   a quarter of the scenarios each
 #   rules                          the tests that read which rules fired:
 #                                  they share one replay of the library
@@ -20,6 +22,7 @@ set -eu
 
 gates='TestScorecardGates'
 weights='TestShakenWeightsRarelyChangeTheCause'
+weights="$weights|TestIncrementalSolveMatchesFullSolve"
 robustness='TestDegradedInputsStayHonest|TestMetamorphic'
 robustness="$robustness|TestMissingEvidenceNeverStatesAWrongRoot"
 robustness="$robustness|TestScenarioRestoreParity"
@@ -42,6 +45,8 @@ gates)
 weights)
 	race=
 	tests=$weights
+	KWATCH_INCREMENTAL_CHECK=1
+	export KWATCH_INCREMENTAL_CHECK
 	;;
 robustness-[1-4])
 	KWATCH_SCENARIO_SHARD="${shard#robustness-}/4"

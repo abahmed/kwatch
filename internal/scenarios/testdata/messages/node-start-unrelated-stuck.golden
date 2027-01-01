@@ -1,13 +1,13 @@
 10:03:15 settled
-🟠 app-a in dev (prod-eu-1) has waited two minutes for a node because no node matches its node affinity. The scheduler says "0/1 nodes are available: 1 node(s) didn't match Pod's node affinity." All six failing apps use it. Affected: app-b, app-c and app-d in dev; and two others. To see the pods' state and events, run kubectl describe pods app-a- -n dev
+🟠 app-a in dev (prod-eu-1) has waited two minutes for a node because no node matches its node affinity. The scheduler says "0/1 nodes are available: 1 node(s) didn't match Pod's node affinity." All six failing apps use it. Affected: app-b, app-c and app-d in dev; and two others. To see the pod's state and events, run kubectl describe pod app-a-846ef4de-a -n dev
 🟠 app-a in dev (prod-eu-1) has waited two minutes for a node because no node matches its node affinity.
 | 🟠 **app-a** in **dev** (**prod-eu-1**) has waited two minutes for a node because no node matches its node affinity.
 | The scheduler says `0/1 nodes are available: 1 node(s) didn't match Pod's node affinity.`
 | All six failing apps use it.
 | Affected: **app-b**, **app-c** and **app-d** in **dev**; and two others.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods app-a- -n dev
+| kubectl describe pod app-a-846ef4de-a -n dev
 | ```
 10:06:15 settled
 🟠 cert-controller in secrets (prod-eu-1) has no ready replicas (0 of 1). Cause not found yet: nothing outside it points to one. It runs a single replica. To see the object's state and events, run kubectl describe deployment cert-controller -n secrets

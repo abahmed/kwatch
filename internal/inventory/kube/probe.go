@@ -12,6 +12,7 @@ import (
 
 	coordinationv1 "k8s.io/api/coordination/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -111,7 +112,9 @@ const (
 	// Leases.
 	leaseScanPages = 20
 	// nodeLeaseNamespace holds the kubelet heartbeats, read through the
-	// node conditions instead.
+	// node conditions instead. They are one Lease per node, so the
+	// list leaves them out (otherLeases): a large cluster's heartbeats
+	// would use up the pages before the other namespaces.
 	nodeLeaseNamespace  = "kube-node-lease"
 	defaultLeaseSeconds = 15
 )
@@ -276,8 +279,13 @@ func probeObservation(
 	}
 }
 
-// listLeases reads the Leases of every namespace page by page. complete
-// is false when a page failed or the page cap was reached.
+// otherLeases selects every Lease outside nodeLeaseNamespace.
+var otherLeases = fields.OneTermNotEqualSelector("metadata.namespace",
+	nodeLeaseNamespace).String()
+
+// listLeases reads the Leases of every namespace but the node
+// heartbeats', page by page. complete is false when a page failed or the
+// page cap was reached.
 func (p *Prober) listLeases(
 	ctx context.Context,
 ) (items []coordinationv1.Lease, complete bool) {
@@ -285,7 +293,8 @@ func (p *Prober) listLeases(
 	for page := 0; page < leaseScanPages; page++ {
 		probeCtx, cancel := context.WithTimeout(ctx, probeTimeout)
 		list, err := p.cfg.Client.CoordinationV1().Leases("").List(probeCtx,
-			metav1.ListOptions{Limit: leaseScanLimit, Continue: token})
+			metav1.ListOptions{Limit: leaseScanLimit, Continue: token,
+				FieldSelector: otherLeases})
 		cancel()
 		if err != nil {
 			return items, false

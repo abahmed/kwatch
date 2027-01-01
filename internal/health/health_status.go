@@ -279,7 +279,9 @@ func normalizeReason(reason string) string {
 		"license_no_key", "license_invalid", "license_pending",
 		"license_refused", "license_ending", "license_expired",
 		"license_not_renewed", "license_loop_failing", "handler_panics",
-		"heap_pressure":
+		"heap_pressure", "standby_missing", "replica_ca_unavailable",
+		"role_label_forbidden", "role_label_removed",
+		"replica_repair_forbidden":
 		return reason
 	default:
 		if reason == "" {
@@ -326,35 +328,5 @@ func (h *HealthServer) readyzHandler(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write([]byte("OK")); err != nil {
 		klog.ErrorS(err, "health: write readyz response")
-	}
-}
-
-// availabilityzHandler reports whether this Pod is participating in the
-// application lifecycle. It differs from /readyz: a Pod still
-// waiting for the Lease is available for a rolling update but is not ready
-// to run monitoring work. A Pod whose license does not let it watch is not
-// available either: it runs, and Kubernetes shows it as not ready.
-func (h *HealthServer) availabilityzHandler(
-	w http.ResponseWriter,
-	_ *http.Request,
-) {
-	status, text := h.LeadershipStatus(), "not available"
-	taking := status != nil &&
-		(status.Role == "leader" || status.Role == "starting")
-	if line := h.notReadyText(); line != plainNotReady {
-		taking, text = false, line
-	}
-	if !taking {
-		w.Header().Set("Content-Type", "text/plain")
-		w.WriteHeader(http.StatusServiceUnavailable)
-		if _, err := w.Write([]byte(text)); err != nil {
-			klog.ErrorS(err, "health: write unavailable response")
-		}
-		return
-	}
-	w.Header().Set("Content-Type", "text/plain")
-	w.WriteHeader(http.StatusOK)
-	if _, err := w.Write([]byte("OK")); err != nil {
-		klog.ErrorS(err, "health: write availability response")
 	}
 }

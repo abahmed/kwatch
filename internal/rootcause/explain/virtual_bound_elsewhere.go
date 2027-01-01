@@ -17,7 +17,7 @@ var boundElsewherePattern = regexp.MustCompile(
 func (v *view) boundElsewhereVolume(
 	claim inventory.EntityID,
 ) (inventory.EntityID, bool) {
-	m := boundElsewherePattern.FindStringSubmatch(v.text(claim))
+	m := boundElsewherePattern.FindStringSubmatch(v.waitingClaimText(claim))
 	if m == nil {
 		return inventory.EntityID{}, false
 	}

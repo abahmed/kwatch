@@ -40,7 +40,9 @@ func (s *Server) workOutLine(
 	d := buildDetail(p, c)
 	out := rowLine{text: why}
 	for _, proof := range d.Summary.Proof {
-		if proof.Kind == "log" {
+		// A line of another workload's logs does not speak for the
+		// row's issue without its source.
+		if proof.Kind == "log" && proof.Of == "" {
 			out.log, _ = shortText(proof.Detail, maxListWhy)
 			break
 		}

@@ -14,18 +14,38 @@ require() {
 	}
 }
 
-# One writer with a Lease lock and a persistent state volume.
-require 'replicas: 1' "raw deployment must run one replica"
-require 'type: Recreate' "single-writer deployment must use Recreate"
-require 'path: /availabilityz' "deployment availability probe is missing"
-require 'terminationGracePeriodSeconds: 60' \
-	"shutdown grace must be at least 60 seconds"
+# One StatefulSet: the Lease holder leads, the other pods are standbys
+# with a volume each. No replica count, so kubectl scale survives
+# kubectl apply, and no storage class, so the cluster default is used.
+require 'kind: StatefulSet' "kwatch must run as a StatefulSet"
+require 'podManagementPolicy: Parallel' "the pods must start in parallel"
+require 'volumeClaimTemplates:' "each pod needs a claim of its own"
+require 'whenScaled: Retain' "scaling to 0 and back must keep the state"
+require 'minReadySeconds: 10' "a pod must stay ready before it counts"
+require 'serviceName: kwatch-replicas' "the StatefulSet's Service is missing"
+require 'clusterIP: None' "the replicas Service must be headless"
+require 'publishNotReadyAddresses: true' \
+	"a standby that catches up must keep its DNS name"
+require 'name: kwatch-replica-ca' "replica CA Secret and Role are missing"
+require 'name: kwatch-replicas' "the StatefulSet and role-label Role is missing"
+require 'name: kwatch-replica-disks' "the standby repair Role is missing"
+require 'path: /availabilityz' "availability probe is missing"
+# 60 seconds to stop plus 90 for the handover to a standby.
+require 'terminationGracePeriodSeconds: 150' \
+	"shutdown grace must cover the stop and the handover"
+if grep -Eq '^  replicas:' "$manifest"; then
+	echo "manifest parity: the raw StatefulSet must not set replicas" >&2
+	exit 1
+fi
+if grep -Fq 'storageClassName' "$manifest"; then
+	echo "manifest parity: the raw claims must use the default class" >&2
+	exit 1
+fi
 require 'name: kwatch-leader-election' "Lease RBAC is missing"
 require 'name: kwatch-restart-evidence' "own-namespace pod get is missing"
 require '  resources: ["nodes"]' "node get is missing"
 require '  resources: ["namespaces"]' "namespace get is missing"
 require 'readOnlyRootFilesystem: true' "read-only filesystem is missing"
-require 'kind: PersistentVolumeClaim' "state volume claim is missing"
 require 'mountPath: /var/lib/kwatch' "state volume is not mounted"
 require 'tolerationSeconds: 30' "fast node-failure tolerations are missing"
 # The raw manifest uses the chart's rbac.mode=least-privilege list: an
@@ -58,8 +78,8 @@ if grep -Fq 'karpenter.sh/do-not-disrupt: "true"' "$manifest"; then
 fi
 require 'cluster-autoscaler.kubernetes.io/safe-to-evict: "false"' \
 	"pod must ask the cluster autoscaler not to evict it"
-require 'memory: "512Mi"' "memory limit must be 512Mi"
-require 'cpu: "500m"' "cpu limit must be 500m (matches the chart)"
+require 'memory: "768Mi"' "memory limit must be 768Mi"
+require 'cpu: "1"' "cpu limit must be 1 (matches the chart)"
 # Both probes need a timeout that survives a busy pod; the chart sets 3s.
 # Anchored: a bare match would also count timeoutSeconds: 30 or 300.
 probe_timeouts=$(grep -Ec 'timeoutSeconds: 3[[:space:]]*$' "$manifest" || true)
@@ -72,12 +92,11 @@ if grep -Fq 'name: GOMEMLIMIT' "$manifest"; then
 	echo "manifest parity: GOMEMLIMIT is derived from the limit" >&2
 	exit 1
 fi
-if grep -Fq 'kind: PodDisruptionBudget' "$manifest"; then
-	echo "manifest parity: a single-writer deployment must not have a PDB" >&2
-	exit 1
-fi
+# A drain evicts one kwatch pod at a time.
+require 'kind: PodDisruptionBudget' "the PodDisruptionBudget is missing"
+require 'maxUnavailable: 1' "the PodDisruptionBudget must allow one eviction"
 
-# Compare the important Deployment and RBAC fields of the raw manifest with
+# Compare the important StatefulSet and RBAC fields of the raw manifest with
 # the chart rendered with rbac.mode=least-privilege (the default) and a
 # license key set (the raw manifest reads the license Secret). The check Job
 # and its access are left out: the installer runs that check for the raw

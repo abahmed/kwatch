@@ -57,10 +57,13 @@ var namedStorageRowCases = []rowCase{
 		build: func(f *fixture) inventory.EntityID {
 			claim := inventory.CoreID(kube.KindPVC, "shop", "data")
 			f.observe(claim, map[string]inventory.Value{
-				kube.AttrRestoreSnapshot: inventory.Text("nightly")})
+				kube.AttrRestoreSnapshot: inventory.Text("nightly"),
+				kube.AttrPhase:           inventory.Text("Pending")})
 			snap := inventory.NewEntityID(snapshotGroup, kindVolumeSnapshot,
 				"shop", "nightly")
-			f.add(snap)
+			f.observe(snap, map[string]inventory.Value{
+				kube.AttrFinalizers: inventory.Text("snapshot.storage." +
+					"kubernetes.io/" + sourceProtection)})
 			f.fail(snap, "StuckDeleting", failingH, 1,
 				"Deletion is blocked by finalizers")
 			return snap

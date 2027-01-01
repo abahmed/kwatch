@@ -71,7 +71,8 @@ func (v *view) removedNodeHops(pod inventory.EntityID) []hop {
 	var latest time.Time
 	for _, node := range v.removedOf(kube.KindNode) {
 		at, ok := v.replacedAfter(node, waiting.t)
-		if ok && v.removalTouches(pod, node) {
+		if ok && v.removalTouches(pod, node) &&
+			!v.removedAfterWait(pod, at) {
 			removals[node] = at
 		}
 	}
@@ -212,10 +213,9 @@ func (v *view) runsOn(pod, node inventory.EntityID) bool {
 // resources is the generic controller-failing row.
 var operatorRows = []Row{
 	{
-		Name: "custom-resource-failing",
+		Name: ruleCustomResourceFailing,
 		Cause: Side{Group: AnyGroup, Kind: AnyKind, Custom: true,
-			Modes: []detection.Mode{
-				detection.ModeCondition, detection.ModeNotReconciling}},
+			Modes: crConditionModes},
 		Link: LinkOwns, Effect: anything, Prior: 0.7, Inside: true,
 	},
 }

@@ -58,6 +58,11 @@ type Snapshot struct {
 	// Cures holds, per workload, what ended its earlier failures, oldest
 	// first. Nil means nothing is remembered.
 	Cures map[inventory.EntityID][]Cure
+	// Named are the failure signatures an open incident already names.
+	// One of them keeps the failures that still share its error with
+	// fewer workloads than naming it took (SignatureKeepWorkloads).
+	// Nil names none.
+	Named map[inventory.EntityID]bool
 	// Now is the time of the snapshot. Explain never reads a clock.
 	Now time.Time
 	// Window is the causal window. Zero means DefaultWindow.

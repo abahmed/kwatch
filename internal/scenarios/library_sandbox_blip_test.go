@@ -18,7 +18,8 @@ const sandboxRefusedMessage = "Failed to create pod sandbox: rpc error: " +
 
 // sandboxBlipScenarios are replacement pods whose network setup fails.
 func sandboxBlipScenarios() []scenario {
-	return []scenario{nodeReplaceSandboxBlip(), nodeReplaceSandboxStuck()}
+	return append([]scenario{nodeReplaceSandboxBlip(),
+		nodeReplaceSandboxStuck()}, warmUpScenarios()...)
 }
 
 // nodeReplaceSandboxBlip: a node of a four-node pool is terminated and

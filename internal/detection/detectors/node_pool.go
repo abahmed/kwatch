@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -41,14 +42,24 @@ func poolSilent(ctx detection.Context) bool {
 func podsAffected(ctx detection.Context) bool {
 	for _, id := range ctx.Model.Entities(kube.KindPod) {
 		pod, ok := ctx.Model.Entity(id)
-		if !ok || kube.PodFinished(pod) {
-			continue
-		}
-		if status, _, _ := condition(pod, "Ready"); status == "False" {
+		if ok && !kube.PodFinished(pod) && podFelt(pod) {
 			return true
 		}
 	}
 	return false
+}
+
+// podFelt reports a pod that is not ready for a reason of its own. When
+// kubelets go silent, the node lifecycle controller marks every pod on
+// their nodes not Ready and leaves ContainersReady as the kubelet last
+// reported it: a pod whose containers are still ready was only marked.
+// A pod with no ContainersReady condition is judged by Ready alone.
+func podFelt(pod inventory.Entity) bool {
+	if status, _, _ := condition(pod, "Ready"); status != "False" {
+		return false
+	}
+	containers, _, _ := condition(pod, "ContainersReady")
+	return containers != "True"
 }
 
 // poolRecheck is how often a held pool is looked at again, so pods

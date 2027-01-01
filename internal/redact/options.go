@@ -3,6 +3,7 @@ package redact
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 )
@@ -39,6 +40,9 @@ type settings struct {
 	entropy bool
 	allow   []*regexp.Regexp
 	extra   []redactionRule
+	// names are object names the entropy rule keeps for one call
+	// (keeping); never part of the installed setting.
+	names []string
 }
 
 var defaultSettings = &settings{entropy: true}
@@ -123,6 +127,9 @@ func compilePattern(p string, wrap bool) (*regexp.Regexp, error) {
 }
 
 func (s *settings) allowed(token string) bool {
+	if slices.Contains(s.names, token) || isKnownName(token) {
+		return true
+	}
 	for _, re := range s.allow {
 		if re.MatchString(token) {
 			return true

@@ -300,7 +300,7 @@ func (c *Collector) sendDigest(ctx context.Context, now time.Time) bool {
 	if len(g.Opened)+len(g.Resolved)+len(ongoing)+len(unchanged)+
 		len(failing) > 0 || c.wake != nil {
 		risks := c.PendingRisks()
-		msg := c.env.Messages.DigestWith(c.named(g.Opened),
+		msg := c.env.Messages.DigestWith(c.named(c.current(g.Opened)),
 			c.named(g.Resolved), risks,
 			c.digestExtras(append(slices.Clone(ongoing), failing...),
 				unchanged), now)

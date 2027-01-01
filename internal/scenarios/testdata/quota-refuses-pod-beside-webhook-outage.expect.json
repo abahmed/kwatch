@@ -1,0 +1,10 @@
+{
+  "name": "quota-refuses-pod-beside-webhook-outage",
+  "description": "A webhook loses its endpoints while a workload elsewhere scales into a used-up quota.",
+  "root": "validatingwebhookconfiguration//policy-validator",
+  "otherRoots": [
+    "resourcequota/analytics/compute-quota"
+  ],
+  "tier": "page",
+  "maxMessages": 4
+}

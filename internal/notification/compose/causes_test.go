@@ -53,6 +53,11 @@ func TestCausePhraseNeverShowsIdentifiers(t *testing.T) {
 			Rule: "registry-refuses", Mode: "Unreachable",
 			Root: inventory.CoreID(kube.KindRegistry, "", "r.example")},
 			cart, "registry r.example cannot be reached"},
+		"registry certificate": {rootcause.CauseRecord{
+			Rule: "registry-refuses", Mode: "TLS",
+			Root: inventory.CoreID(kube.KindRegistry, "", "r.example")},
+			cart, "registry r.example presents a certificate that is " +
+				"not trusted"},
 		"scheduling": {rootcause.CauseRecord{Rule: "scheduler-capacity",
 			Root: inventory.CoreID(rootcause.KindScheduling, "",
 				"Insufficient cpu")}, cart, "no node has enough cpu"},
@@ -96,24 +101,12 @@ func TestProofWordsReadLikePeople(t *testing.T) {
 		proof rootcause.Proof
 		want  string
 	}{
-		"every dependent": {rootcause.Proof{
-			Code: rootcause.ProofDependentsFail, Count: 2, Total: 2},
-			"every app that uses it is failing"},
-		"only dependent": {rootcause.Proof{
-			Code: rootcause.ProofDependentsFail, Count: 1, Total: 1},
-			"the one app that uses it is failing"},
-		"some dependents": {rootcause.Proof{
-			Code: rootcause.ProofDependentsFail, Count: 1, Total: 3},
-			"one of the three apps that use it is failing"},
 		"every error": {rootcause.Proof{
 			Code: rootcause.ProofErrorsName, Count: 3, Total: 3},
 			"every error mentions it"},
 		"some errors": {rootcause.Proof{
 			Code: rootcause.ProofErrorsName, Count: 1, Total: 2},
 			"one of the two errors mentions it"},
-		"workloads meet": {rootcause.Proof{
-			Code: rootcause.ProofWorkloadsMeet, Count: 3},
-			"all three failing apps use it"},
 		"changed fields": {rootcause.Proof{Code: rootcause.ProofChanged,
 			Fields: []string{"spec.selector"}},
 			"its selector changed shortly before"},
@@ -132,6 +125,48 @@ func TestProofWordsReadLikePeople(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if got := proofWords(c.proof); got != c.want {
 				t.Errorf("proofWords = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestCountedProofSaysWhatWasCounted words the counts of what fails
+// behind a cause by what explain counted: pods or nodes as dependents,
+// and apps only when every failing object is an app.
+func TestCountedProofSaysWhatWasCounted(t *testing.T) {
+	cases := map[string]struct {
+		got, want string
+	}{
+		"every dependent": {dependentWords(kube.KindSecret, 2, 2),
+			"every app that uses it is failing"},
+		"only dependent": {dependentWords(kube.KindSecret, 1, 1),
+			"the one app that uses it is failing"},
+		"some pods": {dependentWords(kube.KindNetworkPolicy, 2, 3),
+			"two of the three pods that use it are failing"},
+		"some own pods": {dependentWords(kube.KindStatefulSet, 1, 3),
+			"one of its three pods is failing"},
+		"some pods on a node": {dependentWords(kube.KindNode, 2, 9),
+			"two of the nine pods on it are failing"},
+		"every node of a pool": {dependentWords(kube.KindNodePool, 3, 3),
+			"every node in it is failing"},
+		"some nodes of a zone": {dependentWords(kube.KindZone, 2, 5),
+			"two of the five nodes in it are failing"},
+		"apps meet": {meetWords(3, failedApps{users: 3}),
+			"all three failing apps use it"},
+		"two apps meet": {meetWords(2, failedApps{users: 2}),
+			"both failing apps use it"},
+		"root and apps meet": {meetWords(3,
+			failedApps{users: 2, rootToo: true}),
+			"all three failing apps use it"},
+		"objects meet": {meetWords(4, failedApps{users: -1}),
+			"all four failing objects have it in common"},
+		"apps and an object meet": {meetWords(3, failedApps{users: 2}),
+			"all three failing objects have it in common"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			if c.got != c.want {
+				t.Errorf("got %q, want %q", c.got, c.want)
 			}
 		})
 	}

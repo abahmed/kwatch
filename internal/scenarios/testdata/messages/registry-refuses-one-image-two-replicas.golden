@@ -1,0 +1,9 @@
+10:02:15 settled
+🟠 report-api in shop (prod-eu-1) cannot pull its image. Cause not found yet: nothing outside it points to one. To see why the container cannot start, run kubectl describe pod report-api-efaed14b-c -n shop
+🟠 report-api in shop (prod-eu-1) cannot pull its image.
+| 🟠 **report-api** in **shop** (**prod-eu-1**) cannot pull its image.
+| Cause not found yet: nothing outside it points to one.
+| To see why the container cannot start, run
+| ```
+| kubectl describe pod report-api-efaed14b-c -n shop
+| ```

@@ -1,11 +1,11 @@
 10:14:15 settled
-🟠 auth in identity (prod-eu-1) has no ready replicas (0 of 2). Cause not found yet: its node and registry are healthy and unchanged. To see the pods' state and events, run kubectl describe pods auth- -n identity
+🟠 auth in identity (prod-eu-1) has no ready replicas (0 of 2). Cause not found yet: its node and registry are healthy and unchanged. To see the pod's state and events, run kubectl describe pod auth-a1bb2899-a -n identity
 🟠 auth in identity (prod-eu-1) has no ready replicas (0 of 2).
 | 🟠 **auth** in **identity** (**prod-eu-1**) has no ready replicas (0 of 2).
 | Cause not found yet: its node and registry are healthy and unchanged.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods auth- -n identity
+| kubectl describe pod auth-a1bb2899-a -n identity
 | ```
 10:44:15 roll-up
 🟠 kwatch (prod-eu-1) found three new problems at the same time. runner in jobs has no ready replicas (0 of 2). api in service-c has no ready replicas (0 of 2). api in shop has no ready replicas (0 of 2). Each one alerts on its own when it changes or resolves.

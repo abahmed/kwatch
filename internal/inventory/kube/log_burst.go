@@ -37,32 +37,62 @@ func IsErrorBurst(errors, window, baseline, span float64) bool {
 	return errors >= ErrorBurstFactor*max(rate, ErrorBaselineRateMin)
 }
 
-// baselineWindows are the earlier windows a window is judged against.
+// baselineWindows are the earlier windows a window read at now is judged
+// against.
 //
 // A window that was itself a burst is left out, so a storm that goes on
 // cannot raise its own bar: the burst stays a burst for as long as the
 // errors keep up. A permanently higher error rate is still learned:
-// once the quiet windows left in the history cover less than
-// ErrorBaselineMin, the workload has been storming for most of
-// logSampleHistory, that rate is its new normal, and every window counts
-// again. The windows judged against it are then quiet, and they make the
-// baseline from then on.
-func baselineWindows(earlier []windowCount) []windowCount {
+// once the quiet windows read within logSampleHistory cover less than
+// ErrorBaselineMin, the workload has been storming for most of that
+// time, that rate is its new normal, and every window of that time
+// counts again. The windows judged against it are then quiet, and they
+// make the baseline from then on.
+func baselineWindows(earlier []windowCount, now time.Time) []windowCount {
 	quiet := make([]windowCount, 0, len(earlier))
 	for _, w := range earlier {
 		if !w.burst {
 			quiet = append(quiet, w)
 		}
 	}
-	if time.Duration(len(quiet))*logSampleWindow < ErrorBaselineMin {
-		return earlier
+	if time.Duration(len(quiet))*logSampleWindow < ErrorBaselineMin ||
+		quietCover(earlier, now) < ErrorBaselineMin {
+		return withinHistory(earlier, now)
 	}
 	return quiet
 }
 
+// quietCover is how much of the time within logSampleHistory of now the
+// quiet windows read in it stand for: each the time since the window
+// before it within that time, at least logSampleWindow. A workload is
+// read every window in a small cluster; in a large one its turn comes
+// round less often, and each window stands for the whole turn.
+func quietCover(earlier []windowCount, now time.Time) time.Duration {
+	var cover time.Duration
+	from := now.Add(-logSampleHistory)
+	for i, w := range earlier {
+		if w.burst || w.at.Before(from) {
+			continue
+		}
+		since := logSampleWindow
+		if i > 0 {
+			since = max(since, w.at.Sub(laterOf(earlier[i-1].at, from)))
+		}
+		cover += since
+	}
+	return cover
+}
+
+func laterOf(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
+}
+
 // judgeBurst reports whether last is a burst against earlier.
 func judgeBurst(last windowCount, earlier []windowCount) bool {
-	base := baselineWindows(earlier)
+	base := baselineWindows(earlier, last.at)
 	errors := 0
 	for _, w := range base {
 		errors += w.errors
@@ -71,8 +101,41 @@ func judgeBurst(last windowCount, earlier []windowCount) bool {
 		float64(errors), float64(len(base))*logSampleWindow.Seconds())
 }
 
-// recentWindows keeps the windows within logSampleHistory of now.
+// minQuietWindows is how many quiet windows a workload keeps whatever
+// their age: the ErrorBaselineMin a burst is judged against. In a large
+// cluster a workload's turn comes round less often than an hour holds
+// them (1000 workloads take about 12 minutes a turn), and without them
+// no burst could be judged there.
+const minQuietWindows = int(ErrorBaselineMin / logSampleWindow)
+
+// recentWindows keeps the windows within logSampleHistory of now, and
+// older quiet ones, the newest first, while fewer than minQuietWindows
+// quiet windows are kept.
 func recentWindows(windows []windowCount, now time.Time) []windowCount {
+	keep := make([]bool, len(windows))
+	quiet := 0
+	for i := len(windows) - 1; i >= 0; i-- {
+		w := windows[i]
+		if now.Sub(w.at) > logSampleHistory &&
+			(w.burst || quiet >= minQuietWindows) {
+			continue
+		}
+		keep[i] = true
+		if !w.burst {
+			quiet++
+		}
+	}
+	var out []windowCount
+	for i, w := range windows {
+		if keep[i] {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// withinHistory keeps the windows within logSampleHistory of now.
+func withinHistory(windows []windowCount, now time.Time) []windowCount {
 	var out []windowCount
 	for _, w := range windows {
 		if now.Sub(w.at) <= logSampleHistory {

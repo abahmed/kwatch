@@ -1,0 +1,7 @@
+{
+  "name": "cron-host-zone",
+  "description": "A CronJob without a time zone that its controller runs at 13:00 in UTC+5; it last ran two hours ago, on time, and 13:00 UTC passes.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "3h30m0s"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "oom-info-lines-not-quoted",
+  "description": "A container is OOMKilled; its log holds only info lines, one of which says Failed:0. No message quotes it as the error.",
+  "root": "deployment/shop/api-service",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}

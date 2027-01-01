@@ -1,0 +1,165 @@
+# The kwatch Deployment of deploy/deploy.yaml as v2.0.0 released it:
+# what the legacy patch must fit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/managed-by: kwatch.sh
+spec:
+  # One replica: the Lease is a lock that guarantees a single writer, and
+  # Recreate keeps two pods from sharing the RWO data volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kwatch
+      app.kubernetes.io/instance: kwatch
+  template:
+    metadata:
+      # A plain annotation that asks the cluster autoscaler not to scale
+      # down the node of this single-writer pod; inert where it is not
+      # used. karpenter.sh/do-not-disrupt is not set: it would block
+      # Karpenter's consolidation of this pod's node for as long as it runs.
+      annotations:
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+      labels:
+        app: kwatch
+        app.kubernetes.io/instance: kwatch
+    spec:
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 60
+      serviceAccountName: kwatch
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 1000
+      # Move off a failed node quickly; the Lease stops the old pod from
+      # writing if it is still running.
+      tolerations:
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 30
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 30
+      containers:
+      - name: kwatch
+        # Main pins the latest stable release (the release workflow rewrites
+        # this tag; RC tags carry the preview image). It must equal the chart
+        # appVersion (scripts/check-release-consistency.sh).
+        image: ghcr.io/abahmed/kwatch:v2.0.0
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        ports:
+          - name: health
+            containerPort: 8060
+        volumeMounts:
+          - name: config-volume
+            mountPath: /config
+          - name: data
+            mountPath: /var/lib/kwatch
+        env:
+          - name: CONFIG_FILE
+            value: "/config/config.yaml"
+          # Optional: set KWATCH_LOG_FORMAT to "json" for one JSON object
+          # per log line (ts, level, msg, caller); the default is text.
+          # INFO and WARNING go to stdout, ERROR to stderr either way.
+          - name: POD_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          # The license key. optional: without it the pod starts, watches
+          # nothing and says why on /readyz.
+          - name: KWATCH_LICENSE_KEY
+            valueFrom:
+              secretKeyRef:
+                name: kwatch-license
+                key: license-key
+                optional: true
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: POD_UID
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.uid
+          - name: NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+          - name: KWATCH_ALERTMANAGER_ENABLED
+            value: "false"
+          - name: KWATCH_LEADER_ELECTION_NAME
+            value: "kwatch-leader"
+          - name: KWATCH_DATA_DIR
+            value: "/var/lib/kwatch"
+          # kwatch sets the Go soft memory limit to 90% of this container
+          # limit, unless GOMEMLIMIT is set explicitly.
+          - name: KWATCH_MEMORY_LIMIT
+            valueFrom:
+              resourceFieldRef:
+                resource: limits.memory
+                divisor: "1"
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: health
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: health
+          initialDelaySeconds: 10
+          periodSeconds: 15
+          timeoutSeconds: 3
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /availabilityz
+            port: health
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+      volumes:
+      - name: config-volume
+        secret:
+          secretName: kwatch
+          defaultMode: 0400
+      # Default: a PVC keeps incidents across restarts. For evaluation
+      # without storage, replace this volume with
+      #   emptyDir:
+      #     sizeLimit: 2Gi
+      # and delete the PersistentVolumeClaim below. Also add this env var
+      # to the container so kwatch knows the volume cap:
+      #   - name: KWATCH_VOLUME_LIMIT
+      #     value: "2Gi"
+      # emptyDir loses state on
+      # reschedule, so incidents may be announced again after a restart.
+      - name: data
+        persistentVolumeClaim:
+          claimName: kwatch-data

@@ -1,0 +1,7 @@
+{
+  "name": "node-stall-kubelet-blind",
+  "description": "A node stalls on memory; its kubelet does not answer for eight minutes and the node still stalls when it answers again.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2
+}

@@ -1,0 +1,11 @@
+{
+  "name": "kyverno-single-deployment-down-policies-stuck",
+  "description": "The one Deployment of an older Kyverno install crash-loops; the ClusterPolicies edited meanwhile are never observed.",
+  "root": "deployment/kyverno/kyverno",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "clusterpolicy.kyverno.io//require-team",
+    "clusterpolicy.kyverno.io//disallow-latest"
+  ]
+}

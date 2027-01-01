@@ -193,15 +193,12 @@ var nodeRows = []Row{
 		Prior: 0.55,
 	},
 	{
-		Name: "node-disk-pressure",
-		Cause: Side{Kind: kube.KindNode, Modes: []detection.Mode{
-			detection.ModeDiskPressure, detection.ModeDisk,
-			detection.ModeFilesystem, detection.ModeInodes}},
-		Link: LinkRunsOn,
-		Effect: podSide(
-			detection.ModeEvicted, detection.ModeFailed,
-			detection.ModeCreateError, detection.ModeImagePull),
-		Prior: 0.6,
+		// A pull or create the disk refused says so (nodeTextRows).
+		Name:   "node-disk-pressure",
+		Cause:  Side{Kind: kube.KindNode, Modes: nodeDiskModes},
+		Link:   LinkRunsOn,
+		Effect: podSide(detection.ModeEvicted, detection.ModeFailed),
+		Prior:  0.6,
 	},
 	{
 		Name: "node-pid-pressure",
@@ -214,10 +211,10 @@ var nodeRows = []Row{
 		Prior: 0.6,
 	},
 	{
+		// A rate of network card errors is weaker (nodeTextRows).
 		Name: "node-network",
 		Cause: Side{Kind: kube.KindNode, Modes: []detection.Mode{
-			detection.ModeNetworkUnavailable, detection.ModeNetwork,
-			detection.ModeNetworkErrors}},
+			detection.ModeNetworkUnavailable, detection.ModeNetwork}},
 		Link: LinkRunsOn,
 		// A pod's own "networking cannot be set up" (ModeNetwork) is
 		// the symptom a node out of addresses produces; a running
@@ -321,9 +318,10 @@ var workloadRows = []Row{
 		Cause: Side{Kind: kube.KindNetworkPolicy, Modes: []detection.Mode{
 			ModeChanged}},
 		Link: LinkRestricts,
-		// A policy cuts connections: the failure must say that one the
-		// workload made failed.
-		Effect: Side{Kind: kube.KindPod, Signal: SignalOwnCall,
+		// A policy drops packets: the failure must say that a call the
+		// workload made got no answer. A refusal, a TLS error or a
+		// name that does not exist came from a server that answered.
+		Effect: Side{Kind: kube.KindPod, Signal: SignalUnanswered,
 			Modes: []detection.Mode{detection.ModeCrashLoop,
 				detection.ModeNotReady, detection.ModeProbe}},
 		Prior: 0.6,

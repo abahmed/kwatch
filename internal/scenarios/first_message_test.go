@@ -28,6 +28,12 @@ type firstMessage struct {
 	// episodeHeld is set when the message waits on purpose for a
 	// repeating failure to show its pattern, so it has its own gate.
 	episodeHeld bool
+	// deletionHeld is set when the deletion grace holds the message on
+	// purpose (a stuck deletion), so it has its own gate.
+	deletionHeld bool
+	// stuckDeletion is set when the message is about a deletion that
+	// began after the log did and is now stuck (stuckDeletionSince).
+	stuckDeletion bool
 }
 
 // episodeHeld lists the scenarios whose first message waits for the
@@ -64,8 +70,11 @@ func timeToFirstMessage(
 			return
 		}
 		start := firstObservation(log, p, failureStart(log, p, at))
-		if candidate := (firstMessage{scenario: name, tier: p.Tier,
-			delay: at.Sub(start)}); !found || at.Before(first.at) {
+		candidate := firstMessage{
+			scenario: name, tier: p.Tier, delay: at.Sub(start),
+			stuckDeletion: stuckDeletionSince(log, p),
+		}
+		if !found || at.Before(first.at) {
 			first, first.at, found = candidate, at, true
 		}
 	}
@@ -164,8 +173,9 @@ func firstObservation(
 
 // firstMessageGates gate the slowest first message of each tier and
 // report its 95th percentile next to it. Messages held on purpose by
-// the node boot grace are left out of those and have a gate of their
-// own: the boot window plus the same allowance.
+// the node boot grace, an episode's repeats or the deletion grace are
+// left out of those and have a gate of their own: the hold plus the
+// same allowance.
 func firstMessageGates(measured []firstMessage) []scorecard.Gate {
 	limits := []struct {
 		tier  incident.Tier
@@ -174,11 +184,11 @@ func firstMessageGates(measured []firstMessage) []scorecard.Gate {
 		{incident.Page, scorecard.GoalPageFirstMessage},
 		{incident.Notify, scorecard.GoalNotifyFirstMessage},
 	}
-	gates := make([]scorecard.Gate, 0, len(limits)+1)
+	gates := make([]scorecard.Gate, 0, len(limits)+3)
 	for _, l := range limits {
 		var delays []time.Duration
 		for _, m := range measured {
-			if !m.bootHeld && !m.episodeHeld && m.tier == l.tier {
+			if !m.held() && m.tier == l.tier {
 				delays = append(delays, m.delay)
 			}
 		}
@@ -199,8 +209,9 @@ func firstMessageGates(measured []firstMessage) []scorecard.Gate {
 	gates = append(gates, namedFirstMessageGate(
 		"Time to first message (boot-held)", held,
 		kube.BootWindow+scorecard.GoalNotifyFirstMessage))
-	return append(gates, namedFirstMessageGate(
+	gates = append(gates, namedFirstMessageGate(
 		"Time to first message (episode-held)", episodes, episodeHold))
+	return append(gates, deletionHeldGate(measured))
 }
 
 func firstMessageGate(

@@ -24,7 +24,8 @@ func leadSentences(f caseFacts) []sentence {
 	}
 	_, why := chosenLead(f)
 	return []sentence{{part: partLead, text: endSentence(text),
-		shortSwap: startShortSwap(f), saysWhy: why}}
+		shortSwap: startShortSwap(f), saysWhy: why,
+		carries: leadCarries(text)}}
 }
 
 // leadIsGroup reports an incident caused by a place failing as a whole:
@@ -108,7 +109,7 @@ func systemChange(change inventory.Change) bool {
 // 14:02 release of service-b:2.3".
 func changeLead(f caseFacts) string {
 	workload := affectedWorkload(f)
-	text := shortName(workload) + " " + stateWords(f.p)
+	text := shortName(workload) + " " + subjectState(f.p, workload)
 	if f.p.State == incident.Flapping {
 		text = shortName(workload) + " " + flappingState(f)
 	}
@@ -120,13 +121,29 @@ func changeLead(f caseFacts) string {
 }
 
 func stateWords(p incident.Incident) string {
-	if p.Tier == incident.Page {
+	if p.Tier == incident.Page && !setupOnly(p) {
 		return "is down"
 	}
 	if onlySlow(p) {
 		return "is slow"
 	}
 	return "is failing"
+}
+
+// subjectState is stateWords for subject, in the rule's words for the
+// node of setupOnly.
+func subjectState(p incident.Incident, subject inventory.EntityID) string {
+	if setupOnly(p) && subject == p.Cause.Root {
+		return "cannot set up the pods it is given"
+	}
+	return stateWords(p)
+}
+
+// setupOnly reports an incident that blames a node only for the pods it
+// cannot set up. The node is Ready: it is not down.
+func setupOnly(p incident.Incident) bool {
+	return p.Cause != nil && p.Cause.Root.Kind == kube.KindNode &&
+		p.Cause.Rule == explain.RuleNodeCannotStartPods
 }
 
 // changePhrase names a change the way people refer to it: "the 14:02
@@ -221,7 +238,7 @@ func causedLead(f caseFacts) string {
 		return lead
 	}
 	subject := symptomSubject(f)
-	why := causePhrase(f.p.Cause, subject)
+	why := casePhrase(f, f.p.Cause, subject)
 	if why == "it "+fallbackCauseWords || f.p.Cause.PreviousFails ||
 		leftoverOnly(f) {
 		// "service-a is failing because it is failing" says nothing, nor
@@ -229,7 +246,24 @@ func causedLead(f caseFacts) string {
 		// (previousFailsSentences): the state alone is said.
 		return ownLead(f)
 	}
-	return causeLink(f.p.Cause, symptomState(f, subject), why)
+	symptom, own := symptomOf(f, subject)
+	if own && f.p.Cause.Root == subject {
+		return rootRoleLead(symptom, why)
+	}
+	return causeLink(f.p.Cause, symptom, why)
+}
+
+// rootRoleLead joins the subject's own state to what it does to the
+// others when it is the cause's root: that role does not explain its
+// own state, so no "because". "cert-manager keeps crashing, so the
+// objects it reconciles are not updated"; "node-local-dns keeps
+// crashing; it holds the resolver address that lookups time out on".
+func rootRoleLead(symptom, why string) string {
+	failing := "it " + fallbackCauseWords + ", so "
+	if rest, ok := strings.CutPrefix(why, failing); ok {
+		return symptom + ", so " + rest
+	}
+	return symptom + "; " + why
 }
 
 // leftoverOnly reports a lead that joined the incident only as a
@@ -248,20 +282,26 @@ func leftoverOnly(f caseFacts) bool {
 // to be followed by its cause. A symptom that already names the cause,
 // or is the cause's own finding, is said as "is failing" instead.
 func symptomState(f caseFacts, subject inventory.EntityID) string {
+	text, _ := symptomOf(f, subject)
+	return text
+}
+
+// symptomOf is symptomState, and whether it says the subject's own
+// condition ("keeps crashing") rather than the incident's state words.
+func symptomOf(f caseFacts, subject inventory.EntityID) (string, bool) {
 	name := f.leadName(subject)
 	if f.p.State == incident.Flapping {
-		return name + " " + flappingState(f)
+		return name + " " + flappingState(f), true
 	}
 	if !f.ok || f.lead.Entity == f.p.Cause.Root || nodeStateOfWorkload(f) ||
 		!f.owns(subject, f.lead.Entity) {
-		return name + " " + stateWords(f.p)
+		return name + " " + stateWords(f.p), false
 	}
 	state := beforeColon(leadState(f))
-	if f.p.Cause.Root.Name != "" &&
-		strings.Contains(state, f.p.Cause.Root.Name) {
-		return name + " " + stateWords(f.p)
+	if namesCause(f, subject, state) {
+		return name + " " + stateWords(f.p), false
 	}
-	return name + " " + state
+	return name + " " + state, state != fallbackCauseWords
 }
 
 // nodeStateOfWorkload reports a lead finding that is a node's while the

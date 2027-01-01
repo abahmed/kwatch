@@ -11,8 +11,13 @@ import (
 )
 
 var (
+	// eventCount reads an unusual event's count and when it happened:
+	// "in the last quarter hour" (older summaries), "between 10:58 and
+	// 11:06 UTC" or ", the last at 10:02 UTC".
 	eventCount = regexp.MustCompile(
-		`^Kubernetes reported (\w+) (\d+) times in (.+)$`)
+		`^Kubernetes reported (\w+) (\d+) times(?: in (.+)| between ` +
+			`(\d\d:\d\d) and (\d\d:\d\d UTC)|, the last( at ` +
+			`\d\d:\d\d UTC))$`)
 	eventAgain = regexp.MustCompile(`^Kubernetes reported (\w+) again$`)
 	hoursMins  = regexp.MustCompile(
 		`\b(\w+) (hour|minute)s?\b`)
@@ -67,7 +72,7 @@ func wordNumber(word string) int {
 func shortWhat(rest string) string {
 	rest = strings.TrimPrefix(rest, "failing: ")
 	if m := eventCount.FindStringSubmatch(rest); m != nil {
-		what := m[1] + " ×" + m[2] + " in " + compactWindow(m[3])
+		what := m[1] + " ×" + m[2] + eventWhen(m)
 		if phrase := detection.ReasonLabel(m[1]); phrase != "" {
 			return phrase + ": " + what
 		}
@@ -83,6 +88,19 @@ func shortWhat(rest string) string {
 		return head + " (" + compactWindow(tail) + ")"
 	}
 	return compactWindow(rest)
+}
+
+// eventWhen is when an eventCount match says the events happened, in
+// a few characters: " in 15 min", ", 10:58–11:06 UTC" or ", last at
+// 10:02 UTC".
+func eventWhen(m []string) string {
+	switch {
+	case m[3] != "":
+		return " in " + compactWindow(m[3])
+	case m[4] != "":
+		return ", " + m[4] + "–" + m[5]
+	}
+	return ", last" + m[6]
 }
 
 // workloadList lists workloads for a digest line: names that repeat across

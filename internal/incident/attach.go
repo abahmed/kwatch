@@ -40,6 +40,8 @@ type placement struct {
 	// unclear is set, with no cause, when candidates outside root's
 	// own workload were considered and dropped.
 	unclear bool
+	// ruledOut are the roots a check ruled out in the failure's area.
+	ruledOut []inventory.EntityID
 	// holdRestored reports that the incident is a restored one still in
 	// the restore grace: its model is rebuilt without the events and
 	// logs behind a cause, so a cause it cannot confirm yet stays. It
@@ -215,7 +217,8 @@ func (m *Manager) keptTier(
 	if m.provisional(p, now) && !unpaged(p) {
 		return m.provisionalTier(p, computed)
 	}
-	if p.Announced.IsZero() || computed >= p.Tier || unpaged(p) {
+	if p.left.reach(computed, p.Tier) || p.Announced.IsZero() ||
+		unpaged(p) {
 		return computed
 	}
 	return p.Tier
@@ -296,18 +299,16 @@ func (m *Manager) detach(
 	if p == nil {
 		return
 	}
-	delete(p.Members, key)
+	p.dropMember(key)
 	// What is left decides the tier and the page rules now (refresh).
 	m.changed[p.ID] = true
 	logMember("removed from", p, key)
-	m.noteLeaving(p, s, stillFailing)
+	m.noteLeaving(now, p, s, stillFailing)
 	if stillFailing {
 		m.noteReworded(now, p, s)
 	}
 	if !(stillFailing && m.tierUnsettled(p, now)) {
-		about := s.Entity
-		p.noteAbout(now,
-			RecoveredPrefix+s.Summary+" ("+describe(s.Entity)+")", &about)
+		p.noteRecovered(now, s)
 		p.Timeline[len(p.Timeline)-1].StillFailing = stillFailing ||
 			m.podStillDown(s.Entity)
 	}

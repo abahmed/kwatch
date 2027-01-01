@@ -56,6 +56,7 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 	if isPage(p) {
 		p.Delivery.HoldAtNotify()
 	}
+	p.keepFirstOpened()
 	p.State, p.Opened, p.Announced = Open, now, now
 	p.Resolved, p.RecoveringSince, p.Reminded = time.Time{}, time.Time{},
 		time.Time{}
@@ -64,6 +65,7 @@ func (m *Manager) reopen(p *Incident, now time.Time) {
 	// A fix attempt of the earlier occurrence says nothing about this one.
 	p.Attempt, p.attemptSeen, p.attemptLate = nil, nil, false
 	p.forgetFailures()
+	p.Pending.markCarried()
 	if p.Tier != Digest {
 		// A digest incident stays one: its return is a line in the next
 		// digest, not an interruption.
@@ -180,6 +182,7 @@ func (m *Manager) incident(
 func (m *Manager) recur(p, previous *Incident, now time.Time) {
 	p.Previous = previous.ID
 	carryRoots(p, previous)
+	p.inheritStaleAcks(previous)
 	m.indexPastRoots(p)
 	p.Cycles = recent(previous.Cycles, now, m.cfg.FlapWindow)
 	if now.Sub(previous.Resolved) <= m.cfg.FlapWindow &&

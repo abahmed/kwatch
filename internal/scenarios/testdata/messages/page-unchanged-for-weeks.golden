@@ -23,12 +23,12 @@
 🟠 api in shop (prod-eu-1) has been failing unchanged for 7 days: moved from urgent to needs attention. A new or worse failure pages again.
 | 🟠 **api** in **shop** (**prod-eu-1**) has been failing unchanged for 7 days: moved from urgent to needs attention. A new or worse failure pages again.
 16:05:15 still open
-🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for two weeks now. Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for two weeks now. Over the last week of this workload: restarted once in the last hour, against a usual 0.08×/h.
 🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for two weeks now.
 | 🟠 **api** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: missing key DB_PASSWORD`; still failing, for two weeks now.
-| Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+| Over the last week of this workload: restarted once in the last hour, against a usual 0.08×/h.
 16:05:15 still open
-🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for three weeks now. Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for three weeks now. Over the last week of this workload: restarted once in the last hour, against a usual 0.08×/h.
 🟠 api in shop (prod-eu-1) keeps crashing: it stops at start with "panic: missing key DB_PASSWORD"; still failing, for three weeks now.
 | 🟠 **api** in **shop** (**prod-eu-1**) keeps crashing: it stops at start with `panic: missing key DB_PASSWORD`; still failing, for three weeks now.
-| Over the last week of this workload: restarts 1×/h vs a usual 0.08×/h.
+| Over the last week of this workload: restarted once in the last hour, against a usual 0.08×/h.

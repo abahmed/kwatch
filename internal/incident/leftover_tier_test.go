@@ -18,8 +18,9 @@ func stuckDeletion(severity detection.Severity) detection.Finding {
 
 // A stuck deletion announced as a warning before it was known to be a
 // leftover is judged again after a restart: once the detector reports it
-// as housekeeping, the restored Notify incident falls to the digest and
-// its thread hears the cause once.
+// as housekeeping, the restored Notify incident falls to the digest. Its
+// thread was told the deletion and that no cause is known, so the fall
+// is no news for it (toldAsIs), as without the restart.
 func TestRestoredStuckDeletionFallsToDigestAsALeftover(t *testing.T) {
 	src := newRig(t, Config{})
 	announced(t, src, stuckDeletion(detection.Warning))
@@ -32,9 +33,10 @@ func TestRestoredStuckDeletionFallsToDigestAsALeftover(t *testing.T) {
 	wantNone(t, dst.tick(grace.Add(-time.Second)))
 
 	wantNone(t, dst.tick(grace))
-	ds := dst.tick(grace.Add(DefaultReviseSettle))
-	wantAction(t, ds, Update, ReasonCauseRevised)
-	assert.Equal(t, Digest, ds[0].Incident.Tier)
+	wantNone(t, dst.tick(grace.Add(DefaultReviseSettle)))
+	p := dst.only()
+	assert.Equal(t, Digest, p.Tier)
+	assert.True(t, p.Delivery.Demoted())
 }
 
 // A stuck deletion that is still a warning keeps its tier.

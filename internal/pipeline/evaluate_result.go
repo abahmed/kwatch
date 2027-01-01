@@ -34,5 +34,25 @@ func (e *Engine) observeResult(
 	e.deps.Incidents.NoteHeld(id,
 		(unsynced || result.Stale) &&
 			len(current) > len(result.Findings), now)
-	return e.tracker.Observe(id, current)
+	return e.restate(e.tracker.Observe(id, current))
+}
+
+// restate hands the findings whose numbers alone moved
+// (detection.Restated) to the incidents, which replace their copies
+// without a solve, and returns the other transitions: a growing restart
+// count is no reason to explain the cluster again.
+func (e *Engine) restate(
+	all []detection.Transition,
+) []detection.Transition {
+	out := all[:0]
+	var moved []detection.Finding
+	for _, t := range all {
+		if t.Kind == detection.Restated {
+			moved = append(moved, t.Finding)
+			continue
+		}
+		out = append(out, t)
+	}
+	e.deps.Incidents.Restate(moved)
+	return out
 }

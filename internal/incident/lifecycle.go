@@ -43,6 +43,7 @@ func (m *Manager) advance(p *Incident, now time.Time) (Decision, bool) {
 	}
 	m.reassess(p, now)
 	m.easePage(p, now)
+	m.easeMoved(p, now)
 	m.easeUnchangedPage(p, now)
 	m.quietOwnStart(p, now)
 	m.escalate(p, now)
@@ -61,6 +62,7 @@ func (m *Manager) advance(p *Incident, now time.Time) (Decision, bool) {
 }
 
 func (m *Manager) settle(p *Incident, now time.Time) (Decision, bool) {
+	m.noteStaleAcks(p)
 	if m.awaitingEvidence(p, now) {
 		return Decision{}, false
 	}
@@ -130,12 +132,13 @@ func (m *Manager) holdRepeatedPage(p *Incident, now time.Time) {
 }
 
 func (m *Manager) recovering(p *Incident, now time.Time) (Decision, bool) {
-	if len(p.Members) > 0 && (m.inGrace(p, now) || !m.verifiable(p)) {
+	if len(p.Members) > 0 && m.returnHidden(p, now) {
 		// A restored incident whose findings are coming back: the
 		// failure never stopped, the restart only hid it. A root kind
 		// kwatch cannot observe never proved a recovery either. No cycle.
-		// A crash-loop gap noted on the way is void with the recovery.
-		p.State = Open
+		// A crash-loop gap noted on the way is void with the recovery,
+		// and so is its start: a held page counts as failing again.
+		p.State, p.RecoveringSince = Open, time.Time{}
 		delete(m.gaps, p.ID)
 		return Decision{}, false
 	}
@@ -150,6 +153,9 @@ func (m *Manager) recovering(p *Incident, now time.Time) (Decision, bool) {
 		// Failed again inside the hold: same incident, no new message
 		// but the daily count of such returns (held_returns.go).
 		p.Cycles = recent(append(p.Cycles, now), now, m.cfg.FlapWindow)
+		// Its recovery is over: a held page counts from this return,
+		// and flapping does not count the return a second time.
+		p.RecoveringSince = time.Time{}
 		if m.flaps(len(p.Cycles)) {
 			m.enterFlapping(p, now, len(p.Cycles), "recoveries")
 			// This update says the failure is back, as an owed
@@ -191,6 +197,14 @@ func (m *Manager) enterFlapping(
 
 func (m *Manager) flapping(p *Incident, now time.Time) (Decision, bool) {
 	if len(p.Members) > 0 {
+		if r := p.RecoveringSince; !r.IsZero() &&
+			!m.crashLoopReturn(p, r, now) && !m.readAgain(p, now) {
+			// Back after a recovery: one more cycle of the flap, and
+			// its return is the one "without a break" counts from.
+			// Findings a restart only reads again are no return.
+			p.Cycles = recent(append(p.Cycles, now), now,
+				m.cfg.FlapWindow)
+		}
 		p.RecoveringSince = time.Time{}
 		if !now.Before(lastReturn(p).Add(m.cfg.MaxHold)) {
 			// Down without a break for as long as a flapper must stay
@@ -251,9 +265,13 @@ func (m *Manager) resolve(p *Incident, now time.Time, why Reason) Decision {
 	// resolve waits out a hold after the recovery, and a deploy landing
 	// during that hold must not be credited with the fix.
 	m.endAtCleared(p)
+	p.keepClearedAt()
 	recovered := p.RecoveredAt()
 	p.Fix = fixOf(m.model, p, recovered)
-	if why != ReasonSuperseded {
+	if why == ReasonApart {
+		// Nothing fixed it: its failures fail elsewhere now.
+		p.Fix, p.Moved.Apart = "", m.apartRoots(p)
+	} else if why != ReasonSuperseded {
 		p.FixedBy = fixingChange(m.model, p, recovered)
 		why = m.noteRemoved(p, why)
 	}
@@ -296,7 +314,7 @@ func (m *Manager) decide(p *Incident, action Action, why Reason) Decision {
 	p.causes.said = saidNow(p)
 	p.Delivery.RecordSent(p.Tier, growthKey(p))
 	p.decided = failingKeys(p)
-	p.movedTo = nil
+	p.movedTo, p.Moved.recovered = nil, false
 	delivered := p.Scope != ScopeOut && !p.Held
 	p.noteRoute(action, p.Scope != ScopeOut)
 	d := Decision{Action: action, Incident: p.Snapshot(), Reason: why,

@@ -1,0 +1,11 @@
+{
+  "name": "oom-at-limit-then-log-burst",
+  "description": "A Deployment is OOM-killed at its 400Mi limit every hour and restarts at once; just after the third kill its log bursts with errors.",
+  "root": "deployment/shop/service-d",
+  "tier": "notify",
+  "maxMessages": 6,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "20m0s"
+}

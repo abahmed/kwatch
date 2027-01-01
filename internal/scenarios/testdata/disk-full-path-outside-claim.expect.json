@@ -1,0 +1,10 @@
+{
+  "name": "disk-full-path-outside-claim",
+  "description": "A broker that mounts one claim exits because a write under /tmp, which is not on the claim, finds no space left on device.",
+  "root": "deployment/messaging/broker",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "persistentvolumeclaim/messaging/broker-log"
+  ]
+}

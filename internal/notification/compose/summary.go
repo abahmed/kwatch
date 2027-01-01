@@ -265,7 +265,7 @@ func (w Writer) digestTitles(
 		}
 		out = append(out, sentence{part: partProof,
 			text: prefix + withUsualTail(withOwnQuote(withOwnCause(
-				markedTitle(w.listWriter().Write(d, now)), d), d, now),
+				markedTitle(w.listWriter().Write(d, now)), d, now), d, now),
 				d)})
 	}
 	return mergeTitles(out)
@@ -309,18 +309,33 @@ var ownRootCauses = map[string]string{
 		"not have",
 }
 
-// withOwnCause adds the cause of an own-root rule to a digest title.
-func withOwnCause(title string, d incident.Decision) string {
+// withOwnCause adds the cause of an own-root rule to a digest title
+// whose lead leaves it out. A cause kwatch could not confirm is never
+// said as a fact.
+func withOwnCause(
+	title string, d incident.Decision, now time.Time,
+) string {
 	cause := d.Incident.Cause
-	if cause == nil || d.Incident.Cause.Root != d.Incident.Root {
+	if cause == nil || d.Incident.Cause.Root != d.Incident.Root ||
+		unconfirmedCause(cause) {
 		return title
 	}
 	words, ok := ownRootCauses[cause.Rule]
 	if ownLogCause(cause) && explain.KubeletAnswer(cause.Mode) {
 		words, ok = ownLogClassWords[string(cause.Mode)]
 	}
-	if !ok {
+	if !ok || leadSaysWhy(d, now) {
 		return title
 	}
 	return strings.TrimSuffix(title, ".") + "; " + words + "."
+}
+
+// leadSaysWhy reports a title that is the incident's lead and already
+// says why (chosenLead), so the cause is not said after it again.
+func leadSaysWhy(d incident.Decision, now time.Time) bool {
+	if d.Action == incident.Resolve || d.Action == incident.Update {
+		return false
+	}
+	_, why := chosenLead(aboutNewFailure(gatherFacts(d, now, nil)))
+	return why
 }

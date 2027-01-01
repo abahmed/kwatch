@@ -1,0 +1,595 @@
+# Default values for kwatch.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# -- Override the base name used in templates
+nameOverride: ""
+# -- Override the full app name used in templates
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/abahmed/kwatch
+  # -- Overrides the image tag (defaults to .Chart.AppVersion)
+  tag: ""
+  pullPolicy: IfNotPresent
+
+securityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+podSecurityContext:
+  fsGroup: 1000
+
+rbac:
+  # -- Cluster read access. "least-privilege" (the default) grants an
+  # explicit list/watch set matching the built-in sources; kinds outside
+  # it, custom resources included, show as permission_denied in /health
+  # coverage. "full" grants list/watch on every resource so any API kind,
+  # including CRDs installed later, can be watched. Both modes grant get
+  # only on namespaces, nodes, nodes/stats and nodes/metrics (kubelet
+  # stats, read from each kubelet directly) and pods/log (crash output);
+  # a wildcard get is avoided because it would also match pods/exec and
+  # similar subresources. nodes/proxy is never granted. Both modes also
+  # grant get on pods in the release namespace only, to explain why the
+  # previous kwatch Pod restarted, and get/update only on kwatch's own
+  # state lock Lease. The license instance key is the one Secret
+  # exception: get/update on the name kwatch-license-instance in the
+  # release namespace, in both modes and even with watch.secrets=false.
+  # Opt back into the wildcard with --set rbac.mode=full.
+  mode: least-privilege
+  # -- Read-only list/watch on the custom resources of the tools kwatch
+  # reads as evidence (Argo CD, Flux, cert-manager, External Secrets,
+  # Kyverno, Gatekeeper templates, Traefik and others; the full list is
+  # in docs/kubernetes-coverage.md under Tools). Used by the
+  # least-privilege role only: rbac.mode=full already reads every kind.
+  # false leaves these grants out, and the tools show as not_readable
+  # in /health coverage.
+  tools: true
+
+watch:
+  # -- Watch Secrets. They feed checks such as missing Secret references
+  # and certificate expiry; their values are hashed in kwatch's informer
+  # cache and never stored or sent. false removes every Secret permission
+  # in both RBAC modes (rbac.mode=full then uses the explicit
+  # least-privilege list, because RBAC cannot remove one resource from a
+  # wildcard), stops the Secret watch, lists Secret as
+  # "disabled_by_config" in /health coverage, and checks that need
+  # Secrets report that they cannot verify.
+  secrets: true
+  # -- Watch ConfigMaps. They feed checks such as missing ConfigMap
+  # references and configuration-change causes; their values are hashed in
+  # kwatch's informer cache, and only host and endpoint values are kept.
+  # false removes every ConfigMap permission in both RBAC modes (rbac.mode=full
+  # then uses the explicit least-privilege list), stops the ConfigMap watch,
+  # lists ConfigMap as "disabled_by_config" in /health coverage, and checks
+  # that need ConfigMaps report that they cannot verify.
+  configmaps: true
+
+crd:
+  # -- Install the cluster-wide KwatchConfig CRD with this release. The CRD
+  # is shared by every kwatch release in the cluster and Helm keeps it on
+  # uninstall, so only one release can own it. When a CRD owned by another
+  # release already exists, this release leaves it alone (a live lookup;
+  # offline renders always include it). Set false on every release but one,
+  # or when you apply deploy/crd.yaml yourself. config.crd.enabled, below,
+  # is a separate switch: it turns the live KwatchConfig overlay on or off.
+  install: true
+
+# -- Time allowed for workers and persistence savers to stop cleanly.
+terminationGracePeriodSeconds: 60
+
+# -- Network isolation, on by default (secure by default). The policy
+# admits the health port (/health, /metrics, /status) to pods in kwatch's
+# own namespace only, plus the scrapers in healthIngressFrom and, when set,
+# the kubeletCIDRs nodes. Kubelet probes need no rule: Kubernetes does not
+# let a NetworkPolicy block traffic from a pod's own node, so the probes
+# keep working. Outbound traffic is limited to DNS (53), the Kubernetes API
+# server (apiServerPorts, any address because it differs per cluster), the
+# kubelet on every node (kubeletPort, for node stats, limited to
+# kubeletCIDRs when set), the cluster DNS metrics port (dnsMetricsPort, to
+# the kube-dns pods only) and HTTPS (443) for api.kwatch.dev (the
+# license), api.github.com (update check) and HTTPS alert providers. A
+# provider on any other port needs it in extraEgressPorts: the email
+# provider uses SMTP (25, 465 or 587, matching its configured port) and a
+# custom webhook may use its own port. extraEgress takes full NetworkPolicy
+# egress rules (for example to limit a port to one address). Opt out with
+# enabled=false, or set allowDefaults=false only when your own rules cover
+# the API server, kubelets and probes; without them kwatch cannot start.
+#
+# In-cluster traffic (allowClusterEgress, on by default) is open on any port:
+# receivers, probe targets and Services that run in your cluster work as is.
+# What the defaults do not cover (kwatch dials these itself) when they are
+# outside the cluster:
+#   - activeProbeMonitor http/tcp/dns targets, and autoServices and
+#     autoDependencies targets on an external address and port;
+#   - app.proxyURL when it is a ${...} reference: set its port in proxyPort
+#     (the port of a plain URL is opened by itself);
+#   - alert providers and heartbeat URLs on a port other than 443.
+# With the policy on and none of these opened, external probes report every
+# target down and providers stop delivering. Open them with
+# extraEgressPorts or egress, or set allowProbeEgressAll to admit all egress
+# from the pod (ingress stays limited). The defaults do open the cluster DNS
+# metrics port (dnsMetricsPort, CoreDNS/kube-dns pods in kube-system), which
+# feeds the DNS request and SERVFAIL rates, and the kube-proxy health page
+# of every node (kubeProxyHealthPort).
+networkPolicy:
+  enabled: true
+  allowDefaults: true
+  # -- Must list at least one port: an empty list would open all egress.
+  apiServerPorts: [443, 6443]
+  # -- Allow all egress from the pod, for active probes, autoServices,
+  # autoDependencies, a proxy or providers on unusual ports.
+  allowProbeEgressAll: false
+  # -- Allow egress to pods in any namespace on any port, so in-cluster alert
+  # receivers, active probe targets and Services work without extra rules.
+  # External egress stays limited to 443 and the ports you list. Set false
+  # to list in-cluster peers yourself in extraEgress.
+  allowClusterEgress: true
+  # -- TCP port of the cluster DNS metrics endpoint; 0 omits the rule.
+  dnsMetricsPort: 9153
+  kubeletPort: 10250
+  # -- TCP port of the kube-proxy health page on every node; 0 omits it.
+  kubeProxyHealthPort: 10256
+  kubeletCIDRs: []
+  # -- Who may reach the health port (/health, /metrics and /status), besides
+  # pods in the release namespace and, when set, the kubeletCIDRs nodes. Each
+  # entry is a NetworkPolicy peer: a namespaceSelector, a podSelector or an
+  # ipBlock. List your Prometheus here, for example
+  # [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}].
+  # kwatch serves /metrics on the health port.
+  healthIngressFrom: []
+  # -- Extra TCP egress ports open to any address, e.g. [587] for SMTP.
+  extraEgressPorts: []
+  # The TCP port of the proxy kwatch uses, for egress. Left at 0, the chart
+  # reads it from config.app.proxyURL. Set it when that is a ${...} reference
+  # or lives in your own config Secret.
+  proxyPort: 0
+  ingress: []
+  # -- Extra NetworkPolicy egress rules, appended to the defaults (the
+  # same list the older `egress` key takes; both are rendered).
+  extraEgress: []
+  egress: []
+
+# -- The chart sets KWATCH_MEMORY_LIMIT from the memory limit, and kwatch
+# sets the Go soft memory limit to 90% of it, so garbage collection works
+# harder before the kernel would kill the Pod. Live heap is about 24 KB per pod: 140 MiB at 5,000 pods and
+# 460 MiB at 20,000. The default 512Mi suits about 5,000 pods comfortably and 8,000 at the
+# edge (cached state-file pages and evidence buffers come on top); use
+# 768Mi at 10,000 pods and 1Gi at 20,000 (raise the request with the limit).
+# The request stays 128Mi so upgrades that kept an older 128Mi limit still
+# work; kwatch uses more than that (about 370Mi with the state file pages
+# on a cluster of 230 watched kinds), so raise the request to 256Mi or more
+# together with the limit on bigger clusters. Goroutines are about 100 plus
+# 10 per watched kind; above 200 kinds, or on very large clusters, set the
+# limit to 768Mi.
+# See docs/production-operations.md, section Memory.
+resources:
+  limits:
+    memory: 512Mi
+    cpu: 500m
+  requests:
+    memory: 128Mi
+    cpu: 100m
+
+# -- State store volume. Kwatch keeps incidents, changes,
+# baselines, evidence, timeline, audit, object fingerprints and state
+# (thread IDs, notified version) in one file on it. Retention is enforced in
+# the background and live data is capped at 512 MiB; the file is
+# rewritten at startup once it passes 640 MiB, and that compaction copy
+# shares the volume (peak about 1.2 GiB), so keep the volume at 2Gi or
+# more. Set
+# existingClaim to reuse a PVC, or emptyDir for evaluation clusters without
+# storage. emptyDir loses all state when the pod is rescheduled or the node
+# fails, so open incidents may be announced again after a restart. The
+# license lease is not lost: a signed copy lives in kwatch-license-instance.
+persistence:
+  size: 2Gi
+  storageClass: ""
+  existingClaim: ""
+  # false, true, or "auto": an emptyDir when the cluster has no default
+  # StorageClass (looked up at install time; offline renders keep the PVC).
+  emptyDir: false
+  # -- sizeLimit applied to the emptyDir volume (emptyDir mode only).
+  emptyDirSizeLimit: 2Gi
+  # -- Keep kwatch on the nodes where the StorageClass's CSI driver is
+  # registered when the driver runs on only some nodes; otherwise a
+  # WaitForFirstConsumer claim placed on another node never binds. Looked
+  # up at install and upgrade time; offline renders (helm template, Argo
+  # CD) cannot look it up and render nothing.
+  pinToStorageDriverNodes: true
+  # -- The storage driver's topology label to require explicitly, for
+  # offline renders (kubectl get csinodes shows each driver's topologyKeys).
+  # A node carries it only once the driver is registered there.
+  storageDriverTopologyKey: ""
+  # -- Keep scrubbed text (log error lines, event and condition messages)
+  # in the flight recording that `kwatch replay-export` exports, so a
+  # replay sees the evidence a cause was read from. Names, hosts, emails,
+  # images and credentials inside the text are hidden. false drops all
+  # free text, as before. Sets KWATCH_FLIGHT_TEXT.
+  flightRecorderText: true
+
+# -- Standby replicas. Each keeps a live copy of the state on its own
+# volume and takes over when the first pod is gone: at once on a planned
+# stop, in under a minute when a node dies. A standby watches nothing, so
+# the API server's load stays that of one replica. 1 is enough for most
+# clusters; it needs a second node to be useful.
+standby:
+  replicas: 0
+  # -- Port the kwatch pods copy the state over (mutual TLS).
+  port: 8063
+  # -- How long a stopping pod may stay until another one has its state.
+  # Added to terminationGracePeriodSeconds of every kwatch pod.
+  handoverSeconds: 90
+
+# -- Sizing preset: small (256Mi), standard (512Mi, same as the default
+# resources) or large (1Gi). When set it replaces `resources`.
+# Measured live heap is about 24 KB per pod (internal/app memory tests),
+# so standard suits about 5,000 pods and large about 20,000.
+profile: ""
+
+# -- Pod plumbing: podLabels, podAnnotations, sacAnnotations, extraVolumes,
+# extraVolumeMounts, affinity, tolerations, nodeSelector, priorityClassName.
+# The same keys at the top level still work but are deprecated; the value
+# here wins when both are set.
+deployment: {}
+
+nodeSelector: {}
+
+# -- Extra tolerations. They are merged with defaultTolerations below: your
+# list is rendered first and every default whose key and effect are not
+# already used by one of your entries is appended, so setting this never
+# drops the 30s not-ready/unreachable failover behavior. For example a
+# not-ready NoSchedule entry keeps the default not-ready NoExecute one. To
+# change a default, add an entry with the same key and effect (an entry
+# with no effect covers every effect of its key).
+tolerations: []
+
+# -- Move off a failed node after 30s; the Lease stops the old pod writing.
+# Merged with tolerations above (a user entry with the same key and effect
+# wins). Change tolerationSeconds here to fail over sooner or later. With
+# a ReadWriteOnce volume the new pod still waits for the volume to detach
+# from the failed node, which the storage driver may take minutes to do.
+defaultTolerations:
+  - key: node.kubernetes.io/not-ready
+    operator: Exists
+    effect: NoExecute
+    tolerationSeconds: 30
+  - key: node.kubernetes.io/unreachable
+    operator: Exists
+    effect: NoExecute
+    tolerationSeconds: 30
+
+affinity: {}
+
+# Kwatch keeps one state file and one lock; evicting its pod costs a
+# restart and a gap in monitoring, but a restart resumes from the volume and
+# pinning the pod pins its node: Karpenter reports the node as blocked from
+# consolidation for as long as the pod runs, so the default does not set
+# karpenter.sh/do-not-disrupt. The cluster autoscaler's annotation below is
+# kept: it asks that autoscaler not to scale down the node, which has the
+# same cost, so remove it (set it to null, for example
+# --set 'podAnnotations.cluster-autoscaler\.kubernetes\.io/safe-to-evict=null')
+# on a cluster where node scale-down matters more than an uninterrupted pod.
+# To ask Karpenter to leave the pod alone, set
+# karpenter.sh/do-not-disrupt: "true" here (on the command line use
+# --set-string 'podAnnotations.karpenter\.sh/do-not-disrupt=true', since
+# --set turns true into a boolean, which Kubernetes rejects). To limit voluntary disruption
+# in general, add your own PodDisruptionBudget: the chart ships none, since
+# minAvailable: 1 on a one-pod Deployment would block every drain of its
+# node, while maxUnavailable: 1 allows one eviction at a time.
+podAnnotations:
+  cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+
+# -- PriorityClass of the kwatch pod. Give it a class above your workloads
+# so the pod that reports their failures is not the first one the scheduler
+# preempts under node pressure.
+priorityClassName: ""
+
+# Optional: let the chart create the PriorityClass too. Off by default.
+# A PriorityClass is plain Kubernetes and works on every cluster. Under
+# node pressure the scheduler removes low-priority pods first, so the pod
+# that reports failures should not be the first one removed. When create
+# is true the kwatch pod uses the class, unless priorityClassName above is
+# set: an explicit priorityClassName always wins.
+priorityClass:
+  # -- Create a PriorityClass for kwatch (off by default)
+  create: false
+  # -- Name of the class; empty uses <fullname>-<namespace> (a PriorityClass
+  # is cluster-wide)
+  name: ""
+  # -- Priority value; higher is evicted later. Pick one above your
+  # workloads (user classes must stay under 1,000,000,000)
+  value: 1000000
+  # -- PreemptLowerPriority lets kwatch push lower-priority pods off a
+  # node to fit; Never keeps the priority but never preempts others
+  preemptionPolicy: PreemptLowerPriority
+  # -- Make this the default class for pods that name none. Leave false:
+  # only one class in a cluster can be the default
+  globalDefault: false
+
+# -- Pull secrets for the kwatch image, for a private registry mirror. Each
+# entry is {name: <secret>}.
+imagePullSecrets: []
+
+# -- Extra volumes and volume mounts of the kwatch container, for example a
+# Secret with a CA bundle that app.caBundlePath names. Names may not be
+# config-volume or data.
+extraVolumes: []
+extraVolumeMounts: []
+
+sacAnnotations: {}
+
+podLabels: {}
+
+# kwatch configuration. kwatch watches every supported resource; use
+# namespaces (include and exclude), silences and the ignore filters
+# (ignorePodNames, ignoreContainerNames and the like) to narrow what is
+# delivered. reasons and namespaceSelector narrow it further. The
+# chart installs the KwatchConfig CRD and enables live configuration
+# overlay by default.
+#
+# config.healthCheck.port sets the container port and the probe port. The
+# health server cannot be disabled: the probes need it.
+# config.healthCheck.statusEndpoint: true serves the read-only /status view
+# (open incidents with object names, no authentication) on that port; it is
+# off by default. Reach it with kubectl port-forward, never expose the port.
+#
+# The update check asks the GitHub API at startup and then daily
+# whether a newer kwatch release exists, and posts one notice per release
+# to your alert providers. Turn it off here, or in the Secret's
+# config.yaml when configSecretName is set:
+#
+#   config:
+#     rootcause:
+#       logLines: false   # default true: a likely cause from the last error line
+#     upgrader:
+#       disableUpdateCheck: true
+#
+# A staging or development cluster can be kept from paging anyone: every
+# incident is capped at Needs attention.
+#
+#   config:
+#     app:
+#       environment: non-production
+#
+# Problems that were already there long before kwatch first saw them
+# (a Job that failed last year, an issuer broken for months) are old:
+# a low one opens no issue and is only counted, one that needs attention
+# is lowered to Low. oldProblemDays sets how old (default 30); 0 turns
+# it off.
+#
+#   config:
+#     oldProblemDays: 60
+#
+# Weekly summary: one short message a week to one alert channel, listing
+# what opened and resolved in the last 7 days. Off unless you turn it on;
+# nothing is sent in a week when nothing opened or resolved.
+#   enabled   send it (default false)
+#   day       day of the week, in timezone (default monday)
+#   hour      hour of that day, 0 to 23 (default 9)
+#   timezone  IANA zone for day and hour, e.g. Europe/Berlin (default UTC)
+#   channel   name of the one alert channel that gets it; empty is the
+#             first configured channel. A name that matches no configured
+#             channel fails config validation.
+config:
+  crd:
+    enabled: true
+  weeklySummary:
+    enabled: false
+    day: monday
+    hour: 9
+    timezone: UTC
+
+# /metrics bearer token. Unset leaves /metrics open (default). Set
+# tokenSecret to a Secret you created and /metrics needs
+# "Authorization: Bearer <token>"; /healthz and /readyz stay open.
+metrics:
+  tokenSecret: {}
+  #   name: kwatch-metrics
+  #   key: token
+
+# State retention and size (restart to change). Empty keeps the defaults:
+# incidents 168h after they resolve, changes 168h, evidence 720h,
+# recording 48h, maxSizeMiB 512. Set under config.state:
+#   config:
+#     state:
+#       retention: {incidents: 336h, changes: 168h, evidence: 720h, recording: 48h}
+#       maxSizeMiB: 1024
+#
+# Optional encryption of the state file at rest (default off, restart to
+# change). The key is generated into the Secret kwatch-state-key in the
+# release namespace, never on the state volume, so a copy of the volume
+# cannot be read. Turning it on encrypts the existing file during the next
+# compaction pass; turning it off writes it back plain and needs the key
+# still in the Secret. Keep the Secret (the chart keeps it on uninstall):
+# without its key an encrypted state file cannot be opened.
+#   config:
+#     state:
+#       encryption: {enabled: true}
+
+# The license that registers this cluster. kwatch is free during early
+# access; get a key at https://app.kwatch.dev. The chart does not render
+# without one of key, existingSecret or instanceSecret. kwatch reads the key
+# from the KWATCH_LICENSE_KEY environment variable, which this chart fills
+# from a Secret key named license-key. Prefer existingSecret: a key in
+# values.yaml lands in release history and GitOps repositories. The license
+# needs HTTPS egress to api.kwatch.dev. kwatch also keeps its instance key
+# in the Secret kwatch-license-instance in the release namespace; the chart
+# grants access to that one name only (see rbac.yaml).
+license:
+  # -- Name of an existing Secret with the key `license-key`.
+  existingSecret: ""
+  # -- The license key itself (discouraged). When set and existingSecret is
+  # empty, the chart creates the Secret <release>-license.
+  key: ""
+  # -- Set true when the key reaches kwatch another way than key or
+  # existingSecret, for example in the configSecretName Secret. The chart
+  # then renders without a key and without the check below.
+  instanceSecret: false
+  # A short Job that asks api.kwatch.dev, before an install or upgrade,
+  # whether this key may run on this cluster. It changes nothing; when it
+  # fails, the release that runs keeps running. Argo CD runs it as PreSync.
+  check:
+    # -- Run the check. Turn it off when your GitOps tool may not run Jobs,
+    # or the server is only reachable through your own CA bundle.
+    enabled: true
+    # -- Extra environment variables of the check, for example HTTPS_PROXY.
+    # With config.app.proxyURL set it uses that proxy by itself.
+    env: []
+
+# -- Metrics and logs backends for incidents. Empty `{}` keeps the
+# default: kwatch looks for Prometheus, Thanos, VictoriaMetrics and Loki
+# Services in the cluster and reads one only when it answers without
+# credentials. Rendered into kwatch's `observability` settings. A token
+# comes from a Secret the chart mounts as a file (`existingSecret`).
+#   observability:
+#     disabled: false                 # true = no detection, no reads
+#     metrics:                        # Prometheus-compatible API
+#       url: http://prometheus.monitoring.svc:9090
+#       pathPrefix: ""                # for example /prometheus (Mimir)
+#       tenant: ""                    # X-Scope-OrgID (Mimir, Cortex)
+#       existingSecret: ""            # Secret with the bearer token
+#       secretKey: token              # its key (mounted as a file)
+#     logs:                           # Loki API, same fields as metrics
+#       url: http://loki.monitoring.svc:3100
+#       labels: {namespace: namespace, pod: pod, container: container}
+observability: {}
+
+# -- Read-only dashboard: web UI and API. Off by default. Runs
+# on its own listener and ClusterIP Service. The <release>-dashboard
+# Secret holds the sign-in password (key password) and the API bearer
+# token (key token). The chart ships that Secret empty and kwatch fills
+# both keys itself the first time it starts, so they are the same under
+# any renderer (helm template, Argo CD, Flux, CI) and across upgrades.
+dashboard:
+  # -- Enable the dashboard listener and Service.
+  enabled: false
+  # -- Port for the dashboard listener (must not equal healthCheck.port).
+  port: 8061
+  # -- CIDRs or addresses of the proxies that terminate TLS in front of
+  # kwatch (your Ingress controller, Gateway, Route or load balancer),
+  # for example ["10.0.0.0/8"]. X-Forwarded-For and X-Forwarded-Proto
+  # are believed only from these peers; the client is the first hop from
+  # the right that is not itself listed. Any entry makes the dashboard
+  # https only: sign-in over plain http is refused and the cookie is
+  # Secure. Without it (and without tls.secretName) the dashboard is
+  # local, reached through kubectl port-forward over http, and every
+  # client behind a proxy shares one sign-in failure limit. The chart
+  # never exposes the dashboard: run the kwatch.sh Dashboard menu, or
+  # point your own Ingress, route or Service at the ClusterIP Service
+  # <fullname>-dashboard. List only the proxies: an entry wider than /16
+  # (IPv4) or /48 (IPv6) is accepted with a warning.
+  trustedProxies: []
+  # -- kwatch serves https itself from this kubernetes.io/tls Secret
+  # (keys tls.crt, tls.key), for a LoadBalancer or NodePort with nothing
+  # in front. Renewals are picked up without a restart.
+  tls:
+    secretName: ""
+  # -- How long a sign-in lasts, as a duration between 15m and 168h
+  # (7 days). Empty keeps the default, 12h.
+  sessionLifetime: ""
+  # -- Plain text the sign-in page shows above the link "How to get the
+  # password", for example where your team keeps it. Shown as text,
+  # never as HTML; at most 500 characters.
+  signInHelp: ""
+  # -- Name of an existing Secret with the keys `password` and `token`.
+  # When empty and enabled is true, the chart ships `<release>-dashboard`
+  # empty and kwatch writes a generated password and token into it once.
+  # An edit to the Secret takes effect when kwatch restarts.
+  existingSecret: ""
+  # -- Single sign-on (off by default). Rendered into kwatch's
+  # `dashboard.auth` settings, see docs/dashboard.md "Single sign-on".
+  # Empty keeps the shared password. Needs trustedProxies for `proxy`,
+  # and an allow rule (emails, domains or groups) for any method:
+  #   auth:
+  #     password: {enabled: true}      # false = SSO only (break-glass off)
+  #     allow: {domains: [example.com], groups: [sre]}
+  #     oidc:
+  #       enabled: true
+  #       name: Example                # "Sign in with Example"
+  #       issuer: https://idp.example.com
+  #       clientID: kwatch
+  #       redirectURL: https://kwatch.example.com/auth/oidc/callback
+  #       existingSecret: kwatch-oidc  # Secret with the client secret
+  #       secretKey: client-secret     # its key (mounted as a file)
+  #     github:                        # instead of oidc
+  #       enabled: true                # allow.groups: acme, acme/platform
+  #       clientID: Iv23example
+  #       redirectURL: https://kwatch.example.com/auth/github/callback
+  #       existingSecret: kwatch-github  # Secret with the client secret
+  #     proxy:
+  #       enabled: true
+  #       mode: assertion              # or header (single-address
+  #                                    # trustedProxies only, see docs)
+  #       header: Cf-Access-Jwt-Assertion
+  #       jwksURL: https://team.cloudflareaccess.com/cdn-cgi/access/certs
+  #       audience: <application audience tag>
+  #       # header mode: also secretHeader and the shared secret:
+  #       secretHeader: X-Kwatch-Proxy-Secret
+  #       existingSecret: kwatch-proxy  # Secret with the shared secret
+  #       secretKey: proxy-secret       # its key (mounted as a file)
+  #     sessionLifetime: 2h            # SSO sessions, shorter than above
+  auth: {}
+  # -- With networkPolicy.enabled: extra NetworkPolicy peers (your
+  # ingress controller, ipBlocks for load balancer clients) allowed to
+  # reach the dashboard port. The release namespace and
+  # healthIngressFrom always may.
+  networkPolicyFrom: []
+
+# -- Alertmanager receiver. Off by default. kwatch takes the
+# standard Alertmanager webhook on its own listener and ClusterIP Service
+# `<fullname>-alertmanager`, adds each alert as evidence to the incident
+# of the workload it names, and sends the cause to your channels. In
+# cluster only: no Ingress, no LoadBalancer. Alertmanager posts to
+# http://<fullname>-alertmanager.<namespace>.svc:8062/api/alerts/alertmanager
+# with the token as a Bearer credential.
+alertmanager:
+  # -- Enable the receiver listener and Service.
+  enabled: false
+  # -- Port for the receiver (must not equal healthCheck.port or
+  # dashboard.port).
+  port: 8062
+  # -- Secret holding the bearer token (at least 24 characters). Required
+  # when enabled. The chart mounts it as a file and sets the ${file:...}
+  # reference at alertmanager.token. With configSecretName, set that
+  # reference in your own config.yaml:
+  # alertmanager.token: ${file:/var/run/secrets/kwatch/alertmanager-token}
+  existingSecret: ""
+  # -- Key of the token in the Secret.
+  secretKey: token
+  # -- Label overrides: a field (namespace, pod, container, deployment,
+  # statefulset, daemonset, job, cronjob, node, service) mapped to the
+  # label names it is read from, replacing that field's defaults.
+  labels: {}
+  service:
+    # -- ClusterIP Service so Alertmanager can reach the receiver.
+    enabled: true
+  networkPolicy:
+    # -- With networkPolicy.enabled: extra NetworkPolicy peers allowed to
+    # reach the receiver port (for example the namespace of
+    # Alertmanager). The release namespace always may.
+    from: []
+
+# -- Use an existing Secret containing config.yaml and credential files.
+# Required for alert providers and heartbeatMonitor.url. The Secret's
+# config.yaml replaces `config` above; it is not merged.
+#
+# Limitations: the chart cannot read the Secret's config.yaml. Keep
+# config.healthCheck.port in these values equal to the Secret's port, or
+# the probes use the wrong port. To restart kwatch when the Secret
+# changes, the chart hashes the Secret's data with Helm `lookup`, which
+# only works against a live cluster: `helm template`, `--dry-run` and
+# GitOps tools that render offline (such as Argo CD) see no Secret and
+# hash the Secret name instead, so editing the Secret does not restart
+# the Pod. Restart it yourself after a change
+# (kubectl rollout restart on the kwatch Deployment), or use a new Secret
+# name.
+configSecretName: ""

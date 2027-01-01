@@ -162,7 +162,7 @@ func (m *Model) dropShortLived(rec *record, sc *pruneScope) bool {
 		}
 		return false
 	}
-	delete(m.records, rec.entity.ID)
+	m.dropRecord(rec.entity.ID)
 	return true
 }
 
@@ -185,7 +185,7 @@ func (m *Model) capTombstones(
 	defer m.mu.Unlock()
 	for _, ref := range gone[:excess] {
 		if rec := m.records[ref.id]; rec != nil && m.expendable(rec, churn) {
-			delete(m.records, ref.id)
+			m.dropRecord(ref.id)
 		}
 	}
 }

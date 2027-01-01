@@ -91,8 +91,7 @@ func (c *Collector) failingAt(p incident.Incident) (time.Time, bool) {
 		told = p.Reminded
 	}
 	if told.IsZero() || indexOfIncident(c.Low.Opened, p.ID) >= 0 ||
-		indexOfIncident(c.Low.Resolved, p.ID) >= 0 ||
-		(c.env.Scope != nil && !c.env.Scope(p)) {
+		indexOfIncident(c.Low.Resolved, p.ID) >= 0 || !c.wanted(p) {
 		return time.Time{}, false
 	}
 	at := told.Add(FailingAfter)

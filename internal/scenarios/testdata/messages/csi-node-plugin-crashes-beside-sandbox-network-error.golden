@@ -1,0 +1,10 @@
+10:11:15 roll-up
+🟠 kwatch (prod-eu-1) found two new problems at the same time. block-csi-node in kube-system keeps crashing: "could not get metadata: the instance metadata service is not available". api in shop is failing: networking cannot be set up. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: block-csi-node in kube-system keeps crashing: "could not get metadata: the instance metadata service is not available". api in shop is failing: networking cannot be set up.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **block-csi-node** in **kube-system** keeps crashing
+| - **api** (**shop**) — networking cannot be set up
+|
+| *Each one alerts on its own when it changes or resolves.*

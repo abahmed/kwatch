@@ -1,0 +1,18 @@
+10:01:15 settled
+🔴 The release of web-builder in shop (prod-eu-1) failed: new pods did not become available within the progress deadline. Image registry.example.com/web:1.8.2 does not exist: registry.example.com answers "not found". Both failing apps use it. Ingress shop, and services web and web-builder can't serve traffic. Users can't reach shop.example.com. It runs a single replica.
+Related alerts: 2 restarting alerts, 2 services without endpoints, 1 image pull failure
+To see why the container cannot start, run kubectl describe pod web-builder-c5066545-a -n shop
+Proof: both replicas fail, on 2 nodes.
+🔴 The release of web-builder in shop (prod-eu-1) failed: new pods did not become available within the progress deadline.
+| 🔴 The release of **web-builder** in **shop** (**prod-eu-1**) failed: new pods did not become available within the progress deadline.
+| Image registry.example.com/web:1.8.2 does not exist: registry.example.com answers `not found`.
+| Both failing apps use it.
+| Ingress **shop**, and services **web** and **web-builder** can't serve traffic.
+| Users can't reach shop.example.com.
+| It runs a single replica.
+| Related alerts: 2 restarting alerts, 2 services without endpoints, 1 image pull failure
+| To see why the container cannot start, run
+| ```
+| kubectl describe pod web-builder-c5066545-a -n shop
+| ```
+| *Proof: both replicas fail, on 2 nodes.*

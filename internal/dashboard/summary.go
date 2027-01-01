@@ -53,7 +53,9 @@ type SummaryProof struct {
 	Text   string `json:"text"`
 	Detail string `json:"detail,omitempty"`
 	Count  int    `json:"count,omitempty"`
-	// Of names what an exit proof counts restarts of, now.
+	// Of names what an exit proof counts restarts of, now, and the
+	// workload whose logs a log proof's line comes from when it is not
+	// the root's.
 	Of string    `json:"of,omitempty"`
 	At time.Time `json:"at,omitzero"`
 	// Links lead to where a blamed change came from (source_links.go).
@@ -141,7 +143,8 @@ func whyText(d *IncidentDetail, p incident.Incident) SummaryWhy {
 			Confidence: "likely", Hint: likelyHint,
 			HintLink: likelyHintLink}
 	}
-	if p.Cause == nil || d.RootCause == "" {
+	if p.Cause == nil || d.RootCause == "" || p.CauseTooOld() {
+		// A change too old for the onset is no cause the rules state.
 		return SummaryWhy{}
 	}
 	text, _ := shortText(causeSentence(d, p), maxSummaryText)

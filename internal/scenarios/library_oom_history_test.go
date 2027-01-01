@@ -14,7 +14,7 @@ import (
 // usageHistoryScenarios are failures explained by what the container
 // used before it failed.
 func usageHistoryScenarios() []scenario {
-	return []scenario{oomSteadyClimb()}
+	return append([]scenario{oomSteadyClimb()}, oomBurstScenarios()...)
 }
 
 // oomSteadyClimb: an API's memory climbs for three hours up to its
@@ -40,17 +40,19 @@ func buildOOMClimb(c *cluster) {
 	w.setReady(0)
 	c.list(w.objects())
 	c.after(time.Minute)
-	pod := w.pod(0, "n1", crashLoop(137, "OOMKilled", "", 4), longRun(3*time.Hour))
+	pod := w.pod(0, "n1", crashLoop(137, "OOMKilled", "", 4),
+		longRun(3*time.Hour))
 	c.list(pod)
 	mib := float64(1 << 20)
 	c.emit(inventory.Observation{
 		Kind: inventory.Observed, Source: kube.StatsSource, At: c.now,
 		Entity: kube.ContainerID(pod.Namespace, pod.Name, "app"),
 		Attributes: map[string]inventory.Value{
-			kube.AttrMemoryPeak24h:      inventory.Number(512 * mib),
-			kube.AttrMemoryPrevStart:    inventory.Number(200 * mib),
-			kube.AttrMemoryPrevPeak:     inventory.Number(512 * mib),
-			kube.AttrMemoryPrevEnded:    inventory.Time(c.now.Add(-30 * time.Second)),
+			kube.AttrMemoryPeak24h:   inventory.Number(512 * mib),
+			kube.AttrMemoryPrevStart: inventory.Number(200 * mib),
+			kube.AttrMemoryPrevPeak:  inventory.Number(512 * mib),
+			kube.AttrMemoryPrevEnded: inventory.Time(
+				c.now.Add(-30 * time.Second)),
 			kube.AttrMemoryPrevSeconds:  inventory.Number(3 * 3600),
 			kube.AttrMemoryPrevDrawdown: inventory.Number(2),
 		},

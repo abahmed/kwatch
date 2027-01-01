@@ -20,7 +20,7 @@ sentences or nothing. Real example: `expirySentences` in
        switch f.lead.Reason {
        case reasons.TLSCertExpired:
            return []sentence{{part: partConsequence,
-               text: "Clients are rejecting it now."}}
+               text: "It is still in use."}}
        }
        return nil
    }

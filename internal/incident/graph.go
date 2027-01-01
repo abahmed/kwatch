@@ -166,3 +166,17 @@ func attrNumber(e inventory.Entity, name string) float64 {
 	n, _ := a.Value.AsNumber()
 	return n
 }
+
+// criticalRoot reports a root that takes something away from everyone
+// by itself, whatever the severity of the findings it explains.
+func (inc *Incident) criticalRoot() bool {
+	return inc.admissionBlocked || inc.routedMissing
+}
+
+// TrafficLost reports an incident that takes requests away from
+// someone: a Service in its impact, routed to by an Ingress or route,
+// has no ready backends or mostly failing ones. Digest lists put such
+// incidents first.
+func (inc Incident) TrafficLost() bool {
+	return inc.trafficLost
+}

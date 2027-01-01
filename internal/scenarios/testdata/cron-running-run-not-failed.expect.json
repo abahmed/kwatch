@@ -1,0 +1,11 @@
+{
+  "name": "cron-running-run-not-failed",
+  "description": "Two runs of a CronJob every ten minutes fail and the third runs for six minutes and succeeds; only the newest failed Job is kept.",
+  "root": "cronjob/batch/report-sync",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "init-fetch-from-missing-tag-backend",
+  "description": "The init container of a routed Deployment is refused by a Service whose only pod runs an image tag the registry does not have, past the Deployment's progress deadline; one incident, rooted at the Service's Deployment, says the tag is not in the registry.",
+  "root": "deployment/shop/web-builder",
+  "tier": "page",
+  "maxMessages": 5,
+  "maxPages": 2,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/web-builder",
+    "deployment/shop/web"
+  ],
+  "tail": "10m0s"
+}

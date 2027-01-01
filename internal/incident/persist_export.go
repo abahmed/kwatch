@@ -29,8 +29,8 @@ func recordOf(p Incident) Record {
 		ID: p.ID, Root: p.Root, Previous: p.Previous, Cause: p.Cause,
 		Tier: p.Tier, State: p.State, Opened: p.Opened,
 		Announced: p.Announced, RecoveringSince: p.RecoveringSince,
-		Resolved: p.Resolved, HeldSince: p.heldSince, Cycles: p.Cycles,
-		Occurrences: p.Occurrences, Revision: p.Revision,
+		Resolved: p.Resolved, ClearedAt: p.ClearedAt, HeldSince: p.heldSince,
+		Cycles: p.Cycles, Occurrences: p.Occurrences, Revision: p.Revision,
 		Digest: p.savedDigest(), Timeline: p.Timeline, Scope: p.Scope,
 		HeldUpdate: p.updateHeld, MemberKeys: savedKeys(&p),
 		AdvisoryKeys: savedAdvisoryKeys(&p),
@@ -50,17 +50,17 @@ func recordOf(p Incident) Record {
 		Paged:          p.Delivery.paged, PagedKnown: true,
 		DigestedAt: p.DigestedAt, RolledUp: p.Delivery.rolledUp,
 		PodPeak: p.Delivery.podPeak, PageHeld: p.Delivery.pageHeld,
-		FlapPaged: p.Delivery.flapPaged,
+		FlapPaged: p.Delivery.flapPaged, InheritedRoots: p.inheritedRoots,
 		Recurring: p.Delivery.recurring, RecurringSaid: p.Delivery.recurringSaid,
 		ReopenedAt: p.Pending.reopenedAt, Modes: p.modeList(),
 		ReopenedFrom: p.Pending.leftFrom,
 		RepeatCount:  p.RepeatCount, Unheard: !p.sent.told,
-		ToldKnown: true,
+		ToldKnown: true, FirstOpened: p.firstOpened,
 		StagePeak: uint8(p.stagePeak), AnnouncedRoute: p.AnnouncedRoute,
 		Ack: p.Ack, Demoted: p.Delivery.demoted, Subject: p.Subject,
 		AckIgnored: p.ackIgnored, AckAll: p.ackAll, PastRoots: p.pastRoots,
-		FormerRoot: p.formerRoot, RerootedAt: p.rerootedAt,
-		RejectionSeenAt: p.rejectionAt, Merged: p.Merged,
+		FormerRoot: p.formerRoot, RerootedAt: p.rerootedAt, Merged: p.Merged,
+		RejectionSeenAt: p.rejectionAt, ToldRootSeen: p.toldRootSeen,
 		Facts: p.Facts, Headline: p.Headline, DocsLink: p.DocsLink, Likely: p.Likely,
 		Alerts: p.Alerts, FromAlert: p.FromAlert,
 		Problem: p.Problem, ProblemFull: p.ProblemFull,
@@ -73,6 +73,15 @@ func recordOf(p Incident) Record {
 		ErrorKey:      p.Journal.ErrorKey, Level: p.Journal.Level,
 		Widest:    p.Journal.Widest,
 		MovedInto: p.Moved.Into, MovedFrom: p.Moved.From,
-		Marks: savedMarks(p),
+		MovedApart: p.Moved.Apart, Marks: savedMarks(p),
 	}
+}
+
+// savedDigest is the fingerprint to persist: the one before a held update
+// is the one people were last told about.
+func (p Incident) savedDigest() string {
+	if p.updateHeld {
+		return p.prevDigest
+	}
+	return p.Digest
 }

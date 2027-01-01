@@ -33,18 +33,23 @@ func apiLoad(c *cluster, attrs map[string]inventory.Value) {
 }
 
 // hookLoad is one round of the call statistics of a webhook
-// configuration, as the prober writes them.
+// configuration with one webhook, as the prober writes them: the
+// webhook is the slowest one and, when calls failed, the failing one.
 func hookLoad(c *cluster, name, hook string, p99, closed float64) {
+	attrs := map[string]inventory.Value{
+		kube.AttrWebhookP99:         inventory.Number(p99),
+		kube.AttrWebhookCalls:       inventory.Number(90),
+		kube.AttrWebhookSlowest:     inventory.Text(hook),
+		kube.AttrWebhookClosedShare: inventory.Number(closed),
+		kube.AttrWebhookOpenShare:   inventory.Number(0),
+	}
+	if closed > 0 {
+		attrs[kube.AttrWebhookClosedHook] = inventory.Text(hook)
+	}
 	c.emit(inventory.Observation{
 		Kind: inventory.Observed, Source: "webhook-metrics", At: c.now,
-		Entity: inventory.CoreID(kube.KindValidatingHook, "", name),
-		Attributes: map[string]inventory.Value{
-			kube.AttrWebhookP99:         inventory.Number(p99),
-			kube.AttrWebhookCalls:       inventory.Number(90),
-			kube.AttrWebhookSlowest:     inventory.Text(hook),
-			kube.AttrWebhookClosedShare: inventory.Number(closed),
-			kube.AttrWebhookOpenShare:   inventory.Number(0),
-		},
+		Entity:     inventory.CoreID(kube.KindValidatingHook, "", name),
+		Attributes: attrs,
 	})
 }
 

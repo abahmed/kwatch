@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -27,7 +28,7 @@ func TestNodeDisruptionTaintsOfOtherAutoscalersAreADrain(t *testing.T) {
 				kube.AttrTaints:   inventory.Text(taints),
 				"condition.Ready": inventory.Text("True"),
 			})
-		ok, drain := drainFinding(node)
+		ok, drain := drainFinding(detection.Context{Now: now}, node)
 		require.True(t, ok, taints)
 		assert.Equal(t, reasons.NodeDraining, drain.Reason)
 		assert.Contains(t, drain.Summary, want)

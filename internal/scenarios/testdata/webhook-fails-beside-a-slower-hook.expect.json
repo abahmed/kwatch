@@ -1,0 +1,11 @@
+{
+  "name": "webhook-fails-beside-a-slower-hook",
+  "description": "One of two webhooks of a configuration refuses every call and fails closed while the other, slower one answers; a Deployment cannot create pods.",
+  "root": "validatingwebhookconfiguration//admission-guard",
+  "tier": "page",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/cart",
+    "node//n1"
+  ]
+}

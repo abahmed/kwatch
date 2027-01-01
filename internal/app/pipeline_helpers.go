@@ -65,6 +65,7 @@ func (p *pipelineBuild) newStatsPoller(submit kube.Submit) *kube.StatsPoller {
 		// The source exists before the poller (see newRunners).
 		Synced:  func() bool { return p.source.Synced(kube.KindContainer) },
 		History: reportUsage(newUsageStore(p.state), healthSink(deps)),
+		Open:    p.incidents.OpenEntities,
 		Settling: func(node inventory.EntityID, now time.Time) bool {
 			return kube.NodeSettling(p.model, node, now)
 		},
@@ -72,6 +73,10 @@ func (p *pipelineBuild) newStatsPoller(submit kube.Submit) *kube.StatsPoller {
 		NodeIP: func(node inventory.EntityID) string {
 			ip, _ := p.model.Attribute(node, kube.AttrNodeIP)
 			return ip.Value.AsText()
+		},
+		NodeUID: func(node inventory.EntityID) string {
+			e, _ := p.model.Entity(node)
+			return e.UID
 		},
 		Report: newKubeletStatsHealth(
 			healthSink(deps), metrics.DefaultRegistry()).report,

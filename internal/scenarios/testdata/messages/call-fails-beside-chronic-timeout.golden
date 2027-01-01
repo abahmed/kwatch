@@ -1,0 +1,9 @@
+10:18:15 settled
+🟠 api-service in shop (prod-eu-1) is failing: its log keeps reporting calls that time out or are refused. Its pods are Ready, but its log keeps reporting "error: dial tcp 10.0.9.5:5432: connect: connection refused". To see the object's state and events, run kubectl describe deployment api-service -n shop
+🟠 api-service in shop (prod-eu-1) is failing: its log keeps reporting calls that time out or are refused. It reports "error: dial tcp 10.0.9.5:5432: connect: connection refused".
+| 🟠 **api-service** in **shop** (**prod-eu-1**) is failing: its log keeps reporting calls that time out or are refused.
+| Its pods are Ready, but its log keeps reporting `error: dial tcp 10.0.9.5:5432: connect: connection refused`.
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment api-service -n shop
+| ```

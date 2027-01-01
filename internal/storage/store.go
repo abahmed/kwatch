@@ -179,8 +179,8 @@ func (f *file) repair() error {
 		return err
 	}
 	if f.pending != nil {
-		db, carried, skipped, err := resetFile(
-			f.path, f.pending, f.volumeLimit, f.now())
+		db, carried, skipped, err := resetFile(f.path, f.pending,
+			f.volumeLimit, f.now(), carrier{f.cipher, f.encrypt})
 		if err != nil {
 			return err
 		}

@@ -143,3 +143,12 @@ const (
 		"unavailable-callers"
 	RuleClusterDNSFailsProbe = "cluster-dns-fails-probe"
 )
+
+// RuleCertificateExpired blames a Secret whose certificate expired for
+// the pods that fail on it (table_rows_traffic.go, cert_expiry.go).
+const RuleCertificateExpired = "certificate-expired"
+
+// RuleMemoryLimitTooLow blames a container's own memory limit
+// (self_config.go, self_container.go). A block of its own keeps its
+// length from realigning the blocks above.
+const RuleMemoryLimitTooLow = "memory-limit-too-low"

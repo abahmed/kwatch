@@ -11,7 +11,8 @@ import (
 
 // negativeNodeScenarios hold look-alikes of a degraded node.
 func negativeNodeScenarios() []scenario {
-	return []scenario{negNodeConditionAppPanic()}
+	return append([]scenario{negNodeConditionAppPanic()},
+		nodeConditionLoneScenarios()...)
 }
 
 // negNodeConditionAppPanic: a node reports a node-problem-detector

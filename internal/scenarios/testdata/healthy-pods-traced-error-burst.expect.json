@@ -1,0 +1,10 @@
+{
+  "name": "healthy-pods-traced-error-burst",
+  "description": "All replicas are Running and Ready while the log repeats an exception with its stack trace.",
+  "root": "deployment/shop/orders",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}

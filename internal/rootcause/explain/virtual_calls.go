@@ -350,10 +350,11 @@ func (v *view) unitFindingsIn(
 }
 
 // inCluster reports whether host is the pod itself or a Service of the
-// cluster: "localhost", "db.shop.svc", or "db" when the pod's
-// namespace has a Service db.
+// cluster: "localhost", "db.shop.svc", "db" when the pod's namespace
+// has a Service db, or a pod of a Service by its stable name.
 func (v *view) inCluster(host string, pod inventory.EntityID) bool {
-	if clusterLocal(host) || v.addressInModel(host) {
+	if _, named := v.governingService(host, pod); named ||
+		clusterLocal(host) || v.addressInModel(host) {
 		return true
 	}
 	name, namespace, qualified := cutLabel(host)

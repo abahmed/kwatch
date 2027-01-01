@@ -56,7 +56,7 @@ for l in open(f"{D}/train.jsonl"):
     if u.startswith("[log] "): syn.append({"line":u[6:],"class":json.loads(r["messages"][1]["content"])["class"]})
 print(f"real {n0} kept {len(real)} (dropped {n0-len(real)} near test) dev {len(dev)} train real {len(realtr)} + synthetic {len(syn)}")
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from fmt import variants
+from fmt import variants, join_fields
 rnd=random.Random(5); aug=[]
 for _ in range(AUGN):
   for r in realtr+syn[::3]:
@@ -77,7 +77,7 @@ for sd in range(SEEDS):
     for ep in range(EP):
         random.shuffle(idx)
         for i in range(0,len(idx),64):
-            b=idx[i:i+64]; a,o=batch([TR[j]["line"] for j in b]); l=torch.nn.functional.cross_entropy(m(a,o),label_smoothing=LS,target=torch.tensor([ci[TR[j]["class"]] for j in b])); opt.zero_grad(); l.backward(); opt.step()
+            b=idx[i:i+64]; a,o=batch([join_fields(TR[j]["line"]) for j in b]); l=torch.nn.functional.cross_entropy(m(a,o),label_smoothing=LS,target=torch.tensor([ci[TR[j]["class"]] for j in b])); opt.zero_grad(); l.backward(); opt.step()
     models.append(m.eval())
 if G("QUANT",0):
     for m in models:
@@ -94,7 +94,7 @@ def probs(line):
     with torch.no_grad(): return sum(torch.softmax(m(a,o),-1)[0] for m in models)/len(models)
 TH=[float(x) for x in os.environ.get("TH","0.95").split(",")]
 def ev(name,R,show=False):
-    P=[probs(r["line"]) for r in R]; out=[]
+    P=[probs(join_fields(r["line"])) for r in R]; out=[]
     for th in TH:
         ok=u=w=0; bad=[]
         for r,p in zip(R,P):
@@ -113,13 +113,13 @@ def score(R,P,thc,base):
     for r,p in zip(R,P):
         c=decide(p,thc,base); ok+=c==r["class"]; w+=(c!=r["class"] and c!="unknown")
     return ok,w
-base=TH[-1]; PD=[probs(r["line"]) for r in dev]; best=None
+base=TH[-1]; PD=[probs(join_fields(r["line"])) for r in dev]; best=None
 for a,b in itertools.product([base,0.93,0.95,0.97,0.99],[base,0.93,0.95,0.97,0.99]):
     thc={"connection":a,"program-defect":b}; ok,w=score(dev,PD,thc,base); sc=ok-COST*w
     if best is None or sc>best[0]: best=(sc,thc)
 THC=best[1]; print("per-class thresholds from dev:",THC)
 def ev2(name,R):
-    P=[probs(r["line"]) for r in R]; ok,w=score(R,P,THC,base); print(f"{name} ({len(R)}) per-class: exact {100*ok/len(R):.1f}% safe {100*(len(R)-w)/len(R):.1f}% wrong {w}")
+    P=[probs(join_fields(r["line"])) for r in R]; ok,w=score(R,P,THC,base); print(f"{name} ({len(R)}) per-class: exact {100*ok/len(R):.1f}% safe {100*(len(R)-w)/len(R):.1f}% wrong {w}")
 ev2("DEV(real)",dev)
 for n,R in tests.items(): ev2(n,R)
 ev("DEV(real)",dev,"show" in sys.argv)
@@ -145,7 +145,9 @@ if os.environ.get("EXPORT"):
 
 if os.environ.get("PARITY"):
     # 2000 lines for the Go parity test: the class probabilities the
-    # trained networks give, gates included. Deterministic.
+    # trained networks give, gates included. Deterministic. The lines
+    # are scored as written, as Go's Model.Scores reads them; Classify
+    # joins a logfmt line's message fields first (join_fields).
     pr=random.Random(11); pool=[r["line"] for R in tests.values() for r in R]
     pool+=[json.loads(l)["line"] for l in open(f"{D}/fixture-lines.jsonl")]
     odd=["","   ","=====","x"*5000,"connection "*800,"错误: 无法连接到数据库 db:5432","Fehler: Verbindung zum Server abgelehnt","خطأ في الاتصال بقاعدة البيانات","\x00\x01\x02","{}",'{"level":"error"}',"level=error","null","at com.x.Y(Z.java:1)","Traceback (most recent call last):","+ set -x"]

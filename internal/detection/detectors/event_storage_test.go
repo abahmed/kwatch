@@ -124,3 +124,38 @@ func TestEventMultiAttachNamesWhatHoldsTheVolume(t *testing.T) {
 	assert.Contains(t, evidence, detection.Evidence{
 		Label: detection.EvidenceHeldPodEnding, Value: "terminating"})
 }
+
+// A claim whose provisioning failed and that bound since has its volume:
+// the old ProvisioningFailed event is history, not a failure.
+func TestEventProvisioningFailedEndsWhenTheClaimBinds(t *testing.T) {
+	m := newTestModel()
+	claim := newID(kube.KindPVC, "ns", "data")
+	put(m, claim, t0, map[string]inventory.Value{
+		kube.AttrPhase: inventory.Text("Pending")})
+	warn(m, claim, t0, reasons.ProvisioningFailed,
+		"failed to provision volume with StorageClass \"fast\"")
+
+	failing := evaluate(Event{}, m, t0.Add(time.Minute), claim, nil)
+	require.Len(t, failing.Findings, 1)
+
+	put(m, claim, t0.Add(2*time.Minute), map[string]inventory.Value{
+		kube.AttrPhase: inventory.Text("Bound")})
+	bound := evaluate(Event{}, m, t0.Add(3*time.Minute), claim, nil)
+
+	assert.Empty(t, bound.Findings)
+}
+
+// A failure after the claim bound is news.
+func TestEventProvisioningFailedAfterBindStillCounts(t *testing.T) {
+	m := newTestModel()
+	claim := newID(kube.KindPVC, "ns", "data")
+	put(m, claim, t0, map[string]inventory.Value{
+		kube.AttrPhase: inventory.Text("Bound")})
+	warn(m, claim, t0.Add(time.Minute), reasons.ProvisioningFailed,
+		"failed to provision volume")
+
+	eval := evaluate(Event{}, m, t0.Add(2*time.Minute), claim, nil)
+
+	require.Len(t, eval.Findings, 1)
+	assert.Equal(t, reasons.ProvisioningFailed, eval.Findings[0].Reason)
+}

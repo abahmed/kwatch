@@ -16,8 +16,12 @@ import (
 var kyverno = Tool{
 	Name: "Kyverno", Group: "kyverno.io",
 	// The official chart labels every Kyverno pod app.kubernetes.io/
-	// part-of with the release's full name, "kyverno" by default.
+	// part-of with the release's full name, "kyverno" by default. The
+	// admission controller (component admission-controller) reconciles
+	// the policies; the background, cleanup and reports controllers do
+	// not.
 	Controllers: []string{"kyverno"},
+	Components:  []string{"admission-controller"},
 	Refusals: []Refusal{{
 		Webhook: "kyverno.svc", Group: "kyverno.io",
 		Kinds: []inventory.Kind{"clusterpolicy", "policy"},

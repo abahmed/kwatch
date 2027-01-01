@@ -821,17 +821,20 @@ run the smallest focused package validation first.
 
 ## Production-grade guardrails
 
-Kwatch runs as one replica with the `Recreate` strategy. It can have standby
-replicas (`standby.replicas`, 0 by default; see "Standby replicas" in
-`docs/architecture.md`); without them there is no failover and the Lease is only
-a lock: it stops two processes from writing the state volume at once, for example
-during a rollout. The epoch that fences the state file is a counter kept in the file
-itself and claimed only by the state lock holder; it does not come from the
-Lease, so a deleted or recreated Lease cannot fence the new holder. The volume
-must be `ReadWriteOnce` block storage, because RWO attach exclusivity is what
-keeps a partitioned node off the file. A restart resumes from the PVC, so
-incidents are not re-announced and changes made while kwatch was down are still
-found. This does not protect against total cluster, node, API, volume, or
+Kwatch runs as one StatefulSet with one leader: the pod that holds the
+Lease watches, decides, sends and writes the state on its own claim.
+`replicas` (1 by default) is the only count; every other pod is a standby
+that copies the leader's state over the replica port and takes over (see
+"One StatefulSet: a leader and standbys" in `docs/architecture.md`). With
+one replica there is no failover and the Lease is a lock: it stops two
+processes from writing the state at once, for example during a rollout or
+after a node is cut off. The epoch that fences the state file is a counter
+kept in the file itself and claimed only by the state lock holder; it does
+not come from the Lease, so a deleted or recreated Lease cannot fence the
+new holder. Every claim must be `ReadWriteOnce` block storage, because RWO
+attach exclusivity is what keeps a partitioned node off the file. A restart
+resumes from the claim, so incidents are not re-announced and changes made
+while kwatch was down are still found. This does not protect against total cluster, node, API, volume, or
 network failure. Delivery is at least once: queued jobs persist in the delivery
 outbox (at most 2048, none older than 24 hours) and are re-sent after a
 restart, and a send interrupted mid-request may repeat. Exactly-once delivery
@@ -842,8 +845,15 @@ persistence recovery, Kubernetes and provider outage behavior, bounded queues,
 safe diagnostics, reviewed RBAC, signed release artifacts, and upgrade/rollback
 procedures are tested and documented. Do not claim zero-loss delivery,
 zero-downtime upgrades, or HA without evidence and an approved design.
+Standbys shorten the gap of a planned stop or a node loss; they are not an
+HA claim, and one zone holding every replica is warned about, not hidden.
 
-The default deployment uses a 60-second termination grace period.
+The pod template uses a 150-second termination grace period: 60 seconds
+for the stop and 90 (`KWATCH_STOP_WAIT_SECONDS`) for a leader to wait for a
+standby. A rollout is a rolling update of the StatefulSet, one pod at a
+time, gated by `/availabilityz` and `minReadySeconds`; with standbys it
+moves the lead, and with one replica it is a stop and a start with a gap.
+Never describe it as zero-downtime.
 
 The application supervisor treats an unexpected component return as a failure.
 Required components have bounded startup and stall deadlines; components that
@@ -979,9 +989,17 @@ as passed.
 ## Final operational safeguards
 
 `/readyz` is successful only when the process holds the Lease and every
-required component is ready. `/availabilityz` reports whether the Pod
-participates in the application lifecycle. During a rollout the new Pod does
-not become ready until it has claimed the state file.
+required component is ready. `/availabilityz` is the readiness probe: the
+leader is available once it holds the Lease, a standby only while its copy
+is caught up (in sync within 30 seconds). During a rolling update a
+replaced pod becomes ready only when it leads or has caught up, so the
+update moves on only when a copy can take over.
+
+kwatch writes to its own pods only by name, in its own namespace: the
+leader keeps the `kwatch.dev/role` label on them and deletes the pod and
+claim of a stuck standby, never the Lease holder's and never a claim it
+did not template. Each duty has a switch and degrades health when the API
+refuses it; none of them may change who leads.
 
 Managed installs rewrite the Lease name with the release identity so separate
 managed installations cannot share a Lease. Direct raw-manifest installs use

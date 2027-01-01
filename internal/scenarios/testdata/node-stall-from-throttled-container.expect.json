@@ -1,0 +1,6 @@
+{
+  "name": "node-stall-from-throttled-container",
+  "description": "A node at a fifth of its CPU reports a CPU stall near the level that comes from one container throttled in a third of its periods.",
+  "maxMessages": 0,
+  "quiet": true
+}

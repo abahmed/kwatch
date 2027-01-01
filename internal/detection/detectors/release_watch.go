@@ -62,8 +62,11 @@ func (ReleaseWatch) Detect(
 	if !ok || len(release.pods) == 0 {
 		return nil
 	}
+	// The count holds every restart since the pods started, so the
+	// summary states the whole age, also once the release is followed
+	// past its window.
 	age := ctx.Now.Sub(release.started())
-	release.revisionAge = min(age, releaseWatchWindow)
+	release.revisionAge = age
 	if age < 0 || !watched(ctx, release, age) {
 		return nil
 	}

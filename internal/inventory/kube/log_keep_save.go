@@ -16,9 +16,9 @@ const (
 	// keptClockSkew is how far in the future a saved read time may be
 	// and still be believed: the next kwatch may run on another node.
 	keptClockSkew = time.Minute
-	// keptLineBytes bounds a restored line: what truncate leaves. A
+	// keptLineBytes bounds a restored line: what logLine leaves. A
 	// longer one is cut like a fresh read's.
-	keptLineBytes = maxMessageLength + len("…")
+	keptLineBytes = maxLogLine + len("…")
 )
 
 // KeptLogStore keeps the kept lines across restarts. SaveKept replaces
@@ -126,7 +126,7 @@ func boundKept(l KeptLog, now time.Time) (KeptLog, bool) {
 	lines := make([]string, 0, min(len(l.Lines), 4*keptLogLines))
 	for _, line := range l.Lines {
 		if len(line) > keptLineBytes {
-			line = truncate(line)
+			line = logLine(line)
 		}
 		if line != "" {
 			lines = append(lines, line)

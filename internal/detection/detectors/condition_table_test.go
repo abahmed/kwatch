@@ -72,7 +72,7 @@ var condCases = []condCase{
 	{name: "network unavailable without reason", kind: kube.KindNode,
 		cond: "NetworkUnavailable", status: "True", age: time.Second,
 		want: []wantFinding{{reasons.NetworkUnavailable, detection.Critical,
-			0, "Node network is not configured ()", nil, true}}},
+			0, "Node network is not configured", nil, true}}},
 	{name: "progress deadline", kind: kube.KindDeployment,
 		cond: "Progressing", status: "False",
 		reason: reasons.ProgressDeadlineExceeded,

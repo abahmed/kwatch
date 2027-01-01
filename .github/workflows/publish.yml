@@ -395,14 +395,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$RELEASE_TOKEN" ]; then
-            echo "::error::RELEASE_TOKEN is required to publish the chart to abahmed/kwatch.dev"
+            echo "::error::RELEASE_TOKEN is required to publish the chart to kwatch-dev/kwatch.dev"
             exit 1
           fi
 
       - name: Check out kwatch.dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: abahmed/kwatch.dev
+          repository: kwatch-dev/kwatch.dev
           path: kwatch.dev
           ref: main
           fetch-depth: 0
@@ -501,7 +501,7 @@ jobs:
       - name: Check out kwatch.dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: abahmed/kwatch.dev
+          repository: kwatch-dev/kwatch.dev
           path: kwatch.dev
           ref: main
           fetch-depth: 0
@@ -611,11 +611,11 @@ jobs:
             sleep 20
           done
           since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run deploy.yml --repo abahmed/kwatch.dev \
+          gh workflow run deploy.yml --repo kwatch-dev/kwatch.dev \
             --ref main -f target=web
           run_id=""
           for _ in $(seq 1 30); do
-            run_id=$(gh run list --repo abahmed/kwatch.dev \
+            run_id=$(gh run list --repo kwatch-dev/kwatch.dev \
               --workflow deploy.yml --event workflow_dispatch \
               --created ">=$since" --limit 1 --json databaseId \
               --jq '.[0].databaseId // empty')
@@ -627,7 +627,7 @@ jobs:
             exit 1
           }
           echo "Following kwatch.dev deploy run $run_id"
-          gh run watch "$run_id" --repo abahmed/kwatch.dev --exit-status
+          gh run watch "$run_id" --repo kwatch-dev/kwatch.dev --exit-status
 
       - name: Summary
         env:
@@ -636,7 +636,7 @@ jobs:
           {
             echo "## kwatch.dev updated for $TAG"
             echo
-            echo "- Release metadata committed to abahmed/kwatch.dev"
+            echo "- Release metadata committed to kwatch-dev/kwatch.dev"
             echo "- Deploy runs from the kwatch.dev Deploy website workflow"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -765,9 +765,7 @@ jobs:
           files=(deploy/access.tsv deploy/config-catalog.tsv deploy/crd.yaml
             deploy/deploy-full.yaml deploy/deploy-no-secrets.yaml
             deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv
-            deploy/standby.yaml deploy/standby-no-secrets.yaml
-            deploy/standby-full.yaml deploy/standby-patch.yaml
-            deploy/standby-off-patch.yaml)
+            deploy/legacy-deployment-patch.yaml)
           for f in "${files[@]}"; do
             sum=$(git show "$TAG:$f" | sha256sum | awk '{print $1}')
             printf '%s  %s\n' "$sum" "$f"
@@ -997,9 +995,7 @@ jobs:
           files=(deploy/access.tsv deploy/config-catalog.tsv deploy/crd.yaml
             deploy/deploy-full.yaml deploy/deploy-no-secrets.yaml
             deploy/deploy.yaml deploy/feature-catalog.tsv deploy/provider-catalog.tsv
-            deploy/standby.yaml deploy/standby-no-secrets.yaml
-            deploy/standby-full.yaml deploy/standby-patch.yaml
-            deploy/standby-off-patch.yaml)
+            deploy/legacy-deployment-patch.yaml)
           expected="$(printf '%s\n' "${files[@]}" | sort | tr '\n' ' ')"
           test "$(awk '{print $2}' "$dir/SHA256SUMS" | sort | tr '\n' ' ')" = "$expected"
           base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG"

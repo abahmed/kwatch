@@ -1,0 +1,15 @@
+{
+  "name": "operator-cert-helper-unready-old-sync-failure",
+  "description": "An operator's certificate helper fails its readiness check while its controller is healthy; an object of the operator has failed to sync for a year for want of a secret in the outside store.",
+  "root": "deployment/external-secrets/cert-helper",
+  "otherRoots": [
+    "externalsecret.external-secrets.io/app-a/credentials"
+  ],
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/external-secrets/operator",
+    "clustersecretstore.external-secrets.io//vault"
+  ],
+  "tail": "30m0s"
+}

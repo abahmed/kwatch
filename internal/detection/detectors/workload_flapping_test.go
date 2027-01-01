@@ -162,7 +162,7 @@ func TestReadinessFlappingIsUnusualForASteadyWorkload(t *testing.T) {
 	model, deploy, pods := flapRig()
 	for hour := range 12 {
 		model.Baselines().Add(deploy,
-			inventory.WarningMetric(unhealthyEvent), 0,
+			readinessFailures, 0,
 			t0.Add(time.Duration(hour-12)*time.Hour))
 	}
 	toggle(model, pods[0], t0.Add(time.Minute), 30*time.Second, 8)

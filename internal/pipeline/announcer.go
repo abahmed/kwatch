@@ -98,7 +98,8 @@ func newAnnouncer(
 	}
 	a.collect = announce.New(announce.Env{
 		Incidents: deps.Incidents, Messages: deps.Writer,
-		History: a.history, Scope: deps.InScope, Sink: deps.Sink,
+		History: a.history, Scope: deps.InScope,
+		Quiet: heldNow(deps.HeldBy), Sink: deps.Sink,
 		Write: a.write, WithChanges: a.withChanges,
 		KindNames:    a.kindNames,
 		SaveStartup:  storage.saveStartup,

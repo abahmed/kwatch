@@ -170,12 +170,18 @@ func upperFirst(s string) string {
 }
 
 // schedulingCause words a virtual scheduling root: "The scheduler
-// can't place the pod: no node matches its node affinity."
+// can't place the pod: no node matches its node affinity." A blocker
+// given beside others is not said of every node.
 func schedulingCause(p incident.Incident, root inventory.EntityID) string {
 	what := "the pod"
 	if len(p.Members) > 1 {
 		what = "the pods"
 	}
+	findings := make([]detection.Finding, 0, len(p.Members))
+	for _, f := range p.Members {
+		findings = append(findings, f)
+	}
 	return "The scheduler can't place " + what + ": " +
-		rootcause.SchedulingWords(root.Name) + "."
+		rootcause.SchedulingWords(root.Name,
+			rootcause.OtherSchedulingBlockers(findings, root.Name)) + "."
 }

@@ -27,6 +27,7 @@ var writtenVia = map[string]string{
 	"EditionRebuilds":    "IncEditionRebuild",
 	"LeadershipRejoins":  "IncLeadershipRejoin",
 	"APIPressureSignals": "IncAPIPressureSignal",
+	"ReplicaRepairs":     "IncReplicaRepair",
 }
 
 // productionSelectors returns every selector name used by non-test Go files

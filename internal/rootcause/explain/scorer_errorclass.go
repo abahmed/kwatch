@@ -29,6 +29,9 @@ type errorClass struct {
 	// words, when set, match more of the class's messages: the wording
 	// of failed calls that package failtext knows.
 	words *regexp.Regexp
+	// except, when set, is lower-case text that only looks like the
+	// class, blanked before the class reads the text.
+	except *regexp.Regexp
 	// fits are the candidate kinds the class points at.
 	fits []inventory.Kind
 	// misfits are the kinds the class argues against.
@@ -116,6 +119,9 @@ var (
 
 // describes reports text in the words of the class.
 func (c errorClass) describes(text string) bool {
+	if c.except != nil {
+		text = c.except.ReplaceAllString(strings.ToLower(text), " ")
+	}
 	return hasMarker(text, c.markers) ||
 		c.words != nil && c.words.MatchString(strings.ToLower(text))
 }

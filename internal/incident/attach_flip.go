@@ -30,7 +30,8 @@ func (m *Manager) retakeSuperseded(
 		!m.ofStoryAt(old, s, where.root) {
 		return where
 	}
-	return m.stayWith(m.incidents[old.SupersededBy], where)
+	return m.stayUnlessLapsed(now, m.incidents[old.SupersededBy],
+		s.Entity, where)
 }
 
 // retakeFormer does the same when the incident was not superseded but
@@ -63,7 +64,7 @@ func (m *Manager) retakeFormer(
 		m.reroot(now, moved, where.root)
 		return where
 	}
-	return m.stayWith(moved, where)
+	return m.stayUnlessLapsed(now, moved, s.Entity, where)
 }
 
 // stayWith places the failure in target, if it is announced, keeping
@@ -77,6 +78,65 @@ func (m *Manager) stayWith(
 	}
 	where.root, where.cause, where.unclear = target.Root, nil, false
 	return where
+}
+
+// stayUnlessLapsed is stayWith for a failure of id that flipped back,
+// unless it has pointed away from target for outliveAfter: a flip is
+// brief, and a failure that keeps pointing elsewhere follows its
+// evidence, whether or not target's root still fails.
+func (m *Manager) stayUnlessLapsed(
+	now time.Time, target *Incident, id inventory.EntityID,
+	where placement,
+) placement {
+	if target != nil && target.lapsedAway(now, id) {
+		return where
+	}
+	return m.stayWith(target, where)
+}
+
+// lapsedAway reports a failure of id that has pointed away from p for
+// outliveAfter: every look since the first lapse placed it elsewhere.
+// A look that places it in p with a cause starts the count over
+// (keepToldCause), so a failure that flips back and forth stays. So
+// does a failure that p no longer holds: one that recovered and fails
+// again flips afresh (forgetLapse).
+func (p *Incident) lapsedAway(now time.Time, id inventory.EntityID) bool {
+	if !p.holdsFailureOf(id) {
+		p.forgetLapse(id)
+	}
+	since, ok := p.causes.lapsed[id]
+	if !ok {
+		if p.causes.lapsed == nil {
+			p.causes.lapsed = map[inventory.EntityID]time.Time{}
+		}
+		p.causes.lapsed[id] = now
+		return false
+	}
+	return now.Sub(since) >= outliveAfter
+}
+
+// holdsFailureOf reports a member of p that is a failure of id.
+func (p *Incident) holdsFailureOf(id inventory.EntityID) bool {
+	for key, s := range p.Members {
+		if key.Entity == id && !s.Advisory {
+			return true
+		}
+	}
+	return false
+}
+
+// forgetLapse drops the lapse count of id once p holds no failure of it.
+func (p *Incident) forgetLapse(id inventory.EntityID) {
+	if !p.holdsFailureOf(id) {
+		delete(p.causes.lapsed, id)
+	}
+}
+
+// dropMember removes the member of key from p, and the lapse count of
+// its object with its last failure there.
+func (p *Incident) dropMember(key detection.Key) {
+	delete(p.Members, key)
+	p.forgetLapse(key.Entity)
 }
 
 // FormerRoot is the root the incident was moved away from by its latest

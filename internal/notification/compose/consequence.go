@@ -323,11 +323,12 @@ func recurrenceSentences(f caseFacts) []sentence {
 		return nil
 	}
 	// This message is one time; earlier times count only when people
-	// heard about them.
+	// heard about them, at its root.
 	times := weekTimes(f.p, f.now)
 	trigger, shared := incident.TriggerOf(f.p.Cause), true
 	for _, o := range f.p.History {
-		if o.Told() && f.now.Sub(o.Opened) <= format.Week {
+		if o.Told() && f.now.Sub(o.Opened) <= format.Week &&
+			o.At(f.p.Root) {
 			shared = shared && o.Trigger == trigger
 		}
 	}
@@ -345,19 +346,19 @@ func recurrenceSentences(f caseFacts) []sentence {
 		// cause: that is the shape of the problem.
 		text += ", each time after " + words
 	}
-	text += "." + lastTimeWords(f.p.History)
+	text += "." + lastTimeWords(f.p)
 	return []sentence{{part: partRecurrence, text: text}}
 }
 
-// lastTimeWords say how the most recent occurrence people heard about
-// ended, so a reader knows what worked before: " Last time it recovered
-// after a rollback." Empty when that is unknown.
-func lastTimeWords(history []incident.Occurrence) string {
-	for i := len(history) - 1; i >= 0; i-- {
-		if !history[i].Heard {
+// lastTimeWords say how the most recent occurrence of p's root people
+// heard about ended, so a reader knows what worked before: " Last time
+// it recovered after a rollback." Empty when that is unknown.
+func lastTimeWords(p incident.Incident) string {
+	for i := len(p.History) - 1; i >= 0; i-- {
+		if o := p.History[i]; !o.Heard || !o.At(p.Root) {
 			continue
 		}
-		how, ok := lastTimeHow[history[i].Fix]
+		how, ok := lastTimeHow[p.History[i].Fix]
 		if !ok {
 			return ""
 		}

@@ -44,6 +44,16 @@ func WarningMetric(reason string) Metric {
 	return Metric(warningMetricPrefix + reason)
 }
 
+// WarningTopic is the reason a Warning of one topic is learned under:
+// "Unhealthy/readiness" for the readiness probe failures among the
+// Unhealthy events, the reason itself without a topic.
+func WarningTopic(reason, topic string) string {
+	if topic == "" {
+		return reason
+	}
+	return reason + "/" + topic
+}
+
 // Sketch sizes and smoothing.
 const (
 	// sketchSize is how many recent samples an event-driven stat keeps
@@ -115,9 +125,9 @@ type Baseline struct {
 	// belong to. A new one starts the memory statistic again.
 	Template string `json:",omitempty"`
 	Updated  time.Time
-	// Marks are the restarts of the last hour, at most maxRestartMarks,
-	// so the restarts of the hour before a restart of kwatch still
-	// count after it. Older files restore without them.
+	// Marks are the restarts of the last hour, one mark per minute, so
+	// the restarts of the hour before a restart of kwatch still count
+	// after it. Older files restore without them.
 	Marks []RestartMark `json:",omitempty"`
 }
 

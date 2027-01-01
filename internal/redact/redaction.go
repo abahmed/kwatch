@@ -186,6 +186,14 @@ func Evidence(value string) string {
 func EvidenceWithPolicy(
 	value string, includePrivateAddresses bool,
 ) string {
+	return evidenceKeeping(value, includePrivateAddresses, nil)
+}
+
+// evidenceKeeping is EvidenceWithPolicy with names the entropy rule
+// keeps (see EvidenceKeepingNames).
+func evidenceKeeping(
+	value string, includePrivateAddresses bool, names []string,
+) string {
 	// Escapes and control characters first: one between a key and its
 	// value would hide the pair from every rule below.
 	value = StripControl(value)
@@ -195,7 +203,7 @@ func EvidenceWithPolicy(
 			value = applyRedaction(value, rule)
 		}
 	}
-	value = applyOperatorRules(value, active())
+	value = applyOperatorRules(value, active().keeping(names))
 	if !includePrivateAddresses {
 		for _, rule := range privateAddressRedactions {
 			rule.placeholder = "[private-address]"

@@ -1,0 +1,14 @@
+{
+  "name": "shared-error-group-holds-overnight",
+  "description": "Six single-replica services fail their readiness check for seven hours, three with one error and three with another; one of the first three sometimes logs the second error. Then all recover.",
+  "root": "failure-signature//error: the operation was canceled",
+  "otherRoots": [
+    "failure-signature//error: cannot connect to the cache servers"
+  ],
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "1h0m0s"
+}

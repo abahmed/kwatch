@@ -14,14 +14,40 @@ import (
 // maxContainers bounds the container rows kept, most restarted first.
 const maxContainers = 10
 
+// maxReadContainers bounds the rows read before the root's own are put
+// first and the list is cut to maxContainers.
+const maxReadContainers = 256
+
 // containersOf lists the containers of p's pods as the inventory has
-// them now, most restarted first; cut counts the rows left out.
+// them now: the root's own first, then most restarted first; cut
+// counts the rows left out. A root that cannot pull its image never
+// restarted, and its callers' restarts must not push it off the list.
 func containersOf(
 	model inventory.HistoryReader, p incident.Incident,
 ) ([]ContainerRow, int) {
 	states, cut := incident.ContainersOf(model, p.Root, memberIDs(p),
-		maxContainers)
+		maxReadContainers)
+	slices.SortStableFunc(states, func(a, b incident.ContainerState) int {
+		return boolOrder(ownPod(p, b)) - boolOrder(ownPod(p, a))
+	})
+	if len(states) > maxContainers {
+		cut += len(states) - maxContainers
+		states = states[:maxContainers]
+	}
 	return toContainerRows(states), cut
+}
+
+// ownPod reports a container row of a pod of p's root.
+func ownPod(p incident.Incident, s incident.ContainerState) bool {
+	return ownedName(p, p.Root, inventory.CoreID(kube.KindPod,
+		s.Namespace, s.Pod))
+}
+
+func boolOrder(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // toContainerRows serves container states, the image redacted again.

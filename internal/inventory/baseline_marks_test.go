@@ -58,3 +58,24 @@ func TestBaselineWithoutMarksRestoresNone(t *testing.T) {
 		CoreID("deployment", "shop", "batch-worker"),
 		time.Date(2026, 10, 7, 10, 45, 0, 0, time.UTC)))
 }
+
+// A workload that restarts once every fifteen seconds has 200 restarts
+// in fifty minutes. The hour counts every one of them, and the marks
+// that hold them stay bounded: one per minute, which leaves the hour
+// when its first restart is an hour old.
+func TestBaselineRestartMarksCountEveryRestartOfTheHour(t *testing.T) {
+	t0 := time.Date(2026, 10, 7, 10, 0, 0, 0, time.UTC)
+	id := CoreID("deployment", "shop", "batch-worker")
+	b := NewBaselines()
+	for i := 0; i < 200; i++ {
+		b.AddRestarts(id, 1, t0.Add(time.Duration(i)*15*time.Second))
+	}
+	now := t0.Add(50 * time.Minute)
+	assert.Equal(t, 200.0, b.RestartsInLastHour(id, now))
+	assert.LessOrEqual(t, len(b.TakeDirty()[id.String()].Marks),
+		maxRestartMarks)
+	b.AddRestarts(id, 1, t0.Add(80*time.Minute))
+	assert.Equal(t, 117.0,
+		b.RestartsInLastHour(id, t0.Add(80*time.Minute)),
+		"minutes 0 to 20 have left the hour; 21 to 49 and the new one stay")
+}

@@ -21,6 +21,12 @@ type Env struct {
 	// Scope reports whether people want to hear about an incident; nil
 	// keeps every incident.
 	Scope func(incident.Incident) bool
+	// Quiet reports an incident the scope holds back now: a silence or
+	// a maintenance window covers every failure it has left, whatever
+	// the verdict on its announcement that Scope remembers. It quiets
+	// the digest's daily lines of a problem still failing; nil quiets
+	// none.
+	Quiet func(incident.Incident) bool
 	// Sink receives every message with its decision.
 	Sink func(context.Context, incident.Decision, notification.Message)
 	// Write writes the message for a decision as of a time.

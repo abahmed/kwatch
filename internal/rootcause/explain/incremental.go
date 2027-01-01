@@ -3,6 +3,7 @@ package explain
 import (
 	"time"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
@@ -32,6 +33,8 @@ type Solver struct {
 	areas []solvedArea
 	// crowd is the followers of the last Solve (crowd.go).
 	crowd crowd
+	// findings are those of the last Solve (movedFindings).
+	findings map[inventory.EntityID][]detection.Finding
 	// Contained, when set, is told about each group of failures whose
 	// explanation panicked and was set aside (quarantine.go).
 	Contained func(failures []inventory.EntityID, reason any)
@@ -58,6 +61,8 @@ func NewSolver() *Solver { return &Solver{} }
 // changes moved since the last Solve. The snapshot's Focus is ignored.
 func (sv *Solver) Solve(s Snapshot, dirty []inventory.EntityID) []Area {
 	every, moved := failures(s.Findings), idSet(dirty)
+	movedPeers(s.Model, sv.movedFindings(s.Findings, moved), dirty, moved)
+	movedWithUnits(s.Model, moved)
 	s.crowd = crowdsOf(s, every)
 	follow := s.crowd.followedBy(sv.crowd, moved)
 	sv.crowd = s.crowd

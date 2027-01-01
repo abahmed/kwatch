@@ -75,6 +75,28 @@ func TestOwnLogModeLeavesWhatUpstreamMayHaveCaused(t *testing.T) {
 	}
 }
 
+// A migration that fails on a lock or a deadlock meets tables that are
+// there: no schema mismatch is read. One that names a missing object
+// still is, even when the object is named like a lock.
+func TestOwnLogModeReadsNoSchemaInALock(t *testing.T) {
+	for line, want := range map[string]bool{
+		"error: migration failed: could not obtain lock on table " +
+			"orders": false,
+		"error: migration 0043 failed: deadlock detected": false,
+		"Error: migration error: Lock wait timeout exceeded; try " +
+			"restarting transaction": false,
+		"error: migration 0044 failed: table locks does not exist": true,
+		"error: Invalid object name 'locks'.":                      true,
+		migrationLine:                                              true,
+	} {
+		mode, ok := OwnLogMode(line)
+		if got := ok && mode == ModeOwnSchema; got != want {
+			t.Errorf("%q: schema = %v (%q), want %v", line, got, mode,
+				want)
+		}
+	}
+}
+
 // A port in the line is the process's own listener for a port class,
 // never a service it talked to.
 func TestOwnLogModeKeepsOwnAddressOfPortClass(t *testing.T) {

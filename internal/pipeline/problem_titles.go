@@ -38,7 +38,7 @@ func (a *announcer) problemSteps(
 	// for the first list of the routes, which only this loop applies.
 	w := a.messages
 	w.Dashboard = nil
-	return FixSteps(w.Write(d, now))
+	return FixSteps(w.Write(d, now), p)
 }
 
 // problemTitle is the composer's problem title of p, bounded and uncut.

@@ -34,9 +34,10 @@ type clusterCall struct {
 }
 
 // serviceMentions find host names in error text, most precise first:
-// "host:port" anywhere, then a host after the words that dial or look
-// one up. Group 1 is the host.
+// "host='db', port=5432" (poolHost), "host:port" anywhere, then a host
+// after the words that dial or look one up. Group 1 is the host.
 var serviceMentions = []*regexp.Regexp{
+	poolHost,
 	regexp.MustCompile(`\b([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?):(\d{2,5})\b`),
 	regexp.MustCompile(`(?:dial (?:tcp|udp)[46]?|lookup|connect to|` +
 		`connecting to|://)\s?([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)\b`),

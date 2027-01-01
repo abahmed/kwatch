@@ -64,7 +64,7 @@ func (h *historyRecorder) checkRestoredServed() {
 		case len(kept) == 0:
 			h.writer.forgetServed(id)
 		default:
-			h.writer.addServed(id, kept)
+			h.writer.replaceServed(id, kept)
 		}
 	}
 	h.restored.listed = nil

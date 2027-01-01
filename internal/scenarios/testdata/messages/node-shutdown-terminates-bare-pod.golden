@@ -7,8 +7,3 @@
 | ```
 | kubectl describe node n1
 | ```
-10:20:30 cause revised
-🟡 Cause now known: Pod tools-shell in shop (prod-eu-1) was ended by its node shutting down and no controller restarts it, likely because node n1 shut down and its kubelet ended the pod. It fails with "Pod was terminated in response to imminent node shutdown."
-🟡 Cause now known: Pod tools-shell in shop (prod-eu-1) was ended by its node shutting down and no controller restarts it, likely because node n1 shut down and its kubelet ended the pod.
-| 🟡 Cause now known: Pod **tools-shell** in **shop** (**prod-eu-1**) was ended by its node shutting down and no controller restarts it, likely because node n1 shut down and its kubelet ended the pod.
-| It fails with `Pod was terminated in response to imminent node shutdown.`

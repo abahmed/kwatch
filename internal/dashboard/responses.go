@@ -78,7 +78,16 @@ type IncidentDetail struct {
 	// shape is what ties the members together, what the failing
 	// replicas share and whether users are affected, for the summary
 	// (summary_shape.go); nil without a model.
-	shape            *summaryShape
+	shape *summaryShape
+	// logs is whose logs the captured lines are (summary_logorigin.go);
+	// nil without a model.
+	logs *logOrigin
+	// memoryKill says a member was killed out of memory: its log proof
+	// takes no line marked below error.
+	memoryKill bool
+	// stalls are the pressure readings of its node findings
+	// (summary_stallproof.go).
+	stalls           []stallReading
 	FixSteps         []FixStep `json:"fixSteps"`
 	Timeline         []Event   `json:"timeline"`
 	CapturedLogLines []string  `json:"capturedLogLines"`
@@ -276,8 +285,9 @@ type Event struct {
 // StatusResponse is the /api/status response. WatchedNamespaces is ["*"]
 // when every namespace is watched. LastScan is the engine's latest loop
 // iteration, zero before the first; LastScanLate says it is older than
-// kwatch allows. KwatchNamespace and KwatchDeployment name kwatch's own
-// Deployment, for the command that reads its logs. Self is kwatch's view
+// kwatch allows. KwatchNamespace, KwatchDeployment and KwatchKind name
+// kwatch's own workload, for the command that reads its logs. Self is
+// kwatch's view
 // of itself, absent while no session runs a pipeline, and
 // FailedLastHour the message sends that failed in the last hour, absent
 // without delivery (responses_self.go).
@@ -287,6 +297,7 @@ type StatusResponse struct {
 	LastScanLate       bool            `json:"lastScanLate"`
 	KwatchNamespace    string          `json:"kwatchNamespace"`
 	KwatchDeployment   string          `json:"kwatchDeployment"`
+	KwatchKind         string          `json:"kwatchKind,omitempty"`
 	WatchedNamespaces  []string        `json:"watchedNamespaces"`
 	ExcludedNamespaces []string        `json:"excludedNamespaces,omitempty"`
 	PerChannelHealth   []ChannelHealth `json:"perChannelHealth"`

@@ -9,10 +9,11 @@ import (
 // recentReturn is the last occurrence of an incident that fails again
 // less than incident.ConfirmWindow after that occurrence recovered, and
 // how soon it came back. ok is false for a return
-// after the window, which the recurrence line already covers.
+// after the window, which the recurrence line already covers, and after
+// a split, which recovered nothing.
 func recentReturn(f caseFacts) (incident.Occurrence, time.Duration, bool) {
 	o, ok := f.p.LastOccurrence()
-	if !ok || o.Resolved.IsZero() {
+	if !ok || o.Resolved.IsZero() || o.Split {
 		return incident.Occurrence{}, 0, false
 	}
 	gap := f.p.Opened.Sub(o.Resolved)

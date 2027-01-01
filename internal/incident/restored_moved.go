@@ -59,8 +59,7 @@ func (m *Manager) noteFormerMoved(now time.Time) {
 				p.State == Resolved {
 				continue
 			}
-			p.note(now, "cause revised: "+describe(key.Entity)+
-				" is now explained by "+describe(to.Root))
+			p.note(now, revisedNote(key.Entity, to.Root))
 			p.Pending.reshaped = true
 			m.changed[p.ID] = true
 		}

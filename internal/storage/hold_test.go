@@ -75,3 +75,30 @@ func TestTimelineRetentionKeepsMarksOfOpenIssues(t *testing.T) {
 		collect(t, log, "open", time.Time{}, time.Time{}), "the mark")
 	assert.Len(t, collect(t, log, "open", mark, mark.Add(time.Second)), 1)
 }
+
+// Past maxHeld, the marked entities (the roots) are held first, the
+// earliest mark first; the unmarked members fill the rest by key.
+func TestHoldKeepsRootsBeforeMembers(t *testing.T) {
+	s := openClaimed(t, newFakeClock())
+	log := TimelineLog[string](s)
+	at := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	holds := map[string]LogHold{}
+	for i := range maxHeld {
+		holds[fmt.Sprintf("container/a/pod-%05d", i)] = LogHold{}
+	}
+	holds["deployment/z/api"] = LogHold{Marks: []time.Time{at}}
+	holds["deployment/z/web"] = LogHold{Marks: []time.Time{
+		at.Add(time.Hour), at.Add(-time.Hour)}}
+	require.NoError(t, log.Hold(holds))
+
+	held, err := log.Held()
+	require.NoError(t, err)
+	assert.Len(t, held, maxHeld)
+	assert.Contains(t, held, "deployment/z/api")
+	assert.Contains(t, held, "deployment/z/web")
+	assert.Contains(t, held, "container/a/pod-00000")
+	assert.NotContains(t, held, fmt.Sprintf("container/a/pod-%05d",
+		maxHeld-1), "the last member by key makes way")
+	assert.Equal(t, []string{"deployment/z/web", "deployment/z/api"},
+		heldFirst(holds)[:2], "the earliest mark first")
+}

@@ -68,9 +68,11 @@ Ten workloads crash with the same line, `license key rejected for tenant
    kept whole, so a leading `ERROR` stays, as `error`. Every replica and
    workload gives `error license key rejected for tenant #`.
 4. `normalizeSignature` drops a signature that is on the generic list
-   (`error`, `panic`, `exit status #` and so on), shorter than 16
-   characters, under 3 words, or made only of generic network words. It cuts
-   the rest to 80 characters.
+   (`error`, `panic`, `exit status #` and so on), a runtime's
+   out-of-memory or segmentation-fault notice, shorter than 16 characters,
+   under 3 words, or made only of generic network words. It keeps the rest whole
+   up to 512 characters, so two errors that differ after a long class name
+   stay apart.
 5. The text, with the failing mode family in front (`signatureName`), names a
    virtual `failure-signature` entity. Each failing pod is linked to it
    (`LinkSharesError`).
@@ -78,6 +80,10 @@ Ten workloads crash with the same line, `license key rejected for tenant
    `SignatureMinWorkloads` (3) workloads that began failing within
    `SignatureWindow` (30m) share it (`applySignatureWindow`). It is the
    weakest row (prior 0.55), so a named endpoint or a better cause wins.
+   While an open incident names the signature, `SignatureKeepWorkloads`
+   (2) workloads keep it (`Snapshot.Named`): one workload that logs
+   another error for a while leaves, and the others stay in the incident
+   until their own words change or they recover.
    The incident manager then attaches every finding to the incident rooted
    at the signature. The per-workload incidents that were settling are
    replaced by it, and one message says the shared error is the cause. The

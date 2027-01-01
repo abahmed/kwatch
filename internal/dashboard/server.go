@@ -49,11 +49,13 @@ type Scope struct {
 	Allowed func(model inventory.Reader, namespace string) bool
 }
 
-// Self names kwatch's own Deployment, so the dashboard can show the
-// command that reads kwatch's logs.
+// Self names kwatch's own workload, so the dashboard can show the
+// command that reads kwatch's logs. Kind is its kubectl resource:
+// statefulset, or deploy for an install made before the StatefulSet.
 type Self struct {
 	Namespace  string
 	Deployment string
+	Kind       string
 }
 
 // Options configure a dashboard server.

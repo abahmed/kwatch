@@ -121,6 +121,8 @@ func TestHasContextMatchesWholeWords(t *testing.T) {
 		{logclass.MissingSchema, "service is unstable, normal", false},
 		{logclass.MissingSchema, "relation \"users\" does not exist", true},
 		{logclass.MissingSchema, "orm: no such table", true},
+		{logclass.MissingSchema, "error: report table is locked", false},
+		{logclass.MissingSchema, "relation \"locks\" does not exist", true},
 		{logclass.Forbidden, "open: read-only file system: denied", false},
 		{logclass.Forbidden, "forbidden: kubernetes", false},
 		{logclass.Forbidden, "403 forbidden: rbac: access denied", false},

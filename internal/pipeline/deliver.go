@@ -351,14 +351,17 @@ func (a *announcer) write(
 }
 
 // movedWithoutThread reports the resolve of an incident whose failures
-// another incident took over and that has no chat thread to edit: a
-// roll-up carried its announcement and it never spoke on its own (spoke).
-// It closes for the alert-tracking providers alone. One that did speak
-// has a thread, which is edited to say "Moved: ...", like any other. A
-// restored incident handed over after a restart (Handover) is no
-// different: a roll-up told it, so it has no thread of its own.
+// another incident took over, or that split, and that has no chat thread
+// to edit: a roll-up carried its announcement and it never spoke on its
+// own (spoke). It closes for the alert-tracking providers alone. One that
+// did speak has a thread, which is edited to say "Moved: ..." or
+// "Split: ...", like any other. A restored incident handed over after a
+// restart (Handover) is no different: a roll-up told it, so it has no
+// thread of its own.
 func movedWithoutThread(d incident.Decision, spoke bool) bool {
-	return d.Action == incident.Resolve && d.Incident.SupersededBy != "" &&
+	moved := d.Incident.SupersededBy != "" ||
+		d.Reason == incident.ReasonApart
+	return d.Action == incident.Resolve && moved &&
 		d.Incident.Delivery.RolledUp() && !spoke
 }
 

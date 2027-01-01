@@ -1,0 +1,11 @@
+{
+  "name": "call-fails-beside-chronic-timeout",
+  "description": "A Ready Deployment has timed out exporting traces in every log window; later its database calls begin to be refused while the export keeps failing.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

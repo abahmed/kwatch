@@ -24,10 +24,11 @@ func dashboardDetail(
 	for _, f := range d.Facts.Evidence {
 		out.Facts = append(out.Facts, f.Text)
 	}
-	out.Steps = pipeline.FixSteps(m)
+	out.Steps = pipeline.FixSteps(m, d.Incident)
 	// A resolve keeps the account of what failed.
 	if d.Action != incident.Resolve {
-		out.Said = incident.Account{At: now, Lines: pipeline.Said(m)}
+		out.Said = incident.Account{At: now,
+			Lines: pipeline.Said(m, d.Incident)}
 	}
 	out.Evidence, out.Correlation = d.Facts.Report, d.Facts.Correlation
 	return out

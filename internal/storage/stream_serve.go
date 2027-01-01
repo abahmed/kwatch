@@ -125,8 +125,10 @@ func (s *session) refusal(hello message) string {
 		return "no hello"
 	case hello.Format != StreamFormat:
 		return "stream format differs"
-	case hello.Schema != SchemaVersion:
-		return "schema version differs"
+	case hello.Schema < SchemaVersion:
+		// A newer standby migrates this schema when it claims the
+		// copy (stream_schema.go); an older one could not read it.
+		return "the standby's schema version is older"
 	case hello.Term > s.src.term:
 		return "the standby has seen a newer term"
 	}

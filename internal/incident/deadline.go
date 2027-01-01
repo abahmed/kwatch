@@ -127,10 +127,7 @@ func soonest(
 
 // reminderDeadline is when an announced incident is next reminded of.
 func (m *Manager) reminderDeadline(p *Incident) (time.Time, bool) {
-	last := p.Reminded
-	if last.IsZero() {
-		last = p.Announced
-	}
+	last := remindFrom(p)
 	return last.Add(reminderEvery(p)), !last.IsZero() && !acked(p)
 }
 

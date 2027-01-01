@@ -41,6 +41,10 @@ type persistence struct {
 	clocked        time.Time
 	clocksRestored bool
 	waiting        *rechecks
+
+	// restoredRechecks are the rechecks the clocks restored, which
+	// newRechecks schedules (clocks_rechecks.go).
+	restoredRechecks []recheckClock
 	// carried are the saved fingerprints of kinds that had not synced
 	// when they were compared (see carriedKinds).
 	carried carriedKinds

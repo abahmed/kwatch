@@ -43,6 +43,8 @@ func (h *historyRecorder) restoreChanges() {
 			until = records[0].Change.At
 		}
 		pinned = h.pinnedChanges(until)
+		changes = withSavedCreations(changes, h.savedCreations)
+		h.savedCreations = nil
 		if h.incidents != nil {
 			held := slices.Concat(changes, pinned)
 			pinned = append(pinned,
@@ -60,17 +62,21 @@ func (h *historyRecorder) restoreChanges() {
 }
 
 // restoreHealthy puts the saved last-healthy marks no older than since
-// back into the model and returns how many it restored.
+// back into the model and returns how many it restored. Past
+// maxRestoredHealthy records, those of the workloads the open
+// incidents are about go first: a failing workload stops refreshing
+// its record, so by age it would be the first left out.
 func (h *historyRecorder) restoreHealthy(since time.Time) int {
 	store, ok := h.store.(healthyStore)
 	if !ok {
 		return 0
 	}
-	saved, err := store.LoadHealthy(maxRestoredHealthy)
+	saved, err := store.LoadHealthy(0)
 	if err != nil {
 		klog.ErrorS(err, "pipeline: restore healthy marks; starting empty",
 			"component", "pipeline", "operation", "restore")
 	}
+	saved = boundHealthy(saved, maxRestoredHealthy, h.openWorkload())
 	restored := 0
 	for key, record := range saved {
 		id, ok := inventory.ParseEntityID(key)
@@ -85,6 +91,24 @@ func (h *historyRecorder) restoreHealthy(since time.Time) int {
 		restored++
 	}
 	return restored
+}
+
+// openWorkload reports the key of an entity the open incidents name, or
+// of one in their namespaces (openPinScope); nil without incidents.
+func (h *historyRecorder) openWorkload() func(string) bool {
+	if h.incidents == nil {
+		return nil
+	}
+	scope := openPinScope(h.incidents.Export())
+	return func(key string) bool {
+		id, ok := inventory.ParseEntityID(key)
+		if !ok {
+			return false
+		}
+		_, named := scope.entities[id]
+		_, near := scope.spaces[id.Namespace]
+		return named || near
+	}
 }
 
 // saveHealthy queues a workload's healthy mark for the store, with the

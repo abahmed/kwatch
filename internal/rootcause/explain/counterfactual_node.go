@@ -18,7 +18,7 @@ func scoreNodePeers(v *view, c *candidate) outcome {
 		return outcome{}
 	}
 	units := v.failingUnits(c)
-	first, fewest, ok := v.clearedNode(units)
+	first, fewest, ok := v.clearedNode(c.id, units)
 	if !ok {
 		return outcome{}
 	}
@@ -54,20 +54,16 @@ func (v *view) nodePeers(
 
 // clearedNode checks the node of every failing pod. It returns the
 // first node and the fewest healthy peers any of them has, and ok only
-// when every node has NodePeersMin healthy peers, none failing, and no
-// finding of its own.
+// when every node is cleared (peersCleared).
 func (v *view) clearedNode(
-	units []failingUnit,
+	candidate inventory.EntityID, units []failingUnit,
 ) (first inventory.EntityID, fewest int, ok bool) {
 	failing := v.workloadsOfUnits(units)
 	for _, u := range units {
 		for _, pod := range u.pods {
-			node, found := v.nodeOf(pod)
-			if !found || v.failing(node) {
-				return first, 0, false
-			}
-			healthy, broken := v.nodePeers(node, failing)
-			if healthy < NodePeersMin || broken > 0 {
+			node, healthy, cleared := v.peersCleared(candidate, pod,
+				failing)
+			if !cleared {
 				return first, 0, false
 			}
 			if !ok || healthy < fewest {
@@ -76,4 +72,23 @@ func (v *view) clearedNode(
 		}
 	}
 	return first, fewest, ok
+}
+
+// peersCleared checks the node of one failing pod: it has NodePeersMin
+// healthy peers, none failing, and no finding of its own. It returns
+// the node and its healthy peers. The pods of the node are inputs of
+// the areas that weigh candidate (podsOn).
+func (v *view) peersCleared(
+	candidate, pod inventory.EntityID, failing map[inventory.EntityID]bool,
+) (inventory.EntityID, int, bool) {
+	node, found := v.nodeOf(pod)
+	if !found {
+		return node, 0, false
+	}
+	v.noteRead(candidate, node, podsOn(node))
+	if v.failing(node) {
+		return node, 0, false
+	}
+	healthy, broken := v.nodePeers(node, failing)
+	return node, healthy, healthy >= NodePeersMin && broken == 0
 }

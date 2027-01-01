@@ -89,14 +89,15 @@ func (m *Manager) heldBy(
 // keepsRejoined keeps a failure of a workload a restored incident was
 // saved with in that incident while its placement is no new evidence
 // (heldBy): what the rebuilt model no longer shows does not
-// split the incident.
+// split the incident. A placement that rules the incident's root or
+// cause out (ruledOutFor) is a revision, as in a run without a restart.
 func (m *Manager) keepsRejoined(
 	now time.Time, previous string, s detection.Finding, where placement,
 ) bool {
 	p := m.incidents[previous]
 	return p != nil && p.restored && !s.Advisory &&
-		!m.newEvidence(s, where) && m.savedWith(p, s.Entity) &&
-		m.splitsOff(now, p, where)
+		!m.newEvidence(s, where) && !ruledOutFor(p, where) &&
+		m.savedWith(p, s.Entity) && m.splitsOff(now, p, where)
 }
 
 // savedWith reports an object of a workload restored incident p was
@@ -112,43 +113,94 @@ func (m *Manager) savedWith(p *Incident, entity inventory.EntityID) bool {
 
 // splitsOff reports a placement that would take a failure out of
 // restored incident p, which people were told about, to another
-// workload that has no incident yet, while p's root is unchanged since
-// it was saved and still fails as it did. A move inside p's own
-// workload, such as to its ReplicaSet, one away from a root the model
-// does not know, or one after its root or cause changed or recovered,
-// is left to attach.
+// workload that has no live incident, while p's root is unchanged since
+// it was saved and still fails as it did. An incident of that workload
+// that resolved is history, such as one closed into p: it does not
+// take the failure. A move inside p's own workload, such as to its
+// ReplicaSet, one away from a root the model does not know, or one
+// after its root or cause changed or recovered, is left to attach.
 func (m *Manager) splitsOff(
 	now time.Time, p *Incident, where placement,
 ) bool {
 	return wasAnnounced(p) && p.Root != where.root &&
-		m.lookup(where.root) == nil &&
+		!m.liveAt(where.root) &&
 		!sameChain(m.model, where.root, p.Root) &&
 		m.knownRoot(p.Root) && !m.changedSinceSaved(p) &&
 		m.rootStillFails(now, p)
 }
 
-// rootStillFails reports a restored incident whose root failed by
-// itself when it was saved and still does, or one whose root never had
-// a failure of its own (a deleted binding, a missing secret). During
-// the restore grace the root's own failure may not be back yet.
-func (m *Manager) rootStillFails(now time.Time, p *Incident) bool {
-	if len(p.rootReasons) == 0 || m.inGrace(p, now) {
-		return true
-	}
-	for key, f := range p.Members {
-		if key.Entity == p.Root && !f.Symptom && !f.Advisory {
+// ruledOutFor reports a placement whose area ruled out p's root or
+// cause root: a check spoke against it, such as the edit it blames
+// being undone while the failure goes on. That is evidence the rebuilt
+// model holds, not evidence it lacks, and the run before would have
+// moved the failure at its next look just the same.
+func ruledOutFor(p *Incident, where placement) bool {
+	for _, root := range where.ruledOut {
+		if root == p.Root || p.Cause != nil && root == p.Cause.Root {
 			return true
 		}
 	}
 	return false
 }
 
+// liveAt reports a live incident of root.
+func (m *Manager) liveAt(root inventory.EntityID) bool {
+	p := m.lookup(root)
+	return p != nil && p.State != Resolved
+}
+
+// rootStillFails reports a restored incident whose root still fails as
+// it did when it was saved: by a failure of its own, or, for a root saved
+// without one, by a failure of its workload (the crash of a pod of a
+// Deployment). A root that never failed by itself (a deleted binding, a
+// missing secret) shows no recovery, so it holds as long as the incident.
+// During the restore grace the root's failure may not be back yet. Once
+// the root recovered, nothing ties the failures saved with it to it.
+func (m *Manager) rootStillFails(now time.Time, p *Incident) bool {
+	if m.inGrace(p, now) ||
+		(len(p.rootReasons) == 0 && !m.savedFailingRoot(p)) {
+		return true
+	}
+	for _, f := range p.Members {
+		if !f.Advisory && m.failsAsRoot(p, f) {
+			return true
+		}
+	}
+	return false
+}
+
+// savedFailingRoot reports a root saved without a failure of its own
+// whose workload failed among the members p was saved with.
+func (m *Manager) savedFailingRoot(p *Incident) bool {
+	for _, saved := range p.formerMembers {
+		if saved == p.Root || sameChain(m.model, saved, p.Root) {
+			return true
+		}
+	}
+	return false
+}
+
+// failsAsRoot reports a member whose failure is the failure of p's root:
+// one of the root's own, or, for a root saved without one, any failure
+// of the root or of its workload, a symptom too.
+func (m *Manager) failsAsRoot(p *Incident, s detection.Finding) bool {
+	if len(p.rootReasons) > 0 {
+		return s.Entity == p.Root && !s.Symptom
+	}
+	return s.Entity == p.Root || sameChain(m.model, s.Entity, p.Root)
+}
+
 // changedSinceSaved reports a change to p's root or cause root after
-// the last event p was saved with.
+// the last event p was saved with, or after the restored clocks were
+// saved if that is later: the run before saw a change made until then
+// and kept p as it was, so it is no news of this run.
 func (m *Manager) changedSinceSaved(p *Incident) bool {
 	since, ok := m.rejoin.savedAt[p.ID]
 	if !ok {
 		return true
+	}
+	if m.startsSaved.After(since) {
+		since = m.startsSaved
 	}
 	roots := []inventory.EntityID{p.Root}
 	if p.Cause != nil && p.Cause.Root != p.Root {

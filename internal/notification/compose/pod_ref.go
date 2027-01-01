@@ -69,13 +69,12 @@ func (r podRef) logs() string {
 	return target + " -c " + quote(r.container)
 }
 
-// describe is the "kubectl describe" target: every pod named after the
-// controller ("pods service-a-", kubectl matches the name prefix), so the
-// replacement pod is described too, or the one pod by name.
+// describe is the "kubectl describe" target: the failing pod by its
+// name. A name prefix ("pods service-a-") reads as a cut name and also
+// matches the pods of a sibling named like it ("service-a-api-…"); a
+// failing pod stays until it is fixed, and the dashboard drops the step
+// once the pod is gone.
 func (r podRef) describe() string {
-	if r.owned() {
-		return "pods " + quote(r.owner.Name+"-")
-	}
 	return "pod " + quote(r.pod)
 }
 

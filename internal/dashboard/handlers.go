@@ -197,6 +197,7 @@ func (s *Server) statusHandler(w http.ResponseWriter, r *http.Request) {
 		LastScanLate:       !last.IsZero() && s.now.Now().Sub(last) > scanLate,
 		KwatchNamespace:    s.opts.Self.Namespace,
 		KwatchDeployment:   s.opts.Self.Deployment,
+		KwatchKind:         s.opts.Self.Kind,
 		WatchedNamespaces:  watched(s.opts.Scope.Watched),
 		ExcludedNamespaces: s.opts.Scope.Excluded,
 		PerChannelHealth:   health,

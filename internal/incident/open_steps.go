@@ -179,7 +179,7 @@ func (m *Manager) materialStep(p *Incident, now time.Time) (Decision, bool) {
 		// of the restore grace (restore_reasons.go).
 		return Decision{}, true
 	}
-	if draining(p) && wasAnnounced(p) {
+	if draining(p) && wasAnnounced(p) || p.causes.said.repeats(p) {
 		p.Digest = fingerprint(p)
 		return Decision{}, true
 	}

@@ -1,0 +1,10 @@
+{
+  "name": "node-container-gc-failed-beside-pull-unauthorized",
+  "description": "A node reports a failed garbage collection while a pod on it cannot pull its image for a reason that is not disk space.",
+  "root": "deployment/shop/service-a",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}

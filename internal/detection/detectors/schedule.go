@@ -67,13 +67,16 @@ func scheduleFindings(
 	if found, ok := scheduleProblemFinding(e); ok {
 		return []detection.Finding{found}
 	}
-	next := timestamp(e, kube.AttrNextRun)
 	if e.ID.Kind != kube.KindCronJob {
 		return nil
 	}
 	if found, ok := missedRuns(ctx, e); ok {
 		return []detection.Finding{found}
 	}
+	// When the controller's zone is unclear, the run is due no later
+	// than the latest time it can be due; it is late only after that.
+	next := latest(timestamp(e, kube.AttrNextRun),
+		timestamp(e, kube.AttrNextRunLatest))
 	if next.IsZero() {
 		return nil
 	}
@@ -95,8 +98,21 @@ func scheduleFindings(
 		Reason: reasons.CronJobNotScheduled, Severity: detection.Warning,
 		Since: next,
 		Summary: "Scheduled run did not start (due " +
-			format.Duration(ctx.Now.Sub(next)) + " ago)",
+			dueAgo(e, ctx.Now.Sub(next)) + ")",
 	}}
+}
+
+// dueAgo says how long ago a run that did not start was due. When the
+// controller's zone is unclear, the run was due by the latest time a
+// zone that fits starts it, or earlier, so the time is the least it
+// can be.
+func dueAgo(e inventory.Entity, late time.Duration) string {
+	ago := format.Duration(late) + " ago"
+	if timestamp(e, kube.AttrNextRunLatest).After(
+		timestamp(e, kube.AttrNextRun)) {
+		return "at least " + ago
+	}
+	return ago
 }
 
 // scheduleProblemSummaries explains each problem the inventory records.

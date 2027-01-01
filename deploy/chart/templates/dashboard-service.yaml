@@ -16,7 +16,11 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    {{- include "kwatch.podSelector" . | trim | nindent 6 }}
+    {{- include "kwatch.selectorLabels" . | nindent 4 }}
+    {{- if (default dict $dash.service).leaderOnly }}
+    # Only the pod that leads; the label is kwatch's own.
+    kwatch.dev/role: leader
+    {{- end }}
   ports:
     - name: dashboard
       port: {{ $dash.port | default 8061 }}

@@ -30,7 +30,8 @@ func staleOnReturn(t *testing.T, n int) []Decision {
 			seen++
 		}
 		if seen == n {
-			p.Digest = "stale"
+			// What the thread was last told differs from now.
+			p.Digest, p.causes.said.digest = "stale", "stale"
 		}
 		r.m.mu.Unlock()
 		r.raise(now, serviceA)

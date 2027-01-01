@@ -63,13 +63,14 @@ func TestScenarioRestartPersistence(t *testing.T) {
 	})
 }
 
-// TestScenarioLeaseHandover deletes the only Pod. The replacement must
-// acquire the Lease, become available, and keep detecting new incidents.
+// TestScenarioLeaseHandover deletes the only Pod. The replacement, which
+// keeps the name kwatch-0, must acquire the Lease, become available, and
+// keep detecting new incidents.
 func TestScenarioLeaseHandover(t *testing.T) {
 	inNamespaceAlone(t, "lifecycle.lease-handover", func(s *Scenario) {
 		oldHolder, newHolder := s.DeleteLeader()
-		if newHolder == oldHolder {
-			t.Fatalf("Lease holder did not change from %q", oldHolder)
+		if newHolder.UID == oldHolder.UID {
+			t.Fatalf("Lease stayed with the deleted Pod %s", oldHolder.Name)
 		}
 		s.ExpectKwatchAvailable()
 

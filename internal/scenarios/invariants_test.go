@@ -21,6 +21,7 @@ import (
 //	I3  nothing failing in the incident is described as fine
 //	I4  no prediction words (the scanner of no_prediction_test.go)
 //	I5  counts and times in the text match the structured fields
+//	I6  no sentence said twice in one message
 //
 // Violations are bug candidates. Known ones are listed in
 // testdata/message-invariants-known.txt (see
@@ -45,6 +46,7 @@ type invViolation struct {
 var invChecks = []func(invMsg) []invViolation{
 	checkContradictions, checkSeverity, checkCauseBacked,
 	checkFailingNotFine, checkNoPrediction, checkCountsAndTimes,
+	checkRepeatedSentence,
 }
 
 // checkInvariants runs every invariant over one message.

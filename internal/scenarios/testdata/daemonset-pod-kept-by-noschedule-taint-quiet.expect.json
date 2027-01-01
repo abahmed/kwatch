@@ -1,0 +1,7 @@
+{
+  "name": "daemonset-pod-kept-by-noschedule-taint-quiet",
+  "description": "A node gets a NoSchedule taint the DaemonSet does not tolerate; its status counts the node as misscheduled while the controller keeps the pod.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "1h0m0s"
+}

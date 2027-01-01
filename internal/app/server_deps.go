@@ -74,6 +74,8 @@ type serverDeps struct {
 	// replicas keeps this pod's copy of the primary's state while it
 	// waits, and serves its own while it leads; nil without standbys.
 	replicas *replicas
+	// own is kwatch's own workload, read from its pod (own_workload.go).
+	own ownWorkload
 
 	// releaseLease is set after a graceful active session so shutdown can
 	// hand over the Lease once delivery has drained.

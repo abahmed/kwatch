@@ -2,6 +2,7 @@ package incident
 
 import (
 	"strings"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -19,14 +20,18 @@ import (
 // stuck recovered when it finished, and a node has its own removal
 // wording.
 
-// noteLeaving records how failing member s left p: a recovery here,
-// unless its object still fails, and the deletion that took it.
+// noteLeaving records how failing member s left p now: a recovery here,
+// unless its object still fails, when it ended, and the deletion that
+// took it.
 func (m *Manager) noteLeaving(
-	p *Incident, s detection.Finding, stillFailing bool,
+	now time.Time, p *Incident, s detection.Finding, stillFailing bool,
 ) {
 	if !s.Advisory && !stillFailing {
-		p.recoveredHere = true
+		p.recoveredHere, p.Moved.recovered = true, true
 	}
+	p.noteEnded(now, s, !stillFailing)
+	// Reworded or recovered, it did not move: the tier it gave holds.
+	p.left.recovered = p.left.recovered || !s.Advisory
 	m.noteGoneFailing(p, s, stillFailing)
 }
 

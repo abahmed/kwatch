@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
@@ -15,6 +16,32 @@ const weightMemory = 0.65
 // memoryAdvice is the step that goes with a kill whose use is known.
 const memoryAdvice = "Raise the memory limit above the observed peak, " +
 	"or find what uses the memory"
+
+// memoryBetweenAdvice is the step when the observed peak stayed below
+// the limit: the kill came from use that no reading caught.
+const memoryBetweenAdvice = "Memory reached the %s limit between " +
+	"samples; find what spikes memory or raise the limit"
+
+// memoryUnknownAdvice is the step that points at no peak.
+const memoryUnknownAdvice = "Find what spikes memory, or raise the " +
+	"memory limit"
+
+// memoryStepText words the step so that it never points at a peak below
+// the limit that was hit.
+func memoryStepText(m detection.Finding) string {
+	limit := evidence(m, detection.EvidenceMemoryLimit)
+	peak := mebibytes(evidence(m, detection.EvidenceMemoryPeak))
+	if peak <= 0 {
+		return memoryUnknownAdvice
+	}
+	if peak >= mebibytes(limit) {
+		return memoryAdvice
+	}
+	if evidence(m, detection.EvidenceOOMKind) != "its own memory limit" {
+		return memoryUnknownAdvice
+	}
+	return fmt.Sprintf(memoryBetweenAdvice, limit)
+}
 
 // memorySentences say what an OOM-killed container used, from the
 // memory history its finding carries. They describe the past only, and
@@ -82,7 +109,7 @@ func memorySteps(s detection.Finding) []notification.Step {
 			evidence(s, detection.EvidenceKilledAfter) == "") {
 		return nil
 	}
-	return []notification.Step{{Text: memoryAdvice}}
+	return []notification.Step{{Text: memoryStepText(s)}}
 }
 
 // runsSentence words where the last runs ended: "3 runs, each near

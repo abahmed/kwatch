@@ -22,15 +22,48 @@ func (v *view) serviceNamed(
 	if service, ok := v.serviceAtAddress(m[1], port, pod); ok {
 		return clusterCall{service: service, port: port}, true
 	}
-	service, ok := clusterServiceID(m[1], pod)
+	service, ok := v.calledServiceID(m[1], pod)
 	if !ok {
 		return clusterCall{}, false
 	}
-	v.gate(pod, service)
 	if !v.s.Model.Exists(service) {
 		return v.shortNamed(m[1], pod)
 	}
 	return clusterCall{service: service, port: port}, true
+}
+
+// calledServiceID resolves a host a pod's text names to the Service it
+// reaches (clusterServiceID), or, when no such Service exists, to the
+// one that governs a pod of that stable name. The Service gates the pod.
+func (v *view) calledServiceID(
+	host string, pod inventory.EntityID,
+) (inventory.EntityID, bool) {
+	service, ok := clusterServiceID(host, pod)
+	if ok {
+		v.gate(pod, service)
+		if v.s.Model.Exists(service) {
+			return service, true
+		}
+	}
+	if governing, found := v.governingService(host, pod); found {
+		return governing, true
+	}
+	return service, ok
+}
+
+// governingService is the existing Service that a pod's stable name
+// falls under: from namespace shop, "redis-1-0.redis" and
+// "redis-1-0.redis.shop" are a pod of the headless Service shop/redis.
+func (v *view) governingService(
+	host string, from inventory.EntityID,
+) (inventory.EntityID, bool) {
+	ns, name, ok := kube.PodServiceName(host, from.Namespace)
+	if !ok {
+		return inventory.EntityID{}, false
+	}
+	service := inventory.CoreID(kube.KindService, ns, name)
+	v.gate(from, service)
+	return service, v.s.Model.Exists(service)
 }
 
 // shortNamed is the Service of another namespace a log calls by its bare

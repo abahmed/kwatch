@@ -101,9 +101,9 @@ func TestHeldRepeatKeepsPageReminder(t *testing.T) {
 	r.raise(at(raiseAt), nodeDown())
 	tickEvery(r, raiseAt, raiseAt+DefaultSettle+time.Minute)
 	start := r.only().Announced
-	wantAction(t, r.tick(start.Add(DefaultPageSettle+DefaultHold)), Update,
-		ReasonMaterialChange)
-	wantAction(t, r.tick(start.Add(PageRemindAfter)), Update, ReasonReminder)
+	paged := start.Add(DefaultPageSettle + DefaultHold)
+	wantAction(t, r.tick(paged), Update, ReasonMaterialChange)
+	wantAction(t, r.tick(paged.Add(PageRemindAfter)), Update, ReasonReminder)
 }
 
 // replicaRig wires four pods of one deployment and returns a function

@@ -256,8 +256,10 @@ entry point and each silent when it has nothing:
   answer to a container start (an image that runs as root under
   `runAsNonRoot`, a missing ConfigMap or image) is read the same way. A line with upstream words (refused, timeout, tls,
   auth, a remote address) is not read this way, a unit that disagrees with
-  the others cancels it, and an upstream change or rollout still wins. The
-  invalid-setting class is not read while Secrets or ConfigMaps are unreadable.
+  the others cancels it, and an upstream change or rollout still wins. A
+  warning or info line is not read, and a setup line explains only a run
+  that stopped within five minutes of its start. The invalid-setting class
+  is not read while Secrets or ConfigMaps are unreadable.
 - **A dependency's load.** A metrics backend can add evidence about the
   workload behind a Service that failing pods call (`MetricEvidence`, read
   by the `metrics` scorer and the `called-service-backends-saturated` row).
@@ -285,7 +287,7 @@ new failures.
 `internal/release` keeps a verdict for every rollout of a Deployment,
 StatefulSet or DaemonSet. A release is a change of the pod template in
 the change journal (`inventory.Change`); a replica, pause or label change
-is none, kwatch's own Deployment is left out, and only watched namespaces
+is none, kwatch's own workload is left out, and only watched namespaces
 count. Every 15 seconds the dashboard's runner (`dashboard.RunReleases`)
 reads the journal, each workload's rollout status (updated, ready and
 available replicas, the observed generation, the Deployment's
@@ -387,21 +389,22 @@ one bucket per data class:
 | Bucket | Holds | Kept |
 | --- | --- | --- |
 | `incidents` | The latest record per incident ID | Resolved ones for 7 days |
-| `changes` | Full change records (actor, fields, revision, times) of workloads, config, services, policy and nodes, in one time-ordered stream | 7 days, at most 8 MiB; the last 24 hours reload at start |
+| `changes` | Full change records (actor, fields, revision, times) of workloads, config, services, policy and nodes, in one time-ordered stream | 7 days, at most 32 MiB (about 30 hours at 15,000 pods); the last 24 hours reload at start |
 | `baselines` | Rolling per-workload statistics over 7 days: restarts, readiness, memory, Warning events | Dropped 7 days after the workload is gone |
-| `evidence` | Log excerpts and termination messages | 30 days, at most 128 MiB |
-| `timeline` | Health transitions, changes, events, decisions | 7 days, at most 32 MiB (about 100,000 entries): whichever limit is reached first, so a busy cluster keeps less than 7 days. The objects of open incidents are held: the cap evicts other objects' entries first, then thins the middle of a held object (an old stretch keeps one entry per hour), and keeps its first 8 and newest 32 entries and its decision times to the end; those decision times also outlive the 7 days while the incident is open |
+| `evidence` | Nothing writes it: an incident's log excerpts and termination messages are part of its incident record | Empty; `state.retention.evidence` changes nothing |
+| `timeline` | Health transitions, changes, events, decisions | 7 days, at most 32 MiB: whichever limit is reached first, so a busy cluster keeps less than 7 days (about 2 hours at 15,000 pods). The objects of open incidents are held: the cap evicts other objects' entries first, then thins the middle of a held object (an old stretch keeps one entry per hour), and keeps its first 8 and newest 32 entries and its decision times to the end; those decision times also outlive the 7 days while the incident is open |
 | `fingerprints` | Last seen digest per object | No expiry |
 | `state` | Cluster identity, version, startup markers (with the pending digest and what digests listed in full today), each workload's last healthy time and the revisions it was seen serving, the flight recorder's pseudonym salt, and the 7-day counts behind the cause self-check and the unexplained list in `/status` | No expiry; a healthy time lasts 7 days, a served revision 30 days (5 per workload, dropped when the workload is deleted); the counts hold 7 days |
-| `flight` | The flight recorder: sanitized, compressed batches of what the sources observed (names hashed; log error lines, event and condition messages kept scrubbed unless `KWATCH_FLIGHT_TEXT=false`), exported with `kwatch replay-export` | 48 hours, at most 64 MiB |
+| `flight` | The flight recorder: sanitized, compressed batches of what the sources observed (names hashed; log error lines, event and condition messages kept scrubbed unless `KWATCH_FLIGHT_TEXT=false`), exported with `kwatch replay-export` | 48 hours, at most 64 MiB (about 12 hours at 15,000 pods) |
 | `threads` | Provider thread IDs, so updates stay in one conversation | No expiry |
 | `outbox` | Delivery jobs not yet accepted by a provider | Until accepted; at most 2048 jobs, none older than 24 hours |
 | `trails` | Per incident, what became of its messages at each provider (the dashboard's "Who was told"). Written only while the dashboard runs (`dashboard.enabled`) | The 512 incidents told most recently, 16 attempts each (the newest, plus the first one a channel accepted); a trail whose incident record is gone is deleted at the next start |
 | `usage` | Per container, its memory and CPU history of the last 24 hours (for the dashboard) | 24 hours after the container's last reading; the writer bounds the entry count |
 
 A compactor off the decision loop enforces retention and a total size cap of
-512 MiB of logical data (keys and values), of which evidence may use 128 MiB,
-the timeline 32 MiB, the changes 8 MiB and the flight recording 64 MiB. When
+512 MiB of logical data (keys and values), of which the timeline may use
+32 MiB, the changes 32 MiB and the flight recording 64 MiB; `state.maxSizeMiB`
+sets the total, and those three caps follow it in proportion. When
 most of the file is free pages, the compactor rewrites the file while running
 (a copy of the live data renamed over the original; writes wait about a
 second), so the file follows its content down.
@@ -448,54 +451,69 @@ on its own port (off by default); see [Dashboard](./dashboard.md).
 | --- | --- |
 | `/healthz` | Liveness: the process is alive; on the leader it fails after 5 minutes without pipeline loop progress. |
 | `/readyz` | Monitoring readiness: this pod holds the Lease, claimed the state file, finished the initial list of every required source, and delivery is running. |
-| `/availabilityz` | The pod takes part in the application lifecycle; used by Deployment rollouts. Not monitoring readiness. |
+| `/availabilityz` | The readiness probe: the leader once it holds the Lease, a standby only while its copy is caught up with the leader (in sync within the last 30 seconds). Rolling updates and drains wait for it. Not monitoring readiness. |
 | `/health` | Optional component state and safe reason codes (unwatched kinds, a failed reset, missing permissions). |
 | `/status` | Read-only "what is wrong right now": incidents, control plane, upgrade readiness, zones, coverage gaps, the per-rule cause self-check and what kwatch could not explain. Text, or JSON with `?format=json`. |
 | `/metrics` | Prometheus metrics with bounded labels. |
 
-## One replica and a state lock
+## One StatefulSet: a leader and standbys
 
-kwatch runs as one replica with the `Recreate` strategy. The state volume is
-a PVC. A Kubernetes Lease is only a lock: it guards the state volume during
-a rollout or a node move. The state file is fenced by its own epoch counter,
-which only the state lock holder claims. The application supervisor starts
-the components when the pod holds the state lock and stops them when it is
-lost. A required component that fails or stalls removes readiness and the pod
-restarts. By default there is no second replica and no failover: if the pod or its
-node fails, Kubernetes restarts it and kwatch resumes from the volume. The
-lock is still needed with one replica, because an old pod on a node cut off
-from the network can run beside its replacement for a while; see
-[Production operations](./production-operations.md#operating-model).
+kwatch runs as one StatefulSet. Each pod has its own claim
+(`data-<name>-0`, `data-<name>-1`, ...), and `replicas` is the only count:
+one replica is a leader alone.
 
-## Standby replicas
-
-`standby.replicas` in the chart adds standbys beside the first pod: a
-StatefulSet, each pod with its own volume.
-
-- **One pod decides.** The Lease holder, the primary, watches the cluster,
-  decides and sends. A standby reads only the Lease from the API server.
-- **What is copied.** Every write to the primary's state file is numbered and
-  sent to the standbys as it was made: puts, deletes and sequences, never
-  decisions to repeat. A new standby first gets the whole file and a checksum.
-- **Who takes over.** The Lease carries the primary's address and its term. A
-  standby that has everything may take a free Lease at once. One that lacks
-  the newest changes leaves it to a better one for a minute, and one that has
-  nothing for ten, then leads and logs what may be missing. A new primary's
-  term is above every earlier one, and changes of an older term are refused.
-- **Before a send.** The outbox record is on the primary's disk and on one
+- **One pod decides.** The pod that holds the Lease, the leader, watches
+  the cluster, decides and sends. The application supervisor starts the
+  components when the pod holds the Lease and stops them when it is lost.
+  A required component that fails or stalls removes readiness and the pod
+  restarts. A standby watches nothing: it reads the Lease every few
+  seconds and little else.
+- **The state is fenced.** Only the Lease holder claims the state file,
+  with an epoch counter kept in the file itself, so a process that lost
+  the Lease cannot overwrite newer state. The Lease is needed even with one
+  replica, because an old pod on a node cut off from the network can run
+  beside its replacement for a while; see
+  [Production operations](./production-operations.md#operating-model).
+- **What is copied.** Every write to the leader's state file is numbered
+  and sent to the standbys as it was made: puts, deletes and sequences,
+  never decisions to repeat. A new standby first gets the whole file and a
+  checksum.
+- **Who takes over.** The Lease carries the leader's address and its term.
+  A standby that has everything may take a free Lease at once; one on an
+  older revision of the StatefulSet leaves it for 15 seconds to one on the
+  newest, so a rolling update moves the lead fewer times. One that lacks
+  the newest changes leaves it to a better one for a minute, and one that
+  has nothing for ten, then leads and logs what may be missing. A pod
+  alone (no standby should run and no other kwatch pod exists) takes at
+  once a Lease that a replica held before. A new leader's term is above
+  every earlier one, and changes of an older term are refused.
+- **Ready means caught up.** The readiness probe, `/availabilityz`, passes
+  for the leader once it holds the Lease and for a standby only while its
+  copy is in sync, so a rolling update or a drain moves on only when a
+  copy can take over.
+- **Before a send.** The outbox record is on the leader's disk and on one
   standby's, or a second has passed; `kwatch_delivery_unconfirmed_total`
   counts the latter. Delivery stays at least once.
-- **A planned stop.** The primary leaves once a standby has everything. A
-  stopping standby stays if nobody leads, takes over, and leaves when a new
-  pod has caught up. `standby.handoverSeconds` bounds the wait.
-- **A pod that comes back** follows the new primary and takes its state.
+- **A planned stop.** The leader leaves once a standby has everything; a
+  leader alone does not wait. A stopping standby stays if nobody leads,
+  takes over, and leaves when a new pod has caught up.
+  `replica.handoverSeconds` bounds the wait.
+- **A pod that comes back** follows the new leader and takes its state.
   Changes it had not passed on before it failed are dropped. There is no
   automatic switch back.
+- **The leader looks after the others.** It keeps the label
+  `kwatch.dev/role` (`leader` or `standby`) on the pods, replaces the claim
+  of a standby stuck on a volume it cannot attach, and, when turned on,
+  force-deletes a standby stuck on a failed node. It warns when two or more
+  replicas all run in one zone. These duties only inform or repair
+  standbys: a refused write degrades health and changes no role.
 - **The dashboard and the Alertmanager receiver** answer on every pod: a
-  standby passes requests on to the primary with the client's address.
+  standby passes requests on to the leader with the client's address.
 
 The pods talk over one port with mutual TLS. Each makes its own certificate
-from a private CA in the `kwatch-replica-ca` Secret.
+from a private CA in the `kwatch-replica-ca` Secret. If that Secret cannot
+be used while no standby should run, the pod runs alone and reports
+`replica_ca_unavailable`.
 
 ## Delivery guarantee
 

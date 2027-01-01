@@ -43,6 +43,14 @@ sanitize_bin=""
 metrics_manifest=""
 kubeconfig_file=""
 kwatch_manifest=""
+# The workload that runs Kwatch: a StatefulSet since v2.1, a Deployment in
+# an older candidate (compare mode). Set from the candidate manifest below.
+kwatch_workload=statefulset
+previous_root=""
+previous_worktree=""
+previous_dir=""
+previous_pid=""
+previous_image=""
 cluster_created=false
 kind_pid=""
 warm_pid=""
@@ -148,10 +156,10 @@ EOF
 	kubectl get nodes -o yaml 2>&1 | sanitize_to "$ARTIFACTS/nodes.yaml" || true
 	kubectl get leases -A -o yaml 2>&1 | \
 		sanitize_to "$ARTIFACTS/leases.yaml" || true
-	kubectl -n kwatch get deployment,serviceaccount,role,rolebinding \
+	kubectl -n kwatch get sts,deploy,pvc,serviceaccount,role,rolebinding \
 		-o yaml 2>&1 | sanitize_to "$ARTIFACTS/kwatch-resources.yaml" || true
-	kubectl -n kwatch get deployment kwatch -o yaml 2>&1 | \
-		sanitize_to "$ARTIFACTS/kwatch-deployment.yaml" || true
+	kubectl -n kwatch get "$kwatch_workload" kwatch -o yaml 2>&1 | \
+		sanitize_to "$ARTIFACTS/kwatch-$kwatch_workload.yaml" || true
 	kubectl -n kwatch get configmaps -o yaml 2>&1 | \
 		sanitize_to "$ARTIFACTS/kwatch-configmaps.yaml" || true
 	for pod in $(kubectl -n kwatch get pods -l app=kwatch \
@@ -162,7 +170,8 @@ EOF
 		kubectl -n kwatch logs "$pod" --previous 2>&1 | \
 			sanitize_to "$ARTIFACTS/kwatch-${pod}-previous.log" || true
 	done
-	for resource in deployment serviceaccount role rolebinding; do
+	for resource in statefulset deployment persistentvolumeclaim \
+		serviceaccount role rolebinding; do
 		kubectl -n kwatch describe "$resource" 2>&1 | \
 			sanitize_to "$ARTIFACTS/kwatch-${resource}.describe" || true
 	done
@@ -283,7 +292,8 @@ cleanup() {
 	if [ -n "$kind_pid" ]; then
 		wait "$kind_pid" >/dev/null 2>&1 || true
 	fi
-	for background in $warm_pid $metrics_pid $images_pid $sampler_pid; do
+	for background in $warm_pid $metrics_pid $images_pid $sampler_pid \
+		$previous_pid; do
 		kill "$background" >/dev/null 2>&1 || true
 	done
 	collect_diagnostics
@@ -305,7 +315,93 @@ cleanup() {
 	if [ -n "$kwatch_manifest" ]; then
 		rm -f "$kwatch_manifest"
 	fi
+	if [ -n "$previous_dir" ]; then
+		rm -rf "$previous_dir"
+	fi
+	if [ -n "$previous_worktree" ]; then
+		git worktree remove --force "$previous_worktree" >/dev/null 2>&1 ||
+			true
+	fi
 	exit "$status"
+}
+
+# previous_checkout sets previous_root to the v2.0 release the migration
+# scenarios start from: KWATCH_V2_ROOT, a checkout of it, or KWATCH_V2_REF,
+# its tag, checked out here in a worktree that cleanup removes. Without
+# either previous_root stays empty and those scenarios skip.
+previous_checkout() {
+	if [ -n "${KWATCH_V2_ROOT:-}" ]; then
+		previous_root=$KWATCH_V2_ROOT
+		return
+	fi
+	if [ -z "${KWATCH_V2_REF:-}" ]; then
+		return
+	fi
+	# Only a release tag, so the value can never become a git option.
+	if ! printf '%s\n' "$KWATCH_V2_REF" |
+		grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+'; then
+		echo "KWATCH_V2_REF is not a release tag: $KWATCH_V2_REF" >&2
+		exit 2
+	fi
+	previous_sha=$(git rev-parse --verify --quiet \
+		"refs/tags/$KWATCH_V2_REF^{commit}" 2>/dev/null || true)
+	if [ -z "$previous_sha" ]; then
+		git fetch --depth=1 -- origin "refs/tags/$KWATCH_V2_REF"
+		previous_sha=$(git rev-parse 'FETCH_HEAD^{commit}')
+	fi
+	previous_worktree=$(mktemp -d "${TMPDIR:-/tmp}/kwatch-v2.XXXXXX")
+	rmdir "$previous_worktree"
+	git worktree add --detach "$previous_worktree" "$previous_sha" \
+		>/dev/null
+	previous_root=$previous_worktree
+}
+
+# previous_image_start checks the v2.0 checkout and starts building its
+# licensetest image in the background, unless KWATCH_V2_IMAGE names one
+# that is already in Docker.
+previous_image_start() {
+	for required_file in Dockerfile deploy/deploy.yaml deploy/standby.yaml \
+		deploy/standby-patch.yaml; do
+		if [ ! -f "$previous_root/$required_file" ]; then
+			echo "the v2.0 checkout is missing $required_file" >&2
+			exit 2
+		fi
+	done
+	previous_image=${KWATCH_V2_IMAGE:-kwatch:e2e-v2-${source_sha}}
+	if docker image inspect "$previous_image" >/dev/null 2>&1; then
+		return
+	fi
+	docker build --load --tag "$previous_image" \
+		--build-arg GO_BUILD_TAGS=licensetest \
+		--build-arg RELEASE_VERSION=e2e \
+		--build-arg GIT_COMMIT="${previous_sha:-unknown}" \
+		--build-arg BUILD_DATE="$BUILD_DATE" "$previous_root" &
+	previous_pid=$!
+	built_images="$built_images $previous_image"
+}
+
+# previous_manifests_write loads the v2.0 image into Kind and writes the
+# v2.0 manifests with that image to previous_dir, outside $ARTIFACTS
+# because deploy.yaml holds data-less Secrets.
+previous_manifests_write() {
+	if [ -n "$previous_pid" ]; then
+		wait "$previous_pid"
+		previous_pid=""
+	fi
+	kind load docker-image "$previous_image" --name "$KIND_CLUSTER_NAME"
+	previous_dir=$(mktemp -d)
+	previous_expr="s#^\([[:space:]]*image:\) ghcr.io/abahmed/kwatch:.*#\1"
+	previous_expr="$previous_expr $previous_image#"
+	for file in deploy.yaml standby.yaml standby-patch.yaml; do
+		sed -e "$previous_expr" -e "$pull_expr" \
+			"$previous_root/deploy/$file" >"$previous_dir/$file"
+	done
+	for file in deploy.yaml standby.yaml; do
+		if ! grep -q "image: $previous_image\$" "$previous_dir/$file"; then
+			echo "failed to substitute the v2.0 image into $file" >&2
+			exit 1
+		fi
+	done
 }
 
 # Validate the selection before any image or cluster work.
@@ -383,6 +479,9 @@ for required_file in Dockerfile deploy/crd.yaml deploy/deploy.yaml; do
 		exit 2
 	fi
 done
+if ! grep -q '^kind: StatefulSet$' "$candidate_root/deploy/deploy.yaml"; then
+	kwatch_workload=deployment
+fi
 receiver_image="kwatch-e2e-receiver:${source_sha}"
 workload_image="kwatch-e2e-workload:${source_sha}"
 receiver_host="kwatch-e2e-receiver.kwatch-e2e-system.svc.cluster.local"
@@ -391,6 +490,13 @@ default_kwatch_image=false
 if [ "$KWATCH_IMAGE" = kwatch:e2e ]; then
 	KWATCH_IMAGE="kwatch:e2e-${source_sha}"
 	default_kwatch_image=true
+fi
+
+if [ "$install_only" != true ]; then
+	previous_checkout
+fi
+if [ -n "$previous_root" ]; then
+	previous_image_start
 fi
 
 # KWATCH_PREBUILT_IMAGES=true means an earlier CI job built the images and
@@ -411,7 +517,7 @@ else
 		KWATCH_SOURCE_SHA="$source_sha" BUILD_DATE="$BUILD_DATE" \
 		KWATCH_CANDIDATE_ROOT="$candidate_root" \
 		"$harness_root/scripts/build-e2e-images.sh"
-	built_images="$receiver_image $workload_image"
+	built_images="$built_images $receiver_image $workload_image"
 	if [ "$default_kwatch_image" = true ]; then
 		built_images="$KWATCH_IMAGE $built_images"
 	fi
@@ -462,7 +568,15 @@ kwatch_manifest=$(mktemp)
 image_expr="s#^\([[:space:]]*image:\) ghcr.io/abahmed/kwatch:.*#\1 $KWATCH_IMAGE#"
 pull_expr='s#^\([[:space:]]*imagePullPolicy:\) IfNotPresent#\1 Never#'
 mkdir -p "$ARTIFACTS"
+# The shortened repair thresholds go into the manifest too, so a scenario
+# that applies it again changes nothing.
+env_expr() {
+	printf '/name: %s$/{n;s#value: .*#value: "%s"#;}' "$1" "$2"
+}
 sed -e "$image_expr" -e "$pull_expr" \
+	-e "$(env_expr KWATCH_REPLICA_DISK_REPLACE_AFTER 1m)" \
+	-e "$(env_expr KWATCH_REPLICA_FORCE_DELETE true)" \
+	-e "$(env_expr KWATCH_REPLICA_FORCE_DELETE_AFTER 1m)" \
 	"$candidate_root/deploy/deploy.yaml" >"$kwatch_manifest"
 if ! grep -q "image: $KWATCH_IMAGE\$" "$kwatch_manifest" ||
 	! grep -q 'imagePullPolicy: Never$' "$kwatch_manifest"; then
@@ -470,31 +584,37 @@ if ! grep -q "image: $KWATCH_IMAGE\$" "$kwatch_manifest" ||
 	exit 1
 fi
 kubectl apply -f "$kwatch_manifest"
-# The e2e image is a licensetest build; this makes it watch the cluster
-# without a license key.
-kubectl --namespace kwatch set env deployment/kwatch \
+# The e2e image is a licensetest build; KWATCH_EDITION_OVERRIDE makes it
+# watch the cluster without a license key. The replica repair thresholds are
+# shortened to their minimum, one minute, so the repair scenarios finish in
+# time (repairAfter in test/e2e/scenarios/replica_disk_build_test.go); force
+# delete is off by default and turned on for them.
+kubectl --namespace kwatch set env "$kwatch_workload/kwatch" \
 	KWATCH_EDITION_OVERRIDE=pro \
-	KWATCH_DEBUG_GOROUTINES=true
+	KWATCH_DEBUG_GOROUTINES=true \
+	KWATCH_REPLICA_DISK_REPLACE_AFTER=1m \
+	KWATCH_REPLICA_FORCE_DELETE=true \
+	KWATCH_REPLICA_FORCE_DELETE_AFTER=1m
 # KWATCH_VERBOSITY=4 makes Kwatch log every finding and incident membership
 # change, which explains an incident that does not resolve.
 if [ -n "${KWATCH_VERBOSITY:-}" ]; then
 	args_path=/spec/template/spec/containers/0/args
 	verbosity_patch="[{\"op\":\"add\",\"path\":\"$args_path\","
 	verbosity_patch="$verbosity_patch\"value\":[\"-v=$KWATCH_VERBOSITY\"]}]"
-	kubectl --namespace kwatch patch deployment kwatch --type json \
+	kubectl --namespace kwatch patch "$kwatch_workload" kwatch --type json \
 		-p "$verbosity_patch"
 fi
 sed "s#kwatch-e2e-receiver:e2e#$receiver_image#g" \
 	test/e2e/receiver/deployment.yaml | kubectl apply -f -
-kubectl -n kwatch rollout status deployment/kwatch --timeout=10m
+kubectl -n kwatch rollout status "$kwatch_workload/kwatch" --timeout=10m
 wait "$workload_load_pid"
 kubectl -n kube-system rollout status deployment/metrics-server \
 	--timeout=5m
 kubectl wait --for=condition=Available \
 	apiservice/v1beta1.metrics.k8s.io --timeout=5m
-kubectl -n kwatch annotate deployment/kwatch \
+kubectl -n kwatch annotate "$kwatch_workload/kwatch" \
 		"kwatch.e2e/source-sha=$source_sha" --overwrite
-actual_image=$(kubectl -n kwatch get deployment/kwatch \
+actual_image=$(kubectl -n kwatch get "$kwatch_workload/kwatch" \
 		-o jsonpath='{.spec.template.spec.containers[?(@.name=="kwatch")].image}')
 if [ "$actual_image" != "$KWATCH_IMAGE" ]; then
 	echo "Kwatch image mismatch: expected $KWATCH_IMAGE, got $actual_image" >&2
@@ -505,6 +625,13 @@ kubectl -n kwatch-e2e-system rollout status \
 
 if [ "$install_only" = true ]; then
 	cleanup 0
+fi
+if [ -n "$previous_root" ]; then
+	previous_manifests_write
+fi
+legacy_patch="$candidate_root/deploy/legacy-deployment-patch.yaml"
+if [ ! -f "$legacy_patch" ]; then
+	legacy_patch=""
 fi
 
 scenario_regex="${SCENARIO_REGEX:-TestScenario}"
@@ -549,6 +676,10 @@ set +e
 KWATCH_E2E="$KWATCH_E2E" \
 	KWATCH_EXTENDED=true \
 	KWATCH_IMAGE="$KWATCH_IMAGE" \
+	KWATCH_MANIFEST="$kwatch_manifest" \
+	KWATCH_LEGACY_PATCH="$legacy_patch" \
+	KWATCH_V2_IMAGE="$previous_image" \
+	KWATCH_V2_MANIFESTS="$previous_dir" \
 	WORKLOAD_IMAGE="$workload_image" \
 	SCENARIO_TIMEOUT="${SCENARIO_TIMEOUT:-20m}" \
 	SCENARIO_FAMILY="${SCENARIO_FAMILY:-}" \

@@ -1,7 +1,7 @@
 {
   "name": "cold-start-shared-start-error",
   "description": "On new nodes six services fail at start-up in different ways (crash loop, liveness kill, segfault, not ready) with the same first error line.",
-  "root": "failure-signature//stackexchange.redis.redisconnectionexception: it was not possible to connect to",
+  "root": "failure-signature//stackexchange.redis.redisconnectionexception: it was not possible to connect to the redis server(s). error connecting right now.",
   "tier": "notify",
   "maxMessages": 3,
   "mustNotBlame": [

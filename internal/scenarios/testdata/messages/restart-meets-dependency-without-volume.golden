@@ -15,7 +15,7 @@ To read the output of the last crash, run kubectl logs deploy/web -c app -n shop
 | kubectl logs deploy/web -c app -n shop --previous
 | ```
 10:12:00 material change
-🟠 web in shop (prod-eu-1) is now also affecting volume claim redis-data: it is failing: volume cannot be provisioned. It is also affecting redis: it has waited two minutes for a node.
-🟠 web in shop (prod-eu-1) is now also affecting volume claim redis-data: it is failing: volume cannot be provisioned.
-| 🟠 **web** in **shop** (**prod-eu-1**) is now also affecting volume claim redis-data: it is failing: volume cannot be provisioned.
-| It is also affecting redis: it has waited two minutes for a node.
+🟠 web in shop (prod-eu-1) is still affecting volume claim redis-data: it has been waiting for a volume for two minutes now. It is now also affecting redis: it has waited two minutes for a node.
+🟠 web in shop (prod-eu-1) is still affecting volume claim redis-data: it has been waiting for a volume for two minutes now.
+| 🟠 **web** in **shop** (**prod-eu-1**) is still affecting volume claim redis-data: it has been waiting for a volume for two minutes now.
+| It is now also affecting redis: it has waited two minutes for a node.

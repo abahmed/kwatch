@@ -1,20 +1,21 @@
 {{/*
 The pod of every kwatch replica. Call it with root (the chart's context)
-and standby (true for the pods beside the first one), which differ only in
-their volume, a label and one variable.
+and legacy (true for the migration seat, legacy-deployment.yaml: the v2.0
+Deployment kept for one upgrade, which differs in its volume and the two
+v2.0 replica variables).
 */}}
 {{- define "kwatch.pod" -}}
 {{- $root := .root }}
-{{- $standby := .standby }}
+{{- $legacy := .legacy }}
 {{- with .root }}
-{{- $standbys := include "kwatch.standbys" . | int }}
+{{- $replicas := include "kwatch.replicas" . | int }}
 metadata:
   annotations:
     {{- if .Values.configSecretName }}
     {{- /* Roll the pod when the config Secret changes. lookup needs a
     live cluster; an offline render (helm template, Argo CD) hashes only
     the name, so a change to the Secret does not roll the pod. Restart
-    the Deployment after such a change, set a checksum value of your own
+    the StatefulSet after such a change, set a checksum value of your own
     in podAnnotations, or run a reloader. */}}
     {{- $configSecret := lookup "v1" "Secret" .Release.Namespace .Values.configSecretName }}
     {{- if $configSecret }}
@@ -40,25 +41,24 @@ metadata:
     {{- else if $license.key }}
     checksum/license: {{ $license.key | sha256sum }}
     {{- end }}
-    {{- with (include "kwatch.dep" (list . "podAnnotations") | fromYaml) }}
+    {{- $annotations := include "kwatch.dep" (list . "podAnnotations") | fromYaml }}
+    {{- if ge $replicas 2 }}
+    {{- /* With standbys, a node scale-down only moves one pod and the
+    lead hands over: the autoscaler may take the node. */}}
+    {{- $_ := unset $annotations "cluster-autoscaler.kubernetes.io/safe-to-evict" }}
+    {{- end }}
+    {{- with $annotations }}
       {{- toYaml . | nindent 4 }}
     {{- end }}
   labels:
-    {{- include (ternary "kwatch.standbyLabels" "kwatch.selectorLabels" $standby) . | nindent 4 }}
-    {{- if $standbys }}
-    kwatch.dev/replica-of: {{ .Release.Name }}
-    {{- end }}
+    {{- include "kwatch.podLabels" . | nindent 4 }}
     {{- with (include "kwatch.dep" (list . "podLabels") | fromYaml) }}
       {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   restartPolicy: Always
-  {{- if $standbys }}
   # The last part lets a pod that leads stay until another has its state.
   terminationGracePeriodSeconds: {{ add .Values.terminationGracePeriodSeconds (include "kwatch.handoverSeconds" . | int) }}
-  {{- else }}
-  terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
-  {{- end }}
   serviceAccountName:  {{ .Release.Name }}
   automountServiceAccountToken: true
   {{- with include "kwatch.priorityClassName" . }}
@@ -81,10 +81,8 @@ spec:
       ports:
         - name: health
           containerPort: {{ include "kwatch.healthPort" . }}
-        {{- if $standbys }}
         - name: replica
           containerPort: {{ include "kwatch.replicaPort" . }}
-        {{- end }}
         {{- $dash := default dict .Values.dashboard -}}
         {{- if $dash.enabled }}
         - name: dashboard
@@ -136,21 +134,7 @@ spec:
       env:
         - name: CONFIG_FILE
           value: "/config/config.yaml"
-        {{- if $standbys }}
-        # The standbys beside the first pod, and how they reach each other.
-        - name: KWATCH_STANDBYS
-          value: {{ $standbys | quote }}
-        - name: KWATCH_STANDBY
-          value: {{ ternary "true" "false" $standby | quote }}
-        - name: KWATCH_REPLICA_PORT
-          value: {{ include "kwatch.replicaPort" . | quote }}
-        - name: KWATCH_STOP_WAIT_SECONDS
-          value: {{ include "kwatch.handoverSeconds" . | quote }}
-        - name: POD_IP
-          valueFrom:
-            fieldRef:
-              fieldPath: status.podIP
-        {{- end }}
+        {{- include "kwatch.replicaEnv" (dict "root" . "legacy" $legacy) | trim | nindent 8 }}
         - name: POD_NAMESPACE
           valueFrom:
             fieldRef:
@@ -320,6 +304,19 @@ spec:
   tolerations:
     {{- . | nindent 4 }}
   {{- end }}
+  {{- if dig "topologySpread" true (default dict .Values.replica) }}
+  # One pod per node and zone where the cluster has room; never a reason
+  # to stay Pending.
+  topologySpreadConstraints:
+    {{- range list "topology.kubernetes.io/zone" "kubernetes.io/hostname" }}
+    - maxSkew: 1
+      topologyKey: {{ . }}
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          {{- include "kwatch.selectorLabels" $root | nindent 10 }}
+    {{- end }}
+  {{- end }}
   volumes:
     {{- if and (default dict .Values.dashboard).enabled (default dict (default dict (default dict .Values.dashboard).auth).oidc).existingSecret }}
     - name: dashboard-oidc
@@ -384,15 +381,16 @@ spec:
       secret:
         secretName: {{ .Values.dashboard.tls.secretName }}
     {{- end }}
-    {{- if or (not $standby) (include "kwatch.emptyDir" .) }}
+    {{- /* Otherwise each pod has its own claim from the StatefulSet's
+    volumeClaimTemplates. */}}
+    {{- if (include "kwatch.emptyDir" .) }}
     - name: data
-      {{- if (include "kwatch.emptyDir" .) }}
       emptyDir:
         sizeLimit: {{ .Values.persistence.emptyDirSizeLimit | default "2Gi" | quote }}
-      {{- else if not $standby }}
+    {{- else if or $legacy .Values.persistence.existingClaim }}
+    - name: data
       persistentVolumeClaim:
-        claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "kwatch.fullname" .)) }}
-      {{- end }}
+        claimName: {{ ternary (printf "%s-data" (include "kwatch.fullname" .)) .Values.persistence.existingClaim $legacy }}
     {{- end }}
     - name: config-volume
       {{- if .Values.configSecretName }}
@@ -407,5 +405,51 @@ spec:
     {{- with (include "kwatch.depList" (list . "extraVolumes") | fromYamlArray) }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+The variables of replica mode: how the pods find and reach each other,
+the handover time, the role label and the repairs. The migration seat
+also gets the two v2.0 variables, which make it the first pod.
+*/}}
+{{- define "kwatch.replicaEnv" -}}
+{{- $legacy := .legacy }}
+{{- with .root }}
+{{- $replica := default dict .Values.replica }}
+- name: POD_IP
+  valueFrom:
+    fieldRef:
+      fieldPath: status.podIP
+# The ordinal. Kubernetes sets the label from 1.28; before
+# that kwatch reads it from the pod name.
+- name: KWATCH_POD_INDEX
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+- name: KWATCH_POD_REVISION
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.labels['controller-revision-hash']
+- name: KWATCH_REPLICA_PORT
+  value: {{ include "kwatch.replicaPort" . | quote }}
+- name: KWATCH_STOP_WAIT_SECONDS
+  value: {{ include "kwatch.handoverSeconds" . | quote }}
+- name: KWATCH_REPLICA_ROLE_LABEL
+  value: {{ include "kwatch.roleLabel" . | eq "true" | toString | quote }}
+- name: KWATCH_REPLICA_DISK_REPLACE
+  value: {{ include "kwatch.diskReplace" . | eq "true" | toString | quote }}
+- name: KWATCH_REPLICA_DISK_REPLACE_AFTER
+  value: {{ dig "replaceStuckDisks" "after" "10m" $replica | quote }}
+- name: KWATCH_REPLICA_FORCE_DELETE
+  value: {{ include "kwatch.forceDelete" . | eq "true" | toString | quote }}
+- name: KWATCH_REPLICA_FORCE_DELETE_AFTER
+  value: {{ dig "forceDeleteStuck" "after" "5m" $replica | quote }}
+{{- if $legacy }}
+- name: KWATCH_STANDBYS
+  value: {{ max 1 (sub (include "kwatch.replicas" . | int) 1) | quote }}
+- name: KWATCH_STANDBY
+  value: "false"
+{{- end }}
 {{- end }}
 {{- end }}

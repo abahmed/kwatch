@@ -1,0 +1,15 @@
+{
+  "name": "certificate-expired-pods-fail-on-unknown-authority",
+  "description": "Pods run for twenty minutes with a mounted certificate that expired a day ago, then crash on a server certificate signed by an unknown authority.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "unrelated": [
+    "secret/shop/bank-client-tls"
+  ],
+  "mustNotBlame": [
+    "secret/shop/bank-client-tls",
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

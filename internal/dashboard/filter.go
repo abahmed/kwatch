@@ -386,7 +386,7 @@ func searchable(
 	// would let a search tell what a redacted secret contains.
 	h := haystack{item.Title, item.Namespace, item.Workload, item.ID,
 		item.Namespace + " / " + item.Workload,
-		red(causeText(p))}
+		namedText(p, causeText(p), red)}
 	for i, s := range h {
 		h[i] = strings.ToLower(s)
 	}

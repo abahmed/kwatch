@@ -8,27 +8,6 @@ import (
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
-// State flags of an Incident: who sets each, who clears it, what it means.
-// The delivery-facing ones live in Delivery and Pending (flags.go) and
-// change only through their methods.
-//
-//	Delivery.paged        MarkPaged on any own message; ClosePage on a
-//	                      resolve sent to pagers. Alert open at pagers.
-//	Delivery.pageHeld     HoldAtNotify (holdRepeatedPage, reopen); never
-//	                      cleared. A repeated page notifies instead.
-//	Delivery.rolledUp     MarkRolledUp; never cleared. A roll-up carried
-//	                      it, so more failing pods are news.
-//	Delivery.sentTier,
-//	sentGrowth            RecordSent in decide, replaced by the next one:
-//	                      what people were last told.
-//	Delivery.lastMaterial MarkMaterial; spaces material updates.
-//	Pending.reopenedAt    ScheduleReopenUpdate (reopen); ClearReopen
-//	                      (reopenUpdate, resolve). "failing again" is due.
-//	Pending.revised       MarkRevised (cause revision); ClearRevised
-//	                      (revisedStep). Say "cause revised" once.
-//	decided               set by decide, replaced by the next one.
-//	refingerprint (Manager): restored incidents adopting a fingerprint.
-
 // Incident is one root cause and everything it explains.
 type Incident struct {
 	// ID is opaque and never changes, so delivery keeps one conversation
@@ -75,6 +54,15 @@ type Incident struct {
 	Announced       time.Time
 	RecoveringSince time.Time
 	Resolved        time.Time
+	// ClearedAt is when the last failure that left the incident ended:
+	// when it cleared, for one its detector kept through a hold, which
+	// can be well before the incident began recovering (cleared_at.go).
+	// Persisted.
+	ClearedAt time.Time
+	// heldLeft is the held finding that left last and lastEnd the latest
+	// end of another failure that left, for ClearedAt. Not persisted.
+	heldLeft heldLeft
+	lastEnd  time.Time
 	// Cycles records when the incident recovered, for flap detection.
 	Cycles []time.Time
 	// Occurrences records when the incident opened, across resolves, so a
@@ -251,6 +239,9 @@ type Incident struct {
 	// many to list, so every annotation older than it counts as known.
 	ackIgnored []inventory.EntityID
 	ackAll     bool
+	// firstOpened is when the incident first opened, kept when a reopen
+	// moves Opened (ack_stale.go); zero until then.
+	firstOpened time.Time
 	// attemptLate records that the thread already said the incident
 	// still fails FixWatch after Attempt.
 	attemptLate bool
@@ -263,15 +254,19 @@ type Incident struct {
 	// about the incident. When they all went to one place the story
 	// moved there; when they dispersed, the story is over.
 	movedTo []inventory.EntityID
+	// left is how failures left since the tier was reached (tier_left.go).
+	left tierLeft
 	// recoveredHere records that a failure recovered while a member,
 	// not by moving: an untold incident with one settled on its own.
 	recoveredHere bool
 	// formerRoot is the root the incident was moved away from by its
 	// latest cause revision, and rerootedAt is when; see retakeFormer.
-	// pastRoots are every root it left (past_roots.go).
-	formerRoot inventory.EntityID
-	rerootedAt time.Time
-	pastRoots  []inventory.EntityID
+	// pastRoots are every root it left (past_roots.go), and
+	// inheritedRoots those of them it carried from its predecessor.
+	formerRoot     inventory.EntityID
+	rerootedAt     time.Time
+	pastRoots      []inventory.EntityID
+	inheritedRoots []inventory.EntityID
 	// rootReasons are the root's own finding reasons ever seen in this
 	// incident. The fingerprint reads them, so a crash loop whose pods
 	// come up and fall over again, toggling the workload's own
@@ -288,7 +283,7 @@ type Incident struct {
 	// Not persisted: a restart notes each switch once more.
 	causeFlips []causeFlip
 	// toldRootSeen is when the root of the cause told last was last seen
-	// failing (cause_sticky.go). Not persisted.
+	// failing (cause_sticky.go). Persisted.
 	toldRootSeen time.Time
 	// causeWhy is why the cause was replaced last (CauseWhy); not saved.
 	causeWhy   string
@@ -338,6 +333,9 @@ type Incident struct {
 	awaited       []string
 	formerMembers []inventory.EntityID
 	formerKeys    []detection.Key
+	// leftKeys are the formerKeys whose member left in this run with a
+	// recovery note: back again, it is a new member (rejoined).
+	leftKeys map[detection.Key]bool
 	// formerAdvisories are the risks the record was saved with
 	// (restore_advisory.go), kept for the next save until a member is
 	// back.
@@ -380,18 +378,4 @@ type Incident struct {
 	// incident opened, when every member that may interrupt anyone is
 	// that old (see old_problem.go). Zero for a new onset.
 	chronic time.Duration
-}
-
-// criticalRoot reports a root that takes something away from everyone
-// by itself, whatever the severity of the findings it explains.
-func (inc *Incident) criticalRoot() bool {
-	return inc.admissionBlocked || inc.routedMissing
-}
-
-// TrafficLost reports an incident that takes requests away from
-// someone: a Service in its impact, routed to by an Ingress or route,
-// has no ready backends or mostly failing ones. Digest lists put such
-// incidents first.
-func (inc Incident) TrafficLost() bool {
-	return inc.trafficLost
 }

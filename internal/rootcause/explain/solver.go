@@ -58,8 +58,10 @@ func (v *view) rank(cs *candidateSet) []scored {
 		ranked = append(ranked, s)
 		// A shared-factor suspect only says what the failures have in
 		// common. It may lose them to specific causes and not be chosen,
-		// so it must not use up the self row's "nothing upstream".
-		if s.veto == "" && rootcause.AtLeast(s.confidence, ConfidenceFloor) &&
+		// so it must not use up the self row's "nothing upstream". A
+		// cause vetoed as unseen still explains them from upstream.
+		if (s.veto == "" || s.unseen) &&
+			rootcause.AtLeast(s.confidence, ConfidenceFloor) &&
 			!sharedFactorOnly(c) {
 			v.noteExplained(c)
 		}
@@ -94,7 +96,7 @@ func splitViable(
 	for _, s := range ranked {
 		switch {
 		case s.veto != "":
-			rejected[s.c.id] = rejectNote{reason: s.veto}
+			rejected[s.c.id] = rejectNote{reason: s.veto, vetoed: true}
 		case !rootcause.AtLeast(s.confidence, ConfidenceFloor):
 			rejected[s.c.id] = rejectNote{
 				reason: "confidence below the floor"}
@@ -118,12 +120,19 @@ func (v *view) solveArea(
 	}
 	chosen, uncovered := setCover(inArea, viable)
 	isChosen := map[inventory.EntityID]bool{}
+	var unclear []scored
 	for _, s := range chosen {
 		isChosen[s.c.id] = true
+		if v.unclearHelper(s.c, viable) {
+			unclear = append(unclear, s)
+			continue
+		}
 		area.Causes = append(area.Causes, v.causeOf(s))
 	}
-	area.Unexplained = uncovered
-	area.Held = v.heldCauses(uncovered, area.Causes, ranked)
+	held := v.holdUnclear(unclear, area.Causes, inArea, rejected)
+	area.Unexplained = withHeld(uncovered, held)
+	area.Held = append(v.heldCauses(uncovered, area.Causes, ranked),
+		held...)
 	for _, s := range viable {
 		if !isChosen[s.c.id] && touches(s, inArea) &&
 			len(area.Alternatives) < MaxAlternatives {
@@ -131,21 +140,32 @@ func (v *view) solveArea(
 		}
 	}
 	area.Trace = v.traceOf(ranked, inArea, rejected, isChosen)
-	area.Unverified, area.Inputs = v.areaInputs(failures)
+	area.Unverified, area.Inputs = v.areaInputs(failures,
+		area.Trace.Candidates)
 	area.ChangeRefuted = v.refutedChanges(failures)
 	return area
 }
 
 // areaInputs merges the unverified notes and walked entities of an
-// area's failures.
+// area's failures. Each candidate the area weighed adds its dependents,
+// which the scorers count, and what its scorers read (noteRead): one of
+// them that recovers, fails or goes away changes the score.
 func (v *view) areaInputs(
-	failures []inventory.EntityID,
+	failures []inventory.EntityID, candidates []Cause,
 ) ([]string, []inventory.EntityID) {
 	var notes []string
 	inputs := map[inventory.EntityID]bool{}
 	for _, f := range failures {
 		notes = append(notes, v.unverified[f]...)
 		for _, id := range v.inputs[f] {
+			inputs[id] = true
+		}
+	}
+	for _, c := range candidates {
+		for _, id := range v.dependents(c.Root) {
+			inputs[id] = true
+		}
+		for _, id := range v.reads[c.Root] {
 			inputs[id] = true
 		}
 	}

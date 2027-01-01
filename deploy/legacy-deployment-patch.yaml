@@ -1,0 +1,74 @@
+# Puts the kwatch Deployment of a v2.0 install (release manifests or
+# chart) into replica mode on this release's image: it keeps its claim
+# and its state while the StatefulSet's pods copy it, then it is
+# deleted. The installer applies it while it moves an install to the
+# StatefulSet; by hand:
+#   kubectl -n kwatch patch deployment kwatch \
+#     --patch-file legacy-deployment-patch.yaml
+# Generated from the chart by scripts/replicamanifests; do not edit.
+spec:
+  template:
+    metadata:
+      labels:
+        app: kwatch
+        app.kubernetes.io/instance: kwatch
+        app.kubernetes.io/name: kwatch
+        kwatch.dev/replica-of: kwatch
+    spec:
+      containers:
+      - env:
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: KWATCH_POD_INDEX
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+        - name: KWATCH_POD_REVISION
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.labels['controller-revision-hash']
+        - name: KWATCH_REPLICA_PORT
+          value: "8063"
+        - name: KWATCH_STOP_WAIT_SECONDS
+          value: "90"
+        - name: KWATCH_REPLICA_ROLE_LABEL
+          value: "true"
+        - name: KWATCH_REPLICA_DISK_REPLACE
+          value: "true"
+        - name: KWATCH_REPLICA_DISK_REPLACE_AFTER
+          value: 10m
+        - name: KWATCH_REPLICA_FORCE_DELETE
+          value: "false"
+        - name: KWATCH_REPLICA_FORCE_DELETE_AFTER
+          value: 5m
+        - name: KWATCH_STANDBYS
+          value: "1"
+        - name: KWATCH_STANDBY
+          value: "false"
+        image: ghcr.io/abahmed/kwatch:v2.0.0
+        name: kwatch
+        ports:
+        - containerPort: 8063
+          name: replica
+        resources:
+          limits:
+            cpu: "1"
+            memory: 768Mi
+      terminationGracePeriodSeconds: 150
+      topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/instance: kwatch
+            app.kubernetes.io/name: kwatch
+        maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/instance: kwatch
+            app.kubernetes.io/name: kwatch
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway

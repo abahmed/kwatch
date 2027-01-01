@@ -74,6 +74,13 @@ func StillCrashing(why Reason) bool {
 // reason, so it is not in AllReasons.
 const ReasonDeletedWhileFailing Reason = "deleted while failing"
 
+// ReasonApart closes an incident whose last failures left it for causes
+// of their own while they still failed (Moved.Apart): its story is
+// over and nothing recovered, so the resolve says where they went and
+// never that anything is healthy. Like the "healthy for" reasons it is
+// a resolve reason, so it is not in AllReasons.
+const ReasonApart Reason = "its failures now have their own causes"
+
 // AllReasons lists every fixed reason, for tests that check a consumer
 // handles each one. Resolve reasons that carry a duration are not fixed.
 var AllReasons = []Reason{

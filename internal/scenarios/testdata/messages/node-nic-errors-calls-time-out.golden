@@ -1,0 +1,14 @@
+10:34:15 settled
+🟠 Node n1 (prod-eu-1) reports 5 network errors per second. Every app that uses it is failing. Replicas that do not depend on it are healthy. Affected: app-a and app-b in shop.
+Related alerts: 2 crash loops
+To check the node's conditions and recent events, run kubectl describe node n1
+🟠 Node n1 (prod-eu-1) reports 5 network errors per second.
+| 🟠 Node n1 (**prod-eu-1**) reports 5 network errors per second.
+| Every app that uses it is failing.
+| Replicas that do not depend on it are healthy.
+| Affected: **app-a** and **app-b** in **shop**.
+| Related alerts: 2 crash loops
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```

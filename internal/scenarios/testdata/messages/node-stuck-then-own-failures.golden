@@ -1,0 +1,87 @@
+10:16:15 roll-up
+🟠 kwatch (prod-eu-1) found three new problems at the same time. app-a in shop has been Pending since it was scheduled. app-b in shop has been Pending since it was scheduled. app-c in shop has been Pending since it was scheduled. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found three new problems: app-a in shop, app-b in shop and app-c in shop.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 3 new problems at the same time
+|
+| **Problems**
+| - **app-a** in **shop** has been Pending since it was scheduled
+| - **app-b** in **shop** has been Pending since it was scheduled
+| - **app-c** in **shop** has been Pending since it was scheduled
+|
+| *Each one alerts on its own when it changes or resolves.*
+10:24:20 cause revised
+🟠 app-a in shop (prod-eu-1) has no ready replicas (0 of 1) because node n3 cannot set up the pods it is given. The failing pods run on node n3, which joined under a minute before they began failing. It was created shortly before. Services app-a, app-b and app-c can't serve traffic.
+Related alerts: 3 failed create pod sand box alerts, 3 pending pods, 3 services without endpoints
+To check the node's conditions and recent events, run kubectl describe node n3
+🟠 app-a in shop (prod-eu-1) has no ready replicas (0 of 1) because node n3 cannot set up the pods it is given.
+| 🟠 **app-a** in **shop** (**prod-eu-1**) has no ready replicas (0 of 1) because node n3 cannot set up the pods it is given.
+| The failing pods run on node n3, which joined under a minute before they began failing.
+| It was created shortly before.
+| Services **app-a**, **app-b** and **app-c** can't serve traffic.
+| Related alerts: 3 failed create pod sand box alerts, 3 pending pods, 3 services without endpoints
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n3
+| ```
+10:35:05 settled
+🟠 app-a in shop (prod-eu-1) can't run: its image app-a:2 is not built for this node's CPU (arm64). The failing pods run on node n3, which joined under a minute before they began failing. It fails with "exec /usr/bin/sh: exec format error". Service app-a can't serve traffic. It runs a single replica.
+Related alerts: 1 service without endpoints, 1 unavailable workload
+To see the CPU architecture of each node, run kubectl get nodes -L kubernetes.io/arch
+🟠 app-a in shop (prod-eu-1) can't run: its image app-a:2 is not built for this node's CPU (arm64).
+| 🟠 **app-a** in **shop** (**prod-eu-1**) can't run: its image app-a:2 is not built for this node's CPU (arm64).
+| The failing pods run on node n3, which joined under a minute before they began failing.
+| It fails with `exec /usr/bin/sh: exec format error`.
+| Service **app-a** can't serve traffic.
+| It runs a single replica.
+| Related alerts: 1 service without endpoints, 1 unavailable workload
+| To see the CPU architecture of each node, run
+| ```
+| kubectl get nodes -L kubernetes.io/arch
+| ```
+10:44:40 failing again
+🟠 app-b in shop (prod-eu-1) is still failing and is no longer part of the node n3 incident (prod-eu-1). The failing pods run on node n3, which joined under a minute before they began failing.
+🟠 app-b in shop (prod-eu-1) is still failing and is no longer part of the node n3 incident (prod-eu-1).
+| 🟠 **app-b** in **shop** (**prod-eu-1**) is still failing and is no longer part of the node n3 incident (**prod-eu-1**).
+| The failing pods run on node n3, which joined under a minute before they began failing.
+10:44:40 failing again
+🟠 app-c in shop (prod-eu-1) is still failing and is no longer part of the node n3 incident (prod-eu-1). The failing pods run on node n3, which joined under a minute before they began failing.
+🟠 app-c in shop (prod-eu-1) is still failing and is no longer part of the node n3 incident (prod-eu-1).
+| 🟠 **app-c** in **shop** (**prod-eu-1**) is still failing and is no longer part of the node n3 incident (**prod-eu-1**).
+| The failing pods run on node n3, which joined under a minute before they began failing.
+10:50:10 healthy for 3m0s
+✅ Node n3 (prod-eu-1) sets up its pods again. It was failing for 32 minutes. Three pods were affected.
+✅ Node n3 (prod-eu-1) sets up its pods again.
+| ✅ Node n3 (**prod-eu-1**) sets up its pods again.
+| It was failing for 32 minutes.
+| Three pods were affected.
+11:20:10 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.
+13:37:10 healthy for 3m0s
+✅ app-a in shop (prod-eu-1) is healthy again. It was failing for three hours and recovered on its own.
+✅ app-a in shop (prod-eu-1) is healthy again.
+| ✅ **app-a** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for three hours and recovered on its own.
+14:07:10 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.
+14:37:10 healthy for 3m0s
+✅ app-b in shop (prod-eu-1) is healthy again. It was failing for four hours and recovered on its own.
+✅ app-b in shop (prod-eu-1) is healthy again.
+| ✅ **app-b** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for four hours and recovered on its own.
+14:37:10 healthy for 3m0s
+✅ app-c in shop (prod-eu-1) is healthy again. It was failing for four hours and recovered on its own.
+✅ app-c in shop (prod-eu-1) is healthy again.
+| ✅ **app-c** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for four hours and recovered on its own.
+15:07:10 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.
+15:07:10 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.

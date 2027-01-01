@@ -19,7 +19,9 @@ func (p *StatsPoller) podUsageObservations(
 			continue
 		}
 		for _, c := range pod.Containers {
-			if o, ok := p.containerUsage(node, ns, name, c, now); ok {
+			o, ok := p.containerUsage(node, readOf{ns, name,
+				pod.PodRef.UID}, c, now)
+			if ok {
 				observations = append(observations, o)
 			}
 		}
@@ -36,13 +38,22 @@ func (p *StatsPoller) podUsageObservations(
 	return observations
 }
 
+// readOf names the pod a reading is of; uid is empty when the source
+// does not say (the metrics API).
+type readOf struct {
+	namespace, name, uid string
+}
+
 // containerUsage records one container's CPU and memory, if reported,
 // and notes the readings in the usage history.
 func (p *StatsPoller) containerUsage(
-	node, ns, pod string, c statsContainer, now time.Time,
+	node string, pod readOf, c statsContainer, now time.Time,
 ) (inventory.Observation, bool) {
 	attrs := map[string]inventory.Value{}
-	id := ContainerID(ns, pod, c.Name)
+	id := ContainerID(pod.namespace, pod.name, c.Name)
+	if c.CPU.UsageNanoCores != nil || c.Memory.WorkingSetBytes != nil {
+		p.memory.notePod(id, pod.uid)
+	}
 	if cpu := c.CPU.UsageNanoCores; cpu != nil {
 		milli := float64(*cpu) / 1e6
 		attrs[AttrCPUUsageMilli] = inventory.Number(milli)

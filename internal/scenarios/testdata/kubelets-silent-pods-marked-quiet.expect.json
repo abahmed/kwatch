@@ -1,0 +1,7 @@
+{
+  "name": "kubelets-silent-pods-marked-quiet",
+  "description": "Every kubelet stops reporting for three minutes; the controller marks the pods not Ready while their containers stay ready.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}

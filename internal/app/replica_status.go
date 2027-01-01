@@ -23,31 +23,46 @@ const (
 func (r *replicas) report(
 	ctx context.Context, deps *serverDeps, source *storage.Source,
 ) {
-	gauge := &metrics.DefaultRegistry().Delivery.StandbysSynced
-	defer gauge.Store(0)
+	registry := metrics.DefaultRegistry()
+	defer registry.Delivery.StandbysSynced.Store(0)
+	defer registry.Delivery.ReplicasExpected.Store(0)
 	ticker := time.NewTicker(replicaReportEvery)
 	defer ticker.Stop()
 	since := r.now()
 	for {
-		synced := syncedStandbys(source)
-		gauge.Store(int64(synced))
-		if synced > 0 {
-			since = r.now()
-		}
-		if deps.healthServer != nil {
-			state, reason := "running", ""
-			if r.now().Sub(since) > standbyMissingAfter {
-				state, reason = "degraded", reasonStandbyMissing
-			}
-			deps.healthServer.SetComponentStatus(standbyComponent,
-				state, reason, reason == "")
-		}
+		since = r.reportOnce(ctx, deps, source, since)
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
 		}
 	}
+}
+
+// reportOnce publishes the standbys once; since is when one last had
+// the whole state or none was expected, and it returns the new since.
+func (r *replicas) reportOnce(
+	ctx context.Context, deps *serverDeps, source *storage.Source,
+	since time.Time,
+) time.Time {
+	registry := metrics.DefaultRegistry()
+	r.peers.seeFollowers(len(source.Followers()))
+	synced, expected := syncedStandbys(source), r.peers.expected(ctx)
+	registry.Delivery.StandbysSynced.Store(int64(synced))
+	registry.Delivery.ReplicasExpected.Store(int64(expected))
+	// Without standbys to run, nothing is missing.
+	if synced > 0 || expected == 0 {
+		since = r.now()
+	}
+	if deps.healthServer != nil {
+		state, reason := "running", ""
+		if r.now().Sub(since) > standbyMissingAfter {
+			state, reason = "degraded", reasonStandbyMissing
+		}
+		deps.healthServer.SetComponentStatus(standbyComponent,
+			state, reason, reason == "")
+	}
+	return since
 }
 
 func syncedStandbys(source *storage.Source) int {

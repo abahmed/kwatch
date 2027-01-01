@@ -1,0 +1,11 @@
+{
+  "name": "probe-undeclared-port-ready-before",
+  "description": "Both replicas are ready through an undeclared probe port for half an hour; then one replica's probe is refused while the other stays ready.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

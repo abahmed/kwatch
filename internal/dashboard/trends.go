@@ -277,8 +277,8 @@ type trendDuration struct {
 }
 
 // resolvedIn lists the occurrences of p resolved within the week: its
-// earlier occurrences from History and p itself when it is resolved
-// and was not superseded, as resolves and resolvesTold count them, so
+// earlier occurrences from History and p itself when it is resolved,
+// neither superseded nor split, as resolves and resolvesTold count them, so
 // the median is over the same issues as the week's resolved count.
 func resolvedIn(
 	p incident.Incident, w trendWeek, proven provenFunc,
@@ -294,9 +294,11 @@ func resolvedIn(
 			proven: told && proven.of(p, opened, resolved)})
 	}
 	for _, o := range p.History {
-		add(o.Opened, o.Resolved, o.Heard)
+		if !o.Split {
+			add(o.Opened, o.Resolved, o.Heard)
+		}
 	}
-	if p.State == incident.Resolved && p.SupersededBy == "" {
+	if p.State == incident.Resolved && !closedElsewhere(p) {
 		add(p.Opened, p.Resolved, !p.Untold())
 	}
 	return out

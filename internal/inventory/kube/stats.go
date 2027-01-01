@@ -102,15 +102,21 @@ type StatsConfig struct {
 	// restarts: it is loaded when Run starts, saved at most every
 	// usageSaveEvery and once more when Run ends.
 	History UsageStore
+	// Open, when set, lists the objects the open incidents are about.
+	// Past maxUsageRecords, the history of their containers (named
+	// themselves, through their pod or the pod's Owner) is saved first.
+	Open func() []inventory.EntityID
 	// PodUsage and PodNode, when both are set, give the CPU and memory
 	// of pods whose node's kubelet cannot be read (MetricsAPIReader) and
 	// the node a pod runs on.
 	PodUsage func(ctx context.Context) ([]PodUsage, error)
 	PodNode  func(pod inventory.EntityID) string
 	// ProxyHTTP and NodeIP, when both are set, read the health page of
-	// every node's kube-proxy.
+	// every node's kube-proxy. NodeUID, when set, tells the machines
+	// that share a node's name apart.
 	ProxyHTTP *http.Client
 	NodeIP    func(node inventory.EntityID) string
+	NodeUID   func(node inventory.EntityID) string
 }
 
 // StatsPoller reads /stats/summary from every node's kubelet and records
@@ -342,14 +348,15 @@ const (
 )
 
 // EnrichmentSources are the observation sources of the stats poller, the
-// automatic Service prober and the crash-log round. They only add data to
-// entities the informers observe, so the model must not let them create an
-// entity or resurrect a deleted one (see inventory.Options.EnrichmentSources).
+// automatic Service prober and the rounds that read logs, metrics and
+// request durations. They only add data to entities the informers
+// observe, so the model must not let them create an entity or resurrect
+// a deleted one (see inventory.Options.EnrichmentSources).
 func EnrichmentSources() []string {
 	return []string{
 		StatsSource, throttleSource, runtimeSource, reachSource,
 		memorySource, serviceProbeSource, crashLogSource,
 		probeLogSource, webhookMetricsSource, logSampleSource,
-		releaseSource, proxySource, trafficSource,
+		releaseSource, proxySource, trafficSource, latencySource,
 	}
 }

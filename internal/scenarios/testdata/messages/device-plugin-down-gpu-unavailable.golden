@@ -13,7 +13,7 @@
 | kubectl logs ds/nvidia-device-plugin -c app -n kube-system --previous
 | ```
 10:09:15 settled
-🟠 trainer in ml (prod-eu-1) is failing: kubelet rejected the pod at admission (unexpected admission error). Cause not found yet: its node and registry are healthy and unchanged. It fails with "Allocate failed due to no healthy devices present; cannot allocate unhealthy devices nvidia.com/gpu, which is unexpected". To see the pods' state and events, run kubectl describe pods trainer- -n ml
+🟠 trainer in ml (prod-eu-1) is failing: kubelet rejected the pod at admission (unexpected admission error). Cause not found yet: its node and registry are healthy and unchanged. It fails with "Allocate failed due to no healthy devices present; cannot allocate unhealthy devices nvidia.com/gpu, which is unexpected". To see the pod's state and events, run kubectl describe pod trainer-57fbbb8e-b -n ml
 🟠 trainer in ml (prod-eu-1) is failing: kubelet rejected the pod at admission (unexpected admission error). It fails with "Allocate failed due to no healthy devices present; cannot allocate…".
 | 🟠 **trainer** in ml (**prod-eu-1**) is failing: kubelet rejected the pod at admission (unexpected admission error).
 | Cause not found yet: its node and registry are healthy and unchanged.
@@ -21,7 +21,7 @@
 | ```
 | Allocate failed due to no healthy devices present; cannot allocate unhealthy devices nvidia.com/gpu, which is unexpected
 | ```
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods trainer- -n ml
+| kubectl describe pod trainer-57fbbb8e-b -n ml
 | ```

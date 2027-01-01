@@ -2,6 +2,7 @@ package explain
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -26,7 +27,9 @@ var nodeSetupRules = []Rule{{
 			detection.ModeNetwork}, podFailures...)...),
 		Prior: 0.8, Stated: true},
 	When: func(v *view, _, effect inventory.EntityID) bool {
-		return noPodAddressText.MatchString(v.failureText(effect))
+		return !v.addressGiven(effect) &&
+			(noPodAddressText.MatchString(v.failureText(effect)) ||
+				v.agentOutOfAddresses(effect))
 	},
 	Says: "has no free pod address left",
 }, {
@@ -45,18 +48,19 @@ var nodeSetupRules = []Rule{{
 
 // setupFailsOnlyOn reports a pod its node failed to set up, when it is
 // the node's own trouble as far as anyone can tell: several workloads
-// meet it there, no other node has it (a broken plugin release is every
-// node's), and nothing finer is known, such as an agent that fails or is
-// missing there, or the removal of the node the pods came from.
+// meet it there past the node's warm-up (setupStuck), no other node has
+// it (a broken plugin release is every node's), and nothing finer is
+// known, such as an agent that fails or is missing there, or the
+// removal of the node the pods came from.
 func setupFailsOnlyOn(v *view, node, effect inventory.EntityID) bool {
 	pod, ok := v.podOf(effect)
-	if !ok || !v.setupFails(pod) || len(v.agentHops(pod)) > 0 ||
+	if !ok || !v.setupStuck(pod) || len(v.agentHops(pod)) > 0 ||
 		len(v.removedNodeHops(pod)) > 0 {
 		return false
 	}
 	var failing []inventory.EntityID
 	for _, other := range v.dependents(node) {
-		if v.setupFails(other) {
+		if v.setupStuck(other) {
 			failing = append(failing, other)
 		}
 	}
@@ -64,17 +68,44 @@ func setupFailsOnlyOn(v *view, node, effect inventory.EntityID) bool {
 		return false
 	}
 	for _, other := range v.s.Model.Entities(kube.KindNode) {
-		if other != node && anyMember(v.dependents(other), v.setupFails) {
+		if other != node && anyMember(v.dependents(other), v.setupStuck) {
 			return false
 		}
 	}
 	return true
 }
 
+// addressGiven reports a pod whose containers started at or after its
+// last error naming a used-up range or another set-up failure, as
+// setupOver does: the node gave it an address, so the old errors do not
+// explain what fails now.
+func (v *view) addressGiven(effect inventory.EntityID) bool {
+	pod, ok := v.podOf(effect)
+	if !ok {
+		return false
+	}
+	e, ok := v.s.Model.Entity(pod)
+	if !ok {
+		return false
+	}
+	started, ok := attrTime(e, kube.AttrContainersStarted)
+	if !ok {
+		return false
+	}
+	last, _ := v.lastSetupNote(pod)
+	for _, note := range v.s.Model.Notes(pod, v.since) {
+		if note.At.After(last) && noPodAddressText.MatchString(
+			strings.ToLower(note.Message)) {
+			last = note.At
+		}
+	}
+	return !last.IsZero() && !started.Before(last)
+}
+
 // setupFails reports a failing pod whose error names what a node's agent
-// does for it.
+// does for it, and that has not started since (setupOver).
 func (v *view) setupFails(pod inventory.EntityID) bool {
-	return v.unitFailing(pod) &&
+	return v.unitFailing(pod) && !v.setupOver(pod) &&
 		hasSignal(SignalNodeAgent, v.unitErrorText(pod))
 }
 

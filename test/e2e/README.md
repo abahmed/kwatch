@@ -131,10 +131,18 @@ Kind owns the real Kubernetes cluster. The Go tests use Kubernetes SIG's
 operations. Kwatch-specific helpers inspect audit logs, webhook requests,
 health endpoints, metrics, persistence, and the Lease holder.
 
-The source Deployment and CRD are the production manifests from `deploy/`.
+The source StatefulSet and CRD are the production manifests from `deploy/`.
 `scripts/test-kind-scenarios.sh` substitutes only the candidate image and
-pull policy before applying the Deployment to the disposable cluster. Kwatch
-runs as one replica.
+pull policy before applying the manifest to the disposable cluster. Kwatch
+runs as one replica, `kwatch-0`; the replica scenarios scale it to two or
+three and back, and the run shortens the standby repair thresholds to one
+minute so those scenarios finish in time.
+
+The migration scenarios start from the v2.0 release manifests (a Deployment,
+alone or with the `kwatch-standby` StatefulSet) and run the documented kubectl
+steps to the StatefulSet. They need that release: set `KWATCH_V2_REF` to its
+tag (for example `v2.0.0`) or `KWATCH_V2_ROOT` to a checkout of it, and the
+script builds a licensetest image from it. Without either they skip.
 
 ## Adding a scenario
 
