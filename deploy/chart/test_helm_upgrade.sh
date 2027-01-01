@@ -132,20 +132,25 @@ echo "=== Manifest: $old_tag -> current ==="
 kubectl apply -f "$work/deploy/deploy.yaml" >/dev/null
 kubectl -n "$manifest_ns" create secret generic kwatch \
   --from-literal=config.yaml='{app: {clusterName: upgrade-test}, telemetry: {enabled: false}}'
-# The documented steps: put the v2.0 Deployment into replica mode, apply
-# the StatefulSet, then retire the Deployment once a pod is ready.
+# The documented steps: apply the manifest, which also brings the Secrets
+# and grants replica mode needs, put the v2.0 Deployment into replica mode,
+# then retire it once a pod is ready.
+use_ci_image() {
+  kubectl -n "$manifest_ns" set image "$1" kwatch=kwatch:ci
+  kubectl -n "$manifest_ns" patch "$1" --type=json -p '[
+    {"op":"replace",
+     "path":"/spec/template/spec/containers/0/imagePullPolicy",
+     "value":"Never"}]'
+}
+kubectl apply -f "$root_dir/deploy/deploy.yaml" >/dev/null
+use_ci_image statefulset/kwatch
+# A pod still waiting for the release image keeps a StatefulSet from
+# moving on to the next revision.
+kubectl -n "$manifest_ns" delete pod kwatch-0 --ignore-not-found
 kubectl -n "$manifest_ns" patch deployment kwatch \
   --patch-file "$root_dir/deploy/legacy-deployment-patch.yaml" >/dev/null
-kubectl -n "$manifest_ns" set image deployment/kwatch kwatch=kwatch:ci
-kubectl -n "$manifest_ns" patch deployment kwatch --type=json -p '[
-  {"op":"replace","path":"/spec/template/spec/containers/0/imagePullPolicy",
-   "value":"Never"}]'
+use_ci_image deployment/kwatch
 wait_unlicensed "$manifest_ns" deployment/kwatch
-kubectl apply -f "$root_dir/deploy/deploy.yaml" >/dev/null
-kubectl -n "$manifest_ns" set image statefulset/kwatch kwatch=kwatch:ci
-kubectl -n "$manifest_ns" patch statefulset kwatch --type=json -p '[
-  {"op":"replace","path":"/spec/template/spec/containers/0/imagePullPolicy",
-   "value":"Never"}]'
 wait_unlicensed "$manifest_ns" statefulset/kwatch
 kubectl -n "$manifest_ns" delete deployment kwatch --wait
 # The manifest sets no count: a scale survives the next apply.
