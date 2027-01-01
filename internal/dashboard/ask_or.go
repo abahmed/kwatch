@@ -28,7 +28,8 @@ func (q asked) orAsk(kind question.Kind, out *AskResponse) {
 	lead := groups[0].Share - groups[1].Share
 	var offered []AskChoice
 	for _, g := range groups[:maxOffered] {
-		offered = append(offered, AskChoice{g.Topic, topicPhrases[g.Topic]})
+		offered = append(offered, AskChoice{Kind: g.Topic,
+			Text: topicPhrases[g.Topic]})
 	}
 	switch {
 	case lead >= sureTopic:

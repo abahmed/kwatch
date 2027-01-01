@@ -89,6 +89,9 @@ type AskResponse struct {
 type AskChoice struct {
 	Kind string `json:"kind"`
 	Text string `json:"text"`
+	// Question is what to ask when this is picked, when the choice is
+	// between names and not between facts.
+	Question string `json:"question,omitempty"`
 }
 
 // AskLink is an incident the answer is about.

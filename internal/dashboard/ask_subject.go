@@ -30,10 +30,12 @@ type askSubject struct {
 	ids       []inventory.EntityID
 	// unknown is a word that looks like a name kwatch does not have.
 	unknown string
-	// corrected is set when a mistyped name was read as this one, and
-	// choices when it is close to several.
+	// corrected is set when a mistyped name or a part of one was read as
+	// this one, and choices when it is close to several; typed is then
+	// the word of the question.
 	corrected bool
 	choices   []string
+	typed     string
 }
 
 func (a askSubject) whole() bool {
@@ -166,6 +168,7 @@ func (n askNames) subjectOf(
 	}
 	if a.name == "" && len(a.choices) == 0 && !a.corrected {
 		a.unknown = unknownName(words, n)
+		n.complete(&a, words)
 	}
 	a.narrow()
 	return a, strings.Join(words, " ")
@@ -261,54 +264,6 @@ func (a *askSubject) narrow() {
 	if len(spaces) == 1 {
 		a.namespace = spaces[0]
 	}
-}
-
-// correct reads a mistyped word as the one known name close to it: one
-// letter off for 5 to 7 letters, two from 8, with the same first
-// letter. A word of the language is never changed.
-func (n askNames) correct(
-	a *askSubject, words []string, known func(string) bool,
-) []string {
-	for i, w := range words {
-		if len(w) < 5 || known(w) || partWords[w] {
-			continue
-		}
-		near := n.near(w)
-		switch {
-		case len(near) == 1:
-			words[i] = near[0]
-			n.take(a, near[0])
-			a.corrected = true
-			return words
-		case len(near) > 1:
-			a.choices = near
-			return words
-		}
-	}
-	return words
-}
-
-func (n askNames) near(w string) []string {
-	reach := 1
-	if len(w) >= 8 {
-		reach = 2
-	}
-	var out []string
-	add := func(name string) {
-		if name != "default" && name[0] == w[0] &&
-			question.Distance(w, name) <= reach &&
-			!slices.Contains(out, name) {
-			out = append(out, name)
-		}
-	}
-	for name := range n.workloads {
-		add(name)
-	}
-	for name := range n.spaces {
-		add(name)
-	}
-	slices.Sort(out)
-	return out
 }
 
 // plainHyphens are hyphenated words that name nothing.

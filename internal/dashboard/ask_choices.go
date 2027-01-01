@@ -57,8 +57,8 @@ func (q asked) clarify(kind question.Kind, out *AskResponse) {
 			!slices.ContainsFunc(out.Choices, func(c AskChoice) bool {
 				return c.Kind == name
 			}) {
-			out.Choices = append(out.Choices, AskChoice{name,
-				askPhrases[name]})
+			out.Choices = append(out.Choices, AskChoice{Kind: name,
+				Text: askPhrases[name]})
 		}
 	}
 	slices.SortStableFunc(out.Choices, func(a, b AskChoice) int {

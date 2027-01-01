@@ -13,9 +13,9 @@
     var row = out.appendChild(KW.el("div", "ask-choices"));
     d.choices.forEach(function (c) {
       var b = row.appendChild(KW.el("button", "ask-choice",
-        c.text.charAt(0).toUpperCase() + c.text.slice(1)));
+        c.question ? c.text : c.text.charAt(0).toUpperCase() + c.text.slice(1)));
       b.type = "button";
-      b.addEventListener("click", function () { pick(c.kind); });
+      b.addEventListener("click", function () { pick(c); });
     });
   }
 
@@ -70,8 +70,9 @@
         .then(function (res) {
           busy = false;
           button.disabled = false;
-          show(out, res, function (kind) {
-            ask(q, kind);
+          show(out, res, function (c) {
+            if (c.question) input.value = c.question;
+            ask(c.question || q, c.question ? "" : c.kind);
             input.focus();
           });
         });

@@ -85,8 +85,7 @@ func (q asked) settled(r reading, out *AskResponse) bool {
 		return true
 	}
 	if len(q.subject.choices) > 0 {
-		out.Sure = false
-		out.Answer = "Do you mean " + eitherOf(q.subject.choices) + "?"
+		q.whichName(r.text, out)
 		return true
 	}
 	return q.explains(out) || q.scanned(out) ||
