@@ -102,10 +102,16 @@ func (p *Incident) hasFailureOf(id inventory.EntityID) bool {
 // keepToldCause drops the cause of where when it steps down from the
 // cause p told while the told root still fails (or did lately): the
 // cause then stays, and only evidence changes it. It also remembers
-// when the told root last failed.
+// when the told root last failed, and that joined, placed in p with a
+// cause, has not lapsed away from it (lapsedAway). A cause that a
+// reopen carried over is judged first (judgeCarried).
 func (m *Manager) keepToldCause(
 	now time.Time, p *Incident, joined inventory.EntityID, where placement,
 ) placement {
+	if where.cause != nil {
+		delete(p.causes.lapsed, joined)
+	}
+	p.judgeCarried(now, where)
 	fails := m.toldRootFails(p, joined)
 	if fails {
 		p.toldRootSeen = now

@@ -80,7 +80,8 @@ var wordingTable = []wordingTerms{
 		contain: []string{"logstore in observability", "full|out of space",
 			"50Gi",
 			"Fix: expand persistentvolumeclaim/chunks|" +
-				"Fix: raise the storage request of persistentvolumeclaim/chunks",
+				"Fix: raise the storage request of " +
+				"persistentvolumeclaim/chunks",
 			"kubectl describe pvc chunks -n observability"},
 		not: []string{"delete", "logs filling"}},
 	{name: "wording-quota-forbids-pods",
@@ -115,17 +116,23 @@ var wordingTable = []wordingTerms{
 	{name: "unschedulable-taint",
 		contain: []string{"report in analytics", "dedicated: gpu",
 			"Fix: add the toleration the node taint needs to deployment/report",
-			"kubectl describe pods report- -n analytics"},
+			"kubectl describe pod report-f21961f8-a -n analytics"},
 		not: []string{"add nodes", "scale the cluster", "not enough CPU"}},
 	{name: "wording-registry-rate-limited",
 		contain: []string{"docker.io", "rate limiting pulls", "shop",
-			"service-c", "kubectl describe pods api- -n service-c"},
+			"service-c", "kubectl describe pod api-61585009-c -n service-c"},
 		not: []string{"retry later", "wait", "usually clears"}},
+	{name: "init-fetch-from-missing-tag-backend",
+		contain: []string{"web-builder in shop",
+			"Image registry.example.com/web:1.8.2 does not exist",
+			"Both failing apps use it"},
+		not: []string{"network", "DNS", "registry is down"}},
 	// Moved from wording-ingress-backend-missing (twin:
 	// ingress-backend-missing).
 	{name: "ingress-backend-missing",
 		contain: []string{"Ingress shop in shop", "service service-a-v2",
-			"does not exist", "Fix: point ingress/shop at a service that exists",
+			"does not exist",
+			"Fix: point ingress/shop at a service that exists",
 			"kubectl describe ingress shop -n shop"},
 		not: []string{"502", "controller", "load balancer"}},
 	{name: "wording-first-message-ongoing-chronic",
@@ -177,7 +184,8 @@ func bannedWord(term string) *regexp.Regexp {
 
 // prose is the note without quoted log text and the kubectl command.
 func prose(note string) string {
-	return commandTail.ReplaceAllString(quotedText.ReplaceAllString(note, ""), "")
+	bare := quotedText.ReplaceAllString(note, "")
+	return commandTail.ReplaceAllString(bare, "")
 }
 
 // checkBanned reports every banned word and stray emoji of note.

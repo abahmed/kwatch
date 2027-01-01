@@ -1,0 +1,26 @@
+{{- if include "kwatch.legacySeat" . }}
+# Migration seat: the Deployment of a v2.0 install, kept for one upgrade as
+# a pod of this version in replica mode. It leads from its claim while the
+# StatefulSet's pods copy the state. The next upgrade after one of them is
+# ready leaves it out (migration.legacyDeployment auto or false): Helm
+# deletes it and the lead moves to the StatefulSet. Its claim stays.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kwatch.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+    # A 0.10.x release used RollingUpdate, and the API server stored its
+    # rollingUpdate defaults; null removes them, which Recreate requires.
+    rollingUpdate: null
+  selector:
+    matchLabels:
+      {{- include "kwatch.selectorLabels" . | nindent 6 }}
+  template:
+    {{- include "kwatch.pod" (dict "root" . "legacy" true) | trim | nindent 4 }}
+{{- end }}

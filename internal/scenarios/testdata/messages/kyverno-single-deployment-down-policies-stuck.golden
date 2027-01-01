@@ -1,0 +1,16 @@
+10:02:15 settled
+🟠 kyverno in kyverno (prod-eu-1) keeps crashing. Likely cause: a bug in the program's own code (log: "panic: runtime error: invalid memory address or nil pointer dereference"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/kyverno -c app -n kyverno --previous
+🟠 kyverno in kyverno (prod-eu-1) keeps crashing. Likely cause: a bug in the program's own code (log: "panic: runtime error: invalid memory address or nil pointer dereference").
+| 🟠 **kyverno** in **kyverno** (**prod-eu-1**) keeps crashing.
+| Likely cause: a bug in the program's own code (log: `panic: runtime error: invalid memory address or nil pointer dereference`).
+| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/kyverno -c app -n kyverno --previous
+| ```
+10:06:45 material change
+🟠 kyverno in kyverno (prod-eu-1) now has no ready replicas (0 of 1). It is now also affecting clusterpolicies disallow-latest and require-team: they are waiting for their controller to process the latest change.
+🟠 kyverno in kyverno (prod-eu-1) now has no ready replicas (0 of 1).
+| 🟠 **kyverno** in **kyverno** (**prod-eu-1**) now has no ready replicas (0 of 1).
+| It is now also affecting clusterpolicies **disallow-latest** and require-team: they are waiting for their controller to process the latest change.

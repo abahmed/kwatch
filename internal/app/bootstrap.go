@@ -179,7 +179,7 @@ func permissionChecks(runtime config.RuntimeConfig) []inventorykube.Access {
 		checks = append(checks, rbac.LicenseChecks(
 			kubeclient.GetNamespace(), licenseInstanceSecret)...)
 	}
-	return checks
+	return append(checks, replicaPermissionChecks()...)
 }
 
 // newHealthServer builds the health server.
@@ -229,6 +229,7 @@ func newDashboardServer(
 		Self: dashboard.Self{
 			Namespace:  envOrKwatch("POD_NAMESPACE"),
 			Deployment: envOrKwatch(dashboardDeploymentEnv),
+			Kind:       dashboardKind(),
 		},
 		// The active session compacts with the default policy.
 		StateCapBytes: statePolicy(runtime.Lifecycle().State()).SizeCap,

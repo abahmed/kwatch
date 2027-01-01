@@ -54,6 +54,7 @@ func TestWebhookCallsNearTheTimeoutIsAWarning(t *testing.T) {
 func TestWebhookCallsReportsFailingClosedAsAWarning(t *testing.T) {
 	m, id := hookModel(numbers(kube.AttrWebhookClosedShare, 40.0,
 		kube.AttrWebhookOpenShare, 0.0,
+		kube.AttrWebhookClosedHook, "opa.example.com",
 		kube.AttrWebhookSlowest, "opa.example.com"))
 
 	got := loadFindings(WebhookCalls{}, m, id, hookFailSustain)

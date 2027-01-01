@@ -185,3 +185,11 @@ const (
 	// EvidenceLogWindow is the window, in seconds.
 	EvidenceLogWindow = "log window seconds"
 )
+
+// Evidence labels of a node whose tasks stall on a resource: the
+// share of the last minute they waited (pressure stall information)
+// and the resource ("CPU", "memory", "disk IO").
+const (
+	EvidenceStalled   = "stalled"
+	EvidenceStalledOn = "stalled on"
+)

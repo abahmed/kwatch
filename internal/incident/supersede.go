@@ -22,7 +22,9 @@ func (p *Incident) supersede(now time.Time, target *Incident, noted bool) {
 
 // unsupersede cancels the supersede of p, if any, noting and logging
 // why: p goes on by itself instead of closing into another incident.
+// A split (Moved.Apart) is forgotten too: a failure is back in p.
 func (p *Incident) unsupersede(now time.Time, why string) {
+	p.Moved.Apart = nil
 	if p.SupersededBy == "" {
 		return
 	}

@@ -29,11 +29,15 @@ func (p Incident) FailedFor() time.Duration {
 
 // RecoveredAt is the moment the incident's last failure cleared, the
 // moment a fix is measured against: when it began recovering, not when
-// the resolve hold that followed ended.
+// the resolve hold that followed ended, and when that failure ended, not
+// when a hold its detector kept it through ended (cleared_at.go).
 func (p Incident) RecoveredAt() time.Time {
 	end := p.Resolved
 	if r := p.RecoveringSince; r.After(p.Opened) && !r.After(end) {
 		end = r
+	}
+	if c, ok := p.clearedAt(end); ok {
+		end = c
 	}
 	return end
 }

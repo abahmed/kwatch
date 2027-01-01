@@ -18,6 +18,9 @@ type DeliveryMetrics struct {
 	SentUnconfirmed atomic.Int64
 	// StandbysSynced is the standbys that have the whole state now.
 	StandbysSynced atomic.Int64
+	// ReplicasExpected is the standbys that should run beside the
+	// leader.
+	ReplicasExpected atomic.Int64
 	// Deferred counts jobs left in the outbox at shutdown for the next
 	// session to send; they are not dead letters.
 	Deferred atomic.Int64
@@ -77,6 +80,12 @@ var (
 			"Standby replicas that have the whole state; 0 on a standby",
 			func(r *Registry) int64 {
 				return r.Delivery.StandbysSynced.Load()
+			}),
+		gauge("kwatch_replicas_expected",
+			"Standby replicas that should run beside the leader; 0 on "+
+				"a standby",
+			func(r *Registry) int64 {
+				return r.Delivery.ReplicasExpected.Load()
 			}),
 		counter("kwatch_delivery_unconfirmed_total",
 			"Notifications sent before a connected standby confirmed them",

@@ -164,6 +164,12 @@ func (a ablated) Solve(
 	return a.solver.Solve(s, dirty)
 }
 
+// Due passes the solver's timer through, so a rule that waits for a
+// time to pass decides on time in a replay, as it does in production.
+func (a ablated) Due(now time.Time) bool {
+	return a.solver.Due(now)
+}
+
 // appDetectors is the production detector set.
 func appDetectors() []detection.Detector {
 	return detectors.Default()

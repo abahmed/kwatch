@@ -22,6 +22,7 @@ import (
 	"github.com/abahmed/kwatch/internal/notification/compose"
 	backends "github.com/abahmed/kwatch/internal/observe"
 	"github.com/abahmed/kwatch/internal/pipeline"
+	"github.com/abahmed/kwatch/internal/redact"
 	"github.com/abahmed/kwatch/internal/safego"
 	"github.com/abahmed/kwatch/internal/scope"
 	"github.com/abahmed/kwatch/internal/storage"
@@ -93,9 +94,10 @@ func newPipelineBuild(
 	p := &pipelineBuild{deps: deps, state: state,
 		clock: deps.clients.Clock}
 	p.flight = newFlightRecorder(state, p.clock.Now)
-	p.model = inventory.NewModel(inventory.Options{
-		EnrichmentSources: kube.EnrichmentSources(),
-	})
+	p.model = inventory.NewModel(modelOptions())
+	// Redaction keeps the generated names of the objects the model
+	// knows, wherever evidence names them.
+	redact.KeepKnownNames(p.model.KnowsName)
 	findingScope, err := scope.New(
 		deps.runtime.Scope(), deps.runtime.Scope().Silences(),
 		deps.runtime.Policy().Maintenance().Enabled, p.clock.Now)
@@ -119,6 +121,16 @@ func newPipelineBuild(
 	return p, nil
 }
 
+// modelOptions are the model's options in the application. The model
+// indexes the names redaction would take for secrets, so evidence keeps
+// the generated names of the objects it knows.
+func modelOptions() inventory.Options {
+	return inventory.Options{
+		EnrichmentSources: kube.EnrichmentSources(),
+		IndexName:         redact.LooksRandom,
+	}
+}
+
 // incidentConfig is the lifecycle configuration.
 func (p *pipelineBuild) incidentConfig() incident.Config {
 	deps := p.deps
@@ -135,6 +147,7 @@ func (p *pipelineBuild) incidentConfig() incident.Config {
 func (p *pipelineBuild) close() {
 	p.decisions.closeWithin(decisionLogShutdown, time.After)
 	_ = p.auditLog.Close()
+	redact.KeepKnownNames(nil)
 }
 
 func (p *pipelineBuild) synced(kind inventory.Kind) bool {

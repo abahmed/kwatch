@@ -1,0 +1,11 @@
+{
+  "name": "cert-manager-cainjector-crashes-certificate-pending",
+  "description": "The cert-manager cainjector runs out of memory while the controller runs; a Certificate fails on its own and the pods that mount its Secret wait.",
+  "root": "certificate.cert-manager.io/shop/api-tls",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "deployment/cert-manager/cert-manager-cainjector"
+  ],
+  "tail": "10m0s"
+}

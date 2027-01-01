@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/incident"
@@ -29,4 +30,51 @@ func formerRootSentences(f caseFacts) []sentence {
 		}
 	}
 	return nil
+}
+
+// explainsTold reports a revision whose lead may be told as the cause of
+// what the thread heard: a member that failed when the last message went
+// out still fails, and is not just the root's own failure, told before in
+// the same words, with no cause found for it. Without a record of what
+// was told, it may.
+func explainsTold(f caseFacts) bool {
+	told := toldFailures(f.p)
+	if len(told) == 0 {
+		return true
+	}
+	for _, s := range failing(f.members) {
+		if _, ok := told[s.Entity]; !ok {
+			continue
+		}
+		if s.Entity != f.p.Root || f.p.Cause != nil ||
+			!told.toldAs(s.Entity, s.Summary) {
+			return true
+		}
+	}
+	return false
+}
+
+// toldRecoveredLead tells the cause found as a new problem: it explains
+// nothing the thread was told. What the thread was told failing and that
+// recovered follows the lead. The lead's own subject is not said to
+// recover, since the lead tells what of it still fails; formerRootSentences
+// speak of the former root.
+func toldRecoveredLead(f caseFacts, lead []sentence) []sentence {
+	failingNow := map[inventory.EntityID]bool{f.p.FormerRoot(): true}
+	for _, s := range failing(f.members) {
+		failingNow[s.Entity] = true
+	}
+	var gone []inventory.EntityID
+	for id := range toldFailures(f.p) {
+		if !failingNow[id] {
+			gone = append(gone, id)
+		}
+	}
+	slices.SortFunc(gone, func(a, b inventory.EntityID) int {
+		return strings.Compare(a.String(), b.String())
+	})
+	home := leadSubject(f)
+	workloads := slices.DeleteFunc(workloadsOf(f, gone),
+		func(id inventory.EntityID) bool { return id == home })
+	return append(lead, recoveredSentences(f, workloads)...)
 }

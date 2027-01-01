@@ -13,9 +13,9 @@ To check the node's conditions and recent events, run kubectl describe node n1
 | kubectl describe node n1
 | ```
 10:07:00 material change
-🟠 Node n1 (prod-eu-1) is now under memory pressure: workloads stall on memory.
-🟠 Node n1 (prod-eu-1) is now under memory pressure: workloads stall on memory.
-| 🟠 Node n1 (**prod-eu-1**) is now under memory pressure: workloads stall on memory.
+🟠 Node n1 (prod-eu-1) is now under memory pressure: tasks waited for memory over 20% of the time for 5 minutes.
+🟠 Node n1 (prod-eu-1) is now under memory pressure: tasks waited for memory over 20% of the time for 5 minutes.
+| 🟠 Node n1 (**prod-eu-1**) is now under memory pressure: tasks waited for memory over 20% of the time for 5 minutes.
 10:15:15 roll-up
 🟠 kwatch (prod-eu-1) found three new problems at the same time. api, service-a and worker in shop are not ready: their readiness check answers HTTP 503. Each one alerts on its own when it changes or resolves.
 🟠 kwatch (prod-eu-1) found three new problems: api in shop, service-a in shop and worker in shop.
@@ -27,13 +27,13 @@ To check the node's conditions and recent events, run kubectl describe node n1
 | - **worker** (**shop**) — not ready (its readiness check answers HTTP 503)
 |
 | *Each one alerts on its own when it changes or resolves.*
-10:17:00 healthy for 3m0s
-✅ Node n1 (prod-eu-1) is no longer under memory pressure. It was failing for nine minutes. Three pods were affected.
+10:25:00 healthy for 3m0s
+✅ Node n1 (prod-eu-1) is no longer under memory pressure. It was failing for seven minutes. Three pods were affected.
 ✅ Node n1 (prod-eu-1) is no longer under memory pressure.
 | ✅ Node n1 (**prod-eu-1**) is no longer under memory pressure.
-| It was failing for nine minutes.
+| It was failing for seven minutes.
 | Three pods were affected.
-10:47:00 fix confirmed
+10:55:00 fix confirmed
 ✅ Fix confirmed: healthy for 30 minutes.
 ✅ Fix confirmed: healthy for 30 minutes.
 | ✅ Fix confirmed: healthy for 30 minutes.

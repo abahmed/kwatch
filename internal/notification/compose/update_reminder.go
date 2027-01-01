@@ -14,13 +14,32 @@ import (
 // "service-b in shop keeps crash looping because secret db does not
 // exist; still failing, for two weeks now."
 func reminderSentences(f caseFacts) []sentence {
-	age := humanDuration(f.now.Sub(StartedAt(f.p)))
 	lead := leadSentences(f)
-	text := strings.TrimSuffix(withoutSpan(lead[0].text), ".")
-	lead[0].text = text + "; " + stillWords(f) + ", for " + age + " now."
+	lead[0] = stillFor(f, lead[0])
 	lead = append(lead, strongestProof(f)...)
 	lead = append(lead, partsSentences(f)...)
 	return append(lead, attemptFailedSentences(f)...)
+}
+
+// stillFor ends a lead with how long the problem has lasted, counted
+// from when it started: "...; still failing, for two weeks now."
+func stillFor(f caseFacts, lead sentence) sentence {
+	age := humanDuration(f.now.Sub(StartedAt(f.p)))
+	text := strings.TrimSuffix(withoutSpan(lead.text), ".")
+	lead.text = text + "; " + stillWords(f) + ", for " + age + " now."
+	return lead
+}
+
+// reminderLead is the lead of an announcement that a reminder became:
+// the first own message of an incident a roll-up or a digest listed
+// hours before. It still says how long the problem has lasted, as the
+// reminder would have.
+func reminderLead(f caseFacts, lead []sentence) []sentence {
+	if f.reason != incident.ReasonReminder || len(lead) == 0 {
+		return lead
+	}
+	lead[0] = stillFor(f, lead[0])
+	return lead
 }
 
 // failingAgainSentences tell that a page that had resolved is back,

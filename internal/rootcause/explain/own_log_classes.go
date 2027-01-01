@@ -2,6 +2,7 @@ package explain
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/logclass"
@@ -61,39 +62,89 @@ type ownLogClass struct {
 	// workload's own spec or image alone: no other object can be behind
 	// it, so the cause it names is not capped below high confidence.
 	proof bool
+	// startup marks a class a program states as it starts: it explains
+	// only a run that stopped at its start (ownLogModes).
+	startup bool
+	// cased marks words read in the line's own case: an environment
+	// variable is written in capitals ("invalid value for PORT").
+	cased bool
+	// sentence marks the fixed sentence of one library or framework. It
+	// is read even with words an upstream object may have caused in it:
+	// a key named "db.password", or the advice to run "rails
+	// credentials:edit".
+	sentence bool
 }
+
+// settingNoun names a setting of the workload: a flag, a variable, an
+// option or a configuration value. A request's field is none of them.
+const settingNoun = `(?:flags?|env(?:ironment)?(?: variables?| vars?)?|` +
+	`config(?:uration)?(?: keys?| values?| options?)?|options?|` +
+	`settings?|variables?|arguments?)`
+
+// envName is a name written as an environment variable is: capitals,
+// digits and underscores, at least three of them.
+const envName = `[A-Z][A-Z0-9_]+[A-Z0-9]`
 
 // ownLogClasses are the only classes read. Each regexp holds the words
 // that leave no other reading of the line.
 var ownLogClasses = []ownLogClass{
 	{mode: ModeOwnInvalidSetting, class: logclass.InvalidSetting,
-		words: regexp.MustCompile(
+		startup: true, words: regexp.MustCompile(
 			`unknown (flag|option|argument|setting|level|key)|` +
 				`flag provided but not defined|` +
 				`unrecognized (flag|option|argument)|` +
-				`invalid (configuration|config|value for|flag|option|` +
-				`setting)|\b(is|are) required\b|` +
+				`invalid (configuration|config|flag|option|setting)|` +
+				`invalid (?:value|argument)(?: "[^"]*"| '[^']*')? for ` +
+				`(?:the )?"?(?:--?[a-z]|` + settingNoun + `\b)|` +
+				`(?:\b` + settingNoun + `\b[^.;:]{0,60}?|` +
+				`--[a-z][\w-]* )(?:is|are) required\b|` +
 				`(environment variable|env var|config key|setting)\b.*` +
 				`\b(not set|unset|missing)\b|` +
-				`\bmissing (required )?(flag|argument|option|key)\b|` +
+				`\bmissing (required )?(flag|argument|option|key|` +
+				`setting|env(?:ironment)? var(?:iable)?)\b|` +
 				`\bconfig(uration)? (key )?(is )?missing\b|` +
 				`cannot parse|failed to parse|failed to load config`)},
-	{mode: ModeOwnInvalidSetting, words: regexp.MustCompile(
+	{mode: ModeOwnInvalidSetting, class: logclass.InvalidSetting,
+		startup: true, cased: true, words: regexp.MustCompile(
+			`(?i:invalid value)(?: "[^"]*"| '[^']*')? for ` +
+				`(?:` + envName + `|--?[a-z][\w.-]*)(?:\W|$)|` +
+				`(?:^|\W)` + envName + ` (?:is|are) required\b|` +
+				`\bKeyError: '` + envName + `'`)},
+	{mode: ModeOwnInvalidSetting, startup: true, words: regexp.MustCompile(
 		`\bconnection string '[^']*' not found|` +
 			`\brequires connection string '|` +
 			`\bno connection string named '`)},
-	{mode: ModeOwnPortInUse, class: logclass.PortInUse,
+	// Sentences of one library or framework each: a cobra flag or an
+	// envconfig key not set, a Spring placeholder or data source, a
+	// parameter .NET refuses empty, the key Rails or Laravel signs with.
+	{mode: ModeOwnInvalidSetting, startup: true, sentence: true,
+		words: regexp.MustCompile(
+			`\brequired flag\(s\) "[^"]+"(?:, "[^"]+")* not set|` +
+				`\brequired key \S+ missing value\b|` +
+				`\bcould not resolve placeholder '|` +
+				`\bfailed to configure a datasource: '\w+' attribute ` +
+				`is not specified|` +
+				`\bvalue cannot be null\. \(parameter '\w*` +
+				`(?:connectionstring|configuration|settings)'\)|` +
+				"\\bmissing `?secret_key_base\\b|" +
+				`\bno application encryption key has been specified`)},
+	{mode: ModeOwnPortInUse, class: logclass.PortInUse, startup: true,
 		words: regexp.MustCompile(
 			`address already in use|eaddrinuse|port .* already in use|` +
 				`port is already allocated`), local: true},
-	{mode: ModeOwnSchema, class: logclass.MissingSchema,
+	{mode: ModeOwnSchema, class: logclass.MissingSchema, startup: true,
 		words: regexp.MustCompile(
 			`migrat(e|ion|ions)\b.*\b(failed|error|dirty)\b|` +
 				`failed to (run|apply|execute) migrat|dirty database|` +
 				`relation ".*" does not exist|` +
 				`(table|column) .*(does not|doesn't) exist|` +
+				`\bno such (table|column): |\bunknown column '|` +
+				`pendingmigrationerror|migrations are pending|` +
 				`schema version \d+ is (newer|older) than`)},
-	{mode: ModeOwnLibrary, words: regexp.MustCompile(
+	// SQL Server's own sentence for a table that is not there.
+	{mode: ModeOwnSchema, startup: true, words: regexp.MustCompile(
+		`\binvalid object name '`)},
+	{mode: ModeOwnLibrary, startup: true, words: regexp.MustCompile(
 		`could not load file or assembly '|` +
 			`\bcannot find module '|\bno module named '?[a-z_]|` +
 			`error while loading shared libraries:|` +
@@ -185,13 +236,50 @@ var exceptionName = regexp.MustCompile(
 	`^(?:[A-Za-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error): `)
 
 // ownLogClassOf is the class of a line; text is the line in lower case.
+// The words are read in the line and in its message as the classifier
+// reads it (a JSON or logfmt line's message fields, unquoted); a time a
+// logger wrote is no address. A line about a lock or a deadlock is no
+// schema mismatch: the table is there (statesLock).
 func ownLogClassOf(line, text string) (ownLogClass, bool) {
 	class, _, known := logclass.Classify(exceptionName.
 		ReplaceAllString(line, ""))
+	message := logclass.Message(line)
+	said := strings.ToLower(message)
+	remote := remoteAddress.MatchString(logTime.ReplaceAllString(text, " "))
+	lock := statesLock(text)
 	for _, c := range ownLogClasses {
+		if c.mode == ModeOwnSchema && lock {
+			continue
+		}
 		if (c.class == "" || known && c.class == class) &&
-			c.words.MatchString(text) &&
-			(c.local || !remoteAddress.MatchString(text)) {
+			(c.local || !remote) && c.saidIn(line, message, text, said) {
+			return c, true
+		}
+	}
+	return ownLogClass{}, false
+}
+
+// saidIn reports the class's words in the line or in its message, in
+// lower case or, for a cased class, as written.
+func (c ownLogClass) saidIn(line, message, text, said string) bool {
+	if c.cased {
+		return c.words.MatchString(line) || c.words.MatchString(message)
+	}
+	return c.words.MatchString(text) || c.words.MatchString(said)
+}
+
+// logTime is a date and time a logger writes before a line, in lower
+// case: "2026-12-30t10:00:00.123z", "2026-12-30 10:00:00+00:00".
+var logTime = regexp.MustCompile(`\b\d{4}-\d\d-\d\d[t ]\d\d:\d\d` +
+	`(?::\d\d)?(?:[.,]\d+)?(?:z|[+-]\d\d:?\d\d)?`)
+
+// sentenceClassOf is the class of a line that holds the fixed sentence
+// of one library or framework, in the line or in its message.
+func sentenceClassOf(line, text string) (ownLogClass, bool) {
+	said := strings.ToLower(logclass.Message(line))
+	for _, c := range ownLogClasses {
+		if c.sentence && (c.words.MatchString(text) ||
+			c.words.MatchString(said)) {
 			return c, true
 		}
 	}

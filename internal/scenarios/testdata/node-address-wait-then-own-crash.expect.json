@@ -1,0 +1,11 @@
+{
+  "name": "node-address-wait-then-own-crash",
+  "description": "A pod waits for a pod address on a node, gets one, starts and then crash-loops on a missing setting of its own.",
+  "root": "deployment/shop/app-a",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "5m0s"
+}

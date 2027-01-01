@@ -24,20 +24,32 @@ type HoldScope interface {
 }
 
 // IncidentHold returns the HeldBy function: why every finding of an
-// incident, and of its root, is out of scope now. ok is false when there
-// is nothing to judge (no findings left) or when any finding is in scope.
+// incident, and of its root, is out of scope now (judgedFindings: the
+// configuration risks riding along a failure do not count). ok is false
+// when there is nothing to judge (no findings left) or when any finding
+// is in scope.
 func IncidentHold(
 	model inventory.Reader, scoped HoldScope,
 ) func(incident.Incident) (incident.HeldWhy, bool) {
 	return func(p incident.Incident) (incident.HeldWhy, bool) {
-		findings := make([]detection.Finding, 0, len(p.Members))
-		for _, member := range p.Members {
-			findings = append(findings, member)
-		}
-		if p.Cause != nil {
-			findings = append(findings, p.Cause.RootFindings...)
-		}
-		return holdOf(model, scoped, findings)
+		return holdOf(model, scoped, judgedFindings(p))
+	}
+}
+
+// heldNow is the digest's Quiet function: whether heldBy holds an
+// incident back now. The verdict on a delivered announcement keeps a
+// told incident in scope for good (IncidentScope), so only this can
+// quiet the daily lines of a failure that a silence or a maintenance
+// window covers after people were told. nil without heldBy.
+func heldNow(
+	heldBy func(incident.Incident) (incident.HeldWhy, bool),
+) func(incident.Incident) bool {
+	if heldBy == nil {
+		return nil
+	}
+	return func(p incident.Incident) bool {
+		_, held := heldBy(p)
+		return held
 	}
 }
 

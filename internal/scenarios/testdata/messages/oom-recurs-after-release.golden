@@ -1,0 +1,174 @@
+10:11:15 settled
+🟠 api-service in shop (prod-eu-1) ran out of memory once, after running for 40 minutes. Cause not found yet: its node and registry are healthy and unchanged. To read the output of the last crash, run kubectl logs deploy/api-service -c app -n shop --previous
+🟠 api-service in shop (prod-eu-1) ran out of memory once, after running for 40 minutes.
+| 🟠 **api-service** in **shop** (**prod-eu-1**) ran out of memory once, after running for 40 minutes.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api-service -c app -n shop --previous
+| ```
+10:33:00 healthy for 3m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+11:03:00 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.
+11:15:30 failing again
+🟠 api-service in shop (prod-eu-1) is failing again: 2nd time in two hours. The previous image was registry.example.com/api-service:4.2.
+🟠 api-service in shop (prod-eu-1) is failing again: 2nd time in two hours.
+| 🟠 **api-service** in **shop** (**prod-eu-1**) is failing again: 2nd time in two hours.
+| The previous image was registry.example.com/api-service:4.2.
+12:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+12:45:30 failing again
+🟡 api-service in shop (prod-eu-1) keeps coming back: 3rd time in three hours. Its last run lasted 40 minutes; 11 restarts since its pod was created four hours ago. Later returns post here as short updates, and once a day in the digest.
+🟡 api-service in shop (prod-eu-1) keeps coming back: 3rd time in three hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) keeps coming back: 3rd time in three hours.
+| Its last run lasted 40 minutes; 11 restarts since its pod was created four hours ago.
+| Later returns post here as short updates, and once a day in the digest.
+14:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+14:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 4th time in five hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 4th time in five hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 4th time in five hours.
+15:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+15:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 5th time in six hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 5th time in six hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 5th time in six hours.
+17:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+17:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 6th time in eight hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 6th time in eight hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 6th time in eight hours.
+18:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+18:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 7th time in nine hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 7th time in nine hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 7th time in nine hours.
+20:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+20:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 8th time in 11 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 8th time in 11 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 8th time in 11 hours.
+21:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+21:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 9th time in 12 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 9th time in 12 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 9th time in 12 hours.
+23:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+23:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 10th time in 14 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 10th time in 14 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 10th time in 14 hours.
+00:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+00:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 11th time in 15 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 11th time in 15 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 11th time in 15 hours.
+02:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+02:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 12th time in 17 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 12th time in 17 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 12th time in 17 hours.
+03:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+03:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 13th time in 18 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 13th time in 18 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 13th time in 18 hours.
+05:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+05:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 14th time in 20 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 14th time in 20 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 14th time in 20 hours.
+06:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+06:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 15th time in 21 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 15th time in 21 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 15th time in 21 hours.
+08:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+08:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 16th time in 23 hours.
+🟡 api-service in shop (prod-eu-1) is failing again: 16th time in 23 hours.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 16th time in 23 hours.
+09:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+09:45:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 17th time in one day.
+🟡 api-service in shop (prod-eu-1) is failing again: 17th time in one day.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 17th time in one day.
+11:05:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.
+11:15:30 failing again
+🟡 api-service in shop (prod-eu-1) is failing again: 18th time in one day.
+🟡 api-service in shop (prod-eu-1) is failing again: 18th time in one day.
+| 🟡 **api-service** in **shop** (**prod-eu-1**) is failing again: 18th time in one day.
+12:35:00 healthy for 1h0m0s
+✅ api-service in shop (prod-eu-1) is healthy again. It was failing for 20 minutes and recovered on its own.
+✅ api-service in shop (prod-eu-1) is healthy again.
+| ✅ **api-service** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for 20 minutes and recovered on its own.

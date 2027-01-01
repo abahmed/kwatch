@@ -1,11 +1,11 @@
 10:03:15 settled
-🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because ResourceClaim gpu-claim has no device allocated, so its pod cannot start. The scheduler says "0/1 nodes are available: 1 cannot allocate all claims." To see the pods' state and events, run kubectl describe pods trainer- -n ml
+🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because ResourceClaim gpu-claim has no device allocated, so its pod cannot start. The scheduler says "0/1 nodes are available: 1 cannot allocate all claims." To see the pod's state and events, run kubectl describe pod trainer-d787b6a9-a -n ml
 🟠 trainer in ml (prod-eu-1) has waited two minutes for a node because ResourceClaim gpu-claim has no device allocated, so its pod cannot start.
 | 🟠 **trainer** in ml (**prod-eu-1**) has waited two minutes for a node because ResourceClaim **gpu-claim** has no device allocated, so its pod cannot start.
 | The scheduler says `0/1 nodes are available: 1 cannot allocate all claims.`
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods trainer- -n ml
+| kubectl describe pod trainer-d787b6a9-a -n ml
 | ```
 10:05:00 material change
 🟠 ResourceClaim gpu-claim in ml (prod-eu-1) is now failing: no device has been allocated for five minutes.

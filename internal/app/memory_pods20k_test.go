@@ -86,9 +86,7 @@ func TestMemoryBudgetTwentyThousandPods(t *testing.T) {
 	t.Logf("cache after trim:  %.1f MiB (%.0f bytes/pod)",
 		mib(cache), float64(cache)/memPods20k)
 
-	model := inventory.NewModel(inventory.Options{
-		EnrichmentSources: kube.EnrichmentSources(),
-	})
+	model := inventory.NewModel(modelOptions())
 	translator := kube.NewTranslator(kube.PodSchema{})
 	for _, obj := range pods {
 		for _, o := range translator.Added(obj, true, now) {

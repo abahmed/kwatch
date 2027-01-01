@@ -133,8 +133,9 @@ func (p *StatsPoller) metricsAPIUsage(
 			value := uint64(memory)
 			read.Memory.WorkingSetBytes = &value
 		}
-		if o, ok := p.containerUsage(node, pod.Metadata.Namespace,
-			pod.Metadata.Name, read, now); ok {
+		if o, ok := p.containerUsage(node, readOf{
+			namespace: pod.Metadata.Namespace,
+			name:      pod.Metadata.Name}, read, now); ok {
 			out = append(out, o)
 		}
 	}

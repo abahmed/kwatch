@@ -28,6 +28,20 @@ const (
 	NoSuchName = `no such host|name or service not known|` +
 		`unknown ?host|name does not resolve|could not resolve host|` +
 		`nodename nor servname provided|\benotfound\b|\bnxdomain\b`
+	// DNSTimeout is a lookup no DNS server answered in time.
+	DNSTimeout = `lookup \S+(?: on \S+)?: ` +
+		`(?:(?:read|dial|write) udp \S+: )?i/o timeout|` +
+		`temporary failure in name resolution|\beai_again\b`
+	// Dropped is a call that got no answer at all: a connect that
+	// timed out or found no route, or a lookup no DNS server answered.
+	// It is all a dropped packet leaves: a refusal, a reset, a name
+	// that does not exist or a certificate needs the other side to
+	// answer.
+	Dropped = `connect(?:ion)? timed out|\bconnect ?timeout|` +
+		`connection time-?out (?:to|while|connecting)\b|\betimedout\b|` +
+		`dial (?:tcp|udp)[46]? \S+: i/o timeout|` +
+		`did not properly respond after a period of time|` +
+		NoRoute + `|` + DNSTimeout
 	// NoAnswer is a DNS server that did not answer: it says
 	// nothing about the name.
 	NoAnswer = `temporary failure in name resolution|` +
@@ -41,6 +55,14 @@ const (
 		`certificate has expired|certificate verify failed|` +
 		`certificate is not yet valid|unable to verify the first ` +
 		`certificate|self[- ]signed certificate`
+	// CertExpired is a certificate refused for its dates: it has
+	// expired or is not valid yet, as Go, OpenSSL, Java, Node, .NET and
+	// rustls word it. A certificate refused for its signer is not.
+	CertExpired = `certificate has expired|expired certificate|` +
+		`certificate (?:is )?expired|\bcert_has_expired\b|` +
+		`certificateexpiredexception|not yet valid|` +
+		`\bcert_not_yet_valid\b|certificatenotyetvalidexception|` +
+		`\bnottimevalid\b|invalid peer certificate: expired`
 	// NoConnection is a client saying in plain words that a call
 	// did not get through ("cannot connect to db:8080", "Can't reach
 	// database server at db:5432"). It does not say how.

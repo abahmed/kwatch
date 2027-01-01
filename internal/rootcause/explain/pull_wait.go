@@ -29,7 +29,10 @@ const PullReasonWait = 5 * time.Minute
 // there and none has started since (silenceBlamesRegistry).
 func (v *view) pullReasonKnown(effect inventory.EntityID, host string) bool {
 	since := v.pullFailingSince(effect)
-	if since.IsZero() {
+	if since.IsZero() || !v.s.verifiable(kube.KindEvent) {
+		// The kubelet writes the reason of each failed pull in an
+		// event; the back-off then replaces it in the container's
+		// status. Events kwatch cannot read leave no silence to read.
 		return false
 	}
 	// A registry no container ever started from has no pull that

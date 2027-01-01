@@ -1,0 +1,18 @@
+{
+  "name": "node-agent-warm-up-then-own-failures",
+  "description": "Pods of three workloads fail sandbox setup for two minutes on a new node, then fail for hours for their own reasons: an exec format error and a database that refuses connections.",
+  "root": "deployment/shop/app-a",
+  "otherRoots": [
+    "deployment/shop/app-b",
+    "deployment/shop/app-c"
+  ],
+  "tier": "notify",
+  "maxMessages": 12,
+  "maxPages": 2,
+  "mustNotBlame": [
+    "node//n3",
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "30m0s"
+}

@@ -48,10 +48,31 @@ func lineLevel(line string) (isError, found bool) {
 	return levelIsError(levelWord(line))
 }
 
-// levelWord is the explicit level a line carries, "" without one.
+// levelWord is the explicit level a line carries, "" without one. A
+// leading three-letter level wins over a level word in the message.
 func levelWord(line string) string {
-	for _, re := range []*regexp.Regexp{logLevelKV, logLevelJSON,
-		logLevelKlog, logLevelToken, logLevelBracket} {
+	if word := shortLevel(line, logLevelShortLead); word != "" {
+		return word
+	}
+	if word := matchLevel(line, logLevelKV, logLevelJSON,
+		logLevelKlog); word != "" {
+		return word
+	}
+	if word := shortLevel(line, logLevelShortPrefix); word != "" {
+		return word
+	}
+	if word := matchLevel(line, logLevelToken); word != "" {
+		return word
+	}
+	if word := shortLevel(line, logLevelShort); word != "" {
+		return word
+	}
+	return matchLevel(line, logLevelBracket)
+}
+
+// matchLevel is the level word the first of res finds in line.
+func matchLevel(line string, res ...*regexp.Regexp) string {
+	for _, re := range res {
 		if m := re.FindStringSubmatch(line); m != nil {
 			if _, known := levelIsError(m[1]); known {
 				return strings.ToLower(m[1])
@@ -68,10 +89,13 @@ func isWarning(level string) bool {
 }
 
 // IsSampledErrorLine reports whether a sampled log line is an error.
-// A line with an explicit level counts only at error level or worse;
-// one without keeps the word heuristic, minus error fields that are
-// null or empty.
+// A stack frame names no error and never is one. A line with an explicit
+// level counts only at error level or worse; one without keeps the word
+// heuristic, minus error fields that are null or empty.
 func IsSampledErrorLine(line string) bool {
+	if isFrameLine(line) {
+		return false
+	}
 	if isErr, found := lineLevel(line); found {
 		return isErr
 	}

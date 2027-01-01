@@ -53,7 +53,7 @@ func AuditEntry(
 		entry.Delivery = "chat"
 	}
 	entry.Reason, entry.RoutedReasons = auditReasons(m.Route)
-	entry.Steps, entry.StepsMore = auditSteps(m.Steps)
+	entry.Steps, entry.StepsMore = auditSteps(m.Steps, objectNames(p))
 	if m.Listed != nil {
 		entry.Opened, entry.Resolved = m.Listed.Opened, m.Listed.Resolved
 		entry.Risks, entry.Items = m.Listed.Risks, m.Listed.Items

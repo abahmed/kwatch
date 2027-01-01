@@ -1,0 +1,11 @@
+{
+  "name": "oom-hours-after-node-replaced",
+  "description": "A node is tainted and replaced by a new machine of the same name; eleven hours later a container on it is OOM-killed once.",
+  "root": "deployment/shop/api",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//node-a"
+  ],
+  "tail": "30m0s"
+}

@@ -227,7 +227,7 @@ func causeProofSentences(f caseFacts) []sentence {
 	}
 	var out []sentence
 	for _, item := range f.p.Cause.Proof {
-		text := proofWords(item)
+		text := causeProofWords(f, item)
 		if skipProof(f, item, text) {
 			continue
 		}

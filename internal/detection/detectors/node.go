@@ -50,7 +50,7 @@ func (d Node) Detect(
 	ctx detection.Context, e inventory.Entity,
 ) []detection.Finding {
 	var out []detection.Finding
-	draining, drain := drainFinding(e)
+	draining, drain := drainFinding(ctx, e)
 	if draining {
 		drain = withNodeCause(ctx, e, drain)
 		out = append(out, d.drainOrStuck(ctx, e, drain))
@@ -193,10 +193,13 @@ func holdBlip(ctx detection.Context, readySince time.Time) {
 }
 
 // drainFinding reports a node that is cordoned or being deleted: a drain,
-// an upgrade, autoscaler scale-down or spot replacement.
-func drainFinding(e inventory.Entity) (bool, detection.Finding) {
+// an upgrade, autoscaler scale-down or spot replacement. A removal taint
+// dates the drain from when that taint appeared (taintSince).
+func drainFinding(
+	ctx detection.Context, e inventory.Entity,
+) (bool, detection.Finding) {
 	deleting := flag(e, kube.AttrDeleting)
-	removal := removalTaint(text(e, kube.AttrTaints))
+	key, removal := removalTaintKey(text(e, kube.AttrTaints))
 	if !deleting && !flag(e, kube.AttrUnschedulable) && removal == "" {
 		return false, detection.Finding{}
 	}
@@ -208,7 +211,7 @@ func drainFinding(e inventory.Entity) (bool, detection.Finding) {
 			valueSince(e, kube.AttrDeleting)
 	case removal != "":
 		summary, since = "Node is being removed ("+removal+")",
-			valueSince(e, kube.AttrTaints)
+			taintSince(ctx, e, key)
 	}
 	return true, detection.Finding{
 		Reason: reasons.NodeDraining, Severity: detection.Info,

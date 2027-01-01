@@ -1,0 +1,12 @@
+{
+  "name": "node-nic-errors-calls-time-out",
+  "description": "A node reports network card errors and the pods of two workloads on it crash-loop on calls that time out; their replicas elsewhere run.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/shop/app-a",
+    "deployment/shop/app-b",
+    "node//n2"
+  ]
+}

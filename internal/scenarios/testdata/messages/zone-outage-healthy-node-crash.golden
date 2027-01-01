@@ -1,11 +1,11 @@
 10:02:45 settled
-🔴 Zone zone-a (prod-eu-1) is failing as a whole: two nodes have not reported for about two minutes. One of its nodes reports "Kubelet stopped posting node status." Both failing apps use it.
+🔴 Zone zone-a (prod-eu-1) is failing as a whole: two nodes have not reported for about two minutes. One of its nodes reports "Kubelet stopped posting node status." Both failing objects have it in common.
 Related alerts: 2 node problems
 To see the object's state and events, run kubectl describe node n1
 🔴 Zone zone-a (prod-eu-1) is failing as a whole: two nodes have not reported for about two minutes.
 | 🔴 Zone **zone-a** (**prod-eu-1**) is failing as a whole: two nodes have not reported for about two minutes.
 | One of its nodes reports `Kubelet stopped posting node status.`
-| Both failing apps use it.
+| Both failing objects have it in common.
 | Related alerts: 2 node problems
 | To see the object's state and events, run
 | ```

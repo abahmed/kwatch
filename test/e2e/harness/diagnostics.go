@@ -66,6 +66,14 @@ func (e *Environment) CaptureDiagnostics(ctx context.Context) error {
 			"kubernetes/deployments.yaml",
 			[]string{"get", "deployments", "-A", "-o", "yaml"},
 		},
+		{
+			"kubernetes/statefulsets.yaml",
+			[]string{"get", "statefulsets", "-A", "-o", "yaml"},
+		},
+		{
+			"kubernetes/persistentvolumeclaims.yaml",
+			[]string{"get", "persistentvolumeclaims", "-A", "-o", "yaml"},
+		},
 		{"kubernetes/services.yaml", []string{"get", "services", "-A", "-o", "yaml"}},
 		{
 			"kubernetes/endpointslices.yaml",

@@ -1,0 +1,57 @@
+10:01:15 roll-up
+🔴 kwatch (prod-eu-1) found two new problems at the same time. api in shop has an init container fetch-model that keeps crashing; kwatch could not confirm a cause. builder in shop cannot pull its image. Each one alerts on its own when it changes or resolves.
+🔴 kwatch (prod-eu-1) found two new problems: api in shop has an init container fetch-model that keeps crashing; kwatch could not confirm a cause. builder in shop cannot pull its image.
+| 🔴 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **api** in **shop** has an init container fetch-model that keeps crashing; kwatch could not confirm a cause
+| - **builder** in **shop** cannot pull its image
+|
+| *Each one alerts on its own when it changes or resolves.*
+10:01:15 settled
+🔴 api in shop (prod-eu-1) has an init container fetch-model that keeps crashing; kwatch could not confirm a cause. Its last run lasted five seconds; 25 restarts since its pod was created four hours ago. Ingress shop and service api can't serve traffic.
+Related alerts: 2 pending pods, 1 scaling alert, 1 service without endpoints
+To see the object's state and events, run kubectl describe service api -n shop
+kwatch checked: both replicas fail, on 2 nodes.
+Possibilities kwatch could not confirm: its init container fetch-model keeps crashing or pod api-f9896e77-b has been Pending since it was scheduled.
+🔴 api in shop (prod-eu-1) has an init container fetch-model that keeps crashing; kwatch could not confirm a cause.
+| 🔴 **api** in **shop** (**prod-eu-1**) has an init container fetch-model that keeps crashing; kwatch could not confirm a cause.
+| Its last run lasted five seconds; 25 restarts since its pod was created four hours ago.
+| Ingress **shop** and service **api** can't serve traffic.
+| Related alerts: 2 pending pods, 1 scaling alert, 1 service without endpoints
+| To see the object's state and events, run
+| ```
+| kubectl describe service api -n shop
+| ```
+| *kwatch checked: both replicas fail, on 2 nodes.*
+| *Possibilities kwatch could not confirm: its init container fetch-model keeps crashing or pod api-f9896e77-b has been Pending since it was scheduled.*
+10:04:00 cause revised
+🟠 builder in shop (prod-eu-1) cannot pull its image. Likely cause: an image its registry does not have (error: "rpc error: code = NotFound desc = failed to pull and unpack image builder:4: not found"). Service builder can't serve traffic. It runs a single replica. To see the object's state and events, run kubectl describe service builder -n shop
+🟠 builder in shop (prod-eu-1) cannot pull its image. Likely cause: an image its registry does not have (error: "rpc error: code = NotFound desc = failed to pull and unpack image builder:4: not found".
+| 🟠 **builder** in **shop** (**prod-eu-1**) cannot pull its image.
+| Likely cause: an image its registry does not have (error:
+| ```
+| rpc error: code = NotFound desc = failed to pull and unpack image builder:4: not found
+| ```
+| ).
+| Service **builder** can't serve traffic.
+| It runs a single replica.
+| To see the object's state and events, run
+| ```
+| kubectl describe service builder -n shop
+| ```
+10:19:50 material change
+🔴 builder in shop (prod-eu-1) now has no ready replicas (0 of 1). It is now also affecting api: it is failing: init container exited with code 1 and has no ready replicas (0 of 2) and has been Pending since it was scheduled. This is now critical.
+🔴 builder in shop (prod-eu-1) now has no ready replicas (0 of 1).
+| 🔴 **builder** in **shop** (**prod-eu-1**) now has no ready replicas (0 of 1).
+| It is now also affecting api: it is failing: init container exited with code 1 and has no ready replicas (0 of 2) and has been Pending since it was scheduled.
+| This is now critical.
+10:19:50 superseded by revised cause
+🔴 Moved: this is now part of the builder failure in shop (prod-eu-1).
+🔴 Moved: this is now part of the builder failure in shop (prod-eu-1).
+| 🔴 Moved: this is now part of the builder failure in **shop** (**prod-eu-1**).
+10:29:50 material change
+🔴 builder in shop (prod-eu-1) cannot pull its image. Both failing objects have it in common.
+🔴 builder in shop (prod-eu-1) cannot pull its image.
+| 🔴 **builder** in **shop** (**prod-eu-1**) cannot pull its image.
+| Both failing objects have it in common.

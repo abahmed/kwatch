@@ -21,6 +21,10 @@ type Options struct {
 	// observations update attributes of a present entity but never create an
 	// entity or resurrect one that is gone.
 	EnrichmentSources []string
+	// IndexName selects the entity names KnowsName answers for, such
+	// as the generated names redaction would take for secrets. Nil
+	// indexes none.
+	IndexName func(name string) bool
 }
 
 // Model is the live, indexed cluster model. It is safe for concurrent use:
@@ -42,6 +46,8 @@ type Model struct {
 	// held are the entities whose pod or container tombstones outlive
 	// the short retention (HoldTombstones).
 	held map[EntityID]bool
+	// names are the record names Options.IndexName selects.
+	names *nameIndex
 }
 
 // record is the mutable state behind one entity. A record outlives its
@@ -154,6 +160,7 @@ func NewModel(options Options) *Model {
 		maxChanges: options.MaxChangesPerEntity,
 		enrichment: enrichment,
 		history:    newHistory(),
+		names:      newNameIndex(options.IndexName),
 	}
 }
 
@@ -205,6 +212,7 @@ func (m *Model) recordFor(id EntityID) *record {
 			entity: Entity{ID: id},
 		}
 		m.records[id] = rec
+		m.names.add(id.Name)
 	}
 	return rec
 }

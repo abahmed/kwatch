@@ -1,5 +1,5 @@
 10:01:35 settled
-🟠 gen in reports (prod-eu-1) has never worked since it was created at 10:00 UTC. Likely cause: an image its registry does not have (error: "rpc error: code = NotFound desc = failed to pull image "registry.example.com/gen:missing""). To see why the container cannot start, run kubectl describe pods gen- -n reports
+🟠 gen in reports (prod-eu-1) has never worked since it was created at 10:00 UTC. Likely cause: an image its registry does not have (error: "rpc error: code = NotFound desc = failed to pull image "registry.example.com/gen:missing""). To see why the container cannot start, run kubectl describe pod gen-d3964c6f-a -n reports
 🟠 gen in reports (prod-eu-1) has never worked since it was created at 10:00 UTC. Likely cause: an image its registry does not have (error: "rpc error: code = NotFound desc = failed to pull image…".
 | 🟠 **gen** in **reports** (**prod-eu-1**) has never worked since it was created at 10:00 UTC.
 | Likely cause: an image its registry does not have (error:
@@ -9,5 +9,5 @@
 | ).
 | To see why the container cannot start, run
 | ```
-| kubectl describe pods gen- -n reports
+| kubectl describe pod gen-d3964c6f-a -n reports
 | ```

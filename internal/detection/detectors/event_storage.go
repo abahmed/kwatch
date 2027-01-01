@@ -76,14 +76,16 @@ func heldEvidence(
 	ctx detection.Context, e inventory.Entity, message string,
 ) []detection.Evidence {
 	var out []detection.Evidence
+	volume := ""
 	if m := attachedVolume.FindStringSubmatch(message); m != nil {
+		volume = m[1]
 		out = append(out, detection.Evidence{
-			Label: detection.EvidenceHeldVolume, Value: m[1]})
+			Label: detection.EvidenceHeldVolume, Value: volume})
 	}
 	if ctx.Model == nil {
 		return out
 	}
-	holders := kube.VolumeHolders(ctx.Model, e.ID)
+	holders := kube.VolumeHolders(ctx.Model, e.ID, volume)
 	if len(holders) == 0 {
 		return out
 	}

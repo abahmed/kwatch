@@ -1,13 +1,13 @@
 10:13:00 material change
 🟠 service-a in shop (prod-eu-1) has only 1 of 2 replicas ready. Cause not found yet: its node and registry are healthy and unchanged. Kubernetes says "Readiness probe warning: Probe terminated redirects".
 Related alerts: 1 probe warning alert
-To see the pods' state and events, run kubectl describe pods service-a- -n shop
+To see the pod's state and events, run kubectl describe pod service-a-bd8cbfaa-a -n shop
 🟠 service-a in shop (prod-eu-1) has only 1 of 2 replicas ready. Kubernetes says "Readiness probe warning: Probe terminated redirects".
 | 🟠 **service-a** in **shop** (**prod-eu-1**) has only 1 of 2 replicas ready.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | Kubernetes says `Readiness probe warning: Probe terminated redirects`.
 | Related alerts: 1 probe warning alert
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods service-a- -n shop
+| kubectl describe pod service-a-bd8cbfaa-a -n shop
 | ```

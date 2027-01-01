@@ -370,7 +370,7 @@ func containerEvidence(e inventory.Entity) []detection.Evidence {
 	// The termination message is the container's own last word; a
 	// container killed by a probe leaves it empty, and the first error
 	// line of its previous log stands in. Either is quoted as is.
-	errorText := text(e, kube.AttrLastMessage)
+	errorText := kube.QuotableText(e, text(e, kube.AttrLastMessage))
 	if errorText == "" {
 		errorText = text(e, kube.AttrLastErrorLine)
 	}

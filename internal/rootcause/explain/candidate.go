@@ -135,6 +135,8 @@ type rejectNote struct {
 	// insufficient marks a candidate dropped only because too few
 	// failures share it; the cause of each failure is not in doubt.
 	insufficient bool
+	// vetoed marks a candidate a scorer ruled out (Rejection.Vetoed).
+	vetoed bool
 }
 
 // add records that id explains effect, keeping the best row.
@@ -227,9 +229,8 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 				effect.String())
 			continue
 		}
-		if v.outsideRelease(r, effect) {
-			cs.reject(r.id, effect, "it began failing outside "+
-				"the window of the release")
+		if why := v.matchRefusal(r, effect, match); why != "" {
+			cs.reject(r.id, effect, why)
 			continue
 		}
 		if !v.s.verifiable(r.id.Kind) {
@@ -240,9 +241,6 @@ func (v *view) addUpstream(cs *candidateSet, effect inventory.EntityID) {
 			cs.reject(r.id, effect, "kwatch cannot see "+scope)
 			continue
 		}
-		// A part of the failure's own workload (an init container, a
-		// sidecar) is not timed against it: the pod and its container
-		// date their findings differently.
 		cs.add(r.id, effect, coverage{match: match, link: r.link,
 			chain: r.chain})
 	}
@@ -308,7 +306,8 @@ func (v *view) addSelf(cs *candidateSet, effect inventory.EntityID) {
 
 // addSummaries lets a candidate that explains a pod also explain the
 // summary findings of the pod and its owners ("2 of 4 replicas are
-// ready"): they restate the pod's failure and must not stand alone.
+// ready", a custom resource's "2 of 2 brokers are not ready": crSummary):
+// they restate the pod's failure and must not stand alone.
 func (v *view) addSummaries(
 	cs *candidateSet, failures []inventory.EntityID,
 ) {
@@ -319,7 +318,8 @@ func (v *view) addSummaries(
 	for _, c := range cs.byID {
 		for _, effect := range c.direct() {
 			for _, owner := range v.summaryOwners(effect) {
-				if isFailure[owner] && v.onlySummaries(owner) {
+				if isFailure[owner] && (v.onlySummaries(owner) ||
+					v.crSummary(owner)) {
 					cs.add(c.id, owner, coverage{derived: true,
 						match: rowMatch{row: summaryRow},
 						chain: []inventory.EntityID{c.id, owner}})

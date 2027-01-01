@@ -43,7 +43,9 @@ var handlerKinds = []inventory.Kind{
 
 // finalizerHops lead from an object whose deletion is stuck to what
 // should remove its finalizers: the controller scaled down or not
-// ready, else the finalizer itself.
+// ready, else the finalizer itself. While any controller known to
+// handle it runs (an old install scaled down beside a new one), none
+// that is stopped is why it stays.
 func (v *view) finalizerHops(id inventory.EntityID) []hop {
 	names := v.finalizersOf(id)
 	if len(names) == 0 {
@@ -51,10 +53,11 @@ func (v *view) finalizerHops(id inventory.EntityID) []hop {
 	}
 	v.gateHandlerScan(id)
 	handlers := v.handlersOf(id)
+	running := v.anyHandlerRuns(handlers)
 	var out []hop
 	for _, handler := range handlers {
 		v.gate(id, handler)
-		if v.handlerStopped(handler) != "" {
+		if !running && v.handlerStopped(handler) != "" {
 			out = append(out, hop{link: LinkFinalizes, to: handler})
 		}
 	}
@@ -93,12 +96,32 @@ func (v *view) finalizerModes(
 			return failing(ModeFinalizerHandlerRuns)
 		}
 		return failing(ModeFinalizerUnhandled)
-	case containsID(v.handlersOf(effect), id):
+	case containsID(v.handlersOf(effect), id) &&
+		!v.anyHandlerRuns(v.handlersOf(effect)):
 		if mode := v.handlerStopped(id); mode != "" {
 			return failing(mode)
 		}
 	}
 	return nil, false
+}
+
+// anyHandlerRuns reports a handler among handlers with a ready replica.
+func (v *view) anyHandlerRuns(handlers []inventory.EntityID) bool {
+	for _, id := range handlers {
+		e, ok := v.s.Model.Entity(id)
+		if !ok {
+			continue
+		}
+		want, known := attrNumber(e, kube.AttrReplicas)
+		if !known {
+			want, known = attrNumber(e, kube.AttrDesiredReplicas)
+		}
+		ready, readyKnown := attrNumber(e, kube.AttrReadyReplicas)
+		if known && want > 0 && readyKnown && ready > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // finalizersOf lists the finalizers that hold the deletion of id, as its

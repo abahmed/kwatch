@@ -119,7 +119,7 @@ func namedRootWhat(p incident.Incident) (string, bool) {
 			best = f
 		}
 	}
-	text := redact.Evidence(best.Summary)
+	text := redact.EvidenceKeepingNames(best.Summary, objectNames(p))
 	return sentence(text), bare(text) != ""
 }
 
@@ -129,8 +129,9 @@ func namedRootWhat(p incident.Incident) (string, bool) {
 func findingText(p incident.Incident, title string) string {
 	var best detection.Finding
 	found := false
+	names := objectNames(p)
 	for _, f := range p.Members {
-		text := redact.Evidence(f.Summary)
+		text := redact.EvidenceKeepingNames(f.Summary, names)
 		if f.Advisory || bare(text) == "" || bare(text) == bare(title) {
 			continue
 		}

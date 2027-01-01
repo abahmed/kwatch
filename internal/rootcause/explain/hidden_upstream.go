@@ -43,6 +43,7 @@ func (e upstreamRow) applies(
 		(e.when == nil || e.when(cause)) &&
 		(e.whenCause == nil || e.whenCause(v, cause)) &&
 		(e.whenFailure == nil || e.whenFailure(v, effect)) &&
+		(e.whenBoth == nil || e.whenBoth(v, cause, effect)) &&
 		hasSignal(e.signal, v.errorText(effect))
 }
 

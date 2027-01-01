@@ -1,0 +1,17 @@
+{
+  "name": "hpa-caller-backend-found-late",
+  "description": "A routed Deployment with an HPA fails in init, paged on its own; its crash log then names the address of a Service whose pod cannot pull its image. The HPA follows the Deployment's failures to the Service's Deployment: one incident is left.",
+  "root": "deployment/shop/builder",
+  "tier": "page",
+  "maxMessages": 6,
+  "maxPages": 2,
+  "alone": true,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2",
+    "service/shop/builder",
+    "horizontalpodautoscaler/shop/api"
+  ],
+  "revisesRoot": true,
+  "tail": "10m0s"
+}

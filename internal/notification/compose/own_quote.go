@@ -51,6 +51,9 @@ func podError(f caseFacts) string {
 			if said := ownError(m); said != "" {
 				return said
 			}
+			if said := missingImageSaid(m); said != "" {
+				return said
+			}
 		}
 	}
 	return ""

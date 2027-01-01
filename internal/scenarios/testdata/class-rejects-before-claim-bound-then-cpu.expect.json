@@ -1,0 +1,12 @@
+{
+  "name": "class-rejects-before-claim-bound-then-cpu",
+  "description": "A claim's provisioning failed on a missing class Secret before it bound; its pod is now Pending for want of CPU.",
+  "root": "scheduling//Insufficient cpu",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "storageclass//secure-fast",
+    "persistentvolumeclaim/shop/data"
+  ],
+  "tail": "10m0s"
+}

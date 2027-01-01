@@ -21,6 +21,8 @@ func (p *pipelineBuild) newLogSampler(
 		Submit: submit,
 		Paused: p.deps.clients.Pressure.High,
 		Usual:  p.usualLines(),
+		// The windows outlive a restart (log_sample_save.go).
+		Store: newSampleWindowStore(p.state),
 	})
 }
 

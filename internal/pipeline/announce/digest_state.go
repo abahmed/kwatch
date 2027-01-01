@@ -184,10 +184,13 @@ func (c *Collector) RestoreDigest() {
 				Action: incident.Update, Incident: p, Reason: line.Reason})
 		}
 	}
+	// A resolve keeps its saved reason: one that stopped tracking a
+	// failure must not read as "healthy again" after a restart.
 	for _, line := range state.Resolved {
 		if p, ok := known[line.ID]; ok {
 			c.Low.Resolved = append(c.Low.Resolved, incident.Decision{
-				Action: incident.Resolve, Incident: p, Reason: "digest"})
+				Action: incident.Resolve, Incident: p,
+				Reason: line.Reason})
 		}
 	}
 	if len(c.Low.Opened)+len(c.Low.Resolved) > 0 {

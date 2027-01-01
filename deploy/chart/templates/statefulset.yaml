@@ -1,0 +1,57 @@
+{{- if and (include "kwatch.emptyDir" .) .Values.persistence.existingClaim }}
+{{- fail "persistence.emptyDir and persistence.existingClaim are both set; choose one state volume" }}
+{{- end }}
+{{- $replicas := include "kwatch.replicas" . | int }}
+{{- if and .Values.persistence.existingClaim (gt $replicas 1) }}
+{{- fail (printf "persistence.existingClaim is one volume, so it works with replicas: 1 only (now %d). Leave it empty: every pod then gets a claim of its own" $replicas) }}
+{{- end }}
+{{- include "kwatch.claimTemplateGuard" . }}
+{{- $name := include "kwatch.fullname" . }}
+{{- $replica := default dict .Values.replica }}
+# One StatefulSet: the pod that holds the Lease leads and writes the state;
+# every other pod is a standby that keeps a copy on its own volume and takes
+# over when the leader is gone. Scale it with replicas (1: a leader only).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+spec:
+  {{- if include "kwatch.replicasSet" . }}
+  replicas: {{ $replicas }}
+  {{- end }}
+  serviceName: {{ $name }}-replicas
+  # The pods do not depend on each other; updates still go one at a time.
+  podManagementPolicy: Parallel
+  # A pod counts as available once it has been ready (caught up) this long.
+  minReadySeconds: {{ dig "minReadySeconds" 10 $replica }}
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {{- include "kwatch.selectorLabels" . | nindent 6 }}
+  {{- if and (include "kwatch.claimTemplates" .) (include "kwatch.kube127" .) }}
+  # Every claim holds a copy of the state: it goes with a pod that is
+  # scaled away or deleted, and a new pod copies again.
+  {{- $retention := dig "pvcRetention" "Delete" $replica }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: {{ $retention }}
+    whenScaled: {{ $retention }}
+  {{- end }}
+  template:
+    {{- include "kwatch.pod" (dict "root" . "legacy" false) | trim | nindent 4 }}
+  {{- if include "kwatch.claimTemplates" . }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with .Values.persistence.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}
+  {{- end }}

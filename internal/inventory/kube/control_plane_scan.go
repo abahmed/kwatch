@@ -14,11 +14,15 @@ const (
 	metricWebhookDuration = "apiserver_admission_webhook_" +
 		"admission_duration_seconds"
 	metricWebhookRequests = "apiserver_admission_webhook_request_total"
-	metricAPFRejected     = "apiserver_flowcontrol_rejected_requests_total"
-	metricAPFInqueue      = "apiserver_flowcontrol_current_inqueue_requests"
-	metricStorageSize     = "apiserver_storage_size_bytes"
-	metricStorageDBSize   = "apiserver_storage_db_total_size_in_bytes"
-	metricEtcdDBSize      = "etcd_db_total_size_in_bytes"
+	// metricWebhookRejections counts the requests a webhook rejected,
+	// by why: a call that failed, or the webhook's own denial.
+	metricWebhookRejections = "apiserver_admission_webhook_" +
+		"rejection_count"
+	metricAPFRejected   = "apiserver_flowcontrol_rejected_requests_total"
+	metricAPFInqueue    = "apiserver_flowcontrol_current_inqueue_requests"
+	metricStorageSize   = "apiserver_storage_size_bytes"
+	metricStorageDBSize = "apiserver_storage_db_total_size_in_bytes"
+	metricEtcdDBSize    = "etcd_db_total_size_in_bytes"
 	// metricStorageObjects is the older name of metricObjects; a server
 	// has one, the other or both.
 	metricStorageObjects = "apiserver_storage_objects"
@@ -49,7 +53,8 @@ type planeReading struct {
 // not start with one is skipped before it is parsed.
 var planeFamilies = []string{
 	metricRequestDuration, metricEtcdDuration, metricWebhookDuration,
-	metricWebhookRequests, metricAPFRejected, metricAPFInqueue,
+	metricWebhookRequests, metricWebhookRejections, metricAPFRejected,
+	metricAPFInqueue,
 	metricStorageSize, metricStorageDBSize, metricEtcdDBSize,
 	metricStorageObjects, metricObjects, metricProcessStart,
 }
@@ -89,6 +94,11 @@ func hasFamily(line string) bool {
 func (r *planeReading) add(
 	name string, labels map[string]string, value float64,
 ) {
+	if name == metricWebhookRejections {
+		// A counter whose name ends in _count, not a histogram.
+		r.addWebhookRejection(labels, value)
+		return
+	}
 	family, suffix := splitHistogramName(name)
 	switch family {
 	case metricRequestDuration:
@@ -136,22 +146,37 @@ func splitHistogramName(name string) (family, suffix string) {
 }
 
 // addWebhookRequest counts the calls to one webhook, and the failed
-// ones. A call that got no usable answer (any status but 2xx) was
-// rejected when the webhook fails closed and let through when it fails
-// open; the API server's "rejected" label tells which.
+// ones it ignored. A call that got no usable answer (any status but
+// 2xx) and did not reject the request failed open. A rejected request
+// is not counted here: the API server gives a webhook's own denial a
+// code of 400 or more, so the code cannot tell a denial from a failed
+// call (see addWebhookRejection).
 func (r *planeReading) addWebhookRequest(
 	labels map[string]string, value float64,
 ) {
 	name := labels["name"]
 	r.counters["webhook/calls/"+name] += value
-	if strings.HasPrefix(labels["code"], "2") {
+	if strings.HasPrefix(labels["code"], "2") ||
+		labels["rejected"] == "true" {
 		return
 	}
-	if labels["rejected"] == "true" {
-		r.counters["webhook/closed/"+name] += value
-	} else {
-		r.counters["webhook/open/"+name] += value
+	r.counters["webhook/open/"+name] += value
+}
+
+// webhookCallError is the error type of a rejection caused by a call to
+// the webhook that failed; the others are the webhook's own denial
+// (no_error) and an error of the API server itself.
+const webhookCallError = "calling_webhook_error"
+
+// addWebhookRejection counts the requests a webhook rejected because
+// the call to it failed and it fails closed.
+func (r *planeReading) addWebhookRejection(
+	labels map[string]string, value float64,
+) {
+	if labels["error_type"] != webhookCallError {
+		return
 	}
+	r.counters["webhook/closed/"+labels["name"]] += value
 }
 
 // ignoredSubresources are streams that stay open as long as someone

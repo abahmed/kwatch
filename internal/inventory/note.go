@@ -43,22 +43,16 @@ type Note struct {
 	Recent []Occurrence
 }
 
-// Occurrence is one report behind a note: one Event object, or one
-// sighting of a note without an origin.
+// Occurrence is one report behind a note: one Event object, or a note
+// without an origin counting up. At and Count are its latest sighting.
 type Occurrence struct {
 	At    time.Time
 	Count int
-}
-
-// CountSince adds up the occurrences seen at or after since.
-func (n Note) CountSince(since time.Time) int {
-	total := 0
-	for _, seen := range n.Recent {
-		if !seen.At.Before(since) {
-			total += max(seen.Count, 1)
-		}
-	}
-	return total
+	// First is the report's first sighting and Steps some of the later
+	// ones before the latest, oldest first (note_tally.go): what a count
+	// inside a window starts from. Treat them as read-only.
+	First Sighting
+	Steps []Sighting
 }
 
 // maxNoteOrigins bounds the origins remembered for one note.
@@ -67,33 +61,51 @@ const maxNoteOrigins = 32
 // noteKey identifies the notes that merge into one.
 type noteKey struct{ source, reason, topic, uid string }
 
-// originCount is the count one origin contributed to a note.
+// originCount is what one origin contributed to a note.
 type originCount struct {
 	origin string
-	count  int
-	at     time.Time
+	seen   Occurrence
 }
 
-// addOrigin records the count of origin among parts, newest last, and
-// returns the new parts and their total.
+// addOrigin records the sighting of origin among parts, newest last,
+// and returns the new parts and their total count.
 func addOrigin(
-	parts []originCount, origin string, count int, at time.Time,
+	parts []originCount, origin string, seen Sighting,
 ) ([]originCount, int) {
 	kept := parts[:0:0]
-	for _, part := range parts {
-		if part.origin != origin {
-			kept = append(kept, part)
+	part := originCount{origin, newOccurrence(seen)}
+	for _, old := range parts {
+		if old.origin != origin {
+			kept = append(kept, old)
+			continue
 		}
+		part.seen = counted(old.seen, seen)
 	}
-	kept = append(kept, originCount{origin, count, at})
+	kept = append(kept, part)
 	if over := len(kept) - maxNoteOrigins; over > 0 {
 		kept = kept[over:]
 	}
 	total := 0
 	for _, part := range kept {
-		total += part.count
+		total += part.seen.Count
 	}
 	return kept, total
+}
+
+// counted is o after the sighting s of the same report: o last seen
+// later when s adds nothing, o counting up when s counts more, and a
+// new report when s counts less.
+func counted(o Occurrence, s Sighting) Occurrence {
+	switch {
+	case s.Count == o.Count:
+		if s.At.After(o.At) {
+			o.At = s.At
+		}
+		return o
+	case s.Count > o.Count:
+		return o.seenAgain(s)
+	}
+	return newOccurrence(s)
 }
 
 // earliest returns the earlier non-zero time of a and b.
@@ -108,27 +120,29 @@ func earliest(a, b time.Time) time.Time {
 func occurrences(parts []originCount) []Occurrence {
 	out := make([]Occurrence, 0, len(parts))
 	for _, part := range parts {
-		out = append(out, Occurrence{At: part.at, Count: part.count})
+		out = append(out, part.seen)
 	}
 	return out
 }
 
 // sighted returns recent with one more sighting, in a new slice: readers
 // of the model hold the old one. A higher count than the latest sighting
-// is that same Event counting up, so it takes the latest one's place. A
+// is that same Event counting up, so it carries the latest one on. A
 // sighting already listed with the same time and count is the same
 // delivery again (a re-list, a retry) and adds nothing.
-func sighted(recent []Occurrence, seen Occurrence) []Occurrence {
+func sighted(recent []Occurrence, seen Sighting) []Occurrence {
 	for _, old := range recent {
 		if old.At.Equal(seen.At) && old.Count == seen.Count {
 			return recent
 		}
 	}
+	next := newOccurrence(seen)
 	if n := len(recent); n > 0 && seen.Count > recent[n-1].Count {
+		next = recent[n-1].seenAgain(seen)
 		recent = recent[:n-1]
 	}
 	if over := len(recent) + 1 - maxNoteOrigins; over > 0 {
 		recent = recent[over:]
 	}
-	return append(recent[:len(recent):len(recent)], seen)
+	return append(recent[:len(recent):len(recent)], next)
 }

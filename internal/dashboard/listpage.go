@@ -2,7 +2,6 @@ package dashboard
 
 import (
 	"cmp"
-	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
@@ -106,28 +105,6 @@ func pageOf(items []IncidentListItem, page, size int,
 		out = append(out, fitItem(item))
 	}
 	return out
-}
-
-// fitItem shortens the free text of item (cause, why, title, object
-// name, acknowledgement) by halves until its JSON fits maxListItemBytes.
-func fitItem(item IncidentListItem) IncidentListItem {
-	for limit := maxListTitle / 2; limit >= 8 &&
-		itemBytes(item) > maxListItemBytes; limit /= 2 {
-		for _, s := range []*string{&item.RootCause, &item.Why,
-			&item.Title, &item.Workload, &item.AckedBy, &item.Line,
-			&item.LogLine} {
-			*s, _ = shortText(*s, limit)
-		}
-	}
-	return item
-}
-
-func itemBytes(item IncidentListItem) int {
-	body, err := json.Marshal(item)
-	if err != nil {
-		return 0
-	}
-	return len(body)
 }
 
 // listItem is the list row of p: its title cut to one line and its

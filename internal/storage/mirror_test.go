@@ -2,6 +2,8 @@ package storage
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,4 +158,50 @@ func TestMirrorReplaceFailureIsNotRemembered(t *testing.T) {
 	}))
 	require.NoError(t, err)
 	assert.Equal(t, Diff{Put: 1}, diff)
+}
+
+// A batched mirror writes a large snapshot in transactions of about
+// the batch size, and still writes nothing when nothing changed.
+func TestBatchedMirrorWritesInBatches(t *testing.T) {
+	s := openClaimed(t, newFakeClock())
+	values := UsageValues[string](s)
+	snapshot := map[string]string{}
+	for i := range 100 {
+		snapshot[fmt.Sprintf("c-%03d", i)] = strings.Repeat("v", 1000)
+	}
+	mirror := NewBatchedMirror(values, 10<<10)
+
+	before := s.counters.writeTxs.Load()
+	diff, err := mirror.Replace(items(snapshot))
+	require.NoError(t, err)
+	assert.Equal(t, Diff{Put: 100}, diff)
+	assert.Equal(t, uint64(10), s.counters.writeTxs.Load()-before,
+		"about 10 KiB of values a transaction")
+	assert.Equal(t, snapshot, contents(t, values))
+
+	before = s.counters.writeTxs.Load()
+	diff, err = mirror.Replace(items(snapshot))
+	require.NoError(t, err)
+	assert.Equal(t, Diff{}, diff)
+	assert.Equal(t, before, s.counters.writeTxs.Load())
+
+	snapshot["c-050"] = "changed"
+	delete(snapshot, "c-099")
+	diff, err = mirror.Replace(items(snapshot))
+	require.NoError(t, err)
+	assert.Equal(t, Diff{Put: 1, Deleted: 1}, diff)
+	assert.Equal(t, snapshot, contents(t, values))
+}
+
+// A plain mirror writes a snapshot in one transaction, however large.
+func TestMirrorWritesASnapshotInOneTransaction(t *testing.T) {
+	s := openClaimed(t, newFakeClock())
+	snapshot := map[string]string{}
+	for i := range 100 {
+		snapshot[fmt.Sprintf("c-%03d", i)] = strings.Repeat("v", 1000)
+	}
+	before := s.counters.writeTxs.Load()
+	_, err := NewMirror(UsageValues[string](s)).Replace(items(snapshot))
+	require.NoError(t, err)
+	assert.Equal(t, uint64(1), s.counters.writeTxs.Load()-before)
 }

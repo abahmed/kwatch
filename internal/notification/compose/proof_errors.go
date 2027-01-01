@@ -6,6 +6,7 @@ import (
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/rootcause"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
@@ -21,7 +22,7 @@ func errorSentences(f caseFacts) []sentence {
 		// The kubelet only repeats that it waits; the cause was read
 		// from what it said before.
 		return ownLogSentences(f, "")
-	case missingImage.MatchString(said) && !blamesAnother(f):
+	case rootcause.MissingImage(said) != "" && !blamesAnother(f):
 		return []sentence{{part: partProof, weight: weightError,
 			text: missingImageText(said)}}
 	case pullNoise.MatchString(said):
@@ -143,9 +144,11 @@ func schedulerSentences(f caseFacts) []sentence {
 	return out
 }
 
-// reasonConsequences say what the lead's own condition breaks.
+// reasonConsequences say what the lead's own condition breaks. An
+// expired certificate in use is stated as used: whether a client
+// rejects it is not seen.
 var reasonConsequences = map[string]string{
-	reasons.TLSCertExpired:         "Clients are rejecting it now.",
+	reasons.TLSCertExpired:         "It is still in use.",
 	reasons.WebhookNoEndpoints:     webhookRejected,
 	reasons.WebhookBackendNotFound: webhookRejected,
 }
@@ -176,9 +179,10 @@ func idleWebhookText(f caseFacts) string {
 // consequenceSentences say what the lead's condition breaks. A webhook
 // blocks requests only when its failurePolicy is Fail: critical once a
 // request was refused, a warning before, and then it says so.
-// An expired certificate only has clients rejecting it when something
-// uses it, which is also what makes it critical; one nothing references
-// is stated as a fact and breaks nothing.
+// An expired certificate is said to be in use only when something uses
+// it, which is also what makes it critical, and nothing that uses it
+// fails yet; one nothing references is stated as a fact and breaks
+// nothing.
 func consequenceSentences(f caseFacts) []sentence {
 	text, ok := reasonConsequences[f.lead.Reason]
 	if !f.ok || !ok {
@@ -197,10 +201,22 @@ func consequenceSentences(f caseFacts) []sentence {
 		}
 		return []sentence{{part: partConsequence, weight: 1, text: text}}
 	}
-	if (webhook || expired) && f.lead.Severity != detection.Critical {
+	if (webhook || expired) && f.lead.Severity != detection.Critical ||
+		expired && usersFail(f) {
 		return nil
 	}
 	return []sentence{{part: partConsequence, weight: 1, text: text}}
+}
+
+// usersFail reports a member on another entity than the lead's: what
+// uses the certificate fails, which says more than that it is in use.
+func usersFail(f caseFacts) bool {
+	for _, m := range f.members {
+		if m.Entity != f.lead.Entity && !m.Advisory {
+			return true
+		}
+	}
+	return false
 }
 
 // likelyCause words what the log reader names from the error line when

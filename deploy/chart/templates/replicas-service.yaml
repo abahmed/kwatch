@@ -1,0 +1,21 @@
+# The StatefulSet's own Service: it gives every pod a stable DNS name.
+# Nothing connects through it; the pods copy the state over the replica
+# port with mutual TLS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kwatch.fullname" . }}-replicas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  # A standby that is still catching up is not ready and keeps its name.
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "kwatch.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: replica
+      port: {{ include "kwatch.replicaPort" . }}
+      targetPort: replica
+      protocol: TCP

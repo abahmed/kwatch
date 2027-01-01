@@ -29,6 +29,8 @@ func TestABusyNodeDoesNotEndPrograms(t *testing.T) {
 			detection.ModePressureStall, true},
 		"asked to stop": {"", 143, false,
 			detection.ModePressureStall, true},
+		// A condition needs failures of two workloads on the node
+		// (TestNodeConditionNeedsTwoWorkloads): web fails there too.
 		"a broken node": {"", 1, false,
 			detection.NodeConditionModeOf("KernelDeadlock"), true},
 	} {
@@ -44,6 +46,11 @@ func TestABusyNodeDoesNotEndPrograms(t *testing.T) {
 			f.fail(app, detection.ModeCrashLoop, failingH, 3, "")
 			if tc.liveness {
 				f.fail(app, detection.ModeCrashLoopLiveness, failingH, 3, "")
+			}
+			if tc.mode != detection.ModePressureStall {
+				web := f.workload("shop", "web", 1, nodes...)[0]
+				f.fail(containerOf(web), detection.ModeCrashLoop,
+					failingH, 3, "")
 			}
 			if got := nodeCovers(f, nodes[0], app); got != tc.want {
 				t.Fatalf("node covers = %v, want %v", got, tc.want)

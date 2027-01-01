@@ -1,0 +1,11 @@
+{
+  "name": "oom-recurs-after-release",
+  "description": "A single-replica Deployment is OOMKilled before and after a new image is rolled out, and keeps being OOMKilled every hour and a half for a day.",
+  "root": "deployment/shop/api-service",
+  "tier": "notify",
+  "maxMessages": 40,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "1h15m0s"
+}

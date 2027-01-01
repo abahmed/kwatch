@@ -12,9 +12,10 @@ metadata:
     app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 spec:
+  # The release label only: it covers the pods of every generation during
+  # a migration from v2.0.
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: kwatch
       app.kubernetes.io/instance: kwatch
   policyTypes:
     - Ingress
@@ -32,7 +33,23 @@ spec:
       ports:
         - protocol: TCP
           port: 8060
+    # The state copy between kwatch's own pods (mutual TLS).
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kwatch
+      ports:
+        - protocol: TCP
+          port: 8063
   egress:
+    # The state copy between kwatch's own pods (mutual TLS).
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kwatch
+      ports:
+        - protocol: TCP
+          port: 8063
     # DNS.
     - ports:
         - protocol: UDP
@@ -77,6 +94,29 @@ spec:
     # above; set allowClusterEgress=false to list peers yourself.
     - to:
         - namespaceSelector: {}
+---
+# Source: kwatch/templates/pdb.yaml
+# A node drain evicts one kwatch pod at a time. With one replica it still
+# lets the drain evict that pod.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  maxUnavailable: 1
+  # A pod that is not ready (a standby catching up) never blocks a drain.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kwatch
+      app.kubernetes.io/instance: kwatch
 ---
 # Source: kwatch/templates/serviceaccount.yaml
 apiVersion: v1
@@ -124,6 +164,23 @@ metadata:
     helm.sh/resource-policy: keep
 type: Opaque
 ---
+# Source: kwatch/templates/replica-ca.yaml
+# The private CA kwatch's pods prove themselves to each other with. Shipped
+# empty and without data, like kwatch-state-key: kwatch fills it in, needs
+# only get and update on it, and Helm leaves the content alone.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kwatch-replica-ca
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+type: Opaque
+---
 # Source: kwatch/templates/state-key-secret.yaml
 apiVersion: v1
 kind: Secret
@@ -155,27 +212,6 @@ data:
       enabled: false
       hour: 9
       timezone: UTC
----
-# Source: kwatch/templates/pvc.yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: kwatch-data
-  namespace: kwatch
-  labels:
-    helm.sh/chart: kwatch-2.0.0
-    app.kubernetes.io/name: kwatch
-    app.kubernetes.io/instance: kwatch
-    app.kubernetes.io/version: "v2.0.0"
-    app.kubernetes.io/managed-by: Helm
-  annotations:
-    # Keep state across uninstall/reinstall unless deleted deliberately.
-    helm.sh/resource-policy: keep
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 2Gi
 ---
 # Source: kwatch/templates/kwatchconfig-crd.yaml
 apiVersion: apiextensions.k8s.io/v1
@@ -301,6 +337,9 @@ spec:
                     interval:
                       type: integer
                       minimum: 0
+                      x-kubernetes-validations:
+                        - rule: "self == 0 || self >= 30"
+                          message: "heartbeatMonitor.interval must be 0 (the default) or at least 30"
                 clusterCheckins:
                   type: boolean
                 telemetry:
@@ -459,6 +498,9 @@ spec:
                     interval:
                       type: integer
                       minimum: 0
+                      x-kubernetes-validations:
+                        - rule: "self == 0 || self >= 30"
+                          message: "heartbeatMonitor.interval must be 0 (the default) or at least 30"
                 clusterCheckins:
                   type: boolean
                 telemetry:
@@ -729,6 +771,75 @@ rules:
   resources: ["kwatchconfigs"]
   verbs: ["list", "watch"]
 ---
+# Source: kwatch/templates/replica-ca.yaml
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-replica-ca
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["kwatch-replica-ca"]
+  verbs: ["get", "update"]
+---
+# Source: kwatch/templates/replicas-rbac.yaml
+# kwatch reads its own StatefulSet (the replica count and the revision
+# being rolled out) and, with replica.roleLabel, marks its own pods with
+# kwatch.dev/role. Only by name: the StatefulSet and its ordinals 0 to 9.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-replicas
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: ["apps"]
+  resources: ["statefulsets"]
+  resourceNames: ["kwatch"]
+  verbs: ["get"]
+- apiGroups: [""]
+  resources: ["pods"]
+  resourceNames: ["kwatch-0", "kwatch-1", "kwatch-2", "kwatch-3", "kwatch-4", "kwatch-5", "kwatch-6", "kwatch-7", "kwatch-8", "kwatch-9"]
+  verbs: ["patch"]
+---
+# Source: kwatch/templates/replicas-rbac.yaml
+# The repairs of a stuck standby, only while kwatch leads: delete the pod
+# (replica.forceDeleteStuck, and the disk replacement) and its claim
+# (replica.replaceStuckDisks). Only kwatch's own ordinals 0 to 9 and their
+# claims; never the claim of a v2.0 install or persistence.existingClaim.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kwatch-replica-disks
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  resourceNames: ["kwatch-0", "kwatch-1", "kwatch-2", "kwatch-3", "kwatch-4", "kwatch-5", "kwatch-6", "kwatch-7", "kwatch-8", "kwatch-9"]
+  verbs: ["delete"]
+- apiGroups: [""]
+  resources: ["persistentvolumeclaims"]
+  resourceNames: ["data-kwatch-0", "data-kwatch-1", "data-kwatch-2", "data-kwatch-3", "data-kwatch-4", "data-kwatch-5", "data-kwatch-6", "data-kwatch-7", "data-kwatch-8", "data-kwatch-9"]
+  verbs: ["delete"]
+---
 # Source: kwatch/templates/rbac.yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -876,9 +987,103 @@ subjects:
     name: kwatch
     namespace: kwatch
 ---
-# Source: kwatch/templates/deployment.yaml
+# Source: kwatch/templates/replica-ca.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-replica-ca
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-replica-ca
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/replicas-rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-replicas
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-replicas
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/replicas-rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kwatch-replica-disks
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kwatch-replica-disks
+subjects:
+- kind: ServiceAccount
+  name: kwatch
+  namespace: kwatch
+---
+# Source: kwatch/templates/replicas-service.yaml
+# The StatefulSet's own Service: it gives every pod a stable DNS name.
+# Nothing connects through it; the pods copy the state over the replica
+# port with mutual TLS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kwatch-replicas
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  clusterIP: None
+  # A standby that is still catching up is not ready and keeps its name.
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+  ports:
+    - name: replica
+      port: 8063
+      targetPort: replica
+      protocol: TCP
+---
+# Source: kwatch/templates/statefulset.yaml
+# One StatefulSet: the pod that holds the Lease leads and writes the state;
+# every other pod is a standby that keeps a copy on its own volume and takes
+# over when the leader is gone. Scale it with replicas (1: a leader only).
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: kwatch
   namespace: kwatch
@@ -889,19 +1094,22 @@ metadata:
     app.kubernetes.io/version: "v2.0.0"
     app.kubernetes.io/managed-by: Helm
 spec:
-  # One writer: the Lease is a lock and Recreate keeps two pods from
-  # sharing the RWO state volume.
-  replicas: 1
-  strategy:
-    type: Recreate
-    # A 0.10.x release used RollingUpdate, and the API server stored its
-    # rollingUpdate defaults; null removes them on upgrade, which
-    # Recreate requires.
-    rollingUpdate: null
+  serviceName: kwatch-replicas
+  # The pods do not depend on each other; updates still go one at a time.
+  podManagementPolicy: Parallel
+  # A pod counts as available once it has been ready (caught up) this long.
+  minReadySeconds: 10
+  updateStrategy:
+    type: RollingUpdate
   selector:
     matchLabels:
       app.kubernetes.io/name: kwatch
       app.kubernetes.io/instance: kwatch
+  # Every claim holds a copy of the state: it goes with a pod that is
+  # scaled away or deleted, and a new pod copies again.
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Delete
+    whenScaled: Delete
   template:
     metadata:
       annotations:
@@ -910,9 +1118,12 @@ spec:
       labels:
         app.kubernetes.io/name: kwatch
         app.kubernetes.io/instance: kwatch
+        app: kwatch
+        kwatch.dev/replica-of: kwatch
     spec:
       restartPolicy: Always
-      terminationGracePeriodSeconds: 60
+      # The last part lets a pod that leads stay until another has its state.
+      terminationGracePeriodSeconds: 150
       serviceAccountName:  kwatch
       automountServiceAccountToken: true
       securityContext:
@@ -935,6 +1146,8 @@ spec:
           ports:
             - name: health
               containerPort: 8060
+            - name: replica
+              containerPort: 8063
           volumeMounts:
           - name: config-volume
             mountPath: /config
@@ -943,6 +1156,34 @@ spec:
           env:
             - name: CONFIG_FILE
               value: "/config/config.yaml"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # The ordinal. Kubernetes sets the label from 1.28; before
+            # that kwatch reads it from the pod name.
+            - name: KWATCH_POD_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+            - name: KWATCH_POD_REVISION
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['controller-revision-hash']
+            - name: KWATCH_REPLICA_PORT
+              value: "8063"
+            - name: KWATCH_STOP_WAIT_SECONDS
+              value: "90"
+            - name: KWATCH_REPLICA_ROLE_LABEL
+              value: "true"
+            - name: KWATCH_REPLICA_DISK_REPLACE
+              value: "true"
+            - name: KWATCH_REPLICA_DISK_REPLACE_AFTER
+              value: "10m"
+            - name: KWATCH_REPLICA_FORCE_DELETE
+              value: "false"
+            - name: KWATCH_REPLICA_FORCE_DELETE_AFTER
+              value: "5m"
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:
@@ -1025,8 +1266,8 @@ spec:
             failureThreshold: 3
           resources:
             limits:
-              cpu: 500m
-              memory: 512Mi
+              cpu: "1"
+              memory: 768Mi
             requests:
               cpu: 100m
               memory: 128Mi
@@ -1039,11 +1280,33 @@ spec:
           key: node.kubernetes.io/unreachable
           operator: Exists
           tolerationSeconds: 30
+      # One pod per node and zone where the cluster has room; never a reason
+      # to stay Pending.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: kwatch
+              app.kubernetes.io/instance: kwatch
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: kwatch
+              app.kubernetes.io/instance: kwatch
       volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: kwatch-data
         - name: config-volume
           configMap:
             name: kwatch
             defaultMode: 0444
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi

@@ -17,6 +17,8 @@ type clockRestore struct {
 // attributes by name.
 type pendingClock struct {
 	uid       string
+	parent    EntityID
+	parentUID string
 	firstSeen time.Time
 	attrs     map[string]AttrClock
 }
@@ -35,7 +37,8 @@ func (m *Model) RestoreClocks(list []EntityClock, until time.Time) int {
 		if c.Entity.IsZero() {
 			continue
 		}
-		p := &pendingClock{uid: c.UID, firstSeen: c.FirstSeen,
+		p := &pendingClock{uid: c.UID, parent: c.Parent,
+			parentUID: c.ParentUID, firstSeen: c.FirstSeen,
 			attrs: make(map[string]AttrClock, len(c.Attrs))}
 		for _, a := range c.Attrs {
 			if len(a.Flips) > MaxAttributeFlips {
@@ -53,8 +56,8 @@ func (m *Model) RestoreClocks(list []EntityClock, until time.Time) int {
 }
 
 // pendingClock is the saved clock observation brings back, or nil. The
-// restore ends at its bound; a different object under the same name
-// drops its clock.
+// restore ends at its bound; a different object under the same name, or
+// a part of one (the container of a pod created again), drops its clock.
 func (m *Model) pendingClock(observation Observation) *pendingClock {
 	if m.clocks == nil {
 		return nil
@@ -67,11 +70,23 @@ func (m *Model) pendingClock(observation Observation) *pendingClock {
 	if p == nil {
 		return nil
 	}
-	if p.uid != "" && observation.UID != "" && p.uid != observation.UID {
+	if (p.uid != "" && observation.UID != "" && p.uid != observation.UID) ||
+		!m.sameParent(p) {
 		delete(m.clocks.byEntity, observation.Entity)
 		return nil
 	}
 	return p
+}
+
+// sameParent reports whether the object the saved clock's entity is part
+// of is present with the UID saved. A clock saved without one passes.
+func (m *Model) sameParent(p *pendingClock) bool {
+	if p.parentUID == "" {
+		return true
+	}
+	parent := m.records[p.parent]
+	return parent != nil && parent.present &&
+		parent.entity.UID == p.parentUID
 }
 
 // missingAttrs lists the names of attrs the record does not hold yet.

@@ -1,5 +1,5 @@
 10:04:30 settled
-🟠 cart in shop (prod-eu-1) has waited two minutes for a node because node n3 was removed at 10:01 UTC and no other node has room. The scheduler says "0/2 nodes are available: 2 Insufficient cpu. preemption: 0/2 nodes are available: 2 No preemption victims found for…". Replicas that do not depend on it are healthy. Affected: search. To see the pods' state and events, run kubectl describe pods cart- -n shop
+🟠 cart in shop (prod-eu-1) has waited two minutes for a node because node n3 was removed at 10:01 UTC and no other node has room. The scheduler says "0/2 nodes are available: 2 Insufficient cpu. preemption: 0/2 nodes are available: 2 No preemption victims found for…". Replicas that do not depend on it are healthy. Affected: search. To see the pod's state and events, run kubectl describe pod cart-fc88d211-c -n shop
 🟠 cart in shop (prod-eu-1) has waited two minutes for a node because node n3 was removed at 10:01 UTC and no other node has room.
 | 🟠 **cart** in **shop** (**prod-eu-1**) has waited two minutes for a node because node n3 was removed at 10:01 UTC and no other node has room.
 | The scheduler says
@@ -8,11 +8,7 @@
 | ```
 | Replicas that do not depend on it are healthy.
 | Affected: **search**.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods cart- -n shop
+| kubectl describe pod cart-fc88d211-c -n shop
 | ```
-10:06:30 material change
-🟠 Node n3 (prod-eu-1) is now also affecting cart and search in shop: they have only 1 of 2 replicas ready.
-🟠 Node n3 (prod-eu-1) is now also affecting cart and search in shop: they have only 1 of 2 replicas ready.
-| 🟠 Node n3 (**prod-eu-1**) is now also affecting **cart** and **search** in shop: they have only 1 of 2 replicas ready.

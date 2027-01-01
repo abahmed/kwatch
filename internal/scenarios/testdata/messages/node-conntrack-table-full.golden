@@ -1,9 +1,9 @@
 10:03:15 settled
-🟠 Node n2 (prod-eu-1) is failing: Kubernetes reported NetfilterConntrackFull 40 times in the last quarter hour. Kubernetes says "nf_conntrack: table full, dropping packet". Every app that uses it is failing. Affected: cart, orders and service-b in shop.
+🟠 Node n2 (prod-eu-1) is failing: Kubernetes reported NetfilterConntrackFull 40 times, the last at 10:02 UTC. Kubernetes says "nf_conntrack: table full, dropping packet". Every app that uses it is failing. Affected: cart, orders and service-b in shop.
 Related alerts: 3 crash loops
 To check the node's conditions and recent events, run kubectl describe node n2
-🟠 Node n2 (prod-eu-1) is failing: Kubernetes reported NetfilterConntrackFull 40 times in the last quarter hour. Kubernetes says "nf_conntrack: table full, dropping packet".
-| 🟠 Node n2 (**prod-eu-1**) is failing: Kubernetes reported NetfilterConntrackFull 40 times in the last quarter hour.
+🟠 Node n2 (prod-eu-1) is failing: Kubernetes reported NetfilterConntrackFull 40 times, the last at 10:02 UTC. Kubernetes says "nf_conntrack: table full, dropping packet".
+| 🟠 Node n2 (**prod-eu-1**) is failing: Kubernetes reported NetfilterConntrackFull 40 times, the last at 10:02 UTC.
 | Kubernetes says `nf_conntrack: table full, dropping packet`.
 | Every app that uses it is failing.
 | Affected: **cart**, **orders** and **service-b** in **shop**.

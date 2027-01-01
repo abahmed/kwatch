@@ -1,0 +1,12 @@
+{
+  "name": "policy-created-before-connection-refused",
+  "description": "A new egress policy selects a Deployment whose pods then crash on a refused connection.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "networkpolicy/service-b/restrict-egress",
+    "node//n1",
+    "node//n2"
+  ]
+}

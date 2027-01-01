@@ -14,9 +14,12 @@ var certManager = Tool{
 	Products: []Product{{Kind: "certificate", Makes: KindSecret,
 		Name: []string{"secretName"}}},
 	// The official chart labels its controller, cainjector and webhook
-	// pods app.kubernetes.io/name cert-manager, cainjector and webhook
-	// and instance with the release name.
-	Controllers: []string{"cert-manager", "cainjector"},
+	// pods app.kubernetes.io/name cert-manager, cainjector and webhook,
+	// component controller, cainjector and webhook, and instance with
+	// the release name. Only the controller reconciles Certificates:
+	// the cainjector injects CA bundles into webhooks and CRDs.
+	Controllers: []string{"cert-manager"},
+	Components:  []string{"controller", "cert-manager"},
 	Uses: []Use{{Kind: "certificate",
 		Name:    []string{"issuerRef", "name"},
 		KindAt:  []string{"issuerRef", "kind"},

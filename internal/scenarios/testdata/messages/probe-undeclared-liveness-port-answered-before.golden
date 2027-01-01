@@ -1,0 +1,12 @@
+10:33:15 settled
+🟠 api in shop (prod-eu-1) keeps being restarted: its liveness check (/healthz on port 8081) fails (connection refused). Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Kubernetes reports: "dial tcp 10.244.0.9:8081: connect: connection refused" (6 failures). Its last run lasted two minutes; two restarts since its pod was created about two hours ago. It has no readiness probe, so Kubernetes sends it traffic while the container runs. To read the output of the last crash, run kubectl logs deploy/api -c app -n shop --previous
+🟠 api in shop (prod-eu-1) keeps being restarted: its liveness check (/healthz on port 8081) fails (connection refused).
+| 🟠 **api** in **shop** (**prod-eu-1**) keeps being restarted: its liveness check (/healthz on port 8081) fails (connection refused).
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Kubernetes reports: `dial tcp 10.244.0.9:8081: connect: connection refused` (6 failures).
+| Its last run lasted two minutes; two restarts since its pod was created about two hours ago.
+| It has no readiness probe, so Kubernetes sends it traffic while the container runs.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/api -c app -n shop --previous
+| ```

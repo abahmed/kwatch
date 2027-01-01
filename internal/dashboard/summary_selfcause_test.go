@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/incident"
@@ -63,4 +64,37 @@ func TestOpaqueNamedRootIsSaidByWhatItJoins(t *testing.T) {
 
 		assert.Equal(t, text+".", whatOf(&d, p), string(mode))
 	}
+}
+
+// A workload whose own failures left for the root that explains them,
+// leaving only its autoscaler behind, is not said to fail on its own:
+// the "Why?" names that root, not how a container last stopped. Nor is
+// the cause they left named once the incident moved as a whole.
+func TestWhyNamesTheRootItsFailuresMovedTo(t *testing.T) {
+	p, d := ownCauseIncident()
+	p.Root = objID("deployment", "shop", "api")
+	p.Cause.Root = p.Root
+	hpa := objID("horizontalpodautoscaler", "shop", "api")
+	p.Belongs = incident.Belongs{hpa: p.Root}
+	p.Members = map[detection.Key]detection.Finding{
+		{Entity: hpa, Reason: "FailedGetResourceMetric"}: {Entity: hpa},
+	}
+	code := 1
+	d.Containers = []ContainerRow{{Container: "fetch-model", Restarts: 4,
+		LastReason: "Error", LastExitCode: &code}}
+	require.Contains(t, whyText(&d, p).Text, noOutsideCause)
+
+	moved := incident.Event{At: p.Announced, Text: "cause revised: " +
+		"deployment shop/api is now explained by deployment shop/builder"}
+	p.Timeline = append(p.Timeline, moved)
+	want := "Its failures are now explained by deployment shop/builder."
+	assert.Equal(t, want, whyText(&d, p).Text)
+
+	container := objID("container", "shop", "api-7d9f-x1/fetch-model")
+	p.Cause.Root, p.Members = container, nil
+	p.State, p.SupersededBy = incident.Resolved, "s2"
+	p.Timeline = []incident.Event{{At: p.Announced, Text: "cause " +
+		"revised: container shop/api-7d9f-x1/fetch-model is now " +
+		"explained by deployment shop/builder"}}
+	assert.Equal(t, want, whyText(&d, p).Text)
 }

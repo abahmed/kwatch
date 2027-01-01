@@ -47,7 +47,8 @@ func coldStartSharedStartError() scenario {
 				"segfault, not ready) with the same first error line.",
 			Root: "failure-signature//stackexchange.redis." +
 				"redisconnectionexception: it was not possible to " +
-				"connect to",
+				"connect to the redis server(s). error connecting " +
+				"right now.",
 			Tier: "notify", MaxMessages: 3, MustNotBlame: notBlamed,
 			Tail: duration(10 * time.Minute),
 		},

@@ -40,6 +40,11 @@ type expectation struct {
 	// by a start grace: a node's boot, or kwatch's own start. It is
 	// measured by its own gate, not the general first-message gate.
 	BootHeld bool `json:"bootHeld,omitempty"`
+	// DeletionHeld marks a scenario whose first message is a stuck
+	// deletion that began while kwatch watched: the deletion grace
+	// holds it on purpose. It is measured by its own gate, and
+	// TestDeletionHeldIsAStuckDeletion checks the label.
+	DeletionHeld bool `json:"deletionHeld,omitempty"`
 	// MaxMessages bounds every message the scenario may produce.
 	MaxMessages int `json:"maxMessages"`
 	// MaxPages bounds the paging alerts the scenario may raise. Zero
@@ -143,7 +148,8 @@ func library() []scenario {
 		policyAdmissionScenarios(), policyToolScenarios(),
 		meshPolicyScenarios(),
 		nodeDegradedScenarios(), nodeSignalScenarios(),
-		nodeAgentScenarios(), csiRegistrationScenarios(), kubeletCertScenarios(),
+		nodeAgentScenarios(), csiRegistrationScenarios(),
+		kubeletCertScenarios(),
 		apiThrottlingScenarios(), coverageScenarios(),
 		builtinKindScenarios(),
 		loadBalancerScenarios(),
@@ -163,6 +169,7 @@ func library() []scenario {
 		commonFactorScenarios(), coOnsetScenarios(), dependencyScenarios(),
 		unreadyCallerScenarios(),
 		dependencyConfigScenarios(), logBurstScenarios(),
+		logReadScenarios(),
 		userReachScenarios(), blastOverlapScenarios(),
 		resolveCauseScenarios(), bootScenarios(),
 		bootEndpointScenarios(),
@@ -265,6 +272,13 @@ func library() []scenario {
 		deadRuleScenarios(),
 		webAScenarios(), webBScenarios(), liveScenarios(),
 		liveCallScenarios(), initMemoryScenarios(),
+		hpaBackendLateScenarios(), ownStatefulSetScenarios(),
+		nodeReplacedScenarios(), oomLongRunScenarios(),
+		nodeLookalikeScenarios(), textLookalikeScenarios(),
+		ruleEvidenceScenarios(),
+		operatorRowScenarios(), storageRowScenarios(),
+		webhookNodeDatingScenarios(),
+		detectorHoldScenarios(),
 	} {
 		out = append(out, group...)
 	}

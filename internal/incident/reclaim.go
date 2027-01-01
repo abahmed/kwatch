@@ -117,6 +117,7 @@ func (m *Manager) reclaim(
 	}
 	p.SupersededBy, p.SupersededRoot = "", inventory.EntityID{}
 	p.Moved.Into, p.Moved.IntoReach = "", ReachChat
+	p.keepFirstOpened()
 	p.State, p.Opened, p.Announced = Open, now, now
 	p.Resolved, p.RecoveringSince, p.Reminded = time.Time{}, time.Time{},
 		time.Time{}

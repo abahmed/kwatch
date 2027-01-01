@@ -42,13 +42,28 @@ func (r release) started() time.Time {
 	return first
 }
 
-// age is the whole minutes the revision has run, for the summary.
+// age is the whole minutes the revision has run, for the summary:
+// "14 minutes", "hour and 5 minutes", "2 hours".
 func (r release) age() string {
 	minutes := int(r.revisionAge.Minutes())
 	if minutes <= 1 {
 		return "minute"
 	}
-	return strconv.Itoa(minutes) + " minutes"
+	if minutes < 60 {
+		return strconv.Itoa(minutes) + " minutes"
+	}
+	hours, rest := minutes/60, minutes%60
+	text := strconv.Itoa(hours) + " hours"
+	if hours == 1 {
+		text = "hour"
+	}
+	switch {
+	case rest == 1:
+		text += " and 1 minute"
+	case rest > 1:
+		text += " and " + strconv.Itoa(rest) + " minutes"
+	}
+	return text
 }
 
 func (r release) containers() []inventory.Entity {

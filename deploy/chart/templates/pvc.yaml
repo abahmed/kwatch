@@ -1,7 +1,7 @@
-{{- if and (include "kwatch.emptyDir" .) .Values.persistence.existingClaim }}
-{{- fail "persistence.emptyDir and persistence.existingClaim are both set; choose one state volume" }}
-{{- end }}
-{{- if and (not (include "kwatch.emptyDir" .)) (not .Values.persistence.existingClaim) }}
+{{- if include "kwatch.legacySeat" . }}
+# The claim of a v2.0 install, rendered only beside the migration seat
+# (legacy-deployment.yaml). Kept when the seat goes, as a copy to roll back
+# to; delete it yourself once the StatefulSet leads.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

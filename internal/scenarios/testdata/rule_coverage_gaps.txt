@@ -48,7 +48,6 @@ no-win reason/ContainerExitKilled
 no-negative reason/ContainerExitKilled
 no-negative reason/ContainerExitNotExecutable
 no-negative reason/ContainerExitSegfault
-no-negative reason/ContainerGCFailed
 no-win reason/ContainerMemoryStalled
 no-negative reason/ContainerMemoryStalled
 no-win reason/ContainerMemoryUsageHigh
@@ -125,7 +124,6 @@ no-negative reason/LeaseStale
 no-win reason/LimitRangeInvalid
 no-negative reason/LimitRangeInvalid
 no-win reason/LoadBalancerSyncFailed
-no-win reason/LogErrorBurst
 no-negative reason/LogErrorBurst
 no-win reason/LogServiceMissing
 no-negative reason/LogServiceMissing
@@ -143,15 +141,12 @@ no-negative reason/NodeInodesUsageCritical
 no-win reason/NodeInodesUsageHigh
 no-win reason/NodeMemoryPressure
 no-negative reason/NodeMemoryPressure
-no-win reason/NodeNetworkErrors
-no-negative reason/NodeNetworkErrors
 no-win reason/NodePLEGSlow
 no-negative reason/NodePLEGSlow
 no-negative reason/NodePodIPExhausted
 no-negative reason/NodePodNetworkConflict
 no-negative reason/NodePressureStall
 no-win reason/NodeRuntimeErrors
-no-negative reason/NodeRuntimeErrors
 no-win reason/NodeStuckTerminating
 no-negative reason/NodeStuckTerminating
 no-win reason/NotReady
@@ -217,7 +212,6 @@ no-negative reason/SharedServiceErrors
 no-win reason/StartupProbeFailed
 no-negative reason/StatefulSetRolloutStuck
 no-win reason/StorageObjectsHigh
-no-negative reason/StsUnavailable
 no-win reason/TLSCertExpiring
 no-negative reason/TLSCertExpiring
 no-win reason/UnknownWaiting.
@@ -296,7 +290,6 @@ no-negative rule/node-cannot-start-pods
 no-negative rule/node-ended-pod
 no-negative rule/node-kubelet-silent
 no-win rule/node-memory-pressure-unready
-no-negative rule/node-no-pod-address
 no-negative rule/node-overcommitted
 no-negative rule/node-pulls-throttled
 no-negative rule/node-removed

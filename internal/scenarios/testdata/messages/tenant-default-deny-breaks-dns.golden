@@ -1,7 +1,7 @@
 10:15:00 material change
 🟠 Network policy default-deny-all in tenant-b (prod-eu-1) is failing: policy blocks all outgoing traffic of the pods it selects. It was created at 10:10 UTC. Every app that uses it is failing. Affected: cart, search and shop.
 Related alerts: 9 not-ready pods
-To see the pods' state and events, run kubectl describe pods cart- -n tenant-b
+To see the pod's state and events, run kubectl describe pod cart-fc88d211-a -n tenant-b
 Proof: all 3 replicas fail, on 3 nodes (cart); all 3 replicas fail, on 3 nodes (search); all 3 replicas fail, on 3 nodes (shop).
 🟠 Network policy default-deny-all in tenant-b (prod-eu-1) is failing: policy blocks all outgoing traffic of the pods it selects.
 | 🟠 Network policy **default-deny-all** in **tenant-b** (**prod-eu-1**) is failing: policy blocks all outgoing traffic of the pods it selects.
@@ -9,8 +9,8 @@ Proof: all 3 replicas fail, on 3 nodes (cart); all 3 replicas fail, on 3 nodes (
 | Every app that uses it is failing.
 | Affected: **cart**, **search** and **shop**.
 | Related alerts: 9 not-ready pods
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods cart- -n tenant-b
+| kubectl describe pod cart-fc88d211-a -n tenant-b
 | ```
 | *Proof: all 3 replicas fail, on 3 nodes (cart); all 3 replicas fail, on 3 nodes (search); all 3 replicas fail, on 3 nodes (shop).*

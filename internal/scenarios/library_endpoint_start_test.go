@@ -24,7 +24,8 @@ const stateDownLine = "Unhandled exception. ConnectionException: It " +
 
 // stateDownSignature is the failure signature stateDownLine makes.
 const stateDownSignature = "failure-signature//unhandled exception. " +
-	"connectionexception: it was not possible to connect to the"
+	"connectionexception: it was not possible to connect to the " +
+	"server(s). unabletoconnect on " + stateHost
 
 // endpointStartLivenessFirst: the cluster wakes up before the host its
 // services need is reachable. Three services hang at start-up until

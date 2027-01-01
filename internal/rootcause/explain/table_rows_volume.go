@@ -48,13 +48,15 @@ var volumeRows = []Row{
 	},
 	{
 		// No pod holds the volume any more but its attachment is still
-		// on the old node.
+		// on the old node. The error says the volume is attached to
+		// another node: the node's other pods, fine or not, say nothing
+		// about that.
 		Name: RuleVolumeHeldByNode,
 		Cause: Side{Kind: kube.KindNode,
 			Modes: []detection.Mode{ModeHoldsVolume}},
 		Link:   LinkHoldsVolume,
 		Effect: podSide(detection.ModeVolumeMultiAttach),
-		Prior:  0.7,
+		Prior:  0.7, Stated: true,
 	},
 	{
 		// The volume controller names the volume it will not bind to
@@ -121,7 +123,8 @@ func (v *view) holdHops(pod inventory.EntityID) []hop {
 		return nil
 	}
 	var ids []inventory.EntityID
-	for _, holder := range kube.VolumeHolders(v.s.Model, pod) {
+	for _, holder := range kube.VolumeHolders(v.s.Model, pod,
+		v.heldVolume(pod)) {
 		if holder.Pod.IsZero() {
 			ids = append(ids, holder.Node)
 		} else {
@@ -129,6 +132,20 @@ func (v *view) holdHops(pod inventory.EntityID) []hop {
 		}
 	}
 	return hopsTo(LinkHoldsVolume, sampleIDs(ids)...)
+}
+
+// heldVolume is the volume the pod's multi-attach error names, or ""
+// when it names none.
+func (v *view) heldVolume(pod inventory.EntityID) string {
+	for _, f := range v.s.Findings[pod] {
+		if f.Mode.Within(detection.ModeVolumeMultiAttach) {
+			if name := evidenceValue(f,
+				detection.EvidenceHeldVolume); name != "" {
+				return name
+			}
+		}
+	}
+	return ""
 }
 
 // heldModes is ModeHoldsVolume for a pod or node that holds the volume

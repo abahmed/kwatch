@@ -1,0 +1,31 @@
+10:01:30 settled
+🔴 Validating webhook policy-validator (prod-eu-1) has no ready pods behind service policy-webhook. It fails closed (failurePolicy Fail) and the API server has rejected requests because of it. Affected: orders in shop.
+Related alerts: 1 failed pod creation
+To check the webhook's backend and timeout, run kubectl get validatingwebhookconfiguration policy-validator -o yaml
+🔴 Validating webhook policy-validator (prod-eu-1) has no ready pods behind service policy-webhook.
+| 🔴 Validating webhook **policy-validator** (**prod-eu-1**) has no ready pods behind service policy-webhook.
+| It fails closed (failurePolicy Fail) and the API server has rejected requests because of it.
+| Affected: **orders** in **shop**.
+| Related alerts: 1 failed pod creation
+| To check the webhook's backend and timeout, run
+| ```
+| kubectl get validatingwebhookconfiguration policy-validator -o yaml
+| ```
+10:04:30 material change
+🔴 Validating webhook policy-validator (prod-eu-1) is now also affecting replica set indexer-4566cfaf in search: it cannot create pods.
+🔴 Validating webhook policy-validator (prod-eu-1) is now also affecting replica set indexer-4566cfaf in search: it cannot create pods.
+| 🔴 Validating webhook **policy-validator** (**prod-eu-1**) is now also affecting replica set **indexer-4566cfaf** in search: it cannot create pods.
+10:08:45 settled
+🟠 Quota compute-quota in analytics (prod-eu-1) is used up (requests.cpu). ResourceQuota compute-quota: requests.cpu 4 of 4 used; this pod asks 1. Affected: event-webhook. Fix: raise the requests.cpu limit in resourcequota/compute-quota or lower the requests of workloads in namespace analytics.
+Related alerts: 1 failed pod creation
+To see the object's state and events, run kubectl describe replicaset event-webhook-46de267d -n analytics
+🟠 Quota compute-quota in analytics (prod-eu-1) is used up (requests.cpu). ResourceQuota compute-quota: requests.cpu 4 of 4 used; this pod asks 1.
+| 🟠 Quota **compute-quota** in **analytics** (**prod-eu-1**) is used up (requests.cpu).
+| ResourceQuota compute-quota: requests.cpu 4 of 4 used; this pod asks 1.
+| Affected: **event-webhook**.
+| Fix: raise the requests.cpu limit in resourcequota/compute-quota or lower the requests of workloads in namespace **analytics**.
+| Related alerts: 1 failed pod creation
+| To see the object's state and events, run
+| ```
+| kubectl describe replicaset event-webhook-46de267d -n analytics
+| ```

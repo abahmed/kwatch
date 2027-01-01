@@ -1,9 +1,9 @@
 10:11:15 settled
-🟠 ebs-csi-node in kube-system (prod-eu-1) is failing, likely because it has no pod on the node the failing pods run on. Affected: api in shop. To see the pods' state and events, run kubectl describe pods api- -n shop
+🟠 ebs-csi-node in kube-system (prod-eu-1) is failing, likely because it has no pod on the node the failing pods run on. Affected: api in shop. To see the pod's state and events, run kubectl describe pod api-7e611b2a-a -n shop
 🟠 ebs-csi-node in kube-system (prod-eu-1) is failing, likely because it has no pod on the node the failing pods run on.
 | 🟠 **ebs-csi-node** in **kube-system** (**prod-eu-1**) is failing, likely because it has no pod on the node the failing pods run on.
 | Affected: **api** in **shop**.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods api- -n shop
+| kubectl describe pod api-7e611b2a-a -n shop
 | ```

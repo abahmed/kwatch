@@ -32,6 +32,11 @@ const (
 	crashLoopHold = 30 * time.Second
 	// maxCrashLoopHold bounds the hold a long last run gives.
 	maxCrashLoopHold = 5 * time.Minute
+	// CrashLoopResetRun is how long a container must run before the
+	// kubelet resets its back-off: a crash after a run this long starts
+	// no loop, whatever the lifetime restart count says. It is the
+	// incident's crash-loop gap (incident.CrashLoopGap).
+	CrashLoopResetRun = 10 * time.Minute
 )
 
 // runHold is how long the current run of a crash-looping container
@@ -42,13 +47,8 @@ const (
 // seconds then spends most of its loop running. Judged by a fixed hold,
 // its crash loop would clear on every run and come back on every crash.
 func runHold(e inventory.Entity) time.Duration {
-	started := timestamp(e, kube.AttrLastStarted)
-	finished := timestamp(e, kube.AttrLastFinished)
-	if started.IsZero() || finished.Before(started) {
-		return crashLoopHold
-	}
-	return min(max(2*finished.Sub(started), crashLoopHold),
-		maxCrashLoopHold)
+	run, _ := lastRun(e)
+	return min(max(2*run, crashLoopHold), maxCrashLoopHold)
 }
 
 // crashLoopRunning reports the crash loop of a running container that
@@ -60,6 +60,12 @@ func crashLoopRunning(
 	restarts, _ := number(e, kube.AttrRestarts)
 	if restarts < 1 ||
 		restarts < crashLoopRestarts && !ctx.Ongoing(crashLoopKey) {
+		return nil
+	}
+	// The restart count is the pod's lifetime count: a crash after a run
+	// long enough to reset the back-off is one crash, not a loop.
+	if run, _ := lastRun(e); run >= CrashLoopResetRun &&
+		!ctx.Ongoing(crashLoopKey) {
 		return nil
 	}
 	oom := text(e, kube.AttrLastReason) == reasons.OOMKilled

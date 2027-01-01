@@ -16,7 +16,8 @@ func logBurstScenarios() []scenario {
 	return []scenario{
 		healthyPodsErrorBurst(), healthyPodsSteadyErrors(),
 		healthyPodsSmallBurst(), healthyPodsBurstWithoutBaseline(),
-		healthyPodsErrorStorm(),
+		healthyPodsErrorStorm(), oomInfoLinesNotQuoted(),
+		healthyPodsTracedErrorBurst(),
 	}
 }
 

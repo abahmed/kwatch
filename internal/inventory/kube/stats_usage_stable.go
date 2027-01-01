@@ -9,9 +9,9 @@ import (
 // a steady container. The store rewrites only records whose bytes
 // changed, and a running container's sample count, last two readings and
 // times move on every poll: storing them as they are rewrote every live
-// container's record on every save (some 5,000 records, 10 MiB, every 5
-// minutes). A record whose lasting content did not change is handed out
-// as stored until it is this old.
+// container's record on every save (thousands of records, megabytes,
+// every 5 minutes). A record whose lasting content did not change is
+// handed out as stored until it is this old.
 const usageRefreshEvery = time.Hour
 
 // stableRecord is record(now), unless the record stored before differs
@@ -35,6 +35,7 @@ func (h *memoryHistory) stableRecord(now time.Time) UsageRecord {
 func sameLasting(a, b UsageRecord) bool {
 	return a.Node == b.Node && a.Started.Equal(b.Started) &&
 		sameRunStart(a.Run, b.Run) && sameRun(a.Prev, b.Prev) &&
+		sameRun(a.Earlier, b.Earlier) &&
 		slices.EqualFunc(a.Hours, b.Hours, sameHour) &&
 		slices.EqualFunc(a.Ends, b.Ends, sameEnd)
 }

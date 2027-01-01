@@ -11,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // stuckPod is a pod with one finding and no cause.
@@ -102,4 +103,31 @@ func TestNoteQuotesTheEventOfAFaultyClaimThatIsTheCause(t *testing.T) {
 
 	assert.Contains(t, msg.Note,
 		`Kubernetes says "Volume pv-pgdata is not accessible".`)
+}
+
+// A workload whose own pod cannot pull a missing tag quotes the pull
+// error the back-off note ends with, which ownError drops as noise.
+func TestWorkloadQuotesItsPodsMissingTag(t *testing.T) {
+	const ref = "registry.example.com/api:1.8.2"
+	note := "Back-off pulling image \"" + ref + "\": ErrImagePull: " +
+		"failed to resolve reference \"" + ref + "\": " + ref +
+		": not found"
+	p := failingAPI(reasons.ImagePullBackOff, said("message", note))
+	p.Members = members(detection.Finding{Entity: p.Root,
+		Reason:   reasons.ProgressDeadlineExceeded,
+		Severity: detection.Critical, Since: writerNow,
+		Summary: "Rollout stalled"}, onlyMember(p))
+	p.Cause = &rootcause.CauseRecord{Root: p.Root, Score: 0.9,
+		Rule: explain.RuleCalledServiceBackendsFailing}
+
+	got := podError(gatherFacts(announce(p), writerNow, nil))
+
+	assert.Equal(t, note, got)
+}
+
+func onlyMember(p incident.Incident) detection.Finding {
+	for _, f := range p.Members {
+		return f
+	}
+	return detection.Finding{}
 }

@@ -1,0 +1,10 @@
+{
+  "name": "wffc-claim-pending-behind-cpu-provisioner-down",
+  "description": "A CSI controller crash-loops; later a pod whose WaitForFirstConsumer claim waits for it to be placed is Pending for want of CPU.",
+  "root": "deployment/kube-system/block-csi-controller",
+  "otherRoots": [
+    "scheduling//Insufficient cpu"
+  ],
+  "tier": "notify",
+  "maxMessages": 4
+}

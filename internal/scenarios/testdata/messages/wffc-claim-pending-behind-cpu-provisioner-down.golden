@@ -1,0 +1,23 @@
+10:02:15 settled
+🟠 block-csi-controller in kube-system (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "panic: failed to load the cloud config". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/block-csi-controller -c app -n kube-system --previous
+🟠 block-csi-controller in kube-system (prod-eu-1) keeps crashing. It fails with "panic: failed to load the cloud config".
+| 🟠 **block-csi-controller** in **kube-system** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with `panic: failed to load the cloud config`.
+| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/block-csi-controller -c app -n kube-system --previous
+| ```
+10:24:15 settled
+🟠 orders-db in data (prod-eu-1) has waited two minutes for a node because no node has enough cpu. The scheduler says "0/2 nodes are available: 2 Insufficient cpu. preemption: 0/2 nodes are available: 2 No preemption victims found for…". To see the pod's state and events, run kubectl describe pod orders-db-d66189cc-a -n data
+🟠 orders-db in data (prod-eu-1) has waited two minutes for a node because no node has enough cpu.
+| 🟠 **orders-db** in **data** (**prod-eu-1**) has waited two minutes for a node because no node has enough cpu.
+| The scheduler says
+| ```
+| 0/2 nodes are available: 2 Insufficient cpu. preemption: 0/2 nodes are available: 2 No preemption victims found for…
+| ```
+| To see the pod's state and events, run
+| ```
+| kubectl describe pod orders-db-d66189cc-a -n data
+| ```

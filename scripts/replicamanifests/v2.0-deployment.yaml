@@ -1,0 +1,173 @@
+# The kwatch Deployment the v2.0.0 chart renders with
+# configSecretName=kwatch and license.instanceSecret=true: the base the
+# legacy patch is computed from. Never regenerate it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kwatch
+  namespace: kwatch
+  labels:
+    helm.sh/chart: kwatch-2.0.0
+    app.kubernetes.io/name: kwatch
+    app.kubernetes.io/instance: kwatch
+    app.kubernetes.io/version: "v2.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  # One writer: the Lease is a lock and Recreate keeps two pods from
+  # sharing the RWO state volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+    # A 0.10.x release used RollingUpdate, and the API server stored its
+    # rollingUpdate defaults; null removes them on upgrade, which
+    # Recreate requires.
+    rollingUpdate: null
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kwatch
+      app.kubernetes.io/instance: kwatch
+  template:
+    metadata:
+      annotations:
+        checksum/config-secret: e66c8c967ebc4b1f45fe6a5bd3936c1f7b0b28e17d866ccd348cc1d76dcef575
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+      labels:
+        app.kubernetes.io/name: kwatch
+        app.kubernetes.io/instance: kwatch
+    spec:
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 60
+      serviceAccountName:  kwatch
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: kwatch
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          image: "ghcr.io/abahmed/kwatch:v2.0.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 8060
+          volumeMounts:
+          - name: config-volume
+            mountPath: /config
+          - name: data
+            mountPath: /var/lib/kwatch
+          env:
+            - name: CONFIG_FILE
+              value: "/config/config.yaml"
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: KWATCH_LEADER_ELECTION_NAME
+              value: "kwatch-leader"
+            - name: KWATCH_DATA_DIR
+              value: "/var/lib/kwatch"
+            # Scrubbed text in the flight recording (replay-export).
+            - name: KWATCH_FLIGHT_TEXT
+              value: "true"
+            # kwatch sets the Go soft memory limit to 90% of this
+            # container limit, unless GOMEMLIMIT is set explicitly.
+            - name: KWATCH_MEMORY_LIMIT
+              valueFrom:
+                resourceFieldRef:
+                  resource: limits.memory
+                  divisor: "1"
+            # config.crd.enabled reaches kwatch even when config.yaml
+            # comes from configSecretName, so the overlay matches the CRD
+            # and RBAC this chart installs.
+            - name: KWATCH_CRD_ENABLED
+              value: "true"
+            # The license key. optional: true lets the pod start and say
+            # what is missing when the Secret does not exist.
+            - name: KWATCH_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: kwatch-license
+                  key: license-key
+                  optional: true
+            # The dashboard settings and its Secret. optional: true lets
+            # the pod start without the dashboard.
+            # ENABLED and TRUSTED_PROXIES are always set, on or off: the
+            # environment wins over the config file, so the chart values
+            # decide both ways.
+            # The receiver is on or off by the chart values, both ways.
+            - name: KWATCH_ALERTMANAGER_ENABLED
+              value: "false"
+            - name: KWATCH_DASHBOARD_ENABLED
+              value: "false"
+            - name: KWATCH_DASHBOARD_TRUSTED_PROXIES
+              value: ""
+          # A slow cold start (large cluster, first sync) must not be
+          # killed by liveness: up to 30 x 10s before liveness begins.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /availabilityz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      tolerations:
+        - effect: NoExecute
+          key: node.kubernetes.io/not-ready
+          operator: Exists
+          tolerationSeconds: 30
+        - effect: NoExecute
+          key: node.kubernetes.io/unreachable
+          operator: Exists
+          tolerationSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kwatch-data
+        - name: config-volume
+          secret:
+            secretName: kwatch
+            defaultMode: 0400

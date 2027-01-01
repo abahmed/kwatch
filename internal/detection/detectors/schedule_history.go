@@ -22,12 +22,32 @@ var missedRunReasons = map[string]bool{
 }
 
 // missedRuns reports a CronJob whose controller recently said it missed
-// start times.
+// start times. The finding keeps the start it was first raised with
+// (keptSince).
 func missedRuns(
 	ctx detection.Context, e inventory.Entity,
 ) (detection.Finding, bool) {
-	if ctx.Model == nil {
+	note, ok := missedRunNote(ctx, e)
+	if !ok {
 		return detection.Finding{}, false
+	}
+	return keptSince(ctx, detection.Finding{
+		Reason: reasons.CronJobMissedRuns, Severity: detection.Warning,
+		Health: detection.Failing, Since: note.At,
+		Summary: "Scheduled runs were missed (" + note.Reason + ")",
+		Evidence: []detection.Evidence{
+			{Label: "event", Value: note.Message},
+		},
+	}), true
+}
+
+// missedRunNote is the controller's recent note that it missed start
+// times, if any.
+func missedRunNote(
+	ctx detection.Context, e inventory.Entity,
+) (inventory.Note, bool) {
+	if ctx.Model == nil {
+		return inventory.Note{}, false
 	}
 	for _, note := range ctx.Model.Notes(e.ID, ctx.Now.Add(-EventWindow)) {
 		if !note.Warning || !missedRunReasons[note.Reason] {
@@ -36,16 +56,9 @@ func missedRuns(
 		// +1ns: the window is inclusive, so the note is gone just after it.
 		ctx.RecheckAfter(note.At.Add(EventWindow).Sub(ctx.Now) +
 			time.Nanosecond)
-		return detection.Finding{
-			Reason: reasons.CronJobMissedRuns, Severity: detection.Warning,
-			Health: detection.Failing, Since: note.At,
-			Summary: "Scheduled runs were missed (" + note.Reason + ")",
-			Evidence: []detection.Evidence{
-				{Label: "event", Value: note.Message},
-			},
-		}, true
+		return note, true
 	}
-	return detection.Finding{}, false
+	return inventory.Note{}, false
 }
 
 // blockedRun reports a due run that did not start because the previous
@@ -181,11 +194,13 @@ func startedSince(jobs []finishedJob, from time.Time) []finishedJob {
 }
 
 // scheduledSinceSuccess returns how many runs were scheduled since the
-// last success, which stands in for the failed Jobs the history limit
-// already deleted. It counts schedule slots, so it is trusted only when
-// every slot became a Job: with concurrencyPolicy Forbid, or after the
-// controller reported missed start times, slots were skipped and the
-// retained Jobs are the only honest count.
+// last success and have ended, which stands in for the failed Jobs the
+// history limit already deleted. It counts schedule slots, so it is
+// trusted only when every slot became a Job: with concurrencyPolicy
+// Forbid, or after the controller reported missed start times, slots
+// were skipped and the retained Jobs are the only honest count. The
+// count runs up to the last scheduled run, and the runs still active are
+// the newest of those: they have not failed, so they are left out.
 func scheduledSinceSuccess(
 	ctx detection.Context, e inventory.Entity,
 ) (float64, bool) {
@@ -193,10 +208,11 @@ func scheduledSinceSuccess(
 	if !ok || text(e, kube.AttrConcurrencyPolicy) == "Forbid" {
 		return 0, false
 	}
-	if _, missed := missedRuns(ctx, e); missed {
+	if _, missed := missedRunNote(ctx, e); missed {
 		return 0, false
 	}
-	return runs, true
+	active, _ := number(e, kube.AttrActive)
+	return max(runs-active, 0), true
 }
 
 // finishedJobs lists the owned Jobs that finished, newest first.

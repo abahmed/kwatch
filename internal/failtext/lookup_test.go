@@ -24,6 +24,8 @@ func TestLookupNamesTheHostInEveryRuntime(t *testing.T) {
 		"DNS resolution failed for orders-db:5432: C-ares status is not " +
 			"ARES_SUCCESS qtype=A name=orders-db is_balancer=0: Domain " +
 			"name not found",
+		"redis.exceptions.ConnectionError: Error -2 connecting to " +
+			"orders-db:6379. Name or service not known.",
 	} {
 		found, missing := Lookup(strings.ToLower(line))
 		if found != "orders-db" || !missing {
@@ -37,6 +39,8 @@ func TestLookupWithoutAnAnswerDoesNotCallTheNameMissing(t *testing.T) {
 		"getaddrinfo EAI_AGAIN orders-db",
 		"Failed to resolve 'orders-db' ([Errno -3] Temporary failure " +
 			"in name resolution)",
+		"redis.exceptions.ConnectionError: Error -3 connecting to " +
+			"orders-db:6379. Temporary failure in name resolution.",
 	} {
 		host, missing := Lookup(strings.ToLower(line))
 		if host != "orders-db" || missing {

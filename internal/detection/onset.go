@@ -1,7 +1,9 @@
 package detection
 
 import (
+	"maps"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -31,19 +33,63 @@ type onsetEntry struct {
 	owner string
 	// tracked marks a value kept by Track: a reading, not a bad state.
 	tracked bool
+	// kept marks the start of a raised finding (KeptSince): no wait.
+	kept bool
 	// settled marks the state of a standing risk (settle).
 	settled bool
+	// seen is the entity's first sighting when the state was asked for,
+	// and restored marks a state put back after a restart (see
+	// sameObject).
+	seen     time.Time
+	restored bool
 }
 
 func newOnsets() *onsets {
 	return &onsets{byEntity: map[inventory.EntityID]map[string]onsetEntry{}}
 }
 
-// begin starts one evaluation of id: it returns the states known so far.
-func (o *onsets) begin(id inventory.EntityID) *onsetScope {
+// begin starts one evaluation of id, first seen at firstSeen (zero when
+// absent): it returns the states known so far.
+func (o *onsets) begin(
+	id inventory.EntityID, firstSeen time.Time,
+) *onsetScope {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	return &onsetScope{known: o.byEntity[id], kept: map[string]onsetEntry{}}
+	return &onsetScope{known: ofObject(o.byEntity[id], firstSeen),
+		kept: map[string]onsetEntry{}, firstSeen: firstSeen}
+}
+
+// ofObject is known without the restored states of another object than
+// the one first seen at firstSeen. known itself is not changed: another
+// evaluation may read it.
+func ofObject(
+	known map[string]onsetEntry, firstSeen time.Time,
+) map[string]onsetEntry {
+	var out map[string]onsetEntry
+	for key, entry := range known {
+		if entry.sameObject(firstSeen) {
+			continue
+		}
+		if out == nil {
+			out = maps.Clone(known)
+		}
+		delete(out, key)
+	}
+	if out == nil {
+		return known
+	}
+	return out
+}
+
+// sameObject reports whether a restored state was counted on the object
+// first seen at firstSeen. The model puts back an entity's first
+// sighting after a restart only for the same object (its UID, or its
+// pod's for a container), so another one is an object created again
+// under the name while kwatch was down: its state begins anew. A state
+// saved without a first sighting, or an absent entity, passes.
+func (e onsetEntry) sameObject(firstSeen time.Time) bool {
+	return !e.restored || e.seen.IsZero() || firstSeen.IsZero() ||
+		e.seen.Equal(firstSeen)
 }
 
 // finish keeps only the states the evaluation asked for. The states of a
@@ -73,11 +119,13 @@ func (o *onsets) finish(
 }
 
 // onsetScope is the onset state of one evaluation of one entity. detector
-// names the detector running now, the owner of the states it asks for.
+// names the detector running now, the owner of the states it asks for;
+// firstSeen is the entity's first sighting.
 type onsetScope struct {
-	known    map[string]onsetEntry
-	kept     map[string]onsetEntry
-	detector string
+	known     map[string]onsetEntry
+	kept      map[string]onsetEntry
+	detector  string
+	firstSeen time.Time
 }
 
 // running names the detector whose states the next asks belong to.
@@ -88,12 +136,29 @@ func (s *onsetScope) running(detector string) {
 }
 
 func (s *onsetScope) ask(key string, at time.Time) {
-	s.kept[key] = onsetEntry{at: at, owner: s.detector}
+	s.kept[key] = onsetEntry{at: at, owner: s.detector, seen: s.firstSeen}
+}
+
+// restoredStart reports a start of a raised finding under key that a
+// restart put back and no look of this run asked for yet.
+func (s *onsetScope) restoredStart(key string) bool {
+	if s == nil {
+		return false
+	}
+	entry, ok := s.known[key]
+	return ok && entry.kept && entry.restored
+}
+
+// keep keeps the start of a raised finding under key.
+func (s *onsetScope) keep(key string, at time.Time) {
+	s.kept[key] = onsetEntry{at: at, owner: s.detector, kept: true,
+		seen: s.firstSeen}
 }
 
 // track keeps a tracked value under key.
 func (s *onsetScope) track(key string, at time.Time) {
-	s.kept[key] = onsetEntry{at: at, owner: s.detector, tracked: true}
+	s.kept[key] = onsetEntry{at: at, owner: s.detector, tracked: true,
+		seen: s.firstSeen}
 }
 
 // watching reports whether a bad state of id is remembered: a detector
@@ -102,7 +167,7 @@ func (o *onsets) watching(id inventory.EntityID) bool {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	for _, entry := range o.byEntity[id] {
-		if !entry.tracked && !entry.settled {
+		if !entry.tracked && !entry.settled && !entry.kept {
 			return true
 		}
 	}
@@ -167,6 +232,45 @@ func (c Context) Track(
 	entry, found := c.onsets.known[key]
 	c.onsets.track(key, value)
 	return entry.at, found
+}
+
+// KeptSince returns when the raised finding named key of the evaluated
+// entity began: since on the first call, and that same time on later
+// evaluations until one no longer asks for it. The tracker keeps a
+// finding's start in the same way while the finding stays raised; this
+// start is also saved and restored with the onsets, so a finding read
+// from data that a restart reads again (an event listed again begins
+// at its last sighting) keeps the start it had. It is no wait: Watching
+// leaves it out, and the export gives it a budget of its own. Keep its
+// keys apart from those of onsets and tracked values. Without a
+// registry it returns since.
+func (c Context) KeptSince(key string, since time.Time) time.Time {
+	if c.onsets == nil {
+		return since
+	}
+	if entry, ok := c.onsets.known[key]; ok {
+		since = entry.at
+	}
+	c.onsets.keep(key, since)
+	return since
+}
+
+// HoldRestored keeps, untouched, the starts restored after a restart
+// under keys that begin with prefix (KeptSince) that no evaluation has
+// asked for yet. A detector calls it while the data its findings are
+// read from is not all listed again: a finding not raised yet must not
+// lose the start it had before the restart.
+func (c Context) HoldRestored(prefix string) {
+	if c.onsets == nil {
+		return
+	}
+	for key, entry := range c.onsets.known {
+		if _, asked := c.onsets.kept[key]; asked || !entry.restored ||
+			!entry.kept || !strings.HasPrefix(key, prefix) {
+			continue
+		}
+		c.onsets.kept[key] = entry
+	}
 }
 
 // Ongoing reports whether the previous evaluation of the entity asked

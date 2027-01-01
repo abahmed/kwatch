@@ -252,7 +252,7 @@ func TestNodeRemovalTaintIsADrain(t *testing.T) {
 				kube.AttrTaints:   inventory.Text(taints),
 				"condition.Ready": inventory.Text("True"),
 			})
-		ok, drain := drainFinding(node)
+		ok, drain := drainFinding(detection.Context{Now: now}, node)
 		if want == "" {
 			assert.False(t, ok, taints)
 			continue
@@ -275,7 +275,7 @@ func TestPlainCordonIsNotCalledARemoval(t *testing.T) {
 				"node.kubernetes.io/unschedulable:NoSchedule"),
 		})
 
-	ok, drain := drainFinding(node)
+	ok, drain := drainFinding(detection.Context{Now: now}, node)
 
 	require.True(t, ok)
 	assert.Contains(t, drain.Summary, "is cordoned")

@@ -24,11 +24,15 @@ func (s *Server) forwarding(own http.Handler) http.Handler {
 
 // Standbys are the replicas that wait to take over: Primary is the pod
 // that leads, Configured how many the chart runs and Synced how many
-// have everything on disk now.
+// have everything on disk now. Zones are the zones the replicas run in
+// and Warning the line said when a zone outage stops kwatch; both are
+// empty until the leader has looked.
 type Standbys struct {
-	Primary    string `json:"primary"`
-	Configured int    `json:"configured"`
-	Synced     int    `json:"synced"`
+	Primary    string   `json:"primary"`
+	Configured int      `json:"configured"`
+	Synced     int      `json:"synced"`
+	Zones      []string `json:"zones,omitempty"`
+	Warning    string   `json:"warning,omitempty"`
 }
 
 // SetStandbys sets where the standbys stand. Call it before Open; an

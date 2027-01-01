@@ -32,6 +32,11 @@ func (Event) Detect(
 	if deleted(ctx, e) {
 		return nil
 	}
+	if !ctx.Readable(kube.KindEvent) {
+		// A restart lists the events again: until then, a finding
+		// they raise keeps the start it had (keptSince).
+		ctx.HoldRestored(keptSinceKey)
+	}
 	var order []string
 	byReason := map[string]*eventGroup{}
 	for _, note := range ctx.Model.Notes(e.ID, ctx.Now.Add(-maxNoteLife)) {
@@ -61,18 +66,28 @@ func (Event) Detect(
 	}
 	out := make([]detection.Finding, 0, len(order))
 	for _, key := range order {
-		if heldEvent(ctx, e, key, byReason[key]) {
-			continue
+		if found, ok := eventFinding(ctx, e, key, byReason[key]); ok {
+			out = append(out, found)
 		}
-		found := refreshFinding(e, byReason[key].finding(key),
-			byReason[key].newest)
-		if key == reasons.VolumeMultiAttach {
-			found.Evidence = append(found.Evidence, heldEvidence(ctx, e,
-				byReason[key].newest.Message)...)
-		}
-		out = append(out, found)
 	}
 	return append(out, unusualEvents(ctx, e)...)
+}
+
+// eventFinding is the finding of the notes of one reason, unless the
+// reason must last before it counts (heldEvent). It keeps the start it
+// was first raised with (keptSince).
+func eventFinding(
+	ctx detection.Context, e inventory.Entity, key string, g *eventGroup,
+) (detection.Finding, bool) {
+	if heldEvent(ctx, e, key, g) {
+		return detection.Finding{}, false
+	}
+	found := refreshFinding(e, g.finding(key), g.newest)
+	if key == reasons.VolumeMultiAttach {
+		found.Evidence = append(found.Evidence,
+			heldEvidence(ctx, e, g.newest.Message)...)
+	}
+	return keptSince(ctx, found), true
 }
 
 // DefaultSandboxGrace is how long a pod's first failure to set up its

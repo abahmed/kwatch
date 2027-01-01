@@ -272,7 +272,7 @@ Health is taken from the severity each detector assigns: warning is degraded, cr
 | PortMismatch | failing | `IngressBackendPortMissing`, `ServicePortMismatch` | `ingress_ports`, `service_ports` |
 | Preempted | degraded | `PodPreempted` | `pod_preempted` |
 | Preempted.Repeatedly | degraded | `PodPreemptedRepeatedly` | `pod_preemption` |
-| PressureStall | degraded | `NodePressureStall` | `usage` |
+| PressureStall | degraded | `NodePressureStall` | `node_stall` |
 | Probe.Liveness | varies | `LivenessProbeFailed` | `container_probe` |
 | Probe.Readiness | varies | `ReadinessProbeFailed` | `container_probe` |
 | Probe.Readiness.Flapping | degraded | `ReadinessFlapping` | `workload_flapping` |

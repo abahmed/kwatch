@@ -9,6 +9,8 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 var revisionNow = time.Date(2024, 1, 15, 10, 0, 0, 0, time.UTC)
@@ -141,5 +143,26 @@ func TestWriteCauseReplacedUpdateSaysChanged(t *testing.T) {
 
 	if !strings.Contains(msg.Title, "Cause changed: ") {
 		t.Fatalf("a replaced cause should say so: %q", msg.Title)
+	}
+}
+
+// A revision that leaves the workload blamed for its own failures, with
+// no reason stated, knows no cause: its member's own failure is the
+// symptom, not a cause found (before: "Cause now known: service-a in
+// shop keeps crashing.").
+func TestWriteSelfRevisionClaimsNoCause(t *testing.T) {
+	p := crashIncident()
+	p.Cause = &rootcause.CauseRecord{Rule: explain.RuleSelf,
+		Root: p.Root}
+	d := incident.Decision{
+		Action: incident.Update, Incident: p,
+		Reason: incident.ReasonCauseRevised,
+	}
+
+	msg := Writer{}.Write(d, revisionNow)
+
+	if strings.Contains(msg.Note, "Cause now known") ||
+		strings.Contains(msg.Title, "Cause now known") {
+		t.Fatalf("a self-rooted revision claims a cause: %q", msg.Note)
 	}
 }

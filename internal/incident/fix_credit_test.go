@@ -104,3 +104,25 @@ func TestControllerChild(t *testing.T) {
 	assert.False(t, controllerChild(nil, cron, edit))
 	assert.False(t, controllerChild(nil, deploy, job))
 }
+
+// A node that joins under the name of the one that failed is a machine
+// starting, and what was done to the earlier machine of that name before
+// the new one was created did not fix the new one: neither is credited.
+func TestNodeCreationAndEarlierMachineAreNotTheFix(t *testing.T) {
+	r := newRig(t, Config{})
+	node := lostNode("n1")
+	r.observe(node.Entity)
+	r.change(node.Entity, time.Minute, inventory.Change{Actor: "admin",
+		Fields: []inventory.FieldChange{{Path: "spec.unschedulable",
+			Before: "false", After: "true"}}})
+	r.change(node.Entity, 3*time.Minute, inventory.Change{
+		Actor: "cloud-provider", Created: true})
+	r.setAttrs(node.Entity, map[string]inventory.Value{
+		kube.AttrCreated: inventory.Time(at(3 * time.Minute))})
+
+	failOnce(r, node, 0, 4*time.Minute)
+
+	got := r.of(node.Entity)
+	assert.Equal(t, FixNone, got.Fix)
+	assert.Nil(t, got.FixedBy)
+}

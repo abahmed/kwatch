@@ -44,8 +44,11 @@ func (CronJobSchema) Describe(obj any) (Description, bool) {
 	if last := cron.Status.LastSuccessfulTime; last != nil {
 		attrs[AttrLastSuccess] = inventory.Time(last.Time)
 	}
-	if next, ok := nextRun(cron); ok {
+	if next, latest, ok := nextRun(cron); ok {
 		attrs[AttrNextRun] = inventory.Time(next)
+		if latest.After(next) {
+			attrs[AttrNextRunLatest] = inventory.Time(latest)
+		}
 	}
 	if problem := scheduleProblem(cron); problem != "" {
 		attrs[AttrScheduleProblem] = inventory.Text(problem)
@@ -153,22 +156,29 @@ func (HPASchema) Diff(old, new any) []inventory.FieldChange {
 }
 
 // nextRun is when the CronJob should next start: the first schedule time
-// after the last run (or creation), in the CronJob's time zone.
-func nextRun(cron *batchv1.CronJob) (time.Time, bool) {
+// after the last run (or creation), and the latest time that run can be
+// due. A CronJob with spec.timeZone runs in that zone; one without it
+// runs in its controller's zone, which zonelessRuns reads from the last
+// run.
+func nextRun(cron *batchv1.CronJob) (next, latest time.Time, ok bool) {
 	schedule, err := robfig.ParseStandard(cron.Spec.Schedule)
 	if err != nil {
-		return time.Time{}, false
+		return time.Time{}, time.Time{}, false
+	}
+	zone := cron.Spec.TimeZone
+	if zone == nil || *zone == "" {
+		next, latest = zonelessRuns(schedule, cron)
+		return next, latest, true
 	}
 	ref := cron.CreationTimestamp.Time
 	if last := cron.Status.LastScheduleTime; last != nil {
 		ref = last.Time
 	}
-	if zone := cron.Spec.TimeZone; zone != nil && *zone != "" {
-		if location, err := time.LoadLocation(*zone); err == nil {
-			ref = ref.In(location)
-		}
+	if location, err := time.LoadLocation(*zone); err == nil {
+		ref = ref.In(location)
 	}
-	return schedule.Next(ref), true
+	next = schedule.Next(ref)
+	return next, next, true
 }
 
 // Schedule problem codes match the reasons the CronJob controller uses in

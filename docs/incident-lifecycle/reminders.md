@@ -3,7 +3,10 @@
 Part of [The life of an incident](../incident-lifecycle.md).
 
 Reminders say `still open` when nothing else changed (`reminderEvery` in
-`lifecycle_reminders.go`).
+`lifecycle_reminders.go`). Each gap below counts from the announcement,
+the last reminder or the latest update with news (`Marks.NewsAt`),
+whichever came last (`remindFrom`), so a reminder never follows an
+update by seconds.
 
 - A page (or a held page) is said again once after `PageRemindAfter` (6h),
   then every `RemindEvery` (a week).
@@ -148,6 +151,10 @@ kubectl annotate deploy/api kwatch.dev/ack="looking into it"
   acknowledgement still applies and is not told again; its one `failing
   again` update still goes out, because the resolve ended the thread. If
   the annotation was removed meanwhile, the removal is told after it.
+  An annotation set while the incident waited to resolve counts too:
+  "before the incident opened" means before its first opening
+  (`FirstOpened` in the record), not before the reopen. A reclaim and a
+  revive move `Opened` as well and keep the first opening the same way.
 - A new incident (after the window, or another mode) is not pre-acked by
   the old one. An annotation that was on the object before the incident
   opened is ignored for it (`staleAck` in `ack_stale.go`): no mention in
@@ -157,8 +164,10 @@ kubectl annotate deploy/api kwatch.dev/ack="looking into it"
   the note, or removing the annotation and setting it again, acknowledges
   the new incident. A restart rebuilds the model and would make every
   annotation look new, so the incident keeps the objects whose annotation
-  it ignored (`AckIgnored` in the record) and goes on ignoring them until
-  the annotation changes after the restore grace.
+  it ignored (`AckIgnored` in the record), from its first look while it
+  still settles, and goes on ignoring them until the annotation changes
+  after the restore grace. A recurrence takes them over from the
+  incident before it.
 - An annotation written while the incident still settles is about it: the
   announcement says `It is already acknowledged (annotation on
   deployment/api)`, no separate update follows, and reminders are held.

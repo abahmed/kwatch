@@ -4,7 +4,23 @@ import (
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/rootcause"
 )
+
+// casePhrase is causePhrase for a cause of the case: a scheduling
+// blocker the scheduler gave beside others is said of the nodes those
+// leave, not of every node (rootcause.SchedulingWords).
+func casePhrase(
+	f caseFacts, cause *rootcause.CauseRecord, subject inventory.EntityID,
+) string {
+	if root := cause.Root; root.Kind == rootcause.KindScheduling {
+		return rootcause.SchedulingWords(root.Name,
+			rootcause.OtherSchedulingBlockers(f.members, root.Name))
+	}
+	return causePhrase(cause, subject)
+}
 
 // weightSchedulerNumbers puts the numbers before the scheduler's quote:
 // they say what is missing, the quote only repeats that it is.
@@ -15,7 +31,9 @@ const noSchedulableNode = "no schedulable node"
 
 // schedulerNumbers say what an unschedulable pod needs and the most any
 // node has free: "It needs 3 CPU; the most any node has free is 1.5 CPU,
-// on n1." Nothing when the finding carries no quantities.
+// on n1." Nothing when the finding carries no quantities. The nodes the
+// pod cannot use for another reason do not count ("the most any eligible
+// node has free"), when the scheduler names such a reason.
 func schedulerNumbers(f caseFacts) []sentence {
 	for _, s := range f.members {
 		if text := needsText(s); text != "" {
@@ -48,7 +66,25 @@ func needsText(s detection.Finding) string {
 			return text + "; no node can take it, none are schedulable."
 		}
 	}
-	return text + "; the most any node has free is " + freeWords(free) + "."
+	nodes := "any node"
+	if otherThanResources(s) {
+		nodes = "any eligible node"
+	}
+	return text + "; the most " + nodes + " has free is " +
+		freeWords(free) + "."
+}
+
+// otherThanResources reports a pod the scheduler also rejects for a
+// reason other than resources: a taint, a selector, a volume's zone.
+// The most free is counted on the nodes left (detectors.mostFree).
+func otherThanResources(s detection.Finding) bool {
+	blockers, _ := kube.ParseSchedulerMessage(evidence(s, "scheduler"))
+	for _, b := range blockers {
+		if !strings.HasPrefix(b.Reason, "Insufficient ") {
+			return true
+		}
+	}
+	return false
 }
 
 // freeWords words each "1.5 CPU on n1" as "1.5 CPU, on n1" and joins

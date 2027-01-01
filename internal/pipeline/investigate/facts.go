@@ -212,7 +212,8 @@ func messageMatching(
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if text := e.Attributes[name].Value.AsText(); pattern.MatchString(text) {
+		text := e.Attributes[name].Value.AsText()
+		if pattern.MatchString(text) {
 			return strings.TrimSpace(text)
 		}
 	}
@@ -236,21 +237,6 @@ var pullClasses = []struct {
 		`bad gateway|service unavailable|gateway timeout`)},
 	{"tls", regexp.MustCompile(`x509|tls:|certificate`)},
 	{"network", regexp.MustCompile(`timeout|dial tcp|` + failtext.Unmet)},
-}
-
-// readRegistry classifies the pull error of the incident's members.
-func readRegistry(_ context.Context, s Sources, p incident.Incident) Result {
-	for _, m := range sortedMembers(p) {
-		text := evidenceValue(m, "error", "message")
-		if text == "" {
-			text = attributeText(s.Model, m.Entity, kube.AttrMessage)
-		}
-		if class := pullClass(text); class != "" {
-			return Result{Evidence: []incident.Fact{
-				{Kind: incident.FactPull, Text: class}}}
-		}
-	}
-	return Result{}
 }
 
 func pullClass(text string) string {

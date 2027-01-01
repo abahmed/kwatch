@@ -110,6 +110,47 @@ func TestRuledOutDropsAKindWithAFailingMember(t *testing.T) {
 	}
 }
 
+// A container that cannot pull its image says its image and registry
+// are not fine, though neither has a finding of its own.
+func TestRuledOutDropsTheImageAndRegistryOfAFailingPull(t *testing.T) {
+	p := ruledOutIncident(string(kube.KindImage), string(kube.KindNode),
+		string(kube.KindRegistry))
+	c := inventory.CoreID(kube.KindContainer, "shop", "api-1/app")
+	pull := detection.Finding{Entity: c, Reason: "ErrImagePull",
+		Mode: detection.ModeImagePullRegistry}
+	p.Members = map[detection.Key]detection.Finding{pull.Key(): pull}
+
+	assert.Equal(t, []string{string(kube.KindNode)}, HealthyChecked(p))
+	assert.Equal(t, []string{"its node is healthy"},
+		RuledOutOf(p, nil, "").Fine)
+
+	pull.Advisory = true
+	p.Members = map[detection.Key]detection.Finding{pull.Key(): pull}
+	assert.Equal(t, p.Checked, HealthyChecked(p))
+}
+
+// A pull that never asks the registry is about the image alone.
+func TestRuledOutKeepsTheRegistryOfAPullThatNeverAsksIt(t *testing.T) {
+	p := ruledOutIncident(string(kube.KindImage), string(kube.KindNode),
+		string(kube.KindRegistry))
+	c := inventory.CoreID(kube.KindContainer, "shop", "api-1/app")
+	for _, mode := range []detection.Mode{detection.ModeImagePull,
+		detection.ModeImagePullRegistry} {
+		f := detection.Finding{Entity: c, Reason: "r", Mode: mode}
+		p.Members = map[detection.Key]detection.Finding{f.Key(): f}
+		assert.Equal(t, []string{string(kube.KindNode)},
+			HealthyChecked(p), mode)
+	}
+	for _, mode := range []detection.Mode{detection.ModeImagePullInspect,
+		detection.ModeImagePullInvalidName,
+		detection.ModeImagePullNeverPull} {
+		f := detection.Finding{Entity: c, Reason: "r", Mode: mode}
+		p.Members = map[detection.Key]detection.Finding{f.Key(): f}
+		assert.Equal(t, []string{string(kube.KindNode),
+			string(kube.KindRegistry)}, HealthyChecked(p), mode)
+	}
+}
+
 func TestRuledOutKeepsAKindWhoseMemberIsAdvisoryOrAbsent(t *testing.T) {
 	p := ruledOutIncident(string(kube.KindService))
 	assert.Equal(t, []string{"the Services it uses are healthy"},

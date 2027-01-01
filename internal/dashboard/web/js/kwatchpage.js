@@ -208,6 +208,19 @@
     ready ? "" : "warn"];
   }
 
+  /* zoneRow: the zones kwatch's replicas run in (the API's
+     kwatch.standbys.zones), or the leader's one line when they all run
+     in one zone, so a zone outage stops kwatch (warning). Absent until
+     the leader has looked. */
+  function zoneRow(k) {
+    var s = k && k.standbys;
+    if (!s || !(s.configured > 0)) return null;
+    var zones = s.zones || [];
+    if (s.warning) return [zones.length === 1 ? "Zone" : "Zones", s.warning, "warn"];
+    if (!zones.length) return null;
+    return [zones.length === 1 ? "Zone" : "Zones", zones.join(", ")];
+  }
+
   /* heartbeatRow: whether anyone is told when kwatch itself stops (the
      API's kwatch.heartbeat): pinging, failing and why, or not set up
      with what to do. Not set up is information, never a warning. */
@@ -258,6 +271,7 @@
       // A queue of zero is the normal case: say so only when it isn't.
       self.outboxPending > 0 ? [H.waiting, KW.num(self.outboxPending), "warn"] : null,
       standbyRow(k),
+      zoneRow(k),
       heartbeatRow(k)
     ]));
     var now = KW.now(), list = (self.restarts || []).filter(function (r) {

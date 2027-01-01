@@ -1,0 +1,18 @@
+{
+  "name": "node-stuck-then-own-failures",
+  "description": "Pods of three workloads fail sandbox setup on a new node for twenty minutes, then fail for hours for their own reasons: an exec format error and a database that refuses connections.",
+  "root": "node//n3",
+  "otherRoots": [
+    "deployment/shop/app-a",
+    "deployment/shop/app-b",
+    "deployment/shop/app-c"
+  ],
+  "tier": "notify",
+  "bootHeld": true,
+  "maxMessages": 10,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ],
+  "tail": "30m0s"
+}

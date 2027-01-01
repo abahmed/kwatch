@@ -1,4 +1,22 @@
-import json,random
+import json,random,re
+# The quoted message fields of a logfmt line. join_fields gives a line
+# whose words are spread over several of them (msg="failed to start"
+# error="no such host") one field that holds them all, joined in the
+# order a JSON line's keys are. clean() reads only the first quoted
+# field, and the Go parity test holds it to the trained model, so the
+# Go reader joins the fields before clean, in what Classify reads
+# (joinFields in internal/logclass/text.go); this is its port.
+QF=re.compile(r'(?:^|\s)(msg|message|error|err)="((?:[^"\\]|\\.)*)"')
+def join_fields(s):
+    found=list(QF.finditer(s))
+    if len(found)<2: return s
+    v={}
+    for m in found:
+        if not v.get(m.group(1)): v[m.group(1)]=m.group(2)
+    parts=[v[k] for k in ("msg","message","error","err","exception") if v.get(k)]
+    if len(parts)<2: return s
+    f=found[0]
+    return s[:f.start(2)]+" ".join(parts)+s[f.end(2):]
 def variants(line, rnd, lvl="error"):
     K={'info':'I','debug':'I','warn':'W','error':'E','fatal':'F'}[lvl]
     esc=json.dumps(line)[1:-1]

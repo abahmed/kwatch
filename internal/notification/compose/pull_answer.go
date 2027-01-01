@@ -17,18 +17,25 @@ var pullError = regexp.MustCompile(`(?i)failed to (pull|resolve|authorize)|` +
 	`pull access denied|manifest unknown|\bnot found\b|\bunauthorized\b|` +
 	`\bforbidden\b|toomanyrequests`)
 
-// missingImage matches a registry answering that it has no such image or
-// tag. A refused login can answer the same for a private repository, so
-// an answer that also speaks of access is left to its own words.
-var missingImage = regexp.MustCompile(`(?:failed to resolve ` +
-	`reference|failed to pull image|manifest for) "?([^\s"]+)"?` +
-	`(?:: | )[^"]*?(?:not found|manifest unknown)`)
+// missingImageSaid is the pull error of a container whose registry has
+// no such image or tag: the kubelet's Failed event, else its back-off
+// note, which current kubelets end with the pull's error. "" for any
+// other answer, which its own sentences word.
+func missingImageSaid(m detection.Finding) string {
+	for _, label := range []string{detection.EvidencePullError,
+		"message"} {
+		if said := evidence(m, label); rootcause.MissingImage(said) != "" {
+			return said
+		}
+	}
+	return ""
+}
 
 // missingImageText is "Image docker.io/library/web:1.27-alpne does not
 // exist: docker.io answers "not found"." The image is the one the error
 // names, since a pod can pull several.
 func missingImageText(said string) string {
-	image := missingImage.FindStringSubmatch(said)[1]
+	image := rootcause.MissingImage(said)
 	return "Image " + image + " does not exist: " +
 		rootcause.RegistryHost(image) + " answers " + quoted("not found") +
 		"."

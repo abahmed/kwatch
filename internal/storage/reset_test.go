@@ -200,3 +200,22 @@ func TestResetKeepsSmallQuarantinedFileWithVolumeLimit(t *testing.T) {
 
 	assertKeptAside(t, path)
 }
+
+// Without a volume limit (a PersistentVolumeClaim), the share is of the
+// file system's size, so copies cannot fill the claim either.
+func TestResetQuarantineShareOfTheFileSystem(t *testing.T) {
+	dir := t.TempDir()
+	aside := filepath.Join(dir, "state.db.corrupt.1")
+	require.NoError(t, os.WriteFile(aside, make([]byte, 4096), 0o600))
+	size := func(total uint64, err error) func(string) (uint64, error) {
+		return func(string) (uint64, error) { return total, err }
+	}
+
+	assert.True(t, trimQuarantineOf(aside, 0, size(1<<20, nil)))
+	assert.True(t, trimQuarantineOf(aside, 0, size(0, errors.New("no"))),
+		"a size it cannot tell keeps the copy")
+	assert.True(t, trimQuarantineOf(aside, 1<<20, size(8192, nil)),
+		"the volume limit, when set, decides")
+	assert.False(t, trimQuarantineOf(aside, 0, size(8192, nil)))
+	assert.NoFileExists(t, aside)
+}

@@ -1,17 +1,17 @@
 10:14:15 settled
-🟠 frontend in shop (prod-eu-1) has been Pending since it was scheduled because node n3 was removed at 10:10 UTC. The failing pods run on node n5, which joined under a minute before they began failing. All three failing apps use it. Services frontend, service-h and storage can't serve traffic. To see the pods' state and events, run kubectl describe pods frontend- -n shop
+🟠 frontend in shop (prod-eu-1) has been Pending since it was scheduled because node n3 was removed at 10:10 UTC. The failing pods run on node n5, which joined under a minute before they began failing. All three failing apps use it. Services frontend, service-h and storage can't serve traffic. To see the pod's state and events, run kubectl describe pod frontend-55558bb8-b -n shop
 🟠 frontend in shop (prod-eu-1) has been Pending since it was scheduled because node n3 was removed at 10:10 UTC.
 | 🟠 **frontend** in **shop** (**prod-eu-1**) has been Pending since it was scheduled because node n3 was removed at 10:10 UTC.
 | The failing pods run on node n5, which joined under a minute before they began failing.
 | All three failing apps use it.
 | Services **frontend**, **service-h** and **storage** can't serve traffic.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods frontend- -n shop
+| kubectl describe pod frontend-55558bb8-b -n shop
 | ```
 10:20:00 material change
-🔴 frontend, service-h and storage in shop (prod-eu-1) now have no ready replicas (0 of 1) and have been Pending since they were scheduled because node n3 was removed at 10:10 UTC. Services frontend, service-h and storage in shop now have no ready backends. This is now critical.
-🔴 frontend, service-h and storage in shop (prod-eu-1) now have no ready replicas (0 of 1) and have been Pending since they were scheduled because node n3 was removed at 10:10 UTC.
-| 🔴 **frontend**, **service-h** and **storage** in **shop** (**prod-eu-1**) now have no ready replicas (0 of 1) and have been Pending since they were scheduled because node n3 was removed at 10:10 UTC.
+🔴 frontend, service-h and storage in shop (prod-eu-1) now have no ready replicas (0 of 1) and are failing: networking cannot be set up because node n3 was removed at 10:10 UTC. Services frontend, service-h and storage in shop now have no ready backends. This is now critical.
+🔴 frontend, service-h and storage in shop (prod-eu-1) now have no ready replicas (0 of 1) and are failing: networking cannot be set up because node n3 was removed at 10:10 UTC.
+| 🔴 **frontend**, **service-h** and **storage** in **shop** (**prod-eu-1**) now have no ready replicas (0 of 1) and are failing: networking cannot be set up because node n3 was removed at 10:10 UTC.
 | Services **frontend**, **service-h** and **storage** in **shop** now have no ready backends.
 | This is now critical.

@@ -14,20 +14,27 @@ const webhookMetricsSource = "webhook-metrics"
 
 // Attributes of a webhook configuration, from the API server's metrics
 // of its calls since the previous round. The metrics name each webhook
-// of a configuration, so these describe the busiest one.
+// of a configuration: the latency is the slowest webhook's, and each
+// failure share is the worst webhook's own share of its calls.
 const (
-	// AttrWebhookP99 is the 99th percentile of one call, in
-	// milliseconds, and AttrWebhookCalls the calls it covers.
+	// AttrWebhookP99 is the 99th percentile of one call of the slowest
+	// webhook, in milliseconds, and AttrWebhookCalls the calls of all
+	// the configuration's webhooks.
 	AttrWebhookP99   = "webhook.p99.ms"
 	AttrWebhookCalls = "webhook.calls"
 	// AttrWebhookSlowest is the webhook of the configuration that is
 	// slowest.
 	AttrWebhookSlowest = "webhook.slowest"
-	// AttrWebhookClosedShare is the percentage of calls that failed and
-	// so rejected the request, and AttrWebhookOpenShare the percentage
-	// that failed and were ignored.
+	// AttrWebhookClosedShare is the percentage of its calls that the
+	// webhook named by AttrWebhookClosedHook failed, so that the request
+	// was rejected. A webhook's denial is an answer, not a failure.
 	AttrWebhookClosedShare = "webhook.failed.closed.percent"
-	AttrWebhookOpenShare   = "webhook.failed.open.percent"
+	AttrWebhookClosedHook  = "webhook.failed.closed.hook"
+	// AttrWebhookOpenShare is the percentage of its calls that the
+	// webhook named by AttrWebhookOpenHook failed while the failure was
+	// ignored.
+	AttrWebhookOpenShare = "webhook.failed.open.percent"
+	AttrWebhookOpenHook  = "webhook.failed.open.hook"
 )
 
 // minWebhookCalls is how many calls a webhook needs in a round before
@@ -71,37 +78,63 @@ func (p *Prober) webhookObservations(
 	return out
 }
 
-// webhookAttributes sums the calls of a configuration's webhooks and
-// takes the percentile of the slowest one.
+// webhookAttributes describes a configuration by its webhooks: their
+// calls in all, the percentile of the slowest one, and the webhook that
+// failed the largest share of its own calls, closed and open apart. A
+// busy healthy webhook does not hide a dead one beside it, and the
+// slowest webhook is not taken for the failing one.
 func webhookAttributes(
 	hooks []string, now, before *planeReading,
 ) map[string]inventory.Value {
-	var total webhookStat
+	var calls, p99 float64
 	slowest := ""
+	var closed, opened worstHook
 	for _, hook := range hooks {
 		stat, ok := webhookCalls(hook, now, before)
 		if !ok {
 			continue
 		}
-		total.calls += stat.calls
-		total.closed += stat.closed
-		total.opened += stat.opened
-		if stat.p99 > total.p99 {
-			total.p99, slowest = stat.p99, hook
+		calls += stat.calls
+		if stat.p99 > p99 {
+			p99, slowest = stat.p99, hook
+		}
+		if stat.calls >= minWebhookCalls {
+			closed.offer(hook, 100*stat.closed/stat.calls)
+			opened.offer(hook, 100*stat.opened/stat.calls)
 		}
 	}
 	attrs := map[string]inventory.Value{}
-	if total.calls < minWebhookCalls {
+	if calls < minWebhookCalls {
 		return attrs
 	}
-	attrs[AttrWebhookP99] = inventory.Number(total.p99 * 1000)
-	attrs[AttrWebhookCalls] = inventory.Number(total.calls)
+	attrs[AttrWebhookP99] = inventory.Number(p99 * 1000)
+	attrs[AttrWebhookCalls] = inventory.Number(calls)
 	attrs[AttrWebhookSlowest] = inventory.Text(slowest)
-	attrs[AttrWebhookClosedShare] = inventory.Number(
-		100 * total.closed / total.calls)
-	attrs[AttrWebhookOpenShare] = inventory.Number(
-		100 * total.opened / total.calls)
+	attrs[AttrWebhookClosedShare] = inventory.Number(closed.share)
+	attrs[AttrWebhookOpenShare] = inventory.Number(opened.share)
+	closed.name(attrs, AttrWebhookClosedHook)
+	opened.name(attrs, AttrWebhookOpenHook)
 	return attrs
+}
+
+// worstHook is the webhook that failed the largest share of its own
+// calls, and that share in percent.
+type worstHook struct {
+	hook  string
+	share float64
+}
+
+func (w *worstHook) offer(hook string, share float64) {
+	if share > w.share {
+		w.hook, w.share = hook, share
+	}
+}
+
+// name records the webhook under key when one failed.
+func (w worstHook) name(attrs map[string]inventory.Value, key string) {
+	if w.hook != "" {
+		attrs[key] = inventory.Text(w.hook)
+	}
 }
 
 // webhookCalls is what one webhook did since the previous reading. It is

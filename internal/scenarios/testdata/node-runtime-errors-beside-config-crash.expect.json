@@ -1,0 +1,13 @@
+{
+  "name": "node-runtime-errors-beside-config-crash",
+  "description": "A node reports a rate of errors while a single-replica worker on it crash-loops with an error of its own.",
+  "root": "deployment/shop/worker",
+  "tier": "notify",
+  "maxMessages": 3,
+  "unrelated": [
+    "node//n1"
+  ],
+  "mustNotBlame": [
+    "node//n1"
+  ]
+}

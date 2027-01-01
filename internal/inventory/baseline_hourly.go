@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"time"
 )
@@ -13,7 +14,8 @@ type RestartMark struct {
 	N  float64
 }
 
-// maxRestartMarks bounds the restarts remembered for the last hour.
+// maxRestartMarks bounds the marks remembered for the last hour. Marks
+// are one per minute (addRestartMark), so an hour needs at most 61.
 const maxRestartMarks = 64
 
 // Touch makes sure workload has a baseline and brings its hour counters
@@ -52,11 +54,47 @@ func (b *Baselines) AddRestarts(workload EntityID, restarts int,
 	base := b.baselineLocked(workload.String())
 	b.rollHourLocked(base, at)
 	base.HourRestarts += float64(restarts)
-	base.Marks = append(base.Marks, RestartMark{at, float64(restarts)})
-	if over := len(base.Marks) - maxRestartMarks; over > 0 {
-		base.Marks = append(base.Marks[:0:0], base.Marks[over:]...)
+	if restarts > 0 {
+		base.addRestartMark(at, float64(restarts))
 	}
 	base.Updated = at
+}
+
+// addRestartMark counts n restarts at at in the mark of their minute,
+// dated by its first restart, and forgets the marks an hour older than
+// the newest. Every restart of the hour is counted, in at most one mark
+// per minute, instead of the newest maxRestartMarks restarts only.
+func (base *Baseline) addRestartMark(at time.Time, n float64) {
+	newest := at
+	for _, mark := range base.Marks {
+		if mark.At.After(newest) {
+			newest = mark.At
+		}
+	}
+	base.Marks = slices.DeleteFunc(base.Marks, func(mark RestartMark) bool {
+		return newest.Sub(mark.At) >= time.Hour
+	})
+	minute := at.Truncate(time.Minute)
+	i := slices.IndexFunc(base.Marks, func(mark RestartMark) bool {
+		return mark.At.Truncate(time.Minute).Equal(minute)
+	})
+	if i < 0 {
+		base.Marks = append(base.Marks, RestartMark{at, n})
+		slices.SortStableFunc(base.Marks, func(a, b RestartMark) int {
+			return a.At.Compare(b.At)
+		})
+	} else {
+		base.Marks[i].N += n
+		if at.Before(base.Marks[i].At) {
+			base.Marks[i].At = at
+		}
+	}
+	// An older file may hold one mark per restart: fold the oldest into
+	// the next instead of losing them.
+	for len(base.Marks) > maxRestartMarks {
+		base.Marks[1].N += base.Marks[0].N
+		base.Marks = base.Marks[1:]
+	}
 }
 
 // RestartsInLastHour is how many container restarts of workload kwatch

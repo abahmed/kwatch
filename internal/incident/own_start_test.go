@@ -60,7 +60,8 @@ func TestOtherVolumeWaitAtStartAlerts(t *testing.T) {
 // ReplicaSet, as Kubernetes records the owners.
 func ownedPod(r *rig, deploy, name string) inventory.EntityID {
 	d := inventory.NewEntityID("apps", kube.KindDeployment, "watch", deploy)
-	rs := inventory.NewEntityID("apps", kube.KindReplicaSet, "watch", deploy+"-rs")
+	rs := inventory.NewEntityID("apps", kube.KindReplicaSet, "watch",
+		deploy+"-rs")
 	pod := inventory.CoreID(kube.KindPod, "watch", name)
 	r.relate(pod, inventory.OwnedBy, rs)
 	r.relate(rs, inventory.OwnedBy, d)
@@ -91,16 +92,55 @@ func TestSameNamespaceOtherWorkloadAtStartAlerts(t *testing.T) {
 	}
 }
 
-func TestOwnWorkloadOf(t *testing.T) {
-	for pod, want := range map[string]string{
-		"kwatch-5569b48575-bmfbl":   "kwatch",
-		"my-watch-7d4f9c6b8d-x2k9p": "my-watch",
-		"watcher-0":                 "",
-		"":                          "",
-		"kwatch-Upper-case":         "",
+// ownSetPod is a pod of StatefulSet set in "watch", as Kubernetes
+// records the owner.
+func ownSetPod(r *rig, set, name string) inventory.EntityID {
+	s := inventory.NewEntityID("apps", kube.KindStatefulSet, "watch", set)
+	pod := inventory.CoreID(kube.KindPod, "watch", name)
+	r.relate(pod, inventory.OwnedBy, s)
+	return pod
+}
+
+// kwatch as a StatefulSet: its new replica waiting for its volume, not
+// ready and leaving the StatefulSet unavailable, is its own start.
+func TestOwnStatefulSetWaitAtStartIsSilent(t *testing.T) {
+	for name, cfg := range map[string]Config{
+		"kind known": {OwnNamespace: "watch", OwnWorkload: "watcher",
+			OwnKind: kube.KindStatefulSet},
+		"kind unknown": ownConfig,
 	} {
-		if got := OwnWorkloadOf(pod); got != want {
-			t.Errorf("OwnWorkloadOf(%q) = %q, want %q", pod, got, want)
-		}
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t, cfg)
+			r.tick(at(0))
+			pod := ownSetPod(r, "watcher", "watcher-1")
+			set := inventory.NewEntityID("apps", kube.KindStatefulSet,
+				"watch", "watcher")
+			r.raise(at(time.Minute),
+				sig(pod, reasons.VolumeAttachWaiting, detection.Warning),
+				sig(pod, reasons.ContainersNotReady, detection.Warning),
+				sig(set, reasons.StsUnavailable, detection.Warning))
+			wantNone(t, r.tick(at(5*time.Minute)))
+			r.m.mu.Lock()
+			defer r.m.mu.Unlock()
+			for _, p := range r.m.incidents {
+				if p.Tier != Silent {
+					t.Fatalf("tier = %v, want silent", p.Tier)
+				}
+			}
+		})
+	}
+}
+
+// A Deployment of the same name is not kwatch when kwatch runs as a
+// StatefulSet.
+func TestOwnKindKeepsOtherKindsOut(t *testing.T) {
+	r := newRig(t, Config{OwnNamespace: "watch", OwnWorkload: "watcher",
+		OwnKind: kube.KindStatefulSet})
+	r.tick(at(0))
+	pod := ownedPod(r, "watcher", "watcher-7d4f9c6b8d-x2k9p")
+	r.raise(at(time.Minute),
+		sig(pod, reasons.VolumeAttachWaiting, detection.Warning))
+	if got := r.only(); got.Tier == Silent {
+		t.Fatalf("tier = %v, want it told", got.Tier)
 	}
 }

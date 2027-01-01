@@ -89,7 +89,9 @@ func TestScheduledOperationsCostOneLineEach(t *testing.T) {
 
 // On the fourth day one workload crashes for a cause of its own, and
 // the morning scale-up leaves one routed workload at zero. Both are
-// told as usual: the schedule explains neither.
+// told as usual: the schedule explains neither. In the evening the
+// workload left at zero falls to the digest: its thread was told all
+// there is, so the digest line carries it beside the schedule's.
 func TestScheduledOperationsStillTellWhatTheyDoNotExplain(t *testing.T) {
 	s := schedDays([]schedDay{schedPlain, schedPlain,
 		{stayDown: 1, crash: true}})
@@ -113,8 +115,10 @@ func TestScheduledOperationsStillTellWhatTheyDoNotExplain(t *testing.T) {
 		kube.WakeQuiet+kube.LeftBehindGrace)),
 		"told at %s, before the grace after the scale-up", left.at)
 	evening := sentBetween(result, schedEvening(3))
-	assert.Len(t, evening, 2, "the scheduled line and the left-behind "+
-		"workload's daily change:%s", describeSent(evening))
+	require.Len(t, evening, 1, "one digest for the scheduled line and "+
+		"the left-behind workload:%s", describeSent(evening))
+	assert.Contains(t, evening[0].msg.Note, "Scheduled scale-down")
+	assert.Contains(t, evening[0].msg.Note, "app1 in shop is scaled to 0")
 }
 
 // On the third evening one node the schedule switches off is not

@@ -26,6 +26,22 @@ func weeklyScheduled(now time.Time, cfg config.WeeklySummary) time.Time {
 	return at.UTC()
 }
 
+// weeklyFrom is when the week of the summary scheduled at scheduled
+// opens: the scheduled time before it, in the configured zone, so a
+// week across a clock change has 167 or 169 hours and loses none. A
+// later handled week (the schedule moved) opens it there instead, so
+// no hour is counted twice. A summary sent late still counts up to its
+// scheduled time; the next one counts on from there.
+func weeklyFrom(
+	scheduled time.Time, cfg config.WeeklySummary, handled time.Time,
+) time.Time {
+	from := weeklyScheduled(scheduled.Add(-time.Second), cfg)
+	if handled.After(from) && handled.Before(scheduled) {
+		return handled
+	}
+	return from
+}
+
 // weeklyAction is what a check decides.
 type weeklyAction int
 

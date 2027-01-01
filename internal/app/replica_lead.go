@@ -79,7 +79,11 @@ func (r *replicas) lead(
 	safego.Go("replica-status", func() {
 		r.report(serveCtx, deps, source)
 	})
-	return r.announce(ctx, deps)
+	if err := r.announce(ctx, deps); err != nil {
+		return err
+	}
+	r.leadDuties(ctx, deps)
+	return nil
 }
 
 // announce writes the address and term on the Lease now, instead of with
@@ -140,6 +144,7 @@ func (r *replicas) endLead() {
 	if r == nil {
 		return
 	}
+	r.haltDuties()
 	r.source.Store(nil)
 	r.mu.Lock()
 	cancel, served := r.endServing, r.served

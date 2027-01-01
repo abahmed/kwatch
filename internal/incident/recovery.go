@@ -36,6 +36,10 @@ func (r Recovery) Confirmed() bool { return !r.ConfirmedAt.IsZero() }
 func (m *Manager) recoveryOf(
 	p *Incident, recovered time.Time, why Reason,
 ) Recovery {
+	if why == ReasonApart {
+		// Nothing recovered: no change it recovered after, no watch.
+		return Recovery{}
+	}
 	out := Recovery{
 		After:    recoveredAfter(m.model, p, recovered),
 		Watching: isRecovery(why),
@@ -51,7 +55,7 @@ func (m *Manager) recoveryOf(
 func isRecovery(why Reason) bool {
 	return !StoppedTracking(why) && why != ReasonSuperseded &&
 		why != ReasonDeletedWhileFailing &&
-		why != ReasonRecoveredUnheard
+		why != ReasonRecoveredUnheard && why != ReasonApart
 }
 
 // confirmFixes marks the resolved incidents that stayed healthy for

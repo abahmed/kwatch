@@ -196,12 +196,12 @@ func (h *historyRecorder) releasePins(now time.Time) {
 
 // heldChanges are the changes the open incidents in records hold
 // themselves (the cause's change, the journal's linked changes and the
-// fix attempt) that the change history does not persist (persistsChange)
-// and that are not among have. Such a change, a claim's creation or an
-// admission policy's edit, is otherwise gone after a restart, and the
-// restored cause would lose it. Persisted changes come back from the
-// history and its pins, with their bounds. Each is noted as pinned by
-// its incident, so the resolve unpins it.
+// fix attempt) that are not among have. A change the history does not
+// persist (persistsChange), a claim's creation or an admission
+// policy's edit, is otherwise gone after a restart, and so is a
+// persisted one the changes cap evicted: the restored cause would lose
+// it, and its rollback would count as a plain change. Each is noted as
+// pinned by its incident, so the resolve unpins it.
 func (h *historyRecorder) heldChanges(
 	records []incident.Record, have []inventory.Change,
 ) []inventory.Change {
@@ -216,8 +216,8 @@ func (h *historyRecorder) heldChanges(
 		}
 		for _, change := range recordChanges(r) {
 			key := keyOfChange(change)
-			if seen[key] || persistsChange(change) ||
-				change.Entity.IsZero() || change.At.IsZero() {
+			if seen[key] || change.Entity.IsZero() ||
+				change.At.IsZero() {
 				continue
 			}
 			seen[key] = true

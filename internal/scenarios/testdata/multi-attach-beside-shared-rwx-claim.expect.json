@@ -1,0 +1,11 @@
+{
+  "name": "multi-attach-beside-shared-rwx-claim",
+  "description": "A pod's ReadWriteOnce volume is still attached to the node of its old pod; other pods share a ReadWriteMany claim it mounts too.",
+  "root": "node//n1",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/shop/web"
+  ],
+  "tail": "1m0s"
+}

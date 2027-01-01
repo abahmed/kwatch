@@ -36,6 +36,11 @@ var lookups = []*regexp.Regexp{
 	// name=db is_balancer=0: Domain name not found"
 	regexp.MustCompile(`dns resolution failed for ` + hostName +
 		`(?::\d+)?: .*domain name not found`),
+	// redis-py: "Error -2 connecting to db:6379. Name or service not
+	// known.", or "Error -3 … Temporary failure in name resolution."
+	regexp.MustCompile(`error -[23] connecting to ` + hostName +
+		`(?::\d+)?\. (?:name or service not known|` +
+		`temporary failure in name resolution)`),
 	// glibc programs: "db: Name or service not known"
 	regexp.MustCompile(`(?:^|[\s"'(])([a-z0-9][a-z0-9.-]*)(?::\d+)?: ` +
 		`name or service not known`),
@@ -45,7 +50,7 @@ var lookups = []*regexp.Regexp{
 // one is skipped before any pattern runs.
 var lookupHints = []string{"no such host", "getaddrinfo", "unknownhost",
 	"host name", "server host", "resolve", "not known",
-	"dns resolution"}
+	"dns resolution", "name resolution"}
 
 // unanswered is a lookup that got no answer.
 var unanswered = regexp.MustCompile(NoAnswer + `|i/o timeout`)

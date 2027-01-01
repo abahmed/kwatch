@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"os"
 	"runtime/debug"
 	"runtime/metrics"
 	"strings"
@@ -10,7 +9,6 @@ import (
 
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/health"
-	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 )
 
@@ -134,11 +132,10 @@ func (p *pipelineBuild) heapPressureRunner(
 // heapShedEvent records one Warning Event in kwatch's own namespace.
 func (p *pipelineBuild) heapShedEvent(ctx context.Context, kinds []string) {
 	client := p.deps.clients.Kubernetes
-	name := incident.OwnWorkloadOf(os.Getenv("POD_NAME"))
-	if client == nil || name == "" {
+	if client == nil || p.deps.own.name == "" {
 		return
 	}
-	emitOwnWarning(ctx, client, kubeclient.GetNamespace(), name,
+	emitOwnWarning(ctx, client, kubeclient.GetNamespace(), p.deps.own,
 		clock.Require(p.clock), heapPressureReason, heapShedMessage(kinds))
 }
 

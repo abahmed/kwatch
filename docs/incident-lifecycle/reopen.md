@@ -47,10 +47,26 @@ between comes back by the rules above. The "Moved" resolve keeps its
 chat thread or issue for `MovedReopenWindow` (a week, as long as
 resolved incidents are kept by default), and the old incident reopens
 only within that time.
+A failure at a root the incident left when its cause was revised finds
+it too (`past_roots.go`). A recurrence carries the roots of the
+incident it replaced, so its history is still found from them, but it
+never failed there: a failure at one of those inherited roots is a new
+incident linked to it, never its "failing again".
 After the window, or for another mode, the failure is a new
 incident that remembers the old one (linked as its `previous`); within
 `RepageWindow` (2h) of a page it still notifies instead of paging again. A reopen also forgets the fix attempt
 of the earlier occurrence (`Attempt`, the unsent attempt and its late flag).
+It keeps the cause of the earlier occurrence, and the first solve of the
+return judges it again (`judgeCarried` in `cause_carried.go`). A cause
+that blames a change made before the window the change rules count for
+the new onset (`explain.DefaultWindow`, or `explain.ExposureWindow` for a
+ConfigMap or Secret) gives way to what that solve found, unless the solve
+blames the same change again. The timeline says "cause dropped: the
+change it blamed is too old for this return". A silent blip that is
+revived is judged the same way; a return inside the resolve hold is the
+same occurrence and keeps its cause. The dashboard never says an
+incident started after a change or release too old for its onset
+(`incident.ChangeTooOld`).
 What an incident remembers of the earlier ones is bounded: the 30 most
 recent resolved occurrences with how each ended (`History`, `HistoryKept`)
 and the 30 most recent open times (`Occurrences`), which routines and
@@ -96,7 +112,10 @@ is told, with its members back, and does three things:
 - It resolves only after twice `MaxHold`, at most `ReopenWindow`, of health
   (`recurringHold`), the longest a return still counts as the same outage.
   A quick flapper (`Flapping`) keeps its own single "flapping" update: its
-  returns are not told one by one.
+  returns are not told one by one. Each return after a recovery is still
+  a cycle (`Cycles`; not the quiet of a crash loop), so a flap that goes
+  on for hours is never "steady: failing without a break" and never
+  turns open to flap again with a second update.
 
 Which providers hear a recurring return: every one that heard the
 incident, as for any update, at the digest tier (marker, status `info`,
@@ -264,6 +283,33 @@ its close goes to the pagers only; one that did speak gets the close in chat
 too (`SpokeOnItsOwn`). A listing is over when every incident it named is
 resolved and so is every incident that took over its failures, or the
 recurrence of a forgotten one (`Manager.Closed`, bounded walk).
+
+When the last failures of an announced incident leave it for causes of
+their own while they still fail, at more than one place or at a place its
+story does not move to, and none of its failures recovered since people
+last heard of it, the incident splits (`moveEmpty`, `apart.go`). Its
+timeline says "its failures went their own ways; this ends here", and after
+the usual hold it resolves as `its failures now have their own causes`
+(`ReasonApart`): "⚪ Split: the failures of this incident now have their
+own causes and are not resolved. They are now part of the incidents of
+service-a, service-b and service-c in shop." It names only the incidents
+that still hold a failure, and wears the stopped marker: its alert closes,
+but nothing was fixed. It is no recovery: it never says "healthy again", no
+fix is confirmed after it, and the dashboard does not mark its objects as
+recovered. Like a superseded close, it is no resolve in the dashboard's
+activity, insights and trends, and the weekly summary leaves it out: the
+incidents its failures went to count them. It takes the place of the
+recovery message, so it adds none. Where its failures went is saved with
+the incident (`Moved.Apart`), so a restart during the hold still closes
+it as a split.
+Like a superseded close, a roll-up member that never spoke on its own
+closes for the pagers only. When some of its failures recovered (its node
+is no longer under pressure, most of its pods run again), it ends as a
+recovery, as before. A failure that comes back to
+it during the hold cancels the split, and when its failures recovered
+before the hold ended, it resolves as a recovery. When its failures come
+back to it after the close, it is "failing again", never "after it
+recovered" (`Occurrence.Split`).
 
 An incident that is moved to a cause that is not a page keeps the page tier
 (a page is never un-paged). The update says what became of the cause it

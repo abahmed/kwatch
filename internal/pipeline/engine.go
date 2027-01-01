@@ -125,6 +125,8 @@ type Engine struct {
 	// waits holds the entities evaluated before a kind they needed
 	// synced; see syncWaits.
 	waits syncWaits
+	// holds are the entities held over a stale watch; see staleHolds.
+	holds staleHolds
 	// moved collects the entities whose relations, notes or changes
 	// moved since the last solve; root causes upstream of them are
 	// explained again.
@@ -256,6 +258,7 @@ func (e *Engine) step(
 	dirty = append(dirty, e.drain()...)
 	dirty = append(dirty, e.applyDowntime(late)...)
 	dirty = append(dirty, e.waits.ready(e.deps.Synced)...)
+	dirty = append(dirty, e.holds.ready(e.deps.Resynced)...)
 	dirty = append(dirty, checks.due(now)...)
 	e.evaluate(ctx, now, dirty, checks)
 	e.checkCoverage(now)
@@ -308,6 +311,7 @@ func (e *Engine) evaluate(
 			unsynced = nil
 		}
 		e.waits.record(id, unsynced)
+		e.holds.record(id, result.Stale)
 		changed := e.observeResult(now, id, result)
 		logTransitions(changed)
 		transitions = append(transitions, changed...)

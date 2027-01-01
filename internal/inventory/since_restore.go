@@ -19,10 +19,15 @@ import (
 // before. Nothing is extrapolated: a restored time is one kwatch saw.
 
 // EntityClock is the saved clock of one entity: its first sighting and
-// the clocks of its attributes.
+// the clocks of its attributes. Parent and ParentUID name the object an
+// entity without a UID of its own is part of, such as a container's
+// pod, and that object's UID: the clock belongs to that object only.
+// Clocks saved before they existed leave them empty.
 type EntityClock struct {
 	Entity    EntityID
 	UID       string    `json:",omitempty"`
+	Parent    EntityID  `json:",omitzero"`
+	ParentUID string    `json:",omitempty"`
 	FirstSeen time.Time `json:",omitzero"`
 	Attrs     []AttrClock
 }
@@ -74,7 +79,9 @@ func (m *Model) ExportClocks(
 		}
 		latest := rec.latestChange()
 		if asked[id] || (!latest.IsZero() && !latest.Before(recent)) {
-			all = append(all, picked{rec.clock(id), latest})
+			c := rec.clock(id)
+			c.Parent, c.ParentUID = m.parentOf(id, rec)
+			all = append(all, picked{c, latest})
 		}
 	}
 	sort.Slice(all, func(i, j int) bool {
@@ -105,6 +112,24 @@ func (r *record) latestChange() time.Time {
 		}
 	}
 	return latest
+}
+
+// parentOf is the object an entity without a UID of its own is part
+// of, and that object's UID: its one PartOf target with a UID. Both are
+// zero for an entity with a UID or without such a target.
+func (m *Model) parentOf(id EntityID, rec *record) (EntityID, string) {
+	if rec.entity.UID != "" {
+		return EntityID{}, ""
+	}
+	targets := m.edges.neighbors(id, PartOf, Outgoing)
+	if len(targets) != 1 {
+		return EntityID{}, ""
+	}
+	parent := m.records[targets[0]]
+	if parent == nil || !parent.present || parent.entity.UID == "" {
+		return EntityID{}, ""
+	}
+	return targets[0], parent.entity.UID
 }
 
 // clock is the saved clock of the record.

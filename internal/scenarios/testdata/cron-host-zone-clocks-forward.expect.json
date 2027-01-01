@@ -1,0 +1,7 @@
+{
+  "name": "cron-host-zone-clocks-forward",
+  "description": "A CronJob without a time zone that its controller runs at 02:30 in a zone whose clocks go forward from 02:00 to 03:00 one night; it runs on time every night, and after the night with no 02:30 it runs the night after.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "1h0m0s"
+}

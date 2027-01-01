@@ -1,0 +1,17 @@
+10:11:15 settled
+🟠 Node n1 (prod-eu-1) cannot garbage-collect images. Kubernetes says "failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes…". Replicas that do not depend on it are healthy. Affected: service-a in shop.
+Related alerts: 1 image pull failure
+To check the node's conditions and recent events, run kubectl describe node n1
+🟠 Node n1 (prod-eu-1) cannot garbage-collect images. Kubernetes says "failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes…".
+| 🟠 Node n1 (**prod-eu-1**) cannot garbage-collect images.
+| Kubernetes says
+| ```
+| failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes…
+| ```
+| Replicas that do not depend on it are healthy.
+| Affected: **service-a** in **shop**.
+| Related alerts: 1 image pull failure
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```

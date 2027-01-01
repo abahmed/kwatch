@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"os"
 	"path/filepath"
 
@@ -20,6 +19,8 @@ type following struct {
 	term   uint64
 	number uint64   // newest change applied
 	temp   *bolt.DB // the file of a first sync; nil once live
+	// schema is the primary's schema version, which the copy keeps.
+	schema uint64
 }
 
 // Follow runs one session with a primary until ctx ends or the session
@@ -58,33 +59,12 @@ func (s *following) leave() {
 
 // start says what this standby holds and reads the answer.
 func (s *following) start() error {
-	term, number, valid, err := s.f.held()
+	term, welcome, err := s.greet()
 	if err != nil {
 		return err
 	}
-	err = writeMessage(s.conn, message{Kind: kindHello,
-		Format: StreamFormat, Schema: SchemaVersion,
-		Term: term, Number: number, Synced: valid})
-	if err != nil {
+	if err := s.accept(welcome, term); err != nil {
 		return err
-	}
-	welcome, err := readMessage(s.conn)
-	if err != nil {
-		return err
-	}
-	if err := checkWelcome(welcome, term); err != nil {
-		return err
-	}
-	if welcome.Term > term {
-		if err := s.f.seeTerm(welcome.Term); err != nil {
-			return err
-		}
-	}
-	s.term, s.number = welcome.Term, welcome.Number
-	if !welcome.Resume {
-		if err := s.newTemp(); err != nil {
-			return err
-		}
 	}
 	s.f.note(func(st *FollowerStatus) {
 		st.Term, st.Head, st.Connected = welcome.Term, welcome.Head, true
@@ -100,13 +80,53 @@ func (s *following) start() error {
 	return nil
 }
 
+// greet sends the hello and returns the term held and the welcome.
+func (s *following) greet() (uint64, message, error) {
+	term, number, valid, err := s.f.held()
+	if err != nil {
+		return 0, message{}, err
+	}
+	err = writeMessage(s.conn, message{Kind: kindHello,
+		Format: StreamFormat, Schema: SchemaVersion,
+		Term: term, Number: number, Synced: valid})
+	if err != nil {
+		return 0, message{}, err
+	}
+	welcome, err := readMessage(s.conn)
+	if err != nil {
+		return 0, message{}, err
+	}
+	return term, welcome, checkWelcome(welcome, term)
+}
+
+// accept takes the primary's term and schema, held above term, and
+// opens the file of a first sync.
+func (s *following) accept(welcome message, term uint64) error {
+	s.schema = welcome.Schema
+	if welcome.Resume {
+		if err := s.checkSchema(); err != nil {
+			return err
+		}
+	}
+	if welcome.Term > term {
+		if err := s.f.seeTerm(welcome.Term); err != nil {
+			return err
+		}
+	}
+	s.term, s.number = welcome.Term, welcome.Number
+	if welcome.Resume {
+		return nil
+	}
+	return s.newTemp()
+}
+
 func checkWelcome(m message, seen uint64) error {
 	switch {
 	case m.Kind == kindRefuse:
 		return fmt.Errorf("%w: %s", ErrRefused, m.Reason)
 	case m.Kind != kindWelcome:
 		return ErrStream
-	case m.Format != StreamFormat || m.Schema != SchemaVersion:
+	case m.Format != StreamFormat || !followable(m.Schema):
 		return fmt.Errorf("%w: stream format %d, schema %d",
 			ErrRefused, m.Format, m.Schema)
 	case m.Term < seen:
@@ -115,10 +135,20 @@ func checkWelcome(m message, seen uint64) error {
 	return nil
 }
 
+// checkSchema refuses to resume a copy whose schema is not the
+// primary's: it forgets its position and syncs again next time.
+func (s *following) checkSchema() error {
+	schema, err := copySchema(s.f.db)
+	if err != nil || schema == s.schema {
+		return err
+	}
+	return errors.Join(errSchemaChanged, forgetPosition(s.f.db))
+}
+
 func (s *following) newTemp() error {
 	path := s.f.path + syncSuffix
 	_ = os.Remove(path)
-	db, err := openChecked(path)
+	db, err := openCopyFile(path)
 	if err != nil {
 		return fmt.Errorf("store: open sync file: %w", err)
 	}
@@ -244,7 +274,7 @@ func (s *following) finish(m message) error {
 	if err != nil {
 		return err
 	}
-	if sum != digestSum(m.Sum) || !maps.Equal(sequences, m.Sequences) {
+	if sum != digestSum(m.Sum) || !sameSequences(sequences, m.Sequences) {
 		return ErrChecksum
 	}
 	if err := s.install(); err != nil {
@@ -268,6 +298,9 @@ func (s *following) install() error {
 		if err := meta.Put(epochKey, writeUint(s.term)); err != nil {
 			return err
 		}
+		if err := putSchema(tx, s.schema); err != nil {
+			return err
+		}
 		return putPosition(tx, s.term, s.number)
 	})
 	err = errors.Join(err, s.temp.Sync(), s.temp.Close())
@@ -284,7 +317,7 @@ func (s *following) install() error {
 		return fmt.Errorf("store: install sync file: %w", err)
 	}
 	old := s.f.db
-	s.f.db, err = openChecked(s.f.path)
+	s.f.db, err = openCopyFile(s.f.path)
 	return errors.Join(err, old.Close())
 }
 

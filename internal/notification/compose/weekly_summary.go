@@ -26,7 +26,7 @@ func (w Writer) WeeklySummary(
 	fitWeekly(sections, weeklyFixedLines(facts, link))
 	head := []string{weeklyHead(w.Cluster, in), weeklyCounts(facts)}
 	if len(facts.gaps) > 0 {
-		head = append(head, gapLine(facts.gaps))
+		head = append(head, gapLine(facts.gaps, facts.now))
 	}
 	msg = notification.Message{
 		Key: notification.WeeklyKeyPrefix +
@@ -100,12 +100,12 @@ func weeklySections(f weeklyFacts) []*weeklySection {
 	repeated.lines, repeated.more = cut(lines, weeklyMaxRepeated)
 	longest := &weeklySection{label: "Longest"}
 	if f.longest != nil {
-		longest.lines = []string{longestLine(*f.longest)}
+		longest.lines = []string{longestLine(*f.longest, f.now)}
 	}
 	open := &weeklySection{label: fmt.Sprintf("Open now (%d)", len(f.open))}
 	var items []string
 	for _, o := range f.open {
-		items = append(items, o.label+", since "+stamp(o.since))
+		items = append(items, o.label+", since "+stamp(o.since, f.now))
 	}
 	open.lines, open.more = cut(items, weeklyMaxOpen)
 	return []*weeklySection{repeated, longest, open}

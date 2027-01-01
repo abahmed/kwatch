@@ -197,6 +197,7 @@ func (e *Engine) readers(
 	out = append(out, e.preemptedPods(o.Entity)...)
 	out = append(out, e.jobRuns(o.Entity)...)
 	out = append(out, e.routedWorkloads(o)...)
+	out = append(out, e.podWorkloads(o, update)...)
 	if o.Kind != inventory.Gone && !update.Appeared {
 		return out
 	}

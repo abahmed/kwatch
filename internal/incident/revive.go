@@ -43,7 +43,9 @@ func (m *Manager) revive(p *Incident, now time.Time) {
 	}
 	p.note(now, againNote(p.TimesThisWeek(now), ""))
 	if !loop {
+		p.keepFirstOpened()
 		p.Opened = now
+		p.Pending.markCarried()
 	}
 	p.State, p.Resolved = Settling, time.Time{}
 	p.RecoveringSince = time.Time{}

@@ -10,7 +10,7 @@
 | kubectl describe deployment api -n shop
 | ```
 10:14:00 material change
-🟠 api in shop (prod-eu-1) is now also affecting mutating webhook policy: it has no ready pods behind service api. It is also affecting service api: it has no ready backends.
-🟠 api in shop (prod-eu-1) is now also affecting mutating webhook policy: it has no ready pods behind service api.
-| 🟠 **api** in **shop** (**prod-eu-1**) is now also affecting mutating webhook policy: it has no ready pods behind service **api**.
-| It is also affecting service api: it has no ready backends.
+🟠 api in shop (prod-eu-1) now has pods that run without restarting but are not ready. It is now also affecting mutating webhook policy: it has no ready pods behind service api.
+🟠 api in shop (prod-eu-1) now has pods that run without restarting but are not ready.
+| 🟠 **api** in **shop** (**prod-eu-1**) now has pods that run without restarting but are not ready.
+| It is now also affecting mutating webhook policy: it has no ready pods behind service **api**.

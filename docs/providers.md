@@ -165,7 +165,7 @@ dashboard (`blastRadius`).
 There is nothing to configure: kwatch finds the address itself, from the
 Ingresses and Gateway API HTTPRoutes in its own namespace (`POD_NAMESPACE`)
 that send traffic to its dashboard Service. That Service is
-`<deployment>-dashboard` (`kwatch-dashboard` for the default release; the
+`<statefulset>-dashboard` (`kwatch-dashboard` for the default release; the
 chart and `kwatch.sh` both name it so), and a backend matches when it uses
 the port named `dashboard`, the dashboard port number (`dashboard.port`,
 8061), or any other port of that Service that leads to it. The link is

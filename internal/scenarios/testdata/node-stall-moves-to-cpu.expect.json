@@ -1,0 +1,7 @@
+{
+  "name": "node-stall-moves-to-cpu",
+  "description": "A node stalls on memory for ten minutes, then on CPU for twenty while memory calms.",
+  "root": "node//n1",
+  "tier": "digest",
+  "maxMessages": 2
+}

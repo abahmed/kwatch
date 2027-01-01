@@ -126,6 +126,24 @@ func TestCauseSentenceWordsASchedulingConstraint(t *testing.T) {
 	assert.NotContains(t, whatOf(&d, p), "NodeAffinity")
 }
 
+func TestCauseSentenceSaysABlockerBesideOthersOfFewerNodes(t *testing.T) {
+	p := summaryIncident()
+	pod := inventory.EntityID{Kind: "pod", Namespace: "shop", Name: "api-a"}
+	p.Members = map[detection.Key]detection.Finding{
+		{Entity: pod, Reason: "Unschedulable"}: {Entity: pod,
+			Evidence: []detection.Evidence{{Label: "scheduler",
+				Value: "0/2 nodes are available: 1 Insufficient cpu, " +
+					"1 node(s) had untolerated taint {gpu: true}."}}}}
+	p.Cause = &rootcause.CauseRecord{Root: inventory.EntityID{
+		Kind: rootcause.KindScheduling, Name: "Insufficient cpu"},
+		Score: 0.9}
+	d := toDetail(p)
+	d.RootCause = "scheduling explains 1 failure"
+
+	assert.Equal(t, "The scheduler can't place the pod: no node it may "+
+		"run on has enough cpu.", whyText(&d, p).Text)
+}
+
 func TestCauseSentenceLeavesOutTheObjectsOwnCreation(t *testing.T) {
 	p, d := ownCauseIncident()
 	p.Cause.Change = &inventory.Change{Entity: p.Root, Created: true,
@@ -169,4 +187,35 @@ func TestCauseSentenceOfAnInitWaitDoesNotDenyAnOutsideCause(t *testing.T) {
 		"connect: connection refused"}
 
 	assert.NotContains(t, whyText(&d, p).Text, noOutsideCause)
+}
+
+// A change made long before the failure began is no cause any change
+// rule states: the page names no cause rather than "It started 29
+// hours after a change".
+func TestCauseSentenceNeverStatesAChangeTooOldForTheOnset(t *testing.T) {
+	p, d := ownCauseIncident()
+	p.Cause.Change = &inventory.Change{Entity: p.Root,
+		At: p.Onset().Add(-29 * time.Hour)}
+
+	assert.Equal(t, SummaryWhy{}, whyText(&d, p))
+
+	p.Cause.Change.At = p.Onset().Add(-time.Minute)
+	assert.Contains(t, whyText(&d, p).Text, "It started 1 minute after "+
+		"a change to")
+}
+
+// A release linked to the incident that is too old for the onset is
+// not what it started after.
+func TestCauseSentenceLeavesOutAReleaseTooOldForTheOnset(t *testing.T) {
+	p := summaryIncident()
+	p.Cause = &rootcause.CauseRecord{
+		Summary: "deployment app explains 4 failures", Score: 0.9}
+	d := toDetail(p)
+	d.Release = &ReleaseCause{Record: release.Record{Kind: "deployment",
+		At: p.Onset().Add(-29 * time.Hour)}}
+
+	assert.NotContains(t, whyText(&d, p).Text, "after the release")
+
+	d.Release.At = p.Onset().Add(-time.Minute)
+	assert.Contains(t, whyText(&d, p).Text, "1 minute after the release")
 }

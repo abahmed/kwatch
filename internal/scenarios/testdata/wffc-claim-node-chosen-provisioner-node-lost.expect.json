@@ -1,0 +1,11 @@
+{
+  "name": "wffc-claim-node-chosen-provisioner-node-lost",
+  "description": "Both pods of a CSI controller run on a node that stops reporting; a WaitForFirstConsumer claim whose pod was placed then waits for its volume.",
+  "root": "node//n1",
+  "tier": "page",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "deployment/kube-system/block-csi-controller"
+  ],
+  "tail": "20m0s"
+}

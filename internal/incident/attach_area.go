@@ -28,6 +28,8 @@ type areaPlacer struct {
 	// upstream caches, per cause blaming a Service, the cause that
 	// blames the workload behind it (attach_upstream.go).
 	upstream map[int]int
+	// ruledOut are the roots a check ruled out in the area.
+	ruledOut []inventory.EntityID
 }
 
 func newAreaPlacer(s explain.Snapshot, area explain.Area) *areaPlacer {
@@ -47,7 +49,8 @@ func newAreaPlacer(s explain.Snapshot, area explain.Area) *areaPlacer {
 	}
 	return &areaPlacer{s: s, area: area, covering: covering, held: held,
 		records: map[int]rootcause.CauseRecord{}, blamed: map[int]bool{},
-		outside: map[inventory.EntityID]bool{}}
+		outside:  map[inventory.EntityID]bool{},
+		ruledOut: ruledOut(area.Trace.Rejected)}
 }
 
 // placementOf finds the incident a failure of the area belongs to. A
@@ -64,7 +67,8 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 	out := placement{root: a.unexplainedRoot(failure),
 		unverified: a.area.Unverified,
 		checked:    checkedKinds(a.area.Trace.Checked[failure]),
-		considered: consideredCauses(a.area.Alternatives)}
+		considered: consideredCauses(a.area.Alternatives),
+		ruledOut:   a.ruledOut}
 	i, ok := a.covering[failure]
 	if cause, held := a.held[failure]; held &&
 		(!ok || a.area.Causes[i].Row == explain.RuleSelf) {
@@ -89,7 +93,7 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 		return out
 	}
 	record := a.record(i)
-	if scheduledRun(root, record.Change) {
+	if scheduledRun(root, record.Change) || a.ownerBrokeAlone(cause, own) {
 		// The schedule starting a run is what the root does: no one made
 		// a change, and no cause is left to name but the root itself.
 		out.unclear = a.rejectedOutside(root)
@@ -104,6 +108,19 @@ func (a *areaPlacer) placementOf(failure inventory.EntityID) placement {
 	out.root, out.cause = root, &record
 	out.outscored = a.outscoredBy(cause)
 	return out
+}
+
+// ownerBrokeAlone reports a failure of a workload that a custom
+// resource owns (an operator's StatefulSet), blamed on the resource by
+// the self row. The workload is part of the resource, as its pods are:
+// "it broke on its own" names no cause, and the failure is told with
+// the resource's.
+func (a *areaPlacer) ownerBrokeAlone(
+	cause explain.Cause, own inventory.EntityID,
+) bool {
+	root := causeRoot(a.s.Model, cause.Root)
+	return cause.Row == selfRow && root != own && root.Group != "" &&
+		root == rootcause.TopOwner(a.s.Model, own)
 }
 
 // outscoredBy lists the roots of the alternatives that explain the
@@ -198,4 +215,15 @@ func (a *areaPlacer) record(i int) rootcause.CauseRecord {
 		a.records[i] = record
 	}
 	return record
+}
+
+// ruledOut lists the roots of the rejections a check ruled out.
+func ruledOut(rejected []explain.Rejection) []inventory.EntityID {
+	var out []inventory.EntityID
+	for _, r := range rejected {
+		if r.Vetoed {
+			out = append(out, r.Root)
+		}
+	}
+	return out
 }

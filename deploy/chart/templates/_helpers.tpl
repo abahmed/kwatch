@@ -89,7 +89,7 @@ config.healthCheck.port in values equal to the port in the Secret.
 
 {{/*
 Leader-election Lease name. The Role grants get and update on this name
-only, and the deployment passes it to kwatch.
+only, and the pod passes it to kwatch.
 */}}
 {{- define "kwatch.leaseName" -}}
 {{- printf "%s-leader" (include "kwatch.fullname" .) -}}
@@ -251,7 +251,7 @@ true
 {{/*
 Secret that holds the license key (key license-key). An existing Secret
 wins; otherwise it is the Secret this chart creates when license.key is
-set. The deployment reads it with optional: true: without it the pod
+set. The pod reads it with optional: true: without it the pod
 starts, watches nothing and says why on /readyz.
 */}}
 {{- define "kwatch.licenseSecretName" -}}
@@ -298,7 +298,7 @@ annotations:
 Secret that holds the dashboard bearer token (key token) and sign-in
 password (key password). An existing
 Secret wins; otherwise it is the Secret this chart creates when
-dashboard.enabled is true. The deployment reads it with optional: true,
+dashboard.enabled is true. The pod reads it with optional: true,
 so the pod starts without the dashboard when the Secret is missing.
 */}}
 {{- define "kwatch.dashboardSecretName" -}}
@@ -363,13 +363,14 @@ kwatch.depScalar a string.
 
 {{/*
 Container resources: profile (small, standard, large) when set, else the
-resources value. The memory limit also sets KWATCH_MEMORY_LIMIT.
+resources value. The memory limit also sets KWATCH_MEMORY_LIMIT, so the Go
+soft limit (90% of it) follows the profile. Sizes in values.yaml, profile.
 */}}
 {{- define "kwatch.resources" -}}
 {{- $profiles := dict
   "small" (dict "limits" (dict "memory" "256Mi" "cpu" "250m") "requests" (dict "memory" "128Mi" "cpu" "50m"))
-  "standard" (dict "limits" (dict "memory" "512Mi" "cpu" "500m") "requests" (dict "memory" "128Mi" "cpu" "100m"))
-  "large" (dict "limits" (dict "memory" "1Gi" "cpu" "1") "requests" (dict "memory" "384Mi" "cpu" "250m")) -}}
+  "standard" (dict "limits" (dict "memory" "768Mi" "cpu" "1") "requests" (dict "memory" "512Mi" "cpu" "100m"))
+  "large" (dict "limits" (dict "memory" "1280Mi" "cpu" "1") "requests" (dict "memory" "768Mi" "cpu" "250m")) -}}
 {{- if .Values.profile -}}
 {{- if not (hasKey $profiles .Values.profile) -}}
 {{- fail (printf "profile must be small, standard or large, not %q" .Values.profile) -}}
@@ -405,24 +406,8 @@ PersistentVolumeClaim.
 {{- end }}
 
 {{/*
-Standby replicas: how many, their port, and how long a stopping pod may
-stay until another one has its state.
-*/}}
-{{- define "kwatch.standbys" -}}
-{{- (default dict .Values.standby).replicas | default 0 | int }}
-{{- end }}
-
-{{- define "kwatch.replicaPort" -}}
-{{- (default dict .Values.standby).port | default 8063 | int }}
-{{- end }}
-
-{{- define "kwatch.handoverSeconds" -}}
-{{- (default dict .Values.standby).handoverSeconds | default 90 | int }}
-{{- end }}
-
-{{/*
-Affinity when the user sets none: the storage driver's nodes, and with
-standbys other nodes, then other zones, than the other kwatch pods.
+Affinity when the user sets none: the storage driver's nodes. The spread
+over nodes and zones is topologySpreadConstraints (_pod.tpl).
 */}}
 {{- define "kwatch.defaultAffinity" -}}
 {{- with (include "kwatch.storageTopologyKey" . | trim) }}
@@ -433,41 +418,6 @@ nodeAffinity:
           - key: {{ . }}
             operator: Exists
 {{- end }}
-{{- if (include "kwatch.standbys" . | int) }}
-podAntiAffinity:
-  preferredDuringSchedulingIgnoredDuringExecution:
-    - weight: 100
-      podAffinityTerm:
-        topologyKey: kubernetes.io/hostname
-        labelSelector:
-          matchLabels:
-            {{- include "kwatch.podSelector" . | trim | nindent 12 }}
-    - weight: 50
-      podAffinityTerm:
-        topologyKey: topology.kubernetes.io/zone
-        labelSelector:
-          matchLabels:
-            {{- include "kwatch.podSelector" . | trim | nindent 12 }}
-{{- end }}
-{{- end }}
-
-{{/*
-What selects every kwatch pod. The standbys have another name, so that
-"kubectl logs deploy/kwatch" finds the first pod only; with them a label of
-its own marks all pods.
-*/}}
-{{- define "kwatch.podSelector" -}}
-{{- if (include "kwatch.standbys" . | int) }}
-kwatch.dev/replica-of: {{ .Release.Name }}
-{{- else }}
-{{- include "kwatch.selectorLabels" . }}
-{{- end }}
-{{- end }}
-
-{{/* What selects the standbys. */}}
-{{- define "kwatch.standbyLabels" -}}
-app.kubernetes.io/name: {{ include "kwatch.name" . }}-standby
-app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*

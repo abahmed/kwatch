@@ -109,6 +109,43 @@ func assertGrantsCoverChecks(
 	}
 }
 
+// replicaCASecret holds the CA the replicas prove themselves with; the
+// manifests ship it empty and kwatch only reads and updates it.
+const replicaCASecret = "kwatch-replica-ca"
+
+// replicaGrants are the grants of the replica Roles for the StatefulSet
+// among documents: get on it, patch and delete on its ordinals, delete on
+// their claims and get and update on the replica CA, all by name.
+func replicaGrants(
+	t *testing.T, documents []unstructured.Unstructured, installNS string,
+) map[grant]bool {
+	t.Helper()
+	set := findManifestKind(t, documents, "StatefulSet").GetName()
+	out := map[grant]bool{}
+	for _, a := range rbac.ReplicaChecks(installNS, set, true) {
+		out[grant{a.Namespace, a.Resource.Group, a.Resource.Name, "",
+			a.Verb, a.Name}] = true
+	}
+	for _, verb := range []string{"get", "update"} {
+		out[grant{installNS, "", "secrets", "", verb,
+			replicaCASecret}] = true
+	}
+	return out
+}
+
+// assertReplicaGrants checks that the manifest grants every replica
+// permission the default values turn on.
+func assertReplicaGrants(
+	t *testing.T, grants, replica map[grant]bool,
+) {
+	t.Helper()
+	for g := range replica {
+		if !grants[g] {
+			t.Errorf("manifest does not grant the replica %+v", g)
+		}
+	}
+}
+
 // licenseInstanceSecret is the one Secret kwatch writes: its license
 // instance key.
 const licenseInstanceSecret = "kwatch-license-instance"
@@ -136,12 +173,17 @@ const digestKeySecret = "kwatch-digest-key"
 // grant: get and update on that one name.
 const stateKeySecret = "kwatch-state-key"
 
-// digestGrant is a permission on the digest key Secret: get and update on
-// that one name, never create.
-func digestGrant(g grant, installNS string) bool {
+// keySecretGrant is a permission on one of the key Secrets kwatch keeps:
+// the digest key, the state key and the replica CA. Get and update on
+// those names only, never create.
+func keySecretGrant(g grant, installNS string) bool {
+	switch g.name {
+	case digestKeySecret, stateKeySecret, replicaCASecret:
+	default:
+		return false
+	}
 	return g.group == "" && g.resource == "secrets" &&
 		g.namespace == installNS &&
-		(g.name == digestKeySecret || g.name == stateKeySecret) &&
 		(g.verb == "get" || g.verb == "update")
 }
 
@@ -157,7 +199,7 @@ func hasLicenseGrant(grants map[grant]bool, installNS string) bool {
 // writeAllowed are the only non-read grants: the Lease kwatch holds, the
 // license instance Secret and the access reviews the RBAC audit creates.
 func writeAllowed(g grant, installNS string) bool {
-	if licenseGrant(g, installNS) || digestGrant(g, installNS) {
+	if licenseGrant(g, installNS) || keySecretGrant(g, installNS) {
 		return true
 	}
 	if g.group == "authorization.k8s.io" &&
@@ -182,7 +224,9 @@ func assertFullRBACIsReadOnly(
 ) {
 	t.Helper()
 	grants := manifestGrants(t, documents, installNS)
+	replica := replicaGrants(t, documents, installNS)
 	assertGrantsCoverChecks(t, grants, installNS, lease)
+	assertReplicaGrants(t, grants, replica)
 	if !grants[grant{"", "*", "*", "", "list", ""}] {
 		t.Error("full mode must grant list on every resource")
 	}
@@ -196,7 +240,7 @@ func assertFullRBACIsReadOnly(
 		switch g.verb {
 		case "get", "list", "watch":
 		default:
-			if !writeAllowed(g, installNS) {
+			if !writeAllowed(g, installNS) && !replica[g] {
 				t.Errorf("full mode grants write %s %s/%s", g.verb,
 					g.group, g.resource)
 			}
@@ -209,7 +253,7 @@ func assertFullRBACIsReadOnly(
 // enrichment.
 func extraLeastPrivilege(g grant) bool {
 	switch {
-	case licenseGrant(g, "kwatch"), digestGrant(g, "kwatch"):
+	case licenseGrant(g, "kwatch"), keySecretGrant(g, "kwatch"):
 		return true
 	case g.url != "":
 		return true
@@ -232,8 +276,9 @@ func assertLeastPrivilegeRBAC(
 ) {
 	t.Helper()
 	grants := manifestGrants(t, documents, installNS)
+	expected := replicaGrants(t, documents, installNS)
 	assertGrantsCoverChecks(t, grants, installNS, lease)
-	expected := map[grant]bool{}
+	assertReplicaGrants(t, grants, expected)
 	for _, a := range rbac.Checks(installNS, lease, true) {
 		if a.NonResourceURL == "" {
 			expected[grant{a.Namespace, a.Resource.Group,
@@ -271,7 +316,8 @@ func TestRawManifestRBACIsLeastPrivilege(t *testing.T) {
 		if file == "deploy-no-secrets.yaml" {
 			checks = kube.WithoutResource(checks, kube.SecretsResource)
 		}
-		expected := map[grant]bool{}
+		expected := replicaGrants(t, documents, "kwatch")
+		assertReplicaGrants(t, grants, expected)
 		for _, a := range checks {
 			if !granted(grants, a) {
 				t.Errorf("%s does not grant %+v", file, a)

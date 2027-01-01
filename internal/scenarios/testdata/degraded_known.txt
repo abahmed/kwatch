@@ -2,23 +2,8 @@
 # A line is "scenario family kinds first-detail". See degraded_test.go; the list
 # only shrinks: a new violation fails, and so does a listed one that no longer
 # happens.
-called-backend-saturated-throttled expiry wrong-cause relist after the TTL: told deployment/shop/orders, label allows deployment/shop/ledger
-called-database-connections-saturated expiry wrong-cause relist after the TTL: told deployment/shop/orders, label allows deployment/shop/ledger
-called-database-waits-for-disk expiry wrong-cause relist after the TTL: told deployment/shop/orders, label allows deployment/shop/ledger
-certificate-names-missing-issuer forbidden-events wrong-cause no events: told secret/shop/api-tls, label allows clusterissuer.cert-manager.io//corp-ca
-cni-agent-crash-quoted expiry wrong-cause relist after the TTL: told daemonset/kube-system/aws-node, pod/kube-system/aws-node-n1, label allows node//n1
 control-plane-failover-nodes-unknown-then-recover watch-gap over-page 10:00:00 for 7m47s: 2 pages, label tier "page" allows 1
-drain-evictions-find-no-room expiry wrong-cause relist after the TTL: told scheduling//Insufficient cpu, label allows node//n3
-drain-evictions-find-no-room late-start wrong-cause first install, 1m after: told scheduling//Insufficient cpu, label allows node//n3
-memory-hog-moves-and-takes-down-nodes expiry wrong-cause relist after the TTL: told node//n1, node//n2, node//n3, label allows deployment/batch/ingest
-memory-hog-moves-and-takes-down-nodes late-start wrong-cause first install, 1m after: told node//n1, label allows deployment/batch/ingest
-memory-hog-takes-down-one-zone expiry wrong-cause relist after the TTL: told node//n1, node//n2, node//n3, label allows deployment/batch/ingest
-memory-hog-takes-down-one-zone late-start wrong-cause first install, 1m after: told node//n1, label allows deployment/batch/ingest
-preempted-by-higher-priority expiry wrong-cause relist after the TTL: told scheduling//Insufficient cpu, label allows deployment/batch/importer
-scale-down-moved-pod-held late-start over-page,wrong-cause first install, 78% of the way: told node//n2, label allows no cause (quiet)
-scale-down-unrelated-outage-told late-start over-page,wrong-cause first install, 78% of the way: told node//n2, label allows deployment/shop/service-i
-spot-node-removed expiry wrong-cause relist after the TTL: told scheduling//Insufficient cpu, label allows node//n3
-spot-node-removed late-start wrong-cause first install, 1m after: told scheduling//Insufficient cpu, label allows node//n3
+scale-down-moved-pod-held late-start over-page first install, 78% of the way: 1 pages, label tier "" allows 0
+scale-down-unrelated-outage-told late-start over-page first install, 78% of the way: 1 pages, label tier "notify" allows 0
 two-config-edits-one-broke-it-before expiry wrong-cause relist after the TTL: told secret/shop/checkout-keys, label allows configmap/shop/checkout-flags
 two-config-edits-one-broke-it-before late-start wrong-cause first install, 22% of the way: told secret/shop/checkout-keys, label allows configmap/shop/checkout-flags
-volume-reported-inaccessible-on-failing-disk watch-gap wrong-cause 10:06:00 for 5m1s: told persistentvolumeclaim/shop/orders-data, label allows node//n1

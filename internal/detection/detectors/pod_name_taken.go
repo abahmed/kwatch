@@ -36,14 +36,14 @@ func nameTakenFindings(
 					continue
 				}
 				ctx.RecheckAfter(note.At.Add(EventWindow).Sub(ctx.Now))
-				return []detection.Finding{{
+				return []detection.Finding{keptSince(ctx, detection.Finding{
 					Reason: reasons.PodNameTaken, Severity: detection.Info,
 					Since: note.At,
 					Summary: "Pod holds the name " + string(kind) + " " +
 						owner.Name + " needs for its own pod",
 					Evidence: []detection.Evidence{
 						{Label: "event", Value: note.Message}},
-				}}
+				})}
 			}
 		}
 	}

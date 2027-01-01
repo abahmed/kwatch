@@ -1,0 +1,11 @@
+{
+  "name": "snapshot-delete-stuck-beside-bound-restored-claim",
+  "description": "A deleted VolumeSnapshot stays Terminating because its driver cannot delete the backing snapshot; a claim restored from it a week ago is Bound.",
+  "root": "volumesnapshot.snapshot.storage.k8s.io/shop/nightly",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "persistentvolumeclaim/shop/restore-data"
+  ],
+  "tail": "10m0s"
+}

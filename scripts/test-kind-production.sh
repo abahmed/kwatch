@@ -4,8 +4,8 @@ set -euo pipefail
 # This is a disposable-cluster smoke test. It validates Kubernetes behavior
 # that fake clients cannot prove: RBAC admission, restart recovery, Lease
 # handover to a replacement Pod, upgrade retention of the state volume, health
-# probes, and an event burst. Kwatch runs as one replica with the Lease as a
-# write lock.
+# probes, and an event burst. Kwatch runs as a StatefulSet of one replica,
+# <release>-0, with the Lease as a write lock.
 release="${KWATCH_RELEASE:-kwatch-ops}"
 namespace="${KWATCH_NAMESPACE:-kwatch-ops}"
 # Must match the cluster_name the workflow gives helm/kind-action.
@@ -56,7 +56,7 @@ chart_values=(
 # The image is a licensetest build: this variable makes it watch without a
 # license key. Helm may drop it, so it is set again after every change.
 license_for_test() {
-	kubectl set env "deployment/$release" --namespace "$namespace" \
+	kubectl set env "statefulset/$release" --namespace "$namespace" \
 		KWATCH_EDITION_OVERRIDE=pro >/dev/null
 }
 
@@ -79,25 +79,25 @@ wait_for_running_replicas() {
 	return 1
 }
 
-wait_for_deployment_rollout() {
+# wait_for_statefulset_rollout waits until every replica of the
+# StatefulSet runs its current revision and is ready.
+wait_for_statefulset_rollout() {
 	local expected="$1"
-	for _ in $(seq 1 90); do
-		local desired updated current
-		desired=$(kubectl get deployment "$release" \
-			--namespace "$namespace" -o jsonpath='{.spec.replicas}')
-		updated=$(kubectl get deployment "$release" \
-			--namespace "$namespace" -o jsonpath='{.status.updatedReplicas}')
-		current=$(kubectl get deployment "$release" \
-			--namespace "$namespace" -o jsonpath='{.status.replicas}')
-		if [[ "$desired" == "$expected" && "$updated" == "$expected" &&
-			"$current" == "$expected" ]] &&
-			wait_for_running_replicas "$expected"; then
-			return 0
-		fi
-		sleep 2
-	done
-	echo "Deployment rollout did not complete" >&2
-	kubectl get deployment "$release" --namespace "$namespace" -o yaml >&2 || true
+	local desired
+	desired=$(kubectl get statefulset "$release" \
+		--namespace "$namespace" -o jsonpath='{.spec.replicas}')
+	if [[ "$desired" != "$expected" ]]; then
+		echo "StatefulSet asks for $desired replicas, want $expected" >&2
+		return 1
+	fi
+	if kubectl rollout status "statefulset/$release" \
+		--namespace "$namespace" --timeout=300s >/dev/null &&
+		wait_for_running_replicas "$expected"; then
+		return 0
+	fi
+	echo "StatefulSet rollout did not complete" >&2
+	kubectl get statefulset "$release" --namespace "$namespace" \
+		-o yaml >&2 || true
 	return 1
 }
 
@@ -123,7 +123,7 @@ helm install "$release" deploy/chart \
 	--wait=false
 license_for_test
 
-wait_for_deployment_rollout "$replicas"
+wait_for_statefulset_rollout "$replicas"
 
 leader_pod=""
 for _ in $(seq 1 60); do
@@ -152,18 +152,21 @@ kubectl wait pod "$leader_pod" --namespace "$namespace" \
 
 assert_leader_pod_available
 
-pdb_count=$(kubectl get pdb --namespace "$namespace" \
-	-l "app.kubernetes.io/instance=$release" --no-headers |
-	wc -l | tr -d ' ')
-if [[ "$pdb_count" != 0 ]]; then
-	echo "a single-replica release must not create a PodDisruptionBudget" >&2
+# One budget that lets a drain evict one replica at a time, also the only
+# one.
+pdb_unavailable=$(kubectl get pdb "$release" --namespace "$namespace" \
+	-o jsonpath='{.spec.maxUnavailable}')
+if [[ "$pdb_unavailable" != 1 ]]; then
+	echo "PodDisruptionBudget $release: maxUnavailable" \
+		"'$pdb_unavailable', want 1" >&2
 	exit 1
 fi
 
-pvc_phase=$(kubectl get pvc "${release}-data" --namespace "$namespace" \
+state_claim="data-${release}-0"
+pvc_phase=$(kubectl get pvc "$state_claim" --namespace "$namespace" \
 	-o jsonpath='{.status.phase}')
 if [[ "$pvc_phase" != Bound ]]; then
-	echo "state volume ${release}-data is not bound: $pvc_phase" >&2
+	echo "state volume $state_claim is not bound: $pvc_phase" >&2
 	exit 1
 fi
 
@@ -190,37 +193,45 @@ await_lease_holder() {
 	exit 1
 }
 
-wait_for_leader() {
-	local previous="${1:-}"
-	local current=""
+# wait_for_new_leader_pod waits until the Lease names a Pod other than the
+# one with the given UID. With one replica the StatefulSet recreates the
+# Pod under the same name, so the UID tells them apart.
+wait_for_new_leader_pod() {
+	local old_uid="$1"
+	local current uid
 	for _ in $(seq 1 90); do
 		current=$(leader_for_lease)
-		if [[ -n "$current" && "$current" != "$previous" ]] && \
-			kubectl get pod "$current" --namespace "$namespace" \
-			>/dev/null 2>&1; then
+		uid=""
+		if [[ -n "$current" ]]; then
+			uid=$(kubectl get pod "$current" --namespace "$namespace" \
+				-o jsonpath='{.metadata.uid}' 2>/dev/null || true)
+		fi
+		if [[ -n "$uid" && "$uid" != "$old_uid" ]]; then
 			leader_pod="$current"
 			return 0
 		fi
 		sleep 2
 	done
-	echo "leader did not change after the expected transition" >&2
+	echo "no new Pod took the Lease after the old holder was deleted" >&2
 	exit 1
 }
 
-# The Deployment recreates a deleted Pod. The replacement must acquire the
+# The StatefulSet recreates a deleted Pod. The replacement must acquire the
 # Lease and become available again.
 old_leader="$leader_pod"
+old_leader_uid=$(kubectl get pod "$old_leader" --namespace "$namespace" \
+	-o jsonpath='{.metadata.uid}')
 echo "Deleting Pod $old_leader to test Lease handover"
 kubectl delete pod "$old_leader" --namespace "$namespace" \
 	--wait=false >/dev/null
-wait_for_leader "$old_leader"
+wait_for_new_leader_pod "$old_leader_uid"
 kubectl wait pod "$leader_pod" --namespace "$namespace" \
 	--for=condition=Ready --timeout=180s
 assert_leader_pod_available
 
 assert_state_volume_bound() {
 	local phase
-	phase=$(kubectl get pvc "${release}-data" --namespace "$namespace" \
+	phase=$(kubectl get pvc "$state_claim" --namespace "$namespace" \
 		-o jsonpath='{.status.phase}')
 	if [[ "$phase" != Bound ]]; then
 		echo "state volume was not retained: $phase" >&2
@@ -255,7 +266,27 @@ assert_can no --as="$sa" --namespace "$namespace" \
 assert_can yes --as="$sa" get nodes --subresource=stats
 assert_can yes --as="$sa" get nodes --subresource=metrics
 assert_can no --as="$sa" get nodes --subresource=proxy
+# The replicas: kwatch reads its own StatefulSet and labels its own Pods
+# (replica.roleLabel), and the leader deletes a stuck standby's Pod and
+# claim (replica.replaceStuckDisks), only by name and only in its own
+# namespace.
+assert_can yes --as="$sa" --namespace "$namespace" \
+	get "statefulsets/$release"
+assert_can yes --as="$sa" --namespace "$namespace" \
+	patch "pods/${release}-0"
+assert_can no --as="$sa" --namespace "$namespace" patch pods/not-kwatch
+assert_can no --as="$sa" --namespace default patch pods
+assert_can yes --as="$sa" --namespace "$namespace" \
+	delete "pods/${release}-1"
+assert_can yes --as="$sa" --namespace "$namespace" \
+	delete "persistentvolumeclaims/data-${release}-1"
 assert_can no --as="$sa" --namespace "$namespace" delete pods
+assert_can no --as="$sa" --namespace "$namespace" delete pods/not-kwatch
+assert_can no --as="$sa" --namespace "$namespace" \
+	delete persistentvolumeclaims/not-kwatch
+assert_can no --as="$sa" --namespace default delete pods
+assert_can yes --as="$sa" --namespace "$namespace" \
+	update secrets/kwatch-replica-ca
 assert_can no --as="$sa" --namespace "$namespace" \
 	update configmaps/not-owned
 # watch.secrets=false removes every Secret permission in both modes.
@@ -358,8 +389,8 @@ curl --fail --silent "http://127.0.0.1:$port/healthz" >/dev/null
 curl --fail --silent "http://127.0.0.1:$port/readyz" >/dev/null
 
 echo "Testing restart and upgrade retention"
-kubectl rollout restart deployment/"$release" --namespace "$namespace"
-wait_for_deployment_rollout "$replicas"
+kubectl rollout restart statefulset/"$release" --namespace "$namespace"
+wait_for_statefulset_rollout "$replicas"
 wait_for_kwatch "after the restart"
 assert_state_volume_bound
 
@@ -369,14 +400,14 @@ helm upgrade "$release" deploy/chart \
 	--set podAnnotations.operational-test=upgraded \
 	--wait=false
 license_for_test
-wait_for_deployment_rollout "$replicas"
+wait_for_statefulset_rollout "$replicas"
 wait_for_kwatch "after the restart"
 assert_state_volume_bound
 
 echo "Testing rollback retention"
 helm rollback "$release" 1 --namespace "$namespace" --wait=false
 license_for_test
-wait_for_deployment_rollout "$replicas"
+wait_for_statefulset_rollout "$replicas"
 wait_for_kwatch "after the rollback"
 assert_state_volume_bound
 
@@ -399,7 +430,7 @@ if [[ "${KWATCH_NODE_RECOVERY:-true}" == true ]]; then
 		sleep 3
 	done
 	kubectl wait node --all --for=condition=Ready --timeout=60s
-	wait_for_deployment_rollout "$replicas"
+	wait_for_statefulset_rollout "$replicas"
 	wait_for_kwatch "after the node restart"
 fi
 

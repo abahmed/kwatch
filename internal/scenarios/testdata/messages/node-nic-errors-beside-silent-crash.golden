@@ -1,0 +1,19 @@
+10:34:15 settled
+🟠 Node n1 (prod-eu-1) reports 5 network errors per second. To check the node's conditions and recent events, run kubectl describe node n1
+🟠 Node n1 (prod-eu-1) reports 5 network errors per second.
+| 🟠 Node n1 (**prod-eu-1**) reports 5 network errors per second.
+| To check the node's conditions and recent events, run
+| ```
+| kubectl describe node n1
+| ```
+10:35:15 settled
+🟠 worker in shop (prod-eu-1) keeps crashing. Cause not found yet: its registry is healthy and unchanged, so look at the app itself. Its last run lasted ten seconds; two restarts since its pod was created about two hours ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/worker -c app -n shop --previous
+🟠 worker in shop (prod-eu-1) keeps crashing.
+| 🟠 **worker** in **shop** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its registry is healthy and unchanged, so look at the app itself.
+| Its last run lasted ten seconds; two restarts since its pod was created about two hours ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/worker -c app -n shop --previous
+| ```

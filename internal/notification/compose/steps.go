@@ -293,7 +293,7 @@ func symptomSteps(
 	}
 	if ref := podRefOf(known, id); id.Kind == kube.KindPod && ref.owned() {
 		return []notification.Step{{
-			Text:    "See the pods' state and events",
+			Text:    "See the pod's state and events",
 			Command: "kubectl describe " + ref.describe() + ref.ns,
 		}}
 	}
@@ -306,7 +306,7 @@ func symptomSteps(
 
 // evictedSteps reads an evicted pod's state: the kubelet removed it, so
 // its containers have no crash output and the pod's status says why.
-// An evicted pod of a controller is described with its replacement.
+// The pod is described by its name: it stays, Failed, until deleted.
 func evictedSteps(
 	known []inventory.EntityID, members []detection.Finding,
 ) []notification.Step {
@@ -323,10 +323,9 @@ func evictedSteps(
 	return nil
 }
 
-// containerSteps read a failing container. Its pod is named only when
-// it has no controller that would replace it (podRef); otherwise the
-// steps read it through the controller, so they still work after the
-// pod is replaced.
+// containerSteps read a failing container. Its logs are read through
+// a controller that replaces the pod (podRef), so they still work after
+// the pod is replaced; describe names the failing pod.
 func containerSteps(
 	known []inventory.EntityID, s detection.Finding,
 ) []notification.Step {

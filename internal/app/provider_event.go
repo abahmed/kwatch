@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"os"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -11,7 +10,6 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/clock"
-	"github.com/abahmed/kwatch/internal/incident"
 )
 
 const (
@@ -19,22 +17,22 @@ const (
 	noDestinationTimeout = 10 * time.Second
 )
 
-// announceNoDestination emits a Warning Event on kwatch's own
-// Deployment at startup and every 24 hours while no alert destination
-// is configured. It returns when ctx ends, or at once when a
-// destination exists or the Deployment cannot be named.
+// announceNoDestination emits a Warning Event on kwatch's own workload
+// at startup and every 24 hours while no alert destination is
+// configured. It returns when ctx ends, or at once when a destination
+// exists or the workload cannot be named.
 func announceNoDestination(ctx context.Context, boot *bootstrap) {
 	if alertingState(boot.runtime) == "" || boot.clients.Kubernetes == nil {
 		return
 	}
-	name := incident.OwnWorkloadOf(os.Getenv("POD_NAME"))
-	if name == "" {
+	own := resolveTopology(ctx, boot.clients.Kubernetes).ownWorkload()
+	if own.name == "" {
 		return
 	}
 	ns := envOrKwatch("POD_NAMESPACE")
 	after := clock.Require(boot.clock)
 	for {
-		emitNoDestination(ctx, boot.clients.Kubernetes, ns, name, after)
+		emitNoDestination(ctx, boot.clients.Kubernetes, ns, own, after)
 		select {
 		case <-ctx.Done():
 			return
@@ -55,29 +53,30 @@ func clockAfter(c clock.Clock, d time.Duration) <-chan time.Time {
 
 func emitNoDestination(
 	ctx context.Context, client kubernetes.Interface,
-	namespace, deployment string, c clock.Clock,
+	namespace string, own ownWorkload, c clock.Clock,
 ) {
-	emitOwnWarning(ctx, client, namespace, deployment, c,
+	emitOwnWarning(ctx, client, namespace, own, c,
 		noDestinationReason, noDestinationMessage)
 }
 
-// emitOwnWarning records one Warning Event on kwatch's own Deployment.
-// A failure is logged and dropped: the event is a courtesy, not state.
+// emitOwnWarning records one Warning Event on kwatch's own workload. A
+// failure is logged and dropped: the event is a courtesy, not state.
 func emitOwnWarning(
 	ctx context.Context, client kubernetes.Interface,
-	namespace, deployment string, c clock.Clock, reason, message string,
+	namespace string, own ownWorkload, c clock.Clock,
+	reason, message string,
 ) {
 	ctx, cancel := context.WithTimeout(ctx, noDestinationTimeout)
 	defer cancel()
 	now := metav1.NewTime(c.Now())
 	ev := &corev1.Event{
 		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: deployment + ".",
+			GenerateName: own.name + ".",
 			Namespace:    namespace,
 		},
 		InvolvedObject: corev1.ObjectReference{
-			Kind: "Deployment", APIVersion: "apps/v1",
-			Namespace: namespace, Name: deployment,
+			Kind: own.apiKind(), APIVersion: "apps/v1",
+			Namespace: namespace, Name: own.name,
 		},
 		Type:           corev1.EventTypeWarning,
 		Reason:         reason,

@@ -106,9 +106,11 @@ var runFailedPhases = map[string]bool{
 
 // runFinishFields are where run-like custom kinds record that a run
 // ended: Argo Workflows write finishedAt, Tekton runs and other
-// Job-style kinds completionTime, Velero backups completionTimestamp.
+// Job-style kinds completionTime, Velero backups completionTimestamp,
+// Spark applications terminationTime, and other runs endTime.
 var runFinishFields = []string{
-	"finishedAt", "completionTime", "completionTimestamp"}
+	"finishedAt", "completionTime", "completionTimestamp",
+	"terminationTime", "endTime"}
 
 // finishedAt is when a run-like object's run ended. An object without
 // such a field is long-lived: a failed phase on it is a live failure.

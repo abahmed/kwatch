@@ -52,6 +52,8 @@ type Report struct {
 	Observability string `json:"observability,omitempty"`
 	// License is the licensing state; nil for a report that does not say.
 	License *License `json:"license,omitempty"`
+	// Replicas is kwatch's own replicas; nil outside replica mode.
+	Replicas *Replicas `json:"replicas,omitempty"`
 }
 
 // Unexplained is the unexplained counts of the last seven days.

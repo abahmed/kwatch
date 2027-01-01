@@ -12,14 +12,14 @@
 10:12:30 cause revised
 🟠 nfs-server in storage (prod-eu-1) has waited two minutes for a node. The scheduler says "0/1 nodes are available: 1 Insufficient memory." All four failing apps use it. Affected: gen in reports; api in service-c; service-a in shop.
 Related alerts: 3 failed mount alerts, 3 pending pods
-To see the pods' state and events, run kubectl describe pods nfs-server- -n storage
+To see the pod's state and events, run kubectl describe pod nfs-server-5ccf60d6-a -n storage
 🟠 nfs-server in storage (prod-eu-1) has waited two minutes for a node. The scheduler says "0/1 nodes are available: 1 Insufficient memory."
 | 🟠 **nfs-server** in **storage** (**prod-eu-1**) has waited two minutes for a node.
 | The scheduler says `0/1 nodes are available: 1 Insufficient memory.`
 | All four failing apps use it.
 | Affected: **gen** in **reports**; **api** in **service-c**; **service-a** in **shop**.
 | Related alerts: 3 failed mount alerts, 3 pending pods
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods nfs-server- -n storage
+| kubectl describe pod nfs-server-5ccf60d6-a -n storage
 | ```

@@ -272,3 +272,30 @@ func TestNodePressureStallNeedsASustainedStall(t *testing.T) {
 	require.Len(t, got, 1, "the stall lasted")
 	assert.Equal(t, reasons.NodePSIHigh, got[0].Reason)
 }
+
+// A held usage finding asks for a look when its hold ends, so it goes
+// then even when the kubelet stays unreachable and nothing else changes.
+func TestHeldUsageAsksForALookWhenTheHoldEnds(t *testing.T) {
+	m := newTestModel()
+	claim := newID(kube.KindPVC, "ns", "data")
+	pod := newID(kube.KindPod, "ns", "db-0")
+	node := newID(kube.KindNode, "", "n1")
+	put(m, claim, t0, map[string]inventory.Value{
+		kube.AttrVolumeUsedPct: inventory.Number(97)})
+	put(m, node, t0, nil)
+	link(m, pod, inventory.Mounts, claim)
+	link(m, pod, inventory.RunsOn, node)
+	registry := detection.NewRegistry(nil, VolumeUsage{})
+	require.Len(t, registry.Evaluate(m, t0, claim).Findings, 1)
+
+	at := t0.Add(time.Minute)
+	put(m, claim, at, nil)
+	put(m, node, at, map[string]inventory.Value{
+		kube.AttrKubeletFailures: inventory.Number(3)})
+	held := registry.Evaluate(m, at, claim)
+	require.Len(t, held.Findings, 1)
+	assert.Equal(t, usageHoldMax+time.Nanosecond, held.RecheckAfter)
+
+	assert.Empty(t, registry.Evaluate(m,
+		at.Add(held.RecheckAfter), claim).Findings)
+}

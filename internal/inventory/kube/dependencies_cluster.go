@@ -197,6 +197,30 @@ func ClusterServiceName(host, namespace string) (ns, name string, ok bool) {
 	return ns, name, validServiceName(ns, name)
 }
 
+// PodServiceName reads a host as a pod's stable name under the Service
+// that governs it, in the short forms a client in the cluster may use:
+// "<pod>.<svc>" in namespace, and "<pod>.<svc>.<ns>". ClusterServiceName
+// reads "a.b" as Service a in namespace b and "a.b.c" as no Service at
+// all; which reading holds depends on what exists, for the caller to
+// check.
+func PodServiceName(host, namespace string) (ns, name string, ok bool) {
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	if net.ParseIP(host) != nil {
+		return "", "", false
+	}
+	labels := strings.Split(host, ".")
+	switch len(labels) {
+	case 2:
+		ns, name = namespace, labels[1]
+	case 3:
+		ns, name = labels[2], labels[1]
+	default:
+		return "", "", false
+	}
+	return ns, name, len(validation.IsDNS1123Label(labels[0])) == 0 &&
+		validServiceName(ns, name)
+}
+
 // validServiceName reports a name Kubernetes accepts for a Service in a
 // namespace it accepts.
 func validServiceName(namespace, name string) bool {

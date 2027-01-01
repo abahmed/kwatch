@@ -2,6 +2,9 @@ package explain
 
 import (
 	"regexp"
+	"strings"
+
+	corev1 "k8s.io/api/core/v1"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
@@ -54,7 +57,7 @@ func (v *view) rejectedClasses(
 	var out []inventory.EntityID
 	for _, claim := range claims {
 		if claim.Kind != kube.KindPVC ||
-			!classRejectPattern.MatchString(v.text(claim)) {
+			!classRejectPattern.MatchString(v.waitingClaimText(claim)) {
 			continue
 		}
 		for _, id := range v.s.Model.Related(claim, inventory.References,
@@ -65,6 +68,37 @@ func (v *view) rejectedClasses(
 		}
 	}
 	return out
+}
+
+// waitingClaimText is the text of a claim that still waits for a
+// volume, from when it last changed phase: a Bound claim waits for
+// nothing, and an error from before its last phase change was about a
+// state it has left. A phase first seen when kwatch began or resynced
+// says nothing of when it began, so then every note counts.
+func (v *view) waitingClaimText(claim inventory.EntityID) string {
+	since := v.since
+	if phase, ok := v.s.Model.Attribute(claim, kube.AttrPhase); ok {
+		if phase.Value.AsText() == string(corev1.ClaimBound) {
+			return ""
+		}
+		if !v.observedAtStart(phase.Since) && phase.Since.After(since) {
+			since = phase.Since
+		}
+	}
+	var parts []string
+	for _, f := range v.s.Findings[claim] {
+		if !unhealthy(f) {
+			continue
+		}
+		parts = append(parts, f.Summary)
+		for _, e := range f.Evidence {
+			parts = append(parts, e.Value)
+		}
+	}
+	for _, note := range v.s.Model.Notes(claim, since) {
+		parts = append(parts, note.Message)
+	}
+	return strings.Join(parts, " ")
 }
 
 // classRejectHops lead from a claim, or a pod that mounts one, to the

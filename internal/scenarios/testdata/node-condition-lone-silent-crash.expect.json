@@ -1,0 +1,11 @@
+{
+  "name": "node-condition-lone-silent-crash",
+  "description": "A node reports KernelDeadlock while one workload's pod on it exits with code 1 and writes nothing.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

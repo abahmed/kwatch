@@ -154,6 +154,12 @@ const (
 	// one error before the error itself becomes the incident. Words
 	// are weaker than a name, so it takes one more.
 	SignatureMinWorkloads = 3
+	// SignatureKeepWorkloads is the fewest workloads that keep an error
+	// an open incident already names (Snapshot.Named): two still share
+	// it. When one of the workloads says something else for a while,
+	// the others still say the same and stay together; naming the
+	// error again takes SignatureMinWorkloads.
+	SignatureKeepWorkloads = 2
 	// SignatureWindow is how close together the failures that share
 	// one error must have begun. One outage breaks its callers within
 	// minutes; the same words much later are another event.
@@ -262,6 +268,18 @@ const (
 	// than the limit as soon as it is up. A leak grows for longer
 	// before it reaches the same limit.
 	OOMSteadyRun = 5 * time.Minute
+	// OOMRepeatedKills is the least restart count of a container whose
+	// long runs end OOM-killed at its limit for the limit to be blamed
+	// (killedAtLimit): the detector's count for repeated kills.
+	OOMRepeatedKills = 3
+	// OOMSteadyStartShare is the least share of its limit the killed run
+	// used at its first reading for a long run to read as a need at the
+	// limit. From two thirds it cannot rise by half (the detector's
+	// leak test) before it reaches the limit.
+	OOMSteadyStartShare = 2.0 / 3
+	// OOMRunMatchGap is how far apart the end of the run kwatch read and
+	// the kill may be and still be the same run, as in the detector.
+	OOMRunMatchGap = 5 * time.Minute
 )
 
 // Limits of the output.

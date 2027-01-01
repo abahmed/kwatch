@@ -48,7 +48,9 @@ func TestUnchangedPageIsLoweredOnceAndRemindedWeekly(t *testing.T) {
 }
 
 // A page whose failure grew during the week is news: it is not lowered
-// at its reminder, only a week after the news.
+// at the reminder due before the news, only a week after the news. The
+// update told it in full, so that reminder waits a week after it too
+// (reminderDue), and it is the lowering.
 func TestPageWithNewsIsNotLowered(t *testing.T) {
 	r, start := pagedRig(t)
 	first := start.Add(PageRemindAfter)
@@ -56,12 +58,13 @@ func TestPageWithNewsIsNotLowered(t *testing.T) {
 	news := start.Add(3 * 24 * time.Hour)
 	r.raise(news, sig(inventory.CoreID(kube.KindNode, "", "n1"),
 		"NodeMemoryPressure", detection.Critical))
-	wantAction(t, r.tick(news.Add(MaterialGap)), Update,
-		ReasonMaterialChange)
+	update := news.Add(MaterialGap)
+	wantAction(t, r.tick(update), Update, ReasonMaterialChange)
 
-	ds := r.tick(first.Add(RemindEvery))
-	wantAction(t, ds, Update, ReasonReminder)
-	assert.Equal(t, Page, ds[0].Incident.Tier)
+	wantNone(t, r.tick(first.Add(RemindEvery)))
+	assert.Equal(t, Page, r.only().Tier)
+	ds := r.tick(update.Add(RemindEvery))
+	wantAction(t, ds, Update, ReasonTierLowered)
 }
 
 // A page lowered for being unchanged pages again when it gets worse.

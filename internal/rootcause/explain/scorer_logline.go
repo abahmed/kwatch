@@ -88,9 +88,9 @@ func classOfLine(line string) (errorClass, bool) {
 
 // hasContext reports a line that carries the words its class needs to
 // be told safely. A class that names a Kubernetes API request needs the
-// API in the line, a missing database object needs a database, and a
-// setting is not a Kubernetes object that cannot be found; a file
-// that cannot be opened is none of them.
+// API in the line, a missing database object needs a database and no
+// lock, and a setting is not a Kubernetes object that cannot be found;
+// a file that cannot be opened is none of them.
 func hasContext(name logclass.Class, line string) bool {
 	switch name {
 	case logclass.Forbidden:
@@ -103,13 +103,27 @@ func hasContext(name logclass.Class, line string) bool {
 				"cannot update resource", "cannot patch resource",
 				"cannot delete resource")
 	case logclass.MissingSchema:
-		return hasAnyWord(line, "relation", "table", "column", "sql",
-			"postgres", "postgresql", "mysql", "database", "migration", "orm")
+		return !statesLock(line) &&
+			hasAnyWord(line, "relation", "table", "column", "sql",
+				"postgres", "postgresql", "mysql", "database",
+				"migration", "orm")
 	case logclass.InvalidSetting:
 		return !(strings.Contains(line, "not found") &&
 			hasAnyWord(line, "configmap", "secret", "serviceaccount"))
 	}
 	return true
+}
+
+// statesLock reports a line that says an object is locked or that a
+// transaction deadlocked: "report table is locked", "could not obtain
+// lock on relation". The object is there, so nothing in the schema is
+// missing. A line that also says an object does not exist (a table
+// named "locks") is read as it says. line is in lower case.
+func statesLock(line string) bool {
+	return hasAnyWord(line, "lock", "locks", "locked", "deadlock",
+		"deadlocked") && !hasAnyWord(line, "does not exist",
+		"doesn't exist", "no such", "unknown column", "not found",
+		"invalid object name")
 }
 
 // hasAnyWord reports a whole word or phrase of words in line: "orm"

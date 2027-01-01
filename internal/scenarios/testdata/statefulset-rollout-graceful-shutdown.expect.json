@@ -1,0 +1,7 @@
+{
+  "name": "statefulset-rollout-graceful-shutdown",
+  "description": "A StatefulSet rolls to a new revision; the first replaced pod takes twenty minutes of its half-hour grace period to shut down.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "10m0s"
+}

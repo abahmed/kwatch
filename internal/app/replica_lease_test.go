@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -24,28 +25,42 @@ func leaseHeld(holder string, term string, at time.Time) *coordinationv1.Lease {
 	return lease
 }
 
+// fakePeers answers for the other replicas of a test.
+type fakePeers struct{ isAlone, isOutdated bool }
+
+func (p fakePeers) alone(context.Context) bool    { return p.isAlone }
+func (p fakePeers) outdated(context.Context) bool { return p.isOutdated }
+
 func TestWhoMayTakeAFreeLease(t *testing.T) {
 	start := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 	died := start.Add(10 * time.Minute)
 	noStandby := leaseHeld("old", "3", died)
 	delete(noStandby.Annotations, annotationReplicaAddress)
-	const never = -1
 	cases := map[string]struct {
-		lease   *coordinationv1.Lease
-		held    copyState
-		cut     time.Time
-		standby bool
+		lease *coordinationv1.Lease
+		held  copyState
+		cut   time.Time
+		// later is a pod beside the first one.
+		later bool
+		// fresh is the Create path: the Lease did not exist.
+		fresh bool
+		peers fakePeers
 		// wait is how long it leaves the Lease to others.
 		wait time.Duration
 	}{
-		"the first pod of an installation": {
-			lease: leaseHeld("", "", died)},
-		"a standby of a new installation": {
-			lease: leaseHeld("", "", died), standby: true,
+		"the first pod of a new installation": {
+			lease: leaseHeld("", "", died), fresh: true},
+		"a later pod of a new installation": {
+			lease: leaseHeld("", "", died), fresh: true, later: true,
 			wait: emptyWait},
+		"the first pod at an unstamped Lease": {
+			lease: leaseHeld("", "", died), wait: emptyWait},
 		"it holds the Lease": {lease: leaseHeld("me", "3", died)},
 		"has everything": {lease: leaseHeld("old", "3", died),
 			held: copyWhole},
+		"has everything on an older revision": {
+			lease: leaseHeld("old", "3", died), held: copyWhole,
+			peers: fakePeers{isOutdated: true}, wait: revisionDefer},
 		"cut as the primary died": {lease: leaseHeld("old", "3", died),
 			held: copyWhole, cut: died.Add(-3 * time.Second)},
 		"cut long before": {lease: leaseHeld("old", "3", died),
@@ -54,33 +69,33 @@ func TestWhoMayTakeAFreeLease(t *testing.T) {
 			held: copyPartial, wait: partialWait},
 		"has nothing": {lease: leaseHeld("old", "3", died),
 			wait: emptyWait},
-		"a standby the primary does not run": {lease: noStandby,
-			held: copyPartial, standby: true, wait: never},
+		"has nothing and is alone": {lease: leaseHeld("old", "3", died),
+			peers: fakePeers{isAlone: true}},
+		"alone at an unstamped Lease": {lease: leaseHeld("", "", died),
+			peers: fakePeers{isAlone: true}, wait: emptyWait},
+		"a later pod the primary ran no standby for": {lease: noStandby,
+			held: copyPartial, later: true, wait: partialWait},
 		"the first pod without standbys": {lease: noStandby,
 			held: copyWhole},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			now := died
-			w := &leaseWatch{identity: "me", standby: tc.standby,
-				now: func() time.Time { return now },
+			w := &leaseWatch{identity: "me", first: !tc.later,
+				peers: tc.peers, now: func() time.Time { return now },
 				held: func(uint64) (copyState, time.Time) {
 					return tc.held, tc.cut
 				}}
 			w.see(tc.lease)
 			now = now.Add(leaderLeaseDuration)
+			ctx := context.Background()
 
-			assert.Equal(t, tc.wait == 0, w.mayTake() == nil)
-			if tc.wait == never {
-				now = now.Add(24 * time.Hour)
-				assert.Error(t, w.mayTake())
-				return
-			}
+			assert.Equal(t, tc.wait == 0, w.mayTake(ctx, tc.fresh) == nil)
 			now = now.Add(tc.wait - time.Second)
-			assert.Equal(t, tc.wait == 0, w.mayTake() == nil)
+			assert.Equal(t, tc.wait == 0, w.mayTake(ctx, tc.fresh) == nil)
 			// Better an incomplete kwatch than none.
 			now = now.Add(time.Second)
-			assert.NoError(t, w.mayTake())
+			assert.NoError(t, w.mayTake(ctx, tc.fresh))
 		})
 	}
 }
@@ -93,12 +108,12 @@ func TestARenewalRestartsTheWait(t *testing.T) {
 			return copyPartial, time.Time{}
 		}}
 	w.see(leaseHeld("old", "3", now))
-	assert.Error(t, w.mayTake())
+	assert.Error(t, w.mayTake(context.Background(), false))
 	now = now.Add(partialWait - time.Second)
 	w.see(leaseHeld("old", "3", now))
 	now = now.Add(2 * time.Second)
 
-	assert.Error(t, w.mayTake())
+	assert.Error(t, w.mayTake(context.Background(), false))
 }
 
 func TestAnOlderTermIsNeverStamped(t *testing.T) {

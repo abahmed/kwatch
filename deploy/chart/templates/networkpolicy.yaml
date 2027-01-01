@@ -16,9 +16,11 @@ metadata:
   labels:
     {{- include "kwatch.labels" . | nindent 4 }}
 spec:
+  # The release label only: it covers the pods of every generation during
+  # a migration from v2.0.
   podSelector:
     matchLabels:
-      {{- include "kwatch.podSelector" . | trim | nindent 6 }}
+      {{- include "kwatch.peerSelector" . | nindent 6 }}
   policyTypes:
     - Ingress
     - Egress
@@ -90,30 +92,26 @@ spec:
         - protocol: TCP
           port: {{ $dashPort }}
     {{- end }}
-    {{- if (include "kwatch.standbys" .) | int }}
     # The state copy between kwatch's own pods (mutual TLS).
     - from:
         - podSelector:
             matchLabels:
-              {{- include "kwatch.podSelector" . | trim | nindent 14 }}
+              {{- include "kwatch.peerSelector" . | nindent 14 }}
       ports:
         - protocol: TCP
           port: {{ include "kwatch.replicaPort" . }}
-    {{- end }}
     {{- with .Values.networkPolicy.ingress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
   egress:
-    {{- if (include "kwatch.standbys" .) | int }}
     # The state copy between kwatch's own pods (mutual TLS).
     - to:
         - podSelector:
             matchLabels:
-              {{- include "kwatch.podSelector" . | trim | nindent 14 }}
+              {{- include "kwatch.peerSelector" . | nindent 14 }}
       ports:
         - protocol: TCP
           port: {{ include "kwatch.replicaPort" . }}
-    {{- end }}
     {{- if .Values.networkPolicy.allowDefaults }}
     # DNS.
     - ports:

@@ -1,6 +1,12 @@
 package kube
 
-import "github.com/abahmed/kwatch/internal/inventory"
+import (
+	"strings"
+
+	corev1 "k8s.io/api/core/v1"
+
+	"github.com/abahmed/kwatch/internal/inventory"
+)
 
 // VolumeHolder is what still holds a volume a pod waits for: another
 // pod that mounts the same claim from another node, or, when no such
@@ -14,18 +20,104 @@ type VolumeHolder struct {
 	Terminating bool
 }
 
-// VolumeHolders lists what holds the claims of pod on a node other than
-// its own. Pods that mount a claim come first, sorted; only when there
-// are none do the VolumeAttachments of the claims' volumes name nodes.
+// VolumeHolders lists what holds, on a node other than its own, the
+// volume a pod's multi-attach error names: only the claim bound to it
+// counts, and only one a single node may attach. Pods that share a
+// ReadWriteMany or ReadOnlyMany claim hold nothing. Pods that mount the
+// claim come first, sorted; only when there are none do the
+// VolumeAttachments of its volume name nodes. A volume that names none
+// of the pod's claims counts every one a single node may attach. When
+// no claim leads to a holder, the attachments of the volume the error
+// names, read from the volume itself, name the node.
 func VolumeHolders(
-	model inventory.Reader, pod inventory.EntityID,
+	model inventory.Reader, pod inventory.EntityID, volume string,
 ) []VolumeHolder {
 	own := model.Related(pod, inventory.RunsOn, inventory.Outgoing)
-	claims := model.Related(pod, inventory.Mounts, inventory.Outgoing)
+	claims := heldClaims(model, pod, volume)
 	if holders := holdingPods(model, pod, claims, own); len(holders) > 0 {
 		return holders
 	}
-	return holdingNodes(model, claims, own)
+	if holders := holdingNodes(model, claims, own); len(holders) > 0 {
+		return holders
+	}
+	return namedVolumeNodes(model, volume, own)
+}
+
+// namedVolumeNodes are the nodes, other than own, that the attachments
+// of the PersistentVolume named volume name. The error names the volume
+// whether or not its claim can be read.
+func namedVolumeNodes(
+	model inventory.Reader, volume string, own []inventory.EntityID,
+) []VolumeHolder {
+	if volume == "" {
+		return nil
+	}
+	var out []VolumeHolder
+	pv := inventory.CoreID(KindPV, "", volume)
+	for _, node := range attachedNodes(model, pv) {
+		if !sharesNode([]inventory.EntityID{node}, own) {
+			out = append(out, VolumeHolder{Node: node})
+		}
+	}
+	return out
+}
+
+// heldClaims are the claims pod mounts whose volume one node at a time
+// may attach: only the one bound to volume, or named so, when there is
+// one; all of them when volume names none of the pod's claims. A claim
+// the model does not hold, as when kwatch may not list claims, may be
+// one that many nodes share: it counts only when the error names it.
+func heldClaims(
+	model inventory.Reader, pod inventory.EntityID, volume string,
+) []inventory.EntityID {
+	var single, named []inventory.EntityID
+	for _, claim := range model.Related(
+		pod, inventory.Mounts, inventory.Outgoing,
+	) {
+		if sharedAccess(model, claim) {
+			continue
+		}
+		if model.Exists(claim) {
+			single = append(single, claim)
+		}
+		if volume != "" && (claim.Name == volume ||
+			boundTo(model, claim, volume)) {
+			named = append(named, claim)
+		}
+	}
+	if len(named) > 0 {
+		return named
+	}
+	return single
+}
+
+// sharedAccess reports a claim that many nodes may attach at once.
+func sharedAccess(model inventory.Reader, claim inventory.EntityID) bool {
+	modes, ok := model.Attribute(claim, AttrAccessModes)
+	if !ok {
+		return false
+	}
+	for _, mode := range strings.Split(modes.Value.AsText(), ",") {
+		if mode == string(corev1.ReadWriteMany) ||
+			mode == string(corev1.ReadOnlyMany) {
+			return true
+		}
+	}
+	return false
+}
+
+// boundTo reports a claim bound to the volume named volume.
+func boundTo(
+	model inventory.Reader, claim inventory.EntityID, volume string,
+) bool {
+	for _, id := range model.Related(
+		claim, inventory.References, inventory.Outgoing,
+	) {
+		if id.Kind == KindPV && id.Name == volume {
+			return true
+		}
+	}
+	return false
 }
 
 func holdingPods(

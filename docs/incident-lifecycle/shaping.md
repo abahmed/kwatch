@@ -105,6 +105,14 @@ another that closed), and then nobody would be told.
   on the same controller joins it, after a restart too: its age is that
   of its oldest leftover (`chronicAge`), and a leftover that flips
   between Info and Warning is not a rise (`rose`).
+- **An autoscaler that cannot read metrics** (`incident/attach_scaled.go`).
+  An autoscaler whose target has no ready replica cannot read the metrics
+  it scales on; its finding then joins the incident holding the target's
+  own failures, not an incident of its own. When those failures move to
+  a revised root (the backend they call, say), the finding follows them
+  (`followScaled`): the autoscaler's failure is never what keeps the
+  workload's own incident open. It leaves the incident once the target
+  stays ready for `scaledSettle` (5m).
 - **Young-node network setup** (`detectors/event_young_node.go`,
   `incident/young_node_page.go`). Pods on a node younger than
   `kube.BootWindow` that cannot set up their sandbox are held and dropped
@@ -146,10 +154,13 @@ another that closed), and then nobody would be told.
   (7) days, is scheduled: a cluster put to sleep every evening and
   woken every morning, including one left off on some days, whose
   first wake-up after them is compared with the runs before (days
-  without a run are skipped). Nothing is predicted: only operations seen are compared, so
-  the first days (and a schedule that moves by more than the tolerance,
-  such as a local-time schedule on the day clocks change) are treated as
-  before. While a scheduled scale-down's effect lasts, until
+  without a run are skipped). A schedule kept in local time moves by an
+  hour in UTC when daylight saving time begins or ends: the runs before
+  that one move count an hour off (`clockMove` in
+  `incident/clock_move.go`), all the same way, while a single run an hour
+  off between runs on time does not. Nothing is predicted: only
+  operations seen are compared, so the first days (and a schedule that
+  moves by more than the tolerance otherwise) are treated as before. While a scheduled scale-down's effect lasts, until
   `PlannedGrace` (15m) after the scale-up that followed it was over, or
   24h when none follows, an incident whose every failure it explains
   settles without a message (`incident/planned_hold.go`): a node it
@@ -209,6 +220,21 @@ another that closed), and then nobody would be told.
   whose own first message must introduce them). Not kept: `sentTier`,
   `sentGrowth` and `lastMaterial` of `Delivery`, and the evidence
   investigation found (the next update may quote it again).
+  A failure a restored incident held goes back to it although the
+  rebuilt model no longer ties it there, unless its own workload has a
+  live incident (`splitsOff` in `restore_rejoin.go`): one that resolved,
+  such as one closed into the restored incident, is history and opens
+  no second incident for the same outage. It holds the failure only
+  while the restored incident's root still fails as it did when saved
+  (`rootStillFails`): by a failure of its own, or, for a root saved
+  without one, by a failure of its workload (the crash of a Deployment's
+  pod). Once that root recovered, after the restore grace, the failure
+  goes where it would without a restart. A root that never failed by
+  itself (a deleted binding, a missing secret) shows no recovery and
+  holds its failures as long as the incident lives. The moment
+  the root of the told cause last failed is saved too (`toldRootSeen`),
+  so a cause that steps down from it is held off after a restart as
+  before it.
 - **A node removed while kwatch was down** counts as a displacement only
   for incidents rooted at that node: the saved record keeps no members and
   no list of the nodes an incident's pods ran on, so the replaced pods of a

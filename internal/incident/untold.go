@@ -7,11 +7,20 @@ func (p Incident) Told() bool {
 	return p.sent.told || p.Delivery.OpenAtPagers()
 }
 
-// Untold reports an incident that was never announced and that no
-// message reached: it settled, recovered or moved before alerting. The
-// dashboard shows it as such and counts it as no page or notification.
+// Untold reports an incident that no message reached and none is on its
+// way: it settled, recovered or moved before alerting, or its
+// announcement was dropped before it went out (a digest blip that
+// recovered before the digest, see Manager.DropAnnouncement). The
+// dashboard shows it as such and counts it as no page or notification,
+// and the weekly summary leaves it out. Once the scope let an
+// announcement in (ScopeIn), the sent mark says whether it went out; a
+// held one is on its way. One the scope kept out or never judged still
+// counts as announced.
 func (p Incident) Untold() bool {
-	return p.Announced.IsZero() && !p.Told()
+	if p.Told() || p.Held {
+		return false
+	}
+	return p.Announced.IsZero() || p.Scope == ScopeIn
 }
 
 // DigestBound reports an open incident whose live findings only wait

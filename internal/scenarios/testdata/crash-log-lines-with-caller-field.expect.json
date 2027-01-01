@@ -1,0 +1,11 @@
+{
+  "name": "crash-log-lines-with-caller-field",
+  "description": "A Deployment crashes at start; its previous log is JSON with a caller field on every line, and the fatal line names the missing config file.",
+  "root": "deployment/shop/api-service",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "10m0s"
+}

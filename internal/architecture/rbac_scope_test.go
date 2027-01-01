@@ -79,7 +79,7 @@ func TestHelmWatchSecretsFalseGrantsNoSecretAccess(t *testing.T) {
 	for name, documents := range rbacManifests(t, "watch.secrets=false") {
 		grants := manifestGrants(t, documents, "kwatch")
 		for g := range grants {
-			if licenseGrant(g, "kwatch") || digestGrant(g, "kwatch") {
+			if licenseGrant(g, "kwatch") || keySecretGrant(g, "kwatch") {
 				continue
 			}
 			if g.resource == "secrets" ||
@@ -99,9 +99,9 @@ func TestHelmWatchSecretsFalseGrantsNoSecretAccess(t *testing.T) {
 }
 
 // Without Secret watching the only Secret permissions left are those on
-// kwatch's own three Secrets: the license instance, the digest key and the
-// state key. Each gets get and update on its name only, and none gets
-// create.
+// kwatch's own four Secrets: the license instance, the digest key, the
+// state key and the replica CA. Each gets get and update on its name only,
+// and none gets create.
 func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 	want := map[grant]bool{
 		{"kwatch", "", "secrets", "", "get", licenseInstanceSecret}:    true,
@@ -110,6 +110,8 @@ func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 		{"kwatch", "", "secrets", "", "update", digestKeySecret}:       true,
 		{"kwatch", "", "secrets", "", "get", stateKeySecret}:           true,
 		{"kwatch", "", "secrets", "", "update", stateKeySecret}:        true,
+		{"kwatch", "", "secrets", "", "get", replicaCASecret}:          true,
+		{"kwatch", "", "secrets", "", "update", replicaCASecret}:       true,
 	}
 	for name, documents := range rbacManifests(
 		t, "watch.secrets=false", "license.key=KW1-x") {
@@ -141,13 +143,13 @@ func TestSecretGrantsAreOnlyKwatchsOwnSecrets(t *testing.T) {
 func TestHelmWatchSecretsFalseDisablesTheSecretWatch(t *testing.T) {
 	documents := renderHelm(t, "../../deploy/chart",
 		"--set", "watch.secrets=false")
-	deployment := findManifestKind(t, documents, "Deployment")
-	if !hasEnv(t, deployment, "KWATCH_WATCH_SECRETS", "false") {
+	pod := findManifestKind(t, documents, "StatefulSet")
+	if !hasEnv(t, pod, "KWATCH_WATCH_SECRETS", "false") {
 		t.Error("KWATCH_WATCH_SECRETS=false is not passed to kwatch")
 	}
 	documents = renderHelm(t, "../../deploy/chart")
-	deployment = findManifestKind(t, documents, "Deployment")
-	if hasEnv(t, deployment, "KWATCH_WATCH_SECRETS", "false") {
+	pod = findManifestKind(t, documents, "StatefulSet")
+	if hasEnv(t, pod, "KWATCH_WATCH_SECRETS", "false") {
 		t.Error("Secrets must be watched by default")
 	}
 }
@@ -237,13 +239,13 @@ func TestHelmWatchConfigMapsFalseGrantsNoConfigMapAccess(t *testing.T) {
 	}
 	documents := renderHelm(t, "../../deploy/chart",
 		"--set", "watch.configmaps=false")
-	deployment := findManifestKind(t, documents, "Deployment")
-	if !hasEnv(t, deployment, "KWATCH_WATCH_CONFIGMAPS", "false") {
+	pod := findManifestKind(t, documents, "StatefulSet")
+	if !hasEnv(t, pod, "KWATCH_WATCH_CONFIGMAPS", "false") {
 		t.Error("KWATCH_WATCH_CONFIGMAPS=false is not passed to kwatch")
 	}
 	documents = renderHelm(t, "../../deploy/chart")
-	deployment = findManifestKind(t, documents, "Deployment")
-	if hasEnv(t, deployment, "KWATCH_WATCH_CONFIGMAPS", "false") {
+	pod = findManifestKind(t, documents, "StatefulSet")
+	if hasEnv(t, pod, "KWATCH_WATCH_CONFIGMAPS", "false") {
 		t.Error("ConfigMaps must be watched by default")
 	}
 }

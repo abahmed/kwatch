@@ -53,7 +53,7 @@ func (k DependencyKind) Label() string {
 // dependencyKindIn reads the kind of service a connection failure names,
 // with or without an address.
 func dependencyKindIn(text string) (DependencyKind, bool) {
-	lower := strings.ToLower(capText(text, dependencyScanMax))
+	lower := strings.ToLower(capText(text))
 	if !connectionFailure.MatchString(lower) {
 		return DependencyKind{}, false
 	}
@@ -204,7 +204,7 @@ func (v *view) calledClass(
 // lookup failed, in any client's words (connectionFailure), including a
 // lookup the DNS server could not answer.
 func ConnectionFailure(text string) bool {
-	lower := strings.ToLower(capText(text, dependencyScanMax))
+	lower := strings.ToLower(capText(text))
 	return connectionFailure.MatchString(lower) ||
 		dnsServerFailure.MatchString(lower)
 }

@@ -33,17 +33,18 @@ var kwatchConfigResource = schema.GroupVersionResource{
 }
 
 // DeleteLeader deletes the Pod that holds the Lease and waits for another
-// Pod to take it. It returns the old and the new holder.
-func (s *Scenario) DeleteLeader() (oldHolder, newHolder string) {
+// Pod to take it. It returns the old and the new holder. With one replica
+// the StatefulSet recreates the Pod under the same name (kwatch-0), so the
+// new holder is told apart by its Pod UID and a renewal after it started,
+// not by its name.
+func (s *Scenario) DeleteLeader() (oldHolder, newHolder harness.LeaseHolder) {
 	s.T.Helper()
-	oldHolder, err := s.Env.WaitForLeaseHolder(
-		s.Ctx, kwatchNamespace, leaderLease)
-	s.Must(err)
+	oldHolder = s.LeaseHolder()
 	s.Must(s.Env.Client.CoreV1().Pods(kwatchNamespace).Delete(
-		s.Ctx, oldHolder, metav1.DeleteOptions{}))
+		s.Ctx, oldHolder.Name, metav1.DeleteOptions{}))
 	ctx, cancel := context.WithTimeout(s.Ctx, 5*time.Minute)
 	defer cancel()
-	newHolder, err = s.Env.WaitForLeaseChange(
+	newHolder, err := s.Env.WaitForNewLeaseHolder(
 		ctx, kwatchNamespace, leaderLease, oldHolder)
 	s.Must(err)
 	return oldHolder, newHolder

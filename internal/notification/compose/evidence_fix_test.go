@@ -11,10 +11,11 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // oomDecision is a Deployment whose container was killed at its limit
-// after peaking at peak.
+// after peaking at peak, with the limit stated as the cause.
 func oomDecision(peak string, report []incident.Section) incident.Decision {
 	root := inventory.CoreID(kube.KindDeployment, "shop", "api")
 	id := inventory.CoreID(kube.KindContainer, "shop", "api-7f-x/app")
@@ -29,6 +30,7 @@ func oomDecision(peak string, report []incident.Section) incident.Decision {
 		Opened: f.Since, Revision: 1,
 		Members: map[detection.Key]detection.Finding{f.Key(): f},
 		Cause: &rootcause.CauseRecord{Root: root, Score: rootcause.High,
+			Rule:    explain.RuleMemoryLimitTooLow,
 			Summary: "api runs out of memory"}}
 	return incident.Decision{Action: incident.Announce, Incident: p,
 		Facts: incident.Facts{Report: report}}
@@ -73,6 +75,19 @@ func TestWriteProSuggestsALimitWhenThePeakHadHeadroom(t *testing.T) {
 	if m.Evidence == nil || len(m.Evidence.Fix) != 1 ||
 		m.Evidence.Fix[0].Command != want {
 		t.Fatalf("evidence = %+v", m.Evidence)
+	}
+}
+
+// A kill whose cause is not the limit gets no size: nothing shows a
+// need above the limit, so raising it by half is no fix (before: "Raise
+// the memory limit to 384Mi" after one kill at 200Mi of 256Mi).
+func TestWriteProSizesNoLimitTheCauseDoesNotBlame(t *testing.T) {
+	d := oomDecision("200Mi", gatheredReport)
+	d.Incident.Cause.Rule = ""
+	m := NewWriter("", nil).Write(d, evidenceAt)
+	if strings.Contains(commandsOf(m), "--limits=memory=") ||
+		strings.Contains(m.Note, "half again above") {
+		t.Fatalf("a size was suggested: %s\n%s", commandsOf(m), m.Note)
 	}
 }
 

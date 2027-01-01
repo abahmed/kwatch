@@ -1,0 +1,18 @@
+10:11:55 settled
+🟠 Cron job report-sync in batch (prod-eu-1) is failing: exited with code 1. Cause not found yet: its registry is healthy and unchanged. It fails with "error: report table is locked".
+Related alerts: 3 failed pods
+To see the pod's state and events, run kubectl describe pod report-sync-292510-a -n batch
+🟠 Cron job report-sync in batch (prod-eu-1) is failing: exited with code 1. It fails with "error: report table is locked".
+| 🟠 Cron job **report-sync** in **batch** (**prod-eu-1**) is failing: exited with code 1.
+| Cause not found yet: its registry is healthy and unchanged.
+| It fails with `error: report table is locked`.
+| Related alerts: 3 failed pods
+| To see the pod's state and events, run
+| ```
+| kubectl describe pod report-sync-292510-a -n batch
+| ```
+10:12:00 material change
+🟠 Cron job report-sync in batch (prod-eu-1) now has a last run that failed less than a minute ago: it ran out of retries. Its last run, job report-sync-292510, failed after 3 pod failures.
+🟠 Cron job report-sync in batch (prod-eu-1) now has a last run that failed less than a minute ago: it ran out of retries.
+| 🟠 Cron job **report-sync** in **batch** (**prod-eu-1**) now has a last run that failed less than a minute ago: it ran out of retries.
+| Its last run, job **report-sync-292510**, failed after 3 pod failures.

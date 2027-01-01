@@ -66,3 +66,45 @@ func TestLogProofKeepsTheNewestPlainErrorLine(t *testing.T) {
 	assert.Empty(t, firstLogProof("--- End of inner exception stack "+
 		"trace ---", "   at Foo.Bar()"))
 }
+
+// An info line is never the last error, whatever its words say: a
+// setting printed at start ("timeout: False") or a health check's
+// own report at info level.
+func TestLogProofSkipsInfoLines(t *testing.T) {
+	assert.Empty(t, firstLogProof(
+		"[14:38:09 INF ]     Use sliding invisibility timeout: False."))
+	assert.Empty(t, firstLogProof(`{"level":"info","ts":1.5,`+
+		`"logger":"controller-runtime.healthz",`+
+		`"msg":"healthz check failed","statuses":[{},{}]}`))
+	assert.Empty(t, firstLogProof(
+		`level=info msg="request denied by policy"`))
+}
+
+func TestLogProofKeepsWarningsAndErrors(t *testing.T) {
+	assert.Equal(t, "[11:31:16 WRN] Cannot calculate distance",
+		firstLogProof("[11:31:16 WRN] Cannot calculate distance"))
+	assert.Equal(t, "[11:31:17 ERR] Unhandled exception",
+		firstLogProof("[11:31:17 ERR] Unhandled exception",
+			"[11:31:18 INF] Request finished: timeout 30s"))
+	assert.Equal(t, `{"level":"error","msg":"reconcile failed"}`,
+		firstLogProof(`{"level":"error","msg":"reconcile failed"}`))
+}
+
+// A line without a level keeps the word test: a shell or the runtime
+// says what failed in plain words.
+func TestLogProofKeepsLevelLessErrors(t *testing.T) {
+	assert.Equal(t, "exec /usr/bin/sh: exec format error",
+		firstLogProof("exec /usr/bin/sh: exec format error"))
+	assert.Equal(t, "wget: can't connect to remote host: "+
+		"Connection refused", firstLogProof("wget: can't connect to "+
+		"remote host: Connection refused"))
+	assert.Empty(t, firstLogProof("listening on :8080"))
+}
+
+func TestLogProofOfAMemoryKillSkipsWarnings(t *testing.T) {
+	d := IncidentDetail{memoryKill: true, CapturedLogLines: []string{
+		"[08:07:41 WRN] Failed to determine the https port"}}
+	assert.Empty(t, logProof(&d))
+	d.CapturedLogLines = append(d.CapturedLogLines, "[08:07:50 ERR] boom")
+	assert.Equal(t, "[08:07:50 ERR] boom", logProof(&d)[0].Detail)
+}

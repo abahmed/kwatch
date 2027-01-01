@@ -62,6 +62,7 @@ func (m *Manager) revise(
 		return false
 	}
 	delete(old.Members, key)
+	old.noteEnded(now, s, false)
 	m.noteLeft(now, old, key)
 	logMember("moved out of", old, key)
 	m.changed[old.ID] = true
@@ -74,8 +75,7 @@ func (m *Manager) revise(
 	}
 	if s.Entity != root {
 		// A finding that became its own root explains nothing new.
-		old.note(now, "cause revised: "+describe(s.Entity)+
-			" is now explained by "+describe(root))
+		old.note(now, revisedNote(s.Entity, root))
 	}
 	if len(old.Members) > 0 || !wasAnnounced(old) {
 		return false
@@ -103,6 +103,7 @@ func (m *Manager) moveEmpty(
 		if !m.splitOutage(now, old) {
 			old.note(now,
 				"its failures went their own ways; this ends here")
+			old.markApart()
 		}
 		return false
 	}
@@ -163,6 +164,7 @@ const maxMoved = 4
 // noteMoved records that a member left for root: once per root, and
 // never past maxMoved roots.
 func (p *Incident) noteMoved(root inventory.EntityID) {
+	p.left.moved = true
 	if len(p.movedTo) < maxMoved && !slices.Contains(p.movedTo, root) {
 		p.movedTo = append(p.movedTo, root)
 	}

@@ -244,6 +244,9 @@ jobs:
           # Log every finding and incident membership change, so a stall
           # shows what Kwatch last decided. The logs are gzipped below.
           KWATCH_VERBOSITY: "4"
+          # The migration scenarios install this release first, then
+          # move it to the StatefulSet.
+          KWATCH_V2_REF: "v2.0.0"
           REPORTED_REF: "${{ inputs.reported_ref }}"
           REPORTED_VERSION: "${{ inputs.reported_version }}"
           COMPARE_WITH_MAIN: "${{ inputs.compare_with_main || false }}"

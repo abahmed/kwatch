@@ -66,10 +66,10 @@ func listWhy(p incident.Incident, red func(string) string) string {
 		return ""
 	}
 	item := toListItemWith(p, red)
-	item.RootCause = red(causeText(p))
+	item.RootCause = namedText(p, causeText(p), red)
 	d := IncidentDetail{IncidentListItem: item,
-		FullTitle:        red(groupTitle(p, p.FullTitle())),
-		CapturedLogLines: mapTexts(p.Facts, red)}
+		FullTitle:        namedText(p, groupTitle(p, p.FullTitle()), red),
+		CapturedLogLines: mapTexts(p.Facts, red), memoryKill: memoryKillOf(p)}
 	return shortWhy(whyText(&d, p).Text, item.Title)
 }
 

@@ -71,7 +71,8 @@ func (c *causeChecker) observe(decisions []incident.Decision) {
 	changed := false
 	for _, d := range decisions {
 		if d.Action != incident.Resolve ||
-			d.Reason == incident.ReasonSuperseded {
+			d.Reason == incident.ReasonSuperseded ||
+			d.Reason == incident.ReasonApart {
 			continue
 		}
 		inc := d.Incident

@@ -1,0 +1,9 @@
+10:11:15 settled
+🟠 service-a in shop (prod-eu-1) cannot pull its image. Cause not found yet. To see why the container cannot start, run kubectl describe pod service-a-b6dba1b2-a -n shop
+🟠 service-a in shop (prod-eu-1) cannot pull its image.
+| 🟠 **service-a** in **shop** (**prod-eu-1**) cannot pull its image.
+| Cause not found yet.
+| To see why the container cannot start, run
+| ```
+| kubectl describe pod service-a-b6dba1b2-a -n shop
+| ```

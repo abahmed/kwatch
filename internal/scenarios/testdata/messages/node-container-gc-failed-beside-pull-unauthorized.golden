@@ -1,0 +1,10 @@
+10:11:15 roll-up
+🟠 kwatch (prod-eu-1) found two new problems at the same time. service-a in shop cannot pull its image. Node n1 cannot garbage-collect dead containers. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: service-a in shop cannot pull its image. Node n1 cannot garbage-collect dead containers.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **service-a** in **shop** cannot pull its image
+| - Node n1 cannot garbage-collect dead containers
+|
+| *Each one alerts on its own when it changes or resolves.*

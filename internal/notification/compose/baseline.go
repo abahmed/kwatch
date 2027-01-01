@@ -31,7 +31,7 @@ func baselineSentences(f caseFacts) []sentence {
 					continue
 				}
 				said[metric] = true
-				phrases = append(phrases, e.Value)
+				phrases = append(phrases, baselinePhrase(e.Value))
 			}
 		}
 		if len(phrases) > 0 {
@@ -49,6 +49,27 @@ func baselineSentences(f caseFacts) []sentence {
 func baselineMetric(phrase string) string {
 	if i := strings.IndexAny(phrase, "0123456789"); i >= 0 {
 		return strings.TrimSpace(phrase[:i])
+	}
+	return phrase
+}
+
+// oneRestart starts the phrase of a workload that restarted once in
+// the last hour: "restarts 1×/h, usually none". One restart is no rate.
+const oneRestart = "restarts 1×/h"
+
+// baselinePhrase words a baseline figure for a reader. One restart in
+// the last hour reads "restarted once in the last hour, usually never"
+// or "..., against a usual 0.08×/h"; any other figure is kept.
+func baselinePhrase(phrase string) string {
+	rest, ok := strings.CutPrefix(phrase, oneRestart)
+	switch {
+	case !ok:
+		return phrase
+	case rest == ", usually none":
+		return "restarted once in the last hour, usually never"
+	}
+	if usual, ok := strings.CutPrefix(rest, " vs "); ok {
+		return "restarted once in the last hour, against " + usual
 	}
 	return phrase
 }
@@ -72,7 +93,8 @@ func usualTail(d incident.Decision) string {
 		}
 		for _, e := range m.Evidence {
 			if e.Label == detection.EvidenceBaseline {
-				return " (within its normal: " + e.Value + ")"
+				return " (within its normal: " + baselinePhrase(e.Value) +
+					")"
 			}
 		}
 	}

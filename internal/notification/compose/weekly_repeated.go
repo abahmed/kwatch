@@ -76,14 +76,18 @@ func endedHow(o occurrenceFact) string {
 }
 
 // longestOf is the occurrence that stayed open longest among those that
-// opened or resolved in the window. An open one counts until end.
+// opened or resolved in the window, or that are still open at its end,
+// however long ago they opened: a problem open for weeks is the longest
+// one. An open one counts until end.
 func longestOf(
 	list []occurrenceFact, start, end time.Time,
 ) *longestFact {
 	var best *longestFact
 	for _, o := range list {
+		openAtEnd := o.opened.Before(end) &&
+			(o.resolved.IsZero() || !o.resolved.Before(end))
 		if !within(o.opened, start, end) &&
-			!within(o.resolved, start, end) {
+			!within(o.resolved, start, end) && !openAtEnd {
 			continue
 		}
 		stop := o.resolved

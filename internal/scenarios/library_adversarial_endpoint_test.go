@@ -105,15 +105,18 @@ func advClusterRoleBindingDeleted() scenario {
 
 // advTwoRegistriesIndependent: one workload cannot pull from a private
 // registry (401) and another cannot pull from a public registry (429
-// rate limit), at the same time. Two registries, two incidents.
+// rate limit), at the same time. Two incidents, one per workload. Each
+// registry refuses the replicas of one image, which does not tell the
+// registry from that one repository, so neither states a cause.
 func advTwoRegistriesIndependent() scenario {
 	return scenario{
 		expect: expectation{
 			Name: "adv-two-registries-independent",
 			Description: "Pulls fail with 401 on a private registry and " +
-				"with 429 on a public one at the same time.",
-			Root:        "registry//registry.corp.example",
-			OtherRoots:  []string{"registry//registry-1.docker.io"},
+				"with 429 on a public one at the same time, each for " +
+				"the replicas of one image.",
+			Root:        rootUnknown,
+			OtherRoots:  []string{rootUnknown},
 			Tier:        "notify",
 			MaxMessages: 4,
 			MustNotBlame: []string{"node//n1", "node//n2",

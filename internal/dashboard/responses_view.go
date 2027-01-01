@@ -4,8 +4,9 @@ import "time"
 
 // Timing is how fast kwatch saw and told: StartedAt is when the first
 // failure began (as Kubernetes reported it), NoticedAt when kwatch
-// opened the incident, ToldAt when a channel first accepted a message
-// about the issue (its first opening included, when it came back) and
+// first opened the issue (before any time it came back), ToldAt when a
+// channel first accepted a message about the issue (its first opening
+// included, when it came back) and
 // ToldVia that channel, LastToldAt when one last did and LastToldVia
 // that channel: the page says "told at" for the first and "last
 // update" for the last. Each is omitted when unknown.

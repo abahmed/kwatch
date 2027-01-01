@@ -20,15 +20,23 @@ const (
 	changeStream = "cluster"
 	// recordVersion is the format of changeRecord and healthyRecord.
 	recordVersion = 1
-	// maxRestoredChanges bounds how many records a restart restores: the
-	// newest ones, no more than the change ring holds.
-	maxRestoredChanges = inventory.DefaultMaxRecentChanges
+	// maxRestoredChanges bounds how many records a restart restores,
+	// the newest kept: enough for the day it restores on a cluster of
+	// 15,000 pods (about 75,000 records, most of them deleted
+	// short-lived custom resources). The change ring keeps its own
+	// bound; the rest goes to the histories of the objects. Restoring
+	// that day takes about 40 MiB until the model's first prune drops
+	// the tombstones of churning kinds (inventory.MaxChurnTombstones).
+	maxRestoredChanges = 100000
 	// maxPendingChanges bounds changes waiting for the writer. When the
 	// store is slow, the oldest are dropped first.
 	maxPendingChanges = 2048
-	// maxRestoredHealthy bounds how many last-healthy marks a restart
-	// restores.
-	maxRestoredHealthy = 2048
+	// maxRestoredHealthy bounds how many last-healthy records a restart
+	// restores: those of the open incidents' workloads first, then the
+	// newest (boundHealthy). A record is about 200 bytes and lapses 30
+	// days after its newest served revision at the latest, so the bound
+	// holds every workload of a large cluster.
+	maxRestoredHealthy = 50000
 	// healthyRetention is how long a last-healthy record stays on disk.
 	healthyRetention = 7 * 24 * time.Hour
 	// healthyKeyPrefix keys the last-healthy records in the state bucket.
@@ -54,9 +62,11 @@ type healthyRecord struct {
 	V      int
 	Mark   inventory.HealthMark
 	Served []inventory.ServedRevision `json:",omitempty"`
-	// forget asks a save to drop the stored Served. It is never
-	// persisted.
-	forget bool
+	// forget asks a save to drop the stored Served, and replace to
+	// write Served over the stored list rather than merge it in
+	// (mergeServed). Neither is persisted.
+	forget  bool
+	replace bool
 }
 
 // changeStore is the part of a store that persists changes. It is
@@ -181,9 +191,10 @@ func (d *diskIncidents) healthy() storage.Keyed[healthyRecord] {
 }
 
 // SaveHealthy implements healthyStore. A record names only what
-// changed: a zero mark or nil Served keeps the stored one (served.go).
-// A record expires healthyRetention after its mark or
-// inventory.ServedRetention after its newest served revision,
+// changed: a zero mark or nil Served keeps the stored one, and served
+// revisions are merged into the stored ones unless the record replaces
+// them (served.go). A record expires healthyRetention after its mark
+// or inventory.ServedRetention after its newest served revision,
 // whichever is later; one left with neither is deleted.
 func (d *diskIncidents) SaveHealthy(
 	records map[string]healthyRecord,
@@ -192,12 +203,12 @@ func (d *diskIncidents) SaveHealthy(
 	var empty []string
 	for entity, record := range records {
 		key := healthyKeyPrefix + entity
-		if record.partial() {
+		if record.readsStored() {
 			stored, _, err := d.healthy().Get(key)
 			if err != nil {
 				return err
 			}
-			record = mergeHealthy(stored, record)
+			record = onStored(stored, record)
 		}
 		if record.forget {
 			record.Served = nil
@@ -206,7 +217,7 @@ func (d *diskIncidents) SaveHealthy(
 			empty = append(empty, key)
 			continue
 		}
-		record.V, record.forget = recordVersion, false
+		record.V, record.forget, record.replace = recordVersion, false, false
 		items[key] = storage.Item[healthyRecord]{
 			Value: record, Expires: record.expires(),
 		}
@@ -218,7 +229,7 @@ func (d *diskIncidents) SaveHealthy(
 }
 
 // LoadHealthy implements healthyStore: the newest limit records, keyed
-// by entity, newest by their mark or served revision.
+// by entity, newest by their mark or served revision. Zero loads all.
 func (d *diskIncidents) LoadHealthy(
 	limit int,
 ) (map[string]healthyRecord, error) {
@@ -230,18 +241,31 @@ func (d *diskIncidents) LoadHealthy(
 			}
 			return nil
 		})
-	if limit <= 0 || len(all) <= limit {
-		return all, err
+	return boundHealthy(all, limit, nil), err
+}
+
+// boundHealthy keeps at most limit of records, keyed by entity: those
+// first reports first, then the newest by their mark or served
+// revision. A limit of zero or less keeps all; first may be nil.
+func boundHealthy(
+	records map[string]healthyRecord, limit int, first func(string) bool,
+) map[string]healthyRecord {
+	if limit <= 0 || len(records) <= limit {
+		return records
 	}
-	keys := make([]string, 0, len(all))
-	for key := range all {
+	keys := make([]string, 0, len(records))
+	for key := range records {
 		keys = append(keys, key)
 	}
+	ahead := func(key string) bool { return first != nil && first(key) }
 	sort.Slice(keys, func(i, j int) bool {
-		return all[keys[i]].latest().After(all[keys[j]].latest())
+		if a, b := ahead(keys[i]), ahead(keys[j]); a != b {
+			return a
+		}
+		return records[keys[i]].latest().After(records[keys[j]].latest())
 	})
 	for _, key := range keys[limit:] {
-		delete(all, key)
+		delete(records, key)
 	}
-	return all, err
+	return records
 }

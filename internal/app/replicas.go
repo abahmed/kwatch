@@ -15,6 +15,7 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/abahmed/kwatch/internal/config"
+	"github.com/abahmed/kwatch/internal/health"
 	"github.com/abahmed/kwatch/internal/kubeclient"
 	"github.com/abahmed/kwatch/internal/replica"
 	"github.com/abahmed/kwatch/internal/safego"
@@ -39,6 +40,12 @@ type replicas struct {
 	port    int
 	now     func() time.Time
 	watch   *leaseWatch
+	// topo is where this pod sits; peers counts the other replicas.
+	topo  replicaTopology
+	peers *replicaPeers
+	// health hears whether the copy is caught up while it follows; nil
+	// leaves it unreported.
+	health standbyHealth
 
 	mu       sync.Mutex
 	follower *storage.Follower
@@ -60,32 +67,46 @@ type replicas struct {
 	// after it. Both are nil while this replica does not serve.
 	endServing context.CancelFunc
 	served     chan struct{}
+	// duties are the role labels, repairs and placement
+	// (replica_duty_lead.go).
+	duties replicaDuties
 }
 
-// standbysConfigured reports whether the chart runs standbys beside the
-// primary.
-func standbysConfigured() bool {
-	return configuredStandbys() > 0 && os.Getenv("POD_IP") != ""
+// replicaMode reports whether this pod runs among replicas: the
+// manifests give it POD_IP and the replica port. KWATCH_STANDBYS is only
+// a count of last resort (replicaPeers.expected).
+func replicaMode() bool {
+	return os.Getenv("POD_IP") != ""
 }
 
-// configuredStandbys is how many standbys the chart runs.
-func configuredStandbys() int {
-	n, _ := strconv.Atoi(os.Getenv("KWATCH_STANDBYS"))
-	return max(n, 0)
-}
+// reasonCAUnavailable: the replica CA could not be read or written, and
+// no standby should run, so this pod runs alone without replicas.
+const reasonCAUnavailable = "replica_ca_unavailable"
 
-// newReplicas prepares this pod's part; nil without standbys.
+// newReplicas prepares this pod's part; nil outside replica mode, or
+// when the CA is unavailable and no standby should run. hs may be nil.
 func newReplicas(
 	ctx context.Context, clients kubeclient.ClientSet,
-	runtime config.RuntimeConfig,
+	runtime config.RuntimeConfig, topo replicaTopology,
+	hs *health.HealthServer,
 ) (*replicas, error) {
-	if !standbysConfigured() {
+	if !replicaMode() {
 		return nil, nil
 	}
+	peers := newReplicaPeers(clients.Kubernetes, clients.Clock.Now, topo)
 	ca, err := replicaCA(ctx, clients.Kubernetes,
 		kubeclient.GetNamespace(), clients.Clock.Now())
 	if err != nil {
-		return nil, err
+		if peers.expected(ctx) > 0 {
+			return nil, err
+		}
+		klog.ErrorS(err, "running without standbys: the replica CA is "+
+			"unavailable and none should run", "component", "replica")
+		if hs != nil {
+			hs.SetComponentStatus(standbyComponent, "degraded",
+				reasonCAUnavailable, false)
+		}
+		return nil, nil
 	}
 	id, err := replica.NewIdentity(ca, clients.Clock)
 	if err != nil {
@@ -95,10 +116,15 @@ func newReplicas(
 	if n, err := strconv.Atoi(os.Getenv("KWATCH_REPLICA_PORT")); err == nil {
 		port = n
 	}
-	return &replicas{id: id, runtime: runtime, port: port, now: clients.Clock.Now,
+	r := &replicas{id: id, runtime: runtime, port: port,
+		now: clients.Clock.Now, topo: topo, peers: peers,
 		path: filepath.Join(dataDir(), "state.db"),
 		address: net.JoinHostPort(os.Getenv("POD_IP"),
-			strconv.Itoa(port))}, nil
+			strconv.Itoa(port))}
+	if hs != nil {
+		r.health = hs
+	}
+	return r, nil
 }
 
 // leases is the Lease client of the election.
@@ -109,7 +135,7 @@ func (r *replicas) leases(
 		return client
 	}
 	r.watch = &leaseWatch{identity: identity, now: r.now,
-		held: r.held, standby: os.Getenv("KWATCH_STANDBY") == "true"}
+		held: r.held, first: r.topo.first(), peers: r.peers}
 	return watchedLeases{client: client, watch: r.watch}
 }
 
@@ -140,8 +166,14 @@ func (r *replicas) follow(ctx context.Context) {
 	ctx, r.stop = context.WithCancel(ctx)
 	r.done = make(chan struct{})
 	done := r.done
+	if r.health != nil {
+		// Not available before the copy says it is caught up.
+		r.health.SetStandby(false, 0)
+	}
 	safego.Go("replica-follow", func() {
 		defer close(done)
+		ready := r.startReady(ctx)
+		defer ready.Wait()
 		if follower := r.openCopy(ctx); follower != nil {
 			r.keepCopy(ctx, follower)
 		}

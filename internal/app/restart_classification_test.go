@@ -6,6 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/abahmed/kwatch/internal/clock"
 	"github.com/abahmed/kwatch/internal/config"
 )
@@ -143,4 +146,59 @@ func TestClassifyRestartTreatsGracefulShutdownAsClean(t *testing.T) {
 	if got := classifyRestart(previous); got != "" {
 		t.Fatalf("classifyRestart() = %q, want a plain start", got)
 	}
+}
+
+// The lead moving between pods of kwatch's StatefulSet is a handoff; a
+// new version or configuration is still a rollout.
+func TestClassifyRestartBetweenOrdinalsIsAHandoff(t *testing.T) {
+	ended := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	now := runIdentity{Pod: "kwatch-1", Node: "worker-b", Version: "v2.1.0",
+		Config: "c1", Set: "kwatch"}
+	cases := map[string]struct {
+		previous runtimeSession
+		now      runIdentity
+		want     string
+	}{
+		"planned handoff": {previous: runtimeSession{PodName: "kwatch-0",
+			NodeName: "worker-a", Version: "v2.1.0", Config: "c1",
+			EndedAt: ended, EndReason: "graceful_shutdown"},
+			now: now, want: "leader_handoff"},
+		"crashed leader": {previous: runtimeSession{PodName: "kwatch-0",
+			NodeName: "worker-a"}, now: now, want: "leader_handoff"},
+		"rolling update": {previous: runtimeSession{PodName: "kwatch-0",
+			Version: "v2.0.0", EndedAt: ended,
+			EndReason: "graceful_shutdown"}, now: now,
+			want: "deployment_rollout"},
+		"same pod again": {previous: runtimeSession{PodName: "kwatch-1",
+			NodeName: "worker-b", Version: "v2.1.0", EndedAt: ended,
+			EndReason: "graceful_shutdown"}, now: now},
+		"another set": {previous: runtimeSession{PodName: "kwatch-db-0",
+			NodeName: "worker-b", EndedAt: ended,
+			EndReason: "graceful_shutdown"}, now: now,
+			want: "deployment_rollout"},
+		"from the legacy Deployment": {previous: runtimeSession{
+			PodName: "kwatch-5d8f-abcde", NodeName: "worker-b",
+			EndedAt: ended, EndReason: "graceful_shutdown"}, now: now,
+			want: "deployment_rollout"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			tc.previous.SessionID = "previous"
+			if got := classifyRestartAt(tc.previous, tc.now); got != tc.want {
+				t.Fatalf("classifyRestartAt() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestEnvIdentityKnowsItsStatefulSet(t *testing.T) {
+	t.Setenv("POD_NAME", "kwatch-2")
+	t.Setenv(podIndexEnv, "2")
+	assert.Equal(t, "kwatch", envIdentity("").Set)
+	t.Setenv(podIndexEnv, "")
+	t.Setenv(podRevisionEnv, "")
+	assert.Empty(t, envIdentity("").Set, "the legacy seat")
+	require.NoError(t, os.Unsetenv(podIndexEnv))
+	require.NoError(t, os.Unsetenv(podRevisionEnv))
+	assert.Empty(t, envIdentity("").Set, "a v2.0 pod")
 }

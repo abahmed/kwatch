@@ -36,9 +36,15 @@ type Tool struct {
 	Reports []inventory.Kind
 	// Controllers are the names the tool's controller pods carry in
 	// their app.kubernetes.io/part-of, name or instance label (see
-	// ControllerNames). Objects of the tool stop being reconciled when
+	// ControllerOf). Objects of the tool stop being reconciled when
 	// they fail.
 	Controllers []string
+	// Components narrow Controllers for a project that labels all of its
+	// workloads alike: the one that reconciles the tool's kinds is a pod
+	// whose component, app or name label, or workload name, is one of
+	// them or ends in "-" and one (see Controller.IsPart). Unset, every
+	// pod Controllers names runs the controller.
+	Components []string
 	// Controls are the kinds the controllers reconcile, for a tool that
 	// shares its API group with another. Unset, they are all of Group's.
 	Controls []inventory.Kind

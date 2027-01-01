@@ -132,6 +132,64 @@ func (v *view) outsideRelease(r reach, effect inventory.EntityID) bool {
 		start.t.After(began.t.Add(v.s.window()))
 }
 
+// releaseChangedNothing reports a release hop to a failure whose
+// workload, and every object of the release its pods use, is unchanged
+// since the revision began, and whose pod is older than it: a revision
+// that failed on a hook or a timeout without touching them did not
+// break what they do. A failure begun after it fails for its own
+// reason.
+func (v *view) releaseChangedNothing(
+	r reach, effect inventory.EntityID,
+) bool {
+	if r.link != LinkDeploys {
+		return false
+	}
+	from := v.since
+	if began := v.revisionBegan(r.id); began.ok {
+		from = began.t.Add(-TemporalSlack)
+	}
+	if made := v.podMade(effect); made.ok && !made.t.Before(from) {
+		return false
+	}
+	unit := effect
+	if pod, ok := v.podOf(effect); ok {
+		unit = pod
+	}
+	used := v.releaseObjectsUsed(r.id, unit)
+	used = append(used, rootcause.TopOwner(v.s.Model, unit))
+	for _, id := range used {
+		for _, change := range v.historyOf(id) {
+			if !change.At.Before(from) && !v.labelEdit(change) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// releaseObjectsUsed are the objects the release deploys that unit, or
+// the workload it is of, references or mounts.
+func (v *view) releaseObjectsUsed(
+	release, unit inventory.EntityID,
+) []inventory.EntityID {
+	deployed := v.s.Model.Related(release, inventory.DeployedBy,
+		inventory.Incoming)
+	var out []inventory.EntityID
+	for _, from := range []inventory.EntityID{unit,
+		rootcause.TopOwner(v.s.Model, unit)} {
+		for _, rel := range []inventory.RelationType{
+			inventory.References, inventory.Mounts} {
+			for _, id := range v.s.Model.Related(from, rel,
+				inventory.Outgoing) {
+				if slices.Contains(deployed, id) {
+					out = append(out, id)
+				}
+			}
+		}
+	}
+	return out
+}
+
 // podMade is when the pod of effect was created.
 func (v *view) podMade(effect inventory.EntityID) timeValue {
 	pod, ok := v.podOf(effect)

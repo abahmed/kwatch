@@ -1,7 +1,7 @@
 10:06:15 settled
 🟠 host-agent in monitoring (prod-eu-1) cannot start (create container error). Likely cause: a host mount that is not shared (error: "failed to generate container spec: path / is mounted on / but it is not a shared or slave mount"). Every app that uses it is failing.
 Related alerts: 3 pending pods
-To see why the container cannot start, run kubectl describe pods host-agent- -n monitoring
+To see why the container cannot start, run kubectl describe pod host-agent-n1 -n monitoring
 Proof: all 3 replicas fail, on 3 nodes.
 🟠 host-agent in monitoring (prod-eu-1) cannot start (create container error). Likely cause: a host mount that is not shared (error: "failed to generate container spec: path / is mounted on / but…".
 | 🟠 **host-agent** in **monitoring** (**prod-eu-1**) cannot start (create container error).
@@ -14,6 +14,6 @@ Proof: all 3 replicas fail, on 3 nodes.
 | Related alerts: 3 pending pods
 | To see why the container cannot start, run
 | ```
-| kubectl describe pods host-agent- -n monitoring
+| kubectl describe pod host-agent-n1 -n monitoring
 | ```
 | *Proof: all 3 replicas fail, on 3 nodes.*

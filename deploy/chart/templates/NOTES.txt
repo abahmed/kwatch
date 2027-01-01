@@ -47,6 +47,34 @@ restarted on another node. Incidents may be announced again after a restart.
 Use a PersistentVolumeClaim for production.
 {{- end }}
 
+{{- $replicas := include "kwatch.replicas" . | int }}
+{{- $fullname := include "kwatch.fullname" . }}
+{{- if include "kwatch.standbyDeprecated" . }}
+
+DEPRECATED: standby.* still works but is replaced by replicas and replica.*:
+replicas counts every kwatch pod, the leader included (standby.replicas + 1,
+now {{ $replicas }}); replica.port and replica.handoverSeconds replace
+standby.port and standby.handoverSeconds. Move your values over.
+{{- end }}
+{{- if include "kwatch.legacySeat" . }}
+
+MIGRATION: the v2.0 Deployment {{ $fullname }} stays, on the new image and
+on its claim {{ $fullname }}-data, while the StatefulSet {{ $fullname }} copies the state.
+Once a StatefulSet pod is ready:
+  kubectl -n {{ .Release.Namespace }} get statefulset {{ $fullname }}
+run the same helm upgrade again with migration.legacyDeployment=auto (the
+default) or false: Helm then deletes the Deployment and a StatefulSet pod
+takes over the lead. The claim {{ $fullname }}-data stays as a copy to roll
+back to; delete it yourself once you no longer need it.
+{{- end }}
+{{- if ge $replicas 2 }}
+
+REPLICAS: {{ $replicas }} kwatch pods, one leader and {{ sub $replicas 1 }} standby{{ if gt $replicas 2 }}s{{ end }}. The label
+kwatch.dev/role shows which pod leads:
+  kubectl -n {{ .Release.Namespace }} get pods -L kwatch.dev/role
+A standby is ready once it has caught up with the leader. Each pod needs its
+own node to be of use; spread them over zones where the cluster has them.
+{{- end }}
 {{- if include "kwatch.crdOwnedElsewhere" . }}
 
 NOTE: the KwatchConfig CRD (kwatchconfigs.kwatch.abahmed.dev) already exists
@@ -104,7 +132,7 @@ in the Secret {{ .Release.Name }}-dashboard:
 {{- end }}
 
 RECOMMENDED: configure the heartbeat (config.heartbeatMonitor, a dead
-man's switch). kwatch runs as a single pod, so when kwatch itself or the
-Kubernetes API server is down nothing inside the cluster can alert you; the heartbeat,
-checked from outside, is the only alarm for that. The URL is a credential: put
-it in the configSecretName Secret.
+man's switch). When every kwatch pod or the Kubernetes API server is down,
+nothing inside the cluster can alert you; the heartbeat, checked from
+outside, is the only alarm for that. The URL is a credential: put it in the
+configSecretName Secret.

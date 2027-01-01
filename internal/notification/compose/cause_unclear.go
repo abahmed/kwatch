@@ -1,10 +1,12 @@
 package compose
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
@@ -93,20 +95,67 @@ func checkedSentences(f caseFacts) []sentence {
 		// outside.
 		lead, none = "", "Nothing outside it points elsewhere"
 	}
-	text := lead + none + next
-	if words := checkedWordsFor(p.Checked); len(words) > 0 {
-		text = lead + "its " + joinWords(words) + " " +
-			verb(len(words), "is", "are") + " healthy and unchanged" + next
-		if lead == "" {
-			text = "Its" + text[3:]
-		}
+	var out []sentence
+	if text := checkedClause(p, lead, none, next); text != "" {
+		out = append(out, sentence{part: partCause, text: text})
 	}
-	out := []sentence{{part: partCause, text: text}}
 	if exit, ok := podsExit(f); ok {
 		out = append(out, sentence{part: partCause, weight: 1,
 			text: "Its pods " + exit + "."})
 	}
 	return append(out, recent...)
+}
+
+// checkedClause says what was checked and found healthy and unchanged,
+// else that nothing outside the failing object points to a cause. A
+// checked kind that is not fine (incident.HealthyChecked, such as the
+// registry of an image that fails to pull) does point outside: the
+// clause then names only the healthy kinds, never says "nothing
+// outside", and sends no one to look at the app itself. It is "" when
+// nothing is left to say.
+func checkedClause(p incident.Incident, lead, none, next string) string {
+	words, unwell := healthyWords(p)
+	if len(words) == 0 {
+		switch {
+		case !unwell:
+			return lead + none + next
+		case lead == "":
+			return ""
+		}
+		return strings.TrimSuffix(lead, ": ") + "."
+	}
+	if unwell {
+		next = "."
+	}
+	text := lead + "its " + joinWords(words) + " " +
+		verb(len(words), "is", "are") + " healthy and unchanged" + next
+	if lead == "" {
+		text = "Its" + text[3:]
+	}
+	return text
+}
+
+// healthyWords words the checked kinds that are fine, leaving out a word
+// that also stands for a kind that is not (ConfigMaps and Secrets share
+// "configuration"), and reports whether a checked kind outside the app
+// is not fine. A failing kind without a word (the app's own pods and
+// containers) is the failure itself, not a lead outside it.
+func healthyWords(p incident.Incident) ([]string, bool) {
+	healthy := incident.HealthyChecked(p)
+	var unwell []string
+	for _, kind := range p.Checked {
+		if !slices.Contains(healthy, kind) {
+			unwell = append(unwell, kind)
+		}
+	}
+	sick := checkedWordsFor(unwell)
+	var out []string
+	for _, word := range checkedWordsFor(healthy) {
+		if !slices.Contains(sick, word) {
+			out = append(out, word)
+		}
+	}
+	return out, len(sick) > 0
 }
 
 // checkedSaysMore reports a message the "Cause not found yet" sentence

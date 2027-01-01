@@ -40,3 +40,29 @@ func TestSavedRootFindingIsNotAnExtraOfTheCause(t *testing.T) {
 	p.Members[f.Key()] = f
 	assert.Empty(t, causeOwnIdentity(p), "a member never does")
 }
+
+// A chain cause names every reason seen of it in this incident, and the
+// reasons seen are not saved: after a restart one that aged out of the
+// cause is missing. An identity that names only reasons the told one
+// names is the told one, so no "material change" goes out for it; a
+// reason never told is news as before.
+func TestRestoredChainCauseKeepsTheReasonsTold(t *testing.T) {
+	root := inventory.EntityID{Kind: kube.KindDeployment,
+		Namespace: "shop", Name: "api"}
+	helper := inventory.EntityID{Kind: kube.KindContainer,
+		Namespace: "shop", Name: "api-a/fetch"}
+	p := &Incident{Root: root, Members: map[detection.Key]detection.Finding{},
+		causeChain: true, restored: true,
+		Cause: &rootcause.CauseRecord{Rule: "helper-container-blocks-pod",
+			Root: helper, RootFindings: []detection.Finding{
+				sig(helper, reasons.CrashLoopBackOff, detection.Critical)}}}
+	told := chainPrefix + reasons.CrashLoopBackOff + "," +
+		reasons.InitContainerError
+	p.causes.record(told)
+	assert.Equal(t, told, causeOwnIdentity(p), "a reason told aged out")
+
+	p.Cause.RootFindings = append(p.Cause.RootFindings,
+		sig(helper, reasons.OOMKilled, detection.Critical))
+	assert.Equal(t, chainPrefix+reasons.CrashLoopBackOff+","+
+		reasons.OOMKilled, causeOwnIdentity(p), "a reason never told")
+}

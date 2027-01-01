@@ -42,3 +42,26 @@ func TestStatePolicyAppliesConfiguredValues(t *testing.T) {
 		t.Fatal("incident retention not applied")
 	}
 }
+
+// TestStatePolicySizeScalesHistoryCaps: maxSizeMiB keeps more (or less)
+// history only when the class caps follow it. Twice the default size
+// keeps twice the timeline, changes and flight recording; half keeps half.
+func TestStatePolicySizeScalesHistoryCaps(t *testing.T) {
+	def := storage.DefaultPolicy()
+	for _, tc := range []struct {
+		mib      int
+		num, den int64
+	}{{1024, 2, 1}, {256, 1, 2}, {512, 1, 1}} {
+		p := statePolicy(config.StateConfig{MaxSizeMiB: tc.mib})
+		for name, pair := range map[string][2]int64{
+			"timeline": {p.TimelineCap, def.TimelineCap},
+			"changes":  {p.ChangesCap, def.ChangesCap},
+			"flight":   {p.FlightCap, def.FlightCap},
+		} {
+			if want := pair[1] * tc.num / tc.den; pair[0] != want {
+				t.Errorf("maxSizeMiB %d: %s cap %d, want %d",
+					tc.mib, name, pair[0], want)
+			}
+		}
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/logclass"
 )
 
 // A crashing workload whose own last words state, with no room for
@@ -71,13 +72,30 @@ func readOwnLog(line string) (ownLogClass, bool) {
 	if c, ok := kubeletClassOf(text); ok {
 		return c, true
 	}
-	if text == "" || upstreamWords.MatchString(text) {
+	if text == "" || quietLine(line) {
+		return ownLogClass{}, false
+	}
+	if c, ok := sentenceClassOf(line, text); ok {
+		return c, true
+	}
+	if upstreamWords.MatchString(text) {
 		return ownLogClass{}, false
 	}
 	if _, dependency := DependencyIn(line); dependency {
 		return ownLogClass{}, false
 	}
 	return ownLogClassOf(line, text)
+}
+
+// quietLine reports a line the program wrote at a level below error: a
+// warning ("SENTRY_DSN not set; error reporting disabled") is how it
+// goes on without a setting, not why it stopped.
+func quietLine(line string) bool {
+	switch logclass.Level(line) {
+	case "warn", "info", "debug":
+		return true
+	}
+	return false
 }
 
 // ownLogModes are the pseudo modes of effect's workload when the error
@@ -95,6 +113,7 @@ func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 	class, ok := v.ownLogOf(unit)
 	switch {
 	case !ok,
+		class.startup && v.ranLong(unit),
 		!class.ordinal && !v.siblingsAllFail(unit),
 		!class.present && v.changeWindowIncomplete(unit),
 		class.mode == ModeOwnBinary && v.archNamed(unit),
@@ -108,6 +127,22 @@ func (v *view) ownLogModes(effect inventory.EntityID) []detection.Mode {
 		return nil
 	}
 	return []detection.Mode{class.mode}
+}
+
+// ranLong reports a unit with a container whose last run ended in an
+// error after startRun or more. A setup that is wrong stops a program
+// at its start: a run that served for an hour stopped for something
+// else, whatever line its log held first.
+func (v *view) ranLong(unit inventory.EntityID) bool {
+	for _, id := range v.s.Model.Related(unit, inventory.PartOf,
+		inventory.Incoming) {
+		e, ok := v.s.Model.Entity(id)
+		if ok && restartedAfterError(v.s.Model, id) &&
+			!stoppedAtStart(e) {
+			return true
+		}
+	}
+	return false
 }
 
 // archNamed reports a unit whose failure already names its node's CPU:

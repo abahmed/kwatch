@@ -17,9 +17,16 @@ const (
 	AttrProbeLogLine = "probe.log.line"
 
 	probeLogSource = "probe-log"
-	// probeLogRecency is how recent the newest failed probe must be
-	// for the container's log to be read.
+	// probeLogRecency is how recent the newest failed probe of a
+	// container that may be ready must be for its log to be read.
 	probeLogRecency = 5 * time.Minute
+	// ProbeNotReadyRecency is how old the newest failed readiness or
+	// startup probe of a container that is still not ready may be. The
+	// kubelet's event spam filter lets one event per five minutes through
+	// after a burst, so a steady failure shows events minutes apart. The
+	// readiness finding and the line quoted from the log both last this
+	// long, so a failure still told never loses its line.
+	ProbeNotReadyRecency = 15 * time.Minute
 	// probeRereadRounds is how many rounds (5 minutes) pass before the
 	// log of a container whose probe still fails is read again.
 	probeRereadRounds = 10
@@ -137,8 +144,8 @@ func (r *CrashLogRound) forgetProbe(
 //   - a container whose newest failed probe, within probeLogRecency, was
 //     answered with an HTTP error status;
 //   - a container that is not ready and whose readiness or startup probe
-//     failed last, answered or not: a program that waits before it
-//     listens is refused.
+//     failed last, within ProbeNotReadyRecency, answered or not: a
+//     program that waits before it listens is refused.
 func (r *CrashLogRound) runsUnwell(
 	id inventory.EntityID, now time.Time,
 ) bool {
@@ -156,20 +163,30 @@ func (r *CrashLogRound) runsUnwell(
 		since := started.Value.AsTime()
 		return !since.IsZero() && now.Sub(since) >= longInit
 	}
-	var newest inventory.Note
-	for _, note := range r.cfg.Model.Notes(id, now.Add(-probeLogRecency)) {
-		if note.Warning && note.Reason == unhealthyReason &&
-			!note.At.Before(newest.At) {
-			newest = note
-		}
-	}
-	if ProbeAnsweredStatus(newest.Message) >= 400 {
+	newest := r.newestUnhealthy(id, now.Add(-ProbeNotReadyRecency))
+	if ProbeAnsweredStatus(newest.Message) >= 400 &&
+		now.Sub(newest.At) <= probeLogRecency {
 		return true
 	}
 	ready, known := e.Attribute(AttrReady)
 	isReady, isBool := ready.Value.AsBool()
 	return known && isBool && !isReady &&
 		startsFailing.MatchString(newest.Message)
+}
+
+// newestUnhealthy is the container's newest failed probe since since,
+// or the zero note.
+func (r *CrashLogRound) newestUnhealthy(
+	id inventory.EntityID, since time.Time,
+) inventory.Note {
+	var newest inventory.Note
+	for _, note := range r.cfg.Model.Notes(id, since) {
+		if note.Warning && note.Reason == unhealthyReason &&
+			!note.At.Before(newest.At) {
+			newest = note
+		}
+	}
+	return newest
 }
 
 // startsFailing is the kubelet's message for a failed probe of a

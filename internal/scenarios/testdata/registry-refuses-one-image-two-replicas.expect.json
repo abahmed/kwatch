@@ -1,0 +1,11 @@
+{
+  "name": "registry-refuses-one-image-two-replicas",
+  "description": "Two replicas of one workload on a new node are refused its one image with 401; nothing else pulls from the registry.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "registry//registry.corp.example",
+    "node//n3"
+  ]
+}

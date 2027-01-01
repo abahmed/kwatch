@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	appsv1 "k8s.io/api/apps/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
 
@@ -26,6 +27,28 @@ type replicaPod struct {
 	name string
 }
 
+// testSet is the StatefulSet the replica pods of a test belong to.
+const testSet = "kwatch"
+
+// withReplicas makes the test's StatefulSet want n replicas.
+func withReplicas(t *testing.T, client *fake.Clientset, n int32) {
+	t.Helper()
+	sets := client.AppsV1().StatefulSets(kubeclient.GetNamespace())
+	set := &appsv1.StatefulSet{
+		ObjectMeta: metav1.ObjectMeta{Name: testSet, UID: "set-uid"},
+		Spec:       appsv1.StatefulSetSpec{Replicas: &n},
+		Status:     appsv1.StatefulSetStatus{UpdateRevision: "kwatch-2"},
+	}
+	_, err := sets.Update(context.Background(), set, metav1.UpdateOptions{})
+	if err != nil {
+		_, err = sets.Create(context.Background(), set,
+			metav1.CreateOptions{})
+	}
+	require.NoError(t, err)
+}
+
+// newReplicaPod is pod ordinal of the test's StatefulSet; the set wants
+// two replicas unless the test says otherwise first.
 func newReplicaPod(
 	t *testing.T, client *fake.Clientset, name string,
 ) *replicaPod {
@@ -34,14 +57,19 @@ func newReplicaPod(
 	require.NoError(t, err)
 	port := free.Addr().(*net.TCPAddr).Port
 	require.NoError(t, free.Close())
-	t.Setenv("KWATCH_STANDBYS", "1")
 	t.Setenv("POD_IP", "127.0.0.1")
 	t.Setenv("KWATCH_REPLICA_PORT", strconv.Itoa(port))
 	t.Setenv("KWATCH_DATA_DIR", t.TempDir())
+	if _, err := client.AppsV1().StatefulSets(kubeclient.GetNamespace()).
+		Get(context.Background(), testSet, metav1.GetOptions{}); err != nil {
+		withReplicas(t, client, 2)
+	}
 	clients := kubeclient.ClientSet{Kubernetes: client,
 		Clock: clock.RealClock{}}
+	topo := replicaTopology{namespace: kubeclient.GetNamespace(),
+		pod: name, set: testSet, setUID: "set-uid", ordinal: 1}
 	r, err := newReplicas(context.Background(), clients,
-		config.RuntimeConfigFor(&config.Config{}))
+		config.RuntimeConfigFor(&config.Config{}), topo, nil)
 	require.NoError(t, err)
 	require.NotNil(t, r)
 	r.leases(client.CoordinationV1(), name)
@@ -127,7 +155,7 @@ func TestStandbyTakesOverWithEverything(t *testing.T) {
 		primary.endLead()
 		hold(t, client, "")
 		standby.readLease(t, client)
-		require.NoError(t, standby.watch.mayTake())
+		require.NoError(t, standby.watch.mayTake(ctx, false))
 		hold(t, client, standby.name)
 		standby.readLease(t, client)
 		store = standby.claim(t)
@@ -166,15 +194,16 @@ func TestReplacedPodWaitsForTheFileOfTheOneBefore(t *testing.T) {
 	after.readLease(t, client)
 
 	require.Eventually(t, func() bool {
-		return after.watch.mayTake() == nil
+		return after.watch.mayTake(context.Background(), false) == nil
 	}, 30*time.Second, 10*time.Millisecond)
 	after.stopFollowing()
 }
 
 func TestNoStandbysMeansNoReplicaWork(t *testing.T) {
-	t.Setenv("KWATCH_STANDBYS", "")
+	t.Setenv("POD_IP", "")
+	t.Setenv("KWATCH_STANDBYS", "2")
 	r, err := newReplicas(context.Background(), kubeclient.ClientSet{},
-		config.RuntimeConfig{})
+		config.RuntimeConfig{}, replicaTopology{}, nil)
 	require.NoError(t, err)
 	require.Nil(t, r)
 

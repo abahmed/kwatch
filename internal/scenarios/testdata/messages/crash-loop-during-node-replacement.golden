@@ -1,5 +1,5 @@
 10:02:15 settled
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). The failing pods run on nodes n1 and n2, which joined 3 minutes before they began failing. Its last run lasted ten seconds; two restarts since its pod was created one hour ago. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
 Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file…".
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
@@ -8,6 +8,7 @@ Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 | FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'
 | ```
 | ).
+| The failing pods run on nodes n1 and n2, which joined 3 minutes before they began failing.
 | Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
 | To read the output of the last crash, run
 | ```
@@ -25,7 +26,7 @@ Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 ✅ Fix confirmed: healthy for 30 minutes.
 | ✅ Fix confirmed: healthy for 30 minutes.
 10:02:15 settled
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). That is unusual for this workload: restarts 1442×/h, usually none. Its last run lasted ten seconds; 721 restarts since its pod was created one day ago. Seen once in the last 30 days, on 29 Sep, with the same error. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). That is unusual for this workload: restarts 1444×/h, usually none. Its last run lasted ten seconds; 722 restarts since its pod was created one day ago. Seen once in the last 30 days, on 29 Sep, with the same error. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
 Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file…".
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
@@ -34,8 +35,8 @@ Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 | FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'
 | ```
 | ).
-| That is unusual for this workload: restarts 1442×/h, usually none.
-| Its last run lasted ten seconds; 721 restarts since its pod was created one day ago.
+| That is unusual for this workload: restarts 1444×/h, usually none.
+| Its last run lasted ten seconds; 722 restarts since its pod was created one day ago.
 | Seen once in the last 30 days, on 29 Sep, with the same error.
 | To read the output of the last crash, run
 | ```
@@ -59,7 +60,7 @@ Proof: both replicas fail, on 2 nodes; node n1 is healthy for 6 other pods.
 | 🟡 **kwatch summary** · prod-eu-1 — 1 resolved
 | ✅ 1 resolved since the last summary: frontend
 10:11:00 material change
-🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). That is unusual for this workload: restarts 8×/h, usually none. Every app that uses it is failing. Seen 3 times in the last 30 days, last on 1 Oct with the same error. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
+🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'"). That is unusual for this workload: restarts 10×/h, usually none. Some of the failing pods run on node n3, which joined under a minute before they began failing. Seen 3 times in the last 30 days, last on 1 Oct with the same error. To read the output of the last crash, run kubectl logs deploy/frontend -c app -n data --previous
 Proof: both replicas fail, on 2 nodes.
 🟠 frontend in data (prod-eu-1) is failing: aborted with SIGABRT (exit code 134) and is restarting. Likely cause: a library missing from the image (log: "FileNotFoundException: Could not load file…".
 | 🟠 **frontend** in **data** (**prod-eu-1**) is failing: aborted with SIGABRT (exit code 134) and is restarting.
@@ -68,8 +69,8 @@ Proof: both replicas fail, on 2 nodes.
 | FileNotFoundException: Could not load file or assembly 'Retail.Models.Common, Version=3.1.120.0'
 | ```
 | ).
-| That is unusual for this workload: restarts 8×/h, usually none.
-| Every app that uses it is failing.
+| That is unusual for this workload: restarts 10×/h, usually none.
+| Some of the failing pods run on node n3, which joined under a minute before they began failing.
 | Seen 3 times in the last 30 days, last on 1 Oct with the same error.
 | To read the output of the last crash, run
 | ```

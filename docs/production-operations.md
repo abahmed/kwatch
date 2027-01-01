@@ -12,132 +12,433 @@ Those kinds are read through `autoscaling/v2`, `policy/v1`, `batch/v1` and
 as `api_unavailable` in watch coverage, and kwatch logs one warning at start.
 The chart does not block an install on an older cluster.
 
-Kwatch runs one replica with the `Recreate` strategy. State lives in a bbolt
-file on a PVC mounted at `/var/lib/kwatch`. A Kubernetes Lease is used only as
-a lock: it stops two processes from writing the volume at once. Only the Lease
-holder claims the state file, with an epoch counter kept in the file itself,
-so a process whose claim was superseded cannot overwrite newer state. There
-is no second Pod and no failover by default; if the Pod or its node fails,
-Kubernetes restarts it and Kwatch resumes from the volume. Scaling the
-Deployment up does not add failover, because the extra Pods only wait for the
-lock or the volume. Failover comes with [standby replicas](#standby-replicas).
+kwatch runs as one StatefulSet, `kwatch` (the chart names it after the
+release). The pod that holds a Kubernetes Lease leads: it watches the
+cluster, decides, sends alerts and writes the state, a bbolt file on its
+own claim mounted at `/var/lib/kwatch` (`data-kwatch-0`, `data-kwatch-1`,
+...). Every other pod is a standby: it watches nothing, keeps a live copy
+of the leader's state on its own claim and takes over when the leader
+stops or its node fails. One replica, the default, is a leader alone, and
+then there is no failover: if the pod or its node fails, Kubernetes starts
+it again and kwatch resumes from its volume. Standbys are added under
+[Replicas](#replicas).
 
-The lock matters even with one replica because two Kwatch processes can
-still exist for a short time: a node cut off from the network keeps its old
-Pod running while Kubernetes starts a new one elsewhere, and a Pod stuck in
-`Terminating` or a manual restart can overlap the next one. The process that
-loses the Lease stops sending and stops writing, so alerts are never sent
-twice and the state file has one writer. Some names still say "leader"
-(`KWATCH_LEADER_ELECTION_NAME`, the `<id>-leader` Lease, the
-`*-leader-election` Role and the `kwatch_leadership_*` metrics); they are
-kept so existing installs and dashboards keep working, and all refer to this
-state lock.
+Only the Lease holder claims the state file, with an epoch counter kept in
+the file itself, so a process whose claim was superseded cannot overwrite
+newer state. The Lease matters even with one replica, because two kwatch
+processes can still exist for a short time: a node cut off from the
+network can keep its old pod running, and a pod stuck in `Terminating` or
+a manual restart can overlap the next one. The process that loses the
+Lease stops sending and stops writing, so alerts are never sent twice and
+the state file has one writer. `KWATCH_LEADER_ELECTION_NAME`, the
+`<id>-leader` Lease, the `*-leader-election` Role and the
+`kwatch_leadership_*` metrics all name this Lease.
 
-### Standby replicas
+### Replicas
 
-`--set standby.replicas=1` adds a pod that keeps a live copy of the
-state on its own volume and takes over when the first one is gone. It needs a
-second node to be useful. What it does is in
-[Architecture](./architecture.md#standby-replicas).
-
-- **Cost:** one more volume of `persistence.size` and one more pod. The
-  standby watches nothing, so the API server sees one small Lease read about
-  every 5 seconds.
-- **Check it:** `kwatch_standbys_synced` is the number of standbys with a full
-  copy. When none has one for a while, kwatch reports itself degraded
-  (`standby_missing`) and tells your alert channel.
-- **Upgrade:** `helm upgrade` as usual. The old pods keep watching until a new
-  one has the state. With one standby, a new version that cannot start leaves
-  no kwatch once `standby.handoverSeconds` is over; roll back then. With two or
-  more, the rollout stops at the first standby that does not become ready.
-- **Uninstall:** the last pod may stay for `standby.handoverSeconds`, waiting
-  for a successor.
-- **Turn it off:** set `standby.replicas` to 0. The first pod goes on from its
-  own volume. Do it while `kwatch_standbys_synced` is above 0, so that volume
-  is up to date.
-- **NetworkPolicy:** the chart's policy opens port 8063 between kwatch's own
-  pods. With a policy of your own, allow the same.
-
-#### Without Helm
-
-An install from the release manifests gets the same standbys from files
-generated from the chart, published with each release. Pick the standby file
-that matches your manifest: `standby.yaml` (`deploy.yaml`),
-`standby-no-secrets.yaml` (`deploy-no-secrets.yaml`) or `standby-full.yaml`
-(`deploy-full.yaml`). They expect the release and namespace `kwatch`.
-
-Add one standby:
+Add a standby with Helm or, with the release manifests, with
+`kubectl scale`:
 
 ```sh
-kubectl apply -f standby.yaml
-kubectl patch deployment kwatch -n kwatch --patch-file standby-patch.yaml
+helm upgrade kwatch kwatch/kwatch -n kwatch --reuse-values --set replicas=2
+# or, with the release manifests:
+kubectl -n kwatch scale statefulset kwatch --replicas=2
 ```
 
-- **After every apply of the release manifest** (an upgrade or a change),
-  apply the standby file and the patch again: the manifest sets
-  `terminationGracePeriodSeconds` back to 60.
-- **Two standbys:**
-  `kubectl scale statefulset kwatch-standby -n kwatch --replicas=2`, and
-  `--replicas=1` to go back. Applying the standby file sets it to 1 again.
-- **Volumes:** each standby claims 2Gi of the default StorageClass. Edit
-  `volumeClaimTemplates` in the standby file to change either.
-- **NetworkPolicy:** `kwatch-standby` opens port 8063 and gives every kwatch
-  pod the default rules. Add your own egress rules to it too.
+The release manifests set no replica count, so applying them again keeps
+yours. With Helm, a `kubectl scale` lasts until the next `helm upgrade`
+unless `replicas` is `null`. At most 10: the grants for the role label and
+the repairs name ordinals 0 to 9. A standby needs a node of its own to be
+of use, and a zone of its own to outlast a zone outage (see
+[Zones](#zones)).
 
-Remove the standbys in this order. Do not scale to 0 instead: the first pod
-would still expect a standby and report itself degraded.
+- **Cost:** one more pod and one more volume of `persistence.size` (2Gi in
+  the manifests). A standby watches nothing, so the API server sees one
+  small Lease read about every 5 seconds per standby.
+- **Check it:** `kubectl -n kwatch get pods -L kwatch.dev/role` names the
+  leader and the standbys. On the leader, `kwatch_replicas_expected` is
+  the number of standbys that should run (the replica count less one) and
+  `kwatch_standbys_synced` the number that have the whole state. When
+  standbys should run and none has had the whole state for a minute,
+  kwatch reports itself degraded (`standby_missing`) and tells your alert
+  channel. With one replica nothing is expected and nothing is reported.
+- **Readiness:** the readiness probe is `/availabilityz`. The leader is
+  ready once it holds the Lease. A standby is ready only while its copy is
+  caught up: connected to the leader and in sync within the last 30
+  seconds. Until then it answers `catching up: N changes behind`. A pod
+  counts as available 10 seconds after it is ready
+  (`replica.minReadySeconds`). A rolling update or a drain therefore moves
+  on only when a copy can take over.
+- **Remove a standby:** set `replicas` back, or scale down. The
+  StatefulSet removes the highest ordinal first. When that pod leads, a
+  standby with its copy takes over, as on any planned stop. The claim of a
+  pod scaled away is deleted with it (Kubernetes 1.27 and newer); on older
+  clusters delete `data-kwatch-<n>` yourself.
+- **Upgrade:** `helm upgrade`, or `kubectl apply` of the new manifest. The
+  StatefulSet replaces one pod at a time, from the highest ordinal down,
+  and waits until each new pod is ready and available. With one replica
+  the pod stops and the next one starts on the same claim, as in a
+  planned restart. With standbys the lead moves as pods are replaced: a
+  standby with the whole state takes it at once, and one still on the
+  older version leaves a free Lease for 15 seconds to one on the newest,
+  so the lead moves fewer times. `kwatch.sh` updates one pod first and
+  rolls back by itself when that pod does not become ready.
+- **A version that does not start:** with one replica no kwatch runs
+  until you roll back. With standbys the rollout stops at the first pod
+  that does not become ready, and the other pods go on. Roll back with
+  `helm rollback` or `kubectl -n kwatch rollout undo statefulset/kwatch`.
+  If a pod stays on the bad version after that, delete it: the StatefulSet
+  starts it again on the restored version.
+- **Uninstall:** the claims go with the StatefulSet, and with them the
+  state: incidents, history and baselines. To keep them, set
+  `replica.pvcRetention: Retain` first (manifests:
+  `persistentVolumeClaimRetentionPolicy.whenDeleted: Retain`). Kubernetes
+  before 1.27 always keeps the claims. The last pod may stay up to
+  `replica.handoverSeconds` (90 seconds), waiting for a successor.
+- **NetworkPolicy:** the chart's and the manifests' policy opens port 8063
+  between kwatch's own pods. With a policy of your own, allow the same.
+- **Kubernetes 1.23 to 1.26:** these versions do not know the claim
+  retention policy and the PodDisruptionBudget's
+  `unhealthyPodEvictionPolicy`. The chart leaves both out there and
+  `kwatch.sh` removes them; with the manifests, delete both fields before
+  you apply (the manifest's comments say where).
+
+#### Moving from v2.0
+
+v2.0 ran kwatch as a Deployment on the claim `kwatch-data`, with optional
+standbys in a second StatefulSet, `kwatch-standby`. This release moves it
+into the StatefulSet `kwatch` in place: the StatefulSet's pods copy the
+state from the running kwatch, then the lead moves to them. Nothing is
+lost before the old pods are deleted, and the old claim stays as the copy
+to roll back to.
+
+**With `kwatch.sh`** the move is part of the normal upgrade. It keeps a
+copy of the old objects, carries over your resources, placement, storage
+class and size, keeps the pod count (the standbys plus one), and resumes
+where it stopped when it is run again. It offers to delete `kwatch-data`
+after seven days.
+
+**With the release manifests** (release and namespace `kwatch`):
+
+1. Keep a copy of the old objects:
+
+   ```sh
+   kubectl -n kwatch get deployment kwatch -o yaml > kwatch-v2.0.yaml
+   # With v2.0 standbys only:
+   kubectl -n kwatch get statefulset kwatch-standby -o yaml \
+     > kwatch-standby-v2.0.yaml
+   ```
+
+2. Make the changes you made to the v2.0 Deployment (resources, node
+   selector, tolerations, affinity) and to its claim (storage class, size)
+   in this release's manifest: the claim template cannot change once the
+   StatefulSet exists. On Kubernetes 1.23 to 1.26 delete the two fields
+   the manifest's comments name.
+3. Apply it. The StatefulSet starts one pod beside the Deployment. That
+   pod waits, and copies the state once the running kwatch serves it.
+
+   ```sh
+   kubectl apply -f deploy.yaml
+   ```
+
+4. Without v2.0 standbys, put the Deployment into replica mode on this
+   release's image, so that it serves its state. The patch is published
+   with the release. Skip this step with v2.0 standbys: their kwatch
+   already serves it.
+
+   ```sh
+   kubectl -n kwatch patch deployment kwatch \
+     --patch-file legacy-deployment-patch.yaml
+   kubectl -n kwatch rollout status deployment kwatch --timeout=10m
+   ```
+
+5. With v2.0 standbys, keep the pod count: scale to the standbys plus one.
+
+   ```sh
+   kubectl -n kwatch scale statefulset kwatch --replicas=2
+   ```
+
+6. Wait until every StatefulSet pod is ready. A ready pod has the whole
+   state; a large state takes longer to copy.
+
+   ```sh
+   kubectl -n kwatch rollout status statefulset/kwatch --timeout=15m
+   ```
+
+   If it does not get there, stop and read
+   `kubectl -n kwatch logs kwatch-0`. Nothing is lost yet. To go back,
+   delete the StatefulSet (its claims go with it) and undo the patch of
+   step 4 with `kubectl -n kwatch rollout undo deployment kwatch`.
+
+7. Hand the lead over. A planned stop of the old pods waits until a
+   StatefulSet pod has their state.
+
+   ```sh
+   kubectl -n kwatch delete deployment kwatch --cascade=foreground
+   # With v2.0 standbys only:
+   kubectl -n kwatch delete statefulset kwatch-standby \
+     --cascade=foreground
+   ```
+
+8. Check that a StatefulSet pod leads:
+
+   ```sh
+   kubectl -n kwatch get lease kwatch-leader \
+     -o jsonpath='{.spec.holderIdentity}{"\n"}'
+   kubectl -n kwatch get pods -L kwatch.dev/role
+   ```
+
+9. With v2.0 standbys, delete what they left:
+
+   ```sh
+   kubectl -n kwatch delete service,networkpolicy kwatch-standby \
+     --ignore-not-found
+   kubectl -n kwatch delete pvc -l app.kubernetes.io/name=kwatch-standby
+   ```
+
+Nothing writes `kwatch-data` any more. Keep it while you may roll back,
+then delete it: `kubectl -n kwatch delete pvc kwatch-data`.
+
+**With Helm**, `helm upgrade` makes the move in two upgrades. The first
+keeps the v2.0 Deployment, on the new image and in replica mode, beside
+the StatefulSet, whose pods copy its state. The second, once a
+StatefulSet pod is ready, deletes the Deployment, and the lead moves to
+the StatefulSet. With the default `migration.legacyDeployment: auto` the
+chart looks the Deployment up, so the same `helm upgrade` run twice is
+enough. To choose each step yourself:
 
 ```sh
-kubectl delete statefulset kwatch-standby -n kwatch --cascade=foreground
-kubectl patch deployment kwatch -n kwatch \
-  --patch-file standby-off-patch.yaml
-kubectl delete -f standby.yaml --ignore-not-found
-# Kubernetes before 1.27 keeps the standby volumes.
-kubectl delete pvc -n kwatch -l app.kubernetes.io/name=kwatch-standby
+helm upgrade kwatch kwatch/kwatch -n kwatch --reuse-values \
+  --set migration.legacyDeployment=true --wait --timeout 15m
+helm upgrade kwatch kwatch/kwatch -n kwatch --reuse-values \
+  --set migration.legacyDeployment=false --wait --timeout 15m
 ```
 
-The rest of this section describes kwatch without standbys.
+The v2.0 values keep working: `standby.replicas: N` gives `N + 1` pods,
+and `standby.port` and `standby.handoverSeconds` stand in for
+`replica.port` and `replica.handoverSeconds`; the install notes print a
+deprecation line. The claim `<fullname>-data` stays
+(`helm.sh/resource-policy: keep`) as the copy to roll back to; delete it
+once you no longer need it. With `persistence.existingClaim` or
+`persistence.emptyDir` there is no copy step: the StatefulSet's one pod
+takes the volume over in one upgrade, like a restart.
+
+**With `helm template`, Argo CD or Flux**, the chart cannot look the
+Deployment up. Set `migration.legacyDeployment: true` for one sync, wait
+until a StatefulSet pod is ready, then remove the value and sync again.
+When your tool does not prune, delete the Deployment yourself with
+`--cascade=foreground`. A tool that prunes may delete the old claim as
+well; it is only the copy to roll back to.
+
+Automation that names `deployment/kwatch` (`kubectl rollout restart`,
+`kubectl logs`, `kubectl exec`) needs `statefulset/kwatch` or a pod name
+instead.
+
+#### Rolling back to v2.0
+
+`kwatch.sh` rolls back without losing state: it starts a v2.0 Deployment
+in replica mode that copies the current state first, then removes the
+StatefulSet.
+
+By hand, going back means the v2.0 Deployment on its old claim
+(`kwatch-data`, or `<fullname>-data` with Helm). That claim holds the
+state as it was when the Deployment was deleted. kwatch resumes from that
+copy: incidents and history since then are missing, open problems are
+announced again once, and changes made since may be told again. If the
+claim is gone, v2.0 starts with an empty state.
+
+- **Helm:** `helm rollback kwatch <revision> -n kwatch`, with the last
+  v2.0 revision from `helm history kwatch -n kwatch`.
+- **Manifests:** delete the StatefulSet, then apply the v2.0 manifest. The
+  StatefulSet's claims go with it, and with them the newer state.
+
+  ```sh
+  kubectl -n kwatch delete statefulset kwatch --cascade=foreground
+  kubectl apply -f deploy.yaml   # the v2.0 manifest
+  # Objects only this release uses:
+  kubectl -n kwatch delete service kwatch-replicas
+  kubectl -n kwatch delete poddisruptionbudget kwatch
+  kubectl -n kwatch delete role,rolebinding kwatch-replicas \
+    kwatch-replica-disks
+  ```
+
+#### Growing the disks
+
+Each pod's claim comes from the StatefulSet's claim template, which
+cannot change once the StatefulSet exists. A `helm upgrade` with another
+`persistence.size` or `persistence.storageClass` fails and prints these
+steps instead. `kwatch.sh` does them for you.
+
+When the StorageClass allows expansion (`allowVolumeExpansion: true`),
+grow every claim, then create the StatefulSet object again with the new
+size. The pods keep running:
+
+```sh
+for n in 0 1; do   # one claim per pod
+  kubectl -n kwatch patch pvc "data-kwatch-$n" \
+    -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
+done
+kubectl -n kwatch delete statefulset kwatch --cascade=orphan
+# Then apply the manifest with the new size in volumeClaimTemplates,
+# or: helm upgrade ... --set persistence.size=4Gi
+```
+
+Some storage drivers finish the resize only when the pod starts again;
+`kubectl -n kwatch get pvc` shows `FileSystemResizePending` then.
+
+When the class cannot expand, create the StatefulSet object again the same
+way, then give each standby a new claim, one at a time: delete its claim
+and its pod (`kubectl -n kwatch delete pvc data-kwatch-1 --wait=false`,
+then `kubectl -n kwatch delete pod kwatch-1`). The pod comes back on a new
+claim and copies the state; wait until it is ready before the next one.
+Do the leader last: its pod hands over before it stops. With one replica,
+scale to two first and back to one at the end.
+
+#### Zones
+
+The pods spread over zones and nodes where the cluster has room
+(`replica.topologySpread`: `topologySpreadConstraints` with
+`ScheduleAnyway`, never a reason to stay `Pending`). A standby helps
+against a node failure only on another node, and against a zone outage
+only in another zone. A zonal disk keeps its pod in its zone, so once a
+claim is made the pod stays in that zone.
+
+With two or more replicas, when every placed replica runs in one zone,
+`/status` and the dashboard's kwatch page say so, for example: "All 2
+replicas run in zone us-east-1a, the cluster's only zone; a zone outage
+stops kwatch." To move a standby to another zone where nodes have room,
+delete its claim and its pod: it comes back on a new claim and copies the
+state.
+
+#### What kwatch changes in its own namespace
+
+With replicas, kwatch writes to its own pods. Every grant names its
+objects, in kwatch's namespace only (the chart prefixes the Roles with the
+release name):
+
+- **`kwatch-replicas`:** `get` on its own StatefulSet, for the replica
+  count and the revision being rolled out, and `patch` on the pods
+  `kwatch-0` to `kwatch-9`, for the label `kwatch.dev/role` (`leader` or
+  `standby`). Only the Lease holder writes the labels; a pod that follows
+  again labels itself `standby`.
+- **`kwatch-replica-disks`:** `delete` on the pods `kwatch-0` to
+  `kwatch-9` and the claims `data-kwatch-0` to `data-kwatch-9`, for the
+  repairs below.
+- **`kwatch-replica-ca`:** `get` and `update` on the Secret
+  `kwatch-replica-ca`, the private CA the pods prove themselves to each
+  other with. Always shipped.
+
+The leader repairs two ways a standby gets stuck that Kubernetes does not
+undo on its own. A standby's disk holds only a copy, so a repair costs a
+fresh copy and nothing else:
+
+- **Disk replacement** (on by default, after 10 minutes): a standby stays
+  `Pending` because its volume is tied to another zone or node (the
+  scheduler reports a `volume node affinity conflict`), or it is scheduled
+  but its volume stays attached elsewhere (a `FailedAttachVolume` event
+  with `Multi-Attach`). The leader deletes that standby's claim, then its pod;
+  the StatefulSet makes both again and the pod copies the state.
+- **Force delete** (off by default, after 5 minutes): a standby is still
+  `Terminating`, past its grace period and the threshold, on a node that
+  has been `NotReady` longer than the threshold. The leader deletes it
+  with no grace period, so the StatefulSet can start it again. Turn it on
+  only where failed nodes do not come back: a node that was only cut off
+  may still run the old pod.
+
+A repair touches only a pod of kwatch's own StatefulSet below the replica
+count, never the Lease holder, and never the claim of a v2.0 install
+(`kwatch-data`) or a `persistence.existingClaim`. One runs at a time, at
+most once per pod in 15 minutes, and each delete is bound to the UID it
+saw. Each repair is an Event on the StatefulSet (`ReplicaDiskReplaced`,
+`ReplicaPodForceDeleted`) and counts in `kwatch_replica_repairs_total`. A
+write the API refuses degrades `/health` (`replica_role_label` with
+`role_label_forbidden`, `replica_repair` with `replica_repair_forbidden`)
+and never stops kwatch. A pod above ordinal 9, which the grants do not
+name, is refused the same way.
+
+To turn them off:
+
+| Duty | Helm value | Manifest variable | Grant you can remove then |
+|:--|:--|:--|:--|
+| Role label | `replica.roleLabel: false` | `KWATCH_REPLICA_ROLE_LABEL=false` | the `patch` rule on pods in `kwatch-replicas` |
+| Disk replacement | `replica.replaceStuckDisks.enabled: false` | `KWATCH_REPLICA_DISK_REPLACE=false` | the claims rule in `kwatch-replica-disks` |
+| Force delete | `replica.forceDeleteStuck.enabled` (off by default) | `KWATCH_REPLICA_FORCE_DELETE` (`false` by default) | |
+
+The chart leaves out what it no longer needs: the `patch` rule without the
+role label, and `<release>-replica-disks` with both repairs off. With the
+manifests, edit or delete those Roles and their RoleBindings yourself.
+`dashboard.service.leaderOnly` and `alertmanager.service.leaderOnly`
+select on the role label, so keep it on to use them.
 
 ### Planned restart: on the same node or another
 
-An upgrade, a config change or a drain stops the Pod (within
-`terminationGracePeriodSeconds`, 60 by default: the outbox and the state
-file are flushed first) and the `Recreate` strategy then starts the next
-one. On the same node the volume stays attached and the gap is the stop
-plus the start. On another node the `ReadWriteOnce` volume must detach
-from the old node, once it is unmounted, and attach to the new one; the
-storage driver decides how long that takes, usually under a minute. The
-replacement Pod shows `ContainerCreating` meanwhile; once it runs, kwatch
-keeps quiet about its own pods' volume wait for its first 10 minutes.
+An upgrade, a config change or a drain stops a pod within
+`terminationGracePeriodSeconds`: 150 by default, 60 to stop (the outbox
+and the state file are flushed first) plus 90 for a leader to wait for a
+standby.
+
+With standbys, a stopping leader stays until a standby has the whole
+state, at most `replica.handoverSeconds` (90 seconds), then leaves. That
+standby takes the free Lease at once and leads from its own disk, so no
+volume moves. The gap is its start: it lists the cluster before it is
+ready. A leader alone does not wait.
+
+With one replica, the StatefulSet starts the next pod on the same claim
+once the old one is gone. On the same node the volume stays attached and
+the gap is the stop plus the start. On another node the `ReadWriteOnce`
+volume must detach from the old node, once it is unmounted, and attach to
+the new one; the storage driver decides how long that takes, usually under
+a minute. The replacement pod shows `ContainerCreating` meanwhile; once it
+runs, kwatch keeps quiet about its own pods' volume wait for its first 10
+minutes.
 
 A zonal disk (EBS, Persistent Disk, Azure Disk) cannot leave its zone:
-the PersistentVolume's own node affinity keeps the Pod in that zone, so
-no extra pinning is needed, but when no node in that zone can take the
-Pod (all cordoned, tainted or scaled down) kwatch stays `Pending` until
-one can. Keep at least one schedulable node in the volume's zone, or use
-a regional disk class where the cloud offers one.
+the PersistentVolume's own node affinity keeps each pod in its claim's
+zone, so no extra pinning is needed, but when no node in that zone can
+take the pod (all cordoned, tainted or scaled down) it stays `Pending`
+until one can. Keep at least one schedulable node in each claim's zone, or
+use a regional disk class where the cloud offers one. A standby stuck this
+way gets a new claim from the leader (see the disk replacement above).
 
 ### Node failure: the real monitoring gap
 
-A crashed or unreachable node is the slowest case, because Kubernetes, not
-Kwatch, decides when the Pod may start elsewhere:
+**With a standby on another node**, kwatch keeps watching. The lost
+leader stops renewing the Lease. A standby with the whole state takes it
+once it expires (30 seconds after the last renewal; standbys check every
+5 seconds), leads from its own disk, lists the cluster and is ready. No
+volume has to move. The old pod stays `Terminating` on the lost node: a
+StatefulSet never starts a second pod with the same name while the first
+one exists, so that replica is missing until the node answers again, the
+Node object is deleted, or the pod is deleted by force (the leader does it
+with `replica.forceDeleteStuck`). When the pod starts again and cannot use
+its old claim, the disk replacement gives it a new one.
+
+**With one replica**, Kubernetes, not kwatch, decides when the pod may
+start again:
 
 1. **Node detection and eviction, about 70 to 80 seconds.** The node
    controller marks the node `NotReady` after roughly 40 seconds without a
    heartbeat, and the default `not-ready`/`unreachable` toleration of 300
    seconds is shortened by the chart's `defaultTolerations`
-   (`tolerationSeconds: 30`), so the Pod is marked for deletion about 70 to
-   80 seconds after the crash.
-2. **Volume force-detach, up to about 6 minutes more.** A `ReadWriteOnce`
-   volume stays attached to the dead node until the attach-detach controller
-   gives up waiting for the kubelet to unmount it. That timeout is 6 minutes
-   by default (`maxWaitForUnmountDuration`). Until the volume detaches, the
-   replacement Pod stays in `ContainerCreating`.
-3. **Startup**, then readiness within the targets above.
+   (`tolerationSeconds: 30`), so the pod is marked for deletion about 70
+   to 80 seconds after the crash.
+2. **The pod object goes away.** The pod stays `Terminating` on the lost
+   node, and the StatefulSet starts the next `kwatch-0` only once it is
+   gone: when the kubelet answers again, when the Node object is deleted
+   (a cloud provider deletes the Node of an instance that no longer
+   exists; node autoscalers delete the nodes they remove), or when someone
+   deletes the pod by force. Until then no kwatch runs.
+3. **Volume force-detach, up to about 6 minutes more.** A `ReadWriteOnce`
+   volume stays attached to the dead node until the attach-detach
+   controller gives up waiting for the kubelet to unmount it. That timeout
+   is 6 minutes by default (`maxWaitForUnmountDuration`). Until the volume
+   detaches, the replacement pod stays in `ContainerCreating`.
+4. **Startup**, then readiness within the targets above.
 
-Plan for up to about 7 to 8 minutes without monitoring after a hard node
-failure. An external dead man's switch (the heartbeat) is the
-only signal during that window.
+Plan for at least 7 to 8 minutes without monitoring after a hard node
+failure, and longer while the lost node is neither back nor deleted. An
+external dead man's switch (the heartbeat) is the only signal during that
+window. A standby on another node removes most of it.
 
 To shorten the gap once you know the node is really down (powered off, not
 just partitioned), taint it out of service:
@@ -146,7 +447,7 @@ just partitioned), taint it out of service:
 kubectl taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
 ```
 
-Kubernetes then deletes the Pods on that node at once and detaches their
+Kubernetes then deletes the pods on that node at once and detaches their
 volumes without the 6-minute wait. Remove the taint after the node is
 repaired or deleted. Never apply it to a node that might still be running:
 it removes the volume protection described below.
@@ -298,9 +599,12 @@ the peaks as `memory.peak.24h.bytes` and `cpu.peak.24h.milli`. The
 history is saved in the state file's `usage` bucket at most every 5
 minutes and when kwatch stops, and loaded when the poller starts, so a
 restart of kwatch does not lose the peaks that explain an OOM kill. At
-most 5000 containers are saved, the most recently read first; a record
-expires 24 hours after the container's last reading, and a container
-that left the cluster is dropped once the inventory has synced. A file
+most 40,000 containers are saved (about 2.7 KiB each at most): first the
+containers an open incident is about, then those that restarted, then
+the most recently read. A pod created again under its name starts a new
+history. A record expires 24 hours after the container's last reading,
+and a container that left the cluster is dropped once the inventory has
+synced. A file
 written before this bucket existed opens normally with no history. When
 the stored history cannot be read, the session neither restores nor
 saves it, so a read error never replaces it with an empty one. It is
@@ -309,20 +613,23 @@ part of the kubelet stats poller, so it runs only where that does
 
 ### CPU and probes
 
-The default CPU request is 100m with a 500m limit, so a burst of events
-(for example a nightly node scale-up) is not throttled. The liveness and
+The default CPU request is 100m with a limit of 1 CPU, so a burst of
+events (for example a nightly node scale-up) is not throttled. The liveness and
 readiness probes wait 3 seconds for an answer and tolerate 3 failures in a
 row. A `startupProbe` on `/healthz` (every 10 seconds, 30 failures allowed)
 gives a cold start up to 300 seconds before the liveness probe begins.
 
 ### Node autoscalers
 
-kwatch holds one state file under one lock, so evicting its Pod to repack
-or scale down nodes costs a restart and a gap in monitoring; the restart
-resumes from the state volume. The chart's default `podAnnotations` and the
-raw manifest set the plain annotation
-`cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`, which asks the
-cluster autoscaler not to scale down the node the Pod runs on. They do
+With one replica, kwatch holds one state file under one lock, so evicting
+its pod to repack or scale down nodes costs a restart and a gap in
+monitoring; the restart resumes from the state volume. With standbys an
+eviction moves one pod, and when that pod leads, a standby takes over. The
+chart's default `podAnnotations` and the raw manifest set the plain
+annotation `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`,
+which asks the cluster autoscaler not to scale down the node the pod runs
+on. The chart drops it from two replicas on; with the manifest, delete it
+yourself when you run standbys. They do
 **not** set `karpenter.sh/do-not-disrupt`: that annotation blocks
 Karpenter's consolidation of the Pod's node for as long as the Pod runs,
 and a long-lived kwatch Pod showed hundreds of `DisruptionBlocked` events on
@@ -330,12 +637,11 @@ a staging cluster. To ask Karpenter to leave the Pod alone anyway, set
 `podAnnotations."karpenter.sh/do-not-disrupt": "true"`; to let the cluster
 autoscaler scale its node down, set the `safe-to-evict` annotation to `null`.
 
-The chart ships no PodDisruptionBudget. On a one-Pod Deployment,
-`minAvailable: 1` would block every drain of the node it runs on, while
-`maxUnavailable: 1` allows the single eviction a drain needs. If you want a
-budget (for example to keep a drain from evicting kwatch together with other
-workloads you protect), create it yourself; kwatch itself uses only the
-Kubernetes API and the kubelet.
+The chart and the manifests ship a PodDisruptionBudget, `kwatch`, with
+`maxUnavailable: 1`. With one pod it still allows the single eviction a
+drain needs; with standbys a drain evicts one pod at a time. A pod that is
+not ready, such as a standby still catching up, never blocks a drain
+(`unhealthyPodEvictionPolicy: AlwaysAllow`, Kubernetes 1.27 and newer).
 
 ### Webhooks that change the Pod
 
@@ -346,7 +652,7 @@ volume, a privileged or root init container, an added capability)
 makes every new kwatch Pod fail admission. Tracing and APM
 agents injected into every Pod, some log shippers and some service meshes
 do this. The Pod already running is not affected, so nothing shows until
-the next restart, upgrade or node drain; then the ReplicaSet reports
+the next restart, upgrade or node drain; then the StatefulSet reports
 `FailedCreate` with `violates PodSecurity "restricted:latest"` and no
 kwatch Pod exists. kwatch cannot report its own absence: only the
 heartbeat can (see "Alerting on kwatch itself").
@@ -364,40 +670,60 @@ webhook's reach. kwatch needs nothing injected:
   `kubectl get mutatingwebhookconfigurations -o yaml`
   (`objectSelector` and `namespaceSelector`).
 - If it has a Pod opt-out label, set it with the chart's `podLabels`, so
-  upgrades keep it. A label added to the Deployment by hand can be lost
+  upgrades keep it. A label added to the StatefulSet by hand can be lost
   at the next upgrade.
 - Otherwise exclude kwatch's namespace in the webhook's own
   configuration.
 
 ### Memory
 
-The default memory limit is 512Mi. kwatch sets the Go soft memory limit
+The default memory limit is 768Mi. kwatch sets the Go soft memory limit
 (`GOMEMLIMIT`) to 90% of the container limit, read from the
 `KWATCH_MEMORY_LIMIT` downward-API variable, so the garbage collector works
 harder before the kernel would kill the Pod. An explicit `GOMEMLIMIT` always
 wins. Two tests back the numbers on this page. `TestMemoryBudgetLargeCluster`
 loads 5,000 simple pods and 500 nodes (with the flight recorder writing to a
-real state file) and measured about 47 MiB of live heap; it fails above
-54 MiB of live heap or 175 MiB of peak heap. `TestMemoryBudgetTwentyThousandPods`
+real state file) and measured about 51 MiB of live heap; it fails above
+54 MiB of live heap or 190 MiB of peak heap. `TestMemoryBudgetTwentyThousandPods`
 (below) measures realistic pods. Real pods are bigger than the simple ones,
 so size from the realistic figure.
 
 Size the limit from the number of pods. Measured with realistic pods (three
 containers, 45 environment variables, six volumes, probes, managed fields;
 `TestMemoryBudgetTwentyThousandPods`, run with `KWATCH_MEMORY_20K=1`), kwatch
-holds about 24 KB of live heap per pod: about 8 KB in the informer cache and
-16 KB in the model, which keeps one entity per pod and per container. Plan
-for twice the live heap, so the garbage collector has room and a burst of
-events does not reach the limit.
+holds about 24 KB of live heap per pod just after start: about 8 KB in the
+informer cache and 16 KB in the model, which keeps one entity per pod and
+per container. Plan for twice the live heap, so the garbage collector has
+room and a burst of events does not reach the limit.
 
-| Pods | Live heap (about) | Memory limit (raise the request with it) |
+| Pods | Live heap just after start (about) | Memory limit (raise the request with it) |
 |------|-------------------|------------------------------------------|
-| up to 2,000 | 60 MiB | `512Mi` (chart default) |
-| 5,000 | 140 MiB | `512Mi` (chart default) |
-| 10,000 | 270 MiB | `768Mi` |
-| 20,000 | 460 MiB | `1Gi` (`1280Mi` for pods with larger specs) |
+| up to 2,000 | 60 MiB | `768Mi` (chart default) |
+| 5,000 | 140 MiB | `768Mi` (chart default) |
+| 10,000 | 270 MiB | `768Mi` (chart default) |
+| 20,000 | 477 MiB (measured) | `1280Mi` |
 
-The chart's default request is 128Mi (limit 512Mi), kept low so upgrades
+**Hours of churn grow the model.** Deleted pods leave tombstones, and
+baselines and notes build up, for hours after a start. In a three-hour run
+at 15,000 pods and 3,000 Deployments the model's live heap went from
+190 MiB after 20 minutes to 269 MiB after three hours (41% more), with
+about 127 MiB of informer cache on top: about 395 MiB, so twice that is
+more than the default 768Mi. The informer cache does not grow with churn,
+so the whole live heap grows by about a quarter. The table above is
+measured just after start: after hours of churn, the default `768Mi`
+suits about 8,000 realistic pods and `1280Mi` about 15,000. Size from the
+`self-health` heap line after a day on the real cluster.
+
+**Sizing presets.** The chart's `profile` sets requests and limits in one
+value, and the Go soft limit (90%) follows each limit:
+
+| `profile` | Memory request | Memory limit | Suits |
+|-----------|----------------|--------------|-------|
+| `small` | `128Mi` | `256Mi` | Under 100 watched kinds and 1,000 pods |
+| `standard` | `512Mi` | `768Mi` | About 10,000 pods just after start, 8,000 after hours of churn |
+| `large` | `768Mi` | `1280Mi` | About 20,000 pods just after start, 15,000 after hours of churn |
+
+The chart's default request is 128Mi (limit 768Mi), kept low so upgrades
 with an older 128Mi limit still work; kwatch normally uses more, so set the
 request to 256Mi or more, with the limit, on bigger clusters.
 
@@ -407,9 +733,9 @@ Goroutines are about 100 plus about 10 per watched kind: a cluster watching
 234 kinds runs about 2,450. The heap is driven by those caches (the objects
 of every kind), so a cluster with many kinds, many custom resources, or many
 ConfigMaps, Secrets and ReplicaSets needs more than its pod count says. On a
-cluster watching 234 kinds the pod ran at 371Mi of the 512Mi limit: Go about
-290 MiB and about 80 MiB of state file pages. Use a `768Mi` limit (and a
-`384Mi` request) for more than 200 watched kinds or a very large cluster.
+cluster watching 234 kinds the pod ran at 371Mi: Go about 290 MiB and about
+80 MiB of state file pages. Keep at least the default `768Mi` limit, and use a
+`384Mi` request, for more than 200 watched kinds or a very large cluster.
 Read the kind count from the `self-health` line's goroutines and from the
 kwatch page ("Watching N of N resource types").
 
@@ -470,10 +796,10 @@ churn the timeline is held at its 32 MiB cap, so its window is set by that
 cap, not by the 7 days: `oldestTimelineAge` in the same line is how far back
 it reaches right now, and it is shorter than 7 days on a busy cluster.
 
-The default 512Mi holds about 5,000 realistic pods with room to spare and
-about 8,000 at the edge (twice the live heap, about 410 MiB, leaves little
-for the items below); beyond that, raise `resources.requests.memory` and
-`resources.limits.memory` together.
+The default 768Mi holds about 10,000 realistic pods just after start
+(twice the live heap, about 540 MiB, leaves room for the items below) and
+about 8,000 after hours of churn; beyond that, raise
+`resources.requests.memory` and `resources.limits.memory` together.
 
 **What the heap figure does not include.** Add these on top:
 
@@ -493,11 +819,11 @@ others are computed):
 
 | Realistic pods | Memory request | Memory limit |
 |----------------|----------------|--------------|
-| up to 2,000 | `128Mi` | `512Mi` (default) |
-| 5,000 | `256Mi` | `512Mi` (default) |
-| 8,000 | `384Mi` | `768Mi` (`512Mi` is the edge) |
-| 10,000 | `512Mi` | `768Mi` |
-| 20,000 | `768Mi` | `1Gi` (`1280Mi` for larger specs) |
+| up to 2,000 | `128Mi` | `768Mi` (default) |
+| 5,000 | `256Mi` | `768Mi` (default) |
+| 8,000 | `384Mi` | `768Mi` (default) |
+| 10,000 | `512Mi` | `768Mi` (default) |
+| 20,000 | `768Mi` | `1280Mi` |
 
 These are starting points: measure with the `self-health` heap line and the
 container's working set (`kubectl top`, or the dashboard's Resources card),
@@ -523,7 +849,8 @@ Secret. The Secret's `config.yaml` replaces the chart's `config` (they are
 not merged). The chart restarts the Pod on a Secret change only when it can
 read the Secret through Helm `lookup`, which needs a live cluster; offline
 renders (`helm template`, `--dry-run`, Argo CD) cannot see the Secret, so
-restart the Deployment yourself after editing it.
+restart kwatch yourself after editing it
+(`kubectl -n kwatch rollout restart statefulset/kwatch`).
 
 ## Health and readiness
 
@@ -531,8 +858,10 @@ restart the Deployment yourself after editing it.
   pipeline loop made no progress for 5 minutes, so the kubelet restarts a
   hung process.
 - `/readyz` reports whether required monitoring infrastructure is ready.
-- `/availabilityz` reports whether the Pod is participating in the application
-  lifecycle and is used for Deployment rollouts. It is not monitoring
+- `/availabilityz` is the readiness probe of the StatefulSet's pods: the
+  leader is ready once it holds the Lease, and a standby only while its
+  copy is caught up with the leader (`catching up: N changes behind`
+  otherwise). Rolling updates and drains wait for it. It is not monitoring
   readiness.
 - `/health` reports optional monitor degradation and safe reason codes.
 - `/status` (opt-in, `healthCheck.statusEndpoint`) shows open incidents and
@@ -647,7 +976,9 @@ error from a session start or a running required component, or a startup
 API error that is not retried (see
 [API server outage](#api-server-outage)).
 
-The deployment provides a 60-second termination grace period. A required
+The pod gets a 150-second termination grace period: 60 seconds to stop,
+plus 90 (`replica.handoverSeconds`) for a leader to stay until a standby has
+its state. A required
 component failure (delivery or the pipeline) or an internal stall makes the
 Pod unready immediately, before any shutdown work, then cancels the active
 session and lets Kubernetes restart it. The heartbeat monitor pings only
@@ -682,18 +1013,22 @@ gets nothing.
 
 kwatch also saves its detection clocks with the fingerprints (every 5 minutes
 and at shutdown, one value of the state bucket): when each bad state a
-check waits out began, its tracked readings, and the start, recent changes
+check waits out began, its tracked readings, when each failure read from
+an event began (an event listed again after a restart begins at its last
+sighting), and the start, recent changes
 and first sighting of the values of the objects that fail, are waited out
 (a check still counting down on them) or changed in the last hour, and of
 the owners of failing pods and the versions those own (ReplicaSets and
-ControllerRevisions). After a downtime of five minutes or less a
+ControllerRevisions), and of the EndpointSlices of failing Services, which
+date since when each is empty. After a downtime of five minutes or less a
 value that comes back unchanged keeps its saved start, so a wait due before
 the restart is due on time. A value that changed meanwhile, or a longer
 downtime, starts again (`detection clocks not restored` with the `gap`).
 `restored detection clocks` logs how many `onsets` and `entities` came
-back. The export is bounded to 4096 onsets and 32768 attribute clocks: on a
+back. The export is bounded to 4096 onsets, 4096 failure starts, which
+never take an onset's place, and 32768 attribute clocks: on a
 cluster of about 3,000 objects it is typically a few hundred kilobytes
-(the objects changed in the last hour), and at most about 3 MiB. Baselines keep the restarts of the last
+(the objects changed in the last hour), and at most about 4 MiB. Baselines keep the restarts of the last
 hour (at most 64 per workload), and an incident record keeps how much of its
 timeline the last delivered message covered and the risks it was saved
 with, so the first update after a restart tells only what is new.
@@ -745,7 +1080,7 @@ when it was replaced. The dashboard's kwatch page and `/api/status`
 | `node_disruption` | its node was drained, shut down or removed | its node was cordoned, deleted, NotReady or tainted as going away, or the pod moved to another node with nothing else changed |
 | `eviction` | evicted from its node | the pod was evicted or preempted (its `DisruptionTarget` condition, or the old pod left with reason `Evicted`) |
 | `oom_killed` | ran out of memory | the previous container was OOM killed |
-| `leader_handoff` | another kwatch took over | it lost the API server or the state lock |
+| `leader_handoff` | another kwatch took over | it lost the API server or the state lock, or another pod of its StatefulSet led in between |
 | `internal_failure` | kwatch stopped on an internal error | a required part failed, or it crashed |
 | `api_unavailable` | could not reach the Kubernetes API | the restart could not be explained because the API did not answer |
 | `unknown` | unknown reason | nothing says |
@@ -795,7 +1130,10 @@ sends one startup summary. The delivery outbox and the thread IDs are copied int
 fresh file after a schema change and, best effort, after an unreadable or
 corrupt file too (records and buckets that still read are carried, the
 rest are skipped; a file bbolt cannot open carries nothing), so queued
-pages and resolves are still sent and chat and ticket threads continue. Their records carry their own version: a record in a layout the new
+pages and resolves are still sent and chat and ticket threads continue.
+With state encryption, a record is carried only when the configured key
+opens it: it stays encrypted, or is written plain while encryption is
+being turned off. Their records carry their own version: a record in a layout the new
 release does not know is dropped and counted by the outbox drop metric.
 Everything else is rebuilt from the cluster, so open incidents are
 re-announced once. The log line `state store reset` shows `carriedRecords` and `skippedRecords`. A locked or otherwise unknown open error does not reset; startup
@@ -833,10 +1171,10 @@ stops within one transaction on shutdown or loss of the state lock.
 
 | Data | Retention |
 | --- | --- |
-| Changes | 7 days after the entry time, and at most 8 MiB |
-| Timeline | 7 days after the entry time, and at most 32 MiB (about 100,000 entries). The size cap can come first: a cluster that writes an entry every second or two, or that wakes up with hundreds of workloads, keeps hours, not 7 days. Incident records live in their own bucket and are not affected |
-| Flight recording | 48 hours, and at most 64 MiB (see "Capturing an incident") |
-| Evidence | 30 days, and at most 128 MiB |
+| Changes | 7 days after the entry time, and at most 32 MiB. A cluster of 15,000 pods writes about 1 MB an hour, so the cap holds about 30 hours there |
+| Timeline | 7 days after the entry time, and at most 32 MiB. The size cap can come first: a cluster that writes an entry every second or two, or that wakes up with hundreds of workloads, keeps hours, not 7 days (about 2 hours at 15,000 pods, which write about 17 MB an hour). Incident records live in their own bucket and are not affected |
+| Flight recording | 48 hours, and at most 64 MiB, which is about 12 hours at 15,000 pods (see "Capturing an incident") |
+| Evidence | Not written: an incident's log excerpts and termination messages are part of its incident record and stay as long as the incident. `state.retention.evidence` is still accepted but changes nothing |
 | Resolved incidents | 7 days after resolution |
 | Baselines | Dropped 7 days after their workload is gone (checked every 10 minutes) |
 | Delivery outbox | Until a provider accepts the job; at most 2048 jobs, none older than 24 hours at restore |
@@ -845,14 +1183,17 @@ stops within one transaction on shutdown or loss of the state lock.
 | Open incidents, fingerprints, state, threads | No expiry |
 
 **Size cap.** The logical size of the store (the bytes of keys and values) is
-capped at 512 MiB by default; evidence may use at most 128 MiB of it. Over the
-cap, the compactor deletes the oldest entries first across evidence,
-timeline, changes, and resolved incidents, but always keeps at least a quarter
-of the cap for history. Open incidents, baselines, fingerprints, state,
+capped at 512 MiB by default. Over the cap, the compactor deletes the oldest
+entries first across the timeline, changes and the flight recording, but
+always keeps at least a quarter of the cap for history. Open incidents,
+baselines, fingerprints, state,
 threads and the outbox are never evicted; if they alone keep the store over
 the cap, `/health` shows the degraded `state-store-size` component with reason
-`storage_over_cap`, and monitoring continues. Retention and caps are fixed
-defaults in this release. Retention deletes are counted by
+`storage_over_cap`, and monitoring continues. `state.maxSizeMiB` sets the
+cap, and the timeline, change and flight recording caps in the table follow
+it in proportion (`1024` keeps twice their bytes); `state.retention` sets
+the retention of changes, the flight recording and resolved incidents. Both
+need a restart. Retention deletes are counted by
 `kwatch_storage_expired_total` and size-cap deletes by
 `kwatch_storage_evicted_total`.
 
@@ -995,10 +1336,13 @@ treat it as before; the exported file is the one to share.
 
 **Export a window.** The state file is locked while kwatch runs, so the
 command reads a copy of it, taken next to the output file (it needs free
-space for it, up to the file size, and removes it after):
+space for it, up to the file size, and removes it after). Run it in the
+leading pod: `kwatch-0` with one replica, else the pod
+`kubectl -n kwatch get pods -L kwatch.dev/role` shows as `leader` (or the
+Lease holder):
 
 ```sh
-kubectl exec -n kwatch deploy/kwatch -- \
+kubectl exec -n kwatch <pod> -- \
   kwatch replay-export --since 2h --out /var/lib/kwatch/incident.jsonl
 kubectl cp kwatch/<pod>:/var/lib/kwatch/incident.jsonl ./incident.jsonl
 ```
@@ -1186,13 +1530,24 @@ A file that cannot be read at all is replaced by an empty one (see
 
 ## Security and data sent out
 
-Kwatch serves no diagnostic endpoints and writes nothing to the cluster except
-its own Lease, the license instance Secret (`kwatch-license-instance`, kwatch updates its instance key there, and
-a `deactivated-at` field appears when the license is deactivated from the
-installer's License menu) and
-SelfSubjectAccessReviews for its permission audit (not persisted). The
-license Secret grant is `get` and `update` on that one name, and the audit
-checks it when a key is set. Secret values are only hashed, and evidence is redacted before
+Kwatch serves no diagnostic endpoints. Besides SelfSubjectAccessReviews
+for its permission audit (not persisted), it writes only in its own
+namespace, and only objects it names:
+
+- its own Lease;
+- the Secrets it keeps keys in, with `get` and `update` on each name only:
+  the license instance Secret `kwatch-license-instance` (kwatch updates its
+  instance key there, and a `deactivated-at` field appears when the license
+  is deactivated from the installer's License menu; the audit checks this
+  grant when a key is set), `kwatch-digest-key`, `kwatch-state-key` (with
+  state encryption on) and `kwatch-replica-ca`;
+- with replicas, its own pods: the leader sets their `kwatch.dev/role`
+  label and deletes the claim and pod of a stuck standby, with an Event on
+  its StatefulSet for each repair (see
+  [What kwatch changes in its own namespace](#what-kwatch-changes-in-its-own-namespace));
+- one Event when no alert destination is configured.
+
+Secret values are only hashed, and evidence is redacted before
 it is stored or rendered. Provider credentials come from mounted files, never
 from plain configuration.
 
@@ -1383,8 +1738,10 @@ The chart value `rbac.mode` selects the cluster read access:
   audit's `selfsubjectaccessreviews` create, the `/readyz`, `/metrics` and
   `/version` non-resource URL reads, `get` on `nodes` (restart evidence and kubelet
   addresses), `get` on the scheduler and controller-manager Leases in
-  `kube-system`, and in kwatch's own namespace the Lease writes and `get`
-  on pods (restart evidence for the previous kwatch Pod).
+  `kube-system`, and in kwatch's own namespace the Lease writes, `get`
+  on pods (restart evidence for the previous kwatch Pod), the key Secrets
+  by name, and the replica grants by name (see
+  [What kwatch changes in its own namespace](#what-kwatch-changes-in-its-own-namespace)).
 - `least-privilege` grants an explicit `list`/`watch` set derived from
   `kube.SourceAccess()` (typed sources, audited dynamic kinds, CRDs,
   Leases, ControllerRevisions and RBAC objects) plus the optional Gateway

@@ -42,6 +42,15 @@ func TestContradictedEffectsAreNotExplained(t *testing.T) {
 		{"node out of addresses, pod that cannot start",
 			failingState(node, detection.ModeNetworkIPExhausted),
 			LinkRunsOn, failingState(pod, detection.ModeCreating), true},
+		{"no pod address by its rule, container crash-looping",
+			failingState(node, noPodAddressMode), LinkRunsOn,
+			failingState(pod, detection.ModeCrashLoop), false},
+		{"no pod address by its rule, running pod not ready",
+			failingState(node, noPodAddressMode), LinkRunsOn,
+			ranState(pod, detection.ModeNotReady), false},
+		{"no pod address by its rule, pod that cannot start",
+			failingState(node, noPodAddressMode), LinkRunsOn,
+			failingState(pod, detection.ModeNetwork), true},
 	} {
 		_, got := bestRow(propagation, tt.cause, tt.link, tt.effect)
 		if got != tt.wantExplains {
@@ -50,6 +59,10 @@ func TestContradictedEffectsAreNotExplained(t *testing.T) {
 		}
 	}
 }
+
+// noPodAddressMode is the mode of a node whose rule says it has no pod
+// address left.
+const noPodAddressMode = ModeHolds + "." + RuleNodeNoPodAddress
 
 // failingState is id failing in modes.
 func failingState(id inventory.EntityID, modes ...detection.Mode) state {

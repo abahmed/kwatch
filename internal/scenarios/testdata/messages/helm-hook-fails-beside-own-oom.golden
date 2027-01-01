@@ -1,0 +1,20 @@
+10:03:15 settled
+🟠 Helm release service-b in shop (prod-eu-1) has failed to upgrade or roll back at revision 12. To see its revisions, run helm history service-b -n shop
+🟠 Helm release service-b in shop (prod-eu-1) has failed to upgrade or roll back at revision 12.
+| 🟠 Helm release **service-b** in **shop** (**prod-eu-1**) has failed to upgrade or roll back at revision 12.
+| To see its revisions, run
+| ```
+| helm history service-b -n shop
+| ```
+10:07:15 settled
+🟠 service-b in shop (prod-eu-1) keeps running out of memory. Cause not found yet: its node and registry are healthy and unchanged. It was killed within 10 seconds of starting. Two restarts since its pod was created about one hour ago. Its containers have no memory limit, so nothing caps their memory use. To read the output of the last crash, run kubectl logs deploy/service-b -c app -n shop --previous
+🟠 service-b in shop (prod-eu-1) keeps running out of memory.
+| 🟠 **service-b** in **shop** (**prod-eu-1**) keeps running out of memory.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| It was killed within 10 seconds of starting.
+| Two restarts since its pod was created about one hour ago.
+| Its containers have no memory limit, so nothing caps their memory use.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/service-b -c app -n shop --previous
+| ```

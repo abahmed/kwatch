@@ -15,6 +15,6 @@
 🔴 Node n1 (prod-eu-1) is now also affecting cart, orders and service-b in shop: they have not been ready for three minutes.
 | 🔴 Node n1 (**prod-eu-1**) is now also affecting **cart**, **orders** and **service-b** in shop: they have not been ready for three minutes.
 10:18:20 material change
-🔴 Nodes n1–n4 (prod-eu-1) are now also affecting cart, orders and service-b in shop: they have only 1 of 5 replicas ready and have not been ready for three minutes.
-🔴 Nodes n1–n4 (prod-eu-1) are now also affecting cart, orders and service-b in shop: they have only 1 of 5 replicas ready and have not been ready for three minutes.
-| 🔴 Nodes n1–n4 (**prod-eu-1**) are now also affecting **cart**, **orders** and **service-b** in shop: they have only 1 of 5 replicas ready and have not been ready for three minutes.
+🔴 Nodes n1–n4 (prod-eu-1) are still affecting cart, orders and service-b in shop: they now have 1 of 5 replicas ready and have not been ready for three minutes.
+🔴 Nodes n1–n4 (prod-eu-1) are still affecting cart, orders and service-b in shop: they now have 1 of 5 replicas ready and have not been ready for three minutes.
+| 🔴 Nodes n1–n4 (**prod-eu-1**) are still affecting **cart**, **orders** and **service-b** in shop: they now have 1 of 5 replicas ready and have not been ready for three minutes.

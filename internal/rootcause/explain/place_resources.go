@@ -7,11 +7,12 @@ import (
 )
 
 // memoryLimitPlace is the memory limit a container reaches soon after
-// every start.
+// every start (quickAtEveryStart), or at the end of every run
+// (killedAtLimit).
 func (s Snapshot) memoryLimitPlace(c Cause) *detection.Place {
 	for _, container := range s.containersOf(c) {
 		if limit, ok := judge.MemoryLimit(container); ok &&
-			shortLastRun(container) {
+			(quickAtEveryStart(container) || killedAtLimit(container)) {
 			return s.containerPlace(container, "resources.limits.memory",
 				detection.MemoryText(limit))
 		}

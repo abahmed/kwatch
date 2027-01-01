@@ -15,7 +15,8 @@ import (
 // The detection clocks are when each bad state began, as detectors and
 // the model count it: the detectors' onsets and tracked values, and the
 // Since, Flips and FirstSeen of the attributes of the entities that are
-// failing, waited out or recently changed. Without them a restart
+// failing, waited out or recently changed, and of what backs a failing
+// Service. Without them a restart
 // starts every waiting period again, so a finding due before the
 // restart rises only a full wait after it. They are saved with the
 // fingerprints, as one value of the state bucket, and restored at start
@@ -31,6 +32,11 @@ type clockState struct {
 	Started  time.Time               `json:",omitzero"`
 	Onsets   []detection.OnsetClock  `json:",omitempty"`
 	Entities []inventory.EntityClock `json:",omitempty"`
+	// Rechecks are the pending rechecks (clocks_rechecks.go).
+	Rechecks []recheckClock `json:",omitempty"`
+	// Created are the recent creations the change history does not
+	// persist (clocks_created.go).
+	Created []inventory.Change `json:",omitempty"`
 }
 
 // clockVersion is the version of clockState; another one is ignored.
@@ -108,6 +114,24 @@ func ownerAndVersions(
 	return out
 }
 
+// backers lists what provides the endpoints of each Service in ids: the
+// EndpointSlices whose ready count says since when it is empty, which
+// explain compares with when the failures beside it began. Without
+// their clocks the restart's list dates every emptiness at the restart,
+// after failures it came before.
+func backers(
+	model inventory.Reader, ids []inventory.EntityID,
+) []inventory.EntityID {
+	var out []inventory.EntityID
+	for _, id := range ids {
+		if id.Kind == kube.KindService {
+			out = append(out, model.Related(id, inventory.Backs,
+				inventory.Incoming)...)
+		}
+	}
+	return out
+}
+
 // failsOnItsOwn reports a finding that is not a configuration risk.
 func failsOnItsOwn(findings []detection.Finding) bool {
 	for _, f := range findings {
@@ -118,9 +142,12 @@ func failsOnItsOwn(findings []detection.Finding) bool {
 	return false
 }
 
-// newRechecks makes the run's rechecks, which the clocks read.
+// newRechecks makes the run's rechecks, which the clocks read, with
+// the ones the clocks restored.
 func (s *persistence) newRechecks() *rechecks {
 	s.waiting = newRechecks()
+	s.waiting.seed(s.restoredRechecks)
+	s.restoredRechecks = nil
 	return s.waiting
 }
 
@@ -144,9 +171,12 @@ func (e *Engine) exportClocks(now time.Time) *clockState {
 		}
 	}
 	ids = append(ids, e.failingFamily()...)
+	ids = append(ids, backers(e.deps.Model, ids)...)
 	return &clockState{V: clockVersion, SavedAt: now, Started: e.started,
 		Onsets:   onsets,
-		Entities: e.deps.Model.ExportClocks(ids, now.Add(-clockRecent))}
+		Entities: e.deps.Model.ExportClocks(ids, now.Add(-clockRecent)),
+		Rechecks: e.storage.waiting.export(),
+		Created:  recentCreations(e.deps.Model, now.Add(-clockRecent))}
 }
 
 // clocksDue is the clocks to save at now, or nil: once per
@@ -190,7 +220,10 @@ func (e *Engine) restoreClocks(now time.Time) {
 		return
 	}
 	e.storage.clocksRestored = true
+	e.storage.restoredRechecks = state.Rechecks
+	e.storage.history.savedCreations = state.Created
 	onsets := e.deps.Detectors.RestoreOnsets(state.Onsets)
+	e.deps.Incidents.RestoredStarts(state.SavedAt)
 	entities := e.deps.Model.RestoreClocks(state.Entities,
 		now.Add(restoreGrace))
 	if !state.Started.IsZero() && state.Started.Before(e.started) {

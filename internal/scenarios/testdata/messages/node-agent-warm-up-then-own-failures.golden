@@ -1,0 +1,38 @@
+10:15:25 settled
+🟠 app-a in shop (prod-eu-1) can't run: its image app-a:2 is not built for this node's CPU (arm64). The failing pods run on node n3, which joined 2 minutes before they began failing. It fails with "exec /usr/bin/sh: exec format error". Service app-a can't serve traffic. It runs a single replica. To see the CPU architecture of each node, run kubectl get nodes -L kubernetes.io/arch
+🟠 app-a in shop (prod-eu-1) can't run: its image app-a:2 is not built for this node's CPU (arm64).
+| 🟠 **app-a** in **shop** (**prod-eu-1**) can't run: its image app-a:2 is not built for this node's CPU (arm64).
+| The failing pods run on node n3, which joined 2 minutes before they began failing.
+| It fails with `exec /usr/bin/sh: exec format error`.
+| Service **app-a** can't serve traffic.
+| It runs a single replica.
+| To see the CPU architecture of each node, run
+| ```
+| kubectl get nodes -L kubernetes.io/arch
+| ```
+10:22:45 roll-up
+🟠 kwatch (prod-eu-1) found two new problems at the same time. app-b and app-c in shop have not been ready for eight minutes. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: app-b and app-c in shop have not been ready for eight minutes.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **app-b** in **shop** has not been ready for eight minutes
+| - **app-c** in **shop** has not been ready for eight minutes
+|
+| *Each one alerts on its own when it changes or resolves.*
+13:17:10 healthy for 3m0s
+✅ app-a in shop (prod-eu-1) is healthy again. It was failing for three hours and recovered on its own.
+✅ app-a in shop (prod-eu-1) is healthy again.
+| ✅ **app-a** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for three hours and recovered on its own.
+13:47:10 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.
+14:17:10 healthy for 3m0s
+✅ app-b in shop (prod-eu-1) is healthy again. It was failing for four hours and recovered on its own. Recovered at the same moment: app-c in shop (prod-eu-1) is healthy again.
+✅ app-b in shop (prod-eu-1) is healthy again.
+| ✅ **app-b** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for four hours and recovered on its own.
+| Recovered at the same moment:
+| - app-c in shop (prod-eu-1) is healthy again.

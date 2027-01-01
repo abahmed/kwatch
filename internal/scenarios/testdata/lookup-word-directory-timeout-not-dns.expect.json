@@ -1,0 +1,13 @@
+{
+  "name": "lookup-word-directory-timeout-not-dns",
+  "description": "Two workloads time out on a database they call by address while the cluster DNS answers.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 4,
+  "mustNotBlame": [
+    "cluster-dns//cluster-dns",
+    "deployment/kube-system/coredns",
+    "node//n1",
+    "node//n2"
+  ]
+}

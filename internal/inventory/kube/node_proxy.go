@@ -44,28 +44,42 @@ const (
 	maxProxyPageBytes = 16 << 10
 )
 
-// proxyWatch remembers the nodes whose kube-proxy answered.
+// proxyWatch remembers the nodes whose kube-proxy answered, each with
+// the UID of the machine that answered: a new machine that joins under
+// the name of one that left has not answered yet.
 type proxyWatch struct {
 	mu       sync.Mutex
-	answered map[inventory.EntityID]bool
+	answered map[inventory.EntityID]string
 }
 
 func newProxyWatch() *proxyWatch {
-	return &proxyWatch{answered: map[inventory.EntityID]bool{}}
+	return &proxyWatch{answered: map[inventory.EntityID]string{}}
 }
 
-// note records what a read says and returns the state to tell; "" says
-// nothing about the node.
-func (w *proxyWatch) note(node inventory.EntityID, state string) string {
+// note records what a read of the machine uid under node says and
+// returns the state to tell; "" says nothing about the node.
+func (w *proxyWatch) note(node inventory.EntityID, uid, state string) string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if state == ProxyServes || state == ProxyStale {
-		w.answered[node] = true
+		w.answered[node] = uid
 	}
-	if !w.answered[node] {
+	if seen, ok := w.answered[node]; !ok || seen != uid {
 		return ""
 	}
 	return state
+}
+
+// forget drops the nodes not in present, by name: a node that left the
+// cluster is not read again.
+func (w *proxyWatch) forget(present map[string]bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for node := range w.answered {
+		if !present[node.Name] {
+			delete(w.answered, node)
+		}
+	}
 }
 
 // proxyHealth is the part of the health page that is read. An older
@@ -88,8 +102,12 @@ func (p *StatsPoller) proxyObservations(
 	if ip == "" {
 		return nil
 	}
+	uid := ""
+	if p.cfg.NodeUID != nil {
+		uid = p.cfg.NodeUID(node)
+	}
 	state, updated := p.readProxy(ctx, ip)
-	if state = p.proxies.note(node, state); state == "" {
+	if state = p.proxies.note(node, uid, state); state == "" {
 		return nil
 	}
 	o := ProxyStateObservation(node, state, now)

@@ -37,3 +37,35 @@ func TestToolKindsAreOptional(t *testing.T) {
 		}
 	}
 }
+
+// The replicas touch only kwatch's own StatefulSet, its ordinals and their
+// claims, by name, and none of it is required: without it kwatch runs
+// with one pod.
+func TestReplicaRowsNameOwnObjectsOnly(t *testing.T) {
+	want := map[string]bool{"apps/statefulsets get": false,
+		"/pods patch": false, "/pods delete": false,
+		"/persistentvolumeclaims delete":    false,
+		"/secrets update kwatch-replica-ca": false}
+	for _, row := range Rows() {
+		key := row.Group + "/" + row.Resource + " " + row.Verb
+		if row.Resource == "secrets" {
+			key += " " + row.Name
+		}
+		if _, ok := want[key]; !ok || row.Namespace != Namespace {
+			continue
+		}
+		want[key] = true
+		if row.Name == "" || row.Required {
+			t.Errorf("row %+v must be optional and by name", row)
+		}
+		if row.Resource == "pods" &&
+			!strings.HasPrefix(row.Name, StatefulSet+"-") {
+			t.Errorf("row %+v names a pod that is not kwatch's", row)
+		}
+	}
+	for key, seen := range want {
+		if !seen {
+			t.Errorf("no row for %s", key)
+		}
+	}
+}

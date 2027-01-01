@@ -18,9 +18,11 @@ const cpuSpareShare = 50.0
 // cannot explain: the node uses under cpuSpareShare of its allocatable
 // CPU while a container on it runs at its CPU limit. The kernel
 // throttles that container, and its waiting tasks count in the node's
-// CPU pressure, so the node looks stalled with CPU to spare. The
-// container is reported on its own (cpuCappedFinding, or the throttled
-// finding); the node is not the problem.
+// CPU pressure, so the node looks stalled with CPU to spare. A
+// container held at its limit or throttled in throttleWarning of its
+// periods is reported on its own (cpuCappedFinding, or the throttled
+// finding); a lighter throttle is what its own limit costs. Either way
+// the node is not the problem.
 func stallFromLimits(ctx detection.Context, node inventory.Entity) bool {
 	allocatable, ok := number(node, kube.AttrCPUAllocatable)
 	if !ok || allocatable <= 0 {
@@ -40,10 +42,14 @@ func stallFromLimits(ctx detection.Context, node inventory.Entity) bool {
 }
 
 // atCPULimit reports a container the kernel holds at its CPU limit:
-// heavily throttled, or using nearly all of its limit.
+// throttled in at least psiThreshold of its periods, or using nearly
+// all of its limit. A throttled task counts as stalled in the node's
+// CPU pressure, so such a container alone can lift a node with CPU to
+// spare over psiThreshold, as one throttled in a quarter of its
+// periods did on a node using a fifth of its CPU.
 func atCPULimit(c inventory.Entity) bool {
 	if pct, ok := number(c, kube.AttrThrottledPct); ok &&
-		pct >= throttleWarning {
+		pct >= psiThreshold {
 		return true
 	}
 	pct, ok := ratio(c, kube.AttrCPUUsageMilli, kube.AttrCPULimit)

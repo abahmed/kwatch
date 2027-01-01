@@ -21,6 +21,12 @@ const (
 	// condition. It is never announced; holders of the finding only
 	// replace their copy so later messages quote fresh evidence.
 	Refreshed
+	// Restated means only the numbers moved: a count, an age or an id,
+	// which the normalised text leaves out. Like Refreshed it is never
+	// announced; it is not recorded or explained either: holders of the
+	// finding only replace their copy, so a reminder hours later quotes
+	// the latest restart count and pod age, not those of the first look.
+	Restated
 )
 
 // Transition is one change in the set of active findings.
@@ -34,7 +40,8 @@ type Transition struct {
 // or error line differs; summaries carry elapsed times and counts, so
 // text alone never re-announces a steady incident. Text that says
 // something new, once counts, times and ids are normalised away, is
-// reported as Refreshed. The latest finding is always kept.
+// reported as Refreshed, and text whose numbers alone moved as
+// Restated. The latest finding is always kept.
 type Tracker struct {
 	mu     sync.Mutex
 	active map[inventory.EntityID]map[string]tracked
@@ -77,6 +84,8 @@ func (t *Tracker) Observe(
 			out = append(out, Transition{Kind: Changed, Finding: s})
 		case reworded(old, now):
 			out = append(out, Transition{Kind: Refreshed, Finding: s})
+		case now.moved:
+			out = append(out, Transition{Kind: Restated, Finding: s})
 		}
 	}
 	for reason, s := range previous {
@@ -125,6 +134,9 @@ type tracked struct {
 	// addresses and request ids are replaced, so a line that only counts
 	// or carries a fresh id on every restart is the same error.
 	errLine string
+	// moved is set when the raw summary or evidence, the error line
+	// aside, differs from the copy before: a count or an age grew.
+	moved bool
 }
 
 // newTracked normalises f, reusing old's work for text that is unchanged.
@@ -132,16 +144,19 @@ func (tr *Tracker) newTracked(
 	f Finding, old tracked, hasOld bool,
 ) tracked {
 	t := tracked{finding: f}
-	if hasOld && old.finding.Summary == f.Summary {
+	sameSummary := hasOld && old.finding.Summary == f.Summary
+	if sameSummary {
 		t.summary = old.summary
 	} else {
 		t.summary = tr.signer.Signature(f.Summary)
 	}
-	if hasOld && sameEvidence(old.finding, f) {
+	same := hasOld && sameEvidence(old.finding, f)
+	if same {
 		t.extra = old.extra
 	} else {
 		t.extra = tr.evidenceShape(f)
 	}
+	t.moved = hasOld && !(sameSummary && same)
 	oldErr := evidenceValue(old.finding, EvidenceError)
 	newErr := evidenceValue(f, EvidenceError)
 	if hasOld && oldErr == newErr {

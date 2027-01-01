@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -136,18 +137,32 @@ func boolAttr(
 }
 
 // runIdentity is what the next start compares with the previous
-// session: where it runs and what it runs.
+// session: where it runs and what it runs. Set is the StatefulSet of
+// the pod, "" outside one.
 type runIdentity struct {
-	Pod, Node, Version, Config string
+	Pod, Node, Version, Config, Set string
 }
 
 // envIdentity is this process's identity from the downward API
 // environment and the build.
 func envIdentity(config string) runIdentity {
+	pod := os.Getenv("POD_NAME")
+	set, _ := setOfPod(pod)
 	return runIdentity{
-		Pod: os.Getenv("POD_NAME"), Node: os.Getenv("NODE_NAME"),
-		Version: version.Short(), Config: config,
+		Pod: pod, Node: os.Getenv("NODE_NAME"),
+		Version: version.Short(), Config: config, Set: set,
 	}
+}
+
+// otherOrdinal reports that the previous session ran in another pod of
+// this pod's StatefulSet: the lead moved between replicas.
+func otherOrdinal(previous string, now runIdentity) bool {
+	if now.Set == "" || previous == now.Pod {
+		return false
+	}
+	suffix, ok := strings.CutPrefix(previous, now.Set+"-")
+	_, err := strconv.Atoi(suffix)
+	return ok && err == nil
 }
 
 // configDigest is a short digest of the configuration file, so a
@@ -193,8 +208,11 @@ func classifyStop(previous runtimeSession, now runIdentity) string {
 	}
 	switch {
 	case changed(previous.Version, now.Version),
-		changed(previous.Config, now.Config),
-		changed(podTemplate(previous.PodName), podTemplate(now.Pod)):
+		changed(previous.Config, now.Config):
+		return "deployment_rollout"
+	case otherOrdinal(previous.PodName, now):
+		return "leader_handoff"
+	case changed(podTemplate(previous.PodName), podTemplate(now.Pod)):
 		return "deployment_rollout"
 	case changed(previous.NodeName, now.Node):
 		// Same version and template on another node: the pod was moved.

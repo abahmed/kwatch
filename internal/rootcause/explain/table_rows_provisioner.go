@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	storagev1 "k8s.io/api/storage/v1"
+
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -24,7 +26,7 @@ func (v *view) provisionerHops(claim inventory.EntityID) []hop {
 		return nil
 	}
 	name := v.claimProvisioner(claim)
-	if name == "" {
+	if name == "" || !v.provisionerAsked(claim) {
 		return nil
 	}
 	workloads := v.blameable(kube.ProvisionerWorkloads(v.s.Model, name))
@@ -93,6 +95,53 @@ func (v *view) blameable(
 		}
 	}
 	return workloads
+}
+
+// volumeBindingWords are the scheduler's and the volume controller's
+// words for a claim whose pod has a node: binding, and so provisioning,
+// has begun.
+var volumeBindingWords = regexp.MustCompile(`(?i)volumebinding|` +
+	`binding volumes|waiting for a volume to be created`)
+
+// provisionerAsked reports a claim its provisioner has been asked to
+// make a volume for. A claim of a WaitForFirstConsumer class is Pending
+// by design until the scheduler picks a node for its pod: before that,
+// a pod that cannot be placed (no CPU left) is what it waits for, not
+// the provisioner. Then the claim names the node, or the scheduler or
+// the volume controller speak of binding its volume.
+func (v *view) provisionerAsked(claim inventory.EntityID) bool {
+	if v.claimBindingMode(claim) !=
+		string(storagev1.VolumeBindingWaitForFirstConsumer) {
+		return true
+	}
+	if node, ok := v.s.Model.Attribute(claim, kube.AttrSelectedNode); ok &&
+		node.Value.AsText() != "" {
+		return true
+	}
+	if volumeBindingWords.MatchString(v.text(claim)) {
+		return true
+	}
+	for _, pod := range v.s.Model.Related(
+		claim, inventory.Mounts, inventory.Incoming,
+	) {
+		if volumeBindingWords.MatchString(v.text(pod)) {
+			return true
+		}
+	}
+	return false
+}
+
+// claimBindingMode is the volume binding mode of the claim's class.
+func (v *view) claimBindingMode(claim inventory.EntityID) string {
+	for _, id := range v.s.Model.Related(
+		claim, inventory.References, inventory.Outgoing,
+	) {
+		if id.Kind == kube.KindStorageClass {
+			mode, _ := v.s.Model.Attribute(id, kube.AttrBindingMode)
+			return mode.Value.AsText()
+		}
+	}
+	return ""
 }
 
 // claimPending reports a claim the model shows as Pending: the pod that

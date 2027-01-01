@@ -171,11 +171,11 @@ func today(
 			}
 		}
 		for _, o := range p.History {
-			if in(o.Resolved) {
+			if in(o.Resolved) && !o.Split {
 				out.Resolved++
 			}
 		}
-		if p.State == incident.Resolved && p.SupersededBy == "" &&
+		if p.State == incident.Resolved && !closedElsewhere(p) &&
 			in(p.Resolved) {
 			out.Resolved++
 		}

@@ -264,7 +264,7 @@ func readControlPlane(
 		sec.fact(pod.Name, textOf(e, kube.AttrPhase)+", ready "+
 			textOf(e, kube.AttrReady))
 		if len(first) == 0 {
-			first = containersOf(s.Model, pod)
+			first = containersOf(s.Model, p, pod)
 		}
 	}
 	out := []incident.Section{sec.done()}

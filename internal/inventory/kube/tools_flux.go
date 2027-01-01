@@ -20,8 +20,10 @@ import (
 var fluxKustomize = Tool{
 	Name: "Flux (Kustomization)", Group: "kustomize.toolkit.fluxcd.io",
 	// Flux's install manifests label every controller pod
-	// app.kubernetes.io/part-of flux.
+	// app.kubernetes.io/part-of flux, and app with the controller's own
+	// name: each kind has its own controller.
 	Controllers: []string{"flux"},
+	Components:  []string{"kustomize-controller"},
 	Deploys: []DeployHistory{{
 		Kind: "kustomization", App: "flux",
 		List:        []string{"status", "history"},
@@ -57,6 +59,7 @@ const fluxApplyLead = 2 * time.Minute
 var fluxHelm = Tool{
 	Name: "Flux (HelmRelease)", Group: "helm.toolkit.fluxcd.io",
 	Controllers: []string{"flux"},
+	Components:  []string{"helm-controller"},
 	Deploys: []DeployHistory{{
 		Kind: "helmrelease", App: "flux",
 		List:        []string{"status", "history"},
@@ -87,5 +90,6 @@ var fluxHelm = Tool{
 var fluxSources = Tool{
 	Name: "Flux (sources)", Group: "source.toolkit.fluxcd.io",
 	Controllers: []string{"flux"},
+	Components:  []string{"source-controller"},
 	Repos:       []Repo{{Kind: "gitrepository", URL: []string{"url"}}},
 }

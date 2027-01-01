@@ -84,6 +84,7 @@ func (s *Server) detailOf(
 // here and counted in d.Truncated when entries were left out.
 func (c detailContext) addContext(d *IncidentDetail, p incident.Incident) {
 	d.Fix = string(p.Fix)
+	d.stalls = stallsOf(p)
 	d.Recovery = recoveryOf(p)
 	d.Similar = c.similar
 	d.SimilarIssues = c.similarRefs
@@ -155,4 +156,5 @@ func addInsight(
 	countCut(d, func(t *DetailTruncation) { t.WaitReasons += cut })
 	d.Round = roundOf(model, p, d.CapturedLogLines)
 	d.shape = shapeOf(model, p)
+	d.logs = logOriginOf(model, p)
 }

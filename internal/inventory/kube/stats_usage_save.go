@@ -1,6 +1,7 @@
 package kube
 
 import (
+	"strings"
 	"time"
 
 	"k8s.io/klog/v2"
@@ -52,10 +53,40 @@ func (p *StatsPoller) saveUsage(final bool) {
 	if !final && !p.saved.IsZero() && now.Sub(p.saved) < usageSaveEvery {
 		return
 	}
-	if err := p.cfg.History.SaveUsage(p.memory.snapshot(now)); err != nil {
+	records := p.memory.snapshotKeeping(now, p.openContainers())
+	if err := p.cfg.History.SaveUsage(records); err != nil {
 		klog.ErrorS(err, "usage history not saved",
 			"component", "kubelet-stats", "operation", "save-usage")
 		return
 	}
 	p.saved = now
+}
+
+// openContainers reports the containers the open incidents are about:
+// named themselves, through their pod, or through the workload that
+// owns the pod (StatsConfig.Owner). The open objects are listed on the
+// first question, so a save within maxUsageRecords never lists them.
+// Nil without StatsConfig.Open.
+func (p *StatsPoller) openContainers() func(inventory.EntityID) bool {
+	if p.cfg.Open == nil {
+		return nil
+	}
+	var open map[inventory.EntityID]bool
+	return func(id inventory.EntityID) bool {
+		if open == nil {
+			open = map[inventory.EntityID]bool{}
+			for _, o := range p.cfg.Open() {
+				open[o] = true
+			}
+		}
+		name, _, _ := strings.Cut(id.Name, "/")
+		pod := inventory.CoreID(KindPod, id.Namespace, name)
+		switch {
+		case open[id] || open[pod]:
+			return true
+		case p.cfg.Owner == nil:
+			return false
+		}
+		return open[p.cfg.Owner(pod)]
+	}
 }

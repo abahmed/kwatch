@@ -39,7 +39,7 @@ func IsAbsent(err error) bool {
 func (r LogReader) Tail(
 	ctx context.Context, container inventory.EntityID, previous bool,
 ) ([]string, error) {
-	body, err := r.read(ctx, container, previous, reportTailLines)
+	body, _, err := r.read(ctx, container, previous, reportTailLines)
 	if err != nil {
 		return nil, err
 	}

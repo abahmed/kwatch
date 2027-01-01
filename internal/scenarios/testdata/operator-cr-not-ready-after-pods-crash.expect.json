@@ -1,0 +1,11 @@
+{
+  "name": "operator-cr-not-ready-after-pods-crash",
+  "description": "The brokers a custom resource owns crash on a corrupt index; minutes later the resource reports its brokers not ready.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "kafkacluster.kafka.example.com/data/events",
+    "statefulset/data/events-kafka"
+  ]
+}

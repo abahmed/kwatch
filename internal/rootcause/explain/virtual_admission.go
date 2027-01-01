@@ -141,9 +141,11 @@ func (v *view) otherQuota(id inventory.EntityID, text string) bool {
 
 // otherWebhook reports whether a webhook configuration cannot be the
 // one that rejected a create failing with text. When the error names
-// webhooks, only a configuration holding one of them can be. A webhook
-// that denied the request was called whatever its policy, while a
-// failed call rejects only when the webhook fails closed.
+// webhooks, only a configuration holding one of them can be. When it
+// names none but names a quota, the quota refused it, and when it says
+// a conversion or an authorization webhook failed, that one did. A
+// webhook that denied the request was called whatever its policy, while
+// a failed call rejects only when the webhook fails closed.
 func (v *view) otherWebhook(id inventory.EntityID, text string) bool {
 	e, ok := v.s.Model.Entity(id)
 	if !ok {
@@ -153,7 +155,8 @@ func (v *view) otherWebhook(id inventory.EntityID, text string) bool {
 	policies := attrList(e, kube.AttrFailurePolicy)
 	named := namedWebhook.FindAllStringSubmatch(text, -1)
 	if len(named) == 0 {
-		return failsOpen(policies, -1)
+		return namedQuota.MatchString(text) ||
+			otherWebhookKind.MatchString(text) || failsOpen(policies, -1)
 	}
 	for _, m := range named {
 		at := indexFold(names, m[1])

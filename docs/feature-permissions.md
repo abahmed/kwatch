@@ -4,9 +4,10 @@ The deployment ClusterRole is read-only for observed resources. It also grants
 the narrowly scoped `create` operation required for RBAC self-checks.
 The namespaced roles are limited to the state lock Lease in the kwatch namespace,
 `get` on pods in that namespace (restart evidence), read access to the
-control-plane Leases in `kube-system`, the KwatchConfig overlay, and, only
-when a license key is configured, `get` and `update` on the one license
-instance Secret.
+control-plane Leases in `kube-system`, the KwatchConfig overlay, the key
+Secrets by name, the replica grants on kwatch's own StatefulSet, pods and
+claims by name, and, only when a license key is configured, `get` and
+`update` on the one license instance Secret.
 Use this matrix when disabling features for a least-privilege deployment.
 
 | Feature | API resources | Access |
@@ -30,6 +31,9 @@ Use this matrix when disabling features for a least-privilege deployment.
 | Built-in classes read through the dynamic source | PriorityClasses, RuntimeClasses, IngressClasses, ReplicationControllers | list/watch |
 | Restart evidence | Pods in the kwatch namespace | get |
 | Control-plane health | scheduler and controller-manager Leases in `kube-system` | get |
+| Replicas | kwatch's own StatefulSet and its pods `<name>-0` to `<name>-9` in the kwatch namespace (Role `<release>-replicas`) | get on the StatefulSet; patch on those pods (the `kwatch.dev/role` label, `replica.roleLabel`) |
+| Standby repairs | kwatch's own pods `<name>-0` to `<name>-9` and claims `data-<name>-0` to `data-<name>-9` (Role `<release>-replica-disks`, left out with both repairs off) | delete on those names only |
+| Replica CA | Secret `kwatch-replica-ca` in the kwatch namespace (Role `<release>-replica-ca`), the private CA of the replica port | get/update on that name only |
 
 
 Roles, RoleBindings, ClusterRoles and ClusterRoleBindings are watched as full

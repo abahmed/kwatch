@@ -48,7 +48,8 @@
         if (res.status === 200 && data && data.kwatchNamespace &&
             /^\/api\/status(\?|$)/.test(path)) {
           KW.self = { namespace: data.kwatchNamespace,
-            deployment: data.kwatchDeployment || "kwatch" };
+            deployment: data.kwatchDeployment || "kwatch",
+            kind: data.kwatchKind || "deploy" };
         }
         return { status: res.status, data: data, etag: etag,
           retryAfter: isNaN(retry) ? 0 : retry };
@@ -172,7 +173,8 @@
   };
 
   /* ---- shared states ---- */
-  KW.self = { namespace: "kwatch", deployment: "kwatch" };
+  KW.self = { namespace: "kwatch", deployment: "kwatch",
+    kind: "statefulset" };
 
   /* panel renders one of the shared error or starting panels.
      kind: starting | network | limit | error. */
@@ -198,8 +200,8 @@
     if (kind === "error") {
       var cmd = KW.$("[data-cmd]", p);
       cmd.hidden = false;
-      KW.$("code", cmd).textContent = "kubectl logs deploy/" + KW.self.deployment +
-        " -n " + KW.self.namespace + " --tail=50";
+      KW.$("code", cmd).textContent = "kubectl logs " + KW.self.kind + "/" +
+        KW.self.deployment + " -n " + KW.self.namespace + " --tail=50";
       KW.wireCopy(p);
       var code = KW.$("[data-code]", p);
       code.hidden = false;

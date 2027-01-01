@@ -62,11 +62,15 @@ func (r *replicas) forwardDashboard(deps *serverDeps) {
 
 // standbys says where the standbys stand while this replica leads.
 func (r *replicas) standbys() dashboard.Standbys {
+	ctx, cancel := context.WithTimeout(context.Background(),
+		peerReadTimeout)
+	defer cancel()
 	out := dashboard.Standbys{Primary: r.watch.identity,
-		Configured: configuredStandbys()}
+		Configured: r.peers.expected(ctx)}
 	if source := r.source.Load(); source != nil {
 		out.Synced = syncedStandbys(source)
 	}
+	r.placeStandbys(&out)
 	return out
 }
 

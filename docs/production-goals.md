@@ -5,8 +5,9 @@ know what to expect. Contributors use it as the bar for every change.
 
 ## Mission
 
-kwatch runs as one pod in the cluster. It understands every resource and
-sends one clear, correct, narrative message per real incident:
+kwatch runs as one leading pod in the cluster, with optional standbys
+that keep a copy of its state. It understands every resource and sends one
+clear, correct, narrative message per real incident:
 
 - what broke;
 - why, with the evidence;
@@ -162,31 +163,35 @@ kwatch does not learn from user feedback. It reasons from the cluster:
 
 ## Scale
 
-- 5,000 simple pods and 500 nodes within the default 512Mi memory limit
+- 5,000 simple pods and 500 nodes within the default 768Mi memory limit
   (the Go memory limit is set at 90% of it). Tests assert a live heap of
-  at most 54 MiB and a peak of at most 175 MiB; the measured live heap is
-  about 47 MiB. Realistic pods weigh about 24 KB each, so the default
-  512Mi holds about 5,000 of them comfortably and about 8,000 at the
-  edge. The heap excludes the state file's cached pages, the flight
-  recorder's and evidence buffers, and extra resource types. The sizing
-  table is in docs/production-operations.md.
+  at most 54 MiB and a peak of at most 190 MiB; the measured live heap is
+  about 51 MiB. Realistic pods weigh about 24 KB each just after start,
+  so the default 768Mi holds about 10,000 of them; hours of churn grow
+  the heap by about a quarter, which leaves room for about 8,000. The
+  heap excludes the state file's cached pages, the flight recorder's
+  and evidence buffers, and extra resource types. The sizing table is in
+  docs/production-operations.md.
 - Decisions are fresh: at 5,000 pods, the p99 time from an observation
   being submitted to its decisions being applied is at most 2 seconds
   in-process. Production exports it as
   `kwatch_pipeline_decision_lag_seconds`.
 - No I/O on the decision loop.
-- The store is capped at 512 MiB of logical data (evidence 128 MiB) with
-  30-day retention, and its file size is held to the same cap.
+- The store is capped at 512 MiB of logical data (`state.maxSizeMiB`;
+  the timeline, change and flight recording caps follow it), history is
+  kept at most 7 days by default, and the file size is held to the same
+  cap.
 
 ## Reliability
 
-- One replica with a Lease lock. This is not HA; `standby.enabled` adds standby
-  replicas. Without them, a restart on the same
-  node, with a gap of 1 to 2 minutes, is accepted. A restart on another
-  node adds the move of the `ReadWriteOnce` volume (detach, then attach:
-  usually under a minute, longer on some storage drivers), and a hard node
-  failure adds up to about 6 minutes of force-detach; see "Node failure"
-  in docs/production-operations.md.
+- One StatefulSet with one leader under a Lease. This is not HA;
+  `replicas: 2` or more adds standbys that take over. Without them, a
+  restart on the same node, with a gap of 1 to 2 minutes, is accepted. A
+  restart on another node adds the move of the `ReadWriteOnce` volume
+  (detach, then attach: usually under a minute, longer on some storage
+  drivers). A hard node failure adds the wait until the lost pod is gone
+  (its node answers again or is deleted) and up to about 6 minutes of
+  force-detach; see "Node failure" in docs/production-operations.md.
 - A warm restart in the middle of an incident announces it no second
   time, and queued outbox messages are sent once after a restart.
 - No lost messages across restarts: delivery is at least once through a

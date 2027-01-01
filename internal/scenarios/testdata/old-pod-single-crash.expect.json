@@ -1,0 +1,7 @@
+{
+  "name": "old-pod-single-crash",
+  "description": "A sixty-day-old pod with two old restarts crashes once after a run of twenty days and runs again at once.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "20m0s"
+}
