@@ -143,8 +143,8 @@ var levelTexts = map[string]string{
 	levelNonProd: NonProductionText + ". Needs attention instead of " +
 		"Urgent: kwatch's configuration marks this cluster as not " +
 		"production.",
-	levelOwnStart: "No alert: kwatch's own pod waits for its volume " +
-		"while kwatch restarts, which every restart does for a while.",
+	levelOwnStart: "No alert: kwatch itself is starting or restarting, " +
+		"and its own pods take a while to be ready.",
 }
 
 // pageTexts are the plain words of each page rule.

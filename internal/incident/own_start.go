@@ -85,14 +85,16 @@ func (m *Manager) ownKind(kind inventory.Kind) bool {
 
 // ownStartWait reports an incident in kwatch's own namespace that is
 // kwatch's own start: its pods waiting for their volume right after it
-// started (ownVolumeWait), or a new replica catching up with the leader
+// started (ownVolumeWait), a restart it asked for itself
+// (ownCleanRestart), or a new replica catching up with the leader
 // (ownCatchUp).
 func (m *Manager) ownStartWait(p *Incident, now time.Time) bool {
 	ns := m.cfg.OwnNamespace
 	if ns == "" || p.Root.Namespace != ns || !m.own(p.Root) {
 		return false
 	}
-	return m.ownVolumeWait(p, now) || m.ownCatchUp(p, now)
+	return m.ownVolumeWait(p, now) || m.ownCleanRestart(p, now) ||
+		m.ownCatchUp(p, now)
 }
 
 // ownVolumeWait reports an incident whose failing members, all of
