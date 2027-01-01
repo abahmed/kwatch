@@ -1,30 +1,30 @@
 package dashboard
 
 import (
-	"regexp"
 	"slices"
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // kindsNamed are the kinds of object a question can name without naming
 // one object: "the helm release is stuck" is about that problem, not about
 // the most urgent one of the cluster.
 var kindsNamed = []struct {
-	words *regexp.Regexp
+	words *question.Pattern
 	kinds []inventory.Kind
 }{
-	{regexp.MustCompile(`\bhelm\b`), []inventory.Kind{kube.KindHelmRelease}},
-	{regexp.MustCompile(`\bnodes?\b`), []inventory.Kind{kube.KindNode}},
-	{regexp.MustCompile(`\b(?:volumes?|pvcs?)\b`),
+	{question.Words(`\bhelm\b`), []inventory.Kind{kube.KindHelmRelease}},
+	{question.Words(`\bnodes?\b`), []inventory.Kind{kube.KindNode}},
+	{question.Words(`\b(?:volumes?|pvcs?)\b`),
 		[]inventory.Kind{kube.KindPVC}},
-	{regexp.MustCompile(`\bcron ?jobs?\b`),
+	{question.Words(`\bcron ?jobs?\b`),
 		[]inventory.Kind{kube.KindCronJob, kube.KindJob}},
-	{regexp.MustCompile(`\bingress(?:es)?\b`),
+	{question.Words(`\bingress(?:es)?\b`),
 		[]inventory.Kind{kube.KindIngress}},
-	{regexp.MustCompile(`\bhpa\b|\bauto ?scal\w*\b`),
+	{question.Words(`\bhpa\b|\bauto ?scal\w*\b`),
 		[]inventory.Kind{kube.KindHPA}},
 }
 

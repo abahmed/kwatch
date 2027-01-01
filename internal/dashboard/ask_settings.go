@@ -2,38 +2,38 @@ package dashboard
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // maxEnvTold bounds the variable names one answer lists.
 const maxEnvTold = 5
 
 type settingWord struct {
-	words *regexp.Regexp
+	words *question.Pattern
 	read  func(asked, inventory.Reader, inventory.EntityID) string
 }
 
 // settingWords are the settings a question can ask for by name.
 var settingWords = []settingWord{
-	{regexp.MustCompile(`\bports?\b`), asked.portsOf},
-	{regexp.MustCompile(`\bprobes?\b|\bhealth ?checks?\b`),
+	{question.Words(`\bports?\b`), asked.portsOf},
+	{question.Words(`\bprobes?\b|\bhealth ?checks?\b`),
 		func(_ asked, m inventory.Reader, id inventory.EntityID) string {
 			return ofContainers(m, id, "probes ", kube.AttrProbes)
 		}},
-	{regexp.MustCompile(`\b(?:auto ?scal\w*|hpa|(?:max|min)\w* ` +
+	{question.Words(`\b(?:auto ?scal\w*|hpa|(?:max|min)\w* ` +
 		`(?:replicas?|pods?))\b`), asked.scalerOf},
-	{regexp.MustCompile(`\b(?:schedule|cron)\b`),
+	{question.Words(`\b(?:schedule|cron)\b`),
 		func(_ asked, m inventory.Reader, id inventory.EntityID) string {
 			return attributeOf(m, id, "schedule ", kube.AttrSchedule)
 		}},
-	{regexp.MustCompile(`\bnodes?\b|\brunning on\b`), asked.nodesOf},
-	{regexp.MustCompile(`\b(?:env|environment|variables?|flags?)\b`),
+	{question.Words(`\bnodes?\b|\brunning on\b`), asked.nodesOf},
+	{question.Words(`\b(?:env|environment|variables?|flags?)\b`),
 		asked.envOf},
 }
 

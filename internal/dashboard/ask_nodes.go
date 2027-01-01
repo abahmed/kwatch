@@ -3,40 +3,40 @@ package dashboard
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // maxNodesTold bounds the nodes one answer lists.
 const maxNodesTold = 5
 
 var (
-	nodeWords = regexp.MustCompile(`\b(?:nodes?|machines?)\b`)
+	nodeWords = question.Words(`\b(?:nodes?|machines?)\b`)
 	// nodeOther are questions about nodes that ask for something else:
 	// orders, releases, causes and what a lost node would break.
-	nodeOther = regexp.MustCompile(`\b(?:why|drain\w*|cordon|uncordon|` +
+	nodeOther = question.Words(`\b(?:why|drain\w*|cordon|uncordon|` +
 		`patch\w*|reboot\w*|restart\w*|upgrade\w*|add|added|new|joined|` +
 		`removed|changed|happens?|breaks?|lose|lost|dies|goes|affected|` +
 		`fix\w*|how (?:do|can|to))\b`)
 	// nodeRoom asks how full the nodes are, whatever else is named.
-	nodeRoom = regexp.MustCompile(`\b(?:room|space|capacity) (?:left )?on ` +
+	nodeRoom = question.Words(`\b(?:room|space|capacity) (?:left )?on ` +
 		`(?:the |our |my )?(?:nodes?|machines?)\b|\b(?:nodes?|machines?) ` +
 		`(?:is|are) (?:the )?(?:most|least) (?:loaded|busy|full)\b|` +
 		`\b(?:nodes?|machines?)\b.*\b(?:take|fit|hold) more pods\b|` +
 		`\bhow (?:ful+|busy|loaded) (?:are|is) (?:the |our |my )?(?:nodes?|` +
 		`machines?)\b|\b(?:are|is) (?:any |the |our |my )*(?:nodes?|` +
 		`machines?)\b.*\b(?:over ?load\w*|busy|full|loaded)\b`)
-	nodeCount    = regexp.MustCompile(`\bhow many\b|\bnumber of\b|\bcount\b`)
-	nodePressure = regexp.MustCompile(`\b(?:pressure|load\w*|over\w+|` +
+	nodeCount    = question.Words(`\bhow many\b|\bnumber of\b|\bcount\b`)
+	nodePressure = question.Words(`\b(?:pressure|load\w*|over\w+|` +
 		`busy|busiest|full\w*|hot|hottest|stress\w*|strain\w*|heav\w+|` +
 		`struggling|low on|short of|most|highest|top|capacity|room|space)\b`)
-	nodeUse = regexp.MustCompile(`\b(?:usage|use|used|using|utili\w+|` +
+	nodeUse = question.Words(`\b(?:usage|use|used|using|utili\w+|` +
 		`metrics?|resources?|consum\w+)\b`)
-	nodeState = regexp.MustCompile(`\b(?:ready|notready|down|up|health\w*|` +
+	nodeState = question.Words(`\b(?:ready|notready|down|up|health\w*|` +
 		`status|state|ok|okay|list|show|all|names?|cordoned|broken|` +
 		`what|which|are|is)\b`)
 )

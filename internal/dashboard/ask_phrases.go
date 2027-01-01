@@ -3,31 +3,31 @@ package dashboard
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // Plain wordings with one meaning, whatever the model makes of them.
 var (
 	// spreadWords ask whether an update reached every pod.
-	spreadWords = regexp.MustCompile(`\b(?:updat\w*|upgrad\w*|versions?|` +
+	spreadWords = question.Words(`\b(?:updat\w*|upgrad\w*|versions?|` +
 		`rollout|fix|image)\b.*\b(?:every\w*|all|each|fully|both)\b|` +
 		`\b(?:every\w*|all|each|any|fully)\b.*\b(?:updated|(?:new|newest|` +
 		`latest|old) (?:version|image|release))\b|\bon the old (?:image|` +
 		`version)\b|\brollout\b.*\b(?:finish\w*|complete\w*|done|` +
 		`through)\b`)
-	listStart = regexp.MustCompile(`^(?:please )?(?:show|list|what|which|` +
+	listStart = question.Words(`^(?:please )?(?:show|list|what|which|` +
 		`give|why)\b`)
 	// reportWords ask for a summary of how things are or were.
-	reportWords = regexp.MustCompile(`\b(?:night|overnight|morning|shift|` +
+	reportWords = question.Words(`\b(?:night|overnight|morning|shift|` +
 		`daily|status) (?:report|summary|recap|handover)\b|` +
 		`\bcatch me up\b|\bwhat did (?:i|we) miss\b|` +
 		`\bhow(?:'s| is| are) .*\b(?:doing|holding up)\b|` +
 		`\bwhat(?:'s| is) going on\b`)
 	// serviceWork is work on a system, not a question about a problem.
-	serviceWork = regexp.MustCompile(`\bmaintenance mode\b|` +
+	serviceWork = question.Words(`\bmaintenance mode\b|` +
 		`\b(?:for|before) maintenance\b|\bput it back to\b|\b(?:re-?run|` +
 		`run \S+ again|` +
 		`\S+ run again)\b|^(?:how|what|is there).*\b(?:to|do i|can i|should i|` +
@@ -35,34 +35,34 @@ var (
 		`\S+(?: \S+)? ` +
 		`(?:down|offline))\b`)
 	// removalWords ask what removing a workload would touch.
-	removalWords = regexp.MustCompile(`\b(?:safe|ok|okay|side effects?|` +
+	removalWords = question.Words(`\b(?:safe|ok|okay|side effects?|` +
 		`breaks?|affected|depends?|still|if (?:i|we))\b.*\b(?:remov|` +
 		`delet|drop|retir|decommission)\w*|\b(?:remov|delet|drop|retir|` +
 		`decommission)\w*\b.*\b(?:safe|safely|side effects?|breaks?|` +
 		`affected|depends?|still|breaking|problems?|impact)\b|` +
 		`\btak(?:e|ing) it out\b.*\bbreak\w*\b`)
 	// usersSee report errors that people run into: a problem.
-	usersSee = regexp.MustCompile(`\b(?:users?|customers?|clients?|` +
+	usersSee = question.Words(`\b(?:users?|customers?|clients?|` +
 		`people|ppl)\b.*\b(?:errors?|fail\w*|complain\w*|warnings?)\b|` +
 		`\b(?:fail\w*|errors?) (?:for|to) (?:some|many|all|our|the)?` +
 		` ?(?:users?|customers?|clients?|people)\b`)
-	howMany = regexp.MustCompile(`\bhow many\b|\bwhich (?:users?|` +
+	howMany = question.Words(`\bhow many\b|\bwhich (?:users?|` +
 		`customers?|clients?)\b|\bwho\b`)
 	// repairWorked ask whether a repair held.
-	repairWorked = regexp.MustCompile(`\bfix(?:ed)?\b.*\b(?:work(?:ed)?|` +
+	repairWorked = question.Words(`\bfix(?:ed)?\b.*\b(?:work(?:ed)?|` +
 		`hold(?:ing)?|held|stays?|sure|stopped)\b|\bdid (?:that|this|it|` +
 		`(?:my|the|our) \w+) fix\b|\b(?:stopped|gone) after\b.*\bfix\b`)
 	// calmWords ask whether a workload can be left alone.
-	calmWords = regexp.MustCompile(`\b(?:ok|okay|safe|fine) to (?:leave|` +
+	calmWords = question.Words(`\b(?:ok|okay|safe|fine) to (?:leave|` +
 		`go)\b|\bsleep\b.*\b(?:about|tonight)\b|\bsurvive the night\b|` +
 		`\b(?:leaving|going home)\b.*\b(?:ok|okay|fine|good)\b`)
 	// setupWords ask how a workload is built.
-	setupWords = regexp.MustCompile(`\b(?:setup|layout|structure|` +
+	setupWords = question.Words(`\b(?:setup|layout|structure|` +
 		`architecture)\b|\bhow .*\bis set ?up\b|\bmade of\b`)
-	brokenWords = regexp.MustCompile(`\b(?:crash\w*|fail\w*|broken?|dies|` +
+	brokenWords = question.Words(`\b(?:crash\w*|fail\w*|broken?|dies|` +
 		`dead|stuck|leak\w*|errors?|alerts?|down again|restarting)\b`)
 	// placeWords ask where a workload runs.
-	placeWords = regexp.MustCompile(`\bmoved?\b.*\b(?:node|host|machine)\b|` +
+	placeWords = question.Words(`\bmoved?\b.*\b(?:node|host|machine)\b|` +
 		`\b(?:which|what|another|other|different) (?:node|host|machine)\b|` +
 		`\brunning (?:elsewhere|where)\b|\bafter the reschedul\w+\b`)
 )

@@ -2,42 +2,42 @@ package dashboard
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 var (
-	volumeWords = regexp.MustCompile(`\b(?:volumes?|pvcs?)\b`)
+	volumeWords = question.Words(`\b(?:volumes?|pvcs?)\b`)
 	// withoutWords ask which workloads lack a guard.
-	withoutWords = regexp.MustCompile(`\b(?:no|not have|have ?n.?t|` +
+	withoutWords = question.Words(`\b(?:no|not have|have ?n.?t|` +
 		`without|missing|lack\w*)\b.*\b(?:limits?|requests?|` +
 		`network ?polic(?:y|ies)|pdbs?|disruption budgets?)\b`)
 )
 
 // guards are what a workload can lack.
 var guards = []struct {
-	words *regexp.Regexp
+	words *question.Pattern
 	name  string
 	lacks func(inventory.Reader, []inventory.EntityID) bool
 }{
-	{regexp.MustCompile(`\bnetwork ?polic`), "network policy",
+	{question.Words(`\bnetwork ?polic`), "network policy",
 		unselected(kube.KindNetworkPolicy)},
-	{regexp.MustCompile(`\bpdb|\bdisruption`), "disruption budget",
+	{question.Words(`\bpdb|\bdisruption`), "disruption budget",
 		unselected(kube.KindPDB)},
-	{regexp.MustCompile(`\bcpu\b.*\blimit`), "CPU limit",
+	{question.Words(`\bcpu\b.*\blimit`), "CPU limit",
 		unset(kube.AttrCPULimit)},
-	{regexp.MustCompile(`\bcpu\b.*\brequest`), "CPU request",
+	{question.Words(`\bcpu\b.*\brequest`), "CPU request",
 		unset(kube.AttrCPUReq)},
-	{regexp.MustCompile(`\brequest`), "memory request",
+	{question.Words(`\brequest`), "memory request",
 		unset(kube.AttrMemoryReq)},
-	{regexp.MustCompile(`\bresource limits?\b`), "memory or CPU limit",
+	{question.Words(`\bresource limits?\b`), "memory or CPU limit",
 		either(unset(kube.AttrMemoryLimit), unset(kube.AttrCPULimit))},
-	{regexp.MustCompile(`\blimit`), "memory limit",
+	{question.Words(`\blimit`), "memory limit",
 		unset(kube.AttrMemoryLimit)},
 }
 

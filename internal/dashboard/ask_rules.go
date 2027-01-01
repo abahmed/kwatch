@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -12,7 +11,7 @@ import (
 
 // The questions rules read better than the model does.
 var (
-	orderWords = regexp.MustCompile(`^it restart(?: now| please)?[.! ]*$|` +
+	orderWords = question.Words(`^it restart(?: now| please)?[.! ]*$|` +
 		`^(?:please |(?:can|could) (?:you|u) |pls |plz |can (?:i|we) |` +
 		`kwatch,? |i |we |just |need to |have to |want to |wanna |` +
 		`going to |let's |go ahead and )*(?:(?:restart|delete|remove|` +
@@ -20,26 +19,26 @@ var (
 		`reset|clear|clean ?up|halt|pause|freeze|suspend|hold|` +
 		`shut ?down)\b|take \S+(?: \S+)? (?:down|offline)\b)`)
 	// restartCount is a question about restarts, not an order.
-	restartCount = regexp.MustCompile(`\brestart (?:count|history|reason|` +
+	restartCount = question.Words(`\brestart (?:count|history|reason|` +
 		`loop)|\bstop (?:giving|telling|showing|saying|asking|sending)\b`)
 	// repairAsked wants the way to do it, or has a failure to undo.
-	repairAsked = regexp.MustCompile(`\bhow (?:do|can|to)\b|\b(?:cmd|` +
+	repairAsked = question.Words(`\bhow (?:do|can|to)\b|\b(?:cmd|` +
 		`command|way to)\b|\bdied\b|\bagain\b.*\bre-?run\b`)
-	futureWords = regexp.MustCompile(`^will\b|\bwill (?:it|this|there|` +
+	futureWords = question.Words(`^will\b|\bwill (?:it|this|there|` +
 		`we|the|\S+) .*\b(?:crash|fail|break|happen|go down|again)|` +
 		`\bgoing to (?:crash|fail|break|go down|happen)`)
 	// errorsInLog asks for the errors of a named workload's log.
-	errorsInLog = regexp.MustCompile(`\berrors?\b.*\blogs?\b|` +
+	errorsInLog = question.Words(`\berrors?\b.*\blogs?\b|` +
 		`\blogs?\b.*\berrors?\b`)
 	// printed asks for the lines a program wrote, named or not.
-	printed = regexp.MustCompile(`\bstack ?traces?\b|\bprinted\b|` +
+	printed = question.Words(`\bstack ?traces?\b|\bprinted\b|` +
 		`\b(?:standard|std) ?(?:output|out|err)\b`)
 	// releaseDone asks whether the last release has ended.
-	releaseDone = regexp.MustCompile(`\b(?:deploy(?:ment|s)?|rollout|` +
+	releaseDone = question.Words(`\b(?:deploy(?:ment|s)?|rollout|` +
 		`release|upgrade|update)\b(?: \w+){0,3} (?:finish\w*|done|` +
 		`complete\w*|over)\b|\bhas .*\b(?:deploy|rollout|release)\b.*` +
 		`\bended\b`)
-	toldWords = regexp.MustCompile(`\bwho (?:got|was|has been|is|did ` +
+	toldWords = question.Words(`\bwho (?:got|was|has been|is|did ` +
 		`(?:it|you|kwatch)) ?(?:paged?|told|tell|notified|notify|` +
 		`alerted|alert)\b|\b(?:was|has) (?:anyone|anybody|someone) ` +
 		`(?:been )?(?:paged|told|notified|alerted)\b`)

@@ -1,13 +1,13 @@
 package dashboard
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // maxLinksTold bounds the objects one answer names.
@@ -22,15 +22,15 @@ const useVerbs = `(?:us(?:es?|ing)|call(?:s|ing)?|depend(?:s|ing)?|` +
 	`(?:\w+ )?(?:requests?|traffic|calls?) to|reach(?:es|ing)?)`
 
 var (
-	usersBefore = regexp.MustCompile(`\b` + useVerbs + `(?: (?:on|to))?` +
+	usersBefore = question.Words(`\b` + useVerbs + `(?: (?:on|to))?` +
 		`(?: the| our)?$|\b(?:dependents|users|callers|clients|consumers) ` +
 		`(?:of|for)(?: the| our)?$`)
-	needsAfter = regexp.MustCompile(`^(?:s)?(?: service| deployment| pods?)? ` +
+	needsAfter = question.Words(`^(?:s)?(?: service| deployment| pods?)? ` +
 		`(?:is |are )?(?:` + useVerbs + `\b|dependencies\b)`)
-	needsBefore = regexp.MustCompile(`\bdependenc(?:y|ies) (?:of|for)` +
+	needsBefore = question.Words(`\bdependenc(?:y|ies) (?:of|for)` +
 		`(?: the| our)?$`)
 	// otherUse asks how much, or for one property, not for a link.
-	otherUse = regexp.MustCompile(`\b(?:how|why|when|much|most|image|` +
+	otherUse = question.Words(`\b(?:how|why|when|much|most|image|` +
 		`version|tag|port|node|namespace|restarts?|failing|broken|` +
 		`error|wrong|share|rate|percent\w*)\b`)
 )

@@ -3,7 +3,6 @@ package dashboard
 import (
 	"fmt"
 	"maps"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -262,7 +261,7 @@ func (q asked) certificates(m inventory.Reader) string {
 
 // meaning explains the word asked about, in general.
 // twoTerms asks how two words differ.
-var twoTerms = regexp.MustCompile(`\b(?:differ\w*|versus|vs|or)\b`)
+var twoTerms = question.Words(`\b(?:differ\w*|versus|vs|or)\b`)
 
 func (q asked) meaning(inventory.Reader) string {
 	var told []string

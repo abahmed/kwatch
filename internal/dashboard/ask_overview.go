@@ -1,14 +1,15 @@
 package dashboard
 
 import (
-	"regexp"
 	"strings"
+
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 var (
 	// causeWords and repairWords in one question want both told.
-	causeWords  = regexp.MustCompile(`\b(?:why|what happened|show me which)\b`)
-	repairWords = regexp.MustCompile(`\b(?:and|then)\b.*\b(?:fix|` +
+	causeWords  = question.Words(`\b(?:why|what happened|show me which)\b`)
+	repairWords = question.Words(`\b(?:and|then)\b.*\b(?:fix|` +
 		`restart|bring|start it|repair|recover)\b`)
 )
 

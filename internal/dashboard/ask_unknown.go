@@ -1,25 +1,26 @@
 package dashboard
 
 import (
-	"regexp"
 	"strings"
+
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // A plain word such as "web" names a workload by where it stands: "logs
 // of web", "is web using", "the web logs". When kwatch has no such
 // workload the answer must say so, not tell about something else.
-var namePlaces = []*regexp.Regexp{
-	regexp.MustCompile(`\b(?:logs?|lines|errors?|usage|memory|cpu|ram|` +
+var namePlaces = []*question.Pattern{
+	question.Words(`\b(?:logs?|lines|errors?|usage|memory|cpu|ram|` +
 		`latency|traffic|restarts?|status|health|owner|trace) (?:of|for|from) ` +
 		`(?:the )?([a-z][a-z0-9]{2,})(?: (?:now|right now|today|` +
 		`yesterday|please|since .*|over .*|this .*|last .*|in the .*))?$`),
-	regexp.MustCompile(`^(?:how much [a-z ]+ )?(?:why is|is|does|did|has|` +
+	question.Words(`^(?:how much [a-z ]+ )?(?:why is|is|does|did|has|` +
 		`why does|when did) (?:the )?([a-z][a-z0-9]{2,}) (?:use|using|close|` +
 		`down|up|ok|okay|healthy|failing|crashing|slow|broken|running|log|` +
 		`crash|fail|restart|keep)\b`),
-	regexp.MustCompile(`\bhow much [a-z ]+ (?:is|does) (?:the )?` +
+	question.Words(`\bhow much [a-z ]+ (?:is|does) (?:the )?` +
 		`([a-z][a-z0-9]{2,}) us(?:e|ing)$`),
-	regexp.MustCompile(`\b(?:in|show|tail|get|read|check) (?:me )?the ` +
+	question.Words(`\b(?:in|show|tail|get|read|check) (?:me )?the ` +
 		`([a-z][a-z0-9]{2,}) logs?\b`),
 }
 

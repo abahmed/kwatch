@@ -1,13 +1,13 @@
 package dashboard
 
 import (
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 	"github.com/abahmed/kwatch/internal/redact"
 	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
@@ -135,7 +135,7 @@ func (q asked) imageNotFound(p incident.Incident) (ContainerRow, bool) {
 
 // missingConfig is the kubelet's answer for a reference to a configmap or
 // secret that is not there.
-var missingConfig = regexp.MustCompile(
+var missingConfig = question.Words(
 	`\b(configmap|secret) "([^"]+)" not found`)
 
 // missingObject is the repair when the cause is an object that is not
@@ -170,7 +170,7 @@ func objectWords(id inventory.EntityID) string {
 	return text
 }
 
-var utcClock = regexp.MustCompile(`\b\d\d:\d\d UTC\b`)
+var utcClock = question.Words(`\b\d\d:\d\d UTC\b`)
 
 // localTimes writes the message's UTC clock times in the reader's zone,
 // like every other time of the answer.

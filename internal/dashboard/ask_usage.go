@@ -3,7 +3,6 @@ package dashboard
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 const (
@@ -22,8 +22,8 @@ const (
 )
 
 var (
-	memoryWords = regexp.MustCompile(`\b(?:memory|mem|ram|heap|oom)\b`)
-	cpuWords    = regexp.MustCompile(`\b(?:cpus?|cores?|throttl\w*)\b`)
+	memoryWords = question.Words(`\b(?:memory|mem|ram|heap|oom)\b`)
+	cpuWords    = question.Words(`\b(?:cpus?|cores?|throttl\w*)\b`)
 )
 
 // use is what one question wants to know of a container.
@@ -200,9 +200,9 @@ func (q asked) peaks(c ContainerRow) (memory, cpu int64) {
 
 var (
 	// bySpace asks for namespaces, not containers.
-	bySpace = regexp.MustCompile(`\bnamespaces?\b`)
+	bySpace = question.Words(`\bnamespaces?\b`)
 	// ranks asks who uses most; any other wording asks how much.
-	ranks = regexp.MustCompile(`\b(?:which|who|what is using|top|most|` +
+	ranks = question.Words(`\b(?:which|who|what is using|top|most|` +
 		`highest|biggest|largest|heaviest|hungriest|more)\b`)
 )
 

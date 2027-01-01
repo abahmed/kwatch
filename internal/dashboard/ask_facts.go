@@ -2,17 +2,17 @@ package dashboard
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // errorWords asks for the error text itself; "error rate" is a number.
-var errorWords = regexp.MustCompile(`^(?:\w+, )?(?:please |can you |could ` +
+var errorWords = question.Words(`^(?:\w+, )?(?:please |can you |could ` +
 	`you |just )*` +
 	`(?:(?:show|list|give|get|print|display|see)\b.*|(?:the )?(?:last|` +
 	`latest|recent)(?: few| \d+)? )\berrors?` +
@@ -20,7 +20,7 @@ var errorWords = regexp.MustCompile(`^(?:\w+, )?(?:please |can you |could ` +
 	`(?: (?:of|for|from|in|on) [^?]*)?(?:,? please)?[?.! ]*$`)
 
 // errorText asks for the words of the error, not for what is wrong.
-var errorText = regexp.MustCompile(`\b(?:logs?|messages?|text|lines?|` +
+var errorText = question.Words(`\b(?:logs?|messages?|text|lines?|` +
 	`exact|full|raw|prints?|traces?)\b`)
 
 // errors tells one fact: the captured error of the open issues, at most

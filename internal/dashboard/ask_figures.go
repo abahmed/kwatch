@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/incident"
@@ -9,7 +8,7 @@ import (
 )
 
 // notMeasured are figures people ask for that kwatch does not read.
-var notMeasured = regexp.MustCompile(`\b(latency|response times?|` +
+var notMeasured = question.Words(`\b(latency|response times?|` +
 	`error rates?|traffic|throughput|rps|qps|p9\d|disk (?:usage|space)|` +
 	`ingestion)\b`)
 
@@ -44,7 +43,7 @@ func (q asked) figures(kind question.Kind, out *AskResponse) bool {
 }
 
 // whyHigh asks for the reason of a figure, not for the figure.
-var whyHigh = regexp.MustCompile(`\bwhy\b|\bcaus\w+\b|\breason\b|` +
+var whyHigh = question.Words(`\bwhy\b|\bcaus\w+\b|\breason\b|` +
 	`\bany (?:ideas?|clues?|correlation)\b|\bgoi?ng? on\b|\bwrong\b|` +
 	`\bexplain\w*\b|\bleak\w*\b|\b(?:is|was) (?:that|it) it\b`)
 

@@ -1,7 +1,6 @@
 package question
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -139,7 +138,7 @@ func monthBounds(name string, now time.Time) (from, to time.Time, ok bool) {
 	return from, from.AddDate(0, months, 0), true
 }
 
-var clockTime = regexp.MustCompile(
+var clockTime = Words(
 	`(at|around|since|after|before|about)?\s*\b(\d{1,2})` +
 		`(?::?(\d\d))?\s?(am|pm)?\b`)
 

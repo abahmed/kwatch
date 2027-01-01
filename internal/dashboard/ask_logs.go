@@ -3,7 +3,6 @@ package dashboard
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -31,9 +30,9 @@ const (
 )
 
 var (
-	previousWords = regexp.MustCompile(`\b(?:previous|last run|before ` +
+	previousWords = question.Words(`\b(?:previous|last run|before ` +
 		`(?:it|the) (?:crash|restart|died)|last crash)`)
-	errorsOnly = regexp.MustCompile(
+	errorsOnly = question.Words(
 		`\b(?:errors?|exceptions?|panics?)\b`)
 )
 

@@ -1,21 +1,22 @@
 package dashboard
 
 import (
-	"regexp"
 	"strings"
+
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // term is a word of Kubernetes with what it means. A state is a word that
 // also asks for a list ("what is pending?"), so it is explained only when
 // its meaning is asked for.
 type term struct {
-	words *regexp.Regexp
+	words *question.Pattern
 	state bool
 	means string
 }
 
 func termOf(words string, state bool, means string) term {
-	return term{regexp.MustCompile(`\b(?:` + words + `)\b`), state, means}
+	return term{question.Words(`\b(?:` + words + `)\b`), state, means}
 }
 
 // terms are the words people meet in alerts and in kubectl. The first
@@ -132,24 +133,24 @@ var terms = []term{
 
 var (
 	// senseWords ask what a word means.
-	senseWords = regexp.MustCompile(`\bmean(?:s|ing)?\b|\bdefin(?:e|ition)\b|` +
+	senseWords = question.Words(`\bmean(?:s|ing)?\b|\bdefin(?:e|ition)\b|` +
 		`\bstands? for\b|\bthis word\b`)
 	// senseForUs asks what a failure does, not what its name means.
-	senseForUs = regexp.MustCompile(`\bmeans? (?:for|to) (?:us|me|our|the|` +
+	senseForUs = question.Words(`\bmeans? (?:for|to) (?:us|me|our|the|` +
 		`users?|customers?|clients?)\b`)
 	// explainWord asks for the sense of the word right after it.
-	explainWord = regexp.MustCompile(`\bexplain (?:to me |me )?` +
+	explainWord = question.Words(`\bexplain (?:to me |me )?` +
 		`(?:what )?(?:an? |the |this )?$`)
 	// alsoAsks is a second question after the word.
-	alsoAsks = regexp.MustCompile(`\band (?:is|are|what|how)\b(.*)`)
-	repairIt = regexp.MustCompile(`\b(?:do|fix|solve)\b`)
+	alsoAsks = question.Words(`\band (?:is|are|what|how)\b(.*)`)
+	repairIt = question.Words(`\b(?:do|fix|solve)\b`)
 	// asksWhatIs and asksHowBad hold the word between them and the end.
-	asksWhatIs = regexp.MustCompile(`\bwh?at(?:'?s| is| are) (?:an? |the )?$`)
-	articleIs  = regexp.MustCompile(`\bwh?at(?:'?s| is) an? $`)
-	asksHowBad = regexp.MustCompile(`^(?:is|are) (?:an? )?$`)
-	howBad     = regexp.MustCompile(`^ (?:always |really |that )?(?:bad|` +
+	asksWhatIs = question.Words(`\bwh?at(?:'?s| is| are) (?:an? |the )?$`)
+	articleIs  = question.Words(`\bwh?at(?:'?s| is) an? $`)
+	asksHowBad = question.Words(`^(?:is|are) (?:an? )?$`)
+	howBad     = question.Words(`^ (?:always |really |that )?(?:bad|` +
 		`serious|normal|dangerous|an? (?:problem|error))[?.! ]*$`)
-	sentenceEnd = regexp.MustCompile(`^(?: pods?| errors?| state| status)?` +
+	sentenceEnd = question.Words(`^(?: pods?| errors?| state| status)?` +
 		`(?:[?.!, ]*$| and\b|[?.,!] )`)
 )
 
@@ -193,7 +194,7 @@ func (q asked) explains(out *AskResponse) bool {
 }
 
 // licenseWords name kwatch's own license when no workload is named.
-var licenseWords = regexp.MustCompile(`\blicen[cs]e\b`)
+var licenseWords = question.Words(`\blicen[cs]e\b`)
 
 // licenseStates are the license's health reasons in plain words.
 var licenseStates = map[string]string{
@@ -230,7 +231,7 @@ func (q asked) ownLicense(out *AskResponse) bool {
 }
 
 // scanWords ask for vulnerabilities, which kwatch never looks for.
-var scanWords = regexp.MustCompile(`\b(?:cves?|vulnerab\w+)\b`)
+var scanWords = question.Words(`\b(?:cves?|vulnerab\w+)\b`)
 
 // scanned says that kwatch holds no vulnerabilities; it reports whether
 // they were asked for.

@@ -1,15 +1,14 @@
 package question
 
 import (
-	"regexp"
 	"strings"
 )
 
 var (
 	quotes   = strings.NewReplacer("'", "", "’", "")
-	signs    = regexp.MustCompile(`[^\pL\pN_\-]+`)
+	signs    = Words(`[^\pL\pN_\-]+`)
 	vowels   = strings.NewReplacer("a", "", "e", "", "i", "", "o", "", "u", "")
-	allAlpha = regexp.MustCompile(`^[a-z]+$`)
+	allAlpha = Words(`^[a-z]+$`)
 )
 
 // plain is text in small letters, without signs.

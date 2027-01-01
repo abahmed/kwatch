@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/incident"
@@ -10,7 +9,7 @@ import (
 
 // twoAsked is a second question joined to the first, or two facts named
 // side by side.
-var twoAsked = regexp.MustCompile(`\?.*\w.*\?|(?:\band|\bplus|&|,) ` +
+var twoAsked = question.Words(`\?.*\w.*\?|(?:\band|\bplus|&|,) ` +
 	`(?:also )?(?:is|are|was|were|when|what|who|which|why|how|does|do|` +
 	`did|has|have|whether|if|tell|show)\b|` +
 	`\b(?:status|state|health|logs?|changes?|cpu|memory|usage|problems?|` +
@@ -31,7 +30,7 @@ func (q asked) tellsThenAsks() bool {
 }
 
 // halfStart is where the second question of a message begins.
-var halfStart = regexp.MustCompile(`(?i)(?:\?|,? (?:and|plus|&)) ` +
+var halfStart = question.Words(`(?i)(?:\?|,? (?:and|plus|&)) ` +
 	`(?:(?:also|then|please|can you|tell me|tell|show me|i need) )*` +
 	`(?:is|are|was|were|when|what|who|which|why|how|does|do|did|has|` +
 	`have|whether|if|show|status|logs?|changes?|problems?|errors?|` +
@@ -39,32 +38,32 @@ var halfStart = regexp.MustCompile(`(?i)(?:\?|,? (?:and|plus|&)) ` +
 
 // firstAsks tells a first half that asks from one that only sets the
 // scene, as in "web is down, and who is affected".
-var firstAsks = regexp.MustCompile(`^(?:(?:hey|hi|hello|please|can you|` +
+var firstAsks = question.Words(`^(?:(?:hey|hi|hello|please|can you|` +
 	`could you|i need|i want|tell me|show me|give me|check|show|tell|` +
 	`give|list|the|current|recent) )*(?:is|are|was|were|when|what|who|` +
 	`which|why|how|does|do|did|has|have|any|it|logs?|errors?|status|` +
 	`state|health|memory|cpu|usage|changes?|versions?|problems?)\b`)
 
 // statement is a first half that says how the workload is.
-var statement = regexp.MustCompile(`^(?:the )?it (?:is|was|went|has|keeps|` +
+var statement = question.Words(`^(?:the )?it (?:is|was|went|has|keeps|` +
 	`has been|pod|pods|down|broken)\b`)
 
 // factPair is two facts named side by side, each maybe of its own
 // workload: "web status and api replicas".
-var factPair = regexp.MustCompile(`^(?:\S+ ){0,6}?(?:\S+ )?` + factNoun +
+var factPair = question.Words(`^(?:\S+ ){0,6}?(?:\S+ )?` + factNoun +
 	`(?: (?:of|for) \S+)? (?:and|plus|&) (?:also )?(?:the )?(?:\S+ )?` +
 	factNoun + `(?: (?:of|for) \S+)?(?: please)?[?.! ]*$`)
 
 const factNoun = `(?:status|health|memory|cpu|uptime|version|image|` +
 	`replicas?|restarts?|restart count|logs?|nodes?|errors?|changes?)`
 
-var bareFact = regexp.MustCompile(`^(?:the )?` + factNoun +
+var bareFact = question.Words(`^(?:the )?` + factNoun +
 	`(?: please)?[?.! ]*$`)
 
-var joins = regexp.MustCompile(`(?i) (?:and|plus|&) `)
+var joins = question.Words(`(?i) (?:and|plus|&) `)
 
 // joinedBy is what ties the second question to the first.
-var joinedBy = regexp.MustCompile(`(?i)^[?.!,& ]+(?:(?:and|plus|also) )*`)
+var joinedBy = question.Words(`(?i)^[?.!,& ]+(?:(?:and|plus|also) )*`)
 
 // halves answers a message that holds two questions with the fact of
 // each; it reports whether it did. One unclear half leaves it undone.
@@ -143,7 +142,7 @@ func (q asked) plainHalf(half string) bool {
 }
 
 // brokenToo is a second question about how things are.
-var brokenToo = regexp.MustCompile(`(?:\band|,) (?:is|are|does|do|has|have|` +
+var brokenToo = question.Words(`(?:\band|,) (?:is|are|does|do|has|have|` +
 	`whether|if) (?:it|they|any|there)\b.*\b(?:errors?|suffering|broken|` +
 	`fail\w*|healthy|ok|okay|problems?|issues?|down|up|working)\b|` +
 	`\b(?:is )?it (?:ok|okay|up|down|healthy|working|status) and ` +

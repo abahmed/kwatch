@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -10,12 +9,13 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 type complaint struct {
 	name string
 	// asked finds the symptom in the question, told in a problem.
-	asked, told *regexp.Regexp
+	asked, told *question.Pattern
 }
 
 // complaintOf are the symptoms by the topic the model tells.
@@ -24,7 +24,7 @@ var complaintOf = map[string]complaint{
 	"http_error": symptoms[11], "eviction": symptoms[12],
 	"probe": symptoms[8], "permission": symptoms[13],
 	"config_missing": {name: "a missing ConfigMap, Secret or variable",
-		told: regexp.MustCompile(`configmap|\bsecret|required env|` +
+		told: question.Words(`configmap|\bsecret|required env|` +
 			`variable|must be set|createcontainerconfig`)},
 }
 
@@ -32,49 +32,49 @@ var complaintOf = map[string]complaint{
 // mentions the symptom is the answer; when none does, the answer says so
 // before it tells what else is open.
 var symptoms = []complaint{{"a full " +
-	"disk", regexp.MustCompile(`\b(?:disks?|storage|out of space|` +
-	`no space)\b`), regexp.MustCompile(`\bdisk|no space|ephemeral|` +
+	"disk", question.Words(`\b(?:disks?|storage|out of space|` +
+	`no space)\b`), question.Words(`\bdisk|no space|ephemeral|` +
 	`volume .*full`)},
-	{"DNS", regexp.MustCompile(`\bdns\b|\bresolv(?:e|es|ing|er)\b|` +
+	{"DNS", question.Words(`\bdns\b|\bresolv(?:e|es|ing|er)\b|` +
 		`\bname resolution\b|\bno such host\b`),
-		regexp.MustCompile(`\bdns\b|no such host|resolv(?:e|ing) `)},
-	{"an image pull", regexp.MustCompile(`\bimage ?pull\w*|\bpull\w*\b.*\b` +
+		question.Words(`\bdns\b|no such host|resolv(?:e|ing) `)},
+	{"an image pull", question.Words(`\bimage ?pull\w*|\bpull\w*\b.*\b` +
 		`images?\b|\bimages?\b.*\bpull\w*\b|\bregistry\b`),
-		regexp.MustCompile(`image ?pull|pull .*image|image .*(?:pull|` +
+		question.Words(`image ?pull|pull .*image|image .*(?:pull|` +
 			`does not exist|not found)|registry\b.*\b(?:refused|denied|` +
 			`unauthorized|unreachable|timed out|failed)`)},
-	{"running out of memory", regexp.MustCompile(`\boom\w*|\bout of ` +
+	{"running out of memory", question.Words(`\boom\w*|\bout of ` +
 		`memory\b|\bmemory leak\w*|\bleak\w*\b`),
-		regexp.MustCompile(`\boom|out of memory|memory limit`)},
-	{"a certificate", regexp.MustCompile(`\b(?:certs?|certificates?|tls|` +
+		question.Words(`\boom|out of memory|memory limit`)},
+	{"a certificate", question.Words(`\b(?:certs?|certificates?|tls|` +
 		`ssl|https|not secure)\b`),
-		regexp.MustCompile(`\bcert|\btls\b|x509`)},
-	{"a secret", regexp.MustCompile(`\b(?:secrets?|tokens?)\b`),
-		regexp.MustCompile(`\bsecret|\btoken`)},
-	{"a volume", regexp.MustCompile(`\b(?:pvcs?|volumes?)\b`),
-		regexp.MustCompile(`\bvolume|\bpvc|mount`)},
-	{"a network policy", regexp.MustCompile(`\bnetwork ?polic(?:y|ies)\b`),
-		regexp.MustCompile(`network ?polic`)},
-	{"a probe", regexp.MustCompile(`\b(?:liveness|readiness|startup|` +
+		question.Words(`\bcert|\btls\b|x509`)},
+	{"a secret", question.Words(`\b(?:secrets?|tokens?)\b`),
+		question.Words(`\bsecret|\btoken`)},
+	{"a volume", question.Words(`\b(?:pvcs?|volumes?)\b`),
+		question.Words(`\bvolume|\bpvc|mount`)},
+	{"a network policy", question.Words(`\bnetwork ?polic(?:y|ies)\b`),
+		question.Words(`network ?polic`)},
+	{"a probe", question.Words(`\b(?:liveness|readiness|startup|` +
 		`probes?|health ?checks? (?:fail\w*|keeps?))\b`),
-		regexp.MustCompile(`probe|liveness|readiness`)},
-	{"an autoscaler", regexp.MustCompile(`\bauto ?scal\w+|\bhpas?\b`),
-		regexp.MustCompile(`autoscal|\bhpa\b`)},
-	{"a refused or failed connection", regexp.MustCompile(`\bconnect\w*\b|` +
+		question.Words(`probe|liveness|readiness`)},
+	{"an autoscaler", question.Words(`\bauto ?scal\w+|\bhpas?\b`),
+		question.Words(`autoscal|\bhpa\b`)},
+	{"a refused or failed connection", question.Words(`\bconnect\w*\b|` +
 		`\b(?:cant|can't|cannot|not) reach\b|\bunreachable\b|\btime ?outs?\b|` +
-		`\btimed out\b`), regexp.MustCompile(`connect|unreachable|` +
+		`\btimed out\b`), question.Words(`connect|unreachable|` +
 		`time ?out|timed out|can't reach`)},
-	{"an HTTP error", regexp.MustCompile(`\b(?:[45]\d\d|[45]xx)s?\b`),
-		regexp.MustCompile(`\b(?:http|status|code|returns?|answers?)\b` +
+	{"an HTTP error", question.Words(`\b(?:[45]\d\d|[45]xx)s?\b`),
+		question.Words(`\b(?:http|status|code|returns?|answers?)\b` +
 			`[^.\n]{0,12}\b[45]\d\d\b|\b[45]\d\d (?:errors?|` +
 			`responses?)\b|\b[45]xx\b`)},
-	{"an eviction", regexp.MustCompile(`\bevict\w*\b`),
-		regexp.MustCompile(`\bevict`)},
-	{"a refused permission", regexp.MustCompile(`\b(?:permission|` +
+	{"an eviction", question.Words(`\bevict\w*\b`),
+		question.Words(`\bevict`)},
+	{"a refused permission", question.Words(`\b(?:permission|` +
 		`permissions|forbidden|denied|rbac)\b`),
-		regexp.MustCompile(`permission|forbidden|denied|not allowed`)},
-	{"a lease", regexp.MustCompile(`\blease\b|\bleader\b`),
-		regexp.MustCompile(`\blease|\bleader`)},
+		question.Words(`permission|forbidden|denied|not allowed`)},
+	{"a lease", question.Words(`\blease\b|\bleader\b`),
+		question.Words(`\blease|\bleader`)},
 }
 
 // aboutSymptom answers a complaint with the open problems that mention it,

@@ -2,7 +2,6 @@ package question
 
 import (
 	"math"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -27,12 +26,12 @@ const (
 )
 
 type periodPattern struct {
-	re   *regexp.Regexp
+	re   *Pattern
 	name string // "day", "month", "n", "clock" or the period itself
 }
 
 func pattern(expr, name string) periodPattern {
-	return periodPattern{re: regexp.MustCompile(expr), name: name}
+	return periodPattern{re: Words(expr), name: name}
 }
 
 // The first rule that matches wins, so the order matters.
@@ -64,16 +63,16 @@ var periodPatterns = []periodPattern{
 
 var (
 	// beforeDoing cuts "before I go home": it names no period.
-	beforeDoing = regexp.MustCompile(`\bbefore (?:i|we|the|going|` +
+	beforeDoing = Words(`\bbefore (?:i|we|the|going|` +
 		`handover|go|demo|my|you|they|it|he|she|a|our)\b.*`)
-	everyTail   = regexp.MustCompile(`\bevery\s*(?:few|\d+)?\s*$`)
-	afterAmount = regexp.MustCompile(
+	everyTail   = Words(`\bevery\s*(?:few|\d+)?\s*$`)
+	afterAmount = Words(
 		`^ (?:old|window|interval|timeout|from now)`)
-	listedMinutes = regexp.MustCompile(`^(?:five|ten|5|10) minutes:`)
+	listedMinutes = Words(`^(?:five|ten|5|10) minutes:`)
 	// countedThing is a number that counts things, not a time.
-	countedThing = regexp.MustCompile(
+	countedThing = Words(
 		`^\s*(?:pods?|replicas?|percent|%|times|nodes?|mb|gb|mi|gi)`)
-	pastWords = regexp.MustCompile(`(?i)\b(?:did|was|were|happened|` +
+	pastWords = Words(`(?i)\b(?:did|was|were|happened|` +
 		`before|previous(?:ly)?|past|last time|last (?:outage|incident|` +
 		`crash|failure|restart|error)|last (?:\w+ )?(?:fail|crash|` +
 		`restart|go|went|broke)\w*|history|historical|how often|` +
@@ -86,10 +85,10 @@ var (
 		`recent slo|catch me up|breaches|over the|timeline|` +
 		`post ?mortem|recap|recurring|ever|again|came back|come back|` +
 		`back again|times has)\b`)
-	nowWords = regexp.MustCompile(`\b(?:right now|now|just|currently|` +
+	nowWords = Words(`\b(?:right now|now|just|currently|` +
 		`at the moment|is|are|isnt|isn't|still|why (?:is|are|does|do)|` +
 		`keeps?|status|wrong)\b`)
-	pastOverNow = regexp.MustCompile(`\b(?:again|the incident|` +
+	pastOverNow = Words(`\b(?:again|the incident|` +
 		`any downtime|came back|come back|back again|incidents?|before|` +
 		`recently|happened|did|were|was)\b`)
 )

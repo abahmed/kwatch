@@ -2,7 +2,6 @@ package dashboard
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -11,15 +10,16 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // Settings held by the objects around a workload: its certificate, its
 // policies, its volumes, its account.
 var (
-	certWords = regexp.MustCompile(`\b(?:certs?|certificates?|tls|ssl)\b`)
+	certWords = question.Words(`\b(?:certs?|certificates?|tls|ssl)\b`)
 	// plainSettings name a setting so plainly that the model need not say
 	// whether the question is about the state.
-	plainSettings = regexp.MustCompile(`\b(?:certs?|certificates?|` +
+	plainSettings = question.Words(`\b(?:certs?|certificates?|` +
 		`network ?polic(?:y|ies)|service ?accounts?|` +
 		`(?:run(?:s|ning)?|as) (?:as )?root|privileged|pdb|disruption ` +
 		`budget|update strategy|rolling update|(?:memory|cpu|resource) ` +
@@ -29,42 +29,42 @@ var (
 		`ingress (?:class|host|url))\b`)
 	// guardWords name what can hold a healthy workload back: its scaler
 	// and its network policies.
-	guardWords = regexp.MustCompile(`\bhpa\b|\bauto ?scal\w*\b|` +
+	guardWords = question.Words(`\bhpa\b|\bauto ?scal\w*\b|` +
 		`\bnetwork ?polic(?:y|ies)\b|\brunning since\b|\buptime\b|` +
 		`\b(?:since when|how long) .*\b(?:up|running)\b`)
-	whyWords = regexp.MustCompile(`\bwhy\b|\bhow (?:do|can|to)\b`)
+	whyWords = question.Words(`\bwhy\b|\bhow (?:do|can|to)\b`)
 )
 
 func init() {
 	settingWords = append(settingWords, []settingWord{
 		{certWords, asked.certsOf},
-		{regexp.MustCompile(`\b(?:limits?|requests?)\b`), asked.limitsOf},
-		{regexp.MustCompile(`\bnetwork ?polic(?:y|ies)\b`),
+		{question.Words(`\b(?:limits?|requests?)\b`), asked.limitsOf},
+		{question.Words(`\bnetwork ?polic(?:y|ies)\b`),
 			selectedBy(kube.KindNetworkPolicy, "network policy",
 				"no network policy selects its pods")},
-		{regexp.MustCompile(`\b(?:pdb|disruption budgets?)\b`),
+		{question.Words(`\b(?:pdb|disruption budgets?)\b`),
 			selectedBy(kube.KindPDB, "disruption budget",
 				"no disruption budget covers its pods")},
-		{regexp.MustCompile(`\bservice ?accounts?\b`), asked.accountOf},
-		{regexp.MustCompile(`\b(?:root|privileged|run as|runs as)\b`),
+		{question.Words(`\bservice ?accounts?\b`), asked.accountOf},
+		{question.Words(`\b(?:root|privileged|run as|runs as)\b`),
 			asked.userOf},
-		{regexp.MustCompile(`\b(?:volumes?|pvcs?|storage)\b`),
+		{question.Words(`\b(?:volumes?|pvcs?|storage)\b`),
 			asked.volumesOf},
-		{regexp.MustCompile(`\b(?:update )?strategy\b|\brolling update\b`),
+		{question.Words(`\b(?:update )?strategy\b|\brolling update\b`),
 			func(_ asked, m inventory.Reader,
 				id inventory.EntityID) string {
 				return attributeOf(m, id, "update strategy ",
 					kube.AttrUpdateStrategy)
 			}},
-		{regexp.MustCompile(`\b(?:schedule\w*|cron|suspended|next run|` +
+		{question.Words(`\b(?:schedule\w*|cron|suspended|next run|` +
 			`last run)\b`), asked.runsOf},
-		{regexp.MustCompile(`\b(?:ip|address)\b`),
+		{question.Words(`\b(?:ip|address)\b`),
 			func(_ asked, m inventory.Reader,
 				id inventory.EntityID) string {
 				return attributeOf(m, id, "cluster IP ",
 					kube.AttrClusterIP)
 			}},
-		{regexp.MustCompile(`\b(?:uptime|(?:last|since) restart\w*|` +
+		{question.Words(`\b(?:uptime|(?:last|since) restart\w*|` +
 			`running since|(?:since when|how long) .*(?:up|` +
 			`running))\b`), asked.runningFor},
 	}...)

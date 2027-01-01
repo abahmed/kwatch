@@ -3,7 +3,6 @@ package dashboard
 import (
 	"cmp"
 	"context"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -27,7 +26,7 @@ type asked struct {
 
 // clockNow is a time that is not asked about: when the person writes ("it's
 // 3am and I got paged"), or a number that is no time ("about 3 restarts").
-var clockNow = regexp.MustCompile(`(?i)\bit(?:'?s| is) \d{1,2}(?::\d\d)? ?` +
+var clockNow = question.Words(`(?i)\bit(?:'?s| is) \d{1,2}(?::\d\d)? ?` +
 	`(?:am|pm)\b|\babout \d+ (?:restarts?|pods?|replicas?|errors?|alerts?|` +
 	`nodes?|containers?|problems?|issues?)\b`)
 

@@ -3,42 +3,42 @@ package dashboard
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // clusterOther are questions that ask for more than what exists.
-var clusterOther = regexp.MustCompile(`\b(?:why|chang\w*|new|fix\w*|` +
+var clusterOther = question.Words(`\b(?:why|chang\w*|new|fix\w*|` +
 	`affected|depends?|broken?|fail\w*|crash\w*|delet\w*|remov\w*|` +
 	`how (?:do|can|to)|renew\w*|rotate\w*|create\w*|resize\w*|expand\w*)\b`)
 
 // clusterFacts are questions about the whole cluster or a namespace,
 // each with the fact that answers it. An empty answer passes.
 var clusterFacts = []struct {
-	words *regexp.Regexp
+	words *question.Pattern
 	tell  func(asked, inventory.Reader) string
 }{
-	{regexp.MustCompile(`\b(?:what|which) it version\b|\bversion of it\b|` +
+	{question.Words(`\b(?:what|which) it version\b|\bversion of it\b|` +
 		`\bit version\b.*\bcluster\b|\b(?:cluster|k8s|kubernetes|api ` +
 		`?server|server)` +
 		`(?:'s)? version\b|\bversion (?:of|is) (?:the |our |this )?` +
 		`(?:cluster|k8s|kubernetes|api ?server)\b`), asked.clusterVersion},
 	{certWords, asked.certsEnding},
-	{regexp.MustCompile(`\b(?:volumes?|pvcs?)\b.*\b(?:full\w*|space|` +
+	{question.Words(`\b(?:volumes?|pvcs?)\b.*\b(?:full\w*|space|` +
 		`usage|used?|size|left)\b|\b(?:full\w*|space|usage) .*\b(?:volumes?|` +
 		`pvcs?)\b`), asked.volumesFull},
-	{regexp.MustCompile(`\bmost (?:restarts|restarted)\b|` +
+	{question.Words(`\bmost (?:restarts|restarted)\b|` +
 		`\brestart(?:s|ed|ing)? (?:the )?most\b|\btop restarts\b`),
 		asked.mostRestarts},
 	{withoutWords, asked.without},
-	{regexp.MustCompile(`\b(?:suspended|paused) cron ?jobs?\b|` +
+	{question.Words(`\b(?:suspended|paused) cron ?jobs?\b|` +
 		`\bcron ?jobs?\b.*\b(?:suspended|paused|on hold)\b`),
 		asked.suspendedJobs},
-	{regexp.MustCompile(`\bcount(?:s|ed)? (?:of )?pods?\b|\bpods? (?:count|` +
+	{question.Words(`\bcount(?:s|ed)? (?:of )?pods?\b|\bpods? (?:count|` +
 		`total)\b`), asked.podsCounted},
 }
 
@@ -74,7 +74,7 @@ const (
 		`here|got|right|total|see|please)){0,8}[?.! ]*$`
 )
 
-var podsAsked = regexp.MustCompile(askWhat + `pods?` + askWhere)
+var podsAsked = question.Words(askWhat + `pods?` + askWhere)
 
 // aboutCluster answers a question about what the cluster or a namespace
 // holds; it reports whether it did.
@@ -132,7 +132,7 @@ func (q asked) within(
 
 func (q asked) kindCounted(m inventory.Reader) string {
 	for _, k := range countedKinds {
-		if !regexp.MustCompile(askWhat + `(?:` + k.words + `)` +
+		if !question.Words(askWhat + `(?:` + k.words + `)` +
 			askWhere).MatchString(q.text) {
 			continue
 		}

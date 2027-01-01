@@ -2,19 +2,19 @@ package dashboard
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
+	"github.com/abahmed/kwatch/internal/question"
 )
 
 // maxRunningTold bounds the workloads one answer names.
 const maxRunningTold = 6
 
 // runningWords ask what the cluster or a namespace runs.
-var runningWords = regexp.MustCompile(
+var runningWords = question.Words(
 	`\blist(?: \w+){0,4} (?:deployments|workloads|services|apps)\b|` +
 		`^(?:what is |what's )?installed\b|\binstalled (?:list|stuff)\b|` +
 		`\bwhat(?:'s| is|s) (?:currently )?(?:running|deployed)` +

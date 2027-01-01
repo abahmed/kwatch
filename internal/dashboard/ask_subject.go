@@ -219,7 +219,7 @@ func (a askSubject) nameless(text string) string {
 		}
 		typed := strings.ReplaceAll(
 			regexp.QuoteMeta(strings.ToLower(name)), "-", `[-\s]+`)
-		text = regexp.MustCompile(`(^|[^\w-])`+typed+`($|[^\w-])`).
+		text = question.Words(`(^|[^\w-])`+typed+`($|[^\w-])`).
 			ReplaceAllString(text, "${1}it${2}")
 	}
 	return text
