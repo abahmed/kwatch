@@ -119,10 +119,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # The question file seldom changes: take it from the newest images when
-      # it is still the one this tag names, else from its private package.
+      # it is still the one this tag names, else from its private repository.
       - name: Get the question file
         env:
           GH_TOKEN: ${{ github.token }}
+          QUESTION_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           IMAGE: ghcr.io/abahmed/kwatch
         run: |
           set -euo pipefail
