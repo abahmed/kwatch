@@ -7,7 +7,7 @@ import (
 // slowRecurrenceScenarios are failures that come back more slowly than
 // the flap window counts, but soon enough to reopen their incident.
 func slowRecurrenceScenarios() []scenario {
-	return []scenario{oomEvery45Minutes()}
+	return []scenario{oomEvery45Minutes(), oomRecursAfterRelease()}
 }
 
 // oomEvery45Minutes: a single-replica Deployment runs out of memory about

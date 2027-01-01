@@ -125,4 +125,5 @@ const (
 	whyCauseStale     = "newer evidence contradicts it"
 	whyCauseOutlived  = "it recovered long ago and this still fails"
 	whyCauseRefuted   = "the change it blamed was ruled out"
+	whyCauseTooOld    = "the change it blamed is too old for this return"
 )

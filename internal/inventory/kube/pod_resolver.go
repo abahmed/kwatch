@@ -1,6 +1,8 @@
 package kube
 
 import (
+	"strings"
+
 	corev1 "k8s.io/api/core/v1"
 )
 
@@ -22,4 +24,17 @@ func ownResolver(spec corev1.PodSpec) string {
 		return "hostNetwork with dnsPolicy ClusterFirst"
 	}
 	return ""
+}
+
+// ResolverServers are the name servers an AttrOwnResolver value names
+// (dnsConfigWords writes them as "nameservers a, b"), in order. A pod
+// whose servers include the cluster DNS Service's address does ask the
+// cluster DNS, whatever its dnsPolicy.
+func ResolverServers(resolver string) []string {
+	for _, part := range strings.Split(resolver, "; ") {
+		if _, servers, ok := strings.Cut(part, "nameservers "); ok {
+			return strings.Split(servers, ", ")
+		}
+	}
+	return nil
 }

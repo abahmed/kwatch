@@ -178,7 +178,7 @@ func readJob(
 	sec := newSection(w.Name)
 	addFacts(sec, "", e, jobFacts)
 	for _, pod := range incidentPods(s.Model, p) {
-		for _, c := range containersOf(s.Model, pod) {
+		for _, c := range containersOf(s.Model, p, pod) {
 			ce, _ := s.Model.Entity(c)
 			if code := textOf(ce, kube.AttrLastExitCode); code != "" {
 				sec.fact(c.Name+": last exit code", code)
@@ -237,7 +237,7 @@ func readImage(
 	for _, pod := range incidentPods(s.Model, p) {
 		e, _ := s.Model.Entity(pod)
 		sec := newSection(pod.Name)
-		for _, c := range containersOf(s.Model, pod) {
+		for _, c := range containersOf(s.Model, p, pod) {
 			ce, _ := s.Model.Entity(c)
 			sec.fact(c.Name+": image", textOf(ce, kube.AttrImage))
 		}

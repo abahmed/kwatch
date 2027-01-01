@@ -1,0 +1,12 @@
+10:04:15 settled
+🟠 app-a in shop (prod-eu-1) keeps crashing. Likely cause: invalid configuration (log: "Error: required environment variable DATABASE_URL is not set"). DATABASE_URL is not in the env of deployment/app-a. Its last run lasted ten seconds; two restarts since its pod was created three minutes ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/app-a -c app -n shop --previous
+🟠 app-a in shop (prod-eu-1) keeps crashing. Likely cause: invalid configuration (log: "Error: required environment variable DATABASE_URL is not set").
+| 🟠 **app-a** in **shop** (**prod-eu-1**) keeps crashing.
+| Likely cause: invalid configuration (log: `Error: required environment variable DATABASE_URL is not set`).
+| DATABASE\_URL is not in the env of deployment/app-a.
+| Its last run lasted ten seconds; two restarts since its pod was created three minutes ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/app-a -c app -n shop --previous
+| ```

@@ -22,8 +22,11 @@ const (
 	// (7 days), which it knows and the store does not. A write time
 	// would not do: a quiet, live workload is not rewritten for weeks.
 	Baselines Bucket = "baselines"
-	// Evidence: log per incident ID (log excerpts, termination
-	// messages), 30 days and at most DefaultEvidenceCap bytes.
+	// Evidence: a log per incident ID, 30 days and at most
+	// DefaultEvidenceCap bytes. Nothing writes it in this version, so it
+	// stays empty: the excerpts an incident quotes live in its record.
+	// It is kept so the file layout, its retention and its cap stay
+	// valid, and entries an older file holds still expire.
 	Evidence Bucket = "evidence"
 	// Timeline: log per entity (health transitions, changes, events and
 	// decisions), 7 days and at most DefaultTimelineCap bytes.
@@ -85,8 +88,8 @@ var specs = []spec{
 // rather than configuration: no existing setting carries them, and the
 // defaults fit the default 2Gi volume budget.
 const (
-	// DefaultLogRetention keeps evidence entries for 30 days after the
-	// entry time.
+	// DefaultLogRetention keeps entries of the evidence bucket, which
+	// nothing writes now, for 30 days after the entry time.
 	DefaultLogRetention = 30 * 24 * time.Hour
 	// DefaultSizeCap is the total logical size (key and value bytes)
 	// the compactor keeps the store under: 512 MiB, a quarter of the
@@ -97,8 +100,9 @@ const (
 	// file, up to 512 MiB more plus a 64 MiB margin, so the peak of
 	// about 1.2 GiB stays well under 2Gi.
 	DefaultSizeCap int64 = 512 << 20
-	// DefaultEvidenceCap bounds evidence, the largest and least
-	// essential class, to a quarter of the total cap (128 MiB).
+	// DefaultEvidenceCap bounds the evidence bucket to a quarter of the
+	// total cap (128 MiB). Nothing writes it now, so the room is unused;
+	// the caps' sum still counts it (TestHistoryCapsLeaveRoomUnderTheSizeCap).
 	DefaultEvidenceCap = DefaultSizeCap / 4
 	// DefaultTimelineRetention keeps timeline entries for 7 days. The
 	// timeline is a write-only trail for post-mortems: what the
@@ -110,17 +114,22 @@ const (
 	// DefaultChangeRetention keeps change records for 7 days. A restart
 	// restores only the last day of them; the rest is for a post-mortem.
 	DefaultChangeRetention = 7 * 24 * time.Hour
-	// DefaultChangesCap bounds the change records to 8 MiB, tens of
-	// thousands of records. The oldest go first.
-	DefaultChangesCap int64 = 8 << 20
-	// DefaultTimelineCap bounds the timeline to 32 MiB, about 100,000
-	// entries, however fast a cluster writes. The oldest go first.
+	// DefaultChangesCap bounds the change records to 32 MiB; the oldest
+	// go first. A cluster of 15,000 pods writes about 1 MB of them an
+	// hour (most of it deleted short-lived custom resources), so the
+	// cap holds about 30 hours there: more than the day a restart
+	// restores, less than the 7 days of DefaultChangeRetention.
+	DefaultChangesCap int64 = 32 << 20
+	// DefaultTimelineCap bounds the timeline to 32 MiB however fast a
+	// cluster writes; the oldest go first. A small cluster keeps the 7
+	// days of DefaultTimelineRetention. One of 15,000 pods writes about
+	// 17 MB an hour, so it keeps only the last 2 hours or so.
 	DefaultTimelineCap int64 = 32 << 20
 	// DefaultFlightRetention keeps the flight recording for 48 hours.
 	DefaultFlightRetention = 48 * time.Hour
 	// DefaultFlightCap bounds the flight recording to 64 MiB. Past it
 	// the oldest batches go first, so a busy cluster keeps fewer hours,
-	// never more bytes.
+	// never more bytes: about 12 hours at 15,000 pods (5.6 MB an hour).
 	DefaultFlightCap int64 = 64 << 20
 )
 
@@ -217,7 +226,8 @@ func ChangeLog[T any](s *Store) Log[T] {
 	return Log[T]{store: s, bucket: Changes}
 }
 
-// EvidenceLog is the evidence bucket: excerpts, per incident ID.
+// EvidenceLog is the evidence bucket, per incident ID. Nothing writes
+// it in this version (see Evidence).
 func EvidenceLog[T any](s *Store) Log[T] {
 	return Log[T]{store: s, bucket: Evidence}
 }

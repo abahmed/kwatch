@@ -1,8 +1,6 @@
 package incident
 
 import (
-	"regexp"
-	"strings"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection/reasons"
@@ -32,6 +30,7 @@ var ownStartWaits = map[string]bool{
 var ownStartConsequences = map[string]bool{
 	reasons.ContainersNotReady:    true,
 	reasons.DeploymentUnavailable: true,
+	reasons.StsUnavailable:        true,
 }
 
 // noteStart remembers when this manager first ran: kwatch's start, and
@@ -43,33 +42,18 @@ func (m *Manager) noteStart(now time.Time) {
 	m.latest = now
 }
 
-// generatedSuffix is what a controller appends to a workload's name: a
-// ReplicaSet's template hash, a pod's random suffix.
-var generatedSuffix = regexp.MustCompile(`^[a-z0-9]{4,10}$`)
-
-// OwnWorkloadOf is the Deployment name of a pod named by its
-// Deployment's ReplicaSet ("kwatch-5569b48575-bmfbl" is "kwatch"), or ""
-// when the name does not look like one.
-func OwnWorkloadOf(pod string) string {
-	parts := strings.Split(pod, "-")
-	if len(parts) < 3 || !generatedSuffix.MatchString(parts[len(parts)-1]) ||
-		!generatedSuffix.MatchString(parts[len(parts)-2]) {
-		return ""
-	}
-	return strings.Join(parts[:len(parts)-2], "-")
-}
-
-// own reports an object of kwatch's own workload: its Deployment, or an
-// object whose owner chain (a pod's ReplicaSet, the ReplicaSet's
-// Deployment) leads to it. The chain is what Kubernetes records, so a
-// neighbour whose name only starts the same ("kwatch-db") is not own.
+// own reports an object of kwatch's own workload: its StatefulSet or
+// Deployment, or an object whose owner chain (a container's pod, a
+// pod's StatefulSet, or its ReplicaSet and the ReplicaSet's Deployment)
+// leads to it. The chain is what Kubernetes records, so a neighbour
+// whose name only starts the same ("kwatch-db") is not own.
 func (m *Manager) own(id inventory.EntityID) bool {
 	w := m.cfg.OwnWorkload
 	if w == "" || id.Namespace != m.cfg.OwnNamespace {
 		return false
 	}
 	for range 4 { // the object and up to 3 owners
-		if id.Kind == kube.KindDeployment && id.Name == w {
+		if m.ownKind(id.Kind) && id.Name == w {
 			return true
 		}
 		if m.model == nil {
@@ -77,6 +61,11 @@ func (m *Manager) own(id inventory.EntityID) bool {
 		}
 		owners := m.model.Related(id, inventory.OwnedBy,
 			inventory.Outgoing)
+		if len(owners) == 0 && id.Kind == kube.KindContainer {
+			// A container is part of its pod.
+			owners = m.model.Related(id, inventory.PartOf,
+				inventory.Outgoing)
+		}
 		if len(owners) == 0 {
 			return false
 		}
@@ -85,18 +74,38 @@ func (m *Manager) own(id inventory.EntityID) bool {
 	return false
 }
 
-// ownStartWait reports an incident in kwatch's own namespace whose
-// failing members, all of kwatch's own workload, only wait for a volume
-// (or are its consequences: not ready, not available), while kwatch
-// started less
-// than OwnStartWindow ago.
+// ownKind reports the kind of kwatch's own workload: OwnKind, or either
+// workload kind when it is not known.
+func (m *Manager) ownKind(kind inventory.Kind) bool {
+	if m.cfg.OwnKind != "" {
+		return kind == m.cfg.OwnKind
+	}
+	return kind == kube.KindDeployment || kind == kube.KindStatefulSet
+}
+
+// ownStartWait reports an incident in kwatch's own namespace that is
+// kwatch's own start: its pods waiting for their volume right after it
+// started (ownVolumeWait), a restart it asked for itself
+// (ownCleanRestart), or a new replica catching up with the leader
+// (ownCatchUp).
 func (m *Manager) ownStartWait(p *Incident, now time.Time) bool {
 	ns := m.cfg.OwnNamespace
-	if ns == "" || p.Root.Namespace != ns || m.started.IsZero() ||
-		!m.own(p.Root) ||
-		!now.Before(m.started.Add(OwnStartWindow)) {
+	if ns == "" || p.Root.Namespace != ns || !m.own(p.Root) {
 		return false
 	}
+	return m.ownVolumeWait(p, now) || m.ownCleanRestart(p, now) ||
+		m.ownCatchUp(p, now)
+}
+
+// ownVolumeWait reports an incident whose failing members, all of
+// kwatch's own workload, only wait for a volume (or are its
+// consequences: not ready, not available), while kwatch started less
+// than OwnStartWindow ago.
+func (m *Manager) ownVolumeWait(p *Incident, now time.Time) bool {
+	if m.started.IsZero() || !now.Before(m.started.Add(OwnStartWindow)) {
+		return false
+	}
+	ns := m.cfg.OwnNamespace
 	found := false
 	for _, s := range p.Members {
 		if s.Advisory {

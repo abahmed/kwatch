@@ -1,5 +1,7 @@
 package incident
 
+import "github.com/abahmed/kwatch/internal/inventory"
+
 // maxMovedFrom bounds Moved.From: a story that keeps absorbing others
 // lists only the latest ones.
 const maxMovedFrom = 10
@@ -19,6 +21,15 @@ type Moved struct {
 	// closing "Moved" message of a chat thread can point there. Not
 	// persisted: that message is written at once.
 	IntoReach MovedReach
+	// Apart lists the roots its failures went to when the last of them
+	// left it for causes of their own while still failing (apart.go).
+	// At the resolve it keeps only those that still fail there, which
+	// the close names. Persisted, so a restart inside the hold keeps the
+	// split close.
+	Apart []inventory.EntityID
+	// recovered is set when a failure recovered while a member since
+	// people last heard of the incident: its end is then no split.
+	recovered bool
 }
 
 // MovedReach is where people find the incident a closed one moved
@@ -38,6 +49,7 @@ const (
 
 func (v Moved) clone() Moved {
 	v.From = append([]string(nil), v.From...)
+	v.Apart = append([]inventory.EntityID(nil), v.Apart...)
 	return v
 }
 

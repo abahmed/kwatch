@@ -58,16 +58,17 @@ func CalibratedHigh(cases []Case) (boundary float64, ok bool) {
 	return math.Round(float64(found)*CalibrationBucket*100) / 100, true
 }
 
-// calibrationBuckets counts the cases at or above LikelyConfidence per
-// score range, numbered by the range's lower edge in CalibrationBucket
-// steps, and returns the lowest and highest numbers used.
+// calibrationBuckets counts the cases worded at likely or high
+// (Case.CalibrationLevel) per score range, numbered by the range's
+// lower edge in CalibrationBucket steps, and returns the lowest and
+// highest numbers used.
 func calibrationBuckets(cases []Case) (
 	counts map[int]*Level, lowest, highest int,
 ) {
 	counts = map[int]*Level{}
 	lowest, highest = math.MaxInt, math.MinInt
 	for _, c := range cases {
-		if !statedAtLikely(ConfidenceLevel(c.Confidence)) {
+		if !statedAtLikely(c.CalibrationLevel()) {
 			continue
 		}
 		// The epsilon keeps 0.7 in the 0.70 range despite rounding.

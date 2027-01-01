@@ -27,7 +27,7 @@
 🟠 Moved: this is now part of the kube-proxy failure in kube-system (prod-eu-1).
 | 🟠 Moved: this is now part of the kube-proxy failure in kube-system (**prod-eu-1**).
 10:10:30 material change
-🟠 kube-proxy in kube-system (prod-eu-1) now has 2 of 3 replicas ready. It is now also affecting api, worker and service-a in shop: they have only 2 of 3 replicas ready.
+🟠 kube-proxy in kube-system (prod-eu-1) now has 2 of 3 replicas ready. It is now also affecting service-a in shop: api, worker and service-a in shop now have 2 of 3 replicas ready.
 🟠 kube-proxy in kube-system (prod-eu-1) now has 2 of 3 replicas ready.
 | 🟠 **kube-proxy** in **kube-system** (**prod-eu-1**) now has 2 of 3 replicas ready.
-| It is now also affecting **api**, **worker** and **service-a** in shop: they have only 2 of 3 replicas ready.
+| It is now also affecting **service-a** in shop: **api**, **worker** and **service-a** in **shop** now have 2 of 3 replicas ready.

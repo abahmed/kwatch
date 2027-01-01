@@ -10,10 +10,11 @@ var timeoutAddress = regexp.MustCompile(
 
 // timeoutSentence replaces "look at the app itself" when the app's error
 // is a network timeout to an address and everything around it was
-// checked: the app is not what to look at, the path to the address is.
+// checked and found fine: the app is not what to look at, the path to
+// the address is.
 func timeoutSentence(f caseFacts) (string, bool) {
-	words := checkedWordsFor(f.p.Checked)
-	if len(words) == 0 || !f.ok || !lookAtTheApp(f, false) {
+	words, unwell := healthyWords(f.p)
+	if unwell || len(words) == 0 || !f.ok || !lookAtTheApp(f, false) {
 		return "", false
 	}
 	// Only the lead's own error counts: other members of the incident

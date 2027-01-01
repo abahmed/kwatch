@@ -67,20 +67,32 @@ func superseded(p *Incident) bool {
 }
 
 // reminderDue reports an announced incident open for another
-// RemindEvery since its announcement or its last reminder. Inside the
-// restore grace after a start nothing is reminded (bootQuiet), and a
-// problem with no news for UnchangedFor is reminded at most every
-// UnchangedFor.
+// RemindEvery since its announcement, its last reminder or its latest
+// update with news (Marks.NewsAt): that update told it in full, so
+// "still open" moments later would only repeat it. Inside the restore
+// grace after a start nothing is reminded (bootQuiet), and a problem
+// with no news for UnchangedFor is reminded at most every UnchangedFor.
 func (m *Manager) reminderDue(p *Incident, now time.Time) bool {
 	if m.remindQuiet(p, now) {
 		return false
 	}
+	last := remindFrom(p)
+	every := unchangedGap(p, now, reminderEvery(p))
+	return !last.IsZero() && now.Sub(last) >= every
+}
+
+// remindFrom is when the gap before the next reminder of p starts: its
+// last reminder, else its announcement, or its latest update with news
+// when that came later. Zero while it was never announced.
+func remindFrom(p *Incident) time.Time {
 	last := p.Reminded
 	if last.IsZero() {
 		last = p.Announced
 	}
-	every := unchangedGap(p, now, reminderEvery(p))
-	return !last.IsZero() && now.Sub(last) >= every
+	if !last.IsZero() && p.marks.NewsAt.After(last) {
+		last = p.marks.NewsAt
+	}
+	return last
 }
 
 // remindQuiet reports an incident nothing reminds of now: someone

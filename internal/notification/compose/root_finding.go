@@ -7,14 +7,16 @@ import (
 
 // rootFinding is the root's own most severe condition, if it has one,
 // or the one its cause names.
-// Symptoms (a workload below its replicas) never lead the message.
+// Symptoms (a workload below its replicas) never lead the message, nor
+// does what its log shows while another member fails (failsOtherwise).
 func rootFinding(
 	p incident.Incident, members []detection.Finding,
 ) *detection.Finding {
 	var first *detection.Finding
 	for i := range members {
 		m := &members[i]
-		if m.Entity != p.Root || m.Symptom || m.Advisory {
+		if m.Entity != p.Root || m.Symptom || m.Advisory ||
+			logModes[modeOf(*m)] && failsOtherwise(members) {
 			continue
 		}
 		if causeModeOf(p, *m) {

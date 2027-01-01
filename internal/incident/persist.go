@@ -23,6 +23,9 @@ type Record struct {
 	Announced       time.Time
 	RecoveringSince time.Time
 	Resolved        time.Time
+	// ClearedAt came with the end of a failure held by its detector;
+	// older records lack it and count to RecoveringSince.
+	ClearedAt time.Time `json:",omitzero"`
 	// HeldSince was added with the bounded hold for missing data.
 	HeldSince   time.Time `json:",omitempty"`
 	Cycles      []time.Time
@@ -137,6 +140,9 @@ type Record struct {
 	Ack        *Ack                 `json:",omitempty"`
 	AckIgnored []inventory.EntityID `json:",omitempty"`
 	AckAll     bool                 `json:",omitempty"`
+	// FirstOpened is when a reopened incident first opened; older
+	// records lack it and count from Opened.
+	FirstOpened time.Time `json:",omitzero"`
 	// Demoted was added with lowering the tier of an announced incident.
 	Demoted bool `json:",omitempty"`
 	// HeldUpdate marks a material-change update that was waiting for its
@@ -151,10 +157,17 @@ type Record struct {
 	FormerRoot inventory.EntityID   `json:",omitempty"`
 	RerootedAt time.Time            `json:",omitempty"`
 	PastRoots  []inventory.EntityID `json:",omitempty"`
+	// InheritedRoots are the PastRoots carried from the incident it
+	// recurred from. Older records have none: every past root is one
+	// it left.
+	InheritedRoots []inventory.EntityID `json:",omitempty"`
 	// RejectionSeenAt is when a request was last seen refused because of
 	// the incident's webhooks. Older records restore without it, as
 	// never having seen one.
 	RejectionSeenAt time.Time `json:",omitempty"`
+	// ToldRootSeen is when the root of the told cause last failed
+	// (cause_sticky.go); older records have none and hold nothing.
+	ToldRootSeen time.Time `json:",omitzero"`
 	// Merged are the roots of the node outage this incident speaks for,
 	// so a restart keeps their failures in it.
 	Merged []inventory.EntityID `json:",omitempty"`
@@ -218,6 +231,9 @@ type Record struct {
 	// without links.
 	MovedInto string   `json:",omitempty"`
 	MovedFrom []string `json:",omitempty"`
+	// MovedApart is Moved.Apart, so a restart inside the hold of a split
+	// still closes it as one. Older records restore without it.
+	MovedApart []inventory.EntityID `json:",omitempty"`
 	// ToldCauses (hashes), ToldCause and ToldCauseKnown are the causes
 	// told (cause_told.go). An older record restores without them and
 	// adopts the cause it has as told.
@@ -274,8 +290,11 @@ func (m *Manager) Restore(records []Record, graceUntil time.Time) {
 // the moved links.
 func restoreSets(p *Incident, r Record) {
 	p.heldSince, p.ackIgnored = r.HeldSince, r.AckIgnored
+	p.toldRootSeen = r.ToldRootSeen
 	p.ackAll, p.marks.Reported = r.AckAll, 0
-	p.Moved = Moved{Into: r.MovedInto, From: r.MovedFrom}
+	p.firstOpened = r.FirstOpened
+	p.Moved = Moved{Into: r.MovedInto, From: r.MovedFrom,
+		Apart: r.MovedApart}
 	p.Pending.titledFor = restoredTitleSet(r)
 	p.titleSubject = r.TitleSubject
 	for _, mode := range r.Modes {
@@ -297,24 +316,6 @@ func restoreSets(p *Incident, r Record) {
 	}
 }
 
-// savedDigest is the fingerprint to persist: the one before a held update
-// is the one people were last told about.
-func (p Incident) savedDigest() string {
-	if p.updateHeld {
-		return p.prevDigest
-	}
-	return p.Digest
-}
-
-// heard reports whether anyone was told of the incident before the
-// restart. A held record from before ToldKnown existed was never told.
-func (r Record) heard() bool {
-	if r.Held && !r.ToldKnown {
-		return false
-	}
-	return !r.Unheard
-}
-
 // restored rebuilds an incident from its record.
 //
 // A held announcement never reached delivery, so it restores as settling
@@ -326,12 +327,14 @@ func restored(r Record) *Incident {
 		Cause: restoredCause(r.Cause),
 		Tier:  r.Tier, State: r.State, Opened: r.Opened,
 		Announced: r.Announced, RecoveringSince: r.RecoveringSince,
-		Resolved: r.Resolved, Cycles: r.Cycles, Occurrences: r.Occurrences,
-		Revision: r.Revision, Digest: r.Digest, Timeline: r.Timeline,
+		Resolved: r.Resolved, ClearedAt: r.ClearedAt, Cycles: r.Cycles,
+		Occurrences: r.Occurrences, Revision: r.Revision,
+		Digest: r.Digest, Timeline: r.Timeline,
 		Scope: r.Scope, SupersededBy: r.SupersededBy,
 		Unverified: r.Unverified, CauseUnclear: r.CauseUnclear,
 		Checked: r.Checked, Considered: r.Considered, Reminded: r.Reminded,
-		Reminders: r.Reminders, marks: r.Marks, pastRoots: r.PastRoots,
+		Reminders: r.Reminders, marks: r.Marks,
+		pastRoots: r.PastRoots, inheritedRoots: r.InheritedRoots,
 		Mode: r.Mode, Fix: r.Fix, History: r.History, Recovery: r.Recovery,
 		Members:    make(map[detection.Key]detection.Finding),
 		impactPeak: r.ImpactPeak, AlertKey: r.AlertKey,
@@ -365,32 +368,4 @@ func restored(r Record) *Incident {
 	restoreTiers(p, r)
 	restoreJournal(p, r)
 	return p
-}
-
-// restoreDefaults fills what an older record left out and undoes what
-// never reached delivery: a held announcement restores as settling.
-func restoreDefaults(p *Incident, r Record) {
-	if !r.PagedKnown && wasAnnounced(p) {
-		p.Delivery.MarkPaged()
-	}
-	if p.AlertKey == "" && wasAnnounced(p) {
-		p.AlertKey = alertKey(p.Root, p.Mode)
-	}
-	if r.Held {
-		p.State, p.Announced, p.Digest = Settling, time.Time{}, ""
-		p.Scope = ScopeUnknown
-	}
-	if p.Scope == ScopeUnknown && wasAnnounced(p) {
-		p.Scope = ScopeIn
-	}
-}
-
-// restoreTiers keeps the saved tier as the one of the record and, for an
-// announced incident, as the one people last heard, so a rise after the
-// restart is still told as one (TierRaised).
-func restoreTiers(p *Incident, r Record) {
-	p.restoredTier = r.Tier
-	if r.heard() && wasAnnounced(p) {
-		p.Delivery.sentTier, p.Delivery.sentKnown = r.Tier, true
-	}
 }

@@ -1,0 +1,39 @@
+10:06:15 roll-up
+🟠 kwatch (prod-eu-1) found two new problems at the same time. app-a in shop and two other workloads keep failing their own readiness check (HTTP 503) while it runs with the same error. service-a in shop and two other workloads keep failing their own readiness check (HTTP 503) while it runs with the same error. Each one alerts on its own when it changes or resolves.
+🟠 kwatch (prod-eu-1) found two new problems: app-a in shop and two other workloads keep failing their own readiness check (HTTP 503) while it runs with the same error. service-a in shop and two other workloads keep failing their own readiness check (HTTP 503) while it runs with the same error.
+| 🟠 **kwatch roll-up** · prod-eu-1 — 2 new problems at the same time
+|
+| **Problems**
+| - **app-a** in **shop** and two other workloads keep failing their own readiness check (HTTP 503) while it runs with the same error
+| - **service-a** in **shop** and two other workloads keep failing their own readiness check (HTTP 503) while it runs with the same error
+|
+| *Each one alerts on its own when it changes or resolves.*
+10:20:00 material change
+🟠 app-a in shop (prod-eu-1) and three other workloads have no ready replicas (0 of 1) with the same error. Its readiness check answers HTTP 503 (from its log: "error: cannot connect to the cache servers"). Affected: app-b, app-c and service-c.
+Related alerts: 4 not ready alerts, 4 not-ready pods, 4 probe failures
+To see the object's state and events, run kubectl describe deployment app-a -n shop
+🟠 app-a in shop (prod-eu-1) and three other workloads have no ready replicas (0 of 1) with the same error. It reports "error: cannot connect to the cache servers".
+| 🟠 **app-a** in **shop** (**prod-eu-1**) and three other workloads have no ready replicas (0 of 1) with the same error.
+| Its readiness check answers HTTP 503 (from its log: `error: cannot connect to the cache servers`).
+| Affected: **app-b**, **app-c** and **service-c**.
+| Related alerts: 4 not ready alerts, 4 not-ready pods, 4 probe failures
+| To see the object's state and events, run
+| ```
+| kubectl describe deployment app-a -n shop
+| ```
+17:08:00 healthy for 3m0s
+✅ app-a in shop (prod-eu-1) is healthy again. It was failing for seven hours because the shared error was what several workloads fail with. Four pods were affected.
+✅ app-a in shop (prod-eu-1) is healthy again.
+| ✅ app-a in shop (**prod-eu-1**) is healthy again.
+| It was failing for seven hours because the shared error was what several workloads fail with.
+| Four pods were affected.
+17:08:00 healthy for 3m0s
+✅ service-a in shop (prod-eu-1) is healthy again. It was failing for seven hours because the shared error was what several workloads fail with. Three pods were affected.
+✅ service-a in shop (prod-eu-1) is healthy again.
+| ✅ service-a in shop (**prod-eu-1**) is healthy again.
+| It was failing for seven hours because the shared error was what several workloads fail with.
+| Three pods were affected.
+17:38:00 fix confirmed
+✅ Fix confirmed: healthy for 30 minutes.
+✅ Fix confirmed: healthy for 30 minutes.
+| ✅ Fix confirmed: healthy for 30 minutes.

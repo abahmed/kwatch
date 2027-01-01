@@ -150,14 +150,18 @@ func (c *leaderCallbacks) onNewLeader(newLeader string) {
 	if c.started.Load() || c.stopped {
 		return
 	}
+	role := "starting"
 	if newLeader != "" && newLeader != c.identity {
 		c.observedLeader.Store(true)
 		c.warnStandby(newLeader)
 		// The leader owns the license; a standby is available without it.
 		setLicenseLine(c.deps, "")
+		if c.deps.replicas != nil {
+			role = "standby"
+		}
 	}
 	c.deps.healthServer.SetLeadership(health.LeadershipStatus{
-		Role: "starting", Identity: newLeader,
+		Role: role, Identity: newLeader,
 	})
 }
 
@@ -173,15 +177,15 @@ func (c *leaderCallbacks) recordRenewal(renewal time.Time) {
 	c.deps.healthServer.SetLeadershipRenewal(renewal)
 }
 
-// warnStandby logs once that this replica waits as an idle standby. kwatch
-// runs one active pod; the replica keeps waiting to take over.
+// warnStandby logs once that this replica waits as a standby. kwatch
+// runs one leader; the others keep a copy and wait to take over.
 func (c *leaderCallbacks) warnStandby(leader string) {
 	if !c.standbyWarned.CompareAndSwap(false, true) {
 		return
 	}
 	if c.deps.replicas != nil {
 		klog.InfoS("this replica is a standby: it keeps a copy of the "+
-			"state and takes over when the primary is gone",
+			"leader's state and takes over when the leader is gone",
 			"identity", c.identity, "leader", leader)
 		return
 	}

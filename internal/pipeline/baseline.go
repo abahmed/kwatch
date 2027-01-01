@@ -23,9 +23,9 @@ type baselineSampler struct {
 	jobs     map[inventory.EntityID]bool
 	inits    map[inventory.EntityID]bool
 	restarts map[inventory.EntityID]float64
-	// warnings is the event count already added, per entity and reason,
-	// so a repeated event adds only its new occurrences.
-	warnings map[inventory.EntityID]map[string]int
+	// warnings is the event count already added, per entity and report
+	// (warningKey), so a repeated event adds only its new occurrences.
+	warnings map[inventory.EntityID]warningCounts
 	// sweepAt is the warnings size that triggers the next sweep.
 	sweepAt int
 	// pausedUntil stops learning for observations before it: after a
@@ -46,7 +46,7 @@ func newBaselineSampler(model *inventory.Model) *baselineSampler {
 		jobs:     make(map[inventory.EntityID]bool),
 		inits:    make(map[inventory.EntityID]bool),
 		restarts: make(map[inventory.EntityID]float64),
-		warnings: make(map[inventory.EntityID]map[string]int),
+		warnings: make(map[inventory.EntityID]warningCounts),
 	}
 }
 
@@ -88,48 +88,6 @@ func (b *baselineSampler) sampleTemplate(o inventory.Observation) {
 	}
 	b.model.Baselines().Touch(o.Entity, o.At)
 	b.model.Baselines().Rebase(o.Entity, template, o.At)
-}
-
-// sampleWarning counts Warning events per hour for the workload the
-// event is about. Each report adds only the occurrences it adds to the
-// count already seen.
-func (b *baselineSampler) sampleWarning(o inventory.Observation) {
-	note := o.Note
-	if !note.Warning || note.Reason == "" {
-		return
-	}
-	seen := b.warnings[o.Entity]
-	if seen == nil {
-		seen = make(map[string]int)
-		b.warnings[o.Entity] = seen
-	}
-	total := max(note.Count, 1)
-	added := max(total-seen[note.Reason], 1)
-	seen[note.Reason] = total
-	b.model.Baselines().AddWarning(
-		b.workload(o.Entity), note.Reason, added, o.At)
-	b.sweepWarnings()
-}
-
-// warningSweepFloor is how many entities' warning counters the sampler
-// holds before it looks for counters of entities that are gone.
-const warningSweepFloor = 4096
-
-// sweepWarnings drops the counters of entities that are not in the
-// model. A late Warning event about a deleted pod (events outlive pods
-// by an hour) creates a counter after the pod's Gone was seen, so
-// nothing else would ever remove it. The sweep runs when the map has
-// doubled since the last one, so its cost is amortized.
-func (b *baselineSampler) sweepWarnings() {
-	if len(b.warnings) < max(b.sweepAt, warningSweepFloor) {
-		return
-	}
-	for id := range b.warnings {
-		if !b.model.Exists(id) {
-			delete(b.warnings, id)
-		}
-	}
-	b.sweepAt = 2 * len(b.warnings)
 }
 
 func (b *baselineSampler) forget(id inventory.EntityID) {

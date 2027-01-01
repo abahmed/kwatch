@@ -62,7 +62,10 @@ func memberKeys(p incident.Incident) []detection.Key {
 
 // falseRecoveries counts the resolves that said an incident recovered
 // while a failure it explained was still failing in another incident.
-// A move to the incident that took its failures over is not one.
+// A move to the incident that took its failures over is not one. Nor is
+// a failure another live incident now explains with a cause of its own,
+// once the root of the incident that resolved recovered (rootRecovered):
+// that resolve says the truth about its root.
 func falseRecoveries(result replay.Result) int {
 	latest := map[string]incident.Incident{}
 	told := map[string]map[detection.Key]bool{}
@@ -76,7 +79,7 @@ func falseRecoveries(result replay.Result) int {
 			told[p.ID][key] = true
 		}
 		if d.Action == incident.Resolve && p.SupersededBy == "" &&
-			stillFailing(latest, p.ID, told[p.ID]) {
+			stillFailing(latest, p, told[p.ID]) {
 			count++
 		}
 		latest[p.ID] = p
@@ -84,23 +87,66 @@ func falseRecoveries(result replay.Result) int {
 	return count
 }
 
-// stillFailing reports a member of the incident that another live
-// incident holds now.
+// stillFailing reports a member of p that another live incident holds
+// now, unless that incident states a cause away from p's root and p's
+// root recovered.
 func stillFailing(
-	latest map[string]incident.Incident, id string,
+	latest map[string]incident.Incident, p incident.Incident,
 	members map[detection.Key]bool,
 ) bool {
-	for other, p := range latest {
-		if other == id || p.State == incident.Resolved {
-			continue
-		}
-		for key := range p.Members {
-			if members[key] && !p.Members[key].Advisory {
+	recovered := rootRecovered(latest, p, members)
+	for key := range members {
+		for _, o := range holdersOf(latest, p.ID, key) {
+			if !recovered || !causedAway(o, p) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// rootRecovered reports a resolved incident whose root stopped failing:
+// no told failure of the root itself is held by a live incident, and at
+// least one told failure is held by none, so it ended instead of moving.
+func rootRecovered(
+	latest map[string]incident.Incident, p incident.Incident,
+	members map[detection.Key]bool,
+) bool {
+	ended := false
+	for key := range members {
+		held := len(holdersOf(latest, p.ID, key)) > 0
+		if held && key.Entity == p.Root {
+			return false
+		}
+		ended = ended || !held
+	}
+	return ended
+}
+
+// causedAway reports an incident o that states a cause of its own, rooted
+// neither at p's root nor at the root of p's cause.
+func causedAway(o, p incident.Incident) bool {
+	if o.Cause == nil || o.Cause.Root == p.Root {
+		return false
+	}
+	return p.Cause == nil || o.Cause.Root != p.Cause.Root
+}
+
+// holdersOf are the live incidents other than id whose failing members
+// include key.
+func holdersOf(
+	latest map[string]incident.Incident, id string, key detection.Key,
+) []incident.Incident {
+	var out []incident.Incident
+	for other, o := range latest {
+		if other == id || o.State == incident.Resolved {
+			continue
+		}
+		if f, ok := o.Members[key]; ok && !f.Advisory {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // leftOpen counts the announced incidents still Open at the end of the

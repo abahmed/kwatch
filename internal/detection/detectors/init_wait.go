@@ -76,7 +76,8 @@ func initRunsLong(
 		if cmp.Known {
 			return cmp.Unusual, weigh(cmp, "init running "+
 				format.Duration(waited.Truncate(time.Minute))+
-				" vs a usual "+usualDuration(cmp.Typical))
+				" vs a usual "+usualDuration(cmp.Typical),
+				higher(waited.Seconds(), cmp.Typical, usualDuration))
 		}
 	}
 	return waited >= DefaultInitWait, judgement{}

@@ -22,7 +22,8 @@ const (
 // linkChanges copies the changes the history has around p into its
 // journal: those made in the RecentWindow before its failures began and
 // those since, ranked as the dashboard ranks them (ChangesBetween). The
-// change history keeps about two hours; the incident keeps these.
+// change history keeps 24 hours (inventory.ChangeRetention); the
+// incident keeps these as long as it lives.
 func (m *Manager) linkChanges(p *Incident, now time.Time) {
 	if m.model == nil {
 		return

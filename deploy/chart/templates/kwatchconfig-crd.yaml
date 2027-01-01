@@ -122,6 +122,9 @@ spec:
                     interval:
                       type: integer
                       minimum: 0
+                      x-kubernetes-validations:
+                        - rule: "self == 0 || self >= 30"
+                          message: "heartbeatMonitor.interval must be 0 (the default) or at least 30"
                 clusterCheckins:
                   type: boolean
                 telemetry:
@@ -280,6 +283,9 @@ spec:
                     interval:
                       type: integer
                       minimum: 0
+                      x-kubernetes-validations:
+                        - rule: "self == 0 || self >= 30"
+                          message: "heartbeatMonitor.interval must be 0 (the default) or at least 30"
                 clusterCheckins:
                   type: boolean
                 telemetry:

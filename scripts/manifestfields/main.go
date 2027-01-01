@@ -1,7 +1,9 @@
 // Command manifestfields prints the fields of a multi-document manifest
 // that must agree between deploy/deploy.yaml and the Helm chart: the
-// kwatch Deployment and the RBAC rules. One "path = value" line per field,
-// sorted, so two files can be compared with diff.
+// kwatch StatefulSet, its PodDisruptionBudget and headless Service, and
+// the RBAC rules. One "path = value" line per field, sorted, so two files
+// can be compared with diff. The replica count is left out: the raw
+// manifests set none, so kubectl scale survives kubectl apply.
 package main
 
 import (
@@ -54,8 +56,12 @@ func fields(path string) ([]string, error) {
 			return nil, err
 		}
 		switch doc.GetKind() {
-		case "Deployment":
-			lines = append(lines, deployment(doc.Object)...)
+		case "Deployment", "StatefulSet":
+			lines = append(lines, workload(doc.Object)...)
+		case "PodDisruptionBudget":
+			lines = append(lines, line("pdb.spec", get(doc.Object, "spec")))
+		case "Service":
+			lines = append(lines, service(doc.Object)...)
 		case "ClusterRole", "Role":
 			lines = append(lines, role(doc.Object)...)
 		}
@@ -98,23 +104,39 @@ func line(path string, v any) string {
 	return path + " = " + js(v)
 }
 
-func deployment(d object) []string {
+// workloadFields are the spec fields compared as they are. replicas is
+// not one of them.
+var workloadFields = []string{"strategy", "serviceName",
+	"podManagementPolicy", "minReadySeconds", "updateStrategy",
+	"persistentVolumeClaimRetentionPolicy", "selector"}
+
+func workload(d object) []string {
+	kind, _ := d["kind"].(string)
 	pod := get(d, "spec", "template", "spec")
-	out := []string{
-		line("deploy.replicas", get(d, "spec", "replicas")),
-		line("deploy.strategy", get(d, "spec", "strategy", "type")),
-		line("deploy.grace", get(pod, "terminationGracePeriodSeconds")),
-		line("deploy.serviceAccountAutomount",
+	out := []string{"workload.kind = " + kind,
+		line("workload.labels", get(d, "spec", "template", "metadata",
+			"labels")),
+		line("workload.grace", get(pod, "terminationGracePeriodSeconds")),
+		line("workload.serviceAccountAutomount",
 			get(pod, "automountServiceAccountToken")),
-		line("deploy.restartPolicy", get(pod, "restartPolicy")),
-		line("deploy.podSecurityContext", get(pod, "securityContext")),
-		line("deploy.tolerations", get(pod, "tolerations")),
+		line("workload.restartPolicy", get(pod, "restartPolicy")),
+		line("workload.podSecurityContext", get(pod, "securityContext")),
+		line("workload.tolerations", get(pod, "tolerations")),
+		line("workload.topologySpreadConstraints",
+			get(pod, "topologySpreadConstraints")),
+	}
+	for _, field := range workloadFields {
+		out = append(out, line("workload."+field, get(d, "spec", field)))
 	}
 	for _, key := range keys(get(d, "spec", "template", "metadata",
 		"annotations")) {
 		if !strings.HasPrefix(key, "checksum/") {
-			out = append(out, "deploy.annotation "+key)
+			out = append(out, "workload.annotation "+key)
 		}
+	}
+	for _, c := range list(d, "spec", "volumeClaimTemplates") {
+		name, _ := get(c, "metadata", "name").(string)
+		out = append(out, line("claimTemplate "+name, get(c, "spec")))
 	}
 	for _, c := range list(pod, "containers") {
 		out = append(out, container(c)...)
@@ -159,6 +181,15 @@ func container(c object) []string {
 		out = append(out, line(p+"port "+n, withoutName(port)))
 	}
 	return out
+}
+
+// service compares the StatefulSet's headless Service; the dashboard and
+// receiver Services exist in the chart only.
+func service(s object) []string {
+	if get(s, "spec", "clusterIP") != "None" {
+		return nil
+	}
+	return []string{line("service.spec", get(s, "spec"))}
 }
 
 func role(r object) []string {

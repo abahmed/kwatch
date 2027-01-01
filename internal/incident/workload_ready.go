@@ -159,7 +159,8 @@ const StillCrashingNote = "; container still crashing"
 // resolveReason is why a recovering or flapping incident ends now. It
 // says what held, unless the workload is still broken: the cap ended the
 // hold and not a recovery, so the reason must not claim health. It
-// carries which condition held at the cap.
+// carries which condition held at the cap. One whose failures left it
+// for causes of their own and still fail there split (apart.go).
 func (m *Manager) resolveReason(
 	p *Incident, now time.Time, healthy Reason,
 ) Reason {
@@ -169,6 +170,8 @@ func (m *Manager) resolveReason(
 	case m.holdExpired(p, now):
 		return Reason(StoppedTrackingPrefix + format.Duration(m.cfg.HeldMax) +
 			UnconfirmedNote)
+	case m.endsApart(p):
+		return ReasonApart
 	case m.workloadBroken(p):
 		return Reason(stopped)
 	case m.crashing(p, now):

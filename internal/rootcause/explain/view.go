@@ -44,9 +44,11 @@ type view struct {
 	imageErrors map[string]bool
 	// served memoises hostServed per registry host.
 	served map[string]bool
-	// silentImages memoises silentImagesAt per registry host.
-	silentImages map[string]int
-	dnsSeen      *bool
+	// silent memoises silentAt per registry host.
+	silent map[string]silentPulls
+	// repos memoises reposAt per registry host.
+	repos   map[string]hostRepos
+	dnsSeen *bool
 	// rbac memoises changedRBAC; nil until it is computed.
 	rbac *[]inventory.EntityID
 	// controllers memoises controllersOf per API group of a tool.
@@ -114,6 +116,9 @@ type view struct {
 	reachFrom map[inventory.EntityID]time.Time
 	// revisit is the earliest deadline noted by decidesAt.
 	revisit time.Time
+	// reads lists, per candidate, what its scorers read beyond the
+	// walks of its effects (noteRead).
+	reads map[inventory.EntityID][]inventory.EntityID
 }
 
 func newView(s Snapshot) *view {
@@ -132,23 +137,6 @@ func newView(s Snapshot) *view {
 		reachFrom:  map[inventory.EntityID]time.Time{},
 		exposures:  map[inventory.EntityID]timeValue{},
 	}
-}
-
-// noteInputs records what the walk from a failure went through,
-// including the gates of every entity it expanded.
-func (v *view) noteInputs(effect inventory.EntityID, reached []reach) {
-	ids := []inventory.EntityID{effect}
-	if pod, ok := v.podOf(effect); ok && pod != effect {
-		ids = append(ids, pod)
-	}
-	for _, r := range reached {
-		ids = append(ids, r.id)
-	}
-	walked := ids
-	for _, id := range walked {
-		ids = append(ids, v.gates[id]...)
-	}
-	v.inputs[effect] = ids
 }
 
 // gate records that whether a hop leads out of from depends on the
@@ -325,7 +313,7 @@ func (v *view) effectState(id inventory.EntityID) state {
 	modes := append(findingModes(v.s.Findings[id]), v.evictedPodModes(id)...)
 	verdicts := append(v.containerVerdicts(id), v.evictedVerdicts(id)...)
 	return state{id: id, modes: modes,
-		text: v.text(id), errText: v.errorText(id),
+		text: v.text(id), errText: v.agentErrorText(id),
 		verdicts: verdicts, ran: v.hasRun(id),
 		agent: v.daemonPod(id), newRevision: v.onNewRevision(id)}
 }

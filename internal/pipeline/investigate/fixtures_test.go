@@ -14,7 +14,7 @@ var investigatedAt = time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
 
 // testModel builds a model from observations.
 func testModel(
-	t *testing.T, observations ...inventory.Observation,
+	t testing.TB, observations ...inventory.Observation,
 ) *inventory.Model {
 	t.Helper()
 	m := inventory.NewModel(inventory.Options{})

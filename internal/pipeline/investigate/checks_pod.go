@@ -62,7 +62,7 @@ func readPodState(
 		for _, c := range failingConditions(e) {
 			sec.fact("Condition", c)
 		}
-		for _, c := range containersOf(s.Model, pod) {
+		for _, c := range containersOf(s.Model, p, pod) {
 			if ce, ok := s.Model.Entity(c); ok {
 				_, name := splitName(c.Name)
 				addFacts(sec, name+": ", ce, containerFacts)
@@ -77,7 +77,7 @@ func addFacts(
 	sec *section, prefix string, e inventory.Entity, facts []labelled,
 ) {
 	for _, f := range facts {
-		sec.fact(prefix+f.label, textOf(e, f.attr))
+		sec.fact(prefix+f.label, factText(e, f.attr))
 	}
 }
 
@@ -88,7 +88,8 @@ func splitName(name string) (string, string) {
 
 // readLogs reads every container's previous run, when it restarted,
 // and current run. Pods whose output has the signature of one already
-// read are skipped, so replicas that fail alike are shown once.
+// read are not shown again, so replicas that fail alike are shown once;
+// the section they repeat names them (noteAlike).
 func readLogs(
 	ctx context.Context, s Sources, p incident.Incident,
 ) []incident.Section {
@@ -101,18 +102,17 @@ func readLogs(
 			Reason: incident.ReasonRBAC}}
 	}
 	var out []incident.Section
-	seen := map[string]bool{}
+	first := map[string]int{}
 	for _, pod := range incidentPods(s.Model, p) {
-		pending := podLogs(ctx, s, pod)
-		fresh := false
-		for _, sec := range pending {
-			sig := sectionSignature(sec)
-			fresh = fresh || sig == "" || !seen[sig]
-			seen[sig] = true
+		pending := podLogs(ctx, s, p, pod)
+		if repeated, alike := alikeSections(pending, first); alike {
+			for _, at := range repeated {
+				noteAlike(&out[at], pod.Name)
+			}
+			continue
 		}
-		if fresh {
-			out = append(out, pending...)
-		}
+		noteFirst(pending, first, len(out))
+		out = append(out, pending...)
 	}
 	return out
 }
@@ -127,6 +127,16 @@ func runsOf(model inventory.Reader, c inventory.EntityID) []bool {
 		return []bool{true, false}
 	}
 	return []bool{false}
+}
+
+// matchesError reports a log line of c marked as its error. A memory
+// kill takes no line marked below error.
+func matchesError(
+	model inventory.Reader, c inventory.EntityID, line string,
+) bool {
+	e, _ := model.Entity(c)
+	return kube.IsErrorLine(line) &&
+		(!kube.MemoryKilled(e) || !kube.BelowError(line))
 }
 
 // readTail reads one run into a section; error-looking lines are
@@ -145,7 +155,7 @@ func readTail(
 		return sec.done()
 	}
 	for _, line := range lines {
-		sec.line(line, kube.IsErrorLine(line))
+		sec.line(line, matchesError(s.Model, c, line))
 	}
 	return sec.done()
 }
@@ -166,7 +176,7 @@ func readEvents(
 	ids := []inventory.EntityID{p.Root}
 	for _, pod := range incidentPods(s.Model, p) {
 		ids = append(ids, pod)
-		ids = append(ids, containersOf(s.Model, pod)...)
+		ids = append(ids, containersOf(s.Model, p, pod)...)
 		ids = append(ids, s.Model.Related(pod, inventory.OwnedBy,
 			inventory.Outgoing)...)
 		ids = append(ids, s.Model.Related(pod, inventory.RunsOn,
@@ -200,7 +210,7 @@ func readUsage(
 	var out []incident.Section
 	for _, pod := range incidentPods(s.Model, p) {
 		sec := newSection(pod.Name)
-		for _, c := range containersOf(s.Model, pod) {
+		for _, c := range containersOf(s.Model, p, pod) {
 			addUsage(sec, s.Model, c)
 		}
 		out = append(out, sec.done())
@@ -224,8 +234,8 @@ func addUsage(sec *section, model inventory.Reader, c inventory.EntityID) {
 	if cpu > 0 {
 		sec.fact(name+": CPU", humanCPU(cpu)+limitOf(e, kube.AttrCPULimit))
 	}
-	sec.fact(name+": memory request", textOf(e, kube.AttrMemoryReq))
-	sec.fact(name+": memory limit", textOf(e, kube.AttrMemoryLimit))
+	sec.fact(name+": memory request", factText(e, kube.AttrMemoryReq))
+	sec.fact(name+": memory limit", factText(e, kube.AttrMemoryLimit))
 	if peak := number(e, kube.AttrMemoryPeak24h); peak > 0 {
 		sec.fact(name+": memory peak, last 24h", humanMemory(peak))
 	}
@@ -237,7 +247,7 @@ func addUsage(sec *section, model inventory.Reader, c inventory.EntityID) {
 }
 
 func limitOf(e inventory.Entity, attr string) string {
-	if limit := textOf(e, attr); limit != "" {
+	if limit := factText(e, attr); limit != "" {
 		return " (limit " + limit + ")"
 	}
 	return ""
@@ -259,8 +269,8 @@ var probeFacts = []labelled{
 	{"Timeout seconds", kube.AttrProbeTimeoutSeconds},
 	// How the container stands against its CPU limit: a handler held
 	// at the limit answers late.
-	{"CPU used (millicores)", kube.AttrCPUUsageMilli},
-	{"CPU limit (millicores)", kube.AttrCPULimit},
+	{"CPU used", kube.AttrCPUUsageMilli},
+	{"CPU limit", kube.AttrCPULimit},
 	{"CPU throttled (% of periods)", kube.AttrThrottledPct},
 }
 
@@ -272,7 +282,7 @@ func readProbes(
 	var out []incident.Section
 	for _, pod := range incidentPods(s.Model, p) {
 		sec := newSection(pod.Name)
-		for _, c := range containersOf(s.Model, pod) {
+		for _, c := range containersOf(s.Model, p, pod) {
 			if e, ok := s.Model.Entity(c); ok {
 				_, name := splitName(c.Name)
 				addFacts(sec, name+": ", e, probeFacts)

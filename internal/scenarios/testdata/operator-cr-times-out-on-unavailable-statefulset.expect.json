@@ -1,0 +1,11 @@
+{
+  "name": "operator-cr-times-out-on-unavailable-statefulset",
+  "description": "The brokers a custom resource owns crash on a corrupt index and its StatefulSet has no ready replica; the operator then stops waiting for it.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "kafkacluster.kafka.example.com/data/events",
+    "statefulset/data/events-kafka"
+  ]
+}

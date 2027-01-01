@@ -28,6 +28,9 @@ type upstreamRow struct {
 	// whenFailure limits the entry to failures it accepts; nil takes
 	// every failure.
 	whenFailure func(*view, inventory.EntityID) bool
+	// whenBoth limits the entry to a blamed object and a failure it
+	// accepts together; nil takes every pair.
+	whenBoth func(v *view, cause, effect inventory.EntityID) bool
 	// unproved limits the entry to a candidate that no revision or value
 	// of its own proves (provedByRelease).
 	unproved bool
@@ -92,8 +95,8 @@ var hiddenUpstream = withProducerUpstream([]upstreamRow{
 	{row: "shared-node", kinds: []inventory.Kind{kube.KindEvent}},
 	// An error shared by pods that dial a Service says nothing of why
 	// the Service does not answer.
-	{row: "shared-failure-signature", when: namesClusterCall,
-		kinds: callKinds},
+	{row: "shared-failure-signature",
+		whenBoth: (*view).signatureCallsCluster, kinds: callKinds},
 	// A caller whose log names a dependency it cannot reach: a policy
 	// may cut the call as well as the dependency's own state.
 	{row: DependencyLogRow, policyDoubt: true},
@@ -180,6 +183,42 @@ var secretMakerKinds = func() []inventory.Kind {
 // namesVolume reports a scheduler message about volumes.
 func namesVolume(id inventory.EntityID) bool {
 	return strings.Contains(strings.ToLower(id.Name), "volume")
+}
+
+// signatureCallsCluster reports an error signature that names a
+// Service of the cluster or a private address as the host of a call:
+// in the signature, or in the error a failure it covers wrote. The
+// signature holds "<ip>" for an address and "#" for the port of a
+// short name, so only the error as written shows them.
+func (v *view) signatureCallsCluster(cause, effect inventory.EntityID) bool {
+	if namesClusterCall(cause) {
+		return true
+	}
+	ids := []inventory.EntityID{effect}
+	if effect.Kind == kube.KindPod {
+		ids = append(ids, v.s.Model.Related(effect, inventory.PartOf,
+			inventory.Incoming)...)
+	}
+	for _, id := range ids {
+		for _, text := range v.s.ownTexts(id) {
+			if callsClusterHost(text) &&
+				signatureName(normalizeSignature(text)) == cause.Name {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// callsClusterHost reports an error whose failed call went to a
+// Service of the cluster or a private address. A host without a dot
+// ("pg:5432") is a Service's short name, as clusterEndpoint counts it;
+// localhost is the pod itself.
+func callsClusterHost(text string) bool {
+	call, ok := endpointIn(text)
+	return ok && !localHosts[endpointHost(call.endpoint)] &&
+		clusterEndpoint(inventory.EntityID{Kind: KindExternalEndpoint,
+			Name: call.endpoint})
 }
 
 // namesClusterCall reports an error signature that names a Service of

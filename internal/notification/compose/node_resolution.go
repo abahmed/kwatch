@@ -5,6 +5,7 @@ import (
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // nodeDownReasons are the findings that mean the node itself stopped
@@ -43,9 +44,14 @@ var nodeModePhrases = map[detection.Mode]string{
 // ended: a node that was NotReady "is ready again", one that was under
 // CPU pressure "is no longer under CPU pressure", one that was low on
 // memory "is no longer low on memory". It never claims readiness for a
-// node that was never down.
+// node that was never down: one blamed only for the pods it could not
+// set up "sets up its pods again".
 func nodeRecovered(f caseFacts) string {
 	ended := endedFindings(f)
+	if len(ended) == 0 && f.p.Cause != nil &&
+		f.p.Cause.Rule == explain.RuleNodeCannotStartPods {
+		return "sets up its pods again"
+	}
 	if len(ended) == 0 {
 		return "is ready again"
 	}

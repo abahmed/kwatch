@@ -18,14 +18,14 @@ func (m *Model) note(observation Observation) Update {
 		note.FirstSeen = note.At
 	}
 	key := noteKey{note.Source, note.Reason, note.Topic, note.UID}
-	seen := Occurrence{At: note.At, Count: note.Count}
+	seen := Sighting{At: note.At, Count: note.Count}
 	rec.takeSame(&note)
 	if note.Origin != "" {
 		if rec.noteParts == nil {
 			rec.noteParts = make(map[noteKey][]originCount)
 		}
 		rec.noteParts[key], note.Count = addOrigin(
-			rec.noteParts[key], note.Origin, note.Count, seen.At)
+			rec.noteParts[key], note.Origin, seen)
 		note.Recent = occurrences(rec.noteParts[key])
 	} else {
 		// A note without an origin replaces the counted one; its old

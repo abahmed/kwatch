@@ -1,0 +1,10 @@
+10:32:15 settled
+🟠 api in shop (prod-eu-1) is not ready: its readiness check (/healthz on port 8081) fails (connection refused). Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. Kubernetes reports: "dial tcp 10.244.0.9:8081: connect: connection refused" (5 failures). To see the pod's state and events, run kubectl describe pod api-6255332c-a -n shop
+🟠 api in shop (prod-eu-1) is not ready: its readiness check (/healthz on port 8081) fails (connection refused).
+| 🟠 **api** in **shop** (**prod-eu-1**) is not ready: its readiness check (/healthz on port 8081) fails (connection refused).
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| Kubernetes reports: `dial tcp 10.244.0.9:8081: connect: connection refused` (5 failures).
+| To see the pod's state and events, run
+| ```
+| kubectl describe pod api-6255332c-a -n shop
+| ```

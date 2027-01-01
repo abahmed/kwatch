@@ -13,8 +13,11 @@ import (
 // led by the incident's subject: "service-b in shop is now also
 // affecting service-b-api and cart: they have not been ready for three
 // minutes." A cause that now shows its own condition is not spreading:
-// "API service m now reports …".
-func spreadSentences(f caseFacts, spread []detection.Finding) []sentence {
+// "API service m now reports …". Nor is an app the last message told
+// fails (told): its new state is said of it (toldSpreadSentence).
+func spreadSentences(
+	f caseFacts, spread []detection.Finding, told toldState,
+) []sentence {
 	home := leadSubject(f)
 	spread = slices.DeleteFunc(slices.Clone(spread),
 		func(s detection.Finding) bool {
@@ -51,7 +54,7 @@ func spreadSentences(f caseFacts, spread []detection.Finding) []sentence {
 		byState[state] = append(byState[state], s.Entity)
 	}
 	return append(out, spreadGroupSentences(f, home, named,
-		spreadGroups(f, order, byState))...)
+		spreadGroups(f, order, byState), toldApps(f, told))...)
 }
 
 // spreadGroup is a set of workloads and the states they are in.
@@ -86,49 +89,98 @@ func spreadGroups(
 
 // spreadGroupSentences say what each group of workloads is spreading
 // to, led by the incident's subject: "service-b in shop is now also
-// affecting cart and search: they have not been ready for three minutes."
+// affecting cart and search: they have not been ready for three
+// minutes." An app the thread was told fails is not spreading: the
+// subject is still affecting it, and its new state is said of it
+// (spreadText).
 func spreadGroupSentences(
 	f caseFacts, home inventory.EntityID, named bool, groups []spreadGroup,
+	told map[inventory.EntityID]bool,
 ) []sentence {
-	homeName, many := f.subjectName(home)
+	homeName, _ := f.subjectName(home)
 	var out []sentence
+	afterStill := false
 	for i, g := range groups {
-		if run, ok := lastRunSentence(home, homeName, named || i > 0,
-			g); ok {
-			out = append(out, sentence{part: partLead, text: run})
-			continue
+		text, ok := lastRunSentence(home, homeName, named || i > 0, g)
+		if !ok {
+			text, ok = removalSpread(f, home, i == 0, g)
 		}
-		if text, ok := removalSpread(f, home, i == 0, g); ok {
-			out = append(out, sentence{part: partLead, text: text})
-			continue
+		if ok {
+			afterStill = false
+		} else {
+			chain := alsoChain{named: named || i > 0,
+				later: i > 0 && !afterStill}
+			text, afterStill = spreadText(f, home, chain, g, told)
 		}
-		text := capitalName(home, homeName+" "+beWord(many)+
-			" now also affecting ")
-		switch {
-		case i > 0:
-			text = pronoun(many) + " " + beWord(many) + " also " +
-				"affecting "
-		case named:
-			text = pronoun(many) + " " + beWord(many) +
-				" now also affecting "
-		}
-		text += nameList(home, g.ids) + ": "
-		states := make([]string, 0, len(g.states))
-		for _, state := range g.states {
-			if len(g.ids) > 1 {
-				state = pluralPredicate(state)
-			}
-			states = append(states, state)
-		}
-		subject := "it "
-		if len(g.ids) > 1 {
-			subject = "they "
-		}
-		out = append(out, sentence{part: partLead,
-			text: endSentence(text + subject +
-				strings.Join(states, " and "))})
+		out = append(out, sentence{part: partLead, text: text})
 	}
 	return out
+}
+
+// spreadText is the sentence of a group of apps that newly fail, and
+// whether only apps the thread was told fail are in it. Apps never told
+// are the failure spreading (alsoSentence); apps told before are still
+// affected (stillSentence). A group of both names what it spreads to,
+// then says the state of all of them once: "kube-proxy is now also
+// affecting service-a: api, worker and service-a now have 2 of 3
+// replicas ready."
+func spreadText(
+	f caseFacts, home inventory.EntityID, chain alsoChain, g spreadGroup,
+	told map[inventory.EntityID]bool,
+) (string, bool) {
+	known, fresh := splitTold(g.ids, told)
+	switch {
+	case len(known) == 0:
+		return alsoSentence(f, home, chain, fresh, g.states), false
+	case len(fresh) == 0:
+		return stillSentence(f, home, chain.named || chain.later, known,
+			g.states), true
+	}
+	return endSentence(alsoLead(f, home, chain) +
+		nameList(home, fresh) + ": " + nameList(home, g.ids) + " " +
+		nowStates(g.states, len(g.ids) > 1)), false
+}
+
+// alsoChain says how a spreading sentence follows the ones before it:
+// named, the subject was just named ("It is now also affecting");
+// later, another spreading sentence came first ("It is also
+// affecting"). Neither names the subject: "service-b in shop is now
+// also affecting".
+type alsoChain struct{ named, later bool }
+
+// alsoLead opens a spreading sentence as chain says.
+func alsoLead(f caseFacts, home inventory.EntityID, chain alsoChain) string {
+	homeName, many := f.subjectName(home)
+	switch {
+	case chain.later:
+		return pronoun(many) + " " + beWord(many) + " also affecting "
+	case chain.named:
+		return pronoun(many) + " " + beWord(many) + " now also affecting "
+	}
+	return capitalName(home, homeName+" "+beWord(many)+
+		" now also affecting ")
+}
+
+// alsoSentence says that the subject is now also affecting ids, which
+// are in states: "service-b in shop is now also affecting cart and
+// search: they have not been ready for three minutes."
+func alsoSentence(
+	f caseFacts, home inventory.EntityID, chain alsoChain,
+	ids []inventory.EntityID, states []string,
+) string {
+	text := alsoLead(f, home, chain) + nameList(home, ids) + ": "
+	said := make([]string, 0, len(states))
+	for _, state := range states {
+		if len(ids) > 1 {
+			state = pluralPredicate(state)
+		}
+		said = append(said, state)
+	}
+	subject := "it "
+	if len(ids) > 1 {
+		subject = "they "
+	}
+	return endSentence(text + subject + strings.Join(said, " and "))
 }
 
 // partOfPlace reports a node of the zone or pool that fails as a whole:

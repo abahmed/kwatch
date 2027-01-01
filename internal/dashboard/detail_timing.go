@@ -10,13 +10,18 @@ import (
 const deliveredOK = "ok"
 
 // timingOf is when p's failure started, when kwatch noticed it and when
-// it first and last told a channel, from its findings, its open time
-// and the delivery trail (oldest first); nil when none is known. The
-// first send counts from the issue's first opening, not its latest
-// reopen: a reopen resets Opened, and "told at" must not move with it.
+// it first and last told a channel, from its findings, its openings and
+// the delivery trail (oldest first); nil when none is known. Noticed and
+// the first send count from the issue's first opening, not its latest
+// reopen: a reopen resets Opened, and neither may move with it. The
+// findings of a reopened issue can be newer than that first opening;
+// they do not say when the first failure began, so no start is given.
 func timingOf(p incident.Incident, trail []DeliveryAttempt) *Timing {
-	t := Timing{NoticedAt: p.Opened, StartedAt: startedAt(p)}
 	from := firstOpened(p)
+	t := Timing{NoticedAt: from, StartedAt: startedAt(p)}
+	if t.StartedAt.After(from) {
+		t.StartedAt = time.Time{}
+	}
 	for _, a := range trail {
 		if a.Result != deliveredOK || a.At.Before(from) {
 			continue

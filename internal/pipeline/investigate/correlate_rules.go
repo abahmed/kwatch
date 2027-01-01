@@ -15,16 +15,22 @@ import (
 // maxChangePaths bounds the paths a change fact names.
 const maxChangePaths = 3
 
-// firstFailure is when the earliest member began failing, else when the
-// incident opened.
+// firstFailure is when this incident's failures began (Onset): the
+// earliest start among the members that fail, never after the incident
+// opened. A configuration risk (an advisory member, such as a single
+// replica) is no failure: it stands from when kwatch first saw the
+// workload, often hours before this failure.
 func firstFailure(p incident.Incident) time.Time {
-	first := p.Opened
-	for _, m := range p.Members {
-		if !m.Since.IsZero() && m.Since.Before(first) {
-			first = m.Since
-		}
-	}
-	return first
+	return p.Onset()
+}
+
+// notAnEdit reports a change no fact names as what changed before a
+// failure: a change of an earlier machine that had the node's name
+// (incident.EarlierMachine), and a node joining or leaving, which is
+// capacity and not an edit.
+func notAnEdit(model inventory.Reader, c inventory.Change) bool {
+	return incident.EarlierMachine(model, c) ||
+		c.Entity.Kind == kube.KindNode && (c.Created || c.Deleted)
 }
 
 // changeCandidates are the objects whose change may have started the
@@ -53,10 +59,14 @@ func changeCandidates(
 // first failure". Values are never shown.
 func nearestChange(model inventory.Reader, p incident.Incident) string {
 	first := firstFailure(p)
+	if first.IsZero() {
+		return ""
+	}
 	var best *inventory.Change
 	for _, id := range changeCandidates(model, p) {
 		for _, c := range model.Changes(id, first.Add(-configLookback)) {
-			if c.At.After(first) || (best != nil && !c.At.After(best.At)) {
+			if c.At.After(first) || notAnEdit(model, c) ||
+				(best != nil && !c.At.After(best.At)) {
 				continue
 			}
 			change := c
@@ -88,7 +98,11 @@ func spreadOf(
 		return ""
 	}
 	pods, read := podsWithSignature(report, logSignature(sig.line))
-	if len(pods) <= 1 {
+	switch len(pods) {
+	case 0:
+		// No log read carries it: how far it reaches is not known.
+		return ""
+	case 1:
 		return "Only this pod"
 	}
 	nodes := map[string]bool{}
@@ -107,7 +121,8 @@ func spreadOf(
 }
 
 // podsWithSignature are the pods whose log sections carry want, and
-// how many pods were read.
+// how many pods were read: a section counts the pods whose logs repeat
+// it (alikePods) too.
 func podsWithSignature(
 	report []incident.Section, want string,
 ) (map[string]bool, int) {
@@ -117,10 +132,14 @@ func podsWithSignature(
 			continue
 		}
 		pod, _ := splitName(s.Subject)
-		read[pod] = true
+		carries := false
 		for _, line := range matchedLines(s) {
-			if logSignature(clip(line)) == want {
-				pods[pod] = true
+			carries = carries || logSignature(clip(line)) == want
+		}
+		for _, name := range append([]string{pod}, alikePods(s)...) {
+			read[name] = true
+			if carries {
+				pods[name] = true
 			}
 		}
 	}
@@ -197,7 +216,7 @@ func confirmOOM(
 		return ""
 	}
 	for _, pod := range incidentPods(model, p) {
-		for _, c := range containersOf(model, pod) {
+		for _, c := range containersOf(model, p, pod) {
 			e, _ := model.Entity(c)
 			if textOf(e, kube.AttrLastReason) == "OOMKilled" &&
 				runSupports(model, p, pod, c) {

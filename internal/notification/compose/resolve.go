@@ -15,11 +15,16 @@ import (
 // ended: "service-b in shop is healthy again." after a fix or a
 // recovery, "Node n1 is gone and its pods were rescheduled." after a
 // node was deleted. A superseded incident never claims that anything
-// is healthy: its failures now belong to another incident.
+// is healthy: its failures now belong to another incident. Neither does
+// one that split: its failures now have causes of their own. Its alert
+// closes but nothing was fixed, so it wears the stopped marker.
 func resolveNote(f caseFacts) (string, []sentence) {
 	p := f.p
 	if p.SupersededBy != "" {
 		return marker(p), movedNote(f)
+	}
+	if f.reason == incident.ReasonApart {
+		return notification.MarkerStopped, apartNote(f)
 	}
 	subject := deletedSubject(f, resolveSubject(f))
 	if rest, ok := strings.CutPrefix(string(f.reason),
@@ -253,7 +258,7 @@ func resolvedCause(f caseFacts, subject inventory.EntityID) string {
 		// A checked cause was said above, as it is now.
 		return ""
 	}
-	return " because " + pastTense(causePhrase(cause, subject))
+	return " because " + pastTense(casePhrase(f, cause, subject))
 }
 
 // pastTense moves the cause's verb into the past: "is low on memory"

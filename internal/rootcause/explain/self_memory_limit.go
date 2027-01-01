@@ -5,13 +5,14 @@ import (
 	"math"
 
 	"github.com/abahmed/kwatch/internal/detection/judge"
+	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
 )
 
 // memoryLimitRow is the row that blames a container's own memory limit.
-const memoryLimitRow = "memory-limit-too-low"
+const memoryLimitRow = RuleMemoryLimitTooLow
 
 // scoreLimitHit supports a memory limit that is too low with the use
 // kwatch read: a run of the container reached LimitHitShare of the
@@ -33,16 +34,8 @@ func scoreLimitHit(v *view, c *candidate) outcome {
 func (v *view) limitHitPercent(c *candidate) (int, bool) {
 	best := 0.0
 	for _, id := range v.limitContainers(c) {
-		container, ok := v.s.Model.Entity(id)
-		limit, hasLimit := judge.MemoryLimit(container)
-		if !ok || !hasLimit {
-			continue
-		}
-		for _, name := range []string{kube.AttrMemoryPrevPeak,
-			kube.AttrMemoryPeak24h} {
-			if peak, ok := attrNumber(container, name); ok {
-				best = max(best, peak/limit)
-			}
+		if container, ok := v.s.Model.Entity(id); ok {
+			best = max(best, limitShare(container))
 		}
 	}
 	if best < LimitHitShare {
@@ -85,4 +78,48 @@ func (v *view) capUnprovenLimit(
 		}
 	}
 	return min(total, MemoryLimitUnprovenMaxConfidence)
+}
+
+// limitShare is the highest share of its memory limit kwatch read the
+// container use, in its last run or the last day; 0 when unknown.
+func limitShare(container inventory.Entity) float64 {
+	limit, ok := judge.MemoryLimit(container)
+	if !ok || limit <= 0 {
+		return 0
+	}
+	best := 0.0
+	for _, name := range []string{kube.AttrMemoryPrevPeak,
+		kube.AttrMemoryPeak24h} {
+		if peak, ok := attrNumber(container, name); ok {
+			best = max(best, peak/limit)
+		}
+	}
+	return best
+}
+
+// killedAtLimit reports a container OOM-killed again and again
+// (OOMRepeatedKills) whose killed run kwatch read: from its first
+// reading at OOMSteadyStartShare of the limit or more up to
+// LimitHitShare. It needs the limit on every run, however long the run,
+// as a leak does not.
+func killedAtLimit(container inventory.Entity) bool {
+	limit, ok := judge.MemoryLimit(container)
+	restarts, _ := attrNumber(container, kube.AttrRestarts)
+	if !ok || limit <= 0 || restarts < OOMRepeatedKills ||
+		attrText(container, kube.AttrLastReason) != reasons.OOMKilled {
+		return false
+	}
+	killed, ok1 := attrTime(container, kube.AttrLastFinished)
+	ended, ok2 := attrTime(container, kube.AttrMemoryPrevEnded)
+	first, _ := attrNumber(container, kube.AttrMemoryPrevStart)
+	peak, _ := attrNumber(container, kube.AttrMemoryPrevPeak)
+	gap := killed.Sub(ended).Abs()
+	return ok1 && ok2 && gap <= OOMRunMatchGap &&
+		satAtLimit(first, peak, limit)
+}
+
+// satAtLimit reports a run whose first reading was OOMSteadyStartShare of
+// the limit or more and whose highest reached LimitHitShare of it.
+func satAtLimit(first, peak, limit float64) bool {
+	return first >= OOMSteadyStartShare*limit && peak >= LimitHitShare*limit
 }

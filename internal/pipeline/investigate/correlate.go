@@ -3,7 +3,6 @@ package investigate
 import (
 	"regexp"
 	"strconv"
-	"strings"
 
 	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/incident"
@@ -130,13 +129,25 @@ func classify(line string) string {
 	return ""
 }
 
+// answeredLookup finds a name lookup the resolver at the address after
+// "on" answered with "no such host": the name failed, not the resolver.
+var answeredLookup = regexp.MustCompile(
+	`lookup \S+ on (\d{1,3}(?:\.\d{1,3}){3}):\d+: no such host`)
+
 // hostTarget is the cluster object a line's address or host names: an
-// address owned by a Service, Pod or Node, or a Service name.
+// address owned by a Service, Pod or Node, or a Service name. A host
+// counts only in a cluster form (kube.ClusterServiceName): the first
+// label of an outside host such as api.example.com is no Service. The
+// resolver that answered a lookup is not what failed.
 func hostTarget(
 	model inventory.Reader, p incident.Incident, line string,
 ) (inventory.EntityID, bool) {
+	resolver := ""
+	if m := answeredLookup.FindStringSubmatch(line); m != nil {
+		resolver = m[1]
+	}
 	for _, m := range ipv4Address.FindAllStringSubmatch(line, -1) {
-		if id, ok := ipOwner(model, m[1]); ok {
+		if id, ok := ipOwner(model, m[1]); ok && m[1] != resolver {
 			return id, true
 		}
 	}
@@ -146,9 +157,9 @@ func hostTarget(
 		}
 	}
 	for _, m := range hostPort.FindAllStringSubmatch(line, -1) {
-		name, _, _ := strings.Cut(m[1], ".")
-		id := inventory.CoreID(kube.KindService, p.Root.Namespace, name)
-		if model.Exists(id) {
+		ns, name, ok := kube.ClusterServiceName(m[1], p.Root.Namespace)
+		id := inventory.CoreID(kube.KindService, ns, name)
+		if ok && model.Exists(id) {
 			return id, true
 		}
 	}

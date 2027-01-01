@@ -85,3 +85,32 @@ func TestBaselineQuotesOneFigurePerMetric(t *testing.T) {
 		"peak.")
 	assert.NotContains(t, got, "8×/h")
 }
+
+func oomStep(peak, limit, kind string) string {
+	f := detection.Finding{Reason: reasons.OOMKilled}
+	for label, value := range map[string]string{
+		detection.EvidenceMemoryPeak:  peak,
+		detection.EvidenceMemoryLimit: limit,
+		detection.EvidenceOOMKind:     kind,
+		detection.EvidenceKilledAfter: "5 seconds",
+	} {
+		f.Evidence = append(f.Evidence, detection.Evidence{
+			Label: label, Value: value})
+	}
+	return memorySteps(f)[0].Text
+}
+
+func TestMemoryStepNeverPointsAtAPeakBelowTheLimit(t *testing.T) {
+	assert.Equal(t, "Memory reached the 550Mi limit between samples; "+
+		"find what spikes memory or raise the limit",
+		oomStep("387Mi", "550Mi", "its own memory limit"))
+	assert.Equal(t, "Find what spikes memory, or raise the memory limit",
+		oomStep("387Mi", "550Mi", ""))
+	assert.Equal(t, memoryAdvice,
+		oomStep("550Mi", "550Mi", "its own memory limit"))
+}
+
+func TestMemoryStepWithoutAPeakPointsAtNone(t *testing.T) {
+	assert.Equal(t, memoryUnknownAdvice,
+		oomStep("", "550Mi", "its own memory limit"))
+}

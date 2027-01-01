@@ -42,7 +42,7 @@ func toListItemWith(
 		StoppedTracking: stoppedTracking(p),
 		Untold:          p.Untold(),
 		ResolvedAt:      p.Resolved,
-		RootCause:       shortCause(red(causeText(p))),
+		RootCause:       shortCause(namedText(p, causeText(p), red)),
 		LeftoverObjects: p.LeftoverObjects(),
 	}
 }
@@ -63,12 +63,14 @@ func shortCause(cause string) string {
 // buildDetail converts p, adds the context c and fits the result to
 // the response limit.
 func buildDetail(p incident.Incident, c detailContext) IncidentDetail {
-	steps := currentSteps(toSteps(p.Steps), p, c.model)
+	names := objectNames(p)
+	steps := currentSteps(toSteps(p.Steps, names), p, c.model)
 	item := toListItem(p)
-	item.RootCause = redact.Evidence(causeText(p))
+	item.RootCause = redact.EvidenceKeepingNames(causeText(p), names)
 	d := IncidentDetail{
 		IncidentListItem: item,
-		FullTitle:        redact.Evidence(groupTitle(p, p.FullTitle())),
+		FullTitle: redact.EvidenceKeepingNames(
+			groupTitle(p, p.FullTitle()), names),
 		FixSteps:         steps,
 		Timeline:         toTimeline(p.Timeline),
 		CapturedLogLines: redactAll(p.Facts),
@@ -76,6 +78,7 @@ func buildDetail(p incident.Incident, c detailContext) IncidentDetail {
 		Evidence:         toEvidence(p.Evidence),
 		Correlation:      toCorrelation(p.Correlation),
 		Leftovers:        toLeftovers(p),
+		memoryKill:       memoryKillOf(p),
 	}
 	if cut := len(p.Timeline) - len(d.Timeline); cut > 0 {
 		d.Truncated = &DetailTruncation{Timeline: cut}
@@ -86,12 +89,15 @@ func buildDetail(p incident.Incident, c detailContext) IncidentDetail {
 	return d
 }
 
-// toSteps returns the steps, redacted again.
-func toSteps(in []incident.FixStep) []FixStep {
+// toSteps returns the steps, redacted again but for the object names
+// names (objectNames).
+func toSteps(in []incident.FixStep, names []string) []FixStep {
 	steps := make([]FixStep, 0, len(in))
 	for _, s := range in {
-		steps = append(steps, FixStep{Text: redact.Credentials(s.Text),
-			Command: redact.Credentials(s.Command), Note: s.Note})
+		steps = append(steps, FixStep{
+			Text:    redact.CredentialsKeepingNames(s.Text, names),
+			Command: redact.CredentialsKeepingNames(s.Command, names),
+			Note:    s.Note})
 	}
 	return steps
 }
@@ -102,7 +108,7 @@ func toSteps(in []incident.FixStep) []FixStep {
 func titleFor(p incident.Incident, red func(string) string) string {
 	switch title := p.Title(); {
 	case title != "":
-		return red(groupTitle(p, title))
+		return namedText(p, groupTitle(p, title), red)
 	case p.Root.Name != "":
 		return rootWords(p.Root)
 	default:

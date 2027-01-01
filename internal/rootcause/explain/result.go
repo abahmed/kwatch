@@ -55,7 +55,8 @@ func (v *view) traceOf(
 		trace.Candidates = append(trace.Candidates, v.causeOf(s))
 		if note, ok := rejected[s.c.id]; ok {
 			trace.Rejected = append(trace.Rejected, Rejection{Root: s.c.id,
-				Reason: note.reason, Insufficient: note.insufficient})
+				Reason: note.reason, Insufficient: note.insufficient,
+				Vetoed: note.vetoed})
 		} else if !chosen[s.c.id] {
 			trace.Rejected = append(trace.Rejected, Rejection{
 				Root:   s.c.id,
@@ -67,7 +68,8 @@ func (v *view) traceOf(
 		note := rejected[id]
 		if !scoredIDs[id] && inArea[note.effect] {
 			trace.Rejected = append(trace.Rejected, Rejection{Root: id,
-				Reason: note.reason, Insufficient: note.insufficient})
+				Reason: note.reason, Insufficient: note.insufficient,
+				Vetoed: note.vetoed})
 		}
 	}
 	trace.Checked = v.checkedInArea(inArea)

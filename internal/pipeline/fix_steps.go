@@ -12,17 +12,19 @@ import (
 // runbook: "Runbook for <reason>: <url>".
 const RunbookStepPrefix = "Runbook for "
 
-// FixSteps are the message's steps without the runbook step, which the
-// dashboard shows as its link, redacted like everything it serves.
-func FixSteps(m notification.Message) []incident.FixStep {
+// FixSteps are the steps of m, a message about p, without the runbook
+// step, which the dashboard shows as its link, redacted like
+// everything it serves but for the names of p's objects.
+func FixSteps(m notification.Message, p incident.Incident) []incident.FixStep {
 	var out []incident.FixStep
+	names := objectNames(p)
 	for _, s := range m.Steps {
 		if strings.HasPrefix(s.Text, RunbookStepPrefix) && s.Command == "" {
 			continue
 		}
 		out = append(out, incident.FixStep{
-			Text:    redact.Credentials(s.Text),
-			Command: redact.Credentials(s.Command),
+			Text:    redact.CredentialsKeepingNames(s.Text, names),
+			Command: redact.CredentialsKeepingNames(s.Command, names),
 			Note:    s.Note,
 		})
 	}

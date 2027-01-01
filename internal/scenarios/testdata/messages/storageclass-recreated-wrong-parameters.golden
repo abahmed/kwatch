@@ -1,9 +1,9 @@
 10:11:16 settled
-🟠 Storage class fast-ssd is failing (prod-eu-1) after the 10:10 UTC change. The provisioner says "failed to provision volume with StorageClass "fast-ssd": invalid parameter type". All four failing apps use it. To see the object's state and events, run kubectl describe persistentvolumeclaim pg -n data
+🟠 Storage class fast-ssd is failing (prod-eu-1) after the 10:10 UTC change. The provisioner says "failed to provision volume with StorageClass "fast-ssd": invalid parameter type". All four failing objects have it in common. To see the object's state and events, run kubectl describe persistentvolumeclaim pg -n data
 🟠 Storage class fast-ssd is failing (prod-eu-1) after the 10:10 UTC change.
 | 🟠 Storage class **fast-ssd** is failing (**prod-eu-1**) after the 10:10 UTC change.
 | The provisioner says `failed to provision volume with StorageClass "fast-ssd": invalid parameter type`.
-| All four failing apps use it.
+| All four failing objects have it in common.
 | To see the object's state and events, run
 | ```
 | kubectl describe persistentvolumeclaim pg -n data

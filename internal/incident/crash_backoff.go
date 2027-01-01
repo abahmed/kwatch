@@ -60,26 +60,47 @@ func crashed(e inventory.Entity, now time.Time, hold time.Duration) bool {
 
 // podsOf lists the pods that tell whether p still fails: those of the
 // workloads behind its root, or, for a root without pods of its own,
-// those of the workloads its timeline names. For a node root only the
-// named workloads' pods on that node count: a crash loop elsewhere is
-// not the node's.
+// those of the workloads its timeline names. For a node root only pods
+// on that node count (nodePods): a crash loop elsewhere is not the
+// node's. Nor is a named workload whose failures went their own way:
+// its own incident tells whether it still crashes (failsElsewhere).
 func (m *Manager) podsOf(p *Incident) []inventory.EntityID {
 	var pods []inventory.EntityID
 	for _, owner := range workloadsOf(m.model, workloadFor(m.model,
 		p.Root)) {
-		pods = append(pods, rootcause.OwnedPods(m.model, owner)...)
+		pods = append(pods, m.nodePods(p,
+			rootcause.OwnedPods(m.model, owner))...)
 	}
 	if len(pods) > 0 {
 		return pods
 	}
 	for _, owner := range m.namedWorkloads(p) {
-		for _, pod := range rootcause.OwnedPods(m.model, owner) {
-			if p.Root.Kind != kube.KindNode || m.runsOn(pod, p.Root) {
-				pods = append(pods, pod)
-			}
+		if !m.failsElsewhere(p, owner) {
+			pods = append(pods, m.nodePods(p,
+				rootcause.OwnedPods(m.model, owner))...)
 		}
 	}
 	return pods
+}
+
+// nodePods keeps, for a node root, the pods on that node whose failures
+// no other incident holds; any other root keeps them all. A static pod
+// is owned by its node but is a workload of its own: a crash loop with
+// an incident of its own (a bad flag in its manifest) is not the node's.
+func (m *Manager) nodePods(
+	p *Incident, pods []inventory.EntityID,
+) []inventory.EntityID {
+	if p.Root.Kind != kube.KindNode {
+		return pods
+	}
+	out := pods[:0:0]
+	for _, pod := range pods {
+		if m.runsOn(pod, p.Root) &&
+			!m.failsElsewhere(p, defaultRoot(m.model, pod)) {
+			out = append(out, pod)
+		}
+	}
+	return out
 }
 
 // namedWorkloads are the workloads of the objects p's timeline names,
@@ -103,4 +124,12 @@ func (m *Manager) namedWorkloads(p *Incident) []inventory.EntityID {
 func (m *Manager) runsOn(pod, node inventory.EntityID) bool {
 	return slices.Contains(m.model.Related(pod, inventory.RunsOn,
 		inventory.Outgoing), node)
+}
+
+// failsElsewhere reports a workload whose failures another incident,
+// announced and open, holds as its own.
+func (m *Manager) failsElsewhere(p *Incident, owner inventory.EntityID) bool {
+	q := m.lookup(owner)
+	return q != nil && q.ID != p.ID && wasAnnounced(q) &&
+		hasFailingMember(q)
 }

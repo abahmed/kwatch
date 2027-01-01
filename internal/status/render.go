@@ -21,6 +21,7 @@ func (r Report) Text() string {
 	r.writeControlPlane(&b)
 	r.writeUpgrade(&b)
 	r.writeZones(&b)
+	r.writeReplicas(&b)
 	r.writeGaps(&b)
 	r.writeCauseChecks(&b)
 	r.writeUnexplained(&b)

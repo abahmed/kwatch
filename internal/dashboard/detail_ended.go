@@ -34,6 +34,20 @@ func stoppedTracking(p incident.Incident) bool {
 	return incident.StoppedTracking(incident.Reason(resolveReasonOf(p)))
 }
 
+// endedApart reports a resolved p whose failures left it for causes of
+// their own while they still failed: nothing of it recovered.
+func endedApart(p incident.Incident) bool {
+	return resolveReasonOf(p) == string(incident.ReasonApart)
+}
+
+// closedElsewhere reports a resolved p that closed because other
+// incidents hold its failures, superseded or split: nothing was fixed,
+// so the counts of resolves leave it out, as they leave out a split
+// earlier occurrence (Occurrence.Split).
+func closedElsewhere(p incident.Incident) bool {
+	return p.SupersededBy != "" || endedApart(p)
+}
+
 // stillCrashing reports a stopped-watching resolve that held because a
 // container kept crashing.
 func stillCrashing(p incident.Incident) bool {

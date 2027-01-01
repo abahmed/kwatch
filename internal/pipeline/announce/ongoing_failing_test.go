@@ -135,8 +135,9 @@ func TestStillFailingLateWindowOpensNow(t *testing.T) {
 }
 
 // Only an open, told, unacknowledged notification people heard of more
-// than a day ago, that the scope wants and whose reminders are on, is
-// listed; a page, a fresh or lately reminded one, an acknowledged one,
+// than a day ago, that the scope wants and holds back from nobody now
+// (a silence or maintenance that began later) and whose reminders are
+// on, is listed; a page, a fresh or lately reminded one, an acknowledged one,
 // one never announced or announced out of scope, one told on each
 // return, a page lowered for being unchanged, or one with its daily
 // count of returns is not.
@@ -160,10 +161,12 @@ func TestStillFailingLeavesOutQuietIncidents(t *testing.T) {
 	eased := failingRecord("eased", 9)
 	eased.Marks = incident.Marks{PageEased: "unchanged"}
 	silenced := failingRecord("silenced", 3)
+	held := failingRecord("held", 3)
 	c, _ := foldHarness(page, fresh, acked, unannounced, outOfScope,
-		recurring, reminded, returns, eased, silenced,
+		recurring, reminded, returns, eased, silenced, held,
 		failingRecord("due", 3))
 	c.env.Scope = func(p incident.Incident) bool { return p.ID != "silenced" }
+	c.env.Quiet = func(p incident.Incident) bool { return p.ID == "held" }
 
 	var ids []string
 	for _, item := range c.failingProblems(foldNow.Add(time.Hour)) {

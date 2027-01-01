@@ -2,6 +2,7 @@ package rbac
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -108,6 +109,40 @@ func LicenseChecks(namespace, secret string) []kube.Access {
 	for _, verb := range []string{"get", "update"} {
 		checks = append(checks, kube.Access{Resource: secrets, Verb: verb,
 			Namespace: namespace, Name: secret})
+	}
+	return checks
+}
+
+// ReplicaOrdinals is how many ordinals of the StatefulSet the replica
+// Roles name: pods <set>-0 to <set>-9 and their claims.
+const ReplicaOrdinals = 10
+
+// ReplicaChecks are the permissions of kwatch's replicas in a
+// StatefulSet named set: get on that StatefulSet (the desired count),
+// patch on its pods (the role label) and, with repairs, delete on its
+// pods and on their claims data-<set>-<n>. The Roles grant them by
+// name, so they are checked by name. They are optional: without them
+// the count falls back, and the label and the repairs stop.
+func ReplicaChecks(namespace, set string, repairs bool) []kube.Access {
+	pods := kube.Resource{Name: "pods"}
+	checks := []kube.Access{{Resource: kube.Resource{Group: "apps",
+		Name: "statefulsets"}, Verb: "get", Namespace: namespace,
+		Name: set}}
+	for n := range ReplicaOrdinals {
+		checks = append(checks, kube.Access{Resource: pods, Verb: "patch",
+			Namespace: namespace, Name: set + "-" + strconv.Itoa(n)})
+	}
+	if !repairs {
+		return checks
+	}
+	claims := kube.Resource{Name: "persistentvolumeclaims"}
+	for n := range ReplicaOrdinals {
+		pod := set + "-" + strconv.Itoa(n)
+		checks = append(checks,
+			kube.Access{Resource: pods, Verb: "delete",
+				Namespace: namespace, Name: pod},
+			kube.Access{Resource: claims, Verb: "delete",
+				Namespace: namespace, Name: "data-" + pod})
 	}
 	return checks
 }

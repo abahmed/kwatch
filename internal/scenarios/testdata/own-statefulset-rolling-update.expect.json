@@ -1,0 +1,7 @@
+{
+  "name": "own-statefulset-rolling-update",
+  "description": "kwatch's own StatefulSet rolls to a new revision with every new replica unready until it caught up, then a new standby syncs for three minutes.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "15m0s"
+}

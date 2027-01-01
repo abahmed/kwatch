@@ -131,8 +131,14 @@ func TestRestartPinningIsBounded(t *testing.T) {
 	model := h.engine.deps.Model
 	assert.Len(t, model.Changes(newest, time.Time{}), maxPinnedPerEntity)
 	assert.Empty(t, model.Changes(other, time.Time{}))
-	assert.Empty(t, model.Changes(restartDeploy, time.Time{}),
-		"the oldest change is past the overall cap")
+	for _, c := range pinned {
+		assert.False(t, c.At.Equal(blamed.At),
+			"the oldest change is past the overall cap")
+	}
+	kept := model.Changes(restartDeploy, time.Time{})
+	require.Len(t, kept, 1, "the incident's own cause comes back from "+
+		"its record (heldChanges)")
+	assert.True(t, kept[0].At.Equal(blamed.At))
 }
 
 // Without an open incident a restart pins nothing.

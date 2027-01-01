@@ -58,9 +58,11 @@ var causeNotFoundWords = []string{
 // says no cause outside it exists, so an outside candidate the engine
 // weighed and dropped (incident.Incident.CauseUnclear) does not move
 // the case to the upstream group: dropping it was right. What its own
-// message says is read from the message text.
+// message says is read from the message text. Whether the cause is one
+// a message words as no cause is the composer's own test.
 func (r reported) markSelf(c *scorecard.Case) {
 	c.ClassStated = strings.Contains(r.Note, compose.LikelyCausePrefix)
+	c.SaysNoCause = compose.SaysNoCause(r.Cause)
 	if r.Cause != nil || !c.Correct {
 		return
 	}

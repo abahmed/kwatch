@@ -1,5 +1,7 @@
 package explain
 
+import "github.com/abahmed/kwatch/internal/inventory"
+
 // deferClusterDNS lets the cause behind the cluster DNS servers' failure
 // stand for the outage. The cluster DNS is the cause of the clients that
 // cannot resolve, but only when nothing explains why its servers fail:
@@ -26,21 +28,40 @@ func (v *view) deferClusterDNS(viable []scored) []scored {
 	return viable
 }
 
-// handOverCoverage gives the clients the cluster DNS covers to d and
-// drops the cluster DNS from the candidates.
-func handOverCoverage(viable []scored, dns, d *candidate) []scored {
-	for effect, how := range dns.covers {
+// handOverCoverage gives what giver explains (the clients of the cluster
+// DNS, the callers of a backend) to d and drops giver from the
+// candidates. d explains those failures one step further, through
+// giver: the coverage is derived, as a chain's is, so d keeps its own
+// row, mode and chain, and is stated with what it explains itself.
+func handOverCoverage(viable []scored, giver, d *candidate) []scored {
+	for effect, how := range giver.covers {
 		if _, covered := d.covers[effect]; !covered {
-			d.setCover(effect, how)
+			d.setCover(effect, coverage{derived: true,
+				match: rowMatch{row: chainRow},
+				chain: handedChain(d.id, giver.id, effect, how.chain)})
 		}
 	}
 	out := viable[:0:0]
 	for _, s := range viable {
-		if s.c != dns {
+		if s.c != giver {
 			out = append(out, s)
 		}
 	}
 	return out
+}
+
+// handedChain is the chain from d to effect through giver: giver's own
+// chain to the effect, after d.
+func handedChain(
+	d, giver, effect inventory.EntityID, chain []inventory.EntityID,
+) []inventory.EntityID {
+	if len(chain) == 0 {
+		chain = []inventory.EntityID{giver, effect}
+	}
+	if chain[0] != giver {
+		chain = append([]inventory.EntityID{giver}, chain...)
+	}
+	return append([]inventory.EntityID{d}, chain...)
 }
 
 // coversDNSServer reports a candidate, other than the cluster DNS, that

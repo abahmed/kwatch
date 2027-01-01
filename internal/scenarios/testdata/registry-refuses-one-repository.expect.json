@@ -1,0 +1,11 @@
+{
+  "name": "registry-refuses-one-repository",
+  "description": "Two replicas on a new node are refused one repository with 403 while replicas of two other workloads pull from the same registry on that node.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "registry//registry.corp.example",
+    "node//n3"
+  ]
+}

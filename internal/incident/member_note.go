@@ -3,6 +3,7 @@ package incident
 import (
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/redact"
@@ -52,7 +53,21 @@ func memberNote(s detection.Finding) string {
 // same reason, as one pair. A restart rebuilds the members, and the
 // timeline already has the note of its joining, so it is not written
 // again. An object that failed for another reason, while some other
-// member had this one, is a new member.
+// member had this one, is a new member, and so is one that recovered
+// since the restart (noteRecovered): its return is news.
 func rejoined(p *Incident, s detection.Finding) bool {
-	return p.restored && slices.Contains(p.formerKeys, s.Key())
+	key := s.Key()
+	return p.restored && slices.Contains(p.formerKeys, key) &&
+		!p.leftKeys[key]
+}
+
+// noteRecovered notes on the timeline that member s left p.
+func (p *Incident) noteRecovered(now time.Time, s detection.Finding) {
+	about := s.Entity
+	p.noteAbout(now,
+		RecoveredPrefix+s.Summary+" ("+describe(s.Entity)+")", &about)
+	if p.leftKeys == nil {
+		p.leftKeys = map[detection.Key]bool{}
+	}
+	p.leftKeys[s.Key()] = true
 }

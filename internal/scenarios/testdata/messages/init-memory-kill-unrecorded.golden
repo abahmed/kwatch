@@ -1,10 +1,10 @@
 10:04:15 settled
-🟠 importer in shop (prod-eu-1) has never worked since it was created at 10:03 UTC. Cause: its memory limit is too low for normal use. It hit its 16Mi memory limit within 5 seconds of starting. Two restarts since its pod was created less than a minute ago. Fix: raise the memory limit of container warm in deployment/importer above 16Mi. To read the output of the last crash, run kubectl logs deploy/importer -c warm -n shop --previous
+🟠 importer in shop (prod-eu-1) has never worked since it was created at 10:03 UTC. Cause: its memory limit is too low for normal use. It hit its 16Mi memory limit within 5 seconds of starting. Three restarts since its pod was created less than a minute ago. Fix: raise the memory limit of container warm in deployment/importer above 16Mi. To read the output of the last crash, run kubectl logs deploy/importer -c warm -n shop --previous
 🟠 importer in shop (prod-eu-1) has never worked since it was created at 10:03 UTC. Cause: its memory limit is too low for normal use.
 | 🟠 **importer** in **shop** (**prod-eu-1**) has never worked since it was created at 10:03 UTC.
 | Cause: its memory limit is too low for normal use.
 | It hit its 16Mi memory limit within 5 seconds of starting.
-| Two restarts since its pod was created less than a minute ago.
+| Three restarts since its pod was created less than a minute ago.
 | Fix: raise the memory limit of container warm in deployment/importer above 16Mi.
 | To read the output of the last crash, run
 | ```

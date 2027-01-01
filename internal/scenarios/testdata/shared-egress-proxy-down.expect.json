@@ -11,7 +11,7 @@
     "deployment/service-c/sync",
     "deployment/reports/gen",
     "deployment/reports/mail",
-    "failure-signature//proxyconnect tcp: dial tcp proxy.egress.svc.cluster.local:3128: connect: connect"
+    "failure-signature//proxyconnect tcp: dial tcp proxy.egress.svc.cluster.local:3128: connect: connection refused"
   ],
   "tail": "10m0s"
 }

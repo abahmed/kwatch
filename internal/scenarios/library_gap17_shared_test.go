@@ -156,7 +156,8 @@ func gap17EgressProxyDown() scenario {
 			"deployment/service-c/sync", "deployment/reports/gen",
 			"deployment/reports/mail",
 			"failure-signature//proxyconnect tcp: dial tcp "+
-				"proxy.egress.svc.cluster.local:3128: connect: connect").
+				"proxy.egress.svc.cluster.local:3128: connect: "+
+				"connection refused").
 			tail(10 * time.Minute),
 		build: func(c *cluster) {
 			c.list(c.node("n1", "zone-a"))

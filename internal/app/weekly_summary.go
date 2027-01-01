@@ -99,7 +99,9 @@ func (w *weeklySummary) sendWeek(now, scheduled time.Time) {
 	}
 	incidents := w.incidents()
 	msg, has := w.writer().WeeklySummary(compose.WeeklyInput{
-		Now: now, Since: weeklyKnownSince(w.record.FirstRun, incidents),
+		Now: now, From: weeklyFrom(scheduled, w.cfg, w.record.Handled),
+		To:        scheduled,
+		Since:     weeklyKnownSince(w.record.FirstRun, incidents),
 		Incidents: incidents, Gaps: w.record.Gaps, Channel: channel,
 	})
 	if !has {

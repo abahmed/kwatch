@@ -97,8 +97,15 @@
     return Y(a) === Y(b) && Mo(a) === Mo(b) && D(a) === D(b);
   }
   KW.isToday = function (d) { return sameDay(d, new Date(KW.now())); };
+  /* isYesterday: d is on the calendar day before today in the zone
+     shown, counted in days, not 24 hours: after a night a clock change
+     made 23 or 25 hours long, "now minus a day" is two days back or
+     still today. */
   KW.isYesterday = function (d) {
-    return sameDay(d, new Date(KW.now() - 24 * 3600 * 1000));
+    var n = new Date(KW.now());
+    return sameDay(d, KW.utc ?
+      new Date(Date.UTC(Y(n), Mo(n), D(n) - 1, 12)) :
+      new Date(Y(n), Mo(n), D(n) - 1, 12));
   };
   KW.valid = function (iso) {
     return !!iso && !isNaN(Date.parse(iso)) && Date.parse(iso) > 0;

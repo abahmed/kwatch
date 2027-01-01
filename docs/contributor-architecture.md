@@ -191,9 +191,10 @@ namespace. Issue reproductions are sanitized before they join the suite.
 
 ## Operating model
 
-One replica, `Recreate` strategy, a PVC at `/var/lib/kwatch`. The Lease is a
-lock; [standby replicas](./architecture.md#standby-replicas) (off by
-default) add failover. The state file is fenced by its own epoch
+One StatefulSet, one claim per pod at `/var/lib/kwatch`, one replica by
+default. The Lease holder leads; the other pods are
+[standbys](./architecture.md#one-statefulset-a-leader-and-standbys) that
+copy its state and take over. The state file is fenced by its own epoch
 counter, claimed only by the Lease holder.
 The supervisor starts components when the Lease is held and stops them when
 it is lost. See [production operations](./production-operations.md).

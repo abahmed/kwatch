@@ -112,14 +112,26 @@ func raisedSentences(f caseFacts) []sentence {
 // revisedSentences restate the case under its new cause, led by what
 // the thread now learns: "Cause now known: Node n3 is low on memory."
 // A cause that replaces one already told says "Cause changed:" instead.
+// A revision that explains nothing the thread was told failing has no
+// cause to announce: what was told recovered first, and the lead tells
+// what is left as it is. Nor has one that blames the subject alone with
+// no reason: its own failure is the symptom, not a cause found.
 func revisedSentences(f caseFacts) []sentence {
 	lead := leadSentences(f)
 	label := "Cause now known: "
-	if f.p.Pending.CauseReplaced() {
+	replaced := f.p.Pending.CauseReplaced()
+	if replaced {
 		label = "Cause changed" + changeWords(f) + ": "
 	}
-	if f.possible != nil {
+	switch {
+	case f.possible != nil:
 		// Two causes fit alike: the lead says that none is confirmed.
+		label = ""
+	case !replaced && !explainsTold(f):
+		// The cause found is no cause of what the thread was told.
+		label = ""
+		lead = toldRecoveredLead(f, lead)
+	case !replaced && selfCause(f.p.Cause) && !lead[0].saysWhy:
 		label = ""
 	}
 	lead[0].text = label + lead[0].text
@@ -173,12 +185,13 @@ func flappingSentences(f caseFacts) []sentence {
 // changedSentences read the newest timeline entries: members that
 // joined ("It's spreading to …") or recovered.
 func changedSentences(f caseFacts) []sentence {
-	current := map[inventory.EntityID]detection.Finding{}
+	current := map[inventory.EntityID][]detection.Finding{}
 	for _, s := range failing(f.members) {
-		current[s.Entity] = s
+		current[s.Entity] = append(current[s.Entity], s)
 	}
 	var spread []detection.Finding
 	var ended []inventory.EntityID
+	told := toldFailures(f.p)
 	named := map[inventory.EntityID]bool{}
 	for _, e := range newEvents(f.p) {
 		if e.Entity == nil || e.StillFailing {
@@ -187,18 +200,40 @@ func changedSentences(f caseFacts) []sentence {
 			continue
 		}
 		recovered := strings.HasPrefix(e.Text, incident.RecoveredPrefix)
-		s, active := current[*e.Entity]
+		active := len(current[*e.Entity]) > 0
+		s, news := newsOf(current[*e.Entity], e.Text, told)
 		switch {
 		case recovered && !active && !slices.Contains(ended, *e.Entity):
 			ended = append(ended, *e.Entity)
-		case !recovered && active && !named[s.Entity]:
+		case !recovered && news && !named[s.Entity]:
 			named[s.Entity] = true
 			spread = append(spread, s)
 		}
 	}
 	out := recoveredSentences(f, ended)
-	out = append(out, spreadSentences(f, spread)...)
+	out = append(out, spreadSentences(f, spread, told)...)
 	return limitSentences(arrange(out), maxUpdate)
+}
+
+// newsOf is the failing finding of an object that a new timeline entry
+// brings and the last message did not tell: the object's last finding,
+// else the one the entry states. A failure that came back between two
+// messages is no news.
+func newsOf(
+	all []detection.Finding, text string, told toldState,
+) (detection.Finding, bool) {
+	if len(all) == 0 {
+		return detection.Finding{}, false
+	}
+	if last := all[len(all)-1]; !told.still(last.Entity, last.Summary) {
+		return last, true
+	}
+	for _, s := range all {
+		if saysSummary(text, s.Summary) && !told.still(s.Entity, s.Summary) {
+			return s, true
+		}
+	}
+	return detection.Finding{}, false
 }
 
 // newEvents are the timeline entries the last delivered message did not

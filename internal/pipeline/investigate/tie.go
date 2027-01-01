@@ -196,7 +196,7 @@ func ownLogError(
 		}) {
 		return false
 	}
-	for _, c := range containersOf(s.Model, pods[0]) {
+	for _, c := range containersOf(s.Model, p, pods[0]) {
 		lines := s.Usual.Unusual(c, s.CurrentLogs(ctx, c))
 		line := kube.FirstErrorLine(lines)
 		if line != "" && !s.Usual.Usual(c, line) &&

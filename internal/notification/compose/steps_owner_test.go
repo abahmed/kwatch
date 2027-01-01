@@ -44,11 +44,13 @@ func TestStepsReadAControllersPodThroughTheController(t *testing.T) {
 		root inventory.EntityID
 		want string
 	}{
-		{"deployment", inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
+		{"deployment",
+			inventory.CoreID(kube.KindDeployment, "shop", "service-a"),
 			"kubectl logs deploy/service-a -c app -n shop --previous"},
 		{"daemonset", inventory.CoreID(kube.KindDaemonSet, "shop", "service-a"),
 			"kubectl logs ds/service-a -c app -n shop --previous"},
-		{"replicaset", inventory.CoreID(kube.KindReplicaSet, "shop", "service-a"),
+		{"replicaset",
+			inventory.CoreID(kube.KindReplicaSet, "shop", "service-a"),
 			"kubectl logs rs/service-a -c app -n shop --previous"},
 		{"job", inventory.CoreID(kube.KindJob, "shop", "service-a"),
 			"kubectl logs job/service-a -c app -n shop --previous"},
@@ -72,7 +74,8 @@ func TestPickPodStepNamesTheControllerRef(t *testing.T) {
 
 	assert.Equal(t, []notification.Step{{
 		Text: "kubectl reads only one of service-a's pods; to read another, " +
-			"find it in this list and use its name in place of deploy/service-a",
+			"find it in this list and use its name in place of " +
+			"deploy/service-a",
 		Command: pickServiceA,
 		Note:    true,
 	}}, steps)
@@ -112,7 +115,7 @@ func TestPodRefPicksTheLongestMatchingController(t *testing.T) {
 	}, inventory.CoreID(kube.KindContainer, "shop", "service-a-api-7d9f-a/app"))
 
 	assert.Equal(t, "deploy/service-a-api -c app", ref.logs())
-	assert.Equal(t, "pods service-a-api-", ref.describe())
+	assert.Equal(t, "pod service-a-api-7d9f-a", ref.describe())
 
 	other := podRefOf([]inventory.EntityID{
 		inventory.CoreID(kube.KindDeployment, "service-i", "service-a"),
@@ -120,7 +123,9 @@ func TestPodRefPicksTheLongestMatchingController(t *testing.T) {
 	assert.Equal(t, "service-a-7d9f-a -c app", other.logs())
 }
 
-func TestStepsDescribeEveryPodOfTheController(t *testing.T) {
+// A pod is described by its own name: a prefix also matches a sibling
+// named like the controller and reads as a cut name.
+func TestStepsDescribeTheFailingPodByName(t *testing.T) {
 	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	for _, c := range []struct {
 		name    string
@@ -129,10 +134,10 @@ func TestStepsDescribeEveryPodOfTheController(t *testing.T) {
 	}{
 		{"never started", detection.Finding{
 			Reason: reasons.CreateConfigError},
-			[]string{"kubectl describe pods service-a- -n shop"}},
+			[]string{"kubectl describe pod service-a-7d9f-a -n shop"}},
 		{"never restarted", detection.Finding{
 			Reason: reasons.ReadinessProbeFailed},
-			[]string{"kubectl describe pods service-a- -n shop",
+			[]string{"kubectl describe pod service-a-7d9f-a -n shop",
 				"kubectl logs deploy/service-a -c app -n shop", pickServiceA,
 				"kubectl describe deploy/service-a -n shop"}},
 		{"liveness kill", detection.Finding{
@@ -143,12 +148,14 @@ func TestStepsDescribeEveryPodOfTheController(t *testing.T) {
 				pickServiceA, "kubectl describe deploy/service-a -n shop"}},
 		{"init container", detection.Finding{
 			Reason: reasons.InitContainerWaiting},
-			[]string{"kubectl logs deploy/service-a -c app -n shop", pickServiceA}},
+			[]string{"kubectl logs deploy/service-a -c app -n shop",
+				pickServiceA}},
 		{"evicted", detection.Finding{Reason: reasons.Evicted},
-			[]string{"kubectl describe pods service-a- -n shop"}},
+			[]string{"kubectl describe pod service-a-7d9f-a -n shop"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Equal(t, c.want, ownedSteps(serviceA, "service-a-7d9f-a", c.finding))
+			assert.Equal(t, c.want,
+				ownedSteps(serviceA, "service-a-7d9f-a", c.finding))
 		})
 	}
 }
@@ -187,14 +194,13 @@ func TestStepsFindTheControllerInTheImpact(t *testing.T) {
 func TestNewPodCommandsMapToThePodStateCheck(t *testing.T) {
 	assert.Equal(t, incident.CheckPodState, stepCheck(pickServiceA))
 	assert.Equal(t, incident.CheckPodState,
-		stepCheck("kubectl describe pods service-a- -n shop"))
+		stepCheck("kubectl describe pod service-a-7d9f-a -n shop"))
 	assert.Equal(t, incident.CheckUsage,
 		stepCheck("kubectl top pod -n shop --containers"))
 }
 
-// A pending pod is read through its controller too: a new pod with a
-// new name may take its place.
-func TestStepsDescribeAPendingPodWithTheControllersPods(t *testing.T) {
+// A pending pod of a controller is described by its own name.
+func TestStepsDescribeAPendingPodByName(t *testing.T) {
 	serviceA := inventory.CoreID(kube.KindDeployment, "shop", "service-a")
 	pod := inventory.CoreID(kube.KindPod, "shop", "service-a-7d9f-a")
 
@@ -202,7 +208,7 @@ func TestStepsDescribeAPendingPodWithTheControllersPods(t *testing.T) {
 		[]detection.Finding{{Entity: pod, Reason: "Unschedulable"}})
 
 	assert.Equal(t, []notification.Step{{
-		Text:    "See the pods' state and events",
-		Command: "kubectl describe pods service-a- -n shop",
+		Text:    "See the pod's state and events",
+		Command: "kubectl describe pod service-a-7d9f-a -n shop",
 	}}, steps)
 }

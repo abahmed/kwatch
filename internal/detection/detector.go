@@ -204,7 +204,7 @@ func (r *Registry) Evaluate(
 	var unsynced []inventory.Kind
 	var unsureReasons []string
 	var misses int
-	scope := r.onsets.begin(id)
+	scope := r.onsets.begin(id, entity.FirstSeen)
 	var unsure []string
 	done := false
 	defer func() { r.onsets.finish(id, scope, unsure, done) }()
@@ -227,6 +227,7 @@ func (r *Registry) Evaluate(
 	unsure = append(slices.Clone(panicked), run.unsynced...)
 	done = true
 	out = append(out, withoutReportedModes(fallback, out)...)
+	keepStarts(ctx, out)
 	if len(panicked) > 0 {
 		ctx.RecheckAfter(incompleteRecheck)
 	}

@@ -15,11 +15,16 @@ import (
 // and not from the engine's own sentence ("deployment x explains 4
 // failures"): the release or change it started after, else the object
 // that is the common cause of the failing ones. A cause the evidence
-// proves (provenCause) comes first, as the title says it, and the
-// timing follows it.
+// proves (provenCause), or a dependency its log names
+// (dependencyCause), comes first, as the title says it, and the timing
+// follows it.
 func causeSentence(d *IncidentDetail, p incident.Incident) string {
 	timing := startedSentence(d, p)
-	if proven := provenCause(p); proven != "" {
+	proven := provenCause(p)
+	if proven == "" {
+		proven = dependencyCause(p)
+	}
+	if proven != "" {
 		return strings.TrimSpace(proven + " " + sentence(timing))
 	}
 	if timing != "" {
@@ -29,10 +34,12 @@ func causeSentence(d *IncidentDetail, p incident.Incident) string {
 }
 
 // startedSentence is the release or change the incident started
-// after, "" without one.
+// after, "" without one. A release too old for the onset to count
+// (incident.ChangeTooOld) is not what it started after.
 func startedSentence(d *IncidentDetail, p incident.Incident) string {
 	onset := p.Onset()
-	if r := d.Release; r != nil && !r.At.IsZero() {
+	if r := d.Release; r != nil && !r.At.IsZero() &&
+		!incident.ChangeTooOld(inventory.Kind(r.Kind), r.At, onset) {
 		return startedAfter(onset, r.At, "the release") +
 			releaseWhat(r.Record)
 	}
@@ -55,8 +62,14 @@ func ownCreation(p incident.Incident, c inventory.Change) bool {
 // commonCause names the object that fails the others with it. A root
 // that is the incident's own workload is not named as its own cause:
 // its own reason is said instead, and a scheduling constraint is
-// worded, not quoted.
+// worded, not quoted. A cause whose failures moved to another root is
+// that root.
 func commonCause(d *IncidentDetail, p incident.Incident) string {
+	if by := p.ExplainedElsewhere(); by != "" {
+		// Its failures left for the root that explains them: neither
+		// "no outside cause" nor the cause they left is true now.
+		return "Its failures are now explained by " + by + "."
+	}
 	root := p.Cause.Root
 	if root.Name == "" {
 		root = p.Root

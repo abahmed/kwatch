@@ -111,6 +111,56 @@ entries:
     lifecycle: reload
     status: covered
     test: TestScenarioConfigurationReload
+  - id: lifecycle.replica-single
+    family: lifecycle
+    lifecycle: replica
+    status: covered
+    test: TestScenarioReplicaSingle
+  - id: lifecycle.replica-failover
+    family: lifecycle
+    lifecycle: failover
+    status: covered
+    test: TestScenarioReplicaFailover
+  - id: lifecycle.replica-rolling-handover
+    family: lifecycle
+    lifecycle: rollout
+    status: covered
+    test: TestScenarioReplicaRollingHandover
+  - id: lifecycle.replica-scale
+    family: lifecycle
+    lifecycle: scale
+    status: covered
+    test: TestScenarioReplicaScale
+  - id: lifecycle.replica-cordoned-disk-kept
+    family: lifecycle
+    lifecycle: repair
+    status: covered
+    test: TestScenarioReplicaCordonedDiskKept
+  - id: lifecycle.replica-node-loss-force-delete
+    family: lifecycle
+    lifecycle: repair
+    status: covered
+    test: TestScenarioReplicaNodeLoss
+  - id: lifecycle.replica-role-label
+    family: lifecycle
+    lifecycle: label
+    status: covered
+    test: TestScenarioReplicaFailover
+  - id: lifecycle.migration-v2-single
+    family: lifecycle
+    lifecycle: migration
+    status: covered
+    test: TestScenarioMigrationFromV2Single
+  - id: lifecycle.migration-v2-standby
+    family: lifecycle
+    lifecycle: migration
+    status: covered
+    test: TestScenarioMigrationFromV2Standby
+  - id: lifecycle.apply-keeps-replicas
+    family: lifecycle
+    lifecycle: upgrade
+    status: covered
+    test: TestScenarioApplyKeepsReplicas
   - id: workload.deployment-rollout
     family: workload
     lifecycle: rollout

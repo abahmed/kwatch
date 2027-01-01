@@ -31,7 +31,7 @@ trap cleanup EXIT
 
 fail() {
 	echo "FAIL: $*" >&2
-	kubectl --namespace "$namespace" logs "deployment/$release" \
+	kubectl --namespace "$namespace" logs "statefulset/$release" \
 		--tail=80 >&2 || true
 	cat "$work/forward.log" >&2 2>/dev/null || true
 	exit 1
@@ -46,10 +46,10 @@ chart_values=(
 )
 
 rollout() {
-	kubectl --namespace "$namespace" set env "deployment/$release" \
+	kubectl --namespace "$namespace" set env "statefulset/$release" \
 		KWATCH_EDITION_OVERRIDE=pro >/dev/null
 	kubectl --namespace "$namespace" rollout status \
-		"deployment/$release" --timeout=240s
+		"statefulset/$release" --timeout=240s
 }
 
 start_forward() {
@@ -172,11 +172,11 @@ start_forward
 	fail "a trusted proxy that says https must be believed"
 
 echo "Without a license the pod is up, not ready, and has no dashboard"
-kubectl --namespace "$namespace" set env "deployment/$release" \
+kubectl --namespace "$namespace" set env "statefulset/$release" \
 	KWATCH_EDITION_OVERRIDE- >/dev/null
 unlicensed=""
 for _ in $(seq 1 60); do
-	if kubectl --namespace "$namespace" logs "deployment/$release" \
+	if kubectl --namespace "$namespace" logs "statefulset/$release" \
 		--tail=200 2>/dev/null | grep -q "not ready: no license key"; then
 		unlicensed=yes
 		break
@@ -184,9 +184,9 @@ for _ in $(seq 1 60); do
 	sleep 3
 done
 [ "$unlicensed" = yes ] || fail "the log does not say that the key is missing"
-[ "$(kubectl --namespace "$namespace" get deployment "$release" \
-	-o jsonpath='{.status.readyReplicas}')" = "" ] ||
-	fail "a kwatch without a license must not be ready"
+ready=$(kubectl --namespace "$namespace" get statefulset "$release" \
+	-o jsonpath='{.status.readyReplicas}')
+[ "${ready:-0}" = 0 ] || fail "a kwatch without a license must not be ready"
 pod=$(kubectl --namespace "$namespace" get pods \
 	-l "app.kubernetes.io/instance=$release" \
 	--field-selector=status.phase=Running \

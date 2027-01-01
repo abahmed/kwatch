@@ -1,0 +1,13 @@
+10:31:15 settled
+🟠 app-a in shop (prod-eu-1) keeps crashing, likely because it cannot connect to MySQL (from its log: "com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure"). It fails with "com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure". Every error mentions it. Its last run lasted ten seconds; two restarts since its pod was created about two hours ago. Check the MySQL address in app-a's configuration and that it is reachable from shop.
+Proof: both replicas fail, on 2 nodes.
+🟠 app-a in shop (prod-eu-1) keeps crashing, likely because it cannot connect to MySQL (from its log: "com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure").
+| 🟠 **app-a** in **shop** (**prod-eu-1**) keeps crashing, likely because it cannot connect to MySQL (from its log: `com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure`).
+| It fails with
+| ```
+| com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure
+| ```
+| Every error mentions it.
+| Its last run lasted ten seconds; two restarts since its pod was created about two hours ago.
+| Check the MySQL address in **app-a**'s configuration and that it is reachable from **shop**.
+| *Proof: both replicas fail, on 2 nodes.*

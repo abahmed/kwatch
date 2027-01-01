@@ -118,15 +118,15 @@ func paged(p incident.Incident, opened time.Time) bool {
 }
 
 // resolves are the times p resolved: its earlier occurrences and p
-// itself when it is resolved and was not superseded.
+// itself when it is resolved, neither superseded nor split.
 func resolves(p incident.Incident) []time.Time {
 	var out []time.Time
 	for _, o := range p.History {
-		if !o.Resolved.IsZero() {
+		if !o.Resolved.IsZero() && !o.Split {
 			out = append(out, o.Resolved)
 		}
 	}
-	if p.State == incident.Resolved && p.SupersededBy == "" &&
+	if p.State == incident.Resolved && !closedElsewhere(p) &&
 		!p.Resolved.IsZero() {
 		out = append(out, p.Resolved)
 	}

@@ -296,10 +296,10 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `healthCheck.metricsToken` | Bearer token `/metrics` requires (`Authorization: Bearer <token>`); use a `${file:/path}` reference or `KWATCH_METRICS_TOKEN`. Empty leaves `/metrics` open. `/healthz`, `/readyz` and `/health` stay open. `/health` shows a short reason code per degraded component, never error text or object names |
 | `state.retention.incidents` | How long a resolved incident is kept (default `168h`, range `1h` to `2160h`). Restart to change; not available in `KwatchConfig` |
 | `state.retention.changes` | How long change records are kept (default `168h`, range `24h` to `720h`) |
-| `state.retention.evidence` | How long log excerpts and termination messages are kept (default `720h`, range `1h` to `2160h`) |
+| `state.retention.evidence` | No longer used: an incident's log excerpts and termination messages are part of its record and stay as long as the incident (`state.retention.incidents`). Still accepted and checked (`1h` to `2160h`) so older configs load |
 | `state.retention.recording` | How long the flight recording is kept (default `48h`, range `1h` to `336h`) |
 | `state.encryption.enabled` | Encrypt the state file at rest (default `false`). Values are sealed with AES-256-GCM; the key is generated into the Secret `kwatch-state-key` in the kwatch namespace, never on the state volume. Enabling encrypts the existing file during the next compaction pass (within minutes); disabling writes it back plain and needs the key still in the Secret. If the Secret cannot be used, or the key is missing or wrong for an encrypted file, kwatch stops with a clear error and `/health` reports the state store as failed; it never falls back to plaintext. Restart to change |
-| `state.maxSizeMiB` | Size the state file is kept under (default `512`, range `256` to `16384`); the file may reach a quarter more before a rewrite, which needs the same space again |
+| `state.maxSizeMiB` | Size the state file is kept under (default `512`, range `256` to `16384`). The timeline, change and flight recording caps follow it in proportion: `1024` keeps twice their default bytes. The file may reach a quarter more before a rewrite, which needs the same space again, so keep it at or under a quarter of the volume (`1024` needs `4Gi`) |
 
 **Endpoints:**
 - `GET /healthz` — ✅ Liveness
@@ -317,9 +317,15 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
   anyone who can reach the health port, so keep that port cluster-internal
   (the chart's NetworkPolicy admits it from any source by default, so narrow
   it with a policy of your own) and read it through
-  `kubectl port-forward deploy/kwatch 8060:8060`.
-- `GET /availabilityz` — ✅ Deployment availability. A state lock holder,
-  or a Pod still waiting for the state lock, can pass the rolling-update probe.
+  `kubectl -n kwatch port-forward statefulset/kwatch 8060:8060`. With
+  standbys, forward to the leading pod instead (`pod/<name>`; see
+  `kubectl -n kwatch get pods -L kwatch.dev/role`): only the leader shows
+  the replicas.
+- `GET /availabilityz` — ✅ The readiness probe of the StatefulSet's pods.
+  The leader passes once it holds the state lock; a standby only while its
+  copy is caught up with the leader (in sync within the last 30 seconds),
+  and answers `catching up: N changes behind` otherwise. A pod that runs
+  without standbys and still waits for the state lock passes too.
 - `GET /health` — JSON containing overall status, state lock status, component
   states, and bounded degradation reasons.
 - `GET /metrics` — 📊 Prometheus-format metrics . It does not require Prometheus to be installed. Every series has a production writer; labels are a fixed, bounded set.
@@ -344,6 +350,8 @@ Endpoints kwatch serves so you can see it's alive and grab Prometheus metrics. T
 | `kwatch_delivery_queue_depth` | gauge | `provider` = configured provider name | Jobs waiting in that provider's delivery queue |
 | `kwatch_delivery_outbox_depth` | gauge | none | Persisted delivery jobs not yet delivered or given up |
 | `kwatch_standbys_synced` | gauge | none | Standby replicas that have the whole state; 0 on a standby |
+| `kwatch_replicas_expected` | gauge | none | Standby replicas that should run beside the leader: its StatefulSet's replica count less one; 0 on a standby |
+| `kwatch_replica_repairs_total` | counter | `action` = `disk_replaced`, `pod_force_deleted` | Stuck standbys the leader repaired: a claim and pod deleted so the StatefulSet makes both again, or a pod stuck stopping on a failed node deleted at once |
 | `kwatch_delivery_unconfirmed_total` | counter | none | Notifications sent before a connected standby confirmed them |
 | `kwatch_delivery_deferred_total` | counter | none | Jobs left in the outbox at shutdown for the next session |
 | `kwatch_tracker_untracked_total` | counter | none | Issue creates whose response did not name the new issue, so the issue cannot be closed on resolve |
@@ -524,7 +532,11 @@ reported as `component_failed`.
 | `persistence_restore_failed` | Saved state could not be read back, for example the delivery outbox |
 | `persistence_write_failed` | Saved state could not be written; reported by the `usage-history` component (the container usage history) and the delivery outbox |
 | `trail_restore_failed` | The saved send trail ("Who was told") could not be read back; reported by the `delivery-outbox` component |
-| `standby_missing` | Standby replicas are configured and none has a full copy of the state; reported by the `standby` component |
+| `standby_missing` | Standbys should run (two or more replicas) and none has had a full copy of the state for a minute; reported by the `standby` component. Never with one replica |
+| `replica_ca_unavailable` | The replica CA Secret `kwatch-replica-ca` could not be read or written while no standby should run, so the pod runs alone without serving its state; reported by the `standby` component |
+| `role_label_forbidden` | The API refused a write of the `kwatch.dev/role` label (the grant is missing, or the pod is above ordinal 9); reported by the `replica_role_label` component. Roles are not affected |
+| `role_label_removed` | A `kwatch.dev/role` label the leader wrote is gone from the same pod, so something in the cluster strips it; reported by the `replica_role_label` component |
+| `replica_repair_forbidden` | The API refused a repair of a stuck standby (deleting its pod or claim); reported by the `replica_repair` component |
 | `storage_reset` | The state file had another schema version with no migration, failed its migration or was unreadable, and was set aside as `state.db.corrupt` and recreated |
 | `storage_over_cap` | Data that is never evicted keeps the state store over its size cap |
 | `provider_unavailable` | The `provider-<name>` component could not reach its provider (transient failures; the job stays queued) |
@@ -578,6 +590,13 @@ In both modes:
   the wildcard already allows, which is harmless).
 - `get` on `pods` is granted only in kwatch's own namespace, to explain why
   the previous kwatch Pod restarted.
+- The replica grants name their objects, in kwatch's own namespace: `get`
+  on its own StatefulSet and `patch` on its pods `<name>-0` to `<name>-9`
+  (the `kwatch.dev/role` label), `delete` on those pods and their claims
+  `data-<name>-0` to `data-<name>-9` (the repairs of a stuck standby), and
+  `get` and `update` on the Secret `kwatch-replica-ca`. See "What kwatch
+  changes in its own namespace" in production-operations.md for what they
+  do and how to turn them off.
 - `get` and `update` on Leases are limited by name to kwatch's own state lock
   Lease; `create` is granted on Leases in kwatch's namespace because RBAC
   cannot limit it by name.
@@ -668,8 +687,8 @@ listener, never on the health port. Everything about reaching it from outside
 | `dashboard.auth.oidc.*` | off | OpenID Connect sign-in with Authorization Code and PKCE: `enabled`, `name` (the button), `issuer`, `clientID`, `clientSecret` (a `${file:/path}` reference), `redirectURL` (ends in `/auth/oidc/callback`), `scopes`, `emailClaim`, `nameClaim`, `groupsClaim`, `hostedDomain` (Google: the token's `hd` claim must be this Workspace domain). An `email_verified` of `false` (also the text `"false"`) is refused. Pro |
 | `dashboard.auth.proxy.*` | off | Take the user from a trusted authenticating proxy (needs `dashboard.trustedProxies`): `enabled`, `mode` (`assertion` or `header`), `header`, `jwksURL` or `keyURL`, `issuer`, `audience`, `signer`, claim names, `nameHeader`, `groupsHeader`, `secretHeader` and `secret` (a shared secret the proxy sends; `${file:/path}`). Header mode needs every `dashboard.trustedProxies` entry to be a single address (`/32`, `/128`); a header with more than one value is refused; with `keyURL` (AWS ALB) `audience` (the client ID) is required. Pro |
 | `investigation.logs` | `true` | Reads container logs as evidence (redacted, bounded). `false` reads no log at all, and the dashboard shows the log section as turned off |
-| `investigation.sampleLogs` | `true` | Samples a bounded slice of the log (the last 2 minutes, one pod per workload, at most 6 reads per 30 seconds) of Running and Ready pods and reports a burst of errors new against the workload's own earlier windows (`LogErrorBurst`: at least 20 error lines in the window, at least 5 times the earlier rate per window with that rate counted as at least 8, so a quiet service needs 40 lines, and at least 10 minutes of earlier windows). A window judged a burst is left out of the baseline of the windows after it, so an error storm that goes on stays a burst instead of raising its own bar; once the quiet windows of the last hour cover less than 10 minutes, the storm's rate is the workload's new normal and every window counts again. Only error-level lines count: a line that states a level (`level=`, JSON `level`/`severity`, klog `I`/`W`/`E`/`F`, or `INFO`/`DEBUG`/`ERROR` tokens) must be error, fatal, panic or critical, and a line with no level counts when it looks like an error, ignoring empty fields such as `error=null`. You can mute just this finding with `reasons: ["!LogErrorBurst"]` or a silence instead of turning sampling off. The same samples report, as a low finding listed in the daily summary (`LogServiceMissing`), a workload whose log keeps failing to resolve a name shaped like a Service of the cluster (`name`, `name.namespace`, `name.namespace.svc…`) when no such Service exists in a namespace that does: the name must show in at least 3 sampled windows spread over at least 20 minutes, it clears when the Service appears or the lookups stop for 30 minutes, and a similar existing Service name is given as a hint. The samples also report, as `LogCallsFailing`, a workload whose log starts reporting calls that time out or are refused (`dial tcp … i/o timeout`, `connection refused`) while every pod stays Ready: the newest window and the one before it must show it, over at least 2 minutes, after at least 3 windows that did not, so a service that always logs such errors stays quiet. When a NetworkPolicy blocks that call, or was created lately and selects the workload's pods, the policy is named as the cause. It never pages and reads no more logs. Reads nothing when `investigation.logs` is `false`. A refused log read pauses it quietly for 5 minutes |
-| `redact.entropy` | `true` | Redacts tokens that look random, such as keys in formats no pattern knows, always. `KWATCH_REDACT_ENTROPY=false` turns it off |
+| `investigation.sampleLogs` | `true` | Samples a bounded slice of the log (the last 2 minutes, one pod per workload, 6 reads per 30 seconds and one more for every 8 workloads past 48, up to 40) of Running and Ready pods and reports a burst of errors new against the workload's own earlier windows (`LogErrorBurst`: at least 20 error lines in the window, at least 5 times the earlier rate per window with that rate counted as at least 8, so a quiet service needs 40 lines, and at least 10 minutes of earlier windows). A window judged a burst is left out of the baseline of the windows after it, so an error storm that goes on stays a burst instead of raising its own bar; once the quiet windows of the last hour cover less than 10 minutes, the storm's rate is the workload's new normal and every window counts again. In a large cluster, where a workload's turn comes round less often, its last 5 quiet windows are kept however old. The windows of a workload with a burst or a failing call are kept in the state file, so after a restart a storm that goes on stays a burst and a failing call keeps its start. Only error-level lines count: a line that states a level (`level=`, JSON `level`/`severity`, klog `I`/`W`/`E`/`F`, or `INFO`/`DEBUG`/`ERROR` tokens) must be error, fatal, panic or critical, and a line with no level counts when it looks like an error, ignoring empty fields such as `error=null`. You can mute just this finding with `reasons: ["!LogErrorBurst"]` or a silence instead of turning sampling off. The same samples report, as a low finding listed in the daily summary (`LogServiceMissing`), a workload whose log keeps failing to resolve a name shaped like a Service of the cluster (`name`, `name.namespace`, `name.namespace.svc…`) when no such Service exists in a namespace that does: the name must show in at least 3 sampled windows spread over at least 20 minutes, it clears when the Service appears or the lookups stop for 30 minutes, and a similar existing Service name is given as a hint. The samples also report, as `LogCallsFailing`, a workload whose log starts reporting calls that time out or are refused (`dial tcp … i/o timeout`, `connection refused`) while every pod stays Ready: the newest window and the one before it must show the same call (the same line or address), over at least 2 minutes, after at least 3 windows that did not, so a service that always logs such errors stays quiet. When a NetworkPolicy blocks that call, or was created lately and selects the workload's pods, the policy is named as the cause. It never pages and reads no more logs. Reads nothing when `investigation.logs` is `false`. A refused log read pauses it quietly for 5 minutes |
+| `redact.entropy` | `true` | Redacts tokens that look random, such as keys in formats no pattern knows, always. The names of the objects an issue is about (a generated name such as `csi-` and a hash can look random) stay readable in kwatch's own titles, causes, steps and account of it, never in log lines or evidence. `KWATCH_REDACT_ENTROPY=false` turns it off |
 | `redact.allow` | `[]` | Patterns (matched against a whole token) whose tokens the entropy rule keeps; they never override a key or format rule |
 | `redact.extraPatterns` | `[]` | Your own patterns as `name` and `pattern` pairs (at most 20, 200 characters each); every match is redacted and group 1 stays visible. A bad pattern stops startup |
 
@@ -768,7 +787,10 @@ kwatch reads these variables. The chart and `deploy/deploy.yaml` set the ones
 they need; set the others yourself when you run the binary another way.
 Booleans accept `true`/`false`, `1`/`0`, `on`/`off` and `yes`/`no` in any
 letter case; an empty value counts as unset, and any other text fails startup
-(except `SKIP_UPGRADE_CHECK`, where it is logged and ignored).
+(except `SKIP_UPGRADE_CHECK`, where it is logged and ignored). The
+`KWATCH_REPLICA_*` switches take the same words, and their durations are
+Go durations such as `10m`; for these, any other value is logged and the
+default kept.
 
 | Variable | What it does |
 |:---|---|
@@ -787,7 +809,7 @@ letter case; an empty value counts as unset, and any other text fails startup
 | `KWATCH_DASHBOARD_OIDC_CLIENT_SECRET`, `KWATCH_DASHBOARD_PROXY_SECRET` | Override `dashboard.auth.oidc.clientSecret` and `dashboard.auth.proxy.secret` when set |
 | `KWATCH_DASHBOARD_TOKEN` | The dashboard bearer token (API requests); the chart fills it from a Secret |
 | `KWATCH_DASHBOARD_PASSWORD` | The dashboard sign-in password; the chart fills it from a Secret |
-| `KWATCH_DEPLOYMENT_NAME` | The name of kwatch's own Deployment (default `kwatch`); the dashboard Service is `<name>-dashboard`, which is how kwatch finds the Ingress or HTTPRoute that exposes it. The chart sets it |
+| `KWATCH_DEPLOYMENT_NAME` | The name of kwatch's own StatefulSet (default `kwatch`); the dashboard Service is `<name>-dashboard`, which is how kwatch finds the Ingress or HTTPRoute that exposes it. The chart sets it |
 | `KWATCH_LICENSE_KEY` | The kwatch license key. Wins over `license.key`; the chart fills it from a Secret |
 | `SKIP_UPGRADE_CHECK` | A true value turns the update check off, like `upgrader.disableUpdateCheck` |
 | `KWATCH_DATA_DIR` | Directory of the state file (default `/var/lib/kwatch`) |
@@ -798,6 +820,15 @@ letter case; an empty value counts as unset, and any other text fails startup
 | `POD_NAME` | The Pod's name, used as the state lock identity (falls back to the host name) and to explain the previous Pod's restart |
 | `POD_NAMESPACE` | The namespace kwatch runs in: its Lease, `KwatchConfig` and own-namespace reads (falls back to `kwatch`) |
 | `POD_UID`, `NODE_NAME` | Recorded in the runtime session, to tell a drained or lost node, an eviction or a rollout from a plain restart or a crash (see "Restart reasons" in production-operations.md) |
+| `POD_IP` | The pod's address (`status.podIP`). Set, it puts the pod in replica mode: it serves its state as the leader or copies it as a standby. The chart and the manifests always set it |
+| `KWATCH_POD_INDEX` | The pod's ordinal in its StatefulSet, from the `apps.kubernetes.io/pod-index` label (Kubernetes 1.28 and newer). Empty before that: kwatch reads the ordinal from the pod name |
+| `KWATCH_POD_REVISION` | The pod's `controller-revision-hash` label. During a rolling update a standby still on an older revision leaves a free Lease for 15 seconds to one on the newest |
+| `KWATCH_REPLICA_PORT` | Port the pods copy the state over, with mutual TLS (default `8063`) |
+| `KWATCH_STOP_WAIT_SECONDS` | How long a stopping leader may stay until a standby has its state, in seconds (the chart sets it from `replica.handoverSeconds`, 90; unset is 0). The grace period must hold it on top of the normal stop |
+| `KWATCH_REPLICA_ROLE_LABEL` | `false` stops the `kwatch.dev/role` label on kwatch's pods (default `true`) |
+| `KWATCH_REPLICA_DISK_REPLACE`, `KWATCH_REPLICA_DISK_REPLACE_AFTER` | Whether the leader replaces the claim of a standby stuck on a volume it cannot attach (default `true`), and after how long (default `10m`, at least `1m`) |
+| `KWATCH_REPLICA_FORCE_DELETE`, `KWATCH_REPLICA_FORCE_DELETE_AFTER` | Whether the leader force-deletes a standby stuck terminating on a node that is not ready (default `false`), and after how long (default `5m`, at least `1m`) |
+| `KWATCH_STANDBYS`, `KWATCH_STANDBY` | Settings of the v2.0 manifests, still read. `KWATCH_STANDBYS` is the standby count kwatch uses when it cannot read its StatefulSet. `KWATCH_STANDBY` marks a v2.0 pod: `false` the first pod, `true` a standby. A pod with `KWATCH_STANDBY` set runs no role label and no repairs |
 
 ## 🔑 License
 
@@ -1235,13 +1266,16 @@ disclosed, not merely moved.
 The shipped manifests and chart run kwatch as a non-root user with a read-only
 root filesystem, disabled privilege escalation, all Linux capabilities dropped,
 and the `RuntimeDefault` seccomp profile. The namespace manifest also requests
-the Kubernetes `restricted` Pod Security profile. State is written to a PVC mounted at `/var/lib/kwatch`; kwatch runs as a single
-replica and its Lease is only a lock. The ClusterRole remains read-only.
+the Kubernetes `restricted` Pod Security profile. State is written to a claim per pod mounted at `/var/lib/kwatch`; kwatch runs as one
+StatefulSet whose Lease holder leads. The ClusterRole remains read-only; the
+only writes are in kwatch's own namespace, by name (see "Security and data
+sent out" in production-operations.md).
 
 Keep the Secret protected with least-privilege RBAC, enable encryption at rest
 for Secrets in the API server/etcd, and rotate provider credentials if access
-is suspected. Rotating an external Secret should be followed by a deployment
-rollout restart so the mounted files are refreshed.
+is suspected. Rotating an external Secret should be followed by a rollout
+restart of kwatch (`kubectl -n kwatch rollout restart statefulset/kwatch`) so
+the mounted files are refreshed.
 
 The last two controls are cluster-operator responsibilities, not application
 settings. For a self-managed control plane, configure an

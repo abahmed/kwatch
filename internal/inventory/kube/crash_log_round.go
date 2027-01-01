@@ -238,8 +238,9 @@ func (r *CrashLogRound) taken(
 	}
 	r.read[id] = run
 	r.cfg.Keep.keep(id, !run.current, r.cfg.Now(), lines)
+	e, _ := r.cfg.Model.Entity(id)
 	return []inventory.Observation{CrashLogObservation(id, r.cfg.Now(),
-		r.cfg.Usual.Unusual(id, lines))}
+		QuotableLines(e, r.cfg.Usual.Unusual(id, lines)))}
 }
 
 // previous reads a run's log: the current run's tail for a run that

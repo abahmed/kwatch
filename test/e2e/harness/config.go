@@ -20,6 +20,19 @@ type Config struct {
 	Artifacts         string
 	KwatchImage       string
 	ScenarioTimeout   time.Duration
+	// Manifest is the candidate deploy/deploy.yaml with its image
+	// rewritten, and LegacyPatch the candidate's
+	// deploy/legacy-deployment-patch.yaml. The scenarios that apply them
+	// skip when they are empty.
+	Manifest    string
+	LegacyPatch string
+	// PreviousImage and PreviousManifests are the v2.0 release the
+	// migration scenarios start from: a licensetest build of it and a
+	// directory with the deploy.yaml, standby.yaml and standby-patch.yaml
+	// of its tag (this release removed the standby files), whose images
+	// already name PreviousImage.
+	PreviousImage     string
+	PreviousManifests string
 }
 
 // allowAnyContextEnv opts in to running against a cluster whose kubectl
@@ -94,9 +107,13 @@ func configFromEnv() Config {
 		ReceiverService: valueOr(
 			"KWATCH_RECEIVER_SERVICE", "kwatch-e2e-receiver",
 		),
-		Artifacts:       valueOr("ARTIFACTS", "artifacts"),
-		KwatchImage:     valueOr("KWATCH_IMAGE", "kwatch:e2e"),
-		ScenarioTimeout: durationOr("SCENARIO_TIMEOUT", 10*time.Minute),
+		Artifacts:         valueOr("ARTIFACTS", "artifacts"),
+		KwatchImage:       valueOr("KWATCH_IMAGE", "kwatch:e2e"),
+		ScenarioTimeout:   durationOr("SCENARIO_TIMEOUT", 10*time.Minute),
+		Manifest:          os.Getenv("KWATCH_MANIFEST"),
+		LegacyPatch:       os.Getenv("KWATCH_LEGACY_PATCH"),
+		PreviousImage:     os.Getenv("KWATCH_V2_IMAGE"),
+		PreviousManifests: os.Getenv("KWATCH_V2_MANIFESTS"),
 	}
 }
 

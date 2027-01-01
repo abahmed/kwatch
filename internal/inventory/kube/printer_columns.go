@@ -3,6 +3,7 @@ package kube
 import (
 	"regexp"
 	"strings"
+	"time"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
@@ -80,10 +81,18 @@ func statusPath(jsonPath string) ([]string, bool) {
 	return path, true
 }
 
+// finishColumnNames are the columns that show when a run ended, for a
+// kind whose end is in no field runFinishFields names.
+var finishColumnNames = map[string]bool{
+	"finish": true, "finished": true, "finished at": true,
+	"completed": true, "completed at": true, "completion": true,
+	"completion time": true, "end": true, "ended": true, "end time": true,
+}
+
 // wantedColumn reports whether a column name is one that is read.
 func wantedColumn(name string) bool {
 	lower := strings.ToLower(name)
-	if stateColumnNames[lower] {
+	if stateColumnNames[lower] || finishColumnNames[lower] {
 		return true
 	}
 	for _, m := range messageColumnNames {
@@ -193,8 +202,8 @@ func siblingMessage(
 // withColumnHealth adds the Ready=False the printer columns of the
 // object's CRD imply. An object that says Ready itself, and a kind with
 // an explicit HealthField, are never read through columns. A run that
-// has ended (finishedAt, completionTime) keeps its final phase for ever
-// and is not a live failure.
+// has ended (finishedAt, completionTime, or a Finish column with a time)
+// keeps its final phase for ever and is not a live failure.
 func (s UnstructuredSchema) withColumnHealth(
 	u *unstructured.Unstructured, read []condition,
 ) []condition {
@@ -202,13 +211,27 @@ func (s UnstructuredSchema) withColumnHealth(
 		hasHealthEntry(s.group, s.kind) {
 		return read
 	}
-	if _, ended := finishedAt(u); ended {
+	cols := s.columns(s.group, s.kind)
+	if _, ended := finishedAt(u); ended || columnEnded(cols, u) {
 		return read
 	}
-	if c, bad := columnFailure(s.columns(s.group, s.kind), u); bad {
+	if c, bad := columnFailure(cols, u); bad {
 		return append(read, c)
 	}
 	return read
+}
+
+// columnEnded reports an object whose Finish column holds a time.
+func columnEnded(cols []statusColumn, u *unstructured.Unstructured) bool {
+	for _, col := range cols {
+		if !finishColumnNames[strings.ToLower(col.Name)] {
+			continue
+		}
+		if _, err := time.Parse(time.RFC3339, columnValue(col, u)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func hasReady(read []condition) bool {

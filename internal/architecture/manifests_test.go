@@ -37,110 +37,147 @@ func TestRawManifestsAreValidYAML(t *testing.T) {
 	}
 }
 
-func TestRawDeploymentHasProductionShape(t *testing.T) {
+func TestRawStatefulSetHasProductionShape(t *testing.T) {
 	path := filepath.Join(repositoryRoot(t), "deploy", "deploy.yaml")
-	file, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-	documents := decodeManifestDocuments(t, file)
-	var deployment, claim *unstructured.Unstructured
-	var hasLeaseRole bool
-	for i := range documents {
-		document := &documents[i]
+	documents := readManifestFile(t, path)
+	set := findManifestKind(t, documents, "StatefulSet")
+	findManifestKind(t, documents, "PodDisruptionBudget")
+	for _, document := range documents {
 		switch document.GetKind() {
-		case "Deployment":
-			deployment = document
-		case "PersistentVolumeClaim":
-			claim = document
-		case "PodDisruptionBudget":
-			t.Fatal("a single-writer deployment must not have a PDB")
+		case "Deployment", "PersistentVolumeClaim":
+			t.Fatalf("the raw manifest has a %s; the StatefulSet "+
+				"holds the state", document.GetKind())
 		case "Role":
-			if document.GetName() == "kwatch-leader-election" {
-				hasLeaseRole = true
-			}
 			if document.GetName() == "kwatch-configmap-manager" {
 				t.Fatal("state lives on disk; no ConfigMap write access")
 			}
 		}
 	}
-	if deployment == nil || claim == nil {
-		t.Fatal("raw deployment must include Deployment and state PVC")
+	// No replica count (kubectl scale survives kubectl apply) and no
+	// storage class (the cluster default).
+	if _, found, _ := unstructured.NestedFieldNoCopy(
+		set.Object, "spec", "replicas"); found {
+		t.Fatal("the raw StatefulSet must not set replicas")
 	}
-	replicas, _, _ := unstructured.NestedFieldNoCopy(
-		deployment.Object, "spec", "replicas",
-	)
-	strategy, _, _ := unstructured.NestedString(
-		deployment.Object, "spec", "strategy", "type",
-	)
-	if fmt.Sprint(replicas) != "1" || strategy != "Recreate" {
-		t.Fatalf("deployment = %v replicas, %q; want 1, Recreate",
-			replicas, strategy)
+	assertStatefulSetShape(t, set)
+	templates, _, _ := unstructured.NestedSlice(set.Object,
+		"spec", "volumeClaimTemplates")
+	if len(templates) != 1 {
+		t.Fatalf("claim templates = %d, want 1", len(templates))
 	}
-	assertField(t, deployment, "spec", "template", "spec",
-		"terminationGracePeriodSeconds")
-	assertField(t, deployment, "spec", "template", "spec", "securityContext")
-	assertField(t, deployment, "spec", "template", "spec", "tolerations")
-	assertField(t, deployment, "spec", "template", "spec", "containers")
-	containers, _, _ := unstructured.NestedSlice(
-		deployment.Object, "spec", "template", "spec", "containers",
-	)
-	if len(containers) == 0 {
-		t.Fatal("deployment has no containers")
+	claim := templates[0].(map[string]interface{})
+	if _, found, _ := unstructured.NestedString(claim,
+		"spec", "storageClassName"); found {
+		t.Fatal("the raw claim must use the default StorageClass")
 	}
-	container, ok := containers[0].(map[string]interface{})
-	if !ok {
-		t.Fatal("deployment container has unexpected shape")
-	}
-	assertProbePath(t, container, "livenessProbe", "/healthz")
-	assertProbePath(t, container, "readinessProbe", "/availabilityz")
-	if !hasLeaseRole {
-		t.Fatal("raw deployment is missing the Lease lock RBAC")
+	if !hasRole(documents, "kwatch-leader-election") {
+		t.Fatal("raw manifest is missing the Lease lock RBAC")
 	}
 }
 
-func TestHelmDefaultMatchesRawDeploymentSafety(t *testing.T) {
+func hasRole(documents []unstructured.Unstructured, name string) bool {
+	for _, document := range documents {
+		if document.GetKind() == "Role" && document.GetName() == name {
+			return true
+		}
+	}
+	return false
+}
+
+// assertStatefulSetShape checks what the raw manifest and the chart share:
+// parallel pods, a claim each that outlives a scale-down, the probes and the
+// grace that covers the handover.
+func assertStatefulSetShape(t *testing.T, set *unstructured.Unstructured) {
+	t.Helper()
+	policy, _, _ := unstructured.NestedString(set.Object,
+		"spec", "podManagementPolicy")
+	scaled, _, _ := unstructured.NestedString(set.Object, "spec",
+		"persistentVolumeClaimRetentionPolicy", "whenScaled")
+	if policy != "Parallel" || scaled != "Retain" {
+		t.Fatalf("podManagementPolicy %q, whenScaled %q; want "+
+			"Parallel, Retain", policy, scaled)
+	}
+	grace, _, _ := unstructured.NestedFieldNoCopy(set.Object,
+		"spec", "template", "spec", "terminationGracePeriodSeconds")
+	if fmt.Sprint(grace) != "150" {
+		t.Fatalf("grace = %v, want 150 (60 to stop, 90 to hand over)",
+			grace)
+	}
+	assertField(t, set, "spec", "template", "spec", "securityContext")
+	assertField(t, set, "spec", "template", "spec", "tolerations")
+	assertField(t, set, "spec", "template", "spec",
+		"topologySpreadConstraints")
+	containers, _, _ := unstructured.NestedSlice(
+		set.Object, "spec", "template", "spec", "containers",
+	)
+	if len(containers) == 0 {
+		t.Fatal("the StatefulSet has no containers")
+	}
+	container, ok := containers[0].(map[string]interface{})
+	if !ok {
+		t.Fatal("the StatefulSet container has unexpected shape")
+	}
+	assertProbePath(t, container, "livenessProbe", "/healthz")
+	assertProbePath(t, container, "readinessProbe", "/availabilityz")
+}
+
+func TestHelmDefaultMatchesRawStatefulSetSafety(t *testing.T) {
 	if _, err := exec.LookPath("helm"); err != nil {
 		t.Skip("helm is unavailable")
 	}
 	root := repositoryRoot(t)
 	raw := readManifestFile(t, filepath.Join(root, "deploy", "deploy.yaml"))
-	rendered := renderHelm(t, filepath.Join(root, "deploy", "chart"))
-	rawDeployment := findManifestKind(t, raw, "Deployment")
-	chartDeployment := findManifestKind(t, rendered, "Deployment")
-
-	compareManifestField(t, rawDeployment, chartDeployment,
-		"spec", "replicas")
-	compareManifestField(t, rawDeployment, chartDeployment,
-		"spec", "strategy", "type")
-	compareManifestField(t, rawDeployment, chartDeployment,
-		"spec", "template", "spec", "terminationGracePeriodSeconds")
-	compareManifestField(t, rawDeployment, chartDeployment,
-		"spec", "template", "spec", "securityContext")
-	compareManifestField(t, rawDeployment, chartDeployment,
-		"spec", "template", "spec", "tolerations")
-	compareContainerProbe(t, rawDeployment, chartDeployment, "livenessProbe")
-	compareContainerProbe(t, rawDeployment, chartDeployment, "readinessProbe")
+	// Released as kwatch in kwatch, like the raw manifest, so the names
+	// and labels match too.
+	rendered := renderHelmAs(t, "kwatch",
+		filepath.Join(root, "deploy", "chart"), "--namespace", "kwatch")
+	rawSet := findManifestKind(t, raw, "StatefulSet")
+	chartSet := findManifestKind(t, rendered, "StatefulSet")
+	for _, field := range [][]string{
+		{"spec", "podManagementPolicy"},
+		{"spec", "minReadySeconds"},
+		{"spec", "updateStrategy", "type"},
+		{"spec", "persistentVolumeClaimRetentionPolicy"},
+		{"spec", "selector"},
+		{"spec", "serviceName"},
+		{"spec", "template", "metadata", "labels"},
+		{"spec", "template", "spec", "terminationGracePeriodSeconds"},
+		{"spec", "template", "spec", "securityContext"},
+		{"spec", "template", "spec", "tolerations"},
+		{"spec", "template", "spec", "topologySpreadConstraints"},
+	} {
+		compareManifestField(t, rawSet, chartSet, field...)
+	}
+	compareContainerProbe(t, rawSet, chartSet, "livenessProbe")
+	compareContainerProbe(t, rawSet, chartSet, "readinessProbe")
 }
 
-func TestHelmDefaultIsSingleWriterWithState(t *testing.T) {
+// The chart's default is one StatefulSet with one pod, a claim of its own
+// and a PodDisruptionBudget that lets a drain evict it; no Deployment.
+func TestHelmDefaultIsOneStatefulSetWithState(t *testing.T) {
 	if _, err := exec.LookPath("helm"); err != nil {
 		t.Skip("helm is unavailable")
 	}
 	root := repositoryRoot(t)
 	rendered := renderHelm(t, filepath.Join(root, "deploy", "chart"))
-	deployment := findManifestKind(t, rendered, "Deployment")
-	strategy, _, err := unstructured.NestedString(
-		deployment.Object, "spec", "strategy", "type",
-	)
-	if err != nil || strategy != "Recreate" {
-		t.Fatalf("strategy = %q, want Recreate", strategy)
+	set := findManifestKind(t, rendered, "StatefulSet")
+	replicas, _, _ := unstructured.NestedFieldNoCopy(set.Object,
+		"spec", "replicas")
+	if fmt.Sprint(replicas) != "1" {
+		t.Fatalf("replicas = %v, want 1", replicas)
 	}
-	findManifestKind(t, rendered, "PersistentVolumeClaim")
+	assertStatefulSetShape(t, set)
+	assertField(t, set, "spec", "volumeClaimTemplates")
+	budget := findManifestKind(t, rendered, "PodDisruptionBudget")
+	unavailable, _, _ := unstructured.NestedFieldNoCopy(budget.Object,
+		"spec", "maxUnavailable")
+	if fmt.Sprint(unavailable) != "1" {
+		t.Fatalf("maxUnavailable = %v, want 1", unavailable)
+	}
 	for _, document := range rendered {
-		if document.GetKind() == "PodDisruptionBudget" {
-			t.Fatal("a single-writer deployment must not have a PDB")
+		switch document.GetKind() {
+		case "Deployment", "PersistentVolumeClaim":
+			t.Fatalf("the default render has a %s", document.GetKind())
 		}
 	}
 }
@@ -161,7 +198,17 @@ func renderHelm(
 	args ...string,
 ) []unstructured.Unstructured {
 	t.Helper()
-	commandArgs := []string{"template", "architecture", chart,
+	return renderHelmAs(t, "architecture", chart, args...)
+}
+
+// renderHelmAs renders the chart as the given release.
+func renderHelmAs(
+	t *testing.T,
+	release, chart string,
+	args ...string,
+) []unstructured.Unstructured {
+	t.Helper()
+	commandArgs := []string{"template", release, chart,
 		"--set", "license.instanceSecret=true"}
 	commandArgs = append(commandArgs, args...)
 	output, err := exec.Command("helm", commandArgs...).CombinedOutput()

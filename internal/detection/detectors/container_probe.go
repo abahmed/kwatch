@@ -22,7 +22,8 @@ const (
 	// container that is still not ready may be. The kubelet's event
 	// spam filter lets one event per five minutes through after a
 	// burst, so a steady failure shows events that are minutes apart.
-	probeNotReadyRecency = 15 * time.Minute
+	// The line quoted from the container's log lasts as long.
+	probeNotReadyRecency = kube.ProbeNotReadyRecency
 )
 
 // probeKinds maps the kubelet's Unhealthy message prefix ("<Type> probe
@@ -68,7 +69,11 @@ func probeFindings(
 			continue
 		}
 		ctx.RecheckAfter(note.At.Add(keep).Sub(ctx.Now) + time.Nanosecond)
-		out = append(out, detection.Finding{
+		// The failure begins at the newest event when first reported
+		// and keeps that start (keptSince): an event listed again
+		// after a restart begins at its last sighting, so a failure
+		// of hours would otherwise begin at the restart.
+		out = append(out, keptSince(ctx, detection.Finding{
 			Reason: kind.reason, Severity: detection.Warning,
 			Since: note.At,
 			Summary: probeSummary(ctx, e, note, kind.reason,
@@ -78,7 +83,7 @@ func probeFindings(
 				restartEvidence(e)...), throttleEvidence(e)...),
 				probeCheckEvidence(e, kind.kind)...),
 				killEvidence(ctx, e, note, kind.reason)...),
-		})
+		}))
 	}
 	return out
 }
@@ -108,7 +113,8 @@ func killEvidence(
 			Label: detection.EvidenceExitedOnOwn,
 			Value: strconv.Itoa(int(code))})
 	}
-	if reason == reasons.LivenessProbeFailed && restartedForProbe(ctx, e, note) {
+	if reason == reasons.LivenessProbeFailed &&
+		restartedForProbe(ctx, e, note) {
 		restarts, _ := number(e, kube.AttrRestarts)
 		out = append(out, detection.Evidence{
 			Label: detection.EvidenceLivenessRestarted,

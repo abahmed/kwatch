@@ -32,9 +32,10 @@ func undoOffered(steps []notification.Step) bool {
 func assertReadOnlyRelease(t *testing.T, result replay.Result) {
 	t.Helper()
 	require.NotEmpty(t, result.Messages)
-	for _, m := range result.Messages {
+	for i, m := range result.Messages {
 		assert.False(t, undoOffered(m.Steps), "undo in %+v", m.Steps)
-		for _, s := range pipeline.FixSteps(m) {
+		p := result.Decisions[i].Incident
+		for _, s := range pipeline.FixSteps(m, p) {
 			assert.NotContains(t, s.Command, "rollout undo")
 			assert.NotContains(t, s.Command, "helm rollback")
 		}

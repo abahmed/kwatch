@@ -32,6 +32,11 @@ type Finding struct {
 	// Since is when the condition started, as reported by Kubernetes when
 	// available, otherwise when it was first detected.
 	Since time.Time
+	// Clearing is when the condition stopped holding, for a finding its
+	// detector keeps through a hold before ending it (a node stall stays
+	// reported until its reading stayed low for a while). The failure
+	// ended then, not when the hold did. Zero while the condition holds.
+	Clearing time.Time `json:",omitzero"`
 	// Summary is a short, human sentence describing the condition.
 	Summary string
 	// Evidence holds the observations that support the finding, already redacted.

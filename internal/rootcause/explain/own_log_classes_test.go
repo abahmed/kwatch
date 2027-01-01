@@ -71,7 +71,7 @@ func TestOwnLogModeLeavesLookAlikes(t *testing.T) {
 		"failed to pull image \"r.example/api:9\": 401 unauthorized",
 		"java.lang.OutOfMemoryError: Java heap space",
 		"panic: dial tcp 10.0.0.5:5432: connect: connection refused",
-		"KeyError: 'DATABASE_URL'",
+		"KeyError: 'user_id'",
 		"couldn't get secret db: failed to decrypt data: no matching key",
 	} {
 		if mode, ok := OwnLogMode(line); ok {

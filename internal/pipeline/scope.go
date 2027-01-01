@@ -17,8 +17,9 @@ type FindingScope interface {
 
 // IncidentScope returns an InScope function: an incident is in scope when
 // its announcement was delivered, or when any finding it explains, or any
-// finding of its root, is. Remembering the announcement keeps a resolve in
-// scope after every finding that put the incident there has cleared.
+// finding of its root, is (judgedFindings). Remembering the announcement
+// keeps a resolve in scope after every finding that put the incident
+// there has cleared.
 func IncidentScope(
 	model inventory.Reader, scope FindingScope,
 ) func(incident.Incident) bool {
@@ -26,21 +27,39 @@ func IncidentScope(
 		if p.Scope == incident.ScopeIn {
 			return true
 		}
-		for _, member := range p.Members {
-			if scope.Allows(model, member) {
-				return true
-			}
-		}
-		if p.Cause == nil {
-			return false
-		}
-		for _, root := range p.Cause.RootFindings {
-			if scope.Allows(model, root) {
+		for _, f := range judgedFindings(p) {
+			if scope.Allows(model, f) {
 				return true
 			}
 		}
 		return false
 	}
+}
+
+// judgedFindings are the findings of an incident and of its root that
+// the scope judges: the failures, when there is any. A configuration
+// risk that rides along a failure (no readiness probe, no memory limit)
+// is advisory: nobody silences or holds it, so counted, it would bring
+// back a failure a silence or a maintenance window covers. An incident
+// of risks alone is judged by them.
+func judgedFindings(p incident.Incident) []detection.Finding {
+	all := make([]detection.Finding, 0, len(p.Members))
+	for _, member := range p.Members {
+		all = append(all, member)
+	}
+	if p.Cause != nil {
+		all = append(all, p.Cause.RootFindings...)
+	}
+	failures := make([]detection.Finding, 0, len(all))
+	for _, f := range all {
+		if !f.Advisory {
+			failures = append(failures, f)
+		}
+	}
+	if len(failures) == 0 {
+		return all
+	}
+	return failures
 }
 
 // inScope drops decisions people do not want to hear about. The verdict

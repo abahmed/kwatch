@@ -1,10 +1,10 @@
 10:10:15 settled
-🔴 Validating webhook policy-guard (prod-eu-1) has no ready pods behind service guard. All three failing apps use it. It fails closed (failurePolicy Fail) and the API server has rejected requests because of it. Affected: ledger in service-c; orders in shop.
+🔴 Validating webhook policy-guard (prod-eu-1) has no ready pods behind service guard. All three failing objects have it in common. It fails closed (failurePolicy Fail) and the API server has rejected requests because of it. Affected: ledger in service-c; orders in shop.
 Related alerts: 3 failed pod creations, 3 replica failure alerts
 To check the webhook's backend and timeout, run kubectl get validatingwebhookconfiguration policy-guard -o yaml
 🔴 Validating webhook policy-guard (prod-eu-1) has no ready pods behind service guard.
 | 🔴 Validating webhook **policy-guard** (**prod-eu-1**) has no ready pods behind service **guard**.
-| All three failing apps use it.
+| All three failing objects have it in common.
 | It fails closed (failurePolicy Fail) and the API server has rejected requests because of it.
 | Affected: **ledger** in **service-c**; **orders** in **shop**.
 | Related alerts: 3 failed pod creations, 3 replica failure alerts
@@ -15,7 +15,7 @@ To check the webhook's backend and timeout, run kubectl get validatingwebhookcon
 10:11:15 settled
 🟠 guard in policy-system (prod-eu-1) is failing: exited with code 137. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in policy-system: guard: env REV changed at 10:10 UTC.
 Related alerts: 1 eviction
-To see why the pod was evicted, run kubectl describe pods guard- -n policy-system
+To see why the pod was evicted, run kubectl describe pod guard-b8eb99fa-a -n policy-system
 🟠 guard in policy-system (prod-eu-1) is failing: exited with code 137.
 | 🟠 **guard** in **policy-system** (**prod-eu-1**) is failing: exited with code 137.
 | Cause not found yet: its node and registry are healthy and unchanged.
@@ -23,5 +23,5 @@ To see why the pod was evicted, run kubectl describe pods guard- -n policy-syste
 | Related alerts: 1 eviction
 | To see why the pod was evicted, run
 | ```
-| kubectl describe pods guard- -n policy-system
+| kubectl describe pod guard-b8eb99fa-a -n policy-system
 | ```

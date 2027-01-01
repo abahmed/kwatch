@@ -86,3 +86,32 @@ func TestPullSilenceKeepsBlameWhenHealthyPullsAreOlder(t *testing.T) {
 		t.Error("an older start spared a registry whose pulls fail")
 	}
 }
+
+// A registry that refuses several repositories is cleared by a container
+// that just started from another one, which needed a pull, and not by one
+// that restarted in its pod from the image on its node.
+func TestARestartFromTheNodeDoesNotClearARefusingRegistry(t *testing.T) {
+	refused := func(image string) (string, string) {
+		message := "failed to pull image \"" + image + "\": unexpected " +
+			"status from HEAD request: 401 Unauthorized"
+		return message, message
+	}
+	for name, c := range map[string]struct {
+		restarts float64
+		blamed   bool
+	}{"first start": {0, false}, "restart": {3, true}} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			first := registryPullFixture(f, 3, refused)
+			healthyPull(f, t0.Add(5*time.Minute))
+			healthy := containerOf(f.workload("shop", "healthy", 1)[0])
+			f.setAttrs(healthy, attrs{
+				kube.AttrStartedAt: inventory.Time(t0.Add(5 * time.Minute)),
+				kube.AttrRestarts:  inventory.Number(c.restarts)})
+			failingFor(f, 4*PullReasonWait)
+			if got := blamesRegistry(f, first); got != c.blamed {
+				t.Errorf("registry blamed = %v, want %v", got, c.blamed)
+			}
+		})
+	}
+}

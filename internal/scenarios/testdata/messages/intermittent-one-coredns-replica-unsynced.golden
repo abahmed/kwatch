@@ -1,9 +1,9 @@
 10:09:15 settled
-🟠 coredns in kube-system (prod-eu-1) has only 1 of 2 replicas ready. Cause not found yet: its node and registry are healthy and unchanged. To see the pods' state and events, run kubectl describe pods coredns- -n kube-system
+🟠 coredns in kube-system (prod-eu-1) has only 1 of 2 replicas ready. Cause not found yet: its node and registry are healthy and unchanged. To see the pod's state and events, run kubectl describe pod coredns-ab1d52a1-b -n kube-system
 🟠 coredns in kube-system (prod-eu-1) has only 1 of 2 replicas ready.
 | 🟠 **coredns** in **kube-system** (**prod-eu-1**) has only 1 of 2 replicas ready.
 | Cause not found yet: its node and registry are healthy and unchanged.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods coredns- -n kube-system
+| kubectl describe pod coredns-ab1d52a1-b -n kube-system
 | ```

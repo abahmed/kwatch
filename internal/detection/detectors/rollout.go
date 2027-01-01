@@ -38,8 +38,8 @@ func statefulSetRollout(
 	}
 	since := latest(valueSince(e, kube.AttrRevision),
 		valueSince(e, kube.AttrUpdatedReplicas))
-	if !heldByTerminatingPod(ctx, e.ID) &&
-		!sustained(ctx, "rollout-stuck", since, DefaultRolloutStuck) {
+	if !heldByTerminatingPod(ctx, e.ID) && !sustained(ctx,
+		"rollout-stuck", statefulSetMoved(ctx, e), DefaultRolloutStuck) {
 		return detection.Finding{}, false
 	}
 	summary := "Rollout to revision " + update + " is stuck: " +

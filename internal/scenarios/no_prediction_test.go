@@ -28,11 +28,13 @@ var predictive = regexp.MustCompile(`(?i)\b(` + strings.Join([]string{
 var quoted = regexp.MustCompile("\"[^\"\n]*\"|`[^`\n]*`|“[^”\n]*”")
 
 // presentFacts are phrases that look predictive but describe what
-// already happened: the out-of-memory kill, "soon after" a change and
-// kwatch's own "could not reach" (a probe that failed), and what kwatch
-// itself does next ("kwatch will write again"), not the cluster.
+// already happened: the out-of-memory kill, "soon after" a change,
+// kwatch's own "could not reach" (a probe that failed), a count of
+// past returns ("8th time in 11 hours"), and what kwatch itself does
+// next ("kwatch will write again"), not the cluster.
 var presentFacts = regexp.MustCompile(`(?i)running out of memory|` +
-	`soon after|could not|couldn't|kwatch will write again`)
+	`soon after|could not|couldn't|kwatch will write again|` +
+	`\d+(st|nd|rd|th) time in \d+ (hours|days)`)
 
 // predictionHits returns every predictive phrase in kwatch's own
 // words. Fenced code blocks (commands) and quoted spans are skipped.
@@ -69,6 +71,13 @@ func TestPredictionScannerSkipsOthersWords(t *testing.T) {
 	hits := predictionHits("The disk will be full in 3 hours.")
 	if len(hits) != 1 {
 		t.Errorf("prediction not flagged: %v", hits)
+	}
+	if hits := predictionHits("failing again: 8th time in 11 hours."); len(
+		hits) != 0 {
+		t.Errorf("count of past returns flagged: %v", hits)
+	}
+	if hits := predictionHits("It fails in 11 hours."); len(hits) != 1 {
+		t.Errorf("time ahead not flagged: %v", hits)
 	}
 	for _, old := range []string{
 		"the container is close to being OOM-killed",

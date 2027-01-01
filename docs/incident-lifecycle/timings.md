@@ -30,19 +30,19 @@ read the header there for how they relate.
 | `DigestReportEvery` | 24h | at least one digest a day lists a periodic recurrence |
 | `DefaultRemember` | 7d | resolved incidents are kept this long ("3rd time this week") |
 | `KnownAfter`, `RhythmWindow` | 24h | a problem heard for a day waits for the digest |
-| `routineWindow`, `recurrenceWeek` | 45m, 7d | same time of day counts as a routine (only days it went away on its own: a day someone fixed it, by a rollback or a change, does not count, and a routine a page rule names still notifies); window of "the third time this week" |
+| `routineWindow`, `recurrenceWeek` | 45m, 7d | same time of day counts as a routine (the days past one daylight saving move count an hour off, `clockMove`; only days it went away on its own: a day someone fixed it, by a rollback or a change, does not count, and a routine a page rule names still notifies); window of "the third time this week" |
 | pipeline `restoreSettle`, `restoreGrace` | 2m, 10m | restored incidents wait for their findings until the model is rebuilt: the sync plus the settle, their kinds synced; at most the grace |
 | announce `StartupWindow` | 2m | cold-start announcements are collected into one summary |
 | announce `outageHoldMax` (`announce/timings.go`) | 30s | a namespace outage waits this long for its siblings |
 | announce `outageWindow` | 10m | incidents opened this close are one outage; a later failure of the namespace within it, or while a member of that outage is live or its page open, joins that outage |
 | announce `outageIncidents` / `outageMinShare` | 5 / 3 | incidents that make an outage alone / when at least half the namespace |
 | coverage `Every` / `After` / `Retry` | 5m / 15m / 30m | coverage check cadence, wait before a workload is believed lost, quiet time after a hand-back |
-| explain `SignatureWindow` / `SignatureMinWorkloads` | 30m / 3 | failures sharing one error began this close; this many workloads |
+| explain `SignatureWindow` / `SignatureMinWorkloads` / `SignatureKeepWorkloads` | 30m / 3 / 2 | failures sharing one error began this close; this many workloads name the error; this many keep an error an open incident already names |
 | `kube.BootWindow` | 10m | a node pool still booting is not an incident; `coverage.After` is longer |
 | `kube.WakeQuiet` / `WakeMax` | 10m / 30m | a wake-up ends this long after its last start, or at most this long after its first |
 | `kube.ScaleDownSpan` | 15m | workloads set to 0 this close together are one planned scale-down |
 | `kube.LeftBehindGrace` | 15m | a routed workload a planned scale-down set to 0 and the following wake-up left at 0 is told this long after that wake-up was over |
-| incident `PlannedRuns` / `PlannedMinDays` / `PlannedDays` / `PlannedTolerance` | 3 / 2 / 7 / 30m | a mass scale-down or scale-up with at least `PlannedMinDays` of its previous `PlannedRuns` runs (the same kind begun at the same time of day, ± the tolerance, on an earlier day; days without one are skipped) at most `PlannedDays` days old is a scheduled operation |
+| incident `PlannedRuns` / `PlannedMinDays` / `PlannedDays` / `PlannedTolerance` | 3 / 2 / 7 / 30m | a mass scale-down or scale-up with at least `PlannedMinDays` of its previous `PlannedRuns` runs (the same kind begun at the same time of day, ± the tolerance, on an earlier day; days without one are skipped; the days past one daylight saving move count an hour off, `clockMove`) at most `PlannedDays` days old is a scheduled operation |
 | incident `PlannedGrace` | 15m | what a scheduled scale-down explains stays held until this long after the scale-up that followed it was over (24h when none does) |
 | announce `OngoingEvery` | 6h | an open digest problem that came back and changed since it was listed in full is listed again after this long, even when no other digest is due; an unchanged one waits a day (`DigestReportEvery`) |
 

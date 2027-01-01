@@ -31,17 +31,30 @@ grep -Fq "livenessProbe" <<<"$OUT1" || {
 grep -Fq "readinessProbe" <<<"$OUT1" || {
   echo "FAIL: readinessProbe missing"; exit 1;
 }
-grep -Fq "replicas: 1" <<<"$OUT1" || {
-  echo "FAIL: deployment must run one replica"; exit 1;
-}
-grep -Fq "type: Recreate" <<<"$OUT1" || {
-  echo "FAIL: deployment strategy must be Recreate"; exit 1;
-}
+# One StatefulSet, one pod by default; the other pods are standbys.
+for want in "kind: StatefulSet" "replicas: 1" "serviceName: test1-kwatch-replicas" \
+  "podManagementPolicy: Parallel" "minReadySeconds: 10" "type: RollingUpdate" \
+  "volumeClaimTemplates:" "kind: PodDisruptionBudget" "maxUnavailable: 1" \
+  "clusterIP: None" "publishNotReadyAddresses: true" \
+  "name: kwatch-replica-ca" "name: test1-replicas" "name: test1-replica-disks" \
+  "name: KWATCH_POD_INDEX" "name: KWATCH_REPLICA_PORT" "containerPort: 8063" \
+  "topologyKey: topology.kubernetes.io/zone"; do
+  grep -Fq "$want" <<<"$OUT1" || {
+    echo "FAIL: default render lacks: $want"; exit 1;
+  }
+done
+if grep -Eq "^kind: (Deployment|PersistentVolumeClaim)$" <<<"$OUT1"; then
+  echo "FAIL: the default render must hold no Deployment or claim"; exit 1;
+fi
+if grep -Fq "partition:" <<<"$OUT1"; then
+  echo "FAIL: the chart must never render a partition"; exit 1;
+fi
 grep -Fq "path: /availabilityz" <<<"$OUT1" || {
-  echo "FAIL: deployment availability probe is missing"; exit 1;
+  echo "FAIL: availability probe is missing"; exit 1;
 }
-grep -Fq "terminationGracePeriodSeconds: 60" <<<"$OUT1" || {
-  echo "FAIL: termination grace period is not configured"; exit 1;
+# 60 seconds to stop plus 90 for the handover to a standby.
+grep -Fq "terminationGracePeriodSeconds: 150" <<<"$OUT1" || {
+  echo "FAIL: termination grace period does not cover the handover"; exit 1;
 }
 # Karpenter's do-not-disrupt pins the node for as long as the pod runs
 # (staging showed hundreds of DisruptionBlocked events), so it is opt-in.
@@ -56,12 +69,6 @@ grep -Fq 'karpenter.sh/do-not-disrupt: "true"' <<<"$OUT_DND" || {
 grep -Fq 'cluster-autoscaler.kubernetes.io/safe-to-evict: "false"' \
   <<<"$OUT1" || {
   echo "FAIL: pod must ask the cluster autoscaler not to evict it"; exit 1;
-}
-if grep -Fq "kind: PodDisruptionBudget" <<<"$OUT1"; then
-  echo "FAIL: a single-writer deployment must not have a PDB"; exit 1;
-fi
-grep -Fq "kind: PersistentVolumeClaim" <<<"$OUT1" || {
-  echo "FAIL: state volume claim is missing"; exit 1;
 }
 grep -Fq "mountPath: /var/lib/kwatch" <<<"$OUT1" || {
   echo "FAIL: state volume is not mounted"; exit 1;
@@ -87,9 +94,16 @@ echo "PASS: CRD overlay setting"
 echo "=== evaluation without storage ==="
 OUT_EPHEMERAL=$(helm template test-ephemeral . \
   --set persistence.emptyDir=true 2>&1)
-if grep -Fq "kind: PersistentVolumeClaim" <<<"$OUT_EPHEMERAL"; then
-  echo "FAIL: emptyDir mode must not create a claim"; exit 1;
-fi
+for unwanted in "kind: PersistentVolumeClaim" "volumeClaimTemplates:" \
+  "persistentVolumeClaimRetentionPolicy:" "persistentvolumeclaims\"]"; do
+  if grep -Fq "$unwanted" <<<"$OUT_EPHEMERAL"; then
+    echo "FAIL: emptyDir mode must not claim a volume: $unwanted"; exit 1;
+  fi
+done
+grep -A1 -F "name: KWATCH_REPLICA_DISK_REPLACE" <<<"$OUT_EPHEMERAL" |
+  grep -Fq 'value: "false"' || {
+  echo "FAIL: emptyDir mode has no disk to replace"; exit 1;
+}
 grep -Fq "emptyDir:" <<<"$OUT_EPHEMERAL" || {
   echo "FAIL: emptyDir volume missing"; exit 1;
 }
@@ -115,7 +129,8 @@ for bad in "unknownTopLevel=1" "rbac.bogus=1" "watch.bogus=1" \
   "config.kubelet.bogus=1" "config.watch.bogus=1" \
   "config.resyncSeconds=5" "config.resyncSeconds=-3" \
   "config.app.logFormatter=xml" "config.heartbeatMonitor.interval=-1" \
-  "config.app.environment=staging" \
+  "config.heartbeatMonitor.interval=10" "config.state.maxSizeMiB=100" \
+  "config.state.maxSizeMiB=16385" "config.app.environment=staging" \
   "config.activeProbeMonitor.intervalSeconds=0" \
   "config.activeProbeMonitor.bogus=1" \
   "config.activeProbeMonitor.http[0].expectedStatus=99" \
@@ -132,6 +147,8 @@ for good in "config.resyncSeconds=0" "config.resyncSeconds=30" \
   "config.app.logFormatter=json" "config.app.caBundlePath=/etc/ca.pem" \
   "config.app.environment=non-production" \
   "config.app.insecureSkipTLSVerify=false" "config.heartbeatMonitor.interval=0" \
+  "config.heartbeatMonitor.interval=30" "config.state.maxSizeMiB=0" \
+  "config.state.maxSizeMiB=256" "config.state.maxSizeMiB=16384" \
   "config.activeProbeMonitor.autoServices=true" "crd.install=false"; do
   helm template test-schema . --set "$good" >/dev/null || {
     echo "FAIL: values schema rejects $good"; exit 1;
@@ -191,14 +208,14 @@ fi
 echo "PASS: health port"
 
 echo "=== resource defaults ==="
-grep -Fq "cpu: 500m" <<<"$OUT1" || {
-  echo "FAIL: cpu limit must be 500m"; exit 1;
+grep -Fq 'cpu: "1"' <<<"$OUT1" || {
+  echo "FAIL: cpu limit must be 1"; exit 1;
 }
 echo "PASS: resource defaults"
 
 echo "=== memory limit ==="
-grep -Fq "memory: 512Mi" <<<"$OUT1" || {
-  echo "FAIL: memory limit not 512Mi"; exit 1;
+grep -Fq "memory: 768Mi" <<<"$OUT1" || {
+  echo "FAIL: memory limit not 768Mi"; exit 1;
 }
 grep -Fq "name: KWATCH_MEMORY_LIMIT" <<<"$OUT1" || {
   echo "FAIL: memory limit is not passed to kwatch"; exit 1;
@@ -207,6 +224,61 @@ if grep -Fq "name: GOMEMLIMIT" <<<"$OUT1"; then
   echo "FAIL: GOMEMLIMIT must be derived (90%), not the full limit"; exit 1;
 fi
 echo "PASS: memory limit"
+
+echo "=== sizing presets ==="
+# Each preset's memory request and limit; KWATCH_MEMORY_LIMIT follows the
+# limit, so the Go soft limit does too.
+for preset in "small 128Mi 256Mi" "standard 512Mi 768Mi" \
+  "large 768Mi 1280Mi"; do
+  read -r name req lim <<<"$preset"
+  RES=$(helm template test-profile . --set profile="$name" 2>&1 |
+    grep -A6 -E '^          resources:$')
+  grep -A2 -F "limits:" <<<"$RES" | grep -Fq "memory: $lim" || {
+    echo "FAIL: profile $name memory limit is not $lim"; exit 1;
+  }
+  grep -A2 -F "requests:" <<<"$RES" | grep -Fq "memory: $req" || {
+    echo "FAIL: profile $name memory request is not $req"; exit 1;
+  }
+done
+echo "PASS: sizing presets"
+
+echo "=== dashboard session lifetime bounds ==="
+for bad in 5m 14m59s 168h1s; do
+  if helm template test-life . --set dashboard.enabled=true \
+    --set dashboard.sessionLifetime="$bad" >/dev/null 2>&1; then
+    echo "FAIL: dashboard.sessionLifetime $bad accepted"; exit 1;
+  fi
+done
+for good in 15m 1h30m 0.25h 168h; do
+  helm template test-life . --set dashboard.enabled=true \
+    --set dashboard.sessionLifetime="$good" >/dev/null || {
+    echo "FAIL: dashboard.sessionLifetime $good refused"; exit 1;
+  }
+done
+echo "PASS: dashboard session lifetime bounds"
+
+echo "=== single sign-on session lifetime bounds ==="
+# Within 15m..168h and no longer than dashboard.sessionLifetime (12h
+# when empty), as kwatch checks at start. Arguments: the single sign-on
+# lifetime, then dashboard.sessionLifetime when set.
+sso_life() {
+  helm template test-life . --set dashboard.enabled=true \
+    --set dashboard.auth.sessionLifetime="$1" \
+    ${2:+--set dashboard.sessionLifetime="$2"} >/dev/null 2>&1
+}
+for bad in "5m" "14m59s" "168h1s 168h" "13h" "1h30x" "3h 2h"; do
+  # shellcheck disable=SC2086
+  if sso_life $bad; then
+    echo "FAIL: dashboard.auth.sessionLifetime $bad accepted"; exit 1;
+  fi
+done
+for good in "15m" "1h30m" "12h" "168h 168h" "2h 24h"; do
+  # shellcheck disable=SC2086
+  sso_life $good || {
+    echo "FAIL: dashboard.auth.sessionLifetime $good refused"; exit 1;
+  }
+done
+echo "PASS: single sign-on session lifetime bounds"
 
 echo "=== security context ==="
 grep -Fq "runAsNonRoot" <<<"$OUT1" || {
@@ -775,8 +847,11 @@ echo "=== 0.10.5 values file ==="
 OUT_OLD=$(helm template test-old . -f testdata/values-0.10.5.yaml 2>&1) || {
   echo "FAIL: 0.10.5 values file must render: $OUT_OLD"; exit 1;
 }
-if grep -Eq "kind: Service\$" <<<"$OUT_OLD"; then
-  echo "FAIL: the deprecated service block must be ignored"; exit 1;
+# The StatefulSet's headless Service is the only Service.
+SERVICES=$(awk '/^kind: Service$/ {s=1; next} s && /^  name:/ {print $2; s=0}' \
+  <<<"$OUT_OLD")
+if [ "$SERVICES" != "test-old-kwatch-replicas" ]; then
+  echo "FAIL: the deprecated service block must be ignored ($SERVICES)"; exit 1;
 fi
 if helm template test-old . --set bogusTopLevel=1 >/dev/null 2>&1; then
   echo "FAIL: unknown top-level keys must still be rejected"; exit 1;
@@ -924,42 +999,133 @@ BAD=$(awk '
   echo "FAIL: objects merged by a missing --- (second kind: $BAD)"; exit 1;
 }
 
-echo "=== standby replicas ==="
-# Standby replicas: nothing by default; with one, a StatefulSet whose pod
-# is the Deployment's but for its volume, a label and one variable.
-standby_off=$(helm template kwatch . -n kwatch)
-if grep -Eq 'StatefulSet|KWATCH_STANDBY|kwatch-replica-ca|PodDisruptionBudget' \
-  <<<"$standby_off"; then
-  echo "FAIL: standby objects are rendered without standby.replicas"
-  exit 1
-fi
-standby_on=$(helm template kwatch . -n kwatch \
-  --set standby.replicas=2)
-for want in 'kind: StatefulSet' 'kind: PodDisruptionBudget' \
-  'name: kwatch-replica-ca' 'terminationGracePeriodSeconds: 150' \
-  'whenDeleted: Delete' 'topologyKey: kubernetes.io/hostname'; do
-  grep -Fq "$want" <<<"$standby_on" || {
-    echo "FAIL: standby.replicas=2 lacks: $want"
-    exit 1
+echo "=== replicas ==="
+render() { helm template kwatch . -n kwatch "$@" 2>&1; }
+# Fields that need Kubernetes 1.27 are left out before it; the ordinal
+# variable is always there (kwatch falls back to the pod name before 1.28).
+OLD_KUBE=$(render --kube-version 1.26.0)
+NEW_KUBE=$(render --kube-version 1.30.0)
+for field in persistentVolumeClaimRetentionPolicy unhealthyPodEvictionPolicy; do
+  if grep -Fq "$field" <<<"$OLD_KUBE"; then
+    echo "FAIL: $field must not render before Kubernetes 1.27"; exit 1
+  fi
+  grep -Fq "$field" <<<"$NEW_KUBE" || {
+    echo "FAIL: $field must render from Kubernetes 1.27"; exit 1
   }
 done
-if [ "$(grep -c 'claimName: kwatch-data' <<<"$standby_on")" != 1 ]; then
-  echo "FAIL: a standby must not mount the first pod's volume"
-  exit 1
-fi
-if helm template kwatch . -n kwatch \
-  --set standby.replicas=1 --set persistence.emptyDir=true |
-  grep -q volumeClaimTemplates; then
-  echo "FAIL: a standby claims a volume in emptyDir mode"
-  exit 1
-fi
-BAD=$(awk '
-  /^---/ { kinds=0; next }
-  /^kind: / { kinds++; if (kinds > 1) print $2 }
-' <<<"$standby_on")
-[ -z "$BAD" ] || {
-  echo "FAIL: standby objects merged by a missing --- ($BAD)"; exit 1;
+for out in "$OLD_KUBE" "$NEW_KUBE"; do
+  grep -Fq "apps.kubernetes.io/pod-index" <<<"$out" || {
+    echo "FAIL: KWATCH_POD_INDEX must always be passed"; exit 1
+  }
+done
+# Two or more pods: the PDB moves one at a time, so the autoscaler hint
+# goes away.
+THREE=$(render --set replicas=3)
+grep -Eq '^  replicas: 3$' <<<"$THREE" || {
+  echo "FAIL: replicas=3 must reach the StatefulSet"; exit 1
 }
-echo "PASS: standby"
+if grep -Fq safe-to-evict <<<"$THREE"; then
+  echo "FAIL: safe-to-evict must go with two or more replicas"; exit 1
+fi
+if grep -Eq '^  replicas:' <<<"$(render --set replicas=null)"; then
+  echo "FAIL: replicas=null must leave the count to kubectl scale"; exit 1
+fi
+# v2 values keep working: one pod plus the standbys, and the old port and
+# handover time.
+grep -Eq '^  replicas: 2$' <<<"$(render --set standby.replicas=1)" || {
+  echo "FAIL: standby.replicas=1 must mean two pods"; exit 1
+}
+grep -Eq '^  replicas: 4$' <<<"$(render --set standby.replicas=1 \
+  --set replicas=4)" || {
+  echo "FAIL: the larger of replicas and standby.replicas+1 must win"; exit 1
+}
+OLD_KEYS=$(render --set standby.port=9000 --set standby.handoverSeconds=30)
+for want in "containerPort: 9000" 'value: "9000"' "port: 9000" \
+  "terminationGracePeriodSeconds: 90"; do
+  grep -Fq "$want" <<<"$OLD_KEYS" || {
+    echo "FAIL: standby.port and standby.handoverSeconds lack: $want"; exit 1
+  }
+done
+grep -A1 -F "name: KWATCH_STOP_WAIT_SECONDS" <<<"$OLD_KEYS" |
+  grep -Fq 'value: "30"' || {
+  echo "FAIL: standby.handoverSeconds must reach kwatch"; exit 1
+}
+grep -Fq "DEPRECATED: standby.*" <<<"$(render_notes --set standby.replicas=1)" || {
+  echo "FAIL: standby.* must print a deprecation note"; exit 1
+}
+# One existing claim fits one pod only.
+OUT_CLAIM=$(render --set persistence.existingClaim=state)
+grep -Fq "claimName: state" <<<"$OUT_CLAIM" || {
+  echo "FAIL: existingClaim must be mounted"; exit 1
+}
+if grep -Fq volumeClaimTemplates <<<"$OUT_CLAIM"; then
+  echo "FAIL: existingClaim must not add claim templates"; exit 1
+fi
+if render --set persistence.existingClaim=state --set replicas=2 >/dev/null
+then
+  echo "FAIL: existingClaim with two replicas must fail"; exit 1
+fi
+# The repairs and the role label can be turned off one by one.
+if grep -Fq '"patch"' <<<"$(render --set replica.roleLabel=false)"; then
+  echo "FAIL: replica.roleLabel=false must drop the pod patch grant"; exit 1
+fi
+if grep -Fq replica-disks <<<"$(render \
+  --set replica.replaceStuckDisks.enabled=false)"; then
+  echo "FAIL: no repairs, no repair Role"; exit 1
+fi
+OUT_FORCE=$(render --set replica.replaceStuckDisks.enabled=false \
+  --set replica.forceDeleteStuck.enabled=true)
+if ! grep -Fq replica-disks <<<"$OUT_FORCE" ||
+  grep -Fq 'persistentvolumeclaims"]' <<<"$OUT_FORCE"; then
+  echo "FAIL: force delete alone must grant pod delete only"; exit 1
+fi
+grep -A2 -F "kwatch.dev/role" <<<"$(render --set dashboard.enabled=true \
+  --set dashboard.service.leaderOnly=true)" | grep -Fq leader || {
+  echo "FAIL: dashboard.service.leaderOnly must select the leader"; exit 1
+}
+# The migration seat: the v2.0 Deployment in replica mode on its claim.
+OUT_SEAT=$(render --set migration.legacyDeployment=true)
+for want in "kind: Deployment" "claimName: kwatch-data" "type: Recreate" \
+  "helm.sh/resource-policy: keep" 'name: KWATCH_STANDBY' \
+  "kind: StatefulSet"; do
+  grep -Fq "$want" <<<"$OUT_SEAT" || {
+    echo "FAIL: migration.legacyDeployment=true lacks: $want"; exit 1
+  }
+done
+if grep -Fq "kind: Deployment" <<<"$OUT1"; then
+  echo "FAIL: no migration seat without a v2.0 Deployment"; exit 1
+fi
+if render --set migration.legacyDeployment=true \
+  --set persistence.emptyDir=true >/dev/null; then
+  echo "FAIL: the seat needs the v2.0 claim"; exit 1
+fi
+# helm upgrade --reuse-values from 2.0.0 keeps the 2.0.0 values only
+# (testdata/values-2.0.0.yaml is that chart's values.yaml, verbatim).
+REUSE_DIR=$(mktemp -d)
+trap 'rm -rf "$NOTES_DIR" "$REUSE_DIR"' EXIT
+cp -R . "$REUSE_DIR/chart"
+cp testdata/values-2.0.0.yaml "$REUSE_DIR/chart/values.yaml"
+for extra in "" "--set standby.replicas=1"; do
+  # shellcheck disable=SC2086
+  OUT_REUSE=$(helm template kwatch "$REUSE_DIR/chart" -n kwatch $extra 2>&1) || {
+    echo "FAIL: 2.0.0 values must render ($extra): $OUT_REUSE"; exit 1
+  }
+  grep -Fq "kind: StatefulSet" <<<"$OUT_REUSE" || {
+    echo "FAIL: 2.0.0 values must render the StatefulSet"; exit 1
+  }
+done
+grep -Eq '^  replicas: 2$' <<<"$OUT_REUSE" || {
+  echo "FAIL: 2.0.0 values with standby.replicas=1 must mean two pods"; exit 1
+}
+for out in "$THREE" "$OUT_SEAT"; do
+  BAD=$(awk '
+    /^---/ { kinds=0; next }
+    /^kind: / { kinds++; if (kinds > 1) print $2 }
+  ' <<<"$out")
+  [ -z "$BAD" ] || {
+    echo "FAIL: replica objects merged by a missing --- ($BAD)"; exit 1;
+  }
+done
+echo "PASS: replicas"
 
 echo "All helm template tests passed."

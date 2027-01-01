@@ -44,14 +44,36 @@ const metricLead = 15 * time.Minute
 func (v *view) metricEvidenceSince(
 	id, effect inventory.EntityID,
 ) []kube.MetricEvidence {
-	start := v.startOf(effect).t
+	all := v.metricEvidenceOf(id)
+	if len(all) == 0 {
+		return nil
+	}
+	start := v.failureStart(effect)
 	var out []kube.MetricEvidence
-	for _, ev := range v.metricEvidenceOf(id) {
+	for _, ev := range all {
 		if start.IsZero() || !ev.At.Before(start.Add(-metricLead)) {
 			out = append(out, ev)
 		}
 	}
 	return out
+}
+
+// failureStart is when effect began to fail. A start kwatch only
+// noticed at its own start or a relist is when it looked, not when the
+// failure began: the pod effect runs in keeps the time the cluster
+// dated its failure (its readiness change), so the earlier of the two
+// is taken. A container and its pod fail as one.
+func (v *view) failureStart(effect inventory.EntityID) time.Time {
+	start := v.startOf(effect)
+	if !start.ok || !v.observedAtStart(start.t) {
+		return start.t
+	}
+	if unit, ok := v.unitOf(effect); ok && unit != effect {
+		if own := v.startOf(unit); own.ok {
+			start = start.earlier(own.t)
+		}
+	}
+	return start.t
 }
 
 // saturated reports whether any of the evidence is a saturated signal.

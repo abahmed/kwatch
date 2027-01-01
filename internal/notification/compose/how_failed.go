@@ -24,7 +24,7 @@ func howFailedSentences(f caseFacts) []sentence {
 		}
 		if text := howFailedText(m, name); text != "" {
 			return []sentence{{part: partProof, weight: weightHowFailed,
-				text: text}}
+				text: text, fact: howFailedFact(m, name)}}
 		}
 	}
 	return nil

@@ -1,0 +1,11 @@
+{
+  "name": "oom-short-kill-after-long-run",
+  "description": "A container ran for hours at half its memory limit and was OOM-killed; its next run was killed after two minutes, and the run after that is healthy.",
+  "root": "deployment/shop/service-a",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "tail": "30m0s"
+}

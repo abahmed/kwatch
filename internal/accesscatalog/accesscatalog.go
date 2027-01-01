@@ -14,15 +14,17 @@ import (
 const Header = "# kwatch access catalog v1\n" +
 	"group\tresource\tverb\tnamespace\tname\trequired\n"
 
-// Namespace and Lease are the defaults of deploy/deploy.yaml.
+// Namespace, Lease and StatefulSet are the defaults of deploy/deploy.yaml.
 const (
-	Namespace = "kwatch"
-	Lease     = "kwatch-leader"
+	Namespace   = "kwatch"
+	Lease       = "kwatch-leader"
+	StatefulSet = "kwatch"
 )
 
 // Secrets kwatch reads and updates by name in its own namespace.
 var ownSecrets = []string{
 	"kwatch-license-instance", "kwatch-digest-key", "kwatch-state-key",
+	"kwatch-replica-ca",
 }
 
 // Row is one permission: a line of the file.
@@ -40,6 +42,10 @@ func Rows() []Row {
 		checks = append(checks,
 			rbac.LicenseChecks(Namespace, secret)...)
 	}
+	// The replicas read their StatefulSet, label their pods and repair a
+	// stuck standby, all by name (deploy.yaml turns the repairs on).
+	checks = append(checks,
+		rbac.ReplicaChecks(Namespace, StatefulSet, true)...)
 	checks = append(checks, kube.Access{Resource: kube.Resource{
 		Group: "authorization.k8s.io", Name: "selfsubjectaccessreviews"},
 		Verb: "create", Required: true})

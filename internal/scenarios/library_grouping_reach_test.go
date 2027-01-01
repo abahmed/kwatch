@@ -161,7 +161,8 @@ func dependencyClusterIPDial() scenario {
 			MaxMessages: 6, Tail: duration(15 * time.Minute),
 			MustNotBlame: []string{
 				"failure-signature//error: connect econnrefused " +
-					"postgres.data.svc.cluster.local:5432 (dial tcp <ip>:",
+					"postgres.data.svc.cluster.local:5432 (dial tcp " +
+					"<ip>:5432: connect: connection refused)",
 			},
 		},
 		build: func(c *cluster) {

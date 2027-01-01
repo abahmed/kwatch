@@ -1,9 +1,9 @@
 10:06:15 settled
-🟠 Volume claim pgdata in inventory (prod-eu-1) is failing: Kubernetes reported VolumeConditionAbnormal 5 times in the last quarter hour. Kubernetes says "Volume pv-pgdata is not accessible: the backend reports Inaccessible". The last run of container app in pod postgres-fd1d6f3a-a lasted ten seconds; two restarts since the pod was created one hour ago. Affected: postgres.
+🟠 Volume claim pgdata in inventory (prod-eu-1) is failing: Kubernetes reported VolumeConditionAbnormal 5 times, the last at 10:05 UTC. Kubernetes says "Volume pv-pgdata is not accessible: the backend reports Inaccessible". The last run of container app in pod postgres-fd1d6f3a-a lasted ten seconds; two restarts since the pod was created one hour ago. Affected: postgres.
 Related alerts: 1 crash loop
 To see why the volume claim is not usable, run kubectl describe pvc pgdata -n inventory
-🟠 Volume claim pgdata in inventory (prod-eu-1) is failing: Kubernetes reported VolumeConditionAbnormal 5 times in the last quarter hour. Kubernetes says "Volume pv-pgdata is not accessible: the…".
-| 🟠 Volume claim **pgdata** in **inventory** (**prod-eu-1**) is failing: Kubernetes reported VolumeConditionAbnormal 5 times in the last quarter hour.
+🟠 Volume claim pgdata in inventory (prod-eu-1) is failing: Kubernetes reported VolumeConditionAbnormal 5 times, the last at 10:05 UTC. Kubernetes says "Volume pv-pgdata is not accessible: the…".
+| 🟠 Volume claim **pgdata** in **inventory** (**prod-eu-1**) is failing: Kubernetes reported VolumeConditionAbnormal 5 times, the last at 10:05 UTC.
 | Kubernetes says `Volume pv-pgdata is not accessible: the backend reports Inaccessible`.
 | The last run of container app in pod postgres-fd1d6f3a-a lasted ten seconds; two restarts since the pod was created one hour ago.
 | Affected: **postgres**.

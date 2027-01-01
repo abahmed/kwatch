@@ -18,12 +18,42 @@ group	resource	verb	namespace	name	required
 	nodes	watch			true
 	nodes/metrics	get			false
 	nodes/stats	get			false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-0	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-1	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-2	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-3	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-4	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-5	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-6	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-7	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-8	false
+	persistentvolumeclaims	delete	kwatch	data-kwatch-9	false
 	persistentvolumeclaims	list			false
 	persistentvolumeclaims	watch			false
 	persistentvolumes	list			false
 	persistentvolumes	watch			false
+	pods	delete	kwatch	kwatch-0	false
+	pods	delete	kwatch	kwatch-1	false
+	pods	delete	kwatch	kwatch-2	false
+	pods	delete	kwatch	kwatch-3	false
+	pods	delete	kwatch	kwatch-4	false
+	pods	delete	kwatch	kwatch-5	false
+	pods	delete	kwatch	kwatch-6	false
+	pods	delete	kwatch	kwatch-7	false
+	pods	delete	kwatch	kwatch-8	false
+	pods	delete	kwatch	kwatch-9	false
 	pods	get	kwatch		false
 	pods	list			true
+	pods	patch	kwatch	kwatch-0	false
+	pods	patch	kwatch	kwatch-1	false
+	pods	patch	kwatch	kwatch-2	false
+	pods	patch	kwatch	kwatch-3	false
+	pods	patch	kwatch	kwatch-4	false
+	pods	patch	kwatch	kwatch-5	false
+	pods	patch	kwatch	kwatch-6	false
+	pods	patch	kwatch	kwatch-7	false
+	pods	patch	kwatch	kwatch-8	false
+	pods	patch	kwatch	kwatch-9	false
 	pods	watch			true
 	pods/log	get			false
 	replicationcontrollers	list			false
@@ -32,10 +62,12 @@ group	resource	verb	namespace	name	required
 	resourcequotas	watch			false
 	secrets	get	kwatch	kwatch-digest-key	false
 	secrets	get	kwatch	kwatch-license-instance	false
+	secrets	get	kwatch	kwatch-replica-ca	false
 	secrets	get	kwatch	kwatch-state-key	false
 	secrets	list			false
 	secrets	update	kwatch	kwatch-digest-key	false
 	secrets	update	kwatch	kwatch-license-instance	false
+	secrets	update	kwatch	kwatch-replica-ca	false
 	secrets	update	kwatch	kwatch-state-key	false
 	secrets	watch			false
 	serviceaccounts	list			false
@@ -68,6 +100,7 @@ apps	deployments	list			false
 apps	deployments	watch			false
 apps	replicasets	list			false
 apps	replicasets	watch			false
+apps	statefulsets	get	kwatch	kwatch	false
 apps	statefulsets	list			false
 apps	statefulsets	watch			false
 argoproj.io	analysisruns	list			false

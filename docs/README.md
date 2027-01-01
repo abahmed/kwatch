@@ -30,7 +30,7 @@ implementation-only notes may remain beside code when they are not published.
 
 - [How kwatch works](./architecture.md) — the pipeline, the four concepts,
   one incident from crash to message, watch modes, storage, endpoints and the
-  single-replica Lease lock; the published architecture is maintained on
+  leader with its standbys; the published architecture is maintained on
   `kwatch.dev`.
 - [Contributor architecture guide](./contributor-architecture.md) — the
   package table, import direction rules and where new code belongs.

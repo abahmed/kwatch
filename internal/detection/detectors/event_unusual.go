@@ -46,7 +46,7 @@ func unusualEvents(
 	since := ctx.Now.Add(-EventWindow)
 	// recent counts each reason's occurrences inside the window: a note's
 	// own count also holds Events of hours ago.
-	recent := map[string]int{}
+	recent := map[string]inventory.Tally{}
 	// recurred marks a reason seen again in a later quarter hour than
 	// its first sighting. It counts as repeating even when each sighting
 	// came as a fresh Event with a count of one, too few to reach
@@ -72,7 +72,7 @@ func unusualEvents(
 			order = append(order, note.Reason)
 		}
 		group.add(note, detection.Info)
-		recent[note.Reason] += note.CountSince(since)
+		recent[note.Reason] = recent[note.Reason].Add(note.TallySince(since))
 		if !custom && note.At.Sub(note.FirstSeen) > EventWindow {
 			recurred[note.Reason] = true
 		}
@@ -81,7 +81,7 @@ func unusualEvents(
 	for _, reason := range order {
 		if f, ok := unusualFinding(e, reason, byReason[reason],
 			recent[reason], recurred[reason]); ok {
-			out = append(out, f)
+			out = append(out, keptSince(ctx, f))
 		}
 	}
 	return out
@@ -101,14 +101,14 @@ func saysUnhealthy(e inventory.Entity) bool {
 // failed delete of a resource in use at once, any other once it
 // repeats.
 func unusualFinding(
-	e inventory.Entity, reason string, group *eventGroup, recent int,
-	recurred bool,
+	e inventory.Entity, reason string, group *eventGroup,
+	recent inventory.Tally, recurred bool,
 ) (detection.Finding, bool) {
 	if inUseDeleteFailure(group.newest.Message) &&
 		!flag(e, kube.AttrDeleting) {
 		return inUseDeleteFinding(reason, group), true
 	}
-	if recent < unusualEventMin && !recurred {
+	if recent.Count < unusualEventMin && !recurred {
 		return detection.Finding{}, false
 	}
 	return detection.Finding{
@@ -118,7 +118,7 @@ func unusualFinding(
 		Summary: unusualSummary(reason, recent),
 		Evidence: []detection.Evidence{
 			{Label: "event", Value: group.newest.Message},
-			{Label: "occurrences", Value: strconv.Itoa(recent)},
+			{Label: "occurrences", Value: strconv.Itoa(recent.Count)},
 		},
 	}, true
 }
@@ -134,10 +134,24 @@ func knownEvent(reason string, kind inventory.Kind) bool {
 
 // unusualSummary says what Kubernetes reported. A reason that recurred
 // with a count of one or two has no count worth quoting.
-func unusualSummary(reason string, count int) string {
-	if count < unusualEventMin {
+func unusualSummary(reason string, recent inventory.Tally) string {
+	if recent.Count < unusualEventMin {
 		return "Kubernetes reported " + reason + " again"
 	}
-	return "Kubernetes reported " + reason + " " + strconv.Itoa(count) +
-		" times in the last quarter hour"
+	return "Kubernetes reported " + reason + " " +
+		strconv.Itoa(recent.Count) + " times" + tallyWhen(recent)
+}
+
+// tallyWhen says when the counted occurrences happened, in UTC, so the
+// summary stays true however late a digest sends it: "between 10:58
+// and 11:06 UTC", or ", the last at 10:05 UTC" when they fall in one
+// minute or some came on an Event first seen with a count, of a time
+// not known (as after a restart of kwatch).
+func tallyWhen(recent inventory.Tally) string {
+	last := recent.Last.UTC().Format("15:04")
+	first := recent.First.UTC().Format("15:04")
+	if recent.Earlier || first == last {
+		return ", the last at " + last + " UTC"
+	}
+	return " between " + first + " and " + last + " UTC"
 }

@@ -1,0 +1,16 @@
+10:33:15 settled
+🟠 service-a in shop (prod-eu-1) keeps running out of memory. Cause not found yet: its node and registry are healthy and unchanged. It hit its 512Mi memory limit within 110 seconds of starting. Two restarts since its pod was created 12 hours ago. To read the output of the last crash, run kubectl logs deploy/service-a -c app -n shop --previous
+🟠 service-a in shop (prod-eu-1) keeps running out of memory.
+| 🟠 **service-a** in **shop** (**prod-eu-1**) keeps running out of memory.
+| Cause not found yet: its node and registry are healthy and unchanged.
+| It hit its 512Mi memory limit within 110 seconds of starting.
+| Two restarts since its pod was created 12 hours ago.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/service-a -c app -n shop --previous
+| ```
+10:39:20 healthy for 3m0s
+✅ service-a in shop (prod-eu-1) is healthy again. It was failing for four minutes and recovered on its own.
+✅ service-a in shop (prod-eu-1) is healthy again.
+| ✅ **service-a** in **shop** (**prod-eu-1**) is healthy again.
+| It was failing for four minutes and recovered on its own.

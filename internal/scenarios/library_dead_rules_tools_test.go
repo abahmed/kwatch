@@ -11,9 +11,9 @@ import (
 // leaves pods waiting for a Secret that does not exist. The tool is the
 // root; the missing Secret is only the symptom.
 func toolScenarios() []scenario {
-	return append([]scenario{certManagerDown(),
+	return append(append([]scenario{certManagerDown(),
 		fluxChartVersionMissing()},
-		toolRefScenarios()...)
+		toolRefScenarios()...), operatorHelperScenarios()...)
 }
 
 // secretWaiters lists a Deployment of two pods that cannot start for

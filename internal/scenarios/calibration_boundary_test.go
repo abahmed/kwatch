@@ -22,9 +22,9 @@ const (
 	// computed boundary may sit. Lower means causes worded as likely
 	// are right as often as plain ones: underconfidence, which hides
 	// certainty but states nothing wrong, and which the likely band's
-	// ceiling also bounds. It is three buckets because the boundary
-	// already stands at 0.55: 19 labelled cases scored in
-	// [0.55, 0.60) are all right. A further bucket down fails.
+	// ceiling also bounds. It is three buckets because the computed
+	// boundary has stood as low as 0.55, when 19 labelled cases scored
+	// in [0.55, 0.60) were all right. A further bucket down fails.
 	calibrationDriftBelow = 0.15
 	// calibrationHighPrecision is the accuracy, in percent, that the
 	// labelled cases scored at or above rootcause.High must keep: the

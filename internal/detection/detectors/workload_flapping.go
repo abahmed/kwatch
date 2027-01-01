@@ -87,7 +87,8 @@ func flappingWithin(
 
 // flapJudgement sets the readiness failures of the last hour against
 // what the workload usually has: a workload that never flaps is
-// unusual when it does.
+// unusual when it does. A probe Event counts only what it added in the
+// hour, not the failures of hours before.
 func flapJudgement(
 	ctx detection.Context, e inventory.Entity, pods []inventory.Entity,
 ) judgement {
@@ -95,21 +96,21 @@ func flapJudgement(
 	if b == nil {
 		return judgement{}
 	}
-	failures := 0
+	failures, since := 0, ctx.Now.Add(-time.Hour)
 	for _, pod := range pods {
 		for _, id := range podAndContainers(ctx, pod.ID) {
-			for _, note := range ctx.Model.Notes(id,
-				ctx.Now.Add(-time.Hour)) {
+			for _, note := range ctx.Model.Notes(id, since) {
 				if isReadinessFailure(note) {
-					failures += max(note.Count, 1)
+					failures += note.CountSince(since)
 				}
 			}
 		}
 	}
-	cmp := b.Compare(e.ID, inventory.WarningMetric(unhealthyEvent),
-		float64(failures))
+	cmp := b.Compare(e.ID, inventory.WarningMetric(inventory.WarningTopic(
+		unhealthyEvent, kube.ReadinessTopic)), float64(failures))
 	return weigh(cmp, "readiness probe failures "+
-		vsUsualRate(float64(failures), cmp.Typical))
+		vsUsualRate(float64(failures), cmp.Typical),
+		higher(float64(failures), cmp.Typical, perHour))
 }
 
 // earliest is the older of two times, ignoring a zero one.

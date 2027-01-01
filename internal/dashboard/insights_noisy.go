@@ -91,6 +91,10 @@ type noisyOccurrence struct {
 func occurrencesOf(p incident.Incident) []noisyOccurrence {
 	var out []noisyOccurrence
 	for _, o := range p.History {
+		if o.Split {
+			// Its failures went on under causes of their own.
+			continue
+		}
 		out = append(out, noisyOccurrence{opened: o.Opened,
 			resolved: o.Resolved, told: o.Told(), page: o.Page,
 			own: o.Fix == incident.FixNone && o.FixBy == "" &&
@@ -101,7 +105,7 @@ func occurrencesOf(p incident.Incident) []noisyOccurrence {
 		own: p.Fix == incident.FixNone &&
 			incident.TriggerOf(p.Cause) == ""}
 	if p.State == incident.Resolved {
-		if p.SupersededBy != "" {
+		if closedElsewhere(p) {
 			return out
 		}
 		cur.resolved = p.Resolved

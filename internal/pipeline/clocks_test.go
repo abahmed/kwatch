@@ -162,3 +162,35 @@ func TestClocksKeepTheVersionsOfAFailingWorkload(t *testing.T) {
 		Reason: "CrashLoopBackOff"}}
 	assert.True(t, saved(), "a pod of the workload fails")
 }
+
+// The EndpointSlices of a failing Service are saved with the clocks:
+// their ready count says since when it is empty, and without its clock
+// the restart's list would date that at the restart, after the failures
+// it came before.
+func TestClocksKeepWhatBacksAFailingService(t *testing.T) {
+	h := restartWithClocks(t, savedClocks(time.Minute))
+	svc := inventory.CoreID(kube.KindService, "shop", "db")
+	slice := inventory.CoreID(kube.KindEndpointSlice, "shop", "db-1")
+	for _, obs := range []inventory.Observation{
+		observed(svc, nil),
+		observed(slice, map[string]inventory.Value{
+			kube.AttrEndpointsReady: inventory.Number(0)}),
+		related(slice, inventory.Backs, svc),
+	} {
+		obs.At = restartBase.Add(-time.Hour)
+		_, err := h.engine.deps.Model.Apply(obs)
+		require.NoError(t, err)
+	}
+	saved := func() bool {
+		for _, c := range h.engine.exportClocks(restartBase).Entities {
+			if c.Entity == slice {
+				return true
+			}
+		}
+		return false
+	}
+	assert.False(t, saved(), "nothing fails")
+	h.engine.findings[svc] = []detection.Finding{{Entity: svc,
+		Reason: "ServiceNoEndpoints"}}
+	assert.True(t, saved(), "the Service it backs fails")
+}

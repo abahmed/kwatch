@@ -49,7 +49,7 @@ func symptomFor(p incident.Incident) (symptom, bool) {
 		return s, true
 	}
 	if s, ok := familySymptoms[family]; ok {
-		return s, true
+		return withLoneKill(p, s), true
 	}
 	s, ok := moreSymptoms[family]
 	return s, ok
@@ -76,7 +76,7 @@ func newVersionWhat(d *IncidentDetail, p incident.Incident) string {
 // and last that it keeps failing to start.
 func newVersionSymptom(d *IncidentDetail, p incident.Incident) symptom {
 	if s, ok := newVersionFamilies[modeFamily(p)]; ok {
-		return s
+		return withLoneKill(p, s)
 	}
 	if probe, ok := failingProbe(d); ok {
 		return symptom{"keeps failing its " + probe + " check",

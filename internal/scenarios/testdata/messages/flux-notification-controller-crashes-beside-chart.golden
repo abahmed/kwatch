@@ -1,0 +1,21 @@
+10:02:15 settled
+🟠 notification-controller in flux-system (prod-eu-1) keeps crashing. Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself. It fails with "failed to start manager: open /etc/chat/token: no such file or directory". Its last run lasted ten seconds; two restarts since its pod was created one hour ago. It runs a single replica. To read the output of the last crash, run kubectl logs deploy/notification-controller -c app -n flux-system --previous
+🟠 notification-controller in flux-system (prod-eu-1) keeps crashing. It fails with "failed to start manager: open /etc/chat/token: no such file or directory".
+| 🟠 **notification-controller** in **flux-system** (**prod-eu-1**) keeps crashing.
+| Cause not found yet: its node and registry are healthy and unchanged, so look at the app itself.
+| It fails with `failed to start manager: open /etc/chat/token: no such file or directory`.
+| Its last run lasted ten seconds; two restarts since its pod was created one hour ago.
+| It runs a single replica.
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/notification-controller -c app -n flux-system --previous
+| ```
+10:04:15 settled
+🟠 HelmChart shop-web in shop (prod-eu-1) is not ready: "invalid chart reference: no 'web' chart with version matching '99.0.0' found". Also changed before it broke: HelmChart shop-web was created at 10:01 UTC. To see the object's state and events, run kubectl describe helmchart shop-web -n shop
+🟠 HelmChart shop-web in shop (prod-eu-1) is not ready: "invalid chart reference: no 'web' chart with version matching '99.0.0' found".
+| 🟠 HelmChart **shop-web** in **shop** (**prod-eu-1**) is not ready: `invalid chart reference: no 'web' chart with version matching '99.0.0' found`.
+| Also changed before it broke: HelmChart **shop-web** was created at 10:01 UTC.
+| To see the object's state and events, run
+| ```
+| kubectl describe helmchart shop-web -n shop
+| ```

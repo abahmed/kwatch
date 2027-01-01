@@ -39,6 +39,9 @@ func (b planeBody) text() []byte {
 	fmt.Fprintf(&out, "apiserver_admission_webhook_request_total"+
 		`{code="500",name="opa.example",rejected="true"} %d`+"\n",
 		b.hookClosed)
+	fmt.Fprintf(&out, "apiserver_admission_webhook_rejection_count"+
+		`{error_type="calling_webhook_error",name="opa.example",`+
+		`rejection_code="500"} %d`+"\n", b.hookClosed)
 	n := float64(b.hookCalls)
 	fmt.Fprintf(&out, "apiserver_admission_webhook_admission_duration_"+
 		"seconds_bucket{name=\"opa.example\",le=\"0.1\"} 0\n"+

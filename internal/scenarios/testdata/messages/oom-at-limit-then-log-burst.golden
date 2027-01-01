@@ -1,0 +1,14 @@
+13:01:15 settled
+🟠 service-d in shop (prod-eu-1) is repeatedly killed for exceeding its memory limit because its memory limit is too low for normal use. It was killed at its 400Mi memory limit; it used 398Mi at peak in the last 24 hours. Its memory use reached 99% of the limit. Fix: raise the memory limit of container app in deployment/service-d above 400Mi.
+Related alerts: 1 error burst alert
+To read the output of the last crash, run kubectl logs deploy/service-d -c app -n shop --previous
+🟠 service-d in shop (prod-eu-1) is repeatedly killed for exceeding its memory limit because its memory limit is too low for normal use.
+| 🟠 **service-d** in **shop** (**prod-eu-1**) is repeatedly killed for exceeding its memory limit because its memory limit is too low for normal use.
+| It was killed at its 400Mi memory limit; it used 398Mi at peak in the last 24 hours.
+| Its memory use reached 99% of the limit.
+| Fix: raise the memory limit of container app in deployment/service-d above 400Mi.
+| Related alerts: 1 error burst alert
+| To read the output of the last crash, run
+| ```
+| kubectl logs deploy/service-d -c app -n shop --previous
+| ```

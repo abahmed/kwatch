@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"slices"
 	"time"
 
 	"github.com/abahmed/kwatch/internal/incident"
@@ -68,6 +69,15 @@ func (w *historyWriter) addServed(
 	w.queueHealthy(id, healthyRecord{Served: served})
 }
 
+// replaceServed queues a workload's served revisions to be written
+// over the stored ones, for a list the model trimmed on purpose
+// (checkRestoredServed).
+func (w *historyWriter) replaceServed(
+	id inventory.EntityID, served []inventory.ServedRevision,
+) {
+	w.queueHealthy(id, healthyRecord{Served: served, replace: true})
+}
+
 // forgetServed queues dropping a deleted workload's served revisions.
 func (w *historyWriter) forgetServed(id inventory.EntityID) {
 	w.queueHealthy(id, healthyRecord{forget: true})
@@ -90,22 +100,67 @@ func (w *historyWriter) queueHealthy(
 
 // mergeHealthy fills what newer leaves unset from older: a zero mark
 // keeps the older mark, and nil Served without forget keeps the older
-// served revisions (or the older forget).
+// served revisions (or the older forget). Served revisions that follow
+// a forget or a replace come from the model after it dropped the
+// stored ones, so they replace the stored list too.
 func mergeHealthy(older, newer healthyRecord) healthyRecord {
 	out := newer
 	if out.Mark.At.IsZero() {
 		out.Mark = older.Mark
 	}
-	if out.Served == nil && !out.forget {
+	switch {
+	case out.Served == nil && !out.forget:
 		out.Served, out.forget = older.Served, older.forget
+		out.replace = older.replace
+	case !out.forget && (older.forget || older.replace):
+		out.replace = true
 	}
 	return out
 }
 
-// partial reports a record that leaves its mark or its served
-// revisions unset, so a save must keep the stored ones.
-func (r healthyRecord) partial() bool {
-	return r.Mark.At.IsZero() || (r.Served == nil && !r.forget)
+// readsStored reports a record a save must read the stored one for: it
+// leaves its mark unset, or names served revisions to merge into the
+// stored ones (or none at all).
+func (r healthyRecord) readsStored() bool {
+	return r.Mark.At.IsZero() || (!r.forget && !r.replace)
+}
+
+// onStored is the record to save in place of stored: newer's mark and
+// served revisions where it names them, stored's where it leaves them
+// unset. Served revisions named without replace are merged into the
+// stored ones, so a run that did not restore a workload's record
+// (maxRestoredHealthy) does not lose the revisions it served before:
+// a rollback to one of them stays backed by evidence.
+func onStored(stored, newer healthyRecord) healthyRecord {
+	out := mergeHealthy(stored, newer)
+	if newer.Served != nil && !newer.forget && !newer.replace {
+		out.Served = mergeServed(stored.Served, newer.Served)
+	}
+	return out
+}
+
+// mergeServed is newer with the revisions of stored it lacks, each at
+// its latest sighting, in sighting order: the
+// inventory.MaxServedRevisions most recent.
+func mergeServed(
+	stored, newer []inventory.ServedRevision,
+) []inventory.ServedRevision {
+	out := slices.Clone(newer)
+	for _, s := range stored {
+		i := slices.IndexFunc(out, func(r inventory.ServedRevision) bool {
+			return r.Name == s.Name
+		})
+		switch {
+		case i < 0:
+			out = append(out, s)
+		case s.At.After(out[i].At):
+			out[i].At = s.At
+		}
+	}
+	slices.SortStableFunc(out, func(a, b inventory.ServedRevision) int {
+		return a.At.Compare(b.At)
+	})
+	return out[max(0, len(out)-inventory.MaxServedRevisions):]
 }
 
 // latest is the newest time a record speaks of: its mark or its

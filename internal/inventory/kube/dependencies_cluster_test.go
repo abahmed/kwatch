@@ -124,3 +124,25 @@ func TestPodServiceCallsReadsProbeCommands(t *testing.T) {
 		assert.Equal(t, "shop/db:8080", calls[0].String())
 	}
 }
+
+// A pod's stable name under a headless Service names that Service: in
+// the caller's namespace, or in the namespace it spells.
+func TestPodServiceNameReadsTheGoverningService(t *testing.T) {
+	cases := map[string]string{
+		"redis-1-0.redis":            "shop/redis",
+		"redis-1-0.redis.data":       "data/redis",
+		"redis-1-0.redis.data.":      "data/redis",
+		"redis":                      "",
+		"redis-1-0.redis.data.svc.x": "",
+		"10.0.0.1":                   "",
+		"a_b.redis":                  "",
+	}
+	for host, want := range cases {
+		ns, name, ok := PodServiceName(host, "shop")
+		got := ""
+		if ok {
+			got = ns + "/" + name
+		}
+		assert.Equal(t, want, got, host)
+	}
+}

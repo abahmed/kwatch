@@ -92,18 +92,29 @@ type windowCount struct {
 	callRun   int
 	// callFromStart is set when no window was read before the run.
 	callFromStart bool
+	// runs are the distinct failing calls the window showed, each with
+	// its own run (log_callrun.go); callFailure is the one told.
+	runs []callRun
 	// burst is set when the window was judged a burst against the ones
 	// before it: it is then left out of later baselines.
 	burst bool
+	// pod is the pod the window was read from, and turn how many windows
+	// of the workload were read before it, pruned ones included: the
+	// pods take turns by it (samplePod).
+	pod  string
+	turn int
 }
 
 // countErrors counts the error lines of a window of a workload in
 // namespace and groups repeats.
 func countErrors(lines []string, at time.Time, namespace string) windowCount {
 	w := windowCount{at: at, lines: map[string]int{},
-		shown:       map[string]string{},
-		unresolved:  unresolvedIn(lines, namespace),
-		callFailure: callFailureIn(lines)}
+		shown:      map[string]string{},
+		unresolved: unresolvedIn(lines, namespace),
+		runs:       callFailuresIn(lines)}
+	if len(w.runs) > 0 {
+		w.callFailure = w.runs[0].line
+	}
 	w.otherCallFailure(lines)
 	for _, line := range lines {
 		if !IsSampledErrorLine(line) {
@@ -124,9 +135,12 @@ func countErrors(lines []string, at time.Time, namespace string) windowCount {
 	return w
 }
 
+// foldLine is the key repeats of a line share. It is bounded like a
+// status message, whatever the line's length: windows keep many keys.
 func foldLine(line string) string {
-	return digitRun.ReplaceAllString(
-		hexRun.ReplaceAllString(strings.ToLower(line), "#"), "#")
+	return clipMiddle(digitRun.ReplaceAllString(
+		hexRun.ReplaceAllString(strings.ToLower(line), "#"), "#"),
+		maxMessageLength)
 }
 
 // clipLine cuts a line to maxQuotedLine runes.
@@ -138,7 +152,8 @@ func clipLine(line string) string {
 	return string([]rune(line)[:maxQuotedLine])
 }
 
-// top is the most frequent folded line; ties go to the smaller form.
+// top is the most frequent folded line; ties go to the line that names
+// an exception, then to the smaller form.
 func (w windowCount) top() (key string, count int) {
 	keys := make([]string, 0, len(w.lines))
 	for k := range w.lines {
@@ -146,7 +161,10 @@ func (w windowCount) top() (key string, count int) {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		if w.lines[k] > count {
+		tie := w.lines[k] == count && count > 0 &&
+			exceptionHead.MatchString(w.shown[k]) &&
+			!exceptionHead.MatchString(w.shown[key])
+		if w.lines[k] > count || tie {
 			key, count = k, w.lines[k]
 		}
 	}
@@ -162,7 +180,7 @@ func sampleObservation(
 	baseline, topBaseline := 0, 0
 	key, count := last.top()
 	unknown := false
-	base := baselineWindows(earlier)
+	base := baselineWindows(earlier, now)
 	for _, w := range base {
 		baseline += w.errors
 		topBaseline += w.lines[key]
@@ -226,9 +244,9 @@ func (r LogReader) SampleLines(
 	defer cancel()
 	seconds, tail, limit := int64(since.Seconds()), int64(logSampleTail),
 		int64(logSampleBytes)
-	body, err := r.Client.CoreV1().Pods(container.Namespace).GetLogs(
-		pod, &corev1.PodLogOptions{Container: name, SinceSeconds: &seconds,
-			TailLines: &tail, LimitBytes: &limit}).DoRaw(fetchCtx)
+	body, _, err := r.fetchTail(fetchCtx, container.Namespace, pod,
+		corev1.PodLogOptions{Container: name, SinceSeconds: &seconds,
+			TailLines: &tail, LimitBytes: &limit})
 	if err != nil {
 		return nil, err
 	}

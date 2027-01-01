@@ -80,3 +80,37 @@ func TestToolControllerNeedsAFailingObject(t *testing.T) {
 		t.Fatalf("healthy %s blamed on %s", cert, c.Root)
 	}
 }
+
+// externalSecretOf is a failing ExternalSecret of ns that makes the
+// Secret of its own name, failing since minutes after t0.
+func externalSecretOf(
+	f *fixture, ns, name string, minutes int,
+) inventory.EntityID {
+	id := inventory.NewEntityID("external-secrets.io", "externalsecret",
+		ns, name)
+	f.add(id)
+	f.relate(id, inventory.Produces,
+		inventory.CoreID(kube.KindSecret, ns, name))
+	f.fail(id, "Condition.Ready", failingH, minutes,
+		"could not get secret data from provider")
+	return id
+}
+
+// A failing helper of the tool's release (a certificate helper) that
+// shares only the release label is not the controller: the named
+// controller, healthy, reconciles the tool's objects.
+func TestToolControllerIgnoresReleaseSiblings(t *testing.T) {
+	f := newFixture(t)
+	controllerPods(f, "secrets-system", "operator",
+		"app.kubernetes.io/name=external-secrets,"+
+			"app.kubernetes.io/instance=external-secrets", false)
+	helper := controllerPods(f, "secrets-system", "cert-helper",
+		"app.kubernetes.io/name=cert-helper,"+
+			"app.kubernetes.io/instance=external-secrets", true)
+	secret := externalSecretOf(f, "app-a", "credentials", 1)
+	e := f.explain()
+	if c, ok := e.CauseOf(secret); ok && c.Root == helper {
+		t.Fatalf("%s blamed on the release sibling %s (%s)", secret,
+			helper, c.Row)
+	}
+}

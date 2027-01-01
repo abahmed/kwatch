@@ -3,6 +3,7 @@ package incident
 import (
 	"strings"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -73,7 +74,7 @@ func RuledOutOf(p Incident, report []Section, quiet string) RuledOut {
 	}
 	out := RuledOut{Also: level == rootcause.LevelPossible,
 		Unchecked: uncheckedOf(report)}
-	checked := withoutFailingKinds(p)
+	checked := HealthyChecked(p)
 	for _, item := range checkedItems {
 		if words := item.words(checked, out.Also); words != "" {
 			out.Fine = append(out.Fine, words)
@@ -85,20 +86,54 @@ func RuledOutOf(p Incident, report []Section, quiet string) RuledOut {
 	return out
 }
 
-// withoutFailingKinds is p.Checked less the kinds that have a failing
-// member: an object kind is not "fine" while one of its own fails, whatever
-// was reached without a finding when the check ran.
-func withoutFailingKinds(p Incident) []string {
+// HealthyChecked is p.Checked less the kinds that are not fine: those
+// with a failing member, and those a failing member's mode is about
+// (modeKinds). An object kind is not "fine" while one of its own fails,
+// whatever was reached without a finding when the check ran, and a
+// container that cannot pull its image says its image, and the registry
+// it asked, are not fine, though neither has a finding of its own.
+func HealthyChecked(p Incident) []string {
 	failing := map[string]bool{}
 	for _, f := range p.Members {
-		if !f.Advisory {
-			failing[string(f.Entity.Kind)] = true
+		if f.Advisory {
+			continue
+		}
+		failing[string(f.Entity.Kind)] = true
+		for _, kind := range kindsOfMode(f.Mode) {
+			failing[string(kind)] = true
 		}
 	}
 	var out []string
 	for _, c := range p.Checked {
 		if !failing[c] {
 			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// modeKinds are the upstream kinds a failure mode is about. Every image
+// pull failure is about the image. Only a pull that asks the registry
+// and fails (ErrImagePull, ImagePullBackOff, an unavailable registry)
+// is about the registry too: an image the node cannot inspect, a name
+// that does not parse or a pull policy of Never never reaches it.
+var modeKinds = []struct {
+	mode  detection.Mode
+	exact bool
+	kinds []inventory.Kind
+}{
+	{detection.ModeImagePull, true, []inventory.Kind{kube.KindRegistry}},
+	{detection.ModeImagePullRegistry, false,
+		[]inventory.Kind{kube.KindRegistry}},
+	{detection.ModeImagePull, false, []inventory.Kind{kube.KindImage}},
+}
+
+// kindsOfMode are the kinds mode is about (modeKinds).
+func kindsOfMode(mode detection.Mode) []inventory.Kind {
+	var out []inventory.Kind
+	for _, m := range modeKinds {
+		if mode == m.mode || !m.exact && mode.Within(m.mode) {
+			out = append(out, m.kinds...)
 		}
 	}
 	return out

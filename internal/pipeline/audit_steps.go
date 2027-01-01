@@ -7,10 +7,12 @@ import (
 )
 
 // auditSteps records the steps of a message for the audit line: at most
-// audit.MaxSteps, each redacted first and then cut, so a secret is never
-// cut into a piece the redaction no longer recognises. more counts the
-// steps left out.
-func auditSteps(steps []notification.Step) (out []audit.StepRecord, more int) {
+// audit.MaxSteps, each redacted first, but for the object names names,
+// and then cut, so a secret is never cut into a piece the redaction no
+// longer recognises. more counts the steps left out.
+func auditSteps(
+	steps []notification.Step, names []string,
+) (out []audit.StepRecord, more int) {
 	for _, s := range steps {
 		if len(out) == audit.MaxSteps {
 			more++
@@ -19,13 +21,14 @@ func auditSteps(steps []notification.Step) (out []audit.StepRecord, more int) {
 		rec := audit.StepRecord{Kind: audit.StepAdvice}
 		switch {
 		case s.Command != "":
-			rec.Command = capStep(redact.Evidence(s.Command))
+			rec.Command = capStep(
+				redact.EvidenceKeepingNames(s.Command, names))
 			rec.Kind = audit.StepReadOnly
 			if s.Mutating {
 				rec.Kind = audit.StepMutating
 			}
 		default:
-			rec.Text = capStep(redact.Evidence(s.Text))
+			rec.Text = capStep(redact.EvidenceKeepingNames(s.Text, names))
 		}
 		out = append(out, rec)
 	}

@@ -15,7 +15,7 @@ import (
 )
 
 // memBudgetMiB is the most live heap the 5,000-pod cluster may keep
-// after a collection (docs/production-goals.md). The default 512Mi
+// after a collection (docs/production-goals.md). The default 768Mi
 // limit sets GOMEMLIMIT at about 90%; the rest of the limit is stacks,
 // runtime overhead and the delivery queues. Measured at about 51 MiB;
 // the budget leaves about 6% headroom.
@@ -24,7 +24,7 @@ const memBudgetMiB = 54
 // memPeakMiB bounds the peak heap: the most heap memory the process
 // held from the operating system at any sampled phase, live objects and
 // garbage not yet collected together. It is what counts against the
-// container limit, so it may not pass the default 512Mi. Measured
+// container limit, so it may not pass the default 768Mi. Measured
 // between 152 and 176 MiB, depending on when the collector runs; the
 // limit leaves about 8% headroom.
 const memPeakMiB = 190
@@ -73,9 +73,7 @@ func TestMemoryBudgetLargeCluster(t *testing.T) {
 	runtime.ReadMemStats(&start)
 	sampler.baseline = start.HeapAlloc
 
-	model := inventory.NewModel(inventory.Options{
-		EnrichmentSources: kube.EnrichmentSources(),
-	})
+	model := inventory.NewModel(modelOptions())
 	// The generated objects go out of scope once translated: the model
 	// is what the measurement is about.
 	// The always-on flight recorder runs beside the model, as in the

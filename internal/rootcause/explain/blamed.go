@@ -9,16 +9,18 @@ import (
 
 // BlamedChanges returns the changes of c that can have caused its
 // failures, oldest first. A change made after the first failure began
-// cannot have caused it, and a scale-only change is usually a reaction:
-// an autoscaler adding replicas after a bad rollout. Scale changes are
-// kept only when nothing else changed before the failure, because a
-// scale-up can be the cause (no room for the new replicas). Setting the
-// root to zero replicas is no such reaction: it takes every pod away.
+// cannot have caused it (but see blamedInSlack), and a scale-only change
+// is usually a reaction: an autoscaler adding replicas after a bad
+// rollout. Scale changes are kept only when nothing else changed before
+// the failure, because a scale-up can be the cause (no room for the new
+// replicas). Setting the root to zero replicas is no such reaction: it
+// takes every pod away.
 func (s Snapshot) BlamedChanges(c Cause) []inventory.Change {
 	onset := s.blameOnset(c)
 	var before, scales []inventory.Change
 	for _, change := range c.Changes {
-		if !onset.IsZero() && change.At.After(onset) {
+		if !onset.IsZero() && change.At.After(onset) &&
+			!blamedInSlack(c, change, onset) {
 			continue
 		}
 		if change.Classify() == inventory.ClassScale &&
@@ -32,6 +34,24 @@ func (s Snapshot) BlamedChanges(c Cause) []inventory.Change {
 		return scales
 	}
 	return before
+}
+
+// blamedInSlack reports a change made after the onset that c is blamed
+// for all the same: the solver counts a change made up to TemporalSlack
+// after a failure began as its possible cause, since the clocks that
+// date the two can differ (changeCutoff), and c's own mode names that
+// kind of change. Any other change made after the failure began, such as
+// a scale-up or a taint, followed it.
+func blamedInSlack(
+	c Cause, change inventory.Change, onset time.Time,
+) bool {
+	if change.At.After(onset.Add(TemporalSlack)) ||
+		!c.Mode.Within(ModeChanged) {
+		return false
+	}
+	mode := changeMode(change)
+	return mode.Within(c.Mode) ||
+		c.Mode == ModeLoadedByRestart && mode != ModeScaled
 }
 
 // blameOnset is when the failure of c began.

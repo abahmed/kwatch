@@ -180,12 +180,16 @@ func (v *view) siblings(effect inventory.EntityID) []inventory.EntityID {
 	return out
 }
 
-// reaches reports whether target is upstream of id.
+// reaches reports whether target is upstream of id. The answer rests
+// on all the walk from id went through: the areas that weigh target
+// read it (noteRead).
 func (v *view) reaches(id, target inventory.EntityID) bool {
+	v.noteRead(target, id)
+	found := false
 	for _, r := range v.walk(id) {
-		if r.id == target {
-			return true
-		}
+		v.noteRead(target, r.id)
+		v.noteRead(target, v.gates[r.id]...)
+		found = found || r.id == target
 	}
-	return false
+	return found
 }

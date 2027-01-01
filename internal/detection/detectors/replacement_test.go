@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/abahmed/kwatch/internal/detection"
 	"github.com/abahmed/kwatch/internal/detection/reasons"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
@@ -85,4 +86,22 @@ func TestWorkloadAvailabilityGetsTheReplacementGrace(t *testing.T) {
 	assert.Empty(t, detect(6*time.Minute), "grace holds it back")
 	assert.Contains(t, detect(5*time.Minute+replacementGrace),
 		reasons.DeploymentUnavailable)
+}
+
+// The grace of a pod on a fresh node ends when the node is no longer
+// fresh, or the pod no longer young: the detector asks to look again
+// then, so a failure due without the grace is raised on time and not at
+// the next unrelated evaluation.
+func TestFreshNodeGraceAsksForALookWhenItEnds(t *testing.T) {
+	model, pod := replacementRig(freshNode - 2*time.Minute)
+	r := detection.NewRegistry(nil, NewPod(PodThresholds{}))
+
+	got := r.Evaluate(model, t0.Add(time.Minute), pod)
+
+	assert.Empty(t, got.Findings, "the grace holds it back")
+	assert.Equal(t, time.Minute+time.Nanosecond, got.RecheckAfter,
+		"the node is no longer fresh a minute later")
+	got = r.Evaluate(model, t0.Add(3*time.Minute), pod)
+	assert.Equal(t, []string{reasons.ContainersNotReady},
+		findingReasons(got.Findings), "due without the grace")
 }

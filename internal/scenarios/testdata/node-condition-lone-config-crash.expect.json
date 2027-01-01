@@ -1,0 +1,11 @@
+{
+  "name": "node-condition-lone-config-crash",
+  "description": "A node reports KernelDeadlock while one workload's pod on it exits because a variable it needs is not set.",
+  "root": "deployment/shop/checkout",
+  "tier": "notify",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

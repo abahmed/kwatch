@@ -1,0 +1,7 @@
+{
+  "name": "own-dns-config-names-cluster-dns",
+  "description": "A Deployment with dnsPolicy None whose name server is the cluster DNS Service crashes on a database link failure after half an hour.",
+  "root": "deployment/shop/app-a",
+  "tier": "notify",
+  "maxMessages": 3
+}

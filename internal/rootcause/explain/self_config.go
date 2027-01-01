@@ -16,8 +16,9 @@ import (
 // on the LinkSelf side of a row.
 const (
 	// ModeMemoryTooLow is a limit the container reaches soon after
-	// every start: its steady need is above the limit. A leak runs
-	// for a long time before it reaches the same limit.
+	// every start (quickAtEveryStart), or that ends long runs begun
+	// near it (killedAtLimit): its steady need is above the limit. A
+	// leak climbs for a long time before it reaches the same limit.
 	ModeMemoryTooLow detection.Mode = "Config.MemoryLimitTooLow"
 	// ModeProbePortMismatch is a probe aimed at a port the container
 	// does not declare.
@@ -111,10 +112,12 @@ func (v *view) containerConfigModes(
 	// Without a memory limit nothing it set can be too low.
 	if v.hasMode(failing, []detection.Mode{detection.ModeOOMKilled}) &&
 		!v.hasMode(failing, []detection.Mode{detection.ModeOOMKilledNode}) &&
-		judge.HasMemoryLimit(container) && shortLastRun(container) {
+		judge.HasMemoryLimit(container) && (quickAtEveryStart(container) ||
+		killedAtLimit(container)) {
 		out = append(out, ModeMemoryTooLow)
 	}
-	if probeMissesPorts(container) && v.probeRefused(id, failing) {
+	if probeMissesPorts(container) && v.probeRefused(id, failing) &&
+		!v.probePortWorked(id, failing) {
 		out = append(out, ModeProbePortMismatch)
 	}
 	out = append(out, v.impossibleSettings(container, failing)...)

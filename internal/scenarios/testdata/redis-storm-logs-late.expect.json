@@ -1,7 +1,7 @@
 {
   "name": "redis-storm-logs-late",
   "description": "Six Deployments are killed by their liveness probe with an empty termination message; their previous logs all start with one Redis error. The log lines arrive 30 seconds after each restart.",
-  "root": "failure-signature//unhandled exception. stackexchange.redis.redisconnectionexception: it was not po",
+  "root": "failure-signature//unhandled exception. stackexchange.redis.redisconnectionexception: it was not possible to connect to the redis server(s). error connecting right now. to allow this multiplexer to continue retrying until it's able to connect, use abortconnect=false in your connection string or abortonconnectfail = false; in your configuration.",
   "tier": "notify",
   "maxMessages": 1,
   "mustNotBlame": [

@@ -31,9 +31,19 @@ func (s weeklySection) written() []string {
 	return out
 }
 
-// stamp writes a time as "Thu 09:12 UTC", the timeline's format.
-func stamp(t time.Time) string {
-	return t.UTC().Format("Mon 15:04") + " UTC"
+// weeklyUndated is how recent a time is written without its date: a
+// weekday names one day only inside the last six.
+const weeklyUndated = 6 * 24 * time.Hour
+
+// stamp writes a time as "Thu 09:12 UTC", the timeline's format, when
+// it is inside the last weeklyUndated before now, and with its date
+// otherwise ("Mon 17 Nov 09:30 UTC"): a problem open for weeks must
+// not read as opened this morning.
+func stamp(t, now time.Time) string {
+	if now.Sub(t) < weeklyUndated {
+		return t.UTC().Format("Mon 15:04") + " UTC"
+	}
+	return t.UTC().Format("Mon 2 Jan 15:04") + " UTC"
 }
 
 func dateOf(t time.Time) string { return t.UTC().Format("Mon 2 Jan") }
@@ -66,8 +76,9 @@ func weeklyHead(cluster string, in WeeklyInput) string {
 	if cluster != "" {
 		parts = append(parts, cluster)
 	}
-	from := dateOf(in.Now.Add(-WeeklyWindow)) + " to " + dateOf(in.Now)
-	if !in.Since.IsZero() && in.Since.After(in.Now.Add(-WeeklyWindow)) {
+	start, end := in.window()
+	from := dateOf(start) + " to " + dateOf(end)
+	if !in.Since.IsZero() && in.Since.After(start) {
 		from = "since " + in.Since.UTC().Format("Mon 2 Jan 15:04") + " UTC"
 	}
 	return strings.Join(append(parts, from), ", ")
@@ -106,18 +117,19 @@ func endedSentence(r repeatedFact) string {
 	return strings.Join(parts, ", ") + "."
 }
 
-func longestLine(l longestFact) string {
-	end := "open since " + stamp(l.since)
+func longestLine(l longestFact, now time.Time) string {
+	end := "open since " + stamp(l.since, now)
 	if !l.resolved.IsZero() {
-		end = "resolved " + stamp(l.resolved)
+		end = "resolved " + stamp(l.resolved, now)
 	}
 	return fmt.Sprintf("%s, %s, %s.", l.label, span(l.duration), end)
 }
 
-func gapLine(gaps []WeeklyGap) string {
+func gapLine(gaps []WeeklyGap, now time.Time) string {
 	g := gaps[0]
-	line := "kwatch was not running " + g.From.UTC().Format("Mon 15:04") +
-		" to " + stamp(g.To) + "."
+	from := strings.TrimSuffix(stamp(g.From, now), " UTC")
+	line := "kwatch was not running " + from + " to " +
+		stamp(g.To, now) + "."
 	if len(gaps) > 1 {
 		line = strings.TrimSuffix(line, ".") +
 			fmt.Sprintf(" (+%d more).", len(gaps)-1)

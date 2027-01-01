@@ -29,7 +29,8 @@ const (
 	// logFetchBytes is asked of the API server, logLimitBytes is kept.
 	// The server applies LimitBytes to the start of the tail, so a tail
 	// over the limit loses its end, where the crash message is; kwatch
-	// asks for more and keeps the end itself.
+	// asks for more and keeps the end itself, and asks for fewer lines
+	// when even more is cut (fetchTail).
 	logFetchBytes  = 256 << 10
 	logLimitBytes  = 64 << 10
 	logFetchBudget = 8 * time.Second
@@ -73,8 +74,12 @@ func IsRuntimeLogFailure(text string) bool {
 
 // IsErrorLine reports whether a log line looks like it carries a failure:
 // by its words, or by an explicit level of error or worse ("[emerg]
-// unknown directive").
+// unknown directive"). A line marked info or lower is none, whatever
+// its words say.
 func IsErrorLine(line string) bool {
+	if belowWarning(levelWord(line)) {
+		return false
+	}
 	if errorLine.MatchString(errorSetting.ReplaceAllString(line, "")) {
 		return true
 	}
@@ -105,7 +110,7 @@ func (r LogReader) Lines(
 	ctx context.Context, container inventory.EntityID,
 ) []string {
 	for _, previous := range []bool{true, false} {
-		body, err := r.read(ctx, container, previous, logTailLines)
+		body, _, err := r.read(ctx, container, previous, logTailLines)
 		if err == nil && len(bytes.TrimSpace(body)) > 0 {
 			return logLines(lastBytes(body, logLimitBytes))
 		}
@@ -128,7 +133,7 @@ func (r LogReader) CurrentLines(
 func (r LogReader) CurrentRunLines(
 	ctx context.Context, container inventory.EntityID,
 ) ([]string, error) {
-	body, err := r.read(ctx, container, false, crashTailLines)
+	body, _, err := r.read(ctx, container, false, crashTailLines)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +147,7 @@ func (r LogReader) CurrentRunLines(
 func (r LogReader) PreviousLines(
 	ctx context.Context, container inventory.EntityID,
 ) ([]string, error) {
-	body, err := r.read(ctx, container, true, crashTailLines)
+	body, _, err := r.read(ctx, container, true, crashTailLines)
 	if err != nil {
 		return nil, err
 	}
@@ -172,13 +177,13 @@ func (r LogReader) CurrentLinesFromStart(
 func (r LogReader) linesFromStart(
 	ctx context.Context, container inventory.EntityID, previous bool,
 ) ([]string, error) {
-	body, err := r.read(ctx, container, previous, crashTailLines)
+	body, asked, err := r.read(ctx, container, previous, crashTailLines)
 	if err != nil {
 		return nil, err
 	}
 	tail := logLines(lastBytes(body, crashKeepBytes))
 	// Counted on the raw body: blank and filtered lines fill the tail too.
-	if bytes.Count(body, []byte{'\n'}) < crashTailLines {
+	if bytes.Count(body, []byte{'\n'}) < int(asked) {
 		return tail, nil
 	}
 	return append(notIn(r.firstError(ctx, container, previous), tail),
@@ -245,28 +250,53 @@ func (r LogReader) readHead(
 	return body, nil
 }
 
-// read fetches one run's log tail within logFetchBudget.
+// read fetches one run's log tail within logFetchBudget. tail is how
+// many lines the body holds at most (fetchTail may ask for fewer).
 func (r LogReader) read(
 	ctx context.Context, container inventory.EntityID, previous bool,
 	lines int64,
-) ([]byte, error) {
+) (body []byte, tail int64, err error) {
 	pod, name, ok := strings.Cut(container.Name, "/")
 	if !ok || r.Client == nil {
-		return nil, errors.New("no log client or container name")
+		return nil, 0, errors.New("no log client or container name")
 	}
 	fetchCtx, cancel := context.WithTimeout(ctx, logFetchBudget)
 	defer cancel()
-	tail, limit := lines, int64(logFetchBytes)
-	body, err := r.Client.CoreV1().Pods(container.Namespace).GetLogs(
-		pod, &corev1.PodLogOptions{
-			Container: name, Previous: previous,
-			TailLines: &tail, LimitBytes: &limit,
-		}).DoRaw(fetchCtx)
+	limit := int64(logFetchBytes)
+	body, tail, err = r.fetchTail(fetchCtx, container.Namespace, pod,
+		corev1.PodLogOptions{Container: name, Previous: previous,
+			TailLines: &lines, LimitBytes: &limit})
 	if err == nil && previous && logGone(body) {
-		return nil, apierrors.NewNotFound(
+		return nil, 0, apierrors.NewNotFound(
 			corev1.Resource("pods/log"), container.Name)
 	}
-	return body, err
+	return body, tail, err
+}
+
+// tailRetries is how many times fetchTail asks again for half as many
+// lines.
+const tailRetries = 3
+
+// fetchTail reads a log tail of opts.TailLines lines and opts.LimitBytes
+// bytes, both set. The server applies LimitBytes from the start of the
+// tail, so a tail over the limit loses its end, the newest lines: the
+// read is made again for half as many lines, at most tailRetries times.
+// tail is the lines asked for by the read returned.
+func (r LogReader) fetchTail(
+	ctx context.Context, namespace, pod string, opts corev1.PodLogOptions,
+) (body []byte, tail int64, err error) {
+	tail = *opts.TailLines
+	for retry := 0; ; retry++ {
+		asked := opts
+		asked.TailLines = &tail
+		body, err = r.Client.CoreV1().Pods(namespace).GetLogs(
+			pod, &asked).DoRaw(ctx)
+		if err != nil || int64(len(body)) < *opts.LimitBytes ||
+			retry == tailRetries || tail < 2 {
+			return body, tail, err
+		}
+		tail /= 2
+	}
 }
 
 // logGone reports a body that is only the kubelet saying it has no log:
@@ -330,7 +360,7 @@ func logLines(body []byte) []string {
 			// place in the excerpt instead of dropping it unseen.
 			line = "[redacted]"
 		}
-		lines = append(lines, truncate(line))
+		lines = append(lines, logLine(line))
 	}
 	return lines
 }

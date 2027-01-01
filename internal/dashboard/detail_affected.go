@@ -118,7 +118,7 @@ func affectedObject(
 	switch {
 	case slices.Contains(p.Removed, id):
 		status = statusGone
-	case !p.Resolved.IsZero():
+	case !p.Resolved.IsZero() && !endedApart(p):
 		status = statusRecovered
 	case failing:
 		status = statusFailing

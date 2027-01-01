@@ -1,0 +1,11 @@
+{
+  "name": "finalizer-old-install-scaled-down-new-runs",
+  "description": "Six objects have been stuck deleting for ten days; an old install of their controller is scaled to zero while the new one runs.",
+  "root": "finalizer/widget-system/widgets.example.com/cleanup",
+  "tier": "digest",
+  "maxMessages": 2,
+  "mustNotBlame": [
+    "deployment/widget-system/widget-controller"
+  ],
+  "tail": "3h0m0s"
+}

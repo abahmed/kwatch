@@ -172,7 +172,7 @@ func memoryFact(
 		"; " + shapeText(sum, humanMemory)
 }
 
-// containerLimit is the memory limit the model holds, as it was written.
+// containerLimit is the memory limit the model holds, in MiB or GiB.
 func containerLimit(
 	model inventory.Reader, ref podRef, container string,
 ) string {
@@ -180,7 +180,7 @@ func containerLimit(
 	if !ok {
 		return ""
 	}
-	return textOf(e, kube.AttrMemoryLimit)
+	return factText(e, kube.AttrMemoryLimit)
 }
 
 // shapeText words how a series moved.

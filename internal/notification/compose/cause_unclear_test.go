@@ -93,6 +93,13 @@ func TestCheckedSentencesNameWhatWasHealthy(t *testing.T) {
 	if !strings.Contains(text, want) {
 		t.Fatalf("note = %s\nwant %q", text, want)
 	}
+
+	// The failing container is the app itself, not a lead outside it.
+	p.Checked = append(p.Checked, string(kube.KindContainer))
+	text = notification.Text(Writer{}.Write(announce(p), at(6, 0)))
+	if !strings.Contains(text, want) {
+		t.Fatalf("with the container checked: %s\nwant %q", text, want)
+	}
 }
 
 // A caused-by line names a likely cause, so the note never says beside
@@ -152,5 +159,45 @@ func TestUnclearCauseIsDroppedWhenTheFindingNamesItsReason(t *testing.T) {
 	text := notification.Text(Writer{}.Write(announce(p), at(6, 0)))
 	if strings.Contains(text, unclearText) {
 		t.Fatalf("the finding names its reason already:\n%s", text)
+	}
+}
+
+// pullIncident is a Deployment whose container cannot pull its image,
+// with checked the kinds reached without a finding.
+func pullIncident(checked ...string) incident.Incident {
+	p := unclearIncident(false)
+	p.CauseUnclear = false
+	ct := inventory.CoreID(kube.KindContainer, "shop", "reports-8b1/app")
+	p.Members = members(detection.Finding{Entity: ct,
+		Reason: reasons.ErrImagePull, Mode: detection.ModeImagePull,
+		Severity: detection.Critical, Since: at(0, 30),
+		Summary: "Image pull failed"})
+	p.Checked = checked
+	return p
+}
+
+// A failing pull is about the image and its registry: the note never
+// says they are healthy, nor that nothing outside the app points to a
+// cause.
+func TestCheckedSentenceNeverCallsAFailingPullsRegistryHealthy(
+	t *testing.T,
+) {
+	text := notification.Text(Writer{}.Write(
+		announce(pullIncident("image", "node", "registry")), at(6, 0)))
+	if !strings.Contains(text, "Cause not found yet: its node is "+
+		"healthy and unchanged.") {
+		t.Errorf("want only the node said healthy:\n%s", text)
+	}
+
+	text = notification.Text(Writer{}.Write(
+		announce(pullIncident("registry")), at(6, 0)))
+	for _, no := range []string{"registry is healthy",
+		"nothing outside it points"} {
+		if strings.Contains(text, no) {
+			t.Errorf("said %q:\n%s", no, text)
+		}
+	}
+	if !strings.Contains(text, "Cause not found yet.") {
+		t.Errorf("want the plain no-cause sentence:\n%s", text)
 	}
 }

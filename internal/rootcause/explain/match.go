@@ -14,7 +14,8 @@ type state struct {
 	// text is the effect's error text, for signals.
 	text string
 	// errText is the quoted error text alone, without kwatch's own
-	// finding summaries, for signals that need the exact wording.
+	// finding summaries, for signals that need the exact wording; empty
+	// for a pod set up since its last node-agent error (setupOver).
 	errText string
 	// verdicts are modes of the entity's containers that settle how
 	// the entity itself fails; a side with Unless refuses them.
@@ -106,17 +107,21 @@ func (s Side) matchesBut(
 		return modeHealth{}, false
 	}
 	for _, mh := range st.modes {
-		if !s.healthMatches(mh.health) ||
-			anyModeMatches(s.NotModes, mh.mode) ||
-			anyModeMatches(excluded, mh.mode) {
-			continue
-		}
-		if (len(s.Modes) == 0 && !mh.pseudo) ||
-			anyModeMatches(s.Modes, mh.mode) {
+		if !anyModeMatches(excluded, mh.mode) && s.acceptsMode(mh) {
 			return mh, true
 		}
 	}
 	return modeHealth{}, false
+}
+
+// acceptsMode reports whether the side matches an entity in mode mh,
+// leaving its kind, signal and verdicts aside.
+func (s Side) acceptsMode(mh modeHealth) bool {
+	if !s.healthMatches(mh.health) || anyModeMatches(s.NotModes, mh.mode) {
+		return false
+	}
+	return (len(s.Modes) == 0 && !mh.pseudo) ||
+		anyModeMatches(s.Modes, mh.mode)
 }
 
 // rowMatch is the row that links one cause to one effect.
@@ -216,4 +221,23 @@ func unhealthy(f detection.Finding) bool {
 // shows in the program's own log.
 func settingOnly(f detection.Finding) bool {
 	return f.Mode.Within(detection.ModeServiceAddress)
+}
+
+// RowTakesMode reports whether a row of that name can explain a failure
+// in mode: its effect side names the mode, or names none. A name no row
+// has reports true, so a cause from outside the table is not doubted.
+func RowTakesMode(name string, mode detection.Mode) bool {
+	named := false
+	for _, row := range propagation {
+		if row.Name != name {
+			continue
+		}
+		named = true
+		e := row.Effect
+		if !anyModeMatches(e.NotModes, mode) &&
+			(len(e.Modes) == 0 || anyModeMatches(e.Modes, mode)) {
+			return true
+		}
+	}
+	return !named
 }

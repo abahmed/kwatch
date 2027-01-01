@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/abahmed/kwatch/internal/detection/reasons"
+	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 )
 
@@ -42,6 +43,10 @@ type causeMemory struct {
 	candidate string
 	since     time.Time
 	held      bool
+	// lapsed is, per failing object, when its failures began to point
+	// away from the incident (lapsedAway). Not persisted, as candidate:
+	// after a restore each count starts over.
+	lapsed map[inventory.EntityID]time.Time
 	// ownTold are the "root=reason" pairs of the root's own findings
 	// that were members when a message was sent (noteOwnTold). Not
 	// persisted, as Incident.causeFindings.
@@ -115,6 +120,30 @@ func (c *causeMemory) remember(h string) {
 		told = told[len(told)-toldCausesMax:]
 	}
 	c.told = told
+}
+
+// chainPrefix opens the identity of a cause that blames another object
+// of the root's own workload chain, before the reasons seen
+// (causeOwnIdentity).
+const chainPrefix = "chain:"
+
+// chainSeen is id, a chain identity, or the one told last when that one
+// lists every reason of id: none is new. The reasons seen are not
+// persisted (Incident.causeFindings), so after a restart a reason that
+// aged out is missing from id, though it was seen and told.
+func (c *causeMemory) chainSeen(id string) string {
+	told, ok := strings.CutPrefix(c.last, chainPrefix)
+	if !ok || strings.Contains(told, ";") {
+		return id
+	}
+	seen := strings.Split(told, ",")
+	for _, reason := range strings.Split(
+		strings.TrimPrefix(id, chainPrefix), ",") {
+		if reason != "" && !slices.Contains(seen, reason) {
+			return id
+		}
+	}
+	return c.last
 }
 
 // selfCause marks, among the causes told, a cause that blames the root

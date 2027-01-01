@@ -1,6 +1,13 @@
 package detectors
 
-import "strings"
+import (
+	"strings"
+	"time"
+
+	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/inventory"
+	"github.com/abahmed/kwatch/internal/inventory/kube"
+)
 
 // removalTaints are the taints Kubernetes and its autoscalers put on a
 // node they are taking away, each with how a message names the reason.
@@ -40,24 +47,46 @@ var drainTaints = []string{
 	"aws-node-termination-handler/asg-lifecycle-termination",
 }
 
-// draining reports a node whose taints say its pods are being evicted.
-func draining(taints string) bool {
+// drainTaintKey is the key of the taint that says the node's pods are
+// being evicted, or "".
+func drainTaintKey(taints string) string {
 	for _, key := range drainTaints {
-		if strings.Contains(taints, key+":") ||
-			strings.Contains(taints, key+"=") {
-			return true
+		if hasTaintKey(taints, key) {
+			return key
 		}
 	}
-	return false
+	return ""
 }
 
 // removalTaint names the removal a node's taints announce, or "".
 func removalTaint(taints string) string {
+	_, reason := removalTaintKey(taints)
+	return reason
+}
+
+// removalTaintKey is the key of the taint that announces the node's
+// removal, and how a message names the reason; both "" when none does.
+func removalTaintKey(taints string) (key, reason string) {
 	for _, taint := range removalTaints {
-		if strings.Contains(taints, taint.key+":") ||
-			strings.Contains(taints, taint.key+"=") {
-			return taint.reason
+		if hasTaintKey(taints, taint.key) {
+			return taint.key, taint.reason
 		}
 	}
-	return ""
+	return "", ""
+}
+
+func hasTaintKey(taints, key string) bool {
+	return strings.Contains(taints, key+":") ||
+		strings.Contains(taints, key+"=")
+}
+
+// taintSince is when the taint key appeared on the node: when the
+// node's taints last changed at the evaluation that first saw the key,
+// kept for as long as the key stays. A taint added later, such as the
+// unreachable taint of a node whose instance is gone, does not move it.
+func taintSince(
+	ctx detection.Context, node inventory.Entity, key string,
+) time.Time {
+	return ctx.Onset("taint-since/"+node.ID.Name+"/"+key,
+		valueSince(node, kube.AttrTaints))
 }

@@ -16,6 +16,8 @@ const (
 	// primary is stopping as well.
 	followerStay = 10 * time.Second
 	stopPoll     = 200 * time.Millisecond
+	// stopPeerPoll is how often a stopping leader lists the other pods.
+	stopPeerPoll = 5 * time.Second
 )
 
 // stopWait is how long a stopping replica may stay for a successor: the
@@ -29,14 +31,19 @@ func stopWait() time.Duration {
 }
 
 // mayStop reports whether this replica, asked to stop waited ago, is no
-// longer needed.
-func (r *replicas) mayStop(waited time.Duration) bool {
+// longer needed. A leader without a synced standby stops at once only
+// when waiting could save nothing (replicaPeers.nobodyToWaitFor).
+func (r *replicas) mayStop(ctx context.Context, waited time.Duration) bool {
 	if r == nil || r.watch == nil ||
 		waited >= stopWait() {
 		return true
 	}
+	if waited == 0 {
+		r.peers.refresh()
+	}
 	if source := r.source.Load(); source != nil {
-		return syncedStandbys(source) > 0
+		return syncedStandbys(source) > 0 ||
+			waited%stopPeerPoll == 0 && r.peers.nobodyToWaitFor(ctx)
 	}
 	// Following, or between two roles. While somebody else leads it only
 	// makes sure that this lasts.
@@ -61,10 +68,14 @@ func newStopGate(signal, quit <-chan struct{}) *stopGate {
 			return
 		}
 		defer close(g.stop)
+		// Bounded by the longest stop wait and one API request.
+		ctx, cancel := context.WithTimeout(context.Background(),
+			stopWait()+peerReadTimeout)
+		defer cancel()
 		ticker := time.NewTicker(stopPoll)
 		defer ticker.Stop()
 		for waited := time.Duration(0); !g.replicas.Load().mayStop(
-			waited); waited += stopPoll {
+			ctx, waited); waited += stopPoll {
 			select {
 			case <-ticker.C:
 			case <-quit:
@@ -79,8 +90,11 @@ func newStopGate(signal, quit <-chan struct{}) *stopGate {
 func (g generationEnv) joinReplicas(
 	ctx context.Context, retry *rebuildRetry, deps *serverDeps,
 ) error {
+	topo := resolveTopology(ctx, deps.clients.Kubernetes)
+	deps.own = topo.ownWorkload()
 	err := retry.do(ctx, "replicas", func() (err error) {
-		deps.replicas, err = newReplicas(ctx, deps.clients, deps.runtime)
+		deps.replicas, err = newReplicas(ctx, deps.clients, deps.runtime,
+			topo, deps.healthServer)
 		return err
 	})
 	if err != nil {

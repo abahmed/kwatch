@@ -1,0 +1,12 @@
+{
+  "name": "claim-deleting-beside-own-crash",
+  "description": "A claim the app still mounts is held for deletion; later the app crash-loops on a nil pointer of its own.",
+  "root": "deployment/shop/api",
+  "otherRoots": [
+    "persistentvolumeclaim/shop/data"
+  ],
+  "tier": "notify",
+  "deletionHeld": true,
+  "maxMessages": 3,
+  "tail": "5m0s"
+}

@@ -8,11 +8,11 @@
 | kubectl -n kube-system get pods -l component=kube-scheduler
 | ```
 10:04:15 settled
-🟠 cart in shop (prod-eu-1) has not been looked at by the scheduler for two minutes. Cause not found yet: its registry is healthy and unchanged. To see the pods' state and events, run kubectl describe pods cart- -n shop
+🟠 cart in shop (prod-eu-1) has not been looked at by the scheduler for two minutes. Cause not found yet: its registry is healthy and unchanged. To see the pod's state and events, run kubectl describe pod cart-8d0f7368-c -n shop
 🟠 cart in shop (prod-eu-1) has not been looked at by the scheduler for two minutes.
 | 🟠 **cart** in **shop** (**prod-eu-1**) has not been looked at by the scheduler for two minutes.
 | Cause not found yet: its registry is healthy and unchanged.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods cart- -n shop
+| kubectl describe pod cart-8d0f7368-c -n shop
 | ```

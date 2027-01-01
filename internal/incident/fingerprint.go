@@ -124,8 +124,8 @@ func causeOwnIdentity(p *Incident) string {
 		// The cause flips between a pod, a Service and the workload, or
 		// between runs, for the same failures. Only a reason never seen
 		// before in this incident is news, whichever object carries it.
-		return "chain:" + strings.Join(
-			notOfRoot(p, seenReasons(p.seenCauseFindings(c))), ",")
+		return p.causes.chainSeen(chainPrefix + strings.Join(
+			notOfRoot(p, seenReasons(p.seenCauseFindings(c))), ","))
 	}
 	if c.Root == p.Root && change == "" || p.blamesBirth(c) {
 		return strings.Join(p.extraRootFindings(c), ",")

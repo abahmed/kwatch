@@ -292,7 +292,7 @@ func (m *Model) pruneRecords(
 			len(rec.relations) == 0 && len(rec.notes) == 0 &&
 			len(rec.health) == 0 && len(rec.served) == 0 &&
 			rec.goneAt.Before(before) {
-			delete(m.records, id)
+			m.dropRecord(id)
 		}
 	}
 	return removed

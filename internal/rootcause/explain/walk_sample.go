@@ -84,8 +84,9 @@ func (v *view) historyOf(id inventory.EntityID) []inventory.Change {
 		if v.history.IsZero() {
 			v.history = v.historyFrom()
 		}
-		kept = dropHarmlessCreations(v.s.Changes.Changes(id,
-			v.inThisNamespace(id, v.history), v.s.Now))
+		since := v.thisMachine(id, v.inThisNamespace(id, v.history))
+		kept = dropHarmlessCreations(v.s.Changes.Changes(id, since,
+			v.s.Now))
 		v.changes[id] = kept
 	}
 	return kept
@@ -106,6 +107,26 @@ func (v *view) inThisNamespace(
 		return since
 	}
 	if at := attributeTime(ns, kube.AttrCreated); at.After(since) {
+		return at
+	}
+	return since
+}
+
+// thisMachine moves since up to when node id was created. Cloud node
+// names follow the machine's address, which a new machine can get again:
+// a node removed and made again under the same name is another machine,
+// and what happened to the old one broke nothing on it.
+func (v *view) thisMachine(
+	id inventory.EntityID, since time.Time,
+) time.Time {
+	if id.Kind != kube.KindNode {
+		return since
+	}
+	node, ok := v.s.Model.Entity(id)
+	if !ok {
+		return since
+	}
+	if at := attributeTime(node, kube.AttrCreated); at.After(since) {
 		return at
 	}
 	return since

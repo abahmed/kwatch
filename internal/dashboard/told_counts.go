@@ -75,11 +75,11 @@ type toldResolve struct{ opened, resolved time.Time }
 func resolvesTold(p incident.Incident) []toldResolve {
 	var out []toldResolve
 	for _, o := range p.History {
-		if !o.Resolved.IsZero() && o.Heard {
+		if !o.Resolved.IsZero() && o.Heard && !o.Split {
 			out = append(out, toldResolve{o.Opened, o.Resolved})
 		}
 	}
-	if p.State == incident.Resolved && p.SupersededBy == "" &&
+	if p.State == incident.Resolved && !closedElsewhere(p) &&
 		!p.Resolved.IsZero() && !p.Untold() {
 		out = append(out, toldResolve{p.Opened, p.Resolved})
 	}

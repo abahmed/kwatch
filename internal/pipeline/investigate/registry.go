@@ -20,10 +20,6 @@ const (
 	crashReadBudget = 5 * time.Second
 )
 
-// maxChecks bounds the checks one plan runs; the registry order decides
-// which run first.
-const maxChecks = 10
-
 // check reads one kind of evidence. applies decides whether it runs for
 // an incident; leads, when set, whether it may give the channel summary,
 // and summary reads that summary. A check with a summary reports it as
@@ -59,8 +55,8 @@ func leadChecks() []check {
 	return []check{
 		leader(incident.CheckAdmission, "Webhook", apiReadBudget,
 			isAdmissionRoot, readAdmission),
-		leader(incident.CheckRegistry, "Image pull", modelReadBudget,
-			isRegistryRoot, readRegistry),
+		withRead(leader(incident.CheckRegistry, "Image pull",
+			modelReadBudget, isRegistryRoot, readRegistry), readPullFacts),
 		withRead(leader(incident.CheckConfig, "Secrets and ConfigMaps",
 			modelReadBudget, isConfigRoot, readConfig), readConfigKeys),
 		nodeCheck(),
@@ -112,12 +108,18 @@ func withRead(
 	return c
 }
 
-// applicable returns the checks that apply to p, at most maxChecks, in
-// priority order.
+// applicable returns every check that applies to p, in priority order.
+// None is left out for a count: a crash looping Deployment with a
+// volume, a Service, an Ingress and an autoscaler needs fourteen, and
+// the last of them read what proves a cause, such as what its release
+// changed. The cost stays bounded all the same: the registry holds each
+// check once, each read has its own budget and the plan a deadline
+// (MaxBudget), the investigator's slots bound the API reads of all
+// plans together (maxAPIReads), and Bounded caps the report.
 func applicable(p incident.Incident, model inventory.Reader) []check {
 	var out []check
 	for _, c := range checks {
-		if len(out) < maxChecks && c.applies(p, model) {
+		if c.applies(p, model) {
 			out = append(out, c)
 		}
 	}

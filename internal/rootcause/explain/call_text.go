@@ -51,11 +51,18 @@ type endpointPattern struct {
 	bare bool
 }
 
+// poolHost is a host and port a client names apart, as Python's
+// requests and urllib3 do: "HTTPConnectionPool(host='redis',
+// port=6379)". Group 1 is the host, group 2 the port.
+var poolHost = regexp.MustCompile(`\bhost=['"]` +
+	`([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)['"], ?port=(\d{1,5})\b`)
+
 // endpointPatterns are tried most precise first.
 var endpointPatterns = []endpointPattern{
 	// "dial tcp db.example.com:5432: connect: connection refused"
 	{pattern: regexp.MustCompile(`dial (?:tcp|udp)[46]? ` +
 		`(\[[0-9a-f:]+\]|[a-z0-9][a-z0-9.-]*):(\d{1,5})`)},
+	{pattern: poolHost},
 	// "lookup db.example.com on 10.96.0.10:53: no such host"
 	{pattern: regexp.MustCompile(`lookup ([a-z0-9][a-z0-9.-]*[a-z0-9])()` +
 		`(?: on \S+)?: no such host`)},
@@ -215,20 +222,26 @@ func clusterLocal(host string) bool {
 	return false
 }
 
-// Signature limits: a signature must say something, and stays short
-// enough to quote.
+// Signature limits: a signature must say something. Its length is
+// bounded only to keep the entity's name small: errors that differ
+// differ well before it. The message never quotes the signature, only
+// the error as a pod wrote it (Snapshot.sharedError).
 const (
 	signatureMinLength = 16
 	signatureMinWords  = 3
-	signatureMaxLength = 80
+	signatureMaxLength = 512
 )
 
 // normalizeSignature returns the replica-independent form of an error
 // message, or "" when what is left is too short to tell errors apart
-// ("exit status 1").
+// ("exit status 1") or is a runtime's out-of-memory or crash notice
+// that any workload prints. A long class name ("io.netty.channel.Abstract
+// Channel$AnnotatedConnectException: ") takes no room from the host or
+// the reason that follow it.
 func normalizeSignature(text string) string {
 	text = format.Signature(text)
-	if format.IsGenericSignature(text) || len(text) < signatureMinLength ||
+	if format.IsGenericSignature(text) || format.IsRuntimeNotice(text) ||
+		len(text) < signatureMinLength ||
 		len(strings.Fields(text)) < signatureMinWords ||
 		onlyGeneric(text) {
 		return ""

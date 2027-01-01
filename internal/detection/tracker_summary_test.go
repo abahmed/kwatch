@@ -22,7 +22,7 @@ func TestTrackerIgnoresSummaryOnlyChanges(t *testing.T) {
 		summary string
 		want    []TransitionKind
 	}{
-		{"Node is NotReady for 15m", nil},
+		{"Node is NotReady for 15m", []TransitionKind{Restated}},
 		{"Node stopped reporting for 16m", []TransitionKind{Refreshed}},
 	} {
 		s.Summary = c.summary
@@ -50,7 +50,8 @@ func TestTrackerRefreshesChangedEvidence(t *testing.T) {
 	tr.Observe(id, []Finding{s})
 
 	s.Evidence = []Evidence{{Label: "kubelet", Value: "last seen 9m ago"}}
-	assert.Empty(t, tr.Observe(id, []Finding{s}), "only a count moved")
+	assert.Equal(t, []TransitionKind{Restated},
+		kinds(tr.Observe(id, []Finding{s})), "only a count moved")
 
 	s.Evidence = []Evidence{{Label: "kubelet", Value: "stopped posting"}}
 	got := tr.Observe(id, []Finding{s})

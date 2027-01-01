@@ -2,6 +2,7 @@ package storage
 
 import (
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -20,7 +21,7 @@ const (
 	holdHead = 8
 	holdTail = 32
 	// maxHeld bounds the held entities and maxHoldMarks the marks of
-	// one; past them the rest is held like any entity.
+	// one; past them the rest is held like any entity (heldFirst).
 	maxHeld      = 4096
 	maxHoldMarks = 32
 	// thinAfter is the age past which a held middle keeps one entry per
@@ -47,20 +48,49 @@ type LogHold struct {
 func holdKey(b Bucket) string { return "log-hold/" + string(b) }
 
 // Hold replaces what the log's writer holds, by entity. At most maxHeld
-// entities and maxHoldMarks marks each (the earliest and the latest
-// halves) are kept.
+// entities (heldFirst) and maxHoldMarks marks each (the earliest and the
+// latest halves) are kept.
 func (l Log[T]) Hold(holds map[string]LogHold) error {
-	out := make(map[string]LogHold, min(len(holds), maxHeld))
-	keys := make([]string, 0, len(holds))
-	for entity := range holds {
-		keys = append(keys, entity)
-	}
-	slices.Sort(keys)
-	for _, entity := range keys[:min(len(keys), maxHeld)] {
+	keys := heldFirst(holds)
+	out := make(map[string]LogHold, len(keys))
+	for _, entity := range keys {
 		out[entity] = LogHold{Marks: boundMarks(holds[entity].Marks)}
 	}
 	return StateValues[map[string]LogHold](l.store).Put(
 		holdKey(l.bucket), out)
+}
+
+// heldFirst lists the entities of holds Hold keeps, at most maxHeld:
+// those with marks first (an incident's root carries its decisions,
+// its members none), the earliest mark first, so the issues open the
+// longest stay held; then the rest in key order. Without the order a
+// busy incident's containers, listed by name, could push the roots out.
+func heldFirst(holds map[string]LogHold) []string {
+	keys := make([]string, 0, len(holds))
+	earliest := make(map[string]time.Time, len(holds))
+	for entity, hold := range holds {
+		keys = append(keys, entity)
+		if len(hold.Marks) > 0 {
+			earliest[entity] = slices.MinFunc(hold.Marks, time.Time.Compare)
+		}
+	}
+	if len(keys) <= maxHeld {
+		return keys
+	}
+	slices.SortFunc(keys, func(a, b string) int {
+		ea, aMarked := earliest[a]
+		eb, bMarked := earliest[b]
+		switch {
+		case aMarked != bMarked && aMarked:
+			return -1
+		case aMarked != bMarked:
+			return 1
+		case !ea.Equal(eb):
+			return ea.Compare(eb)
+		}
+		return strings.Compare(a, b)
+	})
+	return keys[:maxHeld]
 }
 
 // boundMarks keeps the earliest and the latest maxHoldMarks/2 marks.

@@ -8,10 +8,22 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
-// maxUsageRecords bounds the usage history kept across a restart: the
-// containers read most recently win. A record is about 2 KiB, so the
-// stored history stays near 10 MiB however large the cluster.
-const maxUsageRecords = 5000
+// maxUsageRecords bounds the usage history kept across a restart. A
+// record of a full day is 2.7 KiB at most (TestUsageRecordSize), so
+// the stored history stays under about 105 MiB, and the bound holds
+// every container of a cluster of 25,000 pods. Past it, the containers
+// an open incident is about go first, then those that restarted (an
+// ended run is what an OOM explanation reads), then the most recently
+// read (worthiest).
+const maxUsageRecords = 40000
+
+// The worth tiers of a container's usage history, the highest kept
+// first.
+const (
+	usageSteady = iota
+	usageRestarted
+	usageOpen
+)
 
 // UsageRecord is the stored memory and CPU history of one container.
 // It is part of the state file: fields may be added, never renamed, and
@@ -20,11 +32,16 @@ type UsageRecord struct {
 	// Node is where the container was last read, Seen when.
 	Node string    `json:"node,omitempty"`
 	Seen time.Time `json:"seen"`
+	// UID is the UID of the pod the container ran in. Records saved
+	// before it was stored have none.
+	UID string `json:"uid,omitempty"`
 	// Started is the start time of the container's current run.
 	Started time.Time `json:"started,omitzero"`
-	// Run and Prev are the current and previous runs' memory use.
-	Run  *UsageRun `json:"run,omitempty"`
-	Prev *UsageRun `json:"prev,omitempty"`
+	// Run and Prev are the current and previous runs' memory use,
+	// Earlier the run before Prev.
+	Run     *UsageRun `json:"run,omitempty"`
+	Prev    *UsageRun `json:"prev,omitempty"`
+	Earlier *UsageRun `json:"earlier,omitempty"`
 	// Hours are the hourly peaks of the last 24 hours, oldest first.
 	Hours []UsageHour `json:"hours,omitempty"`
 	// Ends are the peaks of the last ended runs, oldest first.
@@ -85,8 +102,16 @@ func (h *memoryHistory) usageHours(now time.Time) []UsageHour {
 }
 
 // snapshot is the history to store: every container read within the
-// window, at most maxUsageRecords of them, the most recently read first.
+// window, at most maxUsageRecords of them (worthiest).
 func (l *memoryLog) snapshot(now time.Time) map[inventory.EntityID]UsageRecord {
+	return l.snapshotKeeping(now, nil)
+}
+
+// snapshotKeeping is snapshot where open, when set, reports the
+// containers an open incident is about.
+func (l *memoryLog) snapshotKeeping(
+	now time.Time, open func(inventory.EntityID) bool,
+) map[inventory.EntityID]UsageRecord {
 	cutoff := now.Add(-memoryWindowHours * time.Hour)
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -96,7 +121,15 @@ func (l *memoryLog) snapshot(now time.Time) map[inventory.EntityID]UsageRecord {
 			ids = append(ids, id)
 		}
 	}
-	ids = newestFirst(ids, func(id inventory.EntityID) time.Time {
+	ids = worthiest(ids, maxUsageRecords, func(id inventory.EntityID) int {
+		switch {
+		case open != nil && open(id):
+			return usageOpen
+		case l.containers[id].restarted():
+			return usageRestarted
+		}
+		return usageSteady
+	}, func(id inventory.EntityID) time.Time {
 		return l.containers[id].seen
 	})
 	out := make(map[inventory.EntityID]UsageRecord, len(ids))
@@ -108,7 +141,7 @@ func (l *memoryLog) snapshot(now time.Time) map[inventory.EntityID]UsageRecord {
 
 // restore adds stored histories of containers the log does not hold
 // yet. Records outside the window or with no reading are skipped, and
-// at most maxUsageRecords are kept, the most recently read first.
+// at most maxUsageRecords are kept (worthiest).
 func (l *memoryLog) restore(
 	records map[inventory.EntityID]UsageRecord, now time.Time,
 ) int {
@@ -119,7 +152,12 @@ func (l *memoryLog) restore(
 			ids = append(ids, id)
 		}
 	}
-	ids = newestFirst(ids, func(id inventory.EntityID) time.Time {
+	ids = worthiest(ids, maxUsageRecords, func(id inventory.EntityID) int {
+		if r := records[id]; r.Prev != nil || len(r.Ends) > 0 {
+			return usageRestarted
+		}
+		return usageSteady
+	}, func(id inventory.EntityID) time.Time {
 		return records[id].Seen
 	})
 	l.mu.Lock()
@@ -134,19 +172,49 @@ func (l *memoryLog) restore(
 	return restored
 }
 
-// newestFirst sorts ids by seen, newest first, and keeps at most
-// maxUsageRecords.
-func newestFirst(
-	ids []inventory.EntityID, seen func(inventory.EntityID) time.Time,
+// worthiest keeps at most limit of ids: the highest worth first, then
+// the most recently seen, then in key order. Every container read in a
+// round shares the round's time, so the worth decides who is kept, not
+// the names. Within the limit ids are returned as they are.
+func worthiest(
+	ids []inventory.EntityID, limit int,
+	worth func(inventory.EntityID) int,
+	seen func(inventory.EntityID) time.Time,
 ) []inventory.EntityID {
-	sort.Slice(ids, func(i, j int) bool {
-		a, b := seen(ids[i]), seen(ids[j])
-		if !a.Equal(b) {
-			return a.After(b)
+	if len(ids) <= limit {
+		return ids
+	}
+	type ranked struct {
+		id    inventory.EntityID
+		worth int
+		seen  time.Time
+		key   string
+	}
+	list := make([]ranked, len(ids))
+	for i, id := range ids {
+		list[i] = ranked{id: id, worth: worth(id), seen: seen(id),
+			key: id.String()}
+	}
+	sort.Slice(list, func(i, j int) bool {
+		a, b := list[i], list[j]
+		switch {
+		case a.worth != b.worth:
+			return a.worth > b.worth
+		case !a.seen.Equal(b.seen):
+			return a.seen.After(b.seen)
 		}
-		return ids[i].String() < ids[j].String()
+		return a.key < b.key
 	})
-	return ids[:min(len(ids), maxUsageRecords)]
+	out := make([]inventory.EntityID, limit)
+	for i := range out {
+		out[i] = list[i].id
+	}
+	return out
+}
+
+// restarted reports a container kwatch saw end a run.
+func (h *memoryHistory) restarted() bool {
+	return h.prev.samples > 0 || len(h.ends) > 0
 }
 
 // record is the history as stored.
@@ -156,9 +224,10 @@ func (h *memoryHistory) record(now time.Time) UsageRecord {
 	// store rewrite every record on every save.
 	return UsageRecord{
 		Node: h.node, Seen: h.seen.Truncate(usageSaveEvery),
-		Started: h.started,
-		Run:     runRecord(h.run), Prev: runRecord(h.prev),
-		Hours: h.usageHours(now), Ends: endRecords(h.ends),
+		UID: h.uid, Started: h.started,
+		Run: runRecord(h.run), Prev: runRecord(h.prev),
+		Earlier: runRecord(h.earlier),
+		Hours:   h.usageHours(now), Ends: endRecords(h.ends),
 	}
 }
 
@@ -178,8 +247,9 @@ func runRecord(r memoryRun) *UsageRun {
 // window and readings that are not a usable number are dropped.
 func historyOf(r UsageRecord, now time.Time) *memoryHistory {
 	h := &memoryHistory{
-		node: r.Node, seen: r.Seen, started: r.Started,
-		run: runOf(r.Run), prev: runOf(r.Prev), ends: endsOf(r.Ends),
+		node: r.Node, seen: r.Seen, uid: r.UID, started: r.Started,
+		run: runOf(r.Run), prev: runOf(r.Prev), earlier: runOf(r.Earlier),
+		ends: endsOf(r.Ends),
 	}
 	oldest := now.Unix()/3600 - memoryWindowHours
 	newest := now.Unix() / 3600

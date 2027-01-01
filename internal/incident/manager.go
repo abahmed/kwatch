@@ -85,6 +85,9 @@ type Manager struct {
 	// graceLeft is, per restored incident whose members all left
 	// inside the grace, when they did (grace_left.go).
 	graceLeft map[string]time.Time
+	// startsSaved is when the detection clocks this run restored were
+	// saved (restored_return.go); zero without them.
+	startsSaved time.Time
 	// lookedFrom is when the run whose clocks this one restored first
 	// looked (ContinueFrom); zero without one.
 	lookedFrom time.Time
@@ -239,11 +242,13 @@ func (m *Manager) Apply(
 	}
 	placed := map[detection.Key]bool{}
 	s.Cures = m.curesKnown(s.Now)
+	s.Named = m.namedSignatures()
 	for _, area := range m.explainer.Solve(s, touched) {
 		m.placeArea(s, area, placed)
 	}
 	m.placeAlone(s, transitions, placed)
 	m.regroupLeftovers(s)
+	m.followScaled(s.Now)
 	m.noteFormerMoved(s.Now)
 	m.recallSuspects(s.Now)
 	m.adoptAdvisories(s)

@@ -427,7 +427,7 @@ jobs:
           GIT_COMMIT=${{ github.sha }}
           BUILD_DATE=ci
 
-    - name: Upgrade a v0.10.5 install to this build
+    - name: Upgrade a v2.0.0 install to this build
       if: steps.changes.outputs.chart == 'true'
       run: |
         kind load docker-image kwatch:ci --name kwatch-chart

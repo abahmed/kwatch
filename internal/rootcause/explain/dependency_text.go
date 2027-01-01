@@ -69,9 +69,11 @@ func nearAny(lower string, failures *failureSet, word string) bool {
 // precise first, near the failure. A host that reads like a source file
 // ("main.go:42"), a stack frame or a time ("12:30:45") is not one.
 func dependencyHost(lower string, failures *failureSet) (host, port string) {
-	if m := quotedHost.FindStringSubmatch(lower); m != nil &&
-		hostName(m[1]) {
-		return m[1], m[2]
+	for _, quoted := range []*regexp.Regexp{quotedHost, poolHost} {
+		if m := quoted.FindStringSubmatch(lower); m != nil &&
+			hostName(m[1]) {
+			return m[1], m[2]
+		}
 	}
 	if host, port, ok := endpointMatch(lower); ok && port != "53" &&
 		nearAny(lower, failures, host) {

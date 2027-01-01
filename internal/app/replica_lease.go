@@ -31,13 +31,17 @@ const (
 	// cutSlack is how long before the primary's last sign of life a
 	// standby may have lost its connection and still be complete.
 	cutSlack = 3 * leaderRetryPeriod
+	// revisionDefer is how long a standby on an older revision of its
+	// StatefulSet leaves a free Lease to one on the newest, so a
+	// rolling update moves the lead fewer times.
+	revisionDefer = 15 * time.Second
 )
 
 var (
 	errIncompleteReplica = errors.New("this replica does not have the " +
 		"whole state yet; leaving the Lease to one that has")
-	errStandbyOff = errors.New(
-		"the primary runs no standby; not taking the Lease")
+	errOlderRevision = errors.New("this replica runs an older revision; " +
+		"leaving the Lease to one on the newest for a moment")
 )
 
 // copyState is how much of the primary's state this replica holds.
@@ -76,11 +80,17 @@ type leaseWatch struct {
 	// held is what this replica has of the state of term. cut is when its
 	// connection ended, zero while it lasts.
 	held func(term uint64) (state copyState, cut time.Time)
-	// standby is true for the pods the chart adds beside the first one.
-	standby bool
+	// first is true for the pod that may take a Lease nobody ever held
+	// (replicaTopology.first).
+	first bool
+	// peers answers about the other replicas; nil knows none.
+	peers leasePeers
 
 	mu   sync.Mutex
 	view leaseView
+	// mine is true while this process holds the Lease. The holder's name
+	// does not say so: a pod made again keeps its name, not its state.
+	mine bool
 	// alive is when, by this replica's clock, the holder last renewed.
 	alive time.Time
 	// free is when this replica first found the Lease free to take.
@@ -102,6 +112,17 @@ func (w *leaseWatch) see(lease *coordinationv1.Lease) {
 		}
 	}
 	w.view = next
+	if next.holder != w.identity {
+		w.mine = false
+	}
+}
+
+// wrote records a Lease this process wrote.
+func (w *leaseWatch) wrote(lease *coordinationv1.Lease) {
+	w.see(lease)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.mine = w.view.holder == w.identity
 }
 
 func (w *leaseWatch) current() leaseView {
@@ -118,41 +139,86 @@ func (w *leaseWatch) lead(address string, term uint64) {
 	w.address, w.term = address, term
 }
 
-// mayTake refuses a Lease that a replica with more of the state should
-// get, for a bounded time.
-func (w *leaseWatch) mayTake() error {
+// leasePeers is what taking the Lease asks about the other replicas
+// (replicaPeers).
+type leasePeers interface {
+	// alone reports that no other kwatch pod can have a copy.
+	alone(ctx context.Context) bool
+	// outdated reports that this pod runs an older revision than its
+	// StatefulSet's newest.
+	outdated(ctx context.Context) bool
+}
+
+// mayTake refuses, for a bounded time, a Lease that a replica with more
+// of the state or on the newest revision should get. fresh is true on
+// the Create path: the Lease did not exist.
+// A Lease in this pod's name that no replica led with a term hides no
+// newer state.
+func (w *leaseWatch) mayTake(ctx context.Context, fresh bool) error {
 	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.view.holder == w.identity {
+	view, alive, mine := w.view, w.alive, w.mine
+	w.mu.Unlock()
+	if view.holder == w.identity && (mine || view.term == 0) {
 		return nil
 	}
-	state, cut := w.held(w.view.term)
+	state, cut := w.held(view.term)
 	if state == copyWhole && !cut.IsZero() &&
-		cut.Before(w.alive.Add(-cutSlack)) {
+		cut.Before(alive.Add(-cutSlack)) {
 		state = copyPartial
 	}
-	wait := partialWait
+	return w.waited(w.waitFor(ctx, view.term, state, fresh), state,
+		view.term)
+}
+
+// waitFor is how long this replica leaves a free Lease to others.
+func (w *leaseWatch) waitFor(
+	ctx context.Context, term uint64, state copyState, fresh bool,
+) time.Duration {
 	switch {
+	case term == 0 && fresh && w.first:
+		// Nobody ever held the Lease: this is the first pod.
+		return 0
 	case state == copyWhole:
-		return nil
-	case w.view.term == 0 && !w.standby:
-		// No replica ever led with a standby: this is the first pod.
-		return nil
-	case w.view.term != 0 && w.view.address == "" && w.standby:
-		return errStandbyOff
+		if w.peers != nil && w.peers.outdated(ctx) {
+			return revisionDefer
+		}
+		return 0
+	case term != 0 && w.peers != nil && w.peers.alone(ctx):
+		// Nobody else can have more of the state.
+		return 0
 	case state == copyEmpty:
-		wait = emptyWait
+		return emptyWait
 	}
+	return partialWait
+}
+
+// waited reports whether wait has passed since the Lease was first
+// found free.
+func (w *leaseWatch) waited(
+	wait time.Duration, state copyState, term uint64,
+) error {
+	if wait == 0 {
+		return nil
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
 	now := w.now()
 	if w.free.IsZero() {
 		w.free = now
 	}
-	if now.Sub(w.free) < wait {
+	switch {
+	case now.Sub(w.free) >= wait:
+	case state == copyWhole:
+		return errOlderRevision
+	default:
 		return errIncompleteReplica
 	}
-	klog.InfoS("leading without the whole state: no replica that has it "+
-		"took the Lease; incidents and history since the last copy may "+
-		"be missing", "component", "replica", "term", w.view.term)
+	if state != copyWhole {
+		klog.InfoS("leading without the whole state: no replica that "+
+			"has it took the Lease; incidents and history since the "+
+			"last copy may be missing", "component", "replica",
+			"term", term)
+	}
 	return nil
 }
 
@@ -204,12 +270,12 @@ func (l watchedLease) Create(
 	ctx context.Context, lease *coordinationv1.Lease,
 	options metav1.CreateOptions,
 ) (*coordinationv1.Lease, error) {
-	if err := l.watch.mayTake(); err != nil {
+	if err := l.watch.mayTake(ctx, true); err != nil {
 		return nil, err
 	}
 	written, err := l.LeaseInterface.Create(ctx, lease, options)
 	if err == nil {
-		l.watch.see(written)
+		l.watch.wrote(written)
 	}
 	return written, err
 }
@@ -220,14 +286,14 @@ func (l watchedLease) Update(
 	options metav1.UpdateOptions,
 ) (*coordinationv1.Lease, error) {
 	if viewOf(lease).holder == l.watch.identity {
-		if err := l.watch.mayTake(); err != nil {
+		if err := l.watch.mayTake(ctx, false); err != nil {
 			return nil, err
 		}
 	}
 	l.watch.stamp(lease)
 	written, err := l.LeaseInterface.Update(ctx, lease, options)
 	if err == nil {
-		l.watch.see(written)
+		l.watch.wrote(written)
 	}
 	return written, err
 }

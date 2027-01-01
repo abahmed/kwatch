@@ -1,0 +1,11 @@
+{
+  "name": "csi-node-plugin-crashes-beside-sandbox-network-error",
+  "description": "A CSI node plugin crash-loops on a node where a new pod fails sandbox networking because the network agent's login expired.",
+  "root": "daemonset/kube-system/block-csi-node",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "pod/kube-system/block-csi-node-n1"
+  ],
+  "tail": "10m0s"
+}

@@ -96,7 +96,8 @@ func rankedUpTo(
 	ranks := map[changeKey]int{}
 	var out []inventory.Change
 	for key, change := range newestPerObject(model, from, to) {
-		if ownScheduledRun(model, root, change) {
+		if ownScheduledRun(model, root, change) ||
+			earlierMachine(model, change) {
 			continue
 		}
 		if rank := near.changeRank(change); rank < below {
@@ -132,6 +133,19 @@ func ownScheduledRun(
 ) bool {
 	return scheduledRun(root, &change) &&
 		rootcause.TopOwner(model, change.Entity) == root
+}
+
+// earlierMachine reports a change of a node made before the node there
+// now was created: cloud node names follow the machine's address, which
+// a new machine can get again, so it was another machine's change.
+func earlierMachine(
+	model inventory.Reader, change inventory.Change,
+) bool {
+	if model == nil || change.Entity.Kind != kube.KindNode {
+		return false
+	}
+	created, ok := model.Attribute(change.Entity, kube.AttrCreated)
+	return ok && change.At.Before(created.Value.AsTime())
 }
 
 // worthNaming reports a change a person made from from to to: not

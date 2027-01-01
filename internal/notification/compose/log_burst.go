@@ -8,6 +8,7 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/notification"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // weightLogBurst ranks the log line above the generic proof: it is the
@@ -15,7 +16,10 @@ import (
 const weightLogBurst = 0.9
 
 // logBurst returns the root's own finding when it reports a burst of
-// errors in the log of a workload that is Running and Ready.
+// errors in the log of a workload that is Running and Ready. A member
+// that fails otherwise, such as a container killed at its memory limit,
+// says it is not (rootFinding); a cause whose row cannot explain a
+// burst names a failure the burst does not show.
 func logBurst(
 	p incident.Incident, members []detection.Finding,
 ) *detection.Finding {
@@ -23,7 +27,33 @@ func logBurst(
 	if own == nil || own.Mode != detection.ModeErrorBurst {
 		return nil
 	}
+	if p.Cause != nil &&
+		!explain.RowTakesMode(p.Cause.Rule, detection.ModeErrorBurst) {
+		return nil
+	}
 	return own
+}
+
+// failsOtherwise reports a member whose containers keep failing: one
+// killed, crash looping or restarting is not Running and Ready.
+func failsOtherwise(members []detection.Finding) bool {
+	for _, m := range failing(members) {
+		mode := modeOf(m)
+		if mode.Within(detection.ModeCrashLoop) ||
+			mode.Within(detection.ModeOOMKilled) ||
+			mode.Within(detection.ModeRestarting) {
+			return true
+		}
+	}
+	return false
+}
+
+// logModes are the failures a workload's log shows while Kubernetes
+// sees it Running and Ready.
+var logModes = map[detection.Mode]bool{
+	detection.ModeErrorBurst:        true,
+	detection.ModeLogServiceMissing: true,
+	detection.ModeLogCallFailing:    true,
 }
 
 // logBurstLead states what Kubernetes cannot: "orders in shop is up but

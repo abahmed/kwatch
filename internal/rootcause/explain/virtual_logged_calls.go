@@ -21,12 +21,14 @@ var loggedCalls = []detection.Mode{detection.ModeLogCallFailing}
 // reports calls that failed to connect.
 var loggedCallRows = []Row{
 	{
+		// A policy only drops packets: the log must say a call got no
+		// answer, as for policy-restricts below.
 		Name: RulePolicyBlocksCall,
 		Cause: Side{Kind: kube.KindNetworkPolicy,
 			Modes: []detection.Mode{ModeBlocksCall}},
 		Link: LinkDenies,
 		Effect: Side{Group: AnyGroup, Kind: AnyKind,
-			Modes: loggedCalls, Signal: SignalConnection},
+			Modes: loggedCalls, Signal: SignalUnanswered},
 		Prior: 0.8,
 	},
 	{
@@ -40,12 +42,15 @@ var loggedCallRows = []Row{
 		Prior: 0.8,
 	},
 	{
+		// A changed policy only drops packets: the log must say a
+		// call got no answer (see the policy-restricts row of
+		// workloadRows).
 		Name: "policy-restricts",
 		Cause: Side{Kind: kube.KindNetworkPolicy,
 			Modes: []detection.Mode{ModeChanged}},
 		Link: LinkRestricts,
 		Effect: Side{Group: AnyGroup, Kind: AnyKind,
-			Modes: loggedCalls, Signal: SignalConnection},
+			Modes: loggedCalls, Signal: SignalUnanswered},
 		Prior: 0.6,
 	},
 	{

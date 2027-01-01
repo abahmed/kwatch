@@ -17,15 +17,18 @@ import (
 // the past week. Without enough history there is no judgement, and the
 // finding stands as the detector wrote it.
 
-// judgement is the verdict and the phrase that shows the numbers.
+// judgement is the verdict and the phrase that shows the numbers. above
+// says the figure reads higher than the usual one.
 type judgement struct {
 	normal detection.Normality
 	phrase string
+	above  bool
 }
 
-// apply puts the judgement on f.
+// apply puts the judgement on f. An unjudged figure that is not above
+// its usual one adds nothing, so it is left out.
 func (j judgement) apply(f *detection.Finding) {
-	if j.phrase == "" {
+	if j.phrase == "" || (j.normal == detection.NormalUnjudged && !j.above) {
 		return
 	}
 	f.Normal = j.normal
@@ -35,16 +38,23 @@ func (j judgement) apply(f *detection.Finding) {
 
 // weigh turns a comparison into a judgement. A figure that is neither
 // inside the normal range nor far above it is quoted and left alone.
-func weigh(cmp inventory.Comparison, phrase string) judgement {
+func weigh(cmp inventory.Comparison, phrase string, above bool) judgement {
+	j := judgement{detection.NormalUnjudged, phrase, above}
 	switch {
 	case !cmp.Known:
 		return judgement{}
 	case cmp.Unusual:
-		return judgement{detection.NormalUnusual, phrase}
+		j.normal = detection.NormalUnusual
 	case cmp.Usual:
-		return judgement{detection.NormalUsual, phrase}
+		j.normal = detection.NormalUsual
 	}
-	return judgement{detection.NormalUnjudged, phrase}
+	return j
+}
+
+// higher reports that value reads higher than usual once both are
+// written: "12×/h vs a usual 12×/h" is not.
+func higher(value, usual float64, write func(float64) string) bool {
+	return value > usual && write(value) != write(usual)
 }
 
 // keepUsual drops a Usual verdict, for a finding that the baseline may
@@ -93,7 +103,8 @@ func restartJudgement(
 		return judgement{}
 	}
 	cmp := b.Compare(workload, inventory.MetricRestartsPerHour, rate)
-	return weigh(cmp, "restarts "+vsUsualRate(rate, cmp.Typical))
+	return weigh(cmp, "restarts "+vsUsualRate(rate, cmp.Typical),
+		higher(rate, cmp.Typical, perHour))
 }
 
 // memoryJudgement compares bytes, a container's memory, with the usual
@@ -108,7 +119,7 @@ func memoryJudgement(
 	}
 	cmp := b.Compare(workload, inventory.MetricMemoryPeak, bytes)
 	return weigh(cmp, "memory "+quantity(bytes)+" vs a usual "+
-		quantity(cmp.Typical)+" peak")
+		quantity(cmp.Typical)+" peak", higher(bytes, cmp.Typical, quantity))
 }
 
 // readyJudgement compares how long a pod that never became ready has
@@ -129,7 +140,8 @@ func readyJudgement(
 	cmp := b.Compare(workload, inventory.MetricReadySeconds,
 		waited.Seconds())
 	return weigh(cmp, "readiness taking "+format.Duration(waited)+
-		" vs a usual "+usualDuration(cmp.Typical))
+		" vs a usual "+usualDuration(cmp.Typical),
+		higher(waited.Seconds(), cmp.Typical, usualDuration))
 }
 
 // startSlack is how long after a pod's creation its not-ready condition
@@ -197,9 +209,10 @@ func quoteMemory(
 	memoryJudgement(ctx, e, peak).quote(f)
 }
 
-// quote adds the phrase without changing the finding's normality.
+// quote adds the phrase without changing the finding's normality. A
+// figure not above its usual one is quoted only for a usual finding.
 func (j judgement) quote(f *detection.Finding) {
-	if j.phrase != "" {
+	if j.phrase != "" && (j.above || f.Normal == detection.NormalUsual) {
 		f.Evidence = append(f.Evidence, detection.Evidence{
 			Label: detection.EvidenceBaseline, Value: j.phrase})
 	}

@@ -11,7 +11,7 @@
 | kubectl logs deploy/transcode -c app -n media --previous
 | ```
 10:08:30 material change
-🟠 cni-agent in kube-system (prod-eu-1) has only 2 of 3 replicas ready. The last run of container app in pod transcode-87ff9f22-b in media lasted ten seconds; two restarts since the pod was created about one hour ago.
+🟠 cni-agent in kube-system (prod-eu-1) has only 2 of 3 replicas ready. The last run of container app in pod transcode-87ff9f22-b in media lasted ten seconds; three restarts since the pod was created about one hour ago.
 🟠 cni-agent in kube-system (prod-eu-1) has only 2 of 3 replicas ready.
 | 🟠 **cni-agent** in **kube-system** (**prod-eu-1**) has only 2 of 3 replicas ready.
-| The last run of container app in pod transcode-87ff9f22-b in **media** lasted ten seconds; two restarts since the pod was created about one hour ago.
+| The last run of container app in pod transcode-87ff9f22-b in **media** lasted ten seconds; three restarts since the pod was created about one hour ago.

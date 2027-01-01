@@ -44,9 +44,10 @@ type Area struct {
 	// Unexplained are failures no stated cause covers.
 	Unexplained []inventory.EntityID
 	// Held are the causes capped for a kind kwatch cannot read that
-	// would have covered failures no stated cause covers. They state no
-	// cause: they only keep the failures they covered together, as a
-	// stated cause would, best first.
+	// would have covered failures no stated cause covers, then the
+	// helper containers held because nothing says why they fail
+	// (unclearHelper). They state no cause: they only keep the failures
+	// they covered together, as a stated cause would, best first.
 	Held []Cause
 	// Alternatives are other causes above the floor, best first.
 	Alternatives []Cause
@@ -155,6 +156,9 @@ type Rejection struct {
 	Root         inventory.EntityID
 	Reason       string
 	Insufficient bool `json:",omitempty"`
+	// Vetoed marks one a check ruled out: the evidence speaks against
+	// it, not only the lack of it.
+	Vetoed bool `json:",omitempty"`
 }
 
 // CauseOf returns the stated cause that covers a failure, and whether

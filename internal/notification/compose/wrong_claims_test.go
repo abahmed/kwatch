@@ -11,6 +11,7 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
+	"github.com/abahmed/kwatch/internal/rootcause/explain"
 )
 
 // A node that was only under pressure never stopped reporting: when the
@@ -45,6 +46,9 @@ func TestNodeResolveKeepsThePressureThatEnded(t *testing.T) {
 			RootFindings: []detection.Finding{{Entity: node,
 				Reason: reasons.NodeNotReady}}},
 			"is ready again"},
+		{"pods not set up", &rootcause.CauseRecord{Root: node,
+			Rule: explain.RuleNodeCannotStartPods},
+			"sets up its pods again"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := incident.Incident{ID: "inc-n", Root: node,

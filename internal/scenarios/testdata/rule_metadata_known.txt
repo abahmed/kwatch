@@ -62,7 +62,6 @@ no-lookalike rule/node-agent-absent
 no-lookalike rule/node-cannot-start-pods
 no-lookalike rule/node-ended-pod
 no-lookalike rule/node-kubelet-silent
-no-lookalike rule/node-no-pod-address
 no-lookalike rule/node-overcommitted
 no-lookalike rule/node-pulls-throttled
 no-lookalike rule/node-removed

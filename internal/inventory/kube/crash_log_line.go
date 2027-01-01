@@ -7,12 +7,43 @@ import (
 	"github.com/abahmed/kwatch/internal/failtext"
 )
 
+// sourcePosition is a line that is only a source position, as a frame
+// prints it. It is the whole line: a structured logger's "caller" field
+// ("store/db.go:88") sits inside a line that says more.
+const sourcePosition = `\S+\.(?:go|py|js|ts|java|rb|rs):\d+(?::\d+)?` +
+	`(?: \+0x[0-9a-f]+)?$`
+
 // stackFrame matches lines that only say where an error happened: Java
 // and JavaScript "at" frames, Python "File" lines, Go goroutine headers
 // and source positions, and elided-frame markers.
 var stackFrame = regexp.MustCompile(`^(at \S+|File ".*", line \d+|` +
-	`goroutine \d+ \[|\S*\.(go|py|js|ts|java|rb|rs):\d+|` +
-	`\.\.\. \d+ more|Traceback \(most recent call last\)|#\d+ )`)
+	`goroutine \d+ \[|` + sourcePosition + `|` +
+	`\.\.\. \d+ more|Traceback \(most recent call last\)|#\d+ |` +
+	`--- End of .*stack trace)`)
+
+// frameLine is stackFrame for lines read from a running program's log:
+// it takes "at" only in the shape a frame has.
+var frameLine = regexp.MustCompile(`^(` +
+	`at (?:async |new )?[^\s(]*[.<$][^\s(]* ?\(` +
+	`|at .*:\d+(?::\d+)?\)?$` +
+	`|File ".*", line \d+` +
+	`|goroutine \d+ \[` +
+	`|` + sourcePosition +
+	`|\.\.\. \d+ more` +
+	`|Traceback \(most recent call last\)` +
+	`|--- End of .*stack trace)`)
+
+// isFrameLine reports a line of a stack trace that names no error.
+func isFrameLine(line string) bool {
+	return frameLine.MatchString(strings.TrimSpace(line))
+}
+
+// exceptionHead is the line that names an exception, in any of the
+// namespace styles: "Amazon.S3.AmazonS3Exception: Access Denied",
+// "Unhandled exception. System.X: message".
+var exceptionHead = regexp.MustCompile(
+	`^(?:Unhandled exception\. |---> |Caused by: )?` +
+		`(?:[\w$]+\.)+[\w$]*(?:Exception|Error)(?::|$)`)
 
 // FirstErrorLine is the first line that names a failure and is not a
 // stack frame. The first error is the cause; the last frame of a trace

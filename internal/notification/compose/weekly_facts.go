@@ -7,7 +7,8 @@ import (
 	"github.com/abahmed/kwatch/internal/incident"
 )
 
-// WeeklyWindow is how far back a weekly summary looks.
+// WeeklyWindow is how far back a weekly summary looks when it is not
+// given its window (WeeklyInput.From).
 const WeeklyWindow = 7 * 24 * time.Hour
 
 // Limits of one weekly summary: items per block and lines in all.
@@ -26,8 +27,14 @@ type WeeklyGap struct{ From, To time.Time }
 // incidents as they are now (resolved ones included, with their
 // History), and what kwatch knows of itself.
 type WeeklyInput struct {
-	// Now is the send time; the window is the WeeklyWindow before it.
+	// Now is the send time: what is open is told as of now.
 	Now time.Time
+	// From and To are the window the summary counts: from the
+	// scheduled time of the previous summary to that of this one, so
+	// consecutive summaries share no hour and miss none, a late send
+	// and a clock change included. A zero To is Now; a zero From is
+	// the WeeklyWindow before To.
+	From, To time.Time
 	// Since is when kwatch first ran, or zero when unknown. A summary
 	// that starts later than the window says so.
 	Since time.Time
@@ -57,6 +64,8 @@ type openFact struct {
 
 // weeklyFacts are the numbers and names of one window.
 type weeklyFacts struct {
+	// now is the send time, which the stamps are written against.
+	now              time.Time
 	opened, resolved int
 	repeated         []repeatedFact
 	longest          *longestFact
@@ -82,10 +91,22 @@ type longestFact struct {
 // opened or resolved.
 func (f weeklyFacts) empty() bool { return f.opened+f.resolved == 0 }
 
-// collectWeekly reads the facts of the window ending at in.Now.
+// window is the stretch in counts: From to To (see WeeklyInput).
+func (in WeeklyInput) window() (from, to time.Time) {
+	from, to = in.From, in.To
+	if to.IsZero() {
+		to = in.Now
+	}
+	if from.IsZero() {
+		from = to.Add(-WeeklyWindow)
+	}
+	return from, to
+}
+
+// collectWeekly reads the facts of in's window.
 func collectWeekly(in WeeklyInput) weeklyFacts {
-	start := in.Now.Add(-WeeklyWindow)
-	var facts weeklyFacts
+	start, end := in.window()
+	facts := weeklyFacts{now: in.Now}
 	var occurrences []occurrenceFact
 	for _, inc := range in.Incidents {
 		if inc.SupersededBy != "" {
@@ -97,15 +118,15 @@ func collectWeekly(in WeeklyInput) weeklyFacts {
 		}
 	}
 	for _, o := range occurrences {
-		if within(o.opened, start, in.Now) {
+		if within(o.opened, start, end) {
 			facts.opened++
 		}
-		if within(o.resolved, start, in.Now) {
+		if within(o.resolved, start, end) {
 			facts.resolved++
 		}
 	}
-	facts.repeated = repeatedOf(occurrences, start, in.Now)
-	facts.longest = longestOf(occurrences, start, in.Now)
+	facts.repeated = repeatedOf(occurrences, start, end)
+	facts.longest = longestOf(occurrences, start, end)
 	sort.SliceStable(facts.open, func(i, j int) bool {
 		return facts.open[i].since.Before(facts.open[j].since)
 	})
@@ -113,22 +134,28 @@ func collectWeekly(in WeeklyInput) weeklyFacts {
 	return facts
 }
 
+// within reports t in [from, to): the end of one window is the start
+// of the next, and a moment is counted in one of them only.
 func within(t, from, to time.Time) bool {
-	return !t.IsZero() && !t.Before(from) && !t.After(to)
+	return !t.IsZero() && !t.Before(from) && t.Before(to)
 }
 
-// told reports an incident people were told about.
+// told reports an incident people were told about: a message reached
+// them, or one is on its way. An announcement dropped before it went
+// out (a digest blip that recovered first) is not (incident.Untold).
 func told(inc incident.Incident) bool {
-	return inc.Told() || !inc.Announced.IsZero()
+	return !inc.Untold()
 }
 
 // occurrencesOf lists the told occurrences of inc: its History and the
-// incident itself. Silent blips are never listed.
+// incident itself. Silent blips are never listed, nor is a split (its
+// failures went on in the incidents they went to, which list them), as
+// a superseded incident is not.
 func occurrencesOf(inc incident.Incident) []occurrenceFact {
 	var out []occurrenceFact
 	label := weeklyLabel(inc)
 	for _, o := range inc.History {
-		if !o.Told() || o.Opened.IsZero() {
+		if !o.Told() || o.Opened.IsZero() || o.Split {
 			continue
 		}
 		key := o.Fingerprint
@@ -139,7 +166,7 @@ func occurrencesOf(inc incident.Incident) []occurrenceFact {
 			opened: o.Opened, resolved: o.Resolved, fix: o.Fix,
 			fixWhat: o.FixWhat})
 	}
-	if !told(inc) || inc.Opened.IsZero() {
+	if !told(inc) || inc.Opened.IsZero() || inc.EndedApart() {
 		return out
 	}
 	o := occurrenceFact{

@@ -8,6 +8,27 @@ import (
 	"github.com/abahmed/kwatch/internal/inventory"
 )
 
+// State flags of an Incident: who sets each, who clears it, what it means.
+// The delivery-facing ones live in Delivery and Pending (below) and
+// change only through their methods.
+//
+//	Delivery.paged        MarkPaged on any own message; ClosePage on a
+//	                      resolve sent to pagers. Alert open at pagers.
+//	Delivery.pageHeld     HoldAtNotify (holdRepeatedPage, reopen); never
+//	                      cleared. A repeated page notifies instead.
+//	Delivery.rolledUp     MarkRolledUp; never cleared. A roll-up carried
+//	                      it, so more failing pods are news.
+//	Delivery.sentTier,
+//	sentGrowth            RecordSent in decide, replaced by the next one:
+//	                      what people were last told.
+//	Delivery.lastMaterial MarkMaterial; spaces material updates.
+//	Pending.reopenedAt    ScheduleReopenUpdate (reopen); ClearReopen
+//	                      (reopenUpdate, resolve). "failing again" is due.
+//	Pending.revised       MarkRevised (cause revision); ClearRevised
+//	                      (revisedStep). Say "cause revised" once.
+//	decided               set by decide, replaced by the next one.
+//	refingerprint (Manager): restored incidents adopting a fingerprint.
+
 // Delivery is what people have been told about an incident and how it
 // reached them. Its fields change only through the methods below, so
 // each flag has one writer to look for. Export and restored
@@ -169,6 +190,10 @@ type Pending struct {
 	// for (stepsKey). Both in memory only.
 	reshaped bool
 	stepsFor string
+	// carried: a reopen kept the cause of the occurrence before it,
+	// for the first solve of the return to judge (cause_carried.go).
+	// In memory only: the reopen and that solve are one attach.
+	carried bool
 	// titledFor is the member set and roots the problem title was
 	// written for (problem_members.go). goneFailing is the object whose
 	// deletion took the last failing member, until the incident fails
@@ -217,6 +242,17 @@ func (p *Pending) ScheduleReopenUpdate(now time.Time) {
 // into, while still failing (reclaim.go).
 func (p *Pending) ScheduleLeftUpdate(now time.Time, from inventory.EntityID) {
 	p.reopenedAt, p.leftFrom = now, from
+}
+
+// markCarried notes that a reopen kept the cause of the occurrence
+// before it.
+func (p *Pending) markCarried() { p.carried = true }
+
+// takeCarried reports a carried cause not judged yet, once.
+func (p *Pending) takeCarried() bool {
+	was := p.carried
+	p.carried = false
+	return was
 }
 
 // ClearReopen drops the owed update: it was sent, or the resolve

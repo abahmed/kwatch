@@ -90,18 +90,64 @@
   var ERR = /\b(error|err|panic|fatal|exception|fail(ed|ure)?|refused|denied|timeout|timed out|cannot|can't|unable|traceback|killed|unhealthy|not ready)\b|\w(error|exception)\b/i;
   var SCAFFOLD = /^(at\s|---(\s|$)|-{4,}|Traceback \(|File "|goroutine \d|\.{3}\s*\d+ (more|common)|\[?stack ?trace)/i;
   var CAUSE = /^(--->\s*|Caused by:\s*)/;
+  /* LEVELS: the explicit level of a line, read as the server reads it
+     (inventory/kube log_level.go and log_level_short.go): the same
+     patterns in the same order, the first that finds a level word wins.
+     Three-letter levels and bare level words are upper-case only. */
+  var SHORT = "VRB|DBG|INF|WRN|ERR|FTL";
+  var WORDS = "TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|ERR|FATAL|" +
+    "CRITICAL|CRIT|PANIC|DPANIC|EMERG|ALERT|SEVERE";
+  var STAMP = "\\d{4}[-/]\\d\\d[-/]\\d\\d[T ][\\d:.,]+";
+  var ZONE = "(?:Z|[+-]\\d\\d:?\\d\\d)";
+  var LEVELS = [
+    new RegExp("^\\[(?:[^\\[\\]]*\\s)?(" + SHORT + ")(?:\\s*\\]|\\s+\\[)"),
+    /(?:^|[\s{,])(?:level|lvl|severity)=["']?([a-z]+)/i,
+    /"(?:level|severity|lvl)"\s*:\s*"([a-z]+)"/i,
+    /^([IWEF])\d{4}\s/,
+    new RegExp("^(?:" + STAMP + ZONE + "?(?:\\s+(?:" + ZONE + "\\s+)?|\\|))?(" +
+      SHORT + ")(?:[|\\s]|$)"),
+    new RegExp("^(?:" + STAMP + "\\S*\\s+)?[\\[<]?(" + WORDS +
+      ")[\\]>:]?(?:\\s|$)"),
+    new RegExp("\\[(?:[^\\[\\]]*\\s)?(" + SHORT + ")\\s*\\]"),
+    new RegExp("\\[\\s*(" + WORDS + ")\\s*\\]", "i")
+  ];
+  var SHORT_WORD = { VRB: "trace", DBG: "debug", INF: "info",
+    WRN: "warn", ERR: "error", FTL: "fatal" };
+  var LOUD_WORD = new RegExp("^(?:error|err|fatal|panic|dpanic|critical|" +
+    "crit|emerg|alert|severe|e|f)$");
+  var QUIET_WORD = new RegExp("^(?:trace|debug|info|notice|warn|warning|" +
+    "w|i|verbose|dbg|inf)$");
+
+  /* level: "error" for a line marked error or worse, "quiet" for one
+     marked below error (a warning too), "" for a line with no level. */
+  function level(line) {
+    for (var i = 0; i < LEVELS.length; i++) {
+      var m = LEVELS[i].exec(line);
+      if (!m) continue;
+      var short = Object.prototype.hasOwnProperty.call(SHORT_WORD, m[1]);
+      var word = (short ? SHORT_WORD[m[1]] : m[1]).toLowerCase();
+      if (LOUD_WORD.test(word)) return "error";
+      if (QUIET_WORD.test(word)) return "quiet";
+    }
+    return "";
+  }
 
   /* KW.bestLogLine: the log line that states the error: the innermost
-     cause of a wrapped exception, never the stack trace around it. */
+     cause of a wrapped exception, never the stack trace around it, nor
+     a line marked below error. A line marked error or fatal beats one
+     that only has an error word in it. */
   KW.bestLogLine = function (lines) {
-    var plain = "", cause = "";
+    var plain = "", loud = "", cause = "";
     (lines || []).forEach(function (l) {
       l = String(l).trim();
-      if (!l || !ERR.test(l) || SCAFFOLD.test(l)) return;
+      var lv = l ? level(l) : "";
+      if (!l || lv === "quiet" || SCAFFOLD.test(l)) return;
+      if (lv !== "error" && !ERR.test(l)) return;
       if (CAUSE.test(l)) cause = l.replace(CAUSE, "");
+      else if (lv === "error") loud = l;
       else plain = l;
     });
-    return cause || plain;
+    return cause || loud || plain;
   };
 
   function scaffold(line) { return SCAFFOLD.test(String(line).trim()); }

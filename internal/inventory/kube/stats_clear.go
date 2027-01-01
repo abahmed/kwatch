@@ -172,7 +172,8 @@ func (p *StatsPoller) clearAfterFailure(
 	}
 }
 
-// clearDeparted submits the empty readings of nodes that left the cluster.
+// clearDeparted submits the empty readings of nodes that left the
+// cluster and forgets that their kube-proxy answered.
 func (p *StatsPoller) clearDeparted(
 	ctx context.Context, nodes []inventory.EntityID, now time.Time,
 ) {
@@ -180,6 +181,7 @@ func (p *StatsPoller) clearDeparted(
 	for _, node := range nodes {
 		present[node.Name] = true
 	}
+	p.proxies.forget(present)
 	if cleared := p.published.forgetNodes(present, now); len(cleared) > 0 {
 		p.cfg.Submit(ctx, cleared...)
 	}

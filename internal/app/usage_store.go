@@ -13,10 +13,17 @@ import (
 // the record even when no kwatch runs to prune it.
 const usageWindow = 24 * time.Hour
 
+// usageBatchBytes is about the most encoded records one write of the
+// usage history carries. A full history is up to 105 MiB; written in
+// one transaction, it was held twice over (encoded, then in the file's
+// pages) until the write ended.
+const usageBatchBytes = 2 << 20
+
 // usageStore keeps the container memory and CPU history of the kubelet
 // stats poller in the state store's usage bucket, one record per
 // container keyed by its entity ID. The mirror writes only the records
-// that changed and deletes the ones the poller no longer holds.
+// that changed, a batch at a time, and deletes the ones the poller no
+// longer holds.
 type usageStore struct {
 	values storage.Keyed[kube.UsageRecord]
 	mirror *storage.Mirror[kube.UsageRecord]
@@ -29,7 +36,8 @@ func newUsageStore(s *storage.Store) kube.UsageStore {
 		return nil
 	}
 	values := storage.UsageValues[kube.UsageRecord](s)
-	return usageStore{values: values, mirror: storage.NewMirror(values)}
+	return usageStore{values: values,
+		mirror: storage.NewBatchedMirror(values, usageBatchBytes)}
 }
 
 // LoadUsage returns every stored record whose key is an entity ID.

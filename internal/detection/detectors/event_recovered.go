@@ -42,8 +42,9 @@ var steadyReasons = map[string]bool{
 // since it became ready; for a container, since kwatch saw it ready (its
 // status has no transition time: a kill-time event such as a failed
 // preStop hook, written before the restarted container turned ready, is
-// history once it is); for a custom resource, since its Ready condition
-// turned True, provided no other condition reports a failure.
+// history once it is); for a claim, since it bound; for a custom
+// resource, since its Ready condition turned True, provided no other
+// condition reports a failure.
 func readySince(e inventory.Entity) (time.Time, bool) {
 	switch e.ID.Kind {
 	case kube.KindDaemonSet:
@@ -70,6 +71,11 @@ func readySince(e inventory.Entity) (time.Time, bool) {
 			return time.Time{}, false
 		}
 		return valueSince(e, kube.AttrReady), true
+	case kube.KindPVC:
+		// A claim that bound has its volume: a failure to provision
+		// it before that is history.
+		return valueSince(e, kube.AttrPhase),
+			text(e, kube.AttrPhase) == "Bound"
 	}
 	if flag(e, kube.AttrCustom) {
 		return customReadySince(e)

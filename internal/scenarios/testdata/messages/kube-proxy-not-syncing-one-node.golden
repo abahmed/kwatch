@@ -11,7 +11,7 @@
 | kubectl logs deploy/transcode -c app -n media --previous
 | ```
 10:05:30 material change
-🟠 kube-proxy in kube-system (prod-eu-1) has only 2 of 3 replicas ready. The last run of container app in pod transcode-87ff9f22-c in media lasted ten seconds; two restarts since the pod was created one hour ago.
+🟠 kube-proxy in kube-system (prod-eu-1) has only 2 of 3 replicas ready. The last run of container app in pod transcode-87ff9f22-c in media lasted ten seconds; three restarts since the pod was created one hour ago.
 🟠 kube-proxy in kube-system (prod-eu-1) has only 2 of 3 replicas ready.
 | 🟠 **kube-proxy** in **kube-system** (**prod-eu-1**) has only 2 of 3 replicas ready.
-| The last run of container app in pod transcode-87ff9f22-c in **media** lasted ten seconds; two restarts since the pod was created one hour ago.
+| The last run of container app in pod transcode-87ff9f22-c in **media** lasted ten seconds; three restarts since the pod was created one hour ago.

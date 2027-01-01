@@ -28,7 +28,8 @@ type scenarioCost struct {
 // Lock table. Every Alone scenario names in Disturbs what it changes for
 // the others, and Alone scenarios run one after another inside a shard:
 //
-//	kwatch-pod         restarts or replaces the Kwatch Pod
+//	kwatch-pod         restarts, replaces or scales the Kwatch Pods
+//	kwatch-install     replaces the Kwatch install with another release
 //	kwatch-config      changes the KwatchConfig Kwatch is running with
 //	receiver           makes the webhook receiver fail or empties it
 //	cluster-dns        stops CoreDNS, which every Pod depends on
@@ -74,6 +75,7 @@ var scenarioCosts = map[string]scenarioCost{
 	"TestScenarioActiveProbeFailureAndRecovery":  alone(268, "kwatch-config"),
 	"TestScenarioConfigurationReload":            alone(3, "kwatch-config"),
 	"TestScenarioAdmissionPolicy":                shared(150),
+	"TestScenarioApplyKeepsReplicas":             alone(120, "kwatch-pod"),
 	"TestScenarioCronJobSuspended":               shared(82),
 	"TestScenarioDaemonSetFailure":               shared(87),
 	"TestScenarioDeploymentRolloutFailure":       shared(88),
@@ -88,6 +90,8 @@ var scenarioCosts = map[string]scenarioCost{
 	"TestScenarioInvalidStartupConfiguration":    alone(3, "kwatch-config"),
 	"TestScenarioJobFailure":                     shared(84),
 	"TestScenarioLeaseHandover":                  alone(91, "kwatch-pod"),
+	"TestScenarioMigrationFromV2Single":          alone(650, "kwatch-install"),
+	"TestScenarioMigrationFromV2Standby":         alone(850, "kwatch-install"),
 	"TestScenarioMissingConfigMapReference":      shared(87),
 	"TestScenarioMissingIngressBackend":          shared(142),
 	"TestScenarioMissingRequiredReferences":      shared(87),
@@ -111,7 +115,13 @@ var scenarioCosts = map[string]scenarioCost{
 	"TestScenarioPodUnschedulable":             shared(202),
 	"TestScenarioProviderFailureRecovery":      alone(210, "receiver"),
 	"TestScenarioRefailureAfterRecovery":       shared(345),
+	"TestScenarioReplicaCordonedDiskKept":      alone(300, "kwatch-pod"),
+	"TestScenarioReplicaFailover":              alone(330, "kwatch-pod"),
+	"TestScenarioReplicaNodeLoss":              alone(450, "worker-node"),
+	"TestScenarioReplicaRollingHandover":       alone(360, "kwatch-pod"),
+	"TestScenarioReplicaScale":                 alone(240, "kwatch-pod"),
 	"TestScenarioReplicaSetFailure":            shared(82),
+	"TestScenarioReplicaSingle":                alone(130, "kwatch-pod"),
 	"TestScenarioResolution":                   shared(264),
 	"TestScenarioRestartPersistence":           alone(91, "kwatch-pod"),
 	"TestScenarioRestrictiveNetworkPolicy":     shared(82),
@@ -136,8 +146,9 @@ const unknownScenarioSeconds = 90
 const nodeDisturbance = "worker-node"
 
 // ownShardsFrom is the smallest shard count that gives Own scenarios a
-// shard each; with fewer shards they would starve the others.
-const ownShardsFrom = 8
+// shard each; with fewer shards they would starve the others (at eight,
+// the replica and migration scenarios left the other shards too long).
+const ownShardsFrom = 9
 
 func costOf(test string) scenarioCost {
 	if cost, ok := scenarioCosts[test]; ok {

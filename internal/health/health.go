@@ -45,6 +45,9 @@ type HealthServer struct {
 	// heartbeat is the heartbeat's state; nil before a session
 	// publishes one (SetHeartbeat).
 	heartbeat atomic.Pointer[HeartbeatStatus]
+	// standby is how far this replica's copy is behind its leader; nil
+	// outside replica mode (SetStandby).
+	standby atomic.Pointer[standbyStatus]
 }
 
 // HealthResponse is the JSON body of the /health endpoint.

@@ -83,7 +83,8 @@ crd:
   # is a separate switch: it turns the live KwatchConfig overlay on or off.
   install: true
 
-# -- Time allowed for workers and persistence savers to stop cleanly.
+# -- Time allowed for workers and persistence savers to stop cleanly. The
+# pod's grace period is this plus replica.handoverSeconds.
 terminationGracePeriodSeconds: 60
 
 # -- Network isolation, on by default (secure by default). The policy
@@ -160,21 +161,23 @@ networkPolicy:
 
 # -- The chart sets KWATCH_MEMORY_LIMIT from the memory limit, and kwatch
 # sets the Go soft memory limit to 90% of it, so garbage collection works
-# harder before the kernel would kill the Pod. Live heap is about 24 KB per pod: 140 MiB at 5,000 pods and
-# 460 MiB at 20,000. The default 512Mi suits about 5,000 pods comfortably and 8,000 at the
-# edge (cached state-file pages and evidence buffers come on top); use
-# 768Mi at 10,000 pods and 1Gi at 20,000 (raise the request with the limit).
+# harder before the kernel would kill the Pod. Live heap is about 24 KB
+# per pod just after start: 140 MiB at 5,000 pods and 477 MiB at 20,000.
+# Hours of churn add about a quarter. The default 768Mi suits about
+# 10,000 pods just after start and about 8,000 after hours of churn
+# (cached state-file pages come on top); use 1280Mi at 20,000 (raise the
+# request with the limit), or set profile.
 # The request stays 128Mi so upgrades that kept an older 128Mi limit still
 # work; kwatch uses more than that (about 370Mi with the state file pages
 # on a cluster of 230 watched kinds), so raise the request to 256Mi or more
 # together with the limit on bigger clusters. Goroutines are about 100 plus
-# 10 per watched kind; above 200 kinds, or on very large clusters, set the
-# limit to 768Mi.
+# 10 per watched kind; above 200 kinds, or on very large clusters, raise the
+# request to 384Mi.
 # See docs/production-operations.md, section Memory.
 resources:
   limits:
-    memory: 512Mi
-    cpu: 500m
+    memory: 768Mi
+    cpu: "1"
   requests:
     memory: 128Mi
     cpu: 100m
@@ -216,23 +219,86 @@ persistence:
   # free text, as before. Sets KWATCH_FLIGHT_TEXT.
   flightRecorderText: true
 
-# -- Standby replicas. Each keeps a live copy of the state on its own
-# volume and takes over when the first pod is gone: at once on a planned
-# stop, in under a minute when a node dies. A standby watches nothing, so
-# the API server's load stays that of one replica. 1 is enough for most
-# clusters; it needs a second node to be useful.
-standby:
-  replicas: 0
-  # -- Port the kwatch pods copy the state over (mutual TLS).
-  port: 8063
-  # -- How long a stopping pod may stay until another one has its state.
-  # Added to terminationGracePeriodSeconds of every kwatch pod.
-  handoverSeconds: 90
+# -- kwatch pods, all in one StatefulSet. The pod that holds the Lease
+# leads: it watches, alerts and writes the state. Every other pod is a
+# standby that keeps a live copy of the state on its own volume and takes
+# over when the leader is gone: at once on a planned stop, in under a
+# minute when a node dies. A standby watches nothing, so the API server's
+# load stays that of one pod. 1 is a leader only; 2 adds failover and
+# needs a second node to be of use. At most 10.
+replicas: 1
 
-# -- Sizing preset: small (256Mi), standard (512Mi, same as the default
-# resources) or large (1Gi). When set it replaces `resources`.
-# Measured live heap is about 24 KB per pod (internal/app memory tests),
-# so standard suits about 5,000 pods and large about 20,000.
+replica:
+  # -- Port the pods copy the state over (mutual TLS). Unset means the
+  # deprecated standby.port when that is set, else 8063.
+  # port: 8063
+  # -- How long a stopping leader may stay until a standby has its state,
+  # added to terminationGracePeriodSeconds of every pod. Unset means the
+  # deprecated standby.handoverSeconds when that is set, else 90.
+  # handoverSeconds: 90
+  # -- How long a pod stays ready before it counts as available, so a
+  # rolling update moves on only after the new pod caught up.
+  minReadySeconds: 10
+  # -- Spread the pods over zones and nodes where the cluster has room
+  # (topologySpreadConstraints, ScheduleAnyway: never a reason to stay
+  # Pending).
+  topologySpread: true
+  # -- kwatch marks its own pods kwatch.dev/role=leader or standby
+  # (kubectl get pods -L kwatch.dev/role). Needs patch on its own pods
+  # by name; dashboard.service.leaderOnly and
+  # alertmanager.service.leaderOnly select on it.
+  roleLabel: true
+  # -- While it leads, kwatch replaces the disk of a standby that cannot
+  # start for longer than `after` because its volume is tied to another
+  # zone or node: it deletes that standby's claim and pod, and the
+  # StatefulSet makes both again. Only claims data-<fullname>-0 to -9,
+  # never the leader's. A disk local to a cordoned node is kept.
+  replaceStuckDisks:
+    enabled: true
+    after: 10m
+  # -- While it leads, kwatch force-deletes a standby pod stuck
+  # Terminating for longer than `after` on a node that has been NotReady
+  # as long. Off by default: only for clusters whose nodes do not come
+  # back.
+  forceDeleteStuck:
+    enabled: false
+    after: 5m
+  # -- What happens to the claims when the StatefulSet is deleted (helm
+  # uninstall): Delete or Retain. Kubernetes 1.27 and newer; older
+  # clusters keep the claims.
+  pvcRetention: Delete
+  # -- What happens to a pod's claim when the pod is scaled away: Retain
+  # or Delete. With Delete, scaling to 0 deletes the whole state.
+  pvcRetentionScaled: Retain
+
+# -- DEPRECATED: the v2.0 standby values, still accepted. standby.replicas
+# raises replicas to standby.replicas + 1; standby.port and
+# standby.handoverSeconds are used when replica.port and
+# replica.handoverSeconds are unset.
+standby: {}
+
+migration:
+  # -- The Deployment of a v2.0 install during the move to the StatefulSet.
+  # auto: kept, on the new image and in replica mode, while the StatefulSet
+  # copies the state (when Helm's lookup finds it on the chart's claim and
+  # no StatefulSet pod is ready yet), then deleted by the next upgrade.
+  # true: keep it (helm template, Argo CD and other renders that cannot
+  # look up: set true for one sync, then back to auto). false: never.
+  legacyDeployment: auto
+
+# -- Sizing preset: small, standard or large. When set it replaces
+# `resources`; the Go soft memory limit is 90% of the preset's limit.
+#   small     256Mi limit, 128Mi request: under 100 watched kinds and
+#             1,000 pods
+#   standard  768Mi limit (as the default resources), 512Mi request:
+#             about 10,000 pods just after start, about 8,000 after hours
+#             of churn
+#   large     1280Mi limit, 768Mi request: about 20,000 pods just after
+#             start, about 15,000 after hours of churn
+# Measured live heap is about 24 KB per realistic pod just after start
+# (477 MiB at 20,000, internal/app memory tests). Churn grows the model:
+# at 15,000 pods its heap went from 190 to 269 MiB in three hours, with
+# about 127 MiB of informer cache on top. Plan for twice the live heap.
 profile: ""
 
 # -- Pod plumbing: podLabels, podAnnotations, sacAnnotations, extraVolumes,
@@ -281,10 +347,11 @@ affinity: {}
 # To ask Karpenter to leave the pod alone, set
 # karpenter.sh/do-not-disrupt: "true" here (on the command line use
 # --set-string 'podAnnotations.karpenter\.sh/do-not-disrupt=true', since
-# --set turns true into a boolean, which Kubernetes rejects). To limit voluntary disruption
-# in general, add your own PodDisruptionBudget: the chart ships none, since
-# minAvailable: 1 on a one-pod Deployment would block every drain of its
-# node, while maxUnavailable: 1 allows one eviction at a time.
+# --set turns true into a boolean, which Kubernetes rejects). With
+# replicas 2 or more the chart leaves the cluster autoscaler's annotation
+# out: a scale-down then moves one pod and the lead hands over. The chart
+# ships a PodDisruptionBudget with maxUnavailable: 1, so a drain evicts one
+# kwatch pod at a time.
 podAnnotations:
   cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
 
@@ -397,12 +464,20 @@ metrics:
   #   key: token
 
 # State retention and size (restart to change). Empty keeps the defaults:
-# incidents 168h after they resolve, changes 168h, evidence 720h,
-# recording 48h, maxSizeMiB 512. Set under config.state:
+# incidents 168h after they resolve, changes 168h, recording 48h,
+# maxSizeMiB 512. retention.evidence is still accepted but changes
+# nothing: an incident's evidence is part of its record. maxSizeMiB also
+# scales the timeline, change and recording caps (1024 keeps twice the
+# history bytes). The file may reach a quarter over maxSizeMiB, and a
+# rewrite copies the data next to it, so 1024 needs a 4Gi volume (up to
+# 1280 MiB of file plus a 1088 MiB copy); keep maxSizeMiB at or under a
+# quarter of persistence.size. Set under config.state:
 #   config:
 #     state:
-#       retention: {incidents: 336h, changes: 168h, evidence: 720h, recording: 48h}
+#       retention: {incidents: 336h, changes: 168h, recording: 48h}
 #       maxSizeMiB: 1024
+#   persistence:
+#     size: 4Gi
 #
 # Optional encryption of the state file at rest (default off, restart to
 # change). The key is generated into the Secret kwatch-state-key in the
@@ -474,6 +549,10 @@ dashboard:
   enabled: false
   # -- Port for the dashboard listener (must not equal healthCheck.port).
   port: 8061
+  service:
+    # -- Select only the leading pod (kwatch.dev/role=leader, needs
+    # replica.roleLabel). false selects every kwatch pod.
+    leaderOnly: false
   # -- CIDRs or addresses of the proxies that terminate TLS in front of
   # kwatch (your Ingress controller, Gateway, Route or load balancer),
   # for example ["10.0.0.0/8"]. X-Forwarded-For and X-Forwarded-Proto
@@ -572,6 +651,9 @@ alertmanager:
   service:
     # -- ClusterIP Service so Alertmanager can reach the receiver.
     enabled: true
+    # -- Select only the leading pod (kwatch.dev/role=leader, needs
+    # replica.roleLabel). false selects every kwatch pod.
+    leaderOnly: false
   networkPolicy:
     # -- With networkPolicy.enabled: extra NetworkPolicy peers allowed to
     # reach the receiver port (for example the namespace of
@@ -590,6 +672,6 @@ alertmanager:
 # GitOps tools that render offline (such as Argo CD) see no Secret and
 # hash the Secret name instead, so editing the Secret does not restart
 # the Pod. Restart it yourself after a change
-# (kubectl rollout restart on the kwatch Deployment), or use a new Secret
+# (kubectl rollout restart on the kwatch StatefulSet), or use a new Secret
 # name.
 configSecretName: ""

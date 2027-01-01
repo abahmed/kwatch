@@ -46,7 +46,8 @@ func (f caseFacts) fixPlace() (detection.Place, bool) {
 		return f.withObject(*f.p.Cause.Place)
 	}
 	for _, m := range failing(f.members) {
-		if m.Place != nil && m.Entity.Namespace == f.p.Root.Namespace {
+		if m.Place != nil && m.Entity.Namespace == f.p.Root.Namespace &&
+			limitPlaceBacked(m) {
 			return f.withObject(*m.Place)
 		}
 	}

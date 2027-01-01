@@ -96,9 +96,25 @@ state_key() {
 key_before="$(state_key)"
 test -n "$key_before"
 
+# Each pod's claim holds a copy of the state and goes with the StatefulSet
+# (persistentVolumeClaimRetentionPolicy whenDeleted: Delete).
+claim="data-$release-0"
+for _ in $(seq 1 30); do
+  kubectl get pvc "$claim" --namespace "$namespace" >/dev/null 2>&1 && break
+  sleep 2
+done
+kubectl get pvc "$claim" --namespace "$namespace" >/dev/null
+
 helm uninstall "$release" --namespace "$namespace" >/dev/null
 kubectl get crd kwatchconfigs.kwatch.abahmed.dev >/dev/null
 kubectl get kwatchconfig lifecycle-check --namespace "$namespace" >/dev/null
+for _ in $(seq 1 90); do
+  kubectl get pvc "$claim" --namespace "$namespace" >/dev/null 2>&1 || break
+  sleep 2
+done
+if kubectl get pvc "$claim" --namespace "$namespace" >/dev/null 2>&1; then
+  echo "FAIL: uninstall kept the claim $claim"; exit 1
+fi
 
 # The key Secrets are kept on uninstall, with their key.
 for s in kwatch-digest-key kwatch-state-key; do

@@ -232,11 +232,13 @@ func appendActivity(events []ActivityEvent, p incident.Incident,
 		add(at, activityUrgent, !at.Before(p.Opened), told, time.Time{})
 	}
 	for _, o := range p.History {
-		add(o.Resolved, activityResolved, false, o.Heard, o.Opened)
+		if !o.Split {
+			add(o.Resolved, activityResolved, false, o.Heard, o.Opened)
+		}
 	}
-	// A superseded incident closes because another took its failures
-	// over: nothing was fixed.
-	if p.SupersededBy == "" {
+	// A superseded or split incident closes because others took its
+	// failures over: nothing was fixed.
+	if !closedElsewhere(p) {
 		add(p.Resolved, activityResolved, true, told, p.Opened)
 	}
 	return events

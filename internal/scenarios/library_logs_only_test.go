@@ -56,7 +56,12 @@ func redisStormLogs(lag time.Duration) scenario {
 				"previous logs all start with one Redis error.",
 			Root: "failure-signature//unhandled exception. " +
 				"stackexchange.redis.redisconnectionexception: it was " +
-				"not po",
+				"not possible to connect to the redis server(s). " +
+				"error connecting right now. to allow this " +
+				"multiplexer to continue retrying until it's able to " +
+				"connect, use abortconnect=false in your connection " +
+				"string or abortonconnectfail = false; in your " +
+				"configuration.",
 			Tier: "notify", MaxMessages: 3, MustNotBlame: notBlamed,
 		},
 		build: func(c *cluster) {

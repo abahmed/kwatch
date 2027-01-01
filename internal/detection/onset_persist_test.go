@@ -42,7 +42,7 @@ func TestRestoredOnsetKeepsItsStart(t *testing.T) {
 	assert.False(t, fresh.Watching(id), "forgotten once not asked")
 }
 
-// The export is bounded, keeping the newest states.
+// The export is bounded, keeping the oldest states: the longest waits.
 func TestExportOnsetsIsBounded(t *testing.T) {
 	r := NewRegistry(nil)
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -56,5 +56,7 @@ func TestExportOnsetsIsBounded(t *testing.T) {
 	require.Equal(t, len(list), r.RestoreOnsets(list))
 	out := r.ExportOnsets()
 	require.Len(t, out, MaxOnsetClocks)
-	assert.Equal(t, list[len(list)-1].At, out[0].At, "newest first")
+	assert.Equal(t, list[0].At, out[0].At, "oldest first")
+	assert.Equal(t, list[MaxOnsetClocks-1].At, out[len(out)-1].At,
+		"the newest states go")
 }

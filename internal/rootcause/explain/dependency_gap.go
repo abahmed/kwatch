@@ -80,8 +80,10 @@ func (f *failureSet) words(lower string, from, to int) int {
 	return n
 }
 
-// capText cuts text to at most n bytes, never inside a rune.
-func capText(text string, n int) string {
+// capText cuts text to at most dependencyScanMax bytes, never inside a
+// rune.
+func capText(text string) string {
+	n := dependencyScanMax
 	if len(text) <= n {
 		return text
 	}

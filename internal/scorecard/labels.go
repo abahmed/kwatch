@@ -72,6 +72,24 @@ type Case struct {
 	// own failing condition (a certificate expired, a webhook backend
 	// gone) with neither a "cause not found" sentence nor a class cause.
 	StatesState bool `json:"statesState,omitempty"`
+	// SaysNoCause is true when the blamed cause names nothing but the
+	// failing object itself, so its message words no cause and no
+	// confidence: it gives the object's own state ("Nothing it depends
+	// on is failing", "Cause not found yet"). See CalibrationLevel.
+	SaysNoCause bool `json:"saysNoCause,omitempty"`
+}
+
+// CalibrationLevel is the level the case's message is worded at, which
+// is what the calibration levels measure: the certainty readers see.
+// It is the score's level, except that a cause below high whose message
+// says no cause (SaysNoCause) reads as no level, never as "likely". The
+// high level is the score's alone.
+func (c Case) CalibrationLevel() string {
+	level := ConfidenceLevel(c.Confidence)
+	if c.SaysNoCause && level != LevelHigh {
+		return LevelNone
+	}
+	return level
 }
 
 // Stated reports whether the engine stated a cause for the case: one
@@ -215,7 +233,9 @@ func ConfidenceLevel(confidence float64) string {
 	return string(rootcause.LevelOf(confidence))
 }
 
-// ScoreCases measures root-cause accuracy and calibration.
+// ScoreCases measures root-cause accuracy and calibration. The levels
+// count each case at its wording (Case.CalibrationLevel); the root
+// counters read its score.
 func ScoreCases(cases []Case) Accuracy {
 	levels := []Level{
 		{Name: LevelHigh, Floor: HighConfidence},
@@ -225,8 +245,8 @@ func ScoreCases(cases []Case) Accuracy {
 	}
 	out := Accuracy{Cases: len(cases)}
 	for _, c := range cases {
-		name := ConfidenceLevel(c.Confidence)
-		out.countRoot(c, name)
+		out.countRoot(c, ConfidenceLevel(c.Confidence))
+		name := c.CalibrationLevel()
 		for i := range levels {
 			if levels[i].Name != name {
 				continue

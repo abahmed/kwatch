@@ -1,0 +1,14 @@
+{
+  "name": "flux-notification-controller-crashes-beside-chart",
+  "description": "Flux's notification controller crash-loops while a HelmChart fails on a chart version that does not exist.",
+  "root": "helmchart.source.toolkit.fluxcd.io/shop/shop-web",
+  "otherRoots": [
+    "deployment/flux-system/notification-controller"
+  ],
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "helmrelease.helm.toolkit.fluxcd.io/shop/web"
+  ],
+  "tail": "20m0s"
+}

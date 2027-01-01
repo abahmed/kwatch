@@ -10,7 +10,8 @@ import (
 
 // proofWords word one piece of evidence from its code and numbers. A
 // proof without a code is written as its text; an empty result drops
-// it.
+// it. The proofs that count what fails behind the cause need the case
+// to be worded (countedProofWords).
 func proofWords(p rootcause.Proof) string {
 	if p.Code == "" {
 		return p.Text
@@ -24,9 +25,6 @@ func proofWords(p rootcause.Proof) string {
 // proofWriters word the proofs whose numbers or fields shape the
 // sentence.
 var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
-	rootcause.ProofDependentsFail: func(p rootcause.Proof) string {
-		return dependentWords(p.Count, p.Total)
-	},
 	rootcause.ProofErrorsName: func(p rootcause.Proof) string {
 		return errorWords(p.Count, p.Total)
 	},
@@ -41,12 +39,6 @@ var proofWriters = map[rootcause.ProofCode]func(rootcause.Proof) string{
 				" apart"
 		}
 		return "all started failing within " + secondsWords(p.Total)
-	},
-	rootcause.ProofWorkloadsMeet: func(p rootcause.Proof) string {
-		if p.Count == 2 {
-			return "both failing apps use it"
-		}
-		return "all " + numberWord(p.Count) + " failing apps use it"
 	},
 	rootcause.ProofFillsDisks: func(p rootcause.Proof) string {
 		return "its pods hold most of the disk in use on " +
@@ -149,20 +141,6 @@ var proofPhrases = map[rootcause.ProofCode]string{
 		"failed soon after it changed",
 	rootcause.ProofNewRevisionFails: "only the new revision fails; the " +
 		"previous one stays healthy",
-}
-
-// dependentWords writes "the one app that uses it is failing", "every
-// app that uses it is failing" or "two of the three apps that use it are
-// failing".
-func dependentWords(n, of int) string {
-	switch {
-	case of == 1 && n == 1:
-		return "the one app that uses it is failing"
-	case n == of:
-		return "every app that uses it is failing"
-	}
-	return numberWord(n) + " of the " + numberWord(of) + " apps that " +
-		"use it " + verb(n, "is", "are") + " failing"
 }
 
 // errorWords writes "the error mentions it", "every error mentions it"

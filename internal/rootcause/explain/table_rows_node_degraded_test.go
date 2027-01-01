@@ -44,3 +44,27 @@ func TestNodeDegradedNeedsAFailureOnTheNode(t *testing.T) {
 		t.Fatalf("blamed %s for a pod on another node", c.Root)
 	}
 }
+
+// A node condition is a name and little more: one workload that
+// crashes beside it is that workload's own failure. Failures of two
+// workloads on the node are a pattern.
+func TestNodeConditionNeedsTwoWorkloads(t *testing.T) {
+	kernel := detection.NodeConditionModeOf("KernelDeadlock")
+	for _, effectMode := range []detection.Mode{
+		detection.ModeCrashLoop, detection.ModeRestarting,
+		detection.ModeNotReady,
+	} {
+		t.Run(string(effectMode), func(t *testing.T) {
+			f := newFixture(t)
+			nodes := f.nodes("zone-a", "n1", "n2")
+			f.fail(nodes[0], kernel, failingH, 1, "")
+			pods := f.workload("shop", "api", 2, nodes...)
+			f.fail(pods[0], effectMode, failingH, 2, "exit status 1")
+			if c, ok := f.explain().CauseOf(pods[0]); ok &&
+				c.Root == nodes[0] {
+				t.Fatalf("blamed %s (row %s) for one workload", c.Root,
+					c.Row)
+			}
+		})
+	}
+}

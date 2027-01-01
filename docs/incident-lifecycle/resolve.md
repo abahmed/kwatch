@@ -75,7 +75,9 @@ recovered (in back-off, or a run that ended with an error within the hold):
 that quiet was a gap of the crash loop, as a container without a readiness
 probe looks ready while it runs, so it counts no cycle and never makes the
 incident flap (`crash_gap.go`). When the count reaches `FlapCycles` (3) the incident becomes
-`Flapping` and sends one `flapping` update. After that a flapping incident
+`Flapping` and sends one `flapping` update. The return that made it flap
+is one cycle: the steps after it do not count it again.
+After that a flapping incident
 speaks only when the failure grows or a reminder is due, and it resolves
 after `MaxHold` of quiet. A flapper that instead stays down without a
 break for `MaxHold` since its last return has stopped flapping: it goes
@@ -104,7 +106,8 @@ follows these rules (`grace.go`, `restored_recovered.go`):
   counting a flap cycle, because the restart hid the failure, it did not
   stop. The same holds for a root kind kwatch cannot observe: its returning
   findings count no cycle either (`recovering` tests `verifiable` as well
-  as `inGrace`).
+  as `inGrace`). Its recovery is void with it (`RecoveringSince` is
+  cleared), so a held page counts as failing since its last return.
 - A hold for a root kwatch cannot observe is bounded by `HeldMax` (6h).
   After it the incident resolves with the reason "stopped tracking after
   6h; could not confirm recovery", the message says kwatch could not
@@ -160,7 +163,15 @@ with the listing as `carrier`, not as `not routed`.
 
 `compose.resolveNote` leads with how the subject ended ("service-b in shop
 is healthy again."), then who fixed it when the fixing change is known,
-how long it was failing and what it was blamed on. Not every change can
+how long it was failing and what it was blamed on. How long it was
+failing counts from when it opened to when its last failure ended
+(`Incident.RecoveredAt`). A finding its detector keeps through a hold says
+when its condition cleared (`Finding.Clearing`): a node stall stays
+reported until its reading stayed low for ten minutes, and the incident
+counts to when the reading went low, not to when that hold ended. The
+members it explained, which move to their own causes as it leaves, count
+to that moment too (`cleared_at.go`, `Incident.ClearedAt`, persisted).
+The hold and the resolve keep their timing. Not every change can
 be the fix (`notAFix` in `history.go`): a scale is a reaction, a node's
 taints are removed by Kubernetes itself when the node is ready again, and
 a pod that is deleted or created is the pod being replaced, so none of

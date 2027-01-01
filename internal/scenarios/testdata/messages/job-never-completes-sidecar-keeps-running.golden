@@ -1,10 +1,10 @@
 10:04:15 settled
-🟠 Job report-gen in batch (prod-eu-1) is not ready. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in batch: job report-gen was created at 10:00 UTC. To see the pods' state and events, run kubectl describe pods report-gen- -n batch
+🟠 Job report-gen in batch (prod-eu-1) is not ready. Cause not found yet: its node and registry are healthy and unchanged. In the last 30 minutes in batch: job report-gen was created at 10:00 UTC. To see the pod's state and events, run kubectl describe pod report-gen-a -n batch
 🟠 Job report-gen in batch (prod-eu-1) is not ready.
 | 🟠 Job **report-gen** in **batch** (**prod-eu-1**) is not ready.
 | Cause not found yet: its node and registry are healthy and unchanged.
 | In the last 30 minutes in batch: job **report-gen** was created at 10:00 UTC.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods report-gen- -n batch
+| kubectl describe pod report-gen-a -n batch
 | ```

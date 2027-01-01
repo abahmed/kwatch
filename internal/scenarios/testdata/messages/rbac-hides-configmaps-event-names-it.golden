@@ -1,5 +1,5 @@
 10:04:15 settled
-🟠 api in shop (prod-eu-1) cannot start: its configuration references something missing. Cause not found yet: its node and registry are healthy and unchanged. It fails with "configmap "api-flags" not found". kwatch can't see config maps in shop, so a changed config map can't be ruled out. To see why the container cannot start, run kubectl describe pods api- -n shop
+🟠 api in shop (prod-eu-1) cannot start: its configuration references something missing. Cause not found yet: its node and registry are healthy and unchanged. It fails with "configmap "api-flags" not found". kwatch can't see config maps in shop, so a changed config map can't be ruled out. To see why the container cannot start, run kubectl describe pod api-20772cdd-a -n shop
 🟠 api in shop (prod-eu-1) cannot start: its configuration references something missing. It fails with "configmap "api-flags" not found".
 | 🟠 **api** in **shop** (**prod-eu-1**) cannot start: its configuration references something missing.
 | Cause not found yet: its node and registry are healthy and unchanged.
@@ -7,5 +7,5 @@
 | kwatch can't see config maps in **shop**, so a changed config map can't be ruled out.
 | To see why the container cannot start, run
 | ```
-| kubectl describe pods api- -n shop
+| kubectl describe pod api-20772cdd-a -n shop
 | ```

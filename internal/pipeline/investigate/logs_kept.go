@@ -14,19 +14,20 @@ import (
 // seen (kube.LogKeep), and so does a container the model no longer has:
 // a failed Job's pod is often deleted before the investigation runs.
 func podLogs(
-	ctx context.Context, s Sources, pod inventory.EntityID,
+	ctx context.Context, s Sources, p incident.Incident,
+	pod inventory.EntityID,
 ) []incident.Section {
 	kept := keptLogs(s, pod)
 	used := map[inventory.EntityID]bool{}
 	var out []incident.Section
-	containers := containersOf(s.Model, pod)
+	containers := containersOf(s.Model, p, pod)
 	for _, c := range containers {
 		var runs []incident.Section
 		for _, previous := range runsOf(s.Model, c) {
 			runs = append(runs, readTail(ctx, s, c, previous))
 		}
 		if l, ok := keptFor(kept, c); ok && !readAny(runs) {
-			runs = []incident.Section{keptSection(l)}
+			runs = []incident.Section{keptSection(s.Model, l)}
 		}
 		used[c] = true
 		out = append(out, runs...)
@@ -37,7 +38,7 @@ func podLogs(
 		}
 		if !used[l.Container] {
 			containers = append(containers, l.Container)
-			out = append(out, keptSection(l))
+			out = append(out, keptSection(s.Model, l))
 		}
 	}
 	return out
@@ -78,7 +79,9 @@ func readAny(runs []incident.Section) bool {
 
 // keptSection shows kept lines like a live read, with when they were
 // read.
-func keptSection(l kube.KeptLog) incident.Section {
+func keptSection(
+	model inventory.Reader, l kube.KeptLog,
+) incident.Section {
 	sec := newSection(l.Container.Name)
 	sec.Run = "current"
 	if l.Previous {
@@ -87,7 +90,7 @@ func keptSection(l kube.KeptLog) incident.Section {
 	sec.fact("Read when the failure was seen",
 		l.At.UTC().Format(time.RFC3339))
 	for _, line := range l.Lines {
-		sec.line(line, kube.IsErrorLine(line))
+		sec.line(line, matchesError(model, l.Container, line))
 	}
 	return sec.done()
 }

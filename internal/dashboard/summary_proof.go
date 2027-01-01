@@ -12,8 +12,8 @@ type proofSource func(d *IncidentDetail) []SummaryProof
 
 // proofSources are the evidence kinds in the order they prove most.
 var proofSources = []proofSource{
-	probeProof, logProof, exitProof, schedulerProof, endpointsProof,
-	changeProof, nodeProof, eventProof,
+	probeProof, logProof, exitProof, otherLogProof, schedulerProof,
+	endpointsProof, changeProof, stallProof, nodeProof, eventProof,
 }
 
 // proofOf is the maxProof strongest items, at most one per kind: the

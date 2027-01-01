@@ -96,7 +96,9 @@ var fullDiskClass = errorClass{
 	kind: "no disk space or a read-only filesystem",
 	markers: []string{"no space left on device", "read-only file system",
 		"disk quota exceeded", "could not extend file", "enospc"},
-	fits: []inventory.Kind{kube.KindPVC, kube.KindPV, kube.KindNode},
+	// A file watch the kernel refused says ENOSPC too; no disk is full.
+	except: watchLimitPattern,
+	fits:   []inventory.Kind{kube.KindPVC, kube.KindPV, kube.KindNode},
 	misfits: []inventory.Kind{kube.KindConfigMap, kube.KindSecret,
 		kube.KindNetworkPolicy, kube.KindService},
 }

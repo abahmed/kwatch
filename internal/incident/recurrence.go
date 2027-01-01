@@ -56,9 +56,9 @@ func FingerprintOf(
 }
 
 // RecurrenceAt counts the earlier occurrences that were told of, that
-// resolved in the 30 days before now and failed the way p fails. It is
-// empty for a first occurrence and inside a "failing again" run, where
-// the shorter window already says it.
+// resolved in the 30 days before now and failed the way p fails, at its
+// root (Occurrence.At). It is empty for a first occurrence and inside a
+// "failing again" run, where the shorter window already says it.
 func (p Incident) RecurrenceAt(now time.Time) Recurrence {
 	if p.RepeatCount > 0 {
 		return Recurrence{}
@@ -72,7 +72,7 @@ func (p Incident) RecurrenceAt(now time.Time) Recurrence {
 		o := &p.History[i]
 		if !o.Told() || o.Resolved.IsZero() ||
 			now.Sub(o.Resolved) > RecurrenceWindow ||
-			!sameFailure(&p, *o) {
+			!sameFailure(&p, *o) || !o.At(p.Root) {
 			continue
 		}
 		out.Count++

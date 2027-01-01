@@ -47,14 +47,16 @@ func (v *view) resolverModes(effect inventory.EntityID) []detection.Mode {
 		return nil
 	}
 	pod, _ := v.s.Model.Entity(id)
-	if attrText(pod, kube.AttrOwnResolver) == "" {
+	resolver := attrText(pod, kube.AttrOwnResolver)
+	if resolver == "" || v.asksClusterDNS(resolver) {
 		return nil
 	}
 	text := v.errorText(effect)
 	if hasSignal(SignalDNS, text) && v.namesOtherService(text, id) {
 		return []detection.Mode{ModeOwnResolver}
 	}
-	if notConnected.MatchString(text) && v.aloneWithResolver(pod) {
+	if notConnected.MatchString(text) && v.aloneWithResolver(pod) &&
+		v.failedFromStart(pod) {
 		return []detection.Mode{ModeOwnResolverUnnamed}
 	}
 	return nil

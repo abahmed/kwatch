@@ -32,21 +32,30 @@ func (v *view) driverIn(effect inventory.EntityID) string {
 }
 
 // applyDriverGate drops the agent coverage of a failure whose error
-// names a storage driver the agent does not register. A failing proxy
-// or log shipper beside a pod that cannot mount a volume is not why the
-// driver is missing; the agent's own arguments name what it registers.
+// names a storage driver the agent does not register, or the network
+// plugin when the agent is another one (runsOtherPlugin). A failing
+// proxy or log shipper beside a pod that cannot mount a volume is not
+// why the driver is missing; the agent's own arguments name what it
+// registers. A storage driver's node plugin does not set up a pod's
+// network.
 func (v *view) applyDriverGate(cs *candidateSet) {
 	for _, id := range sortedKeys(cs.byID) {
 		c := cs.byID[id]
-		var wrong []inventory.EntityID
+		var driver, network []inventory.EntityID
 		for _, effect := range coveredByRow(c, agentNamedRow) {
 			if name := v.driverIn(effect); name != "" &&
 				!v.registersDriver(c.id, name) {
-				wrong = append(wrong, effect)
+				driver = append(driver, effect)
+			} else if v.runsOtherPlugin(c.id, effect) {
+				network = append(network, effect)
 			}
 		}
-		v.dropSharedCoverage(cs, c, wrong, "the error names a "+
+		v.dropSharedCoverage(cs, c, driver, "the error names a "+
 			"storage driver this agent does not register")
+		if _, ok := cs.byID[id]; ok {
+			v.dropSharedCoverage(cs, c, network, "the error is about "+
+				"the pod network, which this agent does not set up")
+		}
 	}
 }
 

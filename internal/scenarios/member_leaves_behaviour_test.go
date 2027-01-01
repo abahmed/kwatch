@@ -24,7 +24,7 @@ func replayWithDetail(t *testing.T, name string) replay.Result {
 	deps.Sink = func(_ context.Context, d incident.Decision,
 		m notification.Message) {
 		incidents.StoreDetail(d.Incident.ID, incident.Detail{
-			Steps: pipeline.FixSteps(m)})
+			Steps: pipeline.FixSteps(m, d.Incident)})
 	}
 	result, err := replay.Run(context.Background(), log, deps, opts)
 	require.NoError(t, err)

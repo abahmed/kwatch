@@ -1,0 +1,11 @@
+{
+  "name": "probe-undeclared-liveness-port-answered-before",
+  "description": "Both replicas run for half an hour through an undeclared liveness probe port; then one replica's liveness probe is refused and it keeps restarting.",
+  "root": "unknown",
+  "tier": "notify",
+  "maxMessages": 3,
+  "mustNotBlame": [
+    "node//n1",
+    "node//n2"
+  ]
+}

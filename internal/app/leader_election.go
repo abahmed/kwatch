@@ -153,8 +153,10 @@ func runLeaderElectionWithRunner(
 	}
 
 	deps.replicas.follow(ctx)
+	deps.replicas.followDuties(ctx, deps)
 	elector.Run(electionCtx)
 	deps.replicas.stopFollowing()
+	deps.replicas.haltDuties()
 	return finishElection(ctx, deps, callbacks, lock, identity)
 }
 

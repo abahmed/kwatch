@@ -1,0 +1,7 @@
+{
+  "name": "deployment-long-steady-rollout",
+  "description": "A sixteen-replica Deployment rolls out one pod at a time for forty minutes, each new pod ready after two and a half minutes.",
+  "maxMessages": 0,
+  "quiet": true,
+  "tail": "15m0s"
+}

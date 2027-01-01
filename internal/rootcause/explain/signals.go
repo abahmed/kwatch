@@ -16,7 +16,11 @@ type Signal string
 
 // Signals recognised in error text.
 const (
-	SignalDNS     Signal = "dns-error"
+	SignalDNS Signal = "dns-error"
+	// SignalWebhook is the API server's own words for an admission
+	// webhook it failed to call or that answered, or for a conversion
+	// or authorization webhook that failed: a name that holds the
+	// word, such as a pod's, says nothing.
 	SignalWebhook Signal = "webhook-error"
 	SignalQuota   Signal = "quota-error"
 	// SignalClaimWait is a pod waiting for the claim of its generic
@@ -34,6 +38,14 @@ const (
 	// SignalTLS is a TLS handshake refusing a certificate: expired,
 	// not yet valid or signed by an unknown authority.
 	SignalTLS Signal = "tls-error"
+	// SignalCertExpired is SignalTLS for a certificate refused for its
+	// dates alone: expired or not yet valid.
+	SignalCertExpired Signal = "cert-expired-error"
+	// SignalUnanswered is a call the workload made that got no answer:
+	// a connect that timed out or found no route, or a lookup no DNS
+	// server answered. It is what a NetworkPolicy drop leaves; the
+	// kubelet's own probes do not count (withoutKubeletCalls).
+	SignalUnanswered Signal = "unanswered-error"
 	// SignalConnection is a call over the network that failed:
 	// refused, reset, timed out, unresolved or a failed handshake.
 	SignalConnection Signal = "connection-error"
@@ -57,11 +69,22 @@ const (
 	SignalAllocation Signal = "allocation-error"
 )
 
+// lookupTimeout is a lookup the Go resolver gave up on, in its words:
+// "lookup db on 10.96.0.10:53: read udp 10.244.1.5:4321->10.96.0.10:53:
+// i/o timeout" (resolverDeadline reads "lookup db: i/o timeout").
+// Only the name comes between "lookup" and the colon, and only the
+// DNS server's socket call before the timeout. A program's own "user
+// lookup failed: read tcp ...: i/o timeout" is a call it made.
+const lookupTimeout = `lookup [^\s:]+ on \S+:53: (?:(?:read|dial|write) ` +
+	`(?:udp|tcp)[46]?(?: \S+)?: )?i/o timeout`
+
 // signalPatterns match each signal in lower-case text.
 var signalPatterns = map[Signal]*regexp.Regexp{
 	SignalDNS: regexp.MustCompile(failtext.NoSuchName + `|` + failtext.NoAnswer +
-		`|` + failtext.LookupFailed + `|lookup .*: i/o timeout`),
-	SignalWebhook: regexp.MustCompile(`webhook`),
+		`|` + failtext.LookupFailed + `|` + lookupTimeout),
+	SignalWebhook: regexp.MustCompile(`failed calling (?:admission )?` +
+		`webhook \\?"|admission webhook \\?"|failed to call webhook|` +
+		conversionWebhookFailed + `|` + authorizerWebhookFailed),
 	SignalTimeout: regexp.MustCompile(`timeout|` + failtext.Timeout),
 	SignalDiskFull: regexp.MustCompile(`no space left on device|enospc|` +
 		`disk quota exceeded|file system is full|filesystem is full`),
@@ -99,7 +122,11 @@ var signalPatterns = map[Signal]*regexp.Regexp{
 	SignalAllocation: regexp.MustCompile(`cannot allocate memory|` +
 		`\benomem\b|std::bad_alloc|memory allocation failed|` +
 		`failed to allocate memory`),
-	SignalTLS: regexp.MustCompile(failtext.Untrusted),
+	SignalTLS:         regexp.MustCompile(failtext.Untrusted),
+	SignalCertExpired: regexp.MustCompile(failtext.CertExpired),
+	SignalUnanswered: regexp.MustCompile(failtext.Dropped + `|` +
+		plainCallTimeout),
+	SignalRuntime: runtimeWords,
 	SignalConnection: regexp.MustCompile(failtext.Untrusted + `|` +
 		failtext.Refused + `|` +
 		failtext.Reset + `|` + failtext.Unreachable + `|` + failtext.NoSuchName),
@@ -124,12 +151,20 @@ var signalsRead textMemo[signalIn, bool]
 
 func readSignal(q signalIn) bool {
 	lower := strings.ToLower(q.text)
-	if q.signal == SignalOwnCall {
+	switch q.signal {
+	case SignalOwnCall:
 		q.signal, lower = SignalConnection, withoutKubeletCalls(lower)
+	case SignalUnanswered:
+		lower = withoutKubeletCalls(lower)
+	case SignalDiskFull:
+		lower = withoutWatchLimits(lower)
 	}
 	pattern, ok := signalPatterns[q.signal]
 	if q.signal == SignalForbidden && authorizerFailed(lower) {
 		return false
+	}
+	if q.signal == SignalDNS && resolverDeadline(lower) {
+		return true
 	}
 	return ok && pattern.MatchString(lower)
 }

@@ -2,7 +2,6 @@ package kube
 
 import (
 	"context"
-	"sort"
 	"strings"
 	"time"
 
@@ -17,12 +16,14 @@ const (
 	logSampleInterval = 30 * time.Second
 	// minSampleReads and maxSampleReads bound the API calls of one
 	// round: enough for every workload to have its turn within
-	// sampleTurn rounds, never more than about one call a second.
+	// sampleTurn rounds up to 320 workloads, never more than about one
+	// call a second. A larger cluster has a longer turn: 1000 workloads
+	// take 25 rounds, about 12 minutes (see minHistoryWindows).
 	minSampleReads = 6
 	maxSampleReads = 40
-	// sampleTurn is how many rounds a turn of every workload may take.
-	// A failure is told once several windows show it, so a long turn is
-	// a late alert.
+	// sampleTurn is how many rounds a turn of every workload should
+	// take. A failure is told once several windows show it, so a long
+	// turn is a late alert.
 	sampleTurn = 8
 	// sampleDeniedRounds is how many rounds a refused read holds every
 	// sample back: a missing permission costs one request per 5 minutes.
@@ -48,6 +49,9 @@ type LogSampleConfig struct {
 	Paused func() bool
 	// Usual, when set, learns the error lines of ready pods.
 	Usual *UsualLines
+	// Store, when set, keeps the windows across restarts
+	// (log_sample_save.go).
+	Store SampleStore
 }
 
 // LogSampleRound samples the log of one Running and Ready pod of each
@@ -63,6 +67,10 @@ type LogSampleRound struct {
 	// rounds counts the passes made; deniedUntil is the round that may
 	// read again after a refusal. start rotates the workloads.
 	rounds, deniedUntil, start int
+	// restored holds the windows restored at start until the model lists
+	// their workload; saver is what was last saved (log_sample_save.go).
+	restored map[inventory.EntityID][]windowCount
+	saver    sampleSaver
 }
 
 // NewLogSampleRound builds the round.
@@ -73,12 +81,15 @@ func NewLogSampleRound(cfg LogSampleConfig) *LogSampleRound {
 
 // Run samples every logSampleInterval until ctx ends.
 func (r *LogSampleRound) Run(ctx context.Context) {
+	r.loadSaved()
 	ticker := time.NewTicker(logSampleInterval)
 	defer ticker.Stop()
 	for {
 		safego.Do("log-sample-round", func() { r.Round(ctx) })
+		r.saveSamples(false)
 		select {
 		case <-ctx.Done():
+			r.saveSamples(true)
 			return
 		case <-ticker.C:
 		}
@@ -89,6 +100,7 @@ func (r *LogSampleRound) Run(ctx context.Context) {
 func (r *LogSampleRound) Round(ctx context.Context) {
 	r.rounds++
 	workloads := r.workloads()
+	r.adoptRestored(workloads)
 	r.forgetGone(workloads)
 	if r.rounds < r.deniedUntil || len(workloads) == 0 ||
 		(r.cfg.Paused != nil && r.cfg.Paused()) {
@@ -127,15 +139,17 @@ func readsFor(n int) int {
 }
 
 // followUp reads first the workloads whose last window showed a failing
-// call. Why: with many workloads a turn comes round every few minutes,
-// and whether the call still fails must not wait for it. It takes half of
-// the round's reads at most, so the other workloads keep their turn.
+// call or a burst. Why: with many workloads a turn comes round every few
+// minutes, and whether the call still fails, or the errors keep up, must
+// not wait for it. It takes half of the round's reads at most, so the
+// other workloads keep their turn.
 func (r *LogSampleRound) followUp(
 	ctx context.Context, workloads []inventory.EntityID,
 ) (out []inventory.Observation, reads int, stop bool) {
 	for _, w := range workloads {
 		windows := r.history[w]
-		if len(windows) == 0 || windows[len(windows)-1].callFailure == "" {
+		if n := len(windows); n == 0 ||
+			windows[n-1].callFailure == "" && !windows[n-1].burst {
 			continue
 		}
 		container, ok := r.due(w)
@@ -177,8 +191,8 @@ func (r *LogSampleRound) sample(
 	if err != nil {
 		return nil, r.refused(err)
 	}
-	o := r.record(w, lines)
 	pod, _, _ := strings.Cut(container.Name, "/")
+	o := r.record(w, pod, lines)
 	o.Attributes[AttrLogPod] = inventory.Text(pod)
 	return &o, false
 }
@@ -193,85 +207,17 @@ func (r *LogSampleRound) workloads() []inventory.EntityID {
 	return out
 }
 
-// sampleTarget picks the container to read: the first container of a
-// pod of w that is Running and Ready, rotating over the pods.
-func (r *LogSampleRound) sampleTarget(
-	w inventory.EntityID,
-) (inventory.EntityID, bool) {
-	var ready []inventory.EntityID
-	for _, pod := range OwnedPods(r.cfg.Model, w) {
-		if r.runningReady(pod) {
-			ready = append(ready, pod)
-		}
-	}
-	if len(ready) == 0 {
-		return inventory.EntityID{}, false
-	}
-	sort.Slice(ready, func(a, b int) bool {
-		return ready[a].Name < ready[b].Name
-	})
-	pod := ready[len(r.history[w])%len(ready)]
-	if newest, ok := r.newcomer(ready); ok {
-		pod = newest
-	}
-	for _, c := range r.cfg.Model.Entities(KindContainer) {
-		if c.Namespace == pod.Namespace &&
-			strings.HasPrefix(c.Name, pod.Name+"/") {
-			return c, true
-		}
-	}
-	return inventory.EntityID{}, false
-}
-
-// newcomerAge is how long a pod started after its siblings is the one
-// read, and newcomerGap by how much later it must have started.
-const (
-	newcomerAge = 30 * time.Minute
-	newcomerGap = 2 * time.Minute
-)
-
-// newcomer is the one pod that started well after every other pod of
-// its workload, a short while ago. It may have read a newer config or
-// landed on another node: what broke since shows in its log first, and
-// rotating would mix it with its siblings' clean windows.
-func (r *LogSampleRound) newcomer(
-	pods []inventory.EntityID,
-) (inventory.EntityID, bool) {
-	var newest inventory.EntityID
-	var at, before time.Time
-	for _, pod := range pods {
-		created, ok := r.cfg.Model.Attribute(pod, AttrCreated)
-		if !ok {
-			return newest, false
-		}
-		switch t := created.Value.AsTime(); {
-		case t.After(at):
-			newest, at, before = pod, t, at
-		case t.After(before):
-			before = t
-		}
-	}
-	return newest, !before.IsZero() && at.Sub(before) >= newcomerGap &&
-		r.cfg.Now().Sub(at) <= newcomerAge
-}
-
-func (r *LogSampleRound) runningReady(pod inventory.EntityID) bool {
-	e, ok := r.cfg.Model.Entity(pod)
-	if !ok {
-		return false
-	}
-	phase, _ := e.Attribute(AttrPhase)
-	ready, _ := e.Attribute(AttrReady)
-	isReady, _ := ready.Value.AsBool()
-	return phase.Value.AsText() == "Running" && isReady
-}
-
-// record adds a window to the workload's history and describes it.
+// record adds a window read from pod to the workload's history and
+// describes it.
 func (r *LogSampleRound) record(
-	w inventory.EntityID, lines []string,
+	w inventory.EntityID, pod string, lines []string,
 ) inventory.Observation {
 	now := r.cfg.Now()
 	last := countErrors(lines, now, w.Namespace)
+	last.pod = pod
+	if n := len(r.history[w]); n > 0 {
+		last.turn = r.history[w][n-1].turn + 1
+	}
 	earlier := recentWindows(r.history[w], now)
 	markCallRun(earlier, &last)
 	o := sampleObservation(w, now, last, earlier)

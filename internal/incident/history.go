@@ -71,6 +71,9 @@ type Occurrence struct {
 	// change it recovered after (fix_undone.go); older records have none.
 	Errors []string `json:",omitempty"`
 	Ended  *EndedBy `json:",omitempty"`
+	// Split is true when it ended because its failures left for causes
+	// of their own (apart.go): nothing recovered then.
+	Split bool `json:",omitempty"`
 }
 
 // Triggers are the kinds of cause a recurrence can share.
@@ -143,6 +146,7 @@ func occurrenceOf(p *Incident) Occurrence {
 		Page:     pagedOccurrence(p),
 		Digested: p.DigestedAt,
 		Errors:   p.marks.Errors, Ended: endedBy(p),
+		Split: p.EndedApart(),
 	}
 }
 
@@ -264,11 +268,13 @@ func scaleOnly(change inventory.Change) bool {
 // again (SystemChange). A pod that is created or deleted is the
 // failure going on or the pod being replaced, such as a crashing pod
 // someone deleted to restart it: the new pod runs, but nothing changed.
-// The mark a deletion leaves on a pod before it goes is the same.
+// The mark a deletion leaves on a pod before it goes is the same. A node
+// that joins is a machine starting, not someone fixing anything.
 func notAFix(change inventory.Change) bool {
 	return scaleOnly(change) || SystemChange(change) ||
 		(change.Entity.Kind == kube.KindPod &&
-			(change.Created || change.Deleted || deletionMark(change)))
+			(change.Created || change.Deleted || deletionMark(change))) ||
+		(change.Entity.Kind == kube.KindNode && change.Created)
 }
 
 // deletionMark reports an edit that only marks a pod for deletion.

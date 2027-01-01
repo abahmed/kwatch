@@ -1,0 +1,12 @@
+{
+  "name": "shared-error-group-splits-apart",
+  "description": "Three single-replica services fail their readiness check with one error for an hour, then two of them with errors of their own for another hour, while none recovers. Then all recover.",
+  "root": "failure-signature//error: the operation was canceled",
+  "tier": "notify",
+  "maxMessages": 10,
+  "mustNotBlame": [
+    "node//n1"
+  ],
+  "revisesRoot": true,
+  "tail": "1h0m0s"
+}

@@ -42,10 +42,11 @@ func (m *Model) Scores(line string) map[Class]float32 {
 
 // Classify names the cause a line states, with the model's confidence.
 // It reports false for a gated line, for Unknown and for a score under
-// the class's threshold.
+// the class's threshold. A logfmt line's quoted message fields are read
+// together (joinFields).
 func (m *Model) Classify(line string) (Class, float32, bool) {
 	best, top := Unknown, float32(-1)
-	for c, p := range m.Scores(line) {
+	for c, p := range m.Scores(joinFields(line)) {
 		if p > top || (p == top && c < best) {
 			best, top = c, p
 		}

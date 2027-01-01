@@ -26,7 +26,7 @@ func confirmWaiting(
 	_ signature,
 ) string {
 	for _, pod := range incidentPods(model, p) {
-		for _, c := range containersOf(model, pod) {
+		for _, c := range containersOf(model, p, pod) {
 			e, _ := model.Entity(c)
 			reason := textOf(e, kube.AttrStateReason)
 			if waitingReasons[reason] &&
@@ -41,8 +41,9 @@ func confirmWaiting(
 
 // confirmCrashExit confirms a crash from the run that ended it: a
 // non-zero exit, and the first error the run logged when one was read.
-// An exit by signal (128+n) is not a crash on its own: see
-// signalExitUnexplained.
+// The incident's own containers speak first, so a sidecar's exit does
+// not confirm the crash of its app. An exit by signal (128+n) is not a
+// crash on its own: see signalExitUnexplained.
 func confirmCrashExit(
 	model inventory.Reader, p incident.Incident, report []incident.Section,
 	sig signature,
@@ -50,26 +51,47 @@ func confirmCrashExit(
 	if !isCrashRoot(p) {
 		return ""
 	}
+	why := ""
 	for _, pod := range incidentPods(model, p) {
-		for _, c := range containersOf(model, pod) {
-			e, _ := model.Entity(c)
-			code := exitCodeOf(e)
-			if code == "" || code == "0" || !runSupports(model, p, pod, c) {
-				continue
+		for _, c := range containersOf(model, p, pod) {
+			exit := crashExitOf(model, p, pod, c)
+			if exit != "" && ownContainer(p, c) {
+				return withFirstError(exit, report, sig)
 			}
-			if signalExit(code) &&
-				!signalExitUnexplained(model, p, pod, e) {
-				continue
-			}
-			why := "the last run of " + c.Name + " exited with code " +
-				code + killedWords(e, code)
-			if line := firstErrorOf(report, sig); line != "" {
-				why += " after logging \"" + line + "\""
-			}
-			return why
+			why = cmp.Or(why, exit)
 		}
 	}
-	return ""
+	if why == "" {
+		return ""
+	}
+	return withFirstError(why, report, sig)
+}
+
+// crashExitOf words the non-zero exit of c's last run; empty when there
+// is none or it does not speak for the crash.
+func crashExitOf(
+	model inventory.Reader, p incident.Incident, pod, c inventory.EntityID,
+) string {
+	e, _ := model.Entity(c)
+	code := exitCodeOf(e)
+	if code == "" || code == "0" || !runSupports(model, p, pod, c) {
+		return ""
+	}
+	if signalExit(code) && !signalExitUnexplained(model, p, pod, e) {
+		return ""
+	}
+	return "the last run of " + c.Name + " exited with code " + code +
+		killedWords(e, code)
+}
+
+// withFirstError adds the first error the run logged, when one was read.
+func withFirstError(
+	why string, report []incident.Section, sig signature,
+) string {
+	if line := firstErrorOf(report, sig); line != "" {
+		why += " after logging \"" + line + "\""
+	}
+	return why
 }
 
 // runSupports reports that a run of container c in pod speaks for the

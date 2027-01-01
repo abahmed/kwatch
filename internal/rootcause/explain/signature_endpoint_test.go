@@ -20,7 +20,8 @@ var (
 		"db.example.internal:7700")
 	cacheSignature = inventory.CoreID(KindFailureSignature, "",
 		"unhandled exception. cacheconnectionexception: it was not "+
-			"possible to connect to")
+			"possible to connect to the cache server(s). "+
+			"unabletoconnect on db.example.internal:7700/interactive")
 )
 
 // cacheDownStorm makes crashes workloads crash with cacheDownLine as

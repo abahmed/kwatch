@@ -23,7 +23,8 @@ func notAFixOf(
 	model inventory.Reader, root inventory.EntityID,
 ) func(inventory.Change) bool {
 	return func(change inventory.Change) bool {
-		return notAFix(change) || controllerChild(model, root, change)
+		return notAFix(change) || controllerChild(model, root, change) ||
+			earlierMachine(model, change)
 	}
 }
 

@@ -56,7 +56,7 @@ func (m *Manager) scaledJoinTo(
 	if held && m.byMember[key] == p.ID {
 		return p
 	}
-	if _, ready, ok := ReplicasOf(m.model, target); !ok || ready != 0 {
+	if !noneReady(m.model, target) {
 		return nil
 	}
 	if !held {
@@ -70,10 +70,14 @@ func (m *Manager) scaledJoinTo(
 
 // workloadIncident is the live incident with a real failure that
 // speaks for workload: rooted at it, or holding a failure of it or of
-// its pods. The lowest ID wins; nil when there is none.
+// its pods. An autoscaler's failure speaks for no workload: an
+// incident rooted at workload that holds only those, as when the
+// workload's own failures moved to the root that explains them, is
+// passed over for the one that holds them now. The lowest ID wins; nil
+// when there is none.
 func (m *Manager) workloadIncident(workload inventory.EntityID) *Incident {
 	if p := m.lookup(workload); p != nil && p.State != Resolved &&
-		hasFailingMember(p) {
+		failsBeyondScaling(p) {
 		return p
 	}
 	for _, id := range m.sortedIDs() {
@@ -91,6 +95,62 @@ func (m *Manager) workloadIncident(workload inventory.EntityID) *Incident {
 	return nil
 }
 
+// failsBeyondScaling reports a failure of p that is not an
+// autoscaler's.
+func failsBeyondScaling(p *Incident) bool {
+	for key, f := range p.Members {
+		if !f.Advisory && key.Entity.Kind != kube.KindHPA {
+			return true
+		}
+	}
+	return false
+}
+
+// followScaled moves each joined autoscaler whose incident no longer
+// speaks for its target to the incident that does now: the target's
+// failures left with a revised cause, and the autoscaler fails only
+// because the target has no ready pod. Left behind, it would keep the
+// old incident open, at the tier those failures gave it, telling the
+// same outage twice.
+func (m *Manager) followScaled(now time.Time) {
+	if m.model == nil {
+		return
+	}
+	for _, key := range m.scaledKeys() {
+		p := m.incidents[m.byMember[key]]
+		if p == nil || p.State == Resolved || p.Root == key.Entity {
+			continue
+		}
+		for _, target := range m.model.Related(key.Entity,
+			inventory.Scales, inventory.Outgoing) {
+			to := m.workloadIncident(target)
+			if to == nil || to == p || !noneReady(m.model, target) {
+				continue
+			}
+			m.attach(now, p.Members[key], placement{root: to.Root})
+			break
+		}
+	}
+}
+
+// noneReady reports a workload known to have no ready replica.
+func noneReady(model inventory.Reader, workload inventory.EntityID) bool {
+	_, ready, ok := ReplicasOf(model, workload)
+	return ok && ready == 0
+}
+
+// scaledKeys are the joined autoscaler findings, in a stable order.
+func (m *Manager) scaledKeys() []detection.Key {
+	keys := make([]detection.Key, 0, len(m.scaled))
+	for key := range m.scaled {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		return keys[i].Entity.String() < keys[j].Entity.String()
+	})
+	return keys
+}
+
 // scaledSettle is how long the target of a joined autoscaler must have
 // ready replicas before its metrics failure stops being the workload's:
 // the metrics need a scrape or two after the pods are back.
@@ -100,15 +160,8 @@ const scaledSettle = 5 * time.Minute
 // ready replicas for scaledSettle: its metrics failure moves to an
 // incident of its own, and the workload's incident can close.
 func (m *Manager) releaseScaled(now time.Time) {
-	keys := make([]detection.Key, 0, len(m.scaled))
-	for key := range m.scaled {
-		keys = append(keys, key)
-	}
-	sort.Slice(keys, func(i, j int) bool {
-		return keys[i].Entity.String() < keys[j].Entity.String()
-	})
 	released := false
-	for _, key := range keys {
+	for _, key := range m.scaledKeys() {
 		p := m.incidents[m.byMember[key]]
 		if p == nil || p.State == Resolved || p.Root == key.Entity {
 			delete(m.scaled, key)

@@ -152,7 +152,7 @@ func noteSentences(d incident.Decision, f caseFacts) []sentence {
 	}
 	lead := listedReturnLead(f)
 	if lead == nil {
-		lead = leadSentences(f)
+		lead = reminderLead(f, leadSentences(f))
 	}
 	told := append(append(append(append(append(lead,
 		explains(causedBySentences)(f)...), alertFiredSentences(f)...),

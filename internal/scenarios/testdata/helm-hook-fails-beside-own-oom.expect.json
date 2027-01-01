@@ -1,0 +1,11 @@
+{
+  "name": "helm-hook-fails-beside-own-oom",
+  "description": "A Helm upgrade fails on a hook without changing the Deployment; minutes later the unchanged pod runs out of memory.",
+  "root": "helmrelease/shop/service-b",
+  "otherRoots": [
+    "deployment/shop/service-b"
+  ],
+  "tier": "notify",
+  "maxMessages": 4,
+  "tail": "20m0s"
+}

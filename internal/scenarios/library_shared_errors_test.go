@@ -15,6 +15,7 @@ func sharedErrorScenarios() []scenario {
 		externalDatabaseStorm(), externalDatabaseOneWorkload(),
 		sharedPanicStorm(), stackFrameNotEndpoint(),
 		redisDownStorm(), differentErrorsStayApart(),
+		sharedErrorGroupHoldsOvernight(), sharedErrorGroupSplitsApart(),
 	}
 }
 

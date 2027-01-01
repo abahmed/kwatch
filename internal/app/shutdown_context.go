@@ -7,10 +7,12 @@ import (
 	"github.com/abahmed/kwatch/internal/delivery"
 )
 
-// Shutdown budget. Kubernetes kills the Pod terminationGracePeriod after
-// SIGTERM (deploy/deploy.yaml and the chart default to 60s), so every
-// outer wait is at least the sum of the waits nested inside it and the
-// whole sequence fits inside the grace period:
+// Shutdown budget. Kubernetes kills the Pod its grace period after
+// SIGTERM: KWATCH_STOP_WAIT_SECONDS (90s in deploy/deploy.yaml and the
+// chart), while a stopping leader may stay for a standby
+// (replica_stop.go), plus terminationGracePeriod for the sequence below
+// (150s in all). Every outer wait is at least the sum of the waits
+// nested inside it and the whole sequence fits inside its part:
 //
 //	listeners stop               healthStopTimeout
 //	  health and dashboard, at the same time (stopServersAtExit)
@@ -32,6 +34,8 @@ import (
 // The later delivery stop only finishes a manager that no session
 // drained, such as on a standby replica, so its bound is short.
 const (
+	// terminationGracePeriod is the grace period less the stop wait:
+	// the chart's terminationGracePeriodSeconds.
 	terminationGracePeriod = 60 * time.Second
 	shutdownMargin         = 2 * time.Second
 

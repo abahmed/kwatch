@@ -39,6 +39,9 @@ type historyRecorder struct {
 	// pinnedBy names, per entity whose older changes a restart pinned,
 	// the open incidents it was pinned for (change_pin.go).
 	pinnedBy map[inventory.EntityID][]string
+	// savedCreations are the creations the clocks restored, for the
+	// change history to take back (clocks_created.go).
+	savedCreations []inventory.Change
 }
 
 func newHistoryRecorder(

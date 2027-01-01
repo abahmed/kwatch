@@ -7,7 +7,7 @@
   "mustNotBlame": [
     "node//n1",
     "node//n2",
-    "failure-signature//unhandled exception. connectionexception: it was not possible to connect to the",
+    "failure-signature//unhandled exception. connectionexception: it was not possible to connect to the server(s). unabletoconnect on state.example.internal:7700",
     "deployment/shop/cart",
     "deployment/shop/orders",
     "deployment/media/thumbs",

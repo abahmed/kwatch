@@ -62,7 +62,11 @@ step that decides ends the tick, so one tick sends at most one update:
    changed; it is news once it holds. Every message records the cause it
    shows, held or not, so a cause that changes with other news goes out
    with that news and is not sent again 30 s later. Up to 8 told causes
-   are kept per incident (hashes, saved with it). Changes in the affected
+   are kept per incident (hashes, saved with it). A cause that moves among
+   the objects of the root's own workload is named by every reason seen of
+   it in the incident, and those are not saved: a name with no reason the
+   told one lacks is the told one, so a reason that aged out across a
+   restart is no news (`chainSeen`). Changes in the affected
    count, the confidence or the evidence checked never enter the
    fingerprint. A repeated Warning event on the root (`UnusualEvent.*`)
    does not enter it while the root fails on its own (a condition not
@@ -84,7 +88,12 @@ revised` update, sent through step 2 above. A page falls the same way once
 every failure that paged has cleared and only digest findings are left (a
 pressure stall that outlived a crash loop): nothing new is paged, its open
 alert closes with the resolve, and an idle webhook page keeps its own rule.
-A held page never falls. The update and the resolve of such an
+A page also falls when every failure that paged it moved to another
+incident with a revised cause and none recovered here since it paged
+(`easeMoved`, `tier_left.go`): the incident they moved to carries them,
+so what is left is not a second page "kept at its highest level". Its
+timeline says "tier lowered: the failures that paged moved to another
+incident". A held page never falls. The update and the resolve of such an
 incident carry `Decision.Thread` and go to the thread people were told in
 (`threadNews` in `digest.go`); reminders and other updates ride in the
 digest, which lists the still-open incident as an ongoing item

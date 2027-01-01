@@ -1,9 +1,11 @@
 package explain
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/abahmed/kwatch/internal/detection"
+	"github.com/abahmed/kwatch/internal/failtext"
 	"github.com/abahmed/kwatch/internal/inventory"
 	"github.com/abahmed/kwatch/internal/inventory/kube"
 	"github.com/abahmed/kwatch/internal/rootcause"
@@ -75,8 +77,7 @@ func DependencyIn(text string) (Dependency, bool) {
 var dependenciesRead textMemo[string, Dependency]
 
 func readDependency(text string) Dependency {
-	lower := withoutUserinfo(strings.ToLower(capText(text,
-		dependencyScanMax)))
+	lower := withoutUserinfo(strings.ToLower(capText(text)))
 	spans := connectionFailure.FindAllStringIndex(lower, -1)
 	if spans == nil || dnsServerFailure.MatchString(lower) {
 		return Dependency{}
@@ -97,11 +98,13 @@ func (v *view) dependencyModes(effect inventory.EntityID) []detection.Mode {
 	if !ok {
 		return nil
 	}
-	d, ok := v.dependencyOf(unit)
-	if !ok || v.dependencyShared(d) || v.dependencyProbed(unit) {
+	d, text, ok := v.dependencyRead(unit)
+	if !ok || v.dependencyShared(d) || v.dependencyProbed(unit) ||
+		v.lookupAtFault(text, unit) {
 		// Several workloads failing on one dependency are a pattern
-		// the shared rows (endpoint, signature, node) weigh, and a
-		// dependency kwatch probes is judged by the probe.
+		// the shared rows (endpoint, signature, node) weigh, a
+		// dependency kwatch probes is judged by the probe, and a name
+		// that did not resolve is the DNS rows' to judge.
 		return nil
 	}
 	if service, ok := v.dependencyService(d, unit); ok {
@@ -109,11 +112,6 @@ func (v *view) dependencyModes(effect inventory.EntityID) []detection.Mode {
 			v.backendsSaturated(service, effect) ||
 			v.backendJoined(service, effect) {
 			// The called-service rows show it with structure.
-			return nil
-		}
-		if named, ok := v.lookedUpService(unit); ok && named == service {
-			// The Service exists and its name did not resolve: that is
-			// the DNS, not the dependency.
 			return nil
 		}
 		return []detection.Mode{ModeDependencyService}
@@ -128,14 +126,47 @@ func (v *view) dependencyModes(effect inventory.EntityID) []detection.Mode {
 	return []detection.Mode{ModeDependencyUnreachable}
 }
 
+// lookupUnanswered is a lookup no DNS server answered, in lower-case
+// text: it says nothing about the name, nor about what it stands for.
+var lookupUnanswered = regexp.MustCompile(failtext.NoAnswer + `|` +
+	failtext.DNSTimeout)
+
+// lookupAtFault reports error text that says a name lookup failed for
+// the DNS's part: no server answered, or the name of a Service that
+// exists did not resolve (failtext.Lookup reads Go, Node, Java, Python
+// and the C library alike). The dependency the name stands for is not
+// shown to fail.
+func (v *view) lookupAtFault(text string, unit inventory.EntityID) bool {
+	lower := strings.ToLower(capText(text))
+	if lookupUnanswered.MatchString(lower) {
+		return true
+	}
+	host, _ := failtext.Lookup(lower)
+	service, ok := clusterServiceID(host, unit)
+	if host == "" || !ok {
+		return false
+	}
+	v.gate(unit, service)
+	return v.s.Model.Exists(service)
+}
+
 // dependencyOf is the dependency the crashing unit's own error text
 // names: the termination message or previous log line of a container
 // that crashed or exited, never the kubelet's probe message.
 func (v *view) dependencyOf(unit inventory.EntityID) (Dependency, bool) {
+	d, _, ok := v.dependencyRead(unit)
+	return d, ok
+}
+
+// dependencyRead is dependencyOf with the text the dependency was read
+// from.
+func (v *view) dependencyRead(
+	unit inventory.EntityID,
+) (Dependency, string, bool) {
 	for _, f := range v.unitFindings(unit) {
 		for _, text := range v.callTexts(f) {
 			if d, ok := DependencyIn(text); ok {
-				return d, true
+				return d, text, true
 			}
 		}
 	}
@@ -150,12 +181,13 @@ func (v *view) dependencyOf(unit inventory.EntityID) (Dependency, bool) {
 		}
 		e, _ := v.s.Model.Entity(id)
 		for _, attr := range ownWordAttrs(v.s.Model, id) {
-			if d, ok := DependencyIn(attrText(e, attr)); ok {
-				return d, true
+			text := attrText(e, attr)
+			if d, ok := DependencyIn(text); ok {
+				return d, text, true
 			}
 		}
 	}
-	return Dependency{}, false
+	return Dependency{}, "", false
 }
 
 // ownWordAttrs are the attributes that hold a failing container's own
@@ -227,12 +259,8 @@ func (v *view) dependencyService(
 	if host == "" {
 		return inventory.EntityID{}, false
 	}
-	service, ok := clusterServiceID(host, unit)
-	if !ok {
-		return inventory.EntityID{}, false
-	}
-	v.gate(unit, service)
-	return service, v.s.Model.Exists(service)
+	service, ok := v.calledServiceID(host, unit)
+	return service, ok && v.s.Model.Exists(service)
 }
 
 // lastErrorLine is the previous-log line the crash-log round recorded

@@ -1,0 +1,80 @@
+{{- $name := include "kwatch.fullname" . }}
+{{- $pods := include "kwatch.ordinalNames" (list "" $name) }}
+# kwatch reads its own StatefulSet (the replica count and the revision
+# being rolled out) and, with replica.roleLabel, marks its own pods with
+# kwatch.dev/role. Only by name: the StatefulSet and its ordinals 0 to 9.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: {{ .Release.Name }}-replicas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+rules:
+- apiGroups: ["apps"]
+  resources: ["statefulsets"]
+  resourceNames: [{{ $name | quote }}]
+  verbs: ["get"]
+{{- if include "kwatch.roleLabel" . }}
+- apiGroups: [""]
+  resources: ["pods"]
+  resourceNames: {{ $pods }}
+  verbs: ["patch"]
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-replicas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-replicas
+subjects:
+- kind: ServiceAccount
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+{{- if or (include "kwatch.diskReplace" .) (include "kwatch.forceDelete" .) }}
+---
+# The repairs of a stuck standby, only while kwatch leads: delete the pod
+# (replica.forceDeleteStuck, and the disk replacement) and its claim
+# (replica.replaceStuckDisks). Only kwatch's own ordinals 0 to 9 and their
+# claims; never the claim of a v2.0 install or persistence.existingClaim.
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: {{ .Release.Name }}-replica-disks
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  resourceNames: {{ $pods }}
+  verbs: ["delete"]
+{{- if include "kwatch.diskReplace" . }}
+- apiGroups: [""]
+  resources: ["persistentvolumeclaims"]
+  resourceNames: {{ include "kwatch.ordinalNames" (list "data-" $name) }}
+  verbs: ["delete"]
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-replica-disks
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kwatch.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-replica-disks
+subjects:
+- kind: ServiceAccount
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}

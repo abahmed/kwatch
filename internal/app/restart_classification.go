@@ -29,6 +29,11 @@ func classifyRestartAt(previous runtimeSession, now runIdentity) string {
 	if !previous.EndedAt.IsZero() {
 		return ""
 	}
+	if otherOrdinal(previous.PodName, now) {
+		// Another replica of the StatefulSet led; the evidence may
+		// still find what ended it (classifyWithEvidence).
+		return "leader_handoff"
+	}
 	if previous.NodeName != "" && previous.NodeName != now.Node {
 		return "node_disruption"
 	}

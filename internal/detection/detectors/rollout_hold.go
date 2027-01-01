@@ -21,10 +21,12 @@ import (
 // DefaultRolloutStuck is its own finding. A pod that is still not ready
 // after its start budget is reported by the pod detector as before.
 const (
-	// rolloutHoldMax caps how long a Deployment rollout is held from
-	// the creation of its newest ReplicaSet. The controller reports a
-	// missed deadline long before; the cap only guards a controller
-	// that stopped updating the status.
+	// rolloutHoldMax caps how long a Deployment rollout is held after
+	// its last step: the creation of its newest ReplicaSet, or the last
+	// change of its ready or updated replica count. A long rollout that
+	// keeps moving stays held. The controller reports a missed deadline
+	// long before; the cap only guards a controller that stopped
+	// updating the status.
 	rolloutHoldMax = 30 * time.Minute
 	// rolloutStartBudget is how long a pod of a rolling workload may
 	// take to pass its readiness probe before probe failures count.
@@ -67,7 +69,10 @@ func deploymentProgressing(
 	if started.IsZero() {
 		return false
 	}
-	remaining := rolloutHoldMax - ctx.Now.Sub(started)
+	moved := latest(started, latest(
+		valueSince(e, kube.AttrReadyReplicas),
+		valueSince(e, kube.AttrUpdatedReplicas)))
+	remaining := rolloutHoldMax - ctx.Now.Sub(moved)
 	if remaining <= 0 {
 		return false
 	}
@@ -92,8 +97,9 @@ func newestReplicaSetCreated(
 }
 
 // statefulSetProgressing is a rolling update that moved within
-// DefaultRolloutStuck: every updated pod renews the hold. A partition
-// holds the rollout on purpose and is handled by the rollout finding.
+// DefaultRolloutStuck (statefulSetMoved): every updated pod renews the
+// hold. A partition holds the rollout on purpose and is handled by the
+// rollout finding.
 func statefulSetProgressing(
 	ctx detection.Context, e inventory.Entity,
 ) bool {
@@ -106,14 +112,38 @@ func statefulSetProgressing(
 	if partition, _ := number(e, kube.AttrPartition); partition > 0 {
 		return false
 	}
-	moved := latest(valueSince(e, kube.AttrRevision),
-		valueSince(e, kube.AttrUpdatedReplicas))
-	remaining := DefaultRolloutStuck - ctx.Now.Sub(moved)
+	remaining := DefaultRolloutStuck - ctx.Now.Sub(statefulSetMoved(ctx, e))
 	if remaining <= 0 {
 		return false
 	}
 	ctx.RecheckAfter(remaining)
 	return true
+}
+
+// statefulSetMoved is when a StatefulSet rollout last moved: its update
+// revision or updated count changed. While an owned pod shuts down, the
+// controller waits for it to go before it creates the replacement, so
+// the rollout moves until that pod's deletion deadline: a long grace
+// period is no stall. A pod still there DefaultRolloutStuck after its
+// deadline holds the rollout (heldByTerminatingPod).
+func statefulSetMoved(
+	ctx detection.Context, e inventory.Entity,
+) time.Time {
+	moved := latest(valueSince(e, kube.AttrRevision),
+		valueSince(e, kube.AttrUpdatedReplicas))
+	if ctx.Model == nil {
+		return moved
+	}
+	for _, id := range ctx.Model.Related(
+		e.ID, inventory.OwnedBy, inventory.Incoming,
+	) {
+		pod, ok := ctx.Model.Entity(id)
+		if ok && id.Kind == kube.KindPod && flag(pod, kube.AttrDeleting) {
+			_, deadline := deletionTimes(pod)
+			moved = latest(moved, deadline)
+		}
+	}
+	return moved
 }
 
 // daemonSetProgressing is a rolling update that moved within

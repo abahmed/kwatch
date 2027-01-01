@@ -9,7 +9,8 @@ import (
 )
 
 // SignalDiskFull is a write that failed because the filesystem is
-// full: ENOSPC in its usual spellings, and a filesystem quota.
+// full: ENOSPC in its usual spellings, and a filesystem quota. A file
+// watch the kernel refused with ENOSPC is not one (withoutWatchLimits).
 const SignalDiskFull Signal = "disk-full-error"
 
 // claimBound is the phase of a claim bound to its volume.
@@ -76,8 +77,9 @@ const claimNearFullPct = 85.0
 
 // claimFull reports whether the effect's full-disk error is about the
 // claim. Usage stats decide when kwatch has them. Without them the
-// error must name the claim or its volume, unless the claim is the
-// only one the pod mounts.
+// file the error names must be on the claim, and the error must name
+// the claim or its volume, unless the claim is the only one the pod
+// mounts (errorOnClaim). A refused file watch says nothing of a disk.
 func (v *view) claimFull(claim, effect inventory.EntityID) bool {
 	text := v.text(effect)
 	if !hasSignal(SignalDiskFull, text) {
@@ -91,12 +93,8 @@ func (v *view) claimFull(claim, effect inventory.EntityID) bool {
 			return used >= claimNearFullPct || inodes >= claimNearFullPct
 		}
 	}
-	if v.namesClaim(claim, strings.ToLower(text)) {
-		return true
-	}
-	pod, ok := v.unitOf(effect)
-	return ok && len(v.s.Model.Related(pod, inventory.Mounts,
-		inventory.Outgoing)) == 1
+	lower := strings.ToLower(text)
+	return v.errorOnClaim(claim, effect, lower, diskFullPaths(lower))
 }
 
 // claimFullMode is VolumeFull, or its kind VolumeFull.Inodes when the

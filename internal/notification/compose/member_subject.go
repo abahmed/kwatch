@@ -105,19 +105,31 @@ func (f caseFacts) missingSubject(subject inventory.EntityID) bool {
 }
 
 // affected counts the workloads other than subject that the failing
-// members run under (a pod or job of none counts on its own).
+// members run under, each once (a pod or job of none counts on its own).
 func (f caseFacts) affected(subject inventory.EntityID) int {
 	seen := map[inventory.EntityID]bool{}
 	for _, m := range failing(f.members) {
-		id := m.Entity
-		if owner, ok := ownerIn(f.p.Impact, id); ok {
-			id = owner
+		if !incident.IsApplicationKind(m.Entity.Kind) {
+			continue
 		}
-		if !f.owns(subject, id) && incident.IsApplicationKind(id.Kind) {
+		if id := f.runsUnder(m.Entity); !f.owns(subject, id) {
 			seen[id] = true
 		}
 	}
 	return len(seen)
+}
+
+// runsUnder is the workload a pod, container or job is part of: the
+// one in the impact it is named after, else its top owner by the
+// cluster's relations (incident.Belongs), else id itself.
+func (f caseFacts) runsUnder(id inventory.EntityID) inventory.EntityID {
+	if owner, ok := ownerIn(f.p.Impact, id); ok {
+		return owner
+	}
+	if owner, ok := f.p.Belongs[id]; ok && createdKinds[id.Kind] {
+		return owner
+	}
+	return id
 }
 
 // memberName names the member a sentence is about, relative to the

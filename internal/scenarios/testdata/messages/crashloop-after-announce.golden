@@ -1,11 +1,11 @@
 10:05:15 settled
-🟠 service-i in shop (prod-eu-1) has only 1 of 2 replicas ready. Cause not found yet: its node and registry are healthy and unchanged. To see the pods' state and events, run kubectl describe pods service-i- -n shop
+🟠 service-i in shop (prod-eu-1) has only 1 of 2 replicas ready. Cause not found yet: its node and registry are healthy and unchanged. To see the pod's state and events, run kubectl describe pod service-i-c6b4b148-a -n shop
 🟠 service-i in shop (prod-eu-1) has only 1 of 2 replicas ready.
 | 🟠 **service-i** in **shop** (**prod-eu-1**) has only 1 of 2 replicas ready.
 | Cause not found yet: its node and registry are healthy and unchanged.
-| To see the pods' state and events, run
+| To see the pod's state and events, run
 | ```
-| kubectl describe pods service-i- -n shop
+| kubectl describe pod service-i-c6b4b148-a -n shop
 | ```
 10:09:00 material change
 🟠 service-i in shop (prod-eu-1) is getting worse: it now crash-loops. It fails with "panic: service-i: ledger schema is older than the code".
