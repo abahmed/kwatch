@@ -205,11 +205,8 @@ after seven days.
    kubectl -n kwatch delete pvc -l app.kubernetes.io/name=kwatch-standby
    ```
 
-A 1.x install saved no state, so there is nothing to copy: delete its
-Deployment first, then the old Lease
-(`kubectl -n kwatch delete lease kwatch-leader --ignore-not-found`), then
-apply this release's manifest. With the old Lease still there, the new pod
-waits 10 minutes for a copy of the state before it leads.
+A 1.x install with the release manifests keeps its state on the same
+claim, `kwatch-data`, so the same steps move it, including step 4.
 
 Nothing writes `kwatch-data` any more. Keep it while you may roll back,
 then delete it: `kubectl -n kwatch delete pvc kwatch-data`.
