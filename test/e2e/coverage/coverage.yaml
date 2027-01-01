@@ -131,11 +131,11 @@ entries:
     lifecycle: scale
     status: covered
     test: TestScenarioReplicaScale
-  - id: lifecycle.replica-disk-replacement
+  - id: lifecycle.replica-cordoned-disk-kept
     family: lifecycle
     lifecycle: repair
     status: covered
-    test: TestScenarioReplicaDiskReplacement
+    test: TestScenarioReplicaCordonedDiskKept
   - id: lifecycle.replica-node-loss-force-delete
     family: lifecycle
     lifecycle: repair

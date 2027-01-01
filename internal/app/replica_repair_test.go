@@ -94,6 +94,10 @@ func TestDiskStuckOnlyForADiskThatHoldsThePod(t *testing.T) {
 	other := setPod(1, unschedulable(long))
 	other.Status.Conditions[0].Message = "0/3 nodes are available: " +
 		"3 Insufficient cpu."
+	// What the scheduler says of a disk local to a cordoned node.
+	cordoned := setPod(1, unschedulable(long))
+	cordoned.Status.Conditions[0].Message = "0/4 nodes are available: " +
+		"1 node(s) were unschedulable."
 	cases := map[string]struct {
 		pod   corev1.Pod
 		multi bool
@@ -104,6 +108,7 @@ func TestDiskStuckOnlyForADiskThatHoldsThePod(t *testing.T) {
 		"not for long enough": {setPod(1, unschedulable(short)),
 			false, ""},
 		"unschedulable for another reason": {other, false, ""},
+		"a local disk on a cordoned node":  {cordoned, false, ""},
 		"Multi-Attach": {setPod(1, scheduledPending(long)), true,
 			"Pending for 11m on a Multi-Attach error"},
 		"scheduled without Multi-Attach": {

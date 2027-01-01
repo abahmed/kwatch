@@ -115,7 +115,7 @@ var scenarioCosts = map[string]scenarioCost{
 	"TestScenarioPodUnschedulable":             shared(202),
 	"TestScenarioProviderFailureRecovery":      alone(210, "receiver"),
 	"TestScenarioRefailureAfterRecovery":       shared(345),
-	"TestScenarioReplicaDiskReplacement":       alone(300, "kwatch-pod"),
+	"TestScenarioReplicaCordonedDiskKept":      alone(300, "kwatch-pod"),
 	"TestScenarioReplicaFailover":              alone(330, "kwatch-pod"),
 	"TestScenarioReplicaNodeLoss":              alone(450, "worker-node"),
 	"TestScenarioReplicaRollingHandover":       alone(360, "kwatch-pod"),

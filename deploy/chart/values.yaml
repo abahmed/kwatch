@@ -252,7 +252,7 @@ replica:
   # start for longer than `after` because its volume is tied to another
   # zone or node: it deletes that standby's claim and pod, and the
   # StatefulSet makes both again. Only claims data-<fullname>-0 to -9,
-  # never the leader's.
+  # never the leader's. A disk local to a cordoned node is kept.
   replaceStuckDisks:
     enabled: true
     after: 10m

@@ -23,12 +23,12 @@ const (
 	// KWATCH_REPLICA_FORCE_DELETE_AFTER as scripts/test-kind-scenarios.sh
 	// sets them for the run.
 	repairAfter = time.Minute
-	// repairWait is how long a repair may take once its threshold passed:
-	// the leader's next round, the delete, and a new claim and Pod.
-	repairWait = repairAfter + slackTime
-	// volumeConflict is the scheduler's word for a Pod whose volume is on
-	// a node it cannot use.
-	volumeConflict = "volume node affinity conflict"
+	// repairRounds is time for the leader to act on a passed threshold:
+	// three of its 30 second rounds.
+	repairRounds = 90 * time.Second
+	// nodeCordoned is the scheduler's word for a node that takes no new
+	// Pods.
+	nodeCordoned = "were unschedulable"
 )
 
 // Claim returns the data claim of a Kwatch Pod: data-<pod>.
@@ -84,21 +84,6 @@ func (s *Scenario) ExpectClaimKept(old *corev1.PersistentVolumeClaim) {
 	if claim.UID != old.UID {
 		s.T.Fatalf("claim %s was replaced", old.Name)
 	}
-}
-
-// ExpectClaimReplaced waits until the claim was deleted and made again
-// (a new UID) and the new one is bound.
-func (s *Scenario) ExpectClaimReplaced(
-	old *corev1.PersistentVolumeClaim, timeout time.Duration,
-) {
-	s.T.Helper()
-	claims := s.Env.Client.CoreV1().PersistentVolumeClaims(kwatchNamespace)
-	s.Must(wait.PollUntilContextTimeout(s.Ctx, time.Second, timeout, true,
-		func(ctx context.Context) (bool, error) {
-			claim, err := claims.Get(ctx, old.Name, metav1.GetOptions{})
-			return err == nil && claim.UID != old.UID &&
-				claim.Status.Phase == corev1.ClaimBound, nil
-		}))
 }
 
 // CordonNode marks the node unschedulable, as `kubectl cordon` does, and
@@ -159,15 +144,25 @@ func (s *Scenario) waitForNewKwatchPod(
 		}))
 }
 
-// WaitForVolumeConflict waits until the Pod that replaced old is Pending
-// because no node it may use can reach its volume.
-func (s *Scenario) WaitForVolumeConflict(old corev1.Pod) {
+// WaitForCordonedNode waits until the Pod that replaced old is Pending
+// because the node of its disk is cordoned.
+func (s *Scenario) WaitForCordonedNode(old corev1.Pod) {
 	s.T.Helper()
 	s.waitForNewKwatchPod(old.Name, old.UID, slackTime,
 		func(pod *corev1.Pod) bool {
 			return pod.Status.Phase == corev1.PodPending &&
-				unschedulableFor(pod, volumeConflict)
+				unschedulableFor(pod, nodeCordoned)
 		})
+}
+
+// Pause lets d pass, or stops the test when its time is up.
+func (s *Scenario) Pause(d time.Duration) {
+	s.T.Helper()
+	select {
+	case <-time.After(d):
+	case <-s.Ctx.Done():
+		s.T.Fatal(s.Ctx.Err())
+	}
 }
 
 // ExpectPodReplaced waits until the Pod old is gone from the API and the

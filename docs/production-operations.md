@@ -343,7 +343,13 @@ fresh copy and nothing else:
   scheduler reports a `volume node affinity conflict`), or it is scheduled
   but its volume stays attached elsewhere (a `FailedAttachVolume` event
   with `Multi-Attach`). The leader deletes that standby's claim, then its pod;
-  the StatefulSet makes both again and the pod copies the state.
+  the StatefulSet makes both again and the pod copies the state. A standby
+  that waits for a cordoned node keeps its disk when the disk is local to
+  that node: the scheduler then only says the node is unschedulable, and a
+  cordon is often maintenance. It starts again once the node is
+  uncordoned. If the node does not come back, delete the claim and the pod
+  yourself (`kubectl -n kwatch delete pvc data-kwatch-1 --wait=false`, then
+  `kubectl -n kwatch delete pod kwatch-1`).
 - **Force delete** (off by default, after 5 minutes): a standby is still
   `Terminating`, past its grace period and the threshold, on a node that
   has been `NotReady` longer than the threshold. The leader deletes it

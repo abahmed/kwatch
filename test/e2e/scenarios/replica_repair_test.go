@@ -10,10 +10,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// The leader repairs its own standbys: a standby whose disk is on a node
-// it can no longer use gets a new disk, and a standby stuck terminating on
-// a node that is down is force-deleted. Both wait for thresholds that
-// scripts/test-kind-scenarios.sh shortens (see repairAfter).
+// The leader repairs its own standbys: one stuck terminating on a node
+// that is down is force-deleted. One that only waits for a cordoned node
+// keeps its disk. The thresholds are those scripts/test-kind-scenarios.sh
+// shortens (see repairAfter).
 
 const (
 	// nodeEvictWait bounds how long Kubernetes takes to mark the Pods of
@@ -26,30 +26,31 @@ const (
 	forceDeleteWait = 150*time.Second + 30*time.Second + slackTime
 )
 
-// TestScenarioReplicaDiskReplacement strands a standby away from its disk:
-// its node is cordoned and its Pod deleted, so the new Pod cannot go where
-// the volume is. The leader replaces that claim, the standby starts on
-// another node and copies the state again, and the leader keeps its own
-// Lease and disk. The stranded standby is kwatch-2, an ordinal no other
-// scenario repairs, because the leader waits a while before it repairs
-// the same ordinal again.
-func TestScenarioReplicaDiskReplacement(t *testing.T) {
-	inNamespaceAlone(t, "lifecycle.replica-disk-replacement",
+// TestScenarioReplicaCordonedDiskKept cordons the node a standby's local
+// disk is on and deletes the standby's Pod, as maintenance does. The new
+// Pod waits for the node; the scheduler calls the node unschedulable, not
+// the volume in conflict, so the leader keeps the disk however long it
+// takes. Once the node is back the standby starts on the same disk.
+// Replacing a disk in conflict has no scenario: a Kind disk is local to
+// its node, for which the scheduler never reports a conflict. The unit
+// tests of internal/app cover it.
+func TestScenarioReplicaCordonedDiskKept(t *testing.T) {
+	inNamespaceAlone(t, "lifecycle.replica-cordoned-disk-kept",
 		func(s *Scenario) {
 			s.ScaleKwatch(3)
 			holder := s.LeaseHolder()
-			leaderClaim := s.Claim(holder.Name)
 			standby := s.KwatchPod(kwatchPodName(2))
 			claim := s.Claim(standby.Name)
-			s.CordonNode(standby.Spec.NodeName)
+			uncordon := s.CordonNode(standby.Spec.NodeName)
 			s.DeleteKwatchPod(standby.Name)
-			s.WaitForVolumeConflict(standby)
+			s.WaitForCordonedNode(standby)
 
-			s.ExpectClaimReplaced(claim, repairAfter+repairWait)
-			s.WaitForKwatchReplicas(3)
-			s.ExpectRepairCounted("disk_replaced")
+			s.Pause(repairAfter + repairRounds)
+			s.ExpectClaimKept(claim)
 			s.ExpectLeaderKept(holder)
-			s.ExpectClaimKept(leaderClaim)
+			uncordon()
+			s.WaitForKwatchReplicas(3)
+			s.ExpectClaimKept(claim)
 		})
 }
 

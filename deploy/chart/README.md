@@ -343,7 +343,7 @@ pointing at Service `<release>-dashboard` (port name `dashboard`).
 | `replica.minReadySeconds` | How long a pod stays ready before it counts as available | `10` |
 | `replica.topologySpread` | Spread the pods over zones and nodes where the cluster has room (never a reason to stay `Pending`) | `true` |
 | `replica.roleLabel` | kwatch labels its pods `kwatch.dev/role=leader` or `standby`; needs patch on its own pods | `true` |
-| `replica.replaceStuckDisks.enabled` / `.after` | While it leads, kwatch deletes the claim and pod of a standby stuck that long on a volume it cannot attach, so the standby starts again on a new claim. Needs delete on its own pods and claims | `true` / `10m` |
+| `replica.replaceStuckDisks.enabled` / `.after` | While it leads, kwatch deletes the claim and pod of a standby stuck that long on a volume it cannot attach, so the standby starts again on a new claim. A disk local to a cordoned node is kept. Needs delete on its own pods and claims | `true` / `10m` |
 | `replica.forceDeleteStuck.enabled` / `.after` | While it leads, kwatch force-deletes a standby pod stuck terminating that long on a node that is not ready | `false` / `5m` |
 | `replica.pvcRetention` | `Delete` or `Retain`: what happens to the claims when the StatefulSet is deleted (Kubernetes 1.27 or newer) | `Delete` |
 | `replica.pvcRetentionScaled` | `Retain` or `Delete`: what happens to a pod's claim when the pod is scaled away. With `Delete`, scaling to 0 deletes the whole state | `Retain` |
