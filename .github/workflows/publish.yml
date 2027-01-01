@@ -111,10 +111,16 @@ jobs:
           echo "build_date=$(git show -s --format=%cI HEAD)" >> "$GITHUB_OUTPUT"
           echo "source_date_epoch=$(git show -s --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       # The question file seldom changes: take it from the newest images when
-      # it is still the one this tag names.
-      - name: Reuse the published question file
-        id: question
+      # it is still the one this tag names, else from its private package.
+      - name: Get the question file
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/abahmed/kwatch
@@ -122,36 +128,15 @@ jobs:
           set -euo pipefail
           mkdir -p question-file
           # A manual rebuild of an older tag has no question box.
-          if [ ! -f scripts/reuse-question-file.sh ]; then
+          if [ ! -f scripts/question-file.sh ]; then
             echo "::notice::this tag has no question box"
-            echo "found=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           images=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 4 \
             --exclude-drafts --json tagName --jq '.[].tagName' |
             sed "s#^#$IMAGE:#")
           # shellcheck disable=SC2086 # one image per word
-          ./scripts/reuse-question-file.sh question-file $images \
-            >> "$GITHUB_OUTPUT"
-
-      # A changed file comes from its private repository. This token lasts an
-      # hour and may only start that repository's workflow and take its result.
-      - name: Get a short-lived token for the question file
-        id: atlas
-        if: ${{ steps.question.outputs.found != 'true' }}
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.ATLAS_APP_CLIENT_ID }}
-          private-key: ${{ secrets.ATLAS_APP_KEY }}
-          owner: kwatch-dev
-          repositories: atlas
-          permission-actions: write
-
-      - name: Fetch and check the question file
-        if: ${{ steps.question.outputs.found != 'true' }}
-        env:
-          GH_TOKEN: ${{ steps.atlas.outputs.token }}
-        run: ./scripts/fetch-question-file.sh question-file
+          ./scripts/question-file.sh question-file $images
 
       # Release order: build, load, scan, push, tag latest, sign. Nothing
       # reaches the registry until the image has passed the scan.
@@ -185,7 +170,7 @@ jobs:
           set -euo pipefail
           docker run --rm kwatch:scan version --json > /tmp/version.json
           test "$(jq -r .version /tmp/version.json)" = "$TAG"
-          if [ -f scripts/fetch-question-file.sh ]; then
+          if [ -f scripts/question-file.sh ]; then
             docker run --rm --entrypoint cat kwatch:scan \
               /usr/share/kwatch/question.bin |
               sha256sum --check internal/question/question.sha256
@@ -193,13 +178,6 @@ jobs:
 
       - name: Scan the image before pushing
         run: ./scripts/scan-image.sh kwatch:scan
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Only the version tag is pushed with the build; latest is added after
       # the push succeeds, by digest.
