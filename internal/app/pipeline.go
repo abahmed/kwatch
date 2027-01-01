@@ -159,7 +159,9 @@ func (p *pipelineBuild) publishSources() (withdraw func()) {
 			dash.SetUsageHours(p.stats.UsageHours)
 		}
 	}
+	withdrawLogs := p.publishQuestionLogs()
 	return func() {
+		withdrawLogs()
 		if dash != nil {
 			dash.SetUsageHours(nil)
 			dash.SetCoverage(nil)

@@ -129,10 +129,14 @@ func usageSentences(f caseFacts) []sentence {
 // schedulerSentences say why the scheduler rejects every node: the
 // investigated node counts, else the scheduler's own words.
 func schedulerSentences(f caseFacts) []sentence {
-	if counted := investigatedScheduler(f); counted != nil {
-		return counted
-	}
 	out := schedulerNumbers(f)
+	if len(oversizedSentence(f)) > 0 {
+		// The cause already says both numbers.
+		out = nil
+	}
+	if counted := investigatedScheduler(f); counted != nil {
+		return append(out, counted...)
+	}
 	for _, s := range f.members {
 		if said := evidence(s, "scheduler"); said != "" {
 			return append(out, sentence{part: partProof,

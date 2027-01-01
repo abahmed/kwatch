@@ -92,6 +92,7 @@ func newBootstrap(
 	dashboardServer := newDashboardServer(
 		ctx, runtime, clients.Kubernetes, clockSource)
 	dashboardServer.SetClusterNameSource(nameFrom)
+	openQuestions(dashboardServer)
 	boot := newBootstrapDeps(
 		runtime, clients, healthServer, dashboardServer, deliveryManager,
 		clockSource, wake, overlay, processStart,

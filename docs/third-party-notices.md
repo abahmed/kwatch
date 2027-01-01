@@ -96,3 +96,12 @@ texts ship with them in `internal/dashboard/web/fonts/LICENSES.txt`.
 - Bricolage Grotesque, from `@fontsource-variable/bricolage-grotesque`
 - Instrument Sans, from `@fontsource-variable/instrument-sans`
 - Geist Mono, from `@fontsource-variable/geist-mono`
+
+## The question file
+
+The file behind the dashboard's question box is a modified version of
+[gte-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-modernbert-base)
+(Apache-2.0), with an English word list from
+[SCOWL](http://wordlist.sourceforge.net/). Both notices are in
+[`internal/question/MODEL_LICENSE`](../internal/question/MODEL_LICENSE) and
+beside the file in the image.

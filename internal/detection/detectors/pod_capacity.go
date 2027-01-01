@@ -18,16 +18,21 @@ type resourceAsk struct {
 	request     string
 	allocatable string
 	text        func(value float64, up bool) string
+	// path is the container's field, quantity its value as written there.
+	path     string
+	quantity func(value float64) string
 }
 
 var (
 	cpuAsk = resourceAsk{
 		blocker: "insufficient cpu", request: kube.AttrCPUReq,
 		allocatable: kube.AttrCPUAllocatable, text: cpuText,
+		path: "resources.requests.cpu", quantity: detection.CPUText,
 	}
 	memoryAsk = resourceAsk{
 		blocker: "insufficient memory", request: kube.AttrMemoryReq,
 		allocatable: kube.AttrMemoryAllocatable, text: memoryText,
+		path: "resources.requests.memory", quantity: detection.MemoryText,
 	}
 )
 
@@ -54,17 +59,48 @@ func capacityEvidence(
 			Label: "needs", Value: ask.text(need, true),
 		})
 		out = append(out, mostFree(model, ask, eligible))
-		if need > largestNode(model, ask, eligible) {
+		if largest := largestNode(model, ask, eligible); need > largest {
 			out = append(out, detection.Evidence{Label: LabelExceedsNodes,
-				Value: ask.text(need, true)})
+				Value: ask.text(need, true)},
+				detection.Evidence{Label: detection.EvidenceLargestNode,
+					Value: ask.text(largest, false)})
 		}
 	}
 	return out
 }
 
-// LabelExceedsNodes marks a pod whose request is larger than any
-// schedulable node's whole capacity: no amount of room would fit it.
-const LabelExceedsNodes = "exceeds every node"
+// LabelExceedsNodes is detection.EvidenceExceedsNodes.
+const LabelExceedsNodes = detection.EvidenceExceedsNodes
+
+// oversizedPlace is the request to lower when one container alone asks
+// for more CPU or memory than any node the pod may use has; nil when no
+// single request is to blame.
+func oversizedPlace(
+	ctx detection.Context, pod inventory.EntityID, message string,
+) *detection.Place {
+	model, eligible := ctx.Model, eligibleNodes(ctx, pod)
+	blockers, _ := kube.ParseSchedulerMessage(message)
+	for _, ask := range []resourceAsk{cpuAsk, memoryAsk} {
+		if !blocked(blockers, ask.blocker) {
+			continue
+		}
+		largest := largestNode(model, ask, eligible)
+		for _, id := range model.Related(pod, inventory.PartOf,
+			inventory.Incoming) {
+			container, ok := model.Entity(id)
+			if !ok {
+				continue
+			}
+			if value, _ := number(container, ask.request); value > largest {
+				_, name, _ := strings.Cut(id.Name, "/")
+				return &detection.Place{Object: inventory.TopOwner(model, pod),
+					Container: name, Path: ask.path,
+					Value: ask.quantity(value)}
+			}
+		}
+	}
+	return nil
+}
 
 // largestNode is the greatest capacity of the resource on one
 // schedulable node that the pod may use; zero when none reports it.

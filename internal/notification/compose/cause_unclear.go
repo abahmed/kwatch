@@ -22,6 +22,7 @@ func unclearSentences(f caseFacts) []sentence {
 	own := rootFinding(p, f.members)
 	if p.Cause != nil || f.possible != nil || !p.CauseUnclear ||
 		toldCause(f) || readCause(f) || own == nil ||
+		oversizedSentence(f) != nil ||
 		namesOwnReason(*own) {
 		return nil
 	}
@@ -67,6 +68,9 @@ func checkedSentences(f caseFacts) []sentence {
 	if p.Cause != nil || f.possible != nil ||
 		rootFinding(p, f.members) != nil && !gaveUpOnly(f) ||
 		onlyAdvisory(f.members) || p.LeftoverObjects() >= 2 {
+		return nil
+	}
+	if oversizedSentence(f) != nil {
 		return nil
 	}
 	recent := append(exitSentences(f), recentChangeSentence(f)...)

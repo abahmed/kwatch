@@ -30,7 +30,8 @@ func Said(m notification.Message) []incident.SaidLine {
 			continue
 		}
 		out = append(out, incident.SaidLine{Text: redact.Credentials(text),
-			Code: b.Kind == notification.CodeBlock, Action: b.Action})
+			Code: b.Kind == notification.CodeBlock, Action: b.Action,
+			Why: b.Why})
 	}
 	return out
 }
