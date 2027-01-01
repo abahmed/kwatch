@@ -33,12 +33,11 @@ spec:
     matchLabels:
       {{- include "kwatch.selectorLabels" . | nindent 6 }}
   {{- if and (include "kwatch.claimTemplates" .) (include "kwatch.kube127" .) }}
-  # Every claim holds a copy of the state: it goes with a pod that is
-  # scaled away or deleted, and a new pod copies again.
-  {{- $retention := dig "pvcRetention" "Delete" $replica }}
+  # The claims go with the StatefulSet. A pod that is scaled away leaves
+  # its claim, so scaling to 0 and back keeps the state.
   persistentVolumeClaimRetentionPolicy:
-    whenDeleted: {{ $retention }}
-    whenScaled: {{ $retention }}
+    whenDeleted: {{ dig "pvcRetention" "Delete" $replica }}
+    whenScaled: {{ dig "pvcRetentionScaled" "Retain" $replica }}
   {{- end }}
   template:
     {{- include "kwatch.pod" (dict "root" . "legacy" false) | trim | nindent 4 }}

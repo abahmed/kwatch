@@ -6,7 +6,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
+
+	"github.com/abahmed/kwatch/internal/kubeclient"
 )
 
 // The rolling restart of an upgrade: both pods are told to stop.
@@ -72,4 +77,33 @@ func TestALeaderAloneStopsAtOnce(t *testing.T) {
 	// Scaled up since: the next stop reads the StatefulSet again.
 	withReplicas(t, client, 2)
 	assert.False(t, one.mayStop(context.Background(), 0))
+}
+
+// Scaled from two to one, the leader that goes waits for the pod that
+// stays; the leader that stays comes back on its own claim.
+func TestALeaderScaledAwayWaitsForThePodThatStays(t *testing.T) {
+	ctx := context.Background()
+	client := fake.NewClientset()
+	withReplicas(t, client, 1)
+	topo := replicaTopology{namespace: kubeclient.GetNamespace(),
+		pod: testSet + "-1", set: testSet, setUID: "set-uid", ordinal: 1,
+		instance: "kwatch"}
+	pods := client.CoreV1().Pods(topo.namespace)
+	_, err := pods.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{
+		Name:   testSet + "-0",
+		Labels: map[string]string{instanceLabel: "kwatch"},
+	}}, metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	assert.False(t, newReplicaPeers(client, time.Now, topo).
+		nobodyToWaitFor(ctx), "the other pod may still copy")
+
+	stays := topo
+	stays.pod, stays.ordinal = testSet+"-0", 0
+	assert.True(t, newReplicaPeers(client, time.Now, stays).
+		nobodyToWaitFor(ctx), "it returns on its own claim")
+
+	require.NoError(t, pods.Delete(ctx, testSet+"-0", metav1.DeleteOptions{}))
+	assert.True(t, newReplicaPeers(client, time.Now, topo).
+		nobodyToWaitFor(ctx), "nobody else is left")
 }

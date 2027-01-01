@@ -568,7 +568,15 @@ kwatch_manifest=$(mktemp)
 image_expr="s#^\([[:space:]]*image:\) ghcr.io/abahmed/kwatch:.*#\1 $KWATCH_IMAGE#"
 pull_expr='s#^\([[:space:]]*imagePullPolicy:\) IfNotPresent#\1 Never#'
 mkdir -p "$ARTIFACTS"
+# The shortened repair thresholds go into the manifest too, so a scenario
+# that applies it again changes nothing.
+env_expr() {
+	printf '/name: %s$/{n;s#value: .*#value: "%s"#;}' "$1" "$2"
+}
 sed -e "$image_expr" -e "$pull_expr" \
+	-e "$(env_expr KWATCH_REPLICA_DISK_REPLACE_AFTER 1m)" \
+	-e "$(env_expr KWATCH_REPLICA_FORCE_DELETE true)" \
+	-e "$(env_expr KWATCH_REPLICA_FORCE_DELETE_AFTER 1m)" \
 	"$candidate_root/deploy/deploy.yaml" >"$kwatch_manifest"
 if ! grep -q "image: $KWATCH_IMAGE\$" "$kwatch_manifest" ||
 	! grep -q 'imagePullPolicy: Never$' "$kwatch_manifest"; then

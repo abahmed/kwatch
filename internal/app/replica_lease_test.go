@@ -55,7 +55,9 @@ func TestWhoMayTakeAFreeLease(t *testing.T) {
 			wait: emptyWait},
 		"the first pod at an unstamped Lease": {
 			lease: leaseHeld("", "", died), wait: emptyWait},
-		"it holds the Lease": {lease: leaseHeld("me", "3", died)},
+		"made again under the holder's name": {
+			lease: leaseHeld("me", "3", died), wait: emptyWait},
+		"its own Lease before any term": {lease: leaseHeld("me", "", died)},
 		"has everything": {lease: leaseHeld("old", "3", died),
 			held: copyWhole},
 		"has everything on an older revision": {
@@ -130,4 +132,29 @@ func TestAnOlderTermIsNeverStamped(t *testing.T) {
 	w.stamp(lease)
 	assert.Equal(t, "8", lease.Annotations[annotationReplicaTerm])
 	assert.Equal(t, "b:2", lease.Annotations[annotationReplicaAddress])
+}
+
+// A pod made again under the name of the holder has the name, not the
+// state: it leaves the Lease to a standby like any other replica. Once it
+// wrote the Lease itself, it renews freely.
+func TestTheHoldersNameIsNoProofOfItsState(t *testing.T) {
+	now := time.Date(2026, 9, 29, 10, 0, 0, 0, time.UTC)
+	state := copyEmpty
+	w := &leaseWatch{identity: "me", now: func() time.Time { return now },
+		held: func(uint64) (copyState, time.Time) {
+			return state, time.Time{}
+		}}
+	ctx := context.Background()
+	w.see(leaseHeld("me", "3", now))
+	assert.Error(t, w.mayTake(ctx, false), "a new pod with an empty disk")
+
+	state = copyWhole
+	assert.NoError(t, w.mayTake(ctx, false), "a restart on its own disk")
+	w.wrote(leaseHeld("me", "3", now))
+	state = copyEmpty
+	assert.NoError(t, w.mayTake(ctx, false), "it leads and renews")
+
+	w.see(leaseHeld("other", "4", now))
+	w.see(leaseHeld("me", "4", now))
+	assert.Error(t, w.mayTake(ctx, false), "it lost the Lease since")
 }

@@ -72,7 +72,8 @@ helm_upgrade_from() {
   # as the migration seat while the StatefulSet copies its state. The v2
   # value standby.replicas still counts.
   helm upgrade "$release" "$root_dir/deploy/chart" --namespace "$namespace" \
-    "${new_values[@]}" --wait=false || { dump "$namespace"; exit 1; }
+    "${new_values[@]}" --set standby.replicas="$standbys" \
+    --wait=false || { dump "$namespace"; exit 1; }
   test "$(replicas_of "$namespace")" = "$((standbys + 1))" || {
     echo "FAIL: standby.replicas=$standbys did not become $((standbys + 1)) pods"
     exit 1
@@ -84,7 +85,8 @@ helm_upgrade_from() {
   # The second upgrade renders the same StatefulSet: the claim template
   # guard passes and the count stays.
   helm upgrade "$release" "$root_dir/deploy/chart" --namespace "$namespace" \
-    "${new_values[@]}" --wait=false || { dump "$namespace"; exit 1; }
+    "${new_values[@]}" --set standby.replicas="$standbys" \
+    --wait=false || { dump "$namespace"; exit 1; }
   test "$(replicas_of "$namespace")" = "$((standbys + 1))" || {
     echo "FAIL: a second upgrade changed the replica count"; exit 1
   }

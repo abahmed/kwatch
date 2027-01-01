@@ -18,6 +18,13 @@ func TestUnansweredSignalIsWhatADropLeaves(t *testing.T) {
 		"Readiness probe failed: lookup db: i/o timeout",
 		"getaddrinfo EAI_AGAIN db",
 		"[Errno -3] Temporary failure in name resolution",
+		"connection to server at \"10.0.3.4\", port 5432 failed: " +
+			"timeout expired",
+		"could not connect to server: timeout expired",
+		"failed to connect to `host=db user=app`: dial error: " +
+			"timeout: context deadline exceeded",
+		"failed to connect to `host=db user=app`: dial error " +
+			"(timeout: context deadline exceeded)",
 	} {
 		if !hasSignal(SignalUnanswered, text) {
 			t.Errorf("%q must match", text)
@@ -30,6 +37,9 @@ func TestUnansweredSignalIsWhatADropLeaves(t *testing.T) {
 			"no such host",
 		"connect to secrets.example.com:8443 failed: connection refused",
 		"read tcp 10.0.0.5:4321->10.0.3.4:5432: connection reset by peer",
+		"Timeout expired. The timeout period elapsed prior to " +
+			"completion of the operation",
+		"ERROR: query failed: context deadline exceeded",
 		"session lookup failed: read tcp 10.0.0.5:4321->10.0.3.4:5432: " +
 			"i/o timeout",
 		"Readiness probe failed: Get \"http://10.244.0.9:8080/ready\": " +

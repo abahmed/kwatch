@@ -12,9 +12,13 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
+
+	"github.com/abahmed/kwatch/test/e2e/harness"
 )
 
 const (
+	// maxReplicas is the most replicas the chart allows.
+	maxReplicas = 10
 	// repairAfter is KWATCH_REPLICA_DISK_REPLACE_AFTER and
 	// KWATCH_REPLICA_FORCE_DELETE_AFTER as scripts/test-kind-scenarios.sh
 	// sets them for the run.
@@ -52,19 +56,23 @@ func (s *Scenario) ExpectClaimsBound(count int) {
 	}
 }
 
-// ExpectClaimsGone waits until the claims of the ordinals from to to-1
-// are deleted, as the StatefulSet's whenScaled: Delete asks.
-func (s *Scenario) ExpectClaimsGone(from, to int) {
-	s.T.Helper()
+// deleteStandbyClaims deletes the claims of every ordinal above 0 and
+// waits until they are gone. A scale-down keeps them (whenScaled: Retain);
+// left behind, each would tie the next scenario's standby to one node.
+func (s *Scenario) deleteStandbyClaims(ctx context.Context) error {
 	claims := s.Env.Client.CoreV1().PersistentVolumeClaims(kwatchNamespace)
-	for ordinal := from; ordinal < to; ordinal++ {
-		s.Must(wait.PollUntilContextTimeout(s.Ctx, time.Second,
-			replicaWait, true, func(ctx context.Context) (bool, error) {
-				_, err := claims.Get(
-					ctx, claimName(ordinal), metav1.GetOptions{})
+	for ordinal := 1; ordinal < maxReplicas; ordinal++ {
+		name := claimName(ordinal)
+		err := wait.PollUntilContextCancel(ctx, time.Second, true,
+			func(ctx context.Context) (bool, error) {
+				err := claims.Delete(ctx, name, metav1.DeleteOptions{})
 				return apierrors.IsNotFound(err), nil
-			}))
+			})
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 // ExpectClaimKept checks that a claim is still the same object.
@@ -115,6 +123,18 @@ func (s *Scenario) setUnschedulable(
 	_, err := s.Env.Client.CoreV1().Nodes().Patch(ctx, name,
 		types.MergePatchType, patch, metav1.PatchOptions{})
 	return err
+}
+
+// DeleteLeaderForStandby deletes the leader's Pod while its node takes no
+// new Pods, so its replacement cannot start and take the released Lease
+// back before a standby asks for it: both have the whole state.
+func (s *Scenario) DeleteLeaderForStandby() (
+	oldHolder, newHolder harness.LeaseHolder,
+) {
+	s.T.Helper()
+	uncordon := s.CordonNode(s.KwatchPod(s.LeaseHolder().Name).Spec.NodeName)
+	defer uncordon()
+	return s.DeleteLeader()
 }
 
 // DeleteKwatchPod deletes a Kwatch Pod without waiting for it to go.

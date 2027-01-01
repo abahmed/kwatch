@@ -110,6 +110,9 @@ func (s *Scenario) restoreOneReplica() {
 			ctx, kwatchNamespace, kwatchStatefulSet, 1)
 	}
 	if err == nil {
+		err = s.deleteStandbyClaims(ctx)
+	}
+	if err == nil {
 		err = s.waitForHolder(ctx, kwatchPodName(0))
 	}
 	if err == nil {

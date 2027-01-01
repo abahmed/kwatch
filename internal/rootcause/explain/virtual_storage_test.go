@@ -172,3 +172,23 @@ func TestContainsWordRespectsBoundaries(t *testing.T) {
 		}
 	}
 }
+
+// A refused file watch is no full disk; a write that failed near the word
+// "watching" is one.
+func TestWatchLimitsAreToldFromAFullDisk(t *testing.T) {
+	const full = ": no space left on device"
+	for text, want := range map[string]bool{
+		"watch /etc/app" + full:                              false,
+		"error watching file \"/etc/app\"" + full:            false,
+		"inotify_add_watch(7, \"/etc/app\", 0x1)" + full:     false,
+		"fsnotify watcher" + full:                            false,
+		"failed to add watch for directory /etc/app" + full:  false,
+		"watching /etc/app for changes write /data/x" + full: true,
+		"config watcher started; write /data/x" + full:       true,
+		"write /data/x" + full:                               true,
+	} {
+		if got := hasSignal(SignalDiskFull, text); got != want {
+			t.Errorf("full disk in %q = %v, want %v", text, got, want)
+		}
+	}
+}

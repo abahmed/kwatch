@@ -20,7 +20,7 @@ require() {
 require 'kind: StatefulSet' "kwatch must run as a StatefulSet"
 require 'podManagementPolicy: Parallel' "the pods must start in parallel"
 require 'volumeClaimTemplates:' "each pod needs a claim of its own"
-require 'whenScaled: Delete' "a scaled-away pod must take its claim along"
+require 'whenScaled: Retain' "scaling to 0 and back must keep the state"
 require 'minReadySeconds: 10' "a pod must stay ready before it counts"
 require 'serviceName: kwatch-replicas' "the StatefulSet's Service is missing"
 require 'clusterIP: None' "the replicas Service must be headless"

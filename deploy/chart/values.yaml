@@ -263,10 +263,13 @@ replica:
   forceDeleteStuck:
     enabled: false
     after: 5m
-  # -- What happens to a pod's claim when the pod is scaled away or the
-  # StatefulSet is deleted (helm uninstall): Delete or Retain. Kubernetes
-  # 1.27 and newer; older clusters keep the claims.
+  # -- What happens to the claims when the StatefulSet is deleted (helm
+  # uninstall): Delete or Retain. Kubernetes 1.27 and newer; older
+  # clusters keep the claims.
   pvcRetention: Delete
+  # -- What happens to a pod's claim when the pod is scaled away: Retain
+  # or Delete. With Delete, scaling to 0 deletes the whole state.
+  pvcRetentionScaled: Retain
 
 # -- DEPRECATED: the v2.0 standby values, still accepted. standby.replicas
 # raises replicas to standby.replicas + 1; standby.port and

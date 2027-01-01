@@ -72,8 +72,14 @@ of use, and a zone of its own to outlast a zone outage (see
 - **Remove a standby:** set `replicas` back, or scale down. The
   StatefulSet removes the highest ordinal first. When that pod leads, a
   standby with its copy takes over, as on any planned stop. The claim of a
-  pod scaled away is deleted with it (Kubernetes 1.27 and newer); on older
-  clusters delete `data-kwatch-<n>` yourself.
+  pod scaled away stays, and is used again when you scale up. Delete
+  `data-kwatch-<n>` yourself when you do not need it, once a pod that
+  stays leads.
+- **Pause kwatch:** scale to 0. The claims stay, so kwatch goes on from
+  its saved state when you scale back. With
+  `replica.pvcRetentionScaled: Delete` (manifests:
+  `persistentVolumeClaimRetentionPolicy.whenScaled: Delete`) a pod that is
+  scaled away takes its claim along, and scaling to 0 deletes the state.
 - **Upgrade:** `helm upgrade`, or `kubectl apply` of the new manifest. The
   StatefulSet replaces one pod at a time, from the highest ordinal down,
   and waits until each new pod is ready and available. With one replica

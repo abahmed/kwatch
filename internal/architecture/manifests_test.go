@@ -85,7 +85,7 @@ func hasRole(documents []unstructured.Unstructured, name string) bool {
 }
 
 // assertStatefulSetShape checks what the raw manifest and the chart share:
-// parallel pods, a claim each that goes with its pod, the probes and the
+// parallel pods, a claim each that outlives a scale-down, the probes and the
 // grace that covers the handover.
 func assertStatefulSetShape(t *testing.T, set *unstructured.Unstructured) {
 	t.Helper()
@@ -93,9 +93,9 @@ func assertStatefulSetShape(t *testing.T, set *unstructured.Unstructured) {
 		"spec", "podManagementPolicy")
 	scaled, _, _ := unstructured.NestedString(set.Object, "spec",
 		"persistentVolumeClaimRetentionPolicy", "whenScaled")
-	if policy != "Parallel" || scaled != "Delete" {
+	if policy != "Parallel" || scaled != "Retain" {
 		t.Fatalf("podManagementPolicy %q, whenScaled %q; want "+
-			"Parallel, Delete", policy, scaled)
+			"Parallel, Retain", policy, scaled)
 	}
 	grace, _, _ := unstructured.NestedFieldNoCopy(set.Object,
 		"spec", "template", "spec", "terminationGracePeriodSeconds")

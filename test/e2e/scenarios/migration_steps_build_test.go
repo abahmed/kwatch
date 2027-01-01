@@ -121,7 +121,7 @@ func (m *migration) MoveLeadToLegacyStandby() {
 	m.s.T.Helper()
 	m.s.waitForMetric(replicaWait, func(v float64) bool { return v >= 1 },
 		syncedStandbysMetric)
-	_, holder := m.s.DeleteLeader()
+	_, holder := m.s.DeleteLeaderForStandby()
 	if holder.Name != legacyStandby+"-0" {
 		m.s.T.Fatalf("%s took the Lease, want %s-0",
 			holder.Name, legacyStandby)
@@ -208,6 +208,9 @@ func (m *migration) restoreInstall(ctx context.Context) error {
 	}
 	if err == nil {
 		err = m.deleteClaims(ctx, isLegacyClaim)
+	}
+	if err == nil {
+		err = m.s.deleteStandbyClaims(ctx)
 	}
 	if err == nil {
 		err = m.s.Env.AssertHealthy(ctx)

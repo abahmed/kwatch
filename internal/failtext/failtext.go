@@ -41,6 +41,9 @@ const (
 		`connection time-?out (?:to|while|connecting)\b|\betimedout\b|` +
 		`dial (?:tcp|udp)[46]? \S+: i/o timeout|` +
 		`did not properly respond after a period of time|` +
+		// libpq and pgx: the connect itself ran out of time.
+		`connect(?:ion)? to [^\n]{1,200}?: timeout expired|` +
+		`\bdial error[:\s(]{1,3}(?:timeout: )?context deadline exceeded|` +
 		NoRoute + `|` + DNSTimeout
 	// NoAnswer is a DNS server that did not answer: it says
 	// nothing about the name.

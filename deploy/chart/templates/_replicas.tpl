@@ -186,6 +186,23 @@ true
 {{- end }}
 
 {{/*
+A Kubernetes quantity as a plain number, so that two spellings of one size
+compare equal: the API server rewrites 2048Mi as 2Gi. Text that is no
+quantity comes back as it is.
+*/}}
+{{- define "kwatch.quantity" -}}
+{{- $text := toString . -}}
+{{- $number := regexFind "^[0-9]*[.]?[0-9]+([eE][+-]?[0-9]+)?" $text -}}
+{{- $units := dict "" 1.0 "m" 0.001 "k" 1e3 "M" 1e6 "G" 1e9 "T" 1e12 "P" 1e15 "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 "Pi" 1125899906842624.0 -}}
+{{- $unit := trimPrefix $number $text -}}
+{{- if and $number (hasKey $units $unit) -}}
+{{- printf "%.0f" (mulf (float64 $number) (get $units $unit)) -}}
+{{- else -}}
+{{- $text -}}
+{{- end -}}
+{{- end }}
+
+{{/*
 volumeClaimTemplates cannot change once the StatefulSet exists. When a
 lookup finds the live one with another size, class or volume kind than
 the values, fail with what to do instead of the API server's "spec:
@@ -208,7 +225,7 @@ Forbidden" error.
 {{- $class := toString (.Values.persistence.storageClass | default "") -}}
 {{- $differs := ne (empty $live) (empty $want) -}}
 {{- if and $live $want -}}
-{{- $differs = or (ne $liveSize $size) (ne $liveClass $class) -}}
+{{- $differs = or (ne (include "kwatch.quantity" $liveSize) (include "kwatch.quantity" $size)) (ne $liveClass $class) -}}
 {{- end -}}
 {{- if $differs -}}
 {{- fail (printf "\n\nThe StatefulSet %s keeps its volumes as they were created (size %q, class %q, claim templates %t), and Kubernetes does not let volumeClaimTemplates change. Set persistence.size, persistence.storageClass, persistence.emptyDir and persistence.existingClaim back to match it, or change the volumes first: expand each claim data-%s-N (kubectl -n %s patch pvc), then run\n  kubectl -n %s delete statefulset %s --cascade=orphan\nand upgrade again. The pods keep running meanwhile. See docs/production-operations.md.\n" $name $liveSize $liveClass (not (empty $live)) $name .Release.Namespace .Release.Namespace $name) -}}

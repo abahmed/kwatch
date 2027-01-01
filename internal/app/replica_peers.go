@@ -299,6 +299,27 @@ func (p *replicaPeers) alone(ctx context.Context) bool {
 	return err == nil && len(others) == 0
 }
 
+// nobodyToWaitFor reports that a stopping leader gains nothing by waiting
+// for a standby: none should run, and either this pod stays in its
+// StatefulSet and comes back on its own claim, or no other kwatch pod
+// exists. A leader that is scaled away while another pod still copies has
+// the only whole state. Other pods that cannot be listed do not hold up
+// the stop.
+func (p *replicaPeers) nobodyToWaitFor(ctx context.Context) bool {
+	if p == nil {
+		return true
+	}
+	if p.expected(ctx) != 0 {
+		return false
+	}
+	desired, ok := p.desiredReplicas(ctx)
+	if ok && p.topo.ordinal >= 0 && p.topo.ordinal < desired {
+		return true
+	}
+	others, err := p.otherReplicaPods(ctx)
+	return err != nil || len(others) == 0
+}
+
 func podFinished(pod *corev1.Pod) bool {
 	return pod.Status.Phase == corev1.PodSucceeded ||
 		pod.Status.Phase == corev1.PodFailed

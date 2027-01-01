@@ -88,6 +88,9 @@ type leaseWatch struct {
 
 	mu   sync.Mutex
 	view leaseView
+	// mine is true while this process holds the Lease. The holder's name
+	// does not say so: a pod made again keeps its name, not its state.
+	mine bool
 	// alive is when, by this replica's clock, the holder last renewed.
 	alive time.Time
 	// free is when this replica first found the Lease free to take.
@@ -109,6 +112,17 @@ func (w *leaseWatch) see(lease *coordinationv1.Lease) {
 		}
 	}
 	w.view = next
+	if next.holder != w.identity {
+		w.mine = false
+	}
+}
+
+// wrote records a Lease this process wrote.
+func (w *leaseWatch) wrote(lease *coordinationv1.Lease) {
+	w.see(lease)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.mine = w.view.holder == w.identity
 }
 
 func (w *leaseWatch) current() leaseView {
@@ -138,11 +152,13 @@ type leasePeers interface {
 // mayTake refuses, for a bounded time, a Lease that a replica with more
 // of the state or on the newest revision should get. fresh is true on
 // the Create path: the Lease did not exist.
+// A Lease in this pod's name that no replica led with a term hides no
+// newer state.
 func (w *leaseWatch) mayTake(ctx context.Context, fresh bool) error {
 	w.mu.Lock()
-	view, alive := w.view, w.alive
+	view, alive, mine := w.view, w.alive, w.mine
 	w.mu.Unlock()
-	if view.holder == w.identity {
+	if view.holder == w.identity && (mine || view.term == 0) {
 		return nil
 	}
 	state, cut := w.held(view.term)
@@ -259,7 +275,7 @@ func (l watchedLease) Create(
 	}
 	written, err := l.LeaseInterface.Create(ctx, lease, options)
 	if err == nil {
-		l.watch.see(written)
+		l.watch.wrote(written)
 	}
 	return written, err
 }
@@ -277,7 +293,7 @@ func (l watchedLease) Update(
 	l.watch.stamp(lease)
 	written, err := l.LeaseInterface.Update(ctx, lease, options)
 	if err == nil {
-		l.watch.see(written)
+		l.watch.wrote(written)
 	}
 	return written, err
 }

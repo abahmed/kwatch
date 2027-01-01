@@ -89,6 +89,8 @@ func webhookAttributes(
 	var calls, p99 float64
 	slowest := ""
 	var closed, opened worstHook
+	var closedCalls, openedCalls float64
+	judged := false
 	for _, hook := range hooks {
 		stat, ok := webhookCalls(hook, now, before)
 		if !ok {
@@ -98,7 +100,10 @@ func webhookAttributes(
 		if stat.p99 > p99 {
 			p99, slowest = stat.p99, hook
 		}
+		closedCalls += stat.closed
+		openedCalls += stat.opened
 		if stat.calls >= minWebhookCalls {
+			judged = true
 			closed.offer(hook, 100*stat.closed/stat.calls)
 			opened.offer(hook, 100*stat.opened/stat.calls)
 		}
@@ -106,6 +111,12 @@ func webhookAttributes(
 	attrs := map[string]inventory.Value{}
 	if calls < minWebhookCalls {
 		return attrs
+	}
+	if !judged {
+		// No webhook was called enough to be judged alone, but together
+		// they were: the share is the configuration's and names none.
+		closed.share = 100 * closedCalls / calls
+		opened.share = 100 * openedCalls / calls
 	}
 	attrs[AttrWebhookP99] = inventory.Number(p99 * 1000)
 	attrs[AttrWebhookCalls] = inventory.Number(calls)

@@ -16,6 +16,8 @@ const (
 	// primary is stopping as well.
 	followerStay = 10 * time.Second
 	stopPoll     = 200 * time.Millisecond
+	// stopPeerPoll is how often a stopping leader lists the other pods.
+	stopPeerPoll = 5 * time.Second
 )
 
 // stopWait is how long a stopping replica may stay for a successor: the
@@ -29,8 +31,8 @@ func stopWait() time.Duration {
 }
 
 // mayStop reports whether this replica, asked to stop waited ago, is no
-// longer needed. A leader that no standby should run beside stops at
-// once: nobody could take over.
+// longer needed. A leader without a synced standby stops at once only
+// when waiting could save nothing (replicaPeers.nobodyToWaitFor).
 func (r *replicas) mayStop(ctx context.Context, waited time.Duration) bool {
 	if r == nil || r.watch == nil ||
 		waited >= stopWait() {
@@ -40,7 +42,8 @@ func (r *replicas) mayStop(ctx context.Context, waited time.Duration) bool {
 		r.peers.refresh()
 	}
 	if source := r.source.Load(); source != nil {
-		return syncedStandbys(source) > 0 || r.peers.expected(ctx) == 0
+		return syncedStandbys(source) > 0 ||
+			waited%stopPeerPoll == 0 && r.peers.nobodyToWaitFor(ctx)
 	}
 	// Following, or between two roles. While somebody else leads it only
 	// makes sure that this lasts.

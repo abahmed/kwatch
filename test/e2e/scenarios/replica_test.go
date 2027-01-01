@@ -55,7 +55,7 @@ func TestScenarioReplicaFailover(t *testing.T) {
 		}
 		s.WaitForDeliveries(sent, 1)
 
-		oldHolder, newHolder := s.DeleteLeader()
+		oldHolder, newHolder := s.DeleteLeaderForStandby()
 		if newHolder.Name == oldHolder.Name {
 			t.Fatalf("%s took the Lease back; the standby did not",
 				newHolder.Name)
@@ -100,8 +100,8 @@ func TestScenarioReplicaRollingHandover(t *testing.T) {
 }
 
 // TestScenarioReplicaScale scales from one replica to three and back. The
-// new standbys get disks of their own and catch up; scaling down deletes
-// their disks, keeps the leader and asks for no standby.
+// new standbys get disks of their own and catch up; scaling down keeps
+// their disks and the leader and asks for no standby.
 func TestScenarioReplicaScale(t *testing.T) {
 	inNamespaceAlone(t, "lifecycle.replica-scale", func(s *Scenario) {
 		holder := s.LeaseHolder()
@@ -111,8 +111,10 @@ func TestScenarioReplicaScale(t *testing.T) {
 		s.ExpectStandbys(2, 2)
 		s.ExpectNoHealthReason(reasonStandbyMissing)
 
+		first, second := s.Claim(kwatchPodName(1)), s.Claim(kwatchPodName(2))
 		s.ScaleKwatch(1)
-		s.ExpectClaimsGone(1, 3)
+		s.ExpectClaimKept(first)
+		s.ExpectClaimKept(second)
 		s.ExpectLeaderKept(holder)
 		s.ExpectStandbys(0, 0)
 		s.ExpectNoHealthReasonFor(reasonStandbyMissing, standbyMissingAfter)

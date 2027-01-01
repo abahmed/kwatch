@@ -1105,11 +1105,11 @@ spec:
     matchLabels:
       app.kubernetes.io/name: kwatch
       app.kubernetes.io/instance: kwatch
-  # Every claim holds a copy of the state: it goes with a pod that is
-  # scaled away or deleted, and a new pod copies again.
+  # The claims go with the StatefulSet. A pod that is scaled away leaves
+  # its claim, so scaling to 0 and back keeps the state.
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: Delete
-    whenScaled: Delete
+    whenScaled: Retain
   template:
     metadata:
       annotations:

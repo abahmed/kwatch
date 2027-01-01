@@ -345,7 +345,8 @@ pointing at Service `<release>-dashboard` (port name `dashboard`).
 | `replica.roleLabel` | kwatch labels its pods `kwatch.dev/role=leader` or `standby`; needs patch on its own pods | `true` |
 | `replica.replaceStuckDisks.enabled` / `.after` | While it leads, kwatch deletes the claim and pod of a standby stuck that long on a volume it cannot attach, so the standby starts again on a new claim. Needs delete on its own pods and claims | `true` / `10m` |
 | `replica.forceDeleteStuck.enabled` / `.after` | While it leads, kwatch force-deletes a standby pod stuck terminating that long on a node that is not ready | `false` / `5m` |
-| `replica.pvcRetention` | `Delete` or `Retain`: what happens to a pod's claim when the pod is scaled away or the StatefulSet is deleted (Kubernetes 1.27 or newer) | `Delete` |
+| `replica.pvcRetention` | `Delete` or `Retain`: what happens to the claims when the StatefulSet is deleted (Kubernetes 1.27 or newer) | `Delete` |
+| `replica.pvcRetentionScaled` | `Retain` or `Delete`: what happens to a pod's claim when the pod is scaled away. With `Delete`, scaling to 0 deletes the whole state | `Retain` |
 | `migration.legacyDeployment` | The v2.0 Deployment during a move from 2.0: `auto` keeps it while a lookup finds it on its claim and no StatefulSet pod is ready, `true` always renders it (for `helm template` and GitOps), `false` never | `auto` |
 | `standby.*` | Deprecated v2.0 values, still read: `replicas` (pods beyond the first), `port`, `handoverSeconds` | `{}` |
 | `persistence.size` | Size of each pod's state volume (PVC). The state file is capped at 512 MiB of logical data (`config.state.maxSizeMiB`), is rewritten at startup when it grows more than a quarter past that, and no backups are kept; the file and the temporary rewrite copy share the volume, so keep the volume at least four times `maxSizeMiB` | `2Gi` |

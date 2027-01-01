@@ -106,15 +106,18 @@ func (v *view) reposAt(host string) hostRepos {
 	return at
 }
 
-// startedAt lists the containers that started from the registry host
-// and do not fail to pull.
+// startedAt lists the containers that started from the registry host for
+// the first time and do not fail to pull. A container that restarts in
+// its pod runs from the image already on the node, so its newer start
+// says nothing about what the registry answers.
 func (v *view) startedAt(host string) []startedPull {
 	var out []startedPull
 	for _, c := range v.s.Model.Entities(kube.KindContainer) {
 		e, ok := v.s.Model.Entity(c)
 		at, started := attrTime(e, kube.AttrStartedAt)
 		pod, found := v.podOf(c)
-		if !ok || !started || !found ||
+		restarts, _ := attrNumber(e, kube.AttrRestarts)
+		if !ok || !started || !found || restarts > 0 ||
 			v.hasMode(c, []detection.Mode{detection.ModeImagePull}) {
 			continue
 		}

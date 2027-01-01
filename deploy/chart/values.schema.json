@@ -417,6 +417,14 @@
             "Retain"
           ],
           "default": "Delete"
+        },
+        "pvcRetentionScaled": {
+          "type": "string",
+          "enum": [
+            "Delete",
+            "Retain"
+          ],
+          "default": "Retain"
         }
       }
     },

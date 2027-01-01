@@ -12,11 +12,17 @@ import (
 // node's inotify limits are used up, in lower-case text. Linux answers
 // ENOSPC, "no space left on device", for a watch: Go prints "watch
 // /etc/app: no space left on device", Node.js "ENOSPC: System limit for
-// number of file watchers reached". No disk is full.
+// number of file watchers reached". No disk is full. Between the watch and
+// the error only the watched path may stand: effect texts join their lines
+// with spaces, and "watching /etc/app write /data/x: no space left on
+// device" is a full disk.
 var watchLimitPattern = regexp.MustCompile(
 	`enospc: system limit for number of file watchers reached|` +
-		`(?:inotify|fsnotify|\bwatch(?:er|es|ing)?\b)[^\n]{0,60}?` +
-		`(?:no space left on device|enospc)`)
+		`(?:inotify\w*|fsnotify\w*|\bwatch(?:ers?|es|ing)?\b)` +
+		`(?: (?:on|for|of|to|the|file|files|dir|directory|folder|path|` +
+		`error|failed|limit|reached)\b)*` +
+		`(?:\([^)\n]{0,120}\)| ?["'(]?[\w.@+-]*/[^\s:"')]*["')]?)?` +
+		`[\s:=]*(?:no space left on device|enospc)`)
 
 // withoutWatchLimits is lower-case text with its refused file watches
 // blanked, so that what is left says whether a disk is full.

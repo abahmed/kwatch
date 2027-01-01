@@ -134,3 +134,19 @@ func TestWebhookFailuresNeedEnoughCallsOfTheHook(t *testing.T) {
 	assert.Empty(t, attrs[AttrWebhookClosedHook].AsText())
 	assert.Empty(t, attrs[AttrWebhookOpenHook].AsText())
 }
+
+// Webhooks with few calls each are judged together: a configuration
+// whose every call failed is not one without failures.
+func TestWebhooksWithFewCallsEachAreJudgedTogether(t *testing.T) {
+	now := emptyPlane()
+	webhookStatLines(now, "one.example", 4, 4, true)
+	webhookStatLines(now, "two.example", 4, 2, true)
+
+	attrs := webhookAttributes(
+		[]string{"one.example", "two.example"}, now, emptyPlane())
+
+	closed, _ := attrs[AttrWebhookClosedShare].AsNumber()
+	assert.InDelta(t, 75.0, closed, 0.001)
+	assert.Empty(t, attrs[AttrWebhookClosedHook].AsText(),
+		"the share is no single webhook's")
+}
