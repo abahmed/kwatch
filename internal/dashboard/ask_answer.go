@@ -54,79 +54,138 @@ func (s *Server) answer(
 	}
 	out := AskResponse{Kind: kind.Name, Period: period.Name,
 		Sure: kind.Lead >= sureLead, Links: []AskLink{}}
-	// ruled is an answer that does not rest on the model's reading.
-	ruled := false
-	switch {
-	case secretValue.MatchString(strings.ToLower(text)) &&
-		!secretPlace.MatchString(strings.ToLower(text)):
+	r := reading{names: names, reader: reader, text: text, spoken: spoken,
+		kind: kind, list: list}
+	ruled := q.settled(r, &out)
+	if !ruled {
+		q.read(r, &out)
+	}
+	q.finish(r, ruled, &out)
+	return out
+}
+
+// reading is how one question was understood.
+type reading struct {
+	names  askNames
+	reader Questions
+	// text is as it was typed, spoken is what the model reads.
+	text, spoken string
+	kind         question.Kind
+	// list is the workloads, when the question names several.
+	list []askSubject
+}
+
+// settled gives the answers that do not rest on the model's reading; it
+// reports whether one did.
+func (q asked) settled(r reading, out *AskResponse) bool {
+	lower := strings.ToLower(r.text)
+	if secretValue.MatchString(lower) && !secretPlace.MatchString(lower) {
 		out.Sure, out.Kind = true, "other"
 		out.facts = []string{"other"}
 		out.Answer = "kwatch never reads the value of a secret."
-		ruled = true
-	case len(subject.choices) > 0:
+		return true
+	}
+	if len(q.subject.choices) > 0 {
 		out.Sure = false
-		out.Answer = "Do you mean " + eitherOf(subject.choices) + "?"
-		ruled = true
-	case q.explains(&out), q.scanned(&out),
-		!ownTopic(kind) && q.ownLicense(&out):
-		ruled = true
-	case !s.stillReading() && kind.Name == "fix" &&
-		q.fixFirst(list, &out):
-	case !s.stillReading() && len(list) == 0 && subject.unknown == "" &&
-		(!q.asksTwo() || q.tellsThenAsks()) && q.byTopic(kind, &out):
-	case !s.stillReading() && q.agreed(kind, &out,
-		func(try *AskResponse) bool {
-			return q.aboutNodes(try) || q.aboutCluster(try)
-		}):
-		out.Sure = true
-	case subject.unknown != "" && subject.name == "" &&
-		!q.plainWord(reader) && !tellsTheRest[kind.Name]:
-		out.Answer = "kwatch finds no workload, service or namespace " +
-			"named " + subject.unknown + "."
-	case s.stillReading():
+		out.Answer = "Do you mean " + eitherOf(q.subject.choices) + "?"
+		return true
+	}
+	return q.explains(out) || q.scanned(out) ||
+		!ownTopic(r.kind) && q.ownLicense(out)
+}
+
+// oneThing reports a question with one thing to tell about one known subject.
+func (q asked) oneThing(r reading) bool {
+	return len(r.list) == 0 && q.subject.unknown == "" &&
+		(!q.asksTwo() || q.tellsThenAsks())
+}
+
+// onlyUnknown reports a question that can only be about something kwatch
+// does not have.
+func (q asked) onlyUnknown(r reading) bool {
+	return q.subject.unknown != "" && q.subject.name == "" &&
+		!q.plainWord(r.reader) && !tellsTheRest[r.kind.Name]
+}
+
+// read answers what the model understood.
+func (q asked) read(r reading, out *AskResponse) {
+	if q.s.stillReading() && !q.onlyUnknown(r) {
 		out.Answer = "kwatch is still reading the cluster, so it can't " +
 			"say yet."
-	case q.halves(text, func(half string) (
-		askSubject, string, question.Kind,
-	) {
-		of, spoken := names.subjectOf(half, reader.Known)
-		if of.name == "" && of.namespace == "" {
-			of = subject
-		}
-		return of, spoken, reader.Kind(reader.Clean(spoken,
-			names.kindOfWord(of)))
-	}, &out):
+		return
+	}
+	if !q.s.stillReading() && q.readPlain(r, out) {
+		return
+	}
+	if q.onlyUnknown(r) {
+		out.Answer = q.notFound() + "."
+		return
+	}
+	if q.halves(r.text, q.half(r), out) {
 		out.Sure = true
-		if kind.Topic == "" {
-			q.topicFact(&out)
+	} else {
+		q.tell(r.spoken, r.kind, out)
+		q.eachNamed(r.list, r.spoken, r.kind, out)
+	}
+	if r.kind.Topic == "" {
+		q.topicFact(out)
+	}
+}
+
+// readPlain answers a repair, an exact topic, or a question about the nodes
+// or the cluster; it reports whether it did.
+func (q asked) readPlain(r reading, out *AskResponse) bool {
+	if r.kind.Name == "fix" && q.fixFirst(r.list, out) ||
+		q.oneThing(r) && q.byTopic(r.kind, out) {
+		return true
+	}
+	if q.agreed(r.kind, out, func(try *AskResponse) bool {
+		return q.aboutNodes(try) || q.aboutCluster(try)
+	}) {
+		out.Sure = true
+		return true
+	}
+	return false
+}
+
+// half reads one half of a question; one that names nothing is about the
+// subject of the whole.
+func (q asked) half(r reading) func(string) (
+	askSubject, string, question.Kind,
+) {
+	return func(half string) (askSubject, string, question.Kind) {
+		of, spoken := r.names.subjectOf(half, r.reader.Known)
+		if of.name == "" && of.namespace == "" {
+			of = q.subject
 		}
-	default:
-		q.tell(spoken, kind, &out)
-		q.eachNamed(list, spoken, kind, &out)
-		if kind.Topic == "" {
-			q.topicFact(&out)
+		return of, spoken, r.reader.Kind(r.reader.Clean(spoken,
+			r.names.kindOfWord(of)))
+	}
+}
+
+func (q asked) notFound() string {
+	return "kwatch finds no workload, service or namespace named " +
+		q.subject.unknown
+}
+
+// finish puts beside the answer what else may have been meant, and says
+// what it is about.
+func (q asked) finish(r reading, ruled bool, out *AskResponse) {
+	if !q.bareName(r.spoken) {
+		q.offerRest(r.kind, out)
+		if !ruled && !q.s.stillReading() && q.oneThing(r) {
+			q.orAsk(r.kind, out)
 		}
 	}
-	if !q.bareName(spoken) {
-		q.offerRest(kind, &out)
+	q.nameIt(out)
+	if r.kind.FactNear >= factNear && len(q.subject.choices) == 0 &&
+		!q.s.stillReading() {
+		out.More = moreFacts[r.kind.Fact]
 	}
-	if !ruled && !s.stillReading() && len(list) == 0 &&
-		subject.unknown == "" && !q.bareName(spoken) &&
-		(!q.asksTwo() || q.tellsThenAsks()) {
-		q.orAsk(kind, &out)
-	}
-	q.nameIt(&out)
-	if kind.FactNear >= factNear && len(subject.choices) == 0 &&
-		!s.stillReading() {
-		out.More = moreFacts[kind.Fact]
-	}
-	if subject.unknown != "" && subject.name == "" && out.Sure &&
+	if q.subject.unknown != "" && q.subject.name == "" && out.Sure &&
 		len(out.facts) > 0 && out.facts[0] != "other" {
-		out.Answer = "kwatch finds no workload, service or namespace " +
-			"named " + subject.unknown + ". In the whole cluster: " +
-			out.Answer
+		out.Answer = q.notFound() + ". In the whole cluster: " + out.Answer
 	}
-	return out
 }
 
 // tellsTheRest are the kinds still answered when the question names
@@ -155,23 +214,11 @@ func (q asked) tell(spoken string, kind question.Kind, out *AskResponse) {
 	case q.bareName(spoken):
 		out.Sure, out.Kind = true, "problems"
 		q.reply(out.Kind, out)
-	case (kind.Name == "problems" || kind.Name == "fix") &&
-		q.causeAndRepair(out):
-		out.Sure = true
-	case q.agreed(kind, out, func(try *AskResponse) bool {
-		return q.byRule(spoken, try)
-	}), q.agreed(kind, out, func(try *AskResponse) bool {
-		return q.figures(kind, try)
-	}):
+	case q.byWords(spoken, kind, out):
 		out.Sure = true
 	case out.Sure && kind.Also != "" && q.asksTwo():
 		q.both(kind, out)
-	case !out.Sure && kind.Name == "other" && q.outside() != "":
-		out.Sure = true
-		q.reply("other", out)
-	case !out.Sure && (kind.Name == "fix" || kind.Name == "other") &&
-		q.subject.name != "" && q.orders() && q.byRule(spoken, out):
-		// An order has one answer, whichever of the two it reads as.
+	case !out.Sure && q.unsureOrder(spoken, kind, out):
 		out.Sure = true
 	case !out.Sure && kind.Next == "":
 		q.clarify(kind, out)
@@ -183,6 +230,36 @@ func (q asked) tell(spoken string, kind question.Kind, out *AskResponse) {
 	default:
 		q.reply(kind.Name, out)
 	}
+}
+
+// byWords answers by a rule the model's reading agrees with.
+func (q asked) byWords(
+	spoken string, kind question.Kind, out *AskResponse,
+) bool {
+	if (kind.Name == "problems" || kind.Name == "fix") &&
+		q.causeAndRepair(out) {
+		return true
+	}
+	return q.agreed(kind, out, func(try *AskResponse) bool {
+		return q.byRule(spoken, try)
+	}) || q.agreed(kind, out, func(try *AskResponse) bool {
+		return q.figures(kind, try)
+	})
+}
+
+// unsureOrder answers what is plain by its words while the model is not
+// certain: what kwatch does not do, and an order, which has one answer
+// whichever of the two it reads as.
+func (q asked) unsureOrder(
+	spoken string, kind question.Kind, out *AskResponse,
+) bool {
+	if kind.Name == "other" && q.outside() != "" {
+		out.Sure = true
+		q.reply("other", out)
+		return true
+	}
+	return (kind.Name == "fix" || kind.Name == "other") &&
+		q.subject.name != "" && q.orders() && q.byRule(spoken, out)
 }
 
 // withOthers tells the likeliest fact, with the other readings one click

@@ -48,7 +48,6 @@ var (
 // byRule answers orders, the future, error texts, who was told, who uses
 // what and a bare name; it reports whether it did.
 func (q asked) byRule(spoken string, out *AskResponse) bool {
-	users, needs := q.linkQuestion(spoken)
 	switch {
 	case q.subject.name != "" && removalWords.MatchString(q.text):
 		// Who would miss it: the workloads that use it.
@@ -57,36 +56,7 @@ func (q asked) byRule(spoken string, out *AskResponse) bool {
 	case q.causeAndRepair(out):
 	case q.clearly(out):
 	case q.orders():
-		q.period = question.Period{Name: "now", Kind: question.PeriodNow}
-		out.Kind = "fix"
-		out.facts = []string{"other"}
-		if topic := q.outside(); topic != "" {
-			out.Kind, out.Answer = "other", topic
-			break
-		}
-		if brokenWords.MatchString(q.text) {
-			// "Restart the crashed pod" wants the repair.
-			out.facts = nil
-			q.reply("fix", out)
-			out.Answer = "kwatch only reads the cluster. " + out.Answer
-			break
-		}
-		if q.subject.whole() {
-			// The fix of whatever is most urgent is not this order.
-			out.Answer = "kwatch only reads the cluster, so it can't do " +
-				"that for you."
-			break
-		}
-		q.link(out, q.fixNamed(out))
-		out.Answer = "kwatch only reads the cluster. " + out.Answer
-		if len(q.open()) == 0 {
-			q.byHand(out)
-			if strings.HasPrefix(out.Command, "kubectl rollout") &&
-				repairAsked.MatchString(q.text) {
-				// The command is the repair that was asked for.
-				out.facts = []string{"fix"}
-			}
-		}
+		q.takeOrder(out)
 	case futureWords.MatchString(q.text) && (q.subject.name == "" ||
 		!whoFeels.MatchString(q.text)):
 		q.period = question.Period{Name: "now", Kind: question.PeriodNow}
@@ -106,6 +76,51 @@ func (q asked) byRule(spoken string, out *AskResponse) bool {
 		text, about := q.told()
 		out.Answer = text
 		q.link(out, about)
+	default:
+		return q.byLink(spoken, out)
+	}
+	return true
+}
+
+// takeOrder answers an order: kwatch only reads, so it says how to do it.
+func (q asked) takeOrder(out *AskResponse) {
+	q.period = question.Period{Name: "now", Kind: question.PeriodNow}
+	out.Kind = "fix"
+	out.facts = []string{"other"}
+	if topic := q.outside(); topic != "" {
+		out.Kind, out.Answer = "other", topic
+		return
+	}
+	if brokenWords.MatchString(q.text) {
+		// "Restart the crashed pod" wants the repair.
+		out.facts = nil
+		q.reply("fix", out)
+		out.Answer = "kwatch only reads the cluster. " + out.Answer
+		return
+	}
+	if q.subject.whole() {
+		// The fix of whatever is most urgent is not this order.
+		out.Answer = "kwatch only reads the cluster, so it can't do " +
+			"that for you."
+		return
+	}
+	q.link(out, q.fixNamed(out))
+	out.Answer = "kwatch only reads the cluster. " + out.Answer
+	if len(q.open()) == 0 {
+		q.byHand(out)
+		if strings.HasPrefix(out.Command, "kubectl rollout") &&
+			repairAsked.MatchString(q.text) {
+			// The command is the repair that was asked for.
+			out.facts = []string{"fix"}
+		}
+	}
+}
+
+// byLink answers how far a release is, who uses what, what it needs, and a
+// bare name; it reports whether it did.
+func (q asked) byLink(spoken string, out *AskResponse) bool {
+	users, needs := q.linkQuestion(spoken)
+	switch {
 	case q.subject.name == "" && releaseDone.MatchString(q.text):
 		// How far the last release is, with its verdict.
 		text, about := q.changes()

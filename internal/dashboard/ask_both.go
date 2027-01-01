@@ -112,11 +112,17 @@ func (q asked) halves(
 	if first.facts[0] == second.facts[0] {
 		return false
 	}
+	*out = joined(first, second)
+	return true
+}
+
+// joined is the answers of two halves as one.
+func joined(first, second AskResponse) AskResponse {
 	if len(first.Lines) > 0 {
 		// Lines follow the text, so the half that has them comes last.
 		first, second = second, first
 	}
-	*out = first
+	out := first
 	out.Answer = closed(first.Answer) + " " + second.Answer
 	out.facts = append(out.facts, second.facts...)
 	if len(out.Lines) == 0 {
@@ -128,7 +134,7 @@ func (q asked) halves(
 	if len(out.Links) == 0 {
 		out.Links = second.Links
 	}
-	return true
+	return out
 }
 
 // plainHalf reports a half a rule reads without the model.

@@ -83,38 +83,45 @@ func (q asked) aboutNodes(out *AskResponse) bool {
 		out.Answer = "kwatch sees no node in the cluster."
 		return true
 	}
+	kind := q.nodesReply(nodes, named, out)
+	if kind == "" {
+		return false
+	}
+	out.Kind, out.facts = kind, []string{kind}
+	return true
+}
+
+// nodesReply writes the answer about the nodes and returns its kind, or
+// nothing when the question asks for none of it.
+func (q asked) nodesReply(nodes, named []nodeUsage, out *AskResponse) string {
 	want := use{memory: memoryWords.MatchString(q.text),
 		cpu: cpuWords.MatchString(q.text)}
 	measured := want.memory || want.cpu || nodeUse.MatchString(q.text)
 	if !want.memory && !want.cpu {
 		want = use{memory: true, cpu: true}
 	}
-	kind := "state"
+	pressed := nodePressure.MatchString(q.text)
 	switch {
-	case nodeCount.MatchString(q.text) && !nodePressure.MatchString(q.text):
+	case nodeCount.MatchString(q.text) && !pressed:
 		out.Answer = nodesCounted(nodes)
-	case len(named) > 0:
-		kind = "metrics"
-		if !measured && !nodePressure.MatchString(q.text) {
-			kind, out.alike = "state", "problems"
-			out.Answer = nodesCondition(named)
-			break
-		}
+		return "state"
+	case len(named) > 0 && (measured || pressed):
 		out.Answer = nodesUse(named, want)
-	case nodePressure.MatchString(q.text):
-		kind = "metrics"
+		return "metrics"
+	case len(named) > 0:
+		out.alike, out.Answer = "problems", nodesCondition(named)
+		return "state"
+	case pressed:
 		out.Answer = underPressure(nodes, want)
+		return "metrics"
 	case measured:
-		kind = "metrics"
 		out.Answer = nodesUse(nodes, want)
+		return "metrics"
 	case nodeState.MatchString(q.text), len(strings.Fields(q.text)) < 3:
-		out.alike = "problems"
-		out.Answer = nodesCondition(nodes)
-	default:
-		return false
+		out.alike, out.Answer = "problems", nodesCondition(nodes)
+		return "state"
 	}
-	out.Kind, out.facts = kind, []string{kind}
-	return true
+	return ""
 }
 
 // ofNodes reports a question that names no object, or a node.

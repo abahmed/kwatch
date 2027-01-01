@@ -91,6 +91,18 @@ func checkedSentences(f caseFacts) []sentence {
 		}
 		next = ", so look at " + subject + " itself."
 	}
+	text := outsideClear(f, next)
+	out := []sentence{{part: partCause, text: text}}
+	if exit, ok := podsExit(f); ok {
+		out = append(out, sentence{part: partCause, weight: 1,
+			text: "Its pods " + exit + "."})
+	}
+	return append(out, recent...)
+}
+
+// outsideClear says that nothing outside the failing object explains it,
+// with what was checked; next ends the sentence.
+func outsideClear(f caseFacts, next string) string {
 	lead, none := "Cause not found yet: ", "nothing outside it points to one"
 	if readCause(f) {
 		// A likely cause is told before: this line only rules out the
@@ -98,19 +110,14 @@ func checkedSentences(f caseFacts) []sentence {
 		lead, none = "", "Nothing outside it points elsewhere"
 	}
 	text := lead + none + next
-	if words := checkedWordsFor(p.Checked); len(words) > 0 {
+	if words := checkedWordsFor(f.p.Checked); len(words) > 0 {
 		text = lead + "its " + joinWords(words) + " " +
 			verb(len(words), "is", "are") + " healthy and unchanged" + next
 		if lead == "" {
 			text = "Its" + text[3:]
 		}
 	}
-	out := []sentence{{part: partCause, text: text}}
-	if exit, ok := podsExit(f); ok {
-		out = append(out, sentence{part: partCause, weight: 1,
-			text: "Its pods " + exit + "."})
-	}
-	return append(out, recent...)
+	return text
 }
 
 // checkedSaysMore reports a message the "Cause not found yet" sentence

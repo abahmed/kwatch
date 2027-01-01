@@ -144,6 +144,17 @@ var topics = []topic{
 // measuredUse is what kwatch does read of use.
 var measuredUse = regexp.MustCompile(`\b(?:cpu|memory|ram|mem)\b`)
 
+// leavesOut reports a topic the question names and the answer does not.
+func (q asked) leavesOut(t topic, out *AskResponse) bool {
+	about := out.facts[0]
+	if t.only != "" && t.only != about || !t.words.MatchString(q.text) {
+		return false
+	}
+	narrow := about == "logs" || about == "other" || about == "fix"
+	return t.alone ||
+		!narrow && !t.words.MatchString(strings.ToLower(out.Answer))
+}
+
 // topicFact adds the fact about the thing the question names, or says that
 // kwatch does not read it, when the answer does not speak of it.
 func (q asked) topicFact(out *AskResponse) {
@@ -151,13 +162,8 @@ func (q asked) topicFact(out *AskResponse) {
 	if model == nil || !out.Sure || len(out.facts) == 0 {
 		return
 	}
-	narrow := out.facts[0] == "logs" || out.facts[0] == "other" ||
-		out.facts[0] == "fix"
-	said := strings.ToLower(out.Answer)
 	for _, t := range topics {
-		if t.only != "" && t.only != out.facts[0] ||
-			narrow && !t.alone || !t.words.MatchString(q.text) ||
-			!t.alone && t.words.MatchString(said) {
+		if !q.leavesOut(t, out) {
 			continue
 		}
 		fact := "kwatch does not read " + t.unread
