@@ -158,6 +158,9 @@ after seven days.
    kubectl -n kwatch rollout status deployment kwatch --timeout=10m
    ```
 
+   The patch also sets this release's resource limits. If you gave kwatch
+   higher ones, write yours into the patch file first.
+
 5. With v2.0 standbys, keep the pod count: scale to the standbys plus one.
 
    ```sh
@@ -201,6 +204,12 @@ after seven days.
      --ignore-not-found
    kubectl -n kwatch delete pvc -l app.kubernetes.io/name=kwatch-standby
    ```
+
+A 1.x install saved no state, so there is nothing to copy: delete its
+Deployment first, then the old Lease
+(`kubectl -n kwatch delete lease kwatch-leader --ignore-not-found`), then
+apply this release's manifest. With the old Lease still there, the new pod
+waits 10 minutes for a copy of the state before it leads.
 
 Nothing writes `kwatch-data` any more. Keep it while you may roll back,
 then delete it: `kubectl -n kwatch delete pvc kwatch-data`.
